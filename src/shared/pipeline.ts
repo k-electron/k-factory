@@ -13,6 +13,7 @@ import type { LaunchOptions } from "./launch-options.ts";
 export const SESSION_POLICIES = ["fresh", "continue"] as const;
 export type SessionPolicy = (typeof SESSION_POLICIES)[number];
 
+/** Whether `value` is one of the Session policies. */
 export function isSessionPolicy(value: unknown): value is SessionPolicy {
   return (SESSION_POLICIES as readonly unknown[]).includes(value);
 }

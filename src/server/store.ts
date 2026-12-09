@@ -9,7 +9,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Idea, Stage } from "../shared/api.ts";
 import {
-  isLaunchChoice,
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
   type LaunchOverrides,
@@ -217,7 +216,6 @@ export class Store {
       for (const option of LAUNCH_OPTION_NAMES) {
         const value = overrides[option];
         if (value === undefined) continue;
-        if (!isLaunchChoice(option, value)) throw new RangeError(`Bad ${option}`);
         this.db
           .prepare(
             "INSERT INTO stage_overrides (workspace_id, stage_id, option, value) VALUES (?, ?, ?, ?)",
@@ -353,7 +351,7 @@ export class Store {
     const createdAt = Date.now();
     this.db
       .prepare(
-        `INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (${placeholders(SESSION_COLUMNS)})`,
       )
       .run(
         session.id,
@@ -373,6 +371,14 @@ const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS = "id, workspace_id, title, notes, issue, stage_id, updated_at";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
+
+/** One `?` for each column in `columns`. */
+function placeholders(columns: string): string {
+  return columns
+    .split(",")
+    .map(() => "?")
+    .join(", ");
+}
 
 /** A row's model, effort and advisor columns, as the Launch options they hold. */
 function launchFromRow(row: Record<string, unknown>): LaunchOptions {

@@ -6,9 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOptions } from "../../../src/shared/launch-options.ts";
-import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
+import {
+  isSessionPolicy,
+  SESSION_POLICIES,
+  type SessionPolicy,
+} from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Stage } from "../api";
 import { navigate } from "../route";
+import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { TopBar } from "./TopBar";
 
@@ -93,11 +98,16 @@ function StageCard({ stage, index }: { stage: Stage; index: number }) {
             <FieldLabel>Session</FieldLabel>
             <Tabs
               value={policy}
-              onValueChange={(value) => edit(setPolicy)(value as SessionPolicy)}
+              onValueChange={(value) => {
+                if (isSessionPolicy(value)) edit(setPolicy)(value);
+              }}
             >
               <TabsList className="w-full">
-                <TabsTrigger value="fresh">Fresh agent</TabsTrigger>
-                <TabsTrigger value="continue">Continue</TabsTrigger>
+                {SESSION_POLICIES.map((option) => (
+                  <TabsTrigger key={option} value={option}>
+                    {SESSION_POLICY_LABELS[option]}
+                  </TabsTrigger>
+                ))}
               </TabsList>
             </Tabs>
             <FieldDescription>

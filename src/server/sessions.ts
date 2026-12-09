@@ -52,30 +52,41 @@ export class Sessions {
         if (prompt !== "") await this.tmux.sendPrompt(last.id, prompt);
         return last.id;
       }
-      return this.start(ideaId, idea.stageId, workspace.folder, request, prompt, {
-        conversationId: last.conversationId,
-        flag: "--resume",
-      });
+      return this.start(
+        { ideaId, stageId: idea.stageId, folder: workspace.folder },
+        request,
+        prompt,
+        {
+          conversationId: last.conversationId,
+          resume: true,
+        },
+      );
     }
     // A fresh conversation, or `continue` with nothing to continue.
-    return this.start(ideaId, idea.stageId, workspace.folder, request, prompt, {
-      conversationId: randomUUID(),
-      flag: "--session-id",
-    });
+    return this.start(
+      { ideaId, stageId: idea.stageId, folder: workspace.folder },
+      request,
+      prompt,
+      {
+        conversationId: randomUUID(),
+        resume: false,
+      },
+    );
   }
 
-  /** Starts a new Session on `conversation` and records it. */
+  /**
+   * Starts a new Session for an Idea at its Stage, in its Workspace's folder, and records it.
+   * `resume` carries on `conversationId`; otherwise a new conversation starts with that id.
+   */
   private async start(
-    ideaId: string,
-    stageId: string,
-    folder: string,
+    { ideaId, stageId, folder }: { ideaId: string; stageId: string; folder: string },
     request: OpenSessionRequest,
     prompt: string,
-    conversation: { conversationId: string; flag: "--resume" | "--session-id" },
+    conversation: { conversationId: string; resume: boolean },
   ): Promise<string> {
     const id = randomUUID();
     await this.tmux.createSession(id, folder, this.claudeProgram, [
-      conversation.flag,
+      conversation.resume ? "--resume" : "--session-id",
       conversation.conversationId,
       ...launchFlags(request.launch),
       ...(prompt === "" ? [] : [prompt]),
