@@ -187,17 +187,17 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <Textarea
           id="idea-notes"
           rows={3}
-          placeholder="Anything the agent should know"
+          placeholder="Anything Claude should know"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           onBlur={() => notes !== idea.notes && save({ notes })}
         />
       </Field>
       <Field>
-        <FieldLabel htmlFor="idea-issue">GitHub issue</FieldLabel>
+        <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
         <Input
           id="idea-issue"
-          placeholder="Opened when the Idea enters the Pipeline"
+          placeholder="Opened when the Idea moves onto the Pipeline"
           autoCapitalize="off"
           value={issue}
           onChange={(event) => setIssue(event.target.value)}
@@ -222,7 +222,7 @@ function OpenSession({
   stage: AppState["stages"][number];
   last: Session | undefined;
 }) {
-  const [mode, setMode] = useState<SessionPolicy>(last ? stage.policy : "fresh");
+  const [policy, setPolicy] = useState<SessionPolicy>(last ? stage.policy : "fresh");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
@@ -231,7 +231,7 @@ function OpenSession({
     setBusy(true);
     setError(undefined);
     try {
-      const { sessionId } = await api.openSession(idea.id, { mode });
+      const { sessionId } = await api.openSession(idea.id, { policy });
       navigate({ page: "terminal", sessionId });
     } catch (caught) {
       setError((caught as Error).message);
@@ -239,7 +239,7 @@ function OpenSession({
     }
   };
 
-  const continuesRunning = mode === "continue" && last?.state === "running";
+  const continuesRunning = policy === "continue" && last?.state === "running";
 
   return (
     <section className="grid gap-4" aria-label="Open a Session">
@@ -256,11 +256,11 @@ function OpenSession({
         ) : null}
       </div>
       <Field>
-        <FieldLabel>Session</FieldLabel>
+        <FieldLabel>Session policy</FieldLabel>
         <Tabs
-          value={mode}
+          value={policy}
           onValueChange={(value) => {
-            if (isSessionPolicy(value)) setMode(value);
+            if (isSessionPolicy(value)) setPolicy(value);
           }}
         >
           <TabsList className="w-full">
@@ -276,11 +276,11 @@ function OpenSession({
           </TabsList>
         </Tabs>
         <FieldDescription>
-          {mode === "fresh"
+          {policy === "fresh"
             ? "Starts a new Claude conversation."
             : continuesRunning
               ? "Carries on in the running Session."
-              : "Resumes the Idea's last Claude conversation."}{" "}
+              : "Carries on the Idea's last conversation in a new Session."}{" "}
           The {stage.name} Prompt is typed into Claude Code's input for you to edit and
           send.
         </FieldDescription>

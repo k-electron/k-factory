@@ -53,7 +53,8 @@ export function HomePage({ state }: { state: AppState }) {
               </EmptyMedia>
               <EmptyTitle>No Workspaces yet</EmptyTitle>
               <EmptyDescription>
-                Point a Workspace at a project folder, then drop Ideas into its queue.
+                Point a Workspace at a project folder, then drop Ideas into its Idea
+                queue.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -86,7 +87,8 @@ export function HomePage({ state }: { state: AppState }) {
                         {workspace.folder}
                       </CardDescription>
                       <CardDescription>
-                        {queued} queued · {ideas.length - queued - done} in the Pipeline
+                        {queued} in the Idea queue · {ideas.length - queued - done} on the
+                        Pipeline
                       </CardDescription>
                     </CardHeader>
                   </ButtonCard>

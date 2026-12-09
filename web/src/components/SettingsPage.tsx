@@ -249,7 +249,7 @@ function StageCard({
             />
           </Field>
           <Field>
-            <FieldLabel>Session</FieldLabel>
+            <FieldLabel>Session policy</FieldLabel>
             <Tabs
               value={policy}
               onValueChange={(value) => {
