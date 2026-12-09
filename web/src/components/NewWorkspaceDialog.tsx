@@ -1,5 +1,4 @@
 import { type FormEvent, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +11,7 @@ import {
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { api } from "../api";
+import { ErrorAlert } from "./ErrorAlert";
 
 export function NewWorkspaceDialog({
   open,
@@ -80,11 +80,7 @@ export function NewWorkspaceDialog({
               />
             </Field>
           </FieldGroup>
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <ErrorAlert error={error} />
           <DialogFooter>
             <Button type="submit" disabled={busy || folder.trim() === ""}>
               Create Workspace

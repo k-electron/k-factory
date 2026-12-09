@@ -1,6 +1,24 @@
-import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,14 +32,22 @@ import {
 import { type AppState, api, type Stage } from "../api";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
+import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { TopBar } from "./TopBar";
 
 /**
- * The global Pipeline: every Stage's name, Prompt, Session policy and Launch options. Changes
- * reach Sessions opened afterwards; running ones keep what they started with.
+ * The global Pipeline: every Stage's name, Prompt, Session policy and Launch options, their
+ * order, and adding and removing Stages. Changes reach Sessions opened afterwards; running
+ * ones keep what they started with.
  */
 export function SettingsPage({ state }: { state: AppState }) {
+  const order = state.stages.map((s) => s.id);
+  /** Moves the Stage at `index` one place up (-1) or down (1), if it isn't at that end. */
+  const mover = (index: number, by: -1 | 1) => {
+    const next = swapped(order, index, by);
+    return next ? () => api.reorderStages(next) : undefined;
+  };
   return (
     <div className="flex h-full flex-col">
       <TopBar
@@ -34,19 +60,95 @@ export function SettingsPage({ state }: { state: AppState }) {
           Prompts can use {"{{title}}"}, {"{{notes}}"} and {"{{issue}}"} from the Idea.
           Changes apply to Sessions opened from now on.
         </p>
-        <ol className="mx-auto grid max-w-2xl gap-3">
+        <ol className="mx-auto grid max-w-2xl gap-3" aria-label="Stages">
           {state.stages.map((stage, index) => (
             <li key={stage.id}>
-              <StageCard stage={stage} index={index} />
+              <StageCard
+                stage={stage}
+                index={index}
+                moveUp={mover(index, -1)}
+                moveDown={mover(index, 1)}
+              />
             </li>
           ))}
         </ol>
+        <AddStageForm />
       </main>
     </div>
   );
 }
 
-function StageCard({ stage, index }: { stage: Stage; index: number }) {
+/**
+ * The ids in `order` with the one at `index` swapped with its neighbour `by` places away, or
+ * undefined when there is no such neighbour.
+ */
+function swapped(order: string[], index: number, by: -1 | 1): string[] | undefined {
+  const next = [...order];
+  const [a, b] = [next[index], next[index + by]];
+  if (a === undefined || b === undefined) return undefined;
+  next[index] = b;
+  next[index + by] = a;
+  return next;
+}
+
+function AddStageForm() {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string>();
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(undefined);
+    try {
+      await api.addStage(name.trim());
+      setName("");
+    } catch (caught) {
+      setError((caught as Error).message);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="mx-auto mt-3 max-w-2xl">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="new-stage">New Stage</FieldLabel>
+          <div className="flex gap-2">
+            <Input
+              id="new-stage"
+              placeholder="Its name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button type="submit" disabled={name.trim() === ""}>
+              <Plus /> Add Stage
+            </Button>
+          </div>
+          <FieldDescription>
+            It goes at the end of the Pipeline, Fresh, with Claude Code's own model,
+            effort and advisor.
+          </FieldDescription>
+        </Field>
+        <ErrorAlert error={error} />
+      </FieldGroup>
+    </form>
+  );
+}
+
+function StageCard({
+  stage,
+  index,
+  moveUp,
+  moveDown,
+}: {
+  stage: Stage;
+  index: number;
+  /** Moves the Stage one place up; undefined for the first Stage. */
+  moveUp: (() => Promise<void>) | undefined;
+  /** Moves the Stage one place down; undefined for the last Stage. */
+  moveDown: (() => Promise<void>) | undefined;
+}) {
+  const [error, setError] = useState<string>();
+  const attempt = (work: Promise<unknown>) => {
+    setError(undefined);
+    work.catch((caught: Error) => setError(caught.message));
+  };
   const [name, setName] = useState(stage.name);
   const [prompt, setPrompt] = useState(stage.prompt);
   const [policy, setPolicy] = useState<SessionPolicy>(stage.policy);
@@ -70,12 +172,64 @@ function StageCard({ stage, index }: { stage: Stage; index: number }) {
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="px-4">
-        <CardTitle className="text-sm">
+        <CardTitle role="heading" aria-level={2} className="text-sm">
           {index + 1}. {stage.name}
         </CardTitle>
+        {/* Thumb-sized controls, with Remove set apart from the moves. */}
+        <CardAction className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            aria-label={`Move ${stage.name} up`}
+            disabled={!moveUp}
+            onClick={() => moveUp && attempt(moveUp())}
+          >
+            <ArrowUp />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            aria-label={`Move ${stage.name} down`}
+            disabled={!moveDown}
+            onClick={() => moveDown && attempt(moveDown())}
+          >
+            <ArrowDown />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-3 size-10"
+                aria-label={`Remove ${stage.name}`}
+              >
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove {stage.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Its Prompt, Launch options and every Workspace's Overrides for it go.
+                  Ideas that passed through it keep it in their History. A Stage that
+                  holds Ideas can't be removed.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => attempt(api.deleteStage(stage.id))}>
+                  Remove
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardAction>
       </CardHeader>
       <CardContent className="px-4">
         <FieldGroup>
+          <ErrorAlert error={error} />
           <Field>
             <FieldLabel htmlFor={`stage-name-${stage.id}`}>Name</FieldLabel>
             <Input
@@ -123,7 +277,7 @@ function StageCard({ stage, index }: { stage: Stage; index: number }) {
           <Button
             disabled={saved || name.trim() === ""}
             onClick={() =>
-              void api.updateStage(stage.id, { name, prompt, policy, launch })
+              attempt(api.updateStage(stage.id, { name, prompt, policy, launch }))
             }
           >
             {saved ? "Saved" : "Save"}

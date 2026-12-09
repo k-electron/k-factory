@@ -71,3 +71,13 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
   expect(announced).toBe(1);
   store.close();
 });
+
+test("a Pipeline emptied by the Owner stays empty after a restart; only a new install gets the defaults", () => {
+  const store = new Store(dir);
+  expect(store.stages().length).toBeGreaterThan(0);
+  for (const stage of store.stages()) store.deleteStage(stage.id);
+  store.close();
+  const reopened = new Store(dir);
+  expect(reopened.stages()).toEqual([]);
+  reopened.close();
+});
