@@ -293,7 +293,7 @@ describe("Sessions", () => {
     ]);
     const { sessions } = await h.state();
     expect(sessions).toMatchObject([
-      { id: response.body.sessionId, ideaId: created.id, running: true },
+      { id: response.body.sessionId, ideaId: created.id, state: "running" },
     ]);
   });
 

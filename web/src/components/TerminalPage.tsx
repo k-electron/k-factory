@@ -83,7 +83,7 @@ export function TerminalPage({
         subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
         onBack={back}
       />
-      {session?.exited && !ended ? (
+      {session?.state === "exited" && !ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>Claude Code has exited</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">

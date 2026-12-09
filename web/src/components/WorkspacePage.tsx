@@ -50,7 +50,9 @@ export function WorkspacePage({
     })),
   ];
   const running = new Set(
-    state.sessions.filter((session) => session.running).map((session) => session.ideaId),
+    state.sessions
+      .filter((session) => session.state === "running")
+      .map((session) => session.ideaId),
   );
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
 

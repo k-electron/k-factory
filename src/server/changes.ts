@@ -25,7 +25,7 @@ export class Changes {
    */
   watchSessions(tmux: TmuxDriver, intervalMs: number): void {
     const poll = async () => {
-      const panes = [...(await tmux.panes())]
+      const panes = [...(await tmux.sessionStates())]
         .map(([id, state]) => `${id}:${state}`)
         .sort()
         .join(",");

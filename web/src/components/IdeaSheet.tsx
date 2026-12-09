@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { Session } from "../../../src/shared/api.ts";
+import type { Session, SessionState } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
   type LaunchOptions,
@@ -230,13 +230,13 @@ function FireForm({
     }
   };
 
-  const continuesRunning = mode === "continue" && last?.running;
+  const continuesRunning = mode === "continue" && last?.state === "running";
 
   return (
     <section className="grid gap-4" aria-label="Open a Session">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-medium">{stage.name}: open a Session</h2>
-        {last?.running ? (
+        {last && last.state !== "stopped" ? (
           <Button
             variant="outline"
             size="sm"
@@ -302,6 +302,12 @@ function FireForm({
   );
 }
 
+const SESSION_STATE_LABELS: Record<SessionState, string> = {
+  running: "Running",
+  exited: "Exited",
+  stopped: "Stopped",
+};
+
 function SessionList({
   sessions,
   stages,
@@ -315,14 +321,14 @@ function SessionList({
       <ul className="grid gap-1">
         {sessions.map((session) => (
           <li key={session.id} className="flex items-center gap-2 text-sm">
-            <Badge variant={session.running || session.exited ? "secondary" : "outline"}>
-              {session.running ? "Running" : session.exited ? "Exited" : "Stopped"}
+            <Badge variant={session.state === "stopped" ? "outline" : "secondary"}>
+              {SESSION_STATE_LABELS[session.state]}
             </Badge>
             <span className="min-w-0 flex-1 truncate">
               {stages.find((s) => s.id === session.stageId)?.name ?? "Stage"} ·{" "}
               {session.launch.model} · {new Date(session.createdAt).toLocaleString()}
             </span>
-            {session.running || session.exited ? (
+            {session.state !== "stopped" ? (
               <>
                 <Button
                   variant="ghost"
@@ -337,7 +343,9 @@ function SessionList({
                   variant="ghost"
                   size="icon"
                   className="size-8"
-                  aria-label={session.running ? "Stop Session" : "Close Session"}
+                  aria-label={
+                    session.state === "running" ? "Stop Session" : "Close Session"
+                  }
                   onClick={() => void api.stopSession(session.id)}
                 >
                   <Square />
