@@ -54,6 +54,12 @@ export const api = {
       launch?: LaunchOptions;
     },
   ) => request<void>("PATCH", `/api/stages/${id}`, change),
+  /** Adds a Stage at the end of the Pipeline. */
+  addStage: (name: string) => request<Stage>("POST", "/api/stages", { name }),
+  /** Puts the Stages in this order; it must name every Stage once. */
+  reorderStages: (ids: string[]) => request<void>("PUT", "/api/stages/order", { ids }),
+  /** Removes an empty Stage. A Stage that holds Ideas is refused, naming them. */
+  deleteStage: (id: string) => request<void>("DELETE", `/api/stages/${id}`),
   createIdea: (workspaceId: string, title: string, notes = "") =>
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
   updateIdea: (id: string, change: { title?: string; notes?: string; issue?: string }) =>

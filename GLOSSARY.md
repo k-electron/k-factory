@@ -37,7 +37,7 @@ The issue in the **Workspace**'s repo that belongs to an **Idea**, opened when t
 _Avoid_: ticket, spec issue
 
 **Pipeline**:
-The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**.
+The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
 _Avoid_: board, workflow
 
 **Stage**:

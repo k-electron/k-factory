@@ -129,6 +129,25 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
 
   // --- The Pipeline ---
 
+  app.post("/api/stages", async (c) => {
+    const { name } = await c.req.json<{ name?: unknown }>();
+    return c.json(store.addStage(stageName(name)), 201);
+  });
+
+  app.put("/api/stages/order", async (c) => {
+    const { ids } = await c.req.json<{ ids?: unknown }>();
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+      throw new RangeError("The order is a list of Stage ids");
+    }
+    store.reorderStages(ids);
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/stages/:id", (c) => {
+    store.deleteStage(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
   app.patch("/api/stages/:id", async (c) => {
     const body = await c.req.json<{
       name?: unknown;
@@ -138,12 +157,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     }>();
     const stage = store.stage(c.req.param("id"));
     const change: Parameters<Store["updateStage"]>[1] = {};
-    if (body.name !== undefined) {
-      if (typeof body.name !== "string" || body.name.trim() === "") {
-        throw new RangeError("A name is required");
-      }
-      change.name = body.name.trim();
-    }
+    if (body.name !== undefined) change.name = stageName(body.name);
     if (body.prompt !== undefined) {
       if (typeof body.prompt !== "string") throw new RangeError("Bad prompt");
       change.prompt = body.prompt;
@@ -235,4 +249,12 @@ function expandFolder(input: string | undefined): string {
   if (text === "~") return homedir();
   if (text.startsWith("~/")) return resolve(homedir(), text.slice(2));
   return isAbsolute(text) ? resolve(text) : resolve(homedir(), text);
+}
+
+/** A Stage's name from a request: required, trimmed. */
+function stageName(name: unknown): string {
+  if (typeof name !== "string" || name.trim() === "") {
+    throw new RangeError("A name is required");
+  }
+  return name.trim();
 }

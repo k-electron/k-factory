@@ -13,7 +13,11 @@ import {
   type LaunchOptions,
   type LaunchOverrides,
 } from "../shared/launch-options.ts";
-import { DEFAULT_STAGES, type SessionPolicy } from "../shared/pipeline.ts";
+import {
+  DEFAULT_STAGES,
+  type SessionPolicy,
+  type StageDefinition,
+} from "../shared/pipeline.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -132,27 +136,35 @@ export class Store {
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
-    const stages = this.db.prepare("SELECT COUNT(*) AS n FROM stages").get() as {
-      n: number;
-    };
-    if (stages.n === 0) {
-      DEFAULT_STAGES.forEach((stage, position) => {
-        this.db
-          .prepare(
-            "INSERT INTO stages (id, name, position, prompt, policy, model, effort, advisor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          )
-          .run(
-            randomUUID(),
-            stage.name,
-            position,
-            stage.prompt,
-            stage.policy,
-            stage.launch.model,
-            stage.launch.effort,
-            stage.launch.advisor,
-          );
+    // Only a new install gets the default Pipeline: the Owner may have removed every Stage.
+    if (row.user_version === 0) {
+      this.transaction(() => {
+        for (const stage of DEFAULT_STAGES) this.insertStage(stage);
       });
     }
+  }
+
+  /** Adds a Stage at the end of the Pipeline. */
+  private insertStage(stage: StageDefinition): Stage {
+    const id = randomUUID();
+    const next = this.db
+      .prepare("SELECT COALESCE(MAX(position) + 1, 0) AS p FROM stages")
+      .get() as { p: number };
+    this.db
+      .prepare(
+        "INSERT INTO stages (id, name, position, prompt, policy, model, effort, advisor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        id,
+        stage.name,
+        next.p,
+        stage.prompt,
+        stage.policy,
+        stage.launch.model,
+        stage.launch.effort,
+        stage.launch.advisor,
+      );
+    return this.stage(id);
   }
 
   private transaction<T>(work: () => T): T {
@@ -268,6 +280,20 @@ export class Store {
     return toStage(row);
   }
 
+  /**
+   * Adds a Stage at the end of the Pipeline, with an empty Prompt, the Fresh policy and
+   * Claude Code's own Launch options, for the Owner to fill in.
+   */
+  addStage(name: string): Stage {
+    this.assertStageNameFree(name);
+    return this.insertStage({
+      name,
+      prompt: "",
+      policy: "fresh",
+      launch: { model: "default", effort: "default", advisor: "default" },
+    });
+  }
+
   updateStage(
     id: string,
     change: {
@@ -278,6 +304,7 @@ export class Store {
     },
   ): void {
     const stage = this.stage(id);
+    if (change.name !== undefined) this.assertStageNameFree(change.name, id);
     const next = { ...stage, ...change };
     this.db
       .prepare(
@@ -292,6 +319,51 @@ export class Store {
         next.launch.advisor,
         id,
       );
+  }
+
+  /** Puts the Stages in this order. `ids` must name every Stage exactly once. */
+  reorderStages(ids: readonly string[]): void {
+    const current = new Set(this.stages().map((s) => s.id));
+    const named = new Set(ids);
+    if (
+      named.size !== ids.length ||
+      named.size !== current.size ||
+      ids.some((id) => !current.has(id))
+    ) {
+      throw new RangeError("The order must name every Stage exactly once");
+    }
+    this.transaction(() => {
+      const update = this.db.prepare("UPDATE stages SET position = ? WHERE id = ?");
+      ids.forEach((id, position) => {
+        update.run(position, id);
+      });
+    });
+  }
+
+  /**
+   * Removes an empty Stage and its Overrides. Moves and Session opens keep its id. A Stage
+   * that holds Ideas is refused, naming each Idea and its Workspace.
+   */
+  deleteStage(id: string): void {
+    const stage = this.stage(id);
+    const held = this.db
+      .prepare(
+        "SELECT ideas.title AS title, workspaces.name AS workspace FROM ideas JOIN workspaces ON workspaces.id = ideas.workspace_id WHERE ideas.stage_id = ? ORDER BY ideas.position",
+      )
+      .all(id) as Array<{ title: string; workspace: string }>;
+    if (held.length > 0) {
+      const names = held.map((h) => `${h.title} (${h.workspace})`).join(", ");
+      throw new Conflict(`${stage.name} holds ${names}. Move them first.`);
+    }
+    this.db.prepare("DELETE FROM stages WHERE id = ?").run(id);
+  }
+
+  /** Refuses a Stage name another Stage has, ignoring case. */
+  private assertStageNameFree(name: string, except?: string): void {
+    const taken = this.stages().some(
+      (s) => s.id !== except && s.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (taken) throw new Conflict("Another Stage has that name");
   }
 
   // --- Ideas ---
