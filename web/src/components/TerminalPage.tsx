@@ -1,15 +1,7 @@
-import {
-  ArrowDown,
-  ArrowLeft as ArrowLeftKey,
-  ArrowRight,
-  ArrowUp,
-  CornerDownLeft,
-  SpellCheck,
-} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Toggle } from "@/components/ui/toggle";
+import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
@@ -20,37 +12,9 @@ import {
   useSmartTypingOffered,
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
+import { useKeyboardUp } from "../useKeyboardUp";
+import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
-
-/** The keys a phone keyboard lacks, as escape sequences. */
-const EXTRA_KEYS: Array<{ label: React.ReactNode; name: string; data: string }> = [
-  { label: "Esc", name: "Escape", data: "\x1b" },
-  { label: "Tab", name: "Tab", data: "\t" },
-  { label: "⇧Tab", name: "Shift-Tab", data: "\x1b[Z" },
-  { label: "^C", name: "Control-C", data: "\x03" },
-  { label: <ArrowLeftKey />, name: "Left", data: "\x1b[D" },
-  { label: <ArrowUp />, name: "Up", data: "\x1b[A" },
-  { label: <ArrowDown />, name: "Down", data: "\x1b[B" },
-  { label: <ArrowRight />, name: "Right", data: "\x1b[C" },
-  { label: <CornerDownLeft />, name: "Enter", data: "\r" },
-];
-
-/** Pressing a key must not take focus from the terminal, or the on-screen keyboard closes. */
-const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
-
-/** The height the page can use: above the on-screen keyboard when it is up. */
-function useViewportHeight(): number | undefined {
-  const [height, setHeight] = useState<number>();
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => setHeight(viewport.height);
-    update();
-    viewport.addEventListener("resize", update);
-    return () => viewport.removeEventListener("resize", update);
-  }, []);
-  return height;
-}
 
 /** A Session's terminal, full screen: the real Claude Code TUI, through tmux. */
 export function TerminalPage({
@@ -61,7 +25,7 @@ export function TerminalPage({
   sessionId: string;
 }) {
   const phone = useIsPhone();
-  const height = useViewportHeight();
+  const keyboardUp = useKeyboardUp(phone);
   const container = useRef<HTMLDivElement>(null);
   const [ended, setEnded] = useState(false);
   const smartTypingOffered = useSmartTypingOffered();
@@ -106,12 +70,21 @@ export function TerminalPage({
   }, [state.sessions, sessionId]);
 
   return (
-    <div className="flex flex-col" style={{ height: height ? `${height}px` : "100dvh" }}>
-      <TopBar
-        title={idea?.title ?? "Session"}
-        subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
-        onBack={back}
-      />
+    <div
+      className={cn(
+        "flex flex-col",
+        // With the keyboard up the page fits what is visible above it, wherever iOS has
+        // scrolled to, so the cursor line stays in sight.
+        keyboardUp ? "fixed inset-x-0 top-(--app-top) h-(--app-height)" : "h-dvh",
+      )}
+    >
+      {keyboardUp ? null : (
+        <TopBar
+          title={idea?.title ?? "Session"}
+          subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
+          onBack={back}
+        />
+      )}
       {exited && !ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>Claude Code has exited</AlertTitle>
@@ -137,35 +110,21 @@ export function TerminalPage({
         {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. */}
         <div ref={container} className="h-full w-full touch-none" />
       </div>
-      {phone ? (
-        <div className="flex shrink-0 gap-1 overflow-x-auto border-t p-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]">
-          {EXTRA_KEYS.map((key) => (
-            <Button
-              key={key.name}
-              variant="secondary"
-              size="sm"
-              aria-label={key.name}
-              className="min-w-10 flex-1"
-              onPointerDown={keepFocus}
-              onClick={() => connection?.type(key.data)}
-            >
-              {key.label}
-            </Button>
-          ))}
-          {smartTypingOffered ? (
-            <Toggle
-              variant="outline"
-              size="sm"
-              aria-label="Smart typing"
-              pressed={smartTypingChosen}
-              className="min-w-10 flex-1 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-              onPointerDown={keepFocus}
-              onPressedChange={(on) => setSmartTyping(sessionId, on)}
-            >
-              <SpellCheck />
-            </Toggle>
-          ) : null}
-        </div>
+      {phone && keyboardUp ? (
+        <TypingKeys
+          onKey={(data) => connection?.type(data)}
+          onPaste={(text) => connection?.paste(text)}
+        />
+      ) : null}
+      {phone && !keyboardUp ? (
+        <ExtraKeys
+          onKey={(data) => connection?.type(data)}
+          smartTyping={
+            smartTypingOffered
+              ? { on: smartTypingChosen, set: (on) => setSmartTyping(sessionId, on) }
+              : undefined
+          }
+        />
       ) : null}
     </div>
   );
