@@ -7,6 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Idea, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
@@ -86,9 +87,11 @@ export function WorkspacePage({
       {col.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
       <ul className="grid gap-2">{col.ideas.map(card)}</ul>
       {col.ideas.length === 0 && col.id !== IDEA_QUEUE ? (
-        <p className="px-1 py-2 text-center text-muted-foreground text-xs md:py-4">
-          No Ideas here
-        </p>
+        <Empty className="flex-none border p-3 md:p-6">
+          <EmptyTitle className="font-normal text-muted-foreground text-xs">
+            No Ideas here
+          </EmptyTitle>
+        </Empty>
       ) : null}
       {col.id === IDEA_QUEUE && done.length > 0 ? (
         <Collapsible className="grid gap-2 pt-2">

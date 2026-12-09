@@ -22,17 +22,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { type AppState, api, type Workspace } from "../api";
-import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
-import { OverrideFields } from "./LaunchOptionFields";
+import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import { LaunchOptionFields } from "./LaunchOptionFields";
 
 /** A Workspace's own settings: its name, its overrides of the Stages' Launch options, delete. */
 export function WorkspaceSettingsSheet({
@@ -46,23 +40,19 @@ export function WorkspaceSettingsSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const phone = useIsPhone();
   const [name, setName] = useState(workspace.name);
   useEffect(() => setName(workspace.name), [workspace.name]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={phone ? "bottom" : "right"}
-        className="max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg"
-      >
+      <AppSheetContent>
         <SheetHeader>
           <SheetTitle>Workspace settings</SheetTitle>
           <SheetDescription className="font-mono text-xs">
             {workspace.folder}
           </SheetDescription>
         </SheetHeader>
-        <div className="grid gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <AppSheetBody>
           <Field>
             <FieldLabel htmlFor="workspace-rename">Name</FieldLabel>
             <Input
@@ -87,7 +77,7 @@ export function WorkspaceSettingsSheet({
               {state.stages.map((stage) => (
                 <Field key={stage.id}>
                   <FieldLabel>{stage.name}</FieldLabel>
-                  <OverrideFields
+                  <LaunchOptionFields
                     idPrefix={`override-${stage.id}`}
                     inherited={stage.launch}
                     value={workspace.overrides[stage.id] ?? {}}
@@ -128,8 +118,8 @@ export function WorkspaceSettingsSheet({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
-      </SheetContent>
+        </AppSheetBody>
+      </AppSheetContent>
     </Sheet>
   );
 }
