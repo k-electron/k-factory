@@ -8,7 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { AppState } from "../api";
+import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
@@ -83,6 +83,21 @@ export function TerminalPage({
         subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
         onBack={back}
       />
+      {session?.exited && !ended ? (
+        <Alert className="m-2 w-auto">
+          <AlertTitle>Claude Code has exited</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            Its last words stay below until you close it.
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void api.stopSession(sessionId).then(back)}
+            >
+              Close
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>This Session has ended</AlertTitle>

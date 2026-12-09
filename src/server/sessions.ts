@@ -27,10 +27,11 @@ export class Sessions {
   }
 
   async list(): Promise<Session[]> {
-    const running = await this.tmux.running();
+    const panes = await this.tmux.panes();
     return this.store.sessions().map(({ conversationId: _, ...row }) => ({
       ...row,
-      running: running.has(row.id),
+      running: panes.get(row.id) === "running",
+      exited: panes.get(row.id) === "exited",
     }));
   }
 
@@ -109,7 +110,7 @@ export class Sessions {
     await this.tmux.killSession(sessionId);
   }
 
-  /** Ends every running Session of these Ideas, before their rows are deleted. */
+  /** Ends every Session of these Ideas, running or exited, before their rows are deleted. */
   async endForIdeas(ideaIds: ReadonlySet<string>): Promise<void> {
     for (const row of this.store.sessions()) {
       if (ideaIds.has(row.ideaId)) await this.tmux.killSession(row.id);
