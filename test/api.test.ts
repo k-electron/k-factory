@@ -550,7 +550,7 @@ describe("Sessions", () => {
       return got;
     });
     expect(pastes[0]).toMatch(/^\/grill-with-docs/);
-    expect(pastes[1]).toBe("/to-spec");
+    expect(pastes[1]).toMatch(/^\/to-spec\n/);
     expect(h.launches()[0]?.input).toBe("");
   });
 

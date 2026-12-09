@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/server/app.ts";
 import { Changes } from "../src/server/changes.ts";
+import type { Moves } from "../src/server/moves.ts";
 import type { Sessions } from "../src/server/sessions.ts";
 import { Store } from "../src/server/store.ts";
 
@@ -39,7 +40,9 @@ test("Sessions opened before Session opens were recorded are backfilled as one o
   store.close();
   // The database as it stood before Session opens were recorded.
   const db = new DatabaseSync(join(dir, "k-factory.db"));
-  db.exec("DROP TABLE session_opens; PRAGMA user_version = 2;");
+  db.exec(
+    "DROP TABLE session_opens; ALTER TABLE ideas DROP COLUMN issue_error; PRAGMA user_version = 2;",
+  );
   db.close();
 
   const reopened = new Store(dir);
@@ -59,8 +62,8 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
       store.moveIdea(ideaId, to);
       throw new Error("tmux failed");
     },
-  } as unknown as Sessions;
-  const app = createApp({ store, sessions: failing, changes });
+  } as unknown as Moves;
+  const app = createApp({ store, sessions: {} as Sessions, moves: failing, changes });
   const second = store.stages()[1];
   const response = await app.request(`/api/ideas/${idea.id}/moves`, {
     method: "POST",
@@ -94,7 +97,7 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
   store.close();
   // The database as it stood before the Prompts named the Issue.
   const db = new DatabaseSync(join(dir, "k-factory.db"));
-  db.exec("PRAGMA user_version = 3;");
+  db.exec("ALTER TABLE ideas DROP COLUMN issue_error; PRAGMA user_version = 3;");
   db.close();
 
   const reopened = new Store(dir);
