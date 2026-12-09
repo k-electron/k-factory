@@ -4,13 +4,20 @@ import {
   ArrowRight,
   ArrowUp,
   CornerDownLeft,
+  SpellCheck,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
+import {
+  setSmartTyping,
+  useSmartTypingChoice,
+  useSmartTypingOffered,
+} from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { TopBar } from "./TopBar";
 
@@ -54,6 +61,11 @@ export function TerminalPage({
   const container = useRef<HTMLDivElement>(null);
   const connection = useRef<TerminalConnection>(undefined);
   const [ended, setEnded] = useState(false);
+  const smartTypingOffered = useSmartTypingOffered();
+  const smartTypingChosen = useSmartTypingChoice(sessionId);
+  const smartTyping = smartTypingOffered && smartTypingChosen;
+  // The terminal is made afresh when `exited` changes, so Smart typing follows it.
+  const [conn, setConn] = useState<TerminalConnection>();
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -72,6 +84,7 @@ export function TerminalPage({
     if (!element) return;
     const conn = connectTerminal(element, sessionId, () => setEnded(true));
     connection.current = conn;
+    setConn(conn);
     const observer = new ResizeObserver(() => conn.fit());
     observer.observe(element);
     return () => {
@@ -79,6 +92,8 @@ export function TerminalPage({
       conn.dispose();
     };
   }, [sessionId, exited]);
+
+  useEffect(() => conn?.smartTyping(smartTyping), [conn, smartTyping]);
 
   return (
     <div className="flex flex-col" style={{ height: height ? `${height}px` : "100dvh" }}>
@@ -128,6 +143,19 @@ export function TerminalPage({
               {key.label}
             </Button>
           ))}
+          {smartTypingOffered ? (
+            <Toggle
+              variant="outline"
+              size="sm"
+              aria-label="Smart typing"
+              pressed={smartTypingChosen}
+              className="min-w-10 flex-1 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+              onPointerDown={(event) => event.preventDefault()}
+              onPressedChange={(on) => setSmartTyping(sessionId, on)}
+            >
+              <SpellCheck />
+            </Toggle>
+          ) : null}
         </div>
       ) : null}
     </div>
