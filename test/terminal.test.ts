@@ -39,7 +39,7 @@ function connect(sessionId: string, headers: Record<string, string>) {
 test("the terminal shows a Session's screen and types into it", async () => {
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
-  const socket = connect(sessionId, { "tailscale-user-login": LOGIN });
+  const socket = connect(sessionId, { "tailscale-user-login": LOGIN, origin: h.base });
   let screen = "";
   socket.on("message", (data) => {
     screen += data.toString();
@@ -53,12 +53,27 @@ test("the terminal shows a Session's screen and types into it", async () => {
   await eventually(async () => expect((await h.state()).sessions[0]?.running).toBe(true));
 });
 
+/** The HTTP status an upgrade was refused with, or undefined if it opened. */
+function refusal(socket: WebSocket): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    socket.once("unexpected-response", (_, response) => resolve(response.statusCode));
+    socket.once("open", () => {
+      socket.close();
+      resolve(undefined);
+    });
+  });
+}
+
 test("a terminal upgrade without the owner's login is refused", async () => {
   const sessionId = await openSession();
-  const socket = connect(sessionId, {});
-  const status = await new Promise<number | undefined>((resolve) => {
-    socket.once("unexpected-response", (_, response) => resolve(response.statusCode));
-    socket.once("open", () => resolve(undefined));
-  });
-  expect(status).toBe(403);
+  expect(await refusal(connect(sessionId, { origin: h.base }))).toBe(403);
+});
+
+test("a terminal upgrade from another site, or with no Origin, is refused", async () => {
+  const sessionId = await openSession();
+  const login = { "tailscale-user-login": LOGIN };
+  expect(
+    await refusal(connect(sessionId, { ...login, origin: "https://evil.example" })),
+  ).toBe(403);
+  expect(await refusal(connect(sessionId, login))).toBe(403);
 });

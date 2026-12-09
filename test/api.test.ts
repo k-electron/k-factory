@@ -51,11 +51,42 @@ describe("access", () => {
     expect((await h.api("GET", "/api/health")).status).toBe(200);
   });
 
-  test("a page on another site is refused even with the owner's login", async () => {
-    const response = await fetch(`${h.base}/api/state`, {
-      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+  test("a write from a page on another site is refused even with the owner's login", async () => {
+    const response = await fetch(`${h.base}/api/workspaces`, {
+      method: "POST",
+      headers: {
+        "tailscale-user-login": LOGIN,
+        origin: "https://evil.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ folder: h.project }),
     });
     expect(response.status).toBe(403);
+  });
+
+  test("a write with no Origin is refused even with the owner's login", async () => {
+    const response = await fetch(`${h.base}/api/workspaces`, {
+      method: "POST",
+      headers: { "tailscale-user-login": LOGIN, "content-type": "application/json" },
+      body: JSON.stringify({ folder: h.project }),
+    });
+    expect(response.status).toBe(403);
+    expect((await h.state()).workspaces).toEqual([]);
+  });
+
+  test("a read checks the login only", async () => {
+    const plain = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": LOGIN },
+    });
+    expect(plain.status).toBe(200);
+    const fromAnotherSite = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+    });
+    expect(fromAnotherSite.status).toBe(200);
+    const wrongLogin = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": "someone@example.com", origin: h.base },
+    });
+    expect(wrongLogin.status).toBe(403);
   });
 });
 
