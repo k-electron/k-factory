@@ -6,6 +6,8 @@ import { AccessGuard } from "./access-guard.ts";
 import { createApp } from "./app.ts";
 import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
+import { IssueTracker } from "./issues.ts";
+import { Moves } from "./moves.ts";
 import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
 import { TerminalSockets } from "./terminal.ts";
@@ -24,11 +26,12 @@ export async function startServer(
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
   const sessions = new Sessions(store, tmux, config.claudeProgram);
+  const moves = new Moves(store, sessions, new IssueTracker(config.ghProgram));
   const changes = new Changes();
   changes.watchSessions(tmux, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
-  const app = createApp({ store, sessions, changes, webDir: config.webDir });
+  const app = createApp({ store, sessions, moves, changes, webDir: config.webDir });
 
   const server = serve({
     fetch: guard.wrapFetch(app.fetch),

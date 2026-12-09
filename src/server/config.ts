@@ -14,6 +14,8 @@ export interface InstanceConfig {
   allowedLogin: string;
   /** The program a Claude Session runs. Tests point it at a stand-in. */
   claudeProgram: string;
+  /** The GitHub CLI, which opens Ideas' Issues. Tests point it at a stand-in. */
+  ghProgram: string;
   /** The built front end, served at `/` when it exists. */
   webDir: string;
 }
@@ -35,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InstanceConfig
     tmuxSocket: env.K_FACTORY_TMUX_SOCKET ?? preset.tmuxSocket,
     allowedLogin: env.K_FACTORY_ALLOWED_LOGIN ?? "",
     claudeProgram: env.K_FACTORY_CLAUDE ?? "claude",
+    ghProgram: env.K_FACTORY_GH ?? "gh",
     webDir: env.K_FACTORY_WEB_DIR ?? resolve("dist", "web"),
   };
 }
