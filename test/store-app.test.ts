@@ -109,3 +109,42 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
   expect(prompts.Polish).toBe("/to-spec");
   reopened.close();
 });
+
+test("an install's Done Stage goes, and the Ideas at it become Done with the Move recorded", () => {
+  const store = new Store(dir);
+  const ws = store.createWorkspace("alpha", dir);
+  const done = store.addStage("Done");
+  const shipped = store.addStage("Shipped");
+  store.setOverrides(ws.id, done.id, { model: "haiku" });
+  const finished = store.createIdea(ws.id, "Dark mode", "");
+  store.moveIdea(finished.id, done.id);
+  const other = store.createIdea(ws.id, "Search", "");
+  store.moveIdea(other.id, shipped.id);
+  store.close();
+  // The database as it stood before Done left the Pipeline.
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.exec(`
+    ALTER TABLE ideas DROP COLUMN done_at;
+    ALTER TABLE moves DROP COLUMN from_done;
+    ALTER TABLE moves DROP COLUMN to_done;
+    PRAGMA user_version = 4;
+  `);
+  db.close();
+
+  const reopened = new Store(dir);
+  expect(reopened.stages().map((s) => s.name)).not.toContain("Done");
+  expect(reopened.stages().map((s) => s.name)).toContain("Shipped");
+  expect(reopened.overrides(ws.id)[done.id]).toBeUndefined();
+  expect(reopened.idea(finished.id)).toMatchObject({
+    stageId: null,
+    doneAt: expect.any(Number),
+  });
+  expect(reopened.idea(other.id)).toMatchObject({ stageId: shipped.id, doneAt: null });
+  expect(reopened.moves().at(-1)).toMatchObject({
+    ideaId: finished.id,
+    fromStageId: done.id,
+    toStageId: null,
+    toDone: true,
+  });
+  reopened.close();
+});
