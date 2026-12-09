@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Idea, Stage, Workspace } from "../src/shared/api.ts";
@@ -315,5 +315,25 @@ describe("Sessions", () => {
       launch: OPUS,
     });
     expect(response.status).toBe(409);
+  });
+
+  test("a Workspace whose folder became a file is Missing and can't open a Session", async () => {
+    const other = join(h.root, "projects", "gamma");
+    mkdirSync(other);
+    const ws = await workspace(other);
+    const created = await idea(ws.id);
+    await h.api("PATCH", `/api/ideas/${created.id}`, {
+      stageId: (await stage("Grill")).id,
+    });
+    rmSync(other, { recursive: true });
+    writeFileSync(other, "not a folder");
+    expect((await h.state()).workspaces[0]?.missing).toBe(true);
+    const response = await h.api("POST", `/api/ideas/${created.id}/sessions`, {
+      prompt: "x",
+      mode: "fresh",
+      launch: OPUS,
+    });
+    expect(response.status).toBe(409);
+    expect(await h.tmux.running()).toEqual(new Set());
   });
 });

@@ -147,14 +147,6 @@ export function findOwnEntries(config: ServeConfig, localPort: number): ServeEnt
   return config.entries.filter((entry) => isOwnEntry(entry, localPort));
 }
 
-/** The first of k-factory's own entries, on whichever port; undefined when not published. */
-export function findOwnEntry(
-  config: ServeConfig,
-  localPort: number,
-): ServeEntry | undefined {
-  return findOwnEntries(config, localPort)[0];
-}
-
 /** What is published on `port`: nothing, k-factory's own entry, or something else. */
 export type PortUse =
   | { kind: "free" }
