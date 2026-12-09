@@ -12,7 +12,7 @@ pnpm test:e2e:install    # once: Playwright's browser, into .runtime/
 git config core.hooksPath .githooks   # runs pnpm check:all before each push
 ```
 
-Host dependencies for development: tmux and git.
+Host dependencies for development: tmux and git, plus ffmpeg for `pnpm demo` only.
 
 ## Everyday commands
 

@@ -20,7 +20,7 @@
       "position:fixed;left:12px;right:12px;padding:12px 14px;border-radius:12px",
       `background:#111827;color:#fff;border:2px solid ${ACCENT}`,
       "font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)",
-      top === null ? "bottom:24px" : `top:${top}px`,
+      `top:${top}px`,
     ].join(";");
     return box;
   };
@@ -28,10 +28,10 @@
     clear() {
       layer().replaceChildren();
     },
-    spot(selectorRect, text) {
+    spot(box, text) {
       const root = layer();
       root.replaceChildren();
-      const { x, y, width, height } = selectorRect;
+      const { x, y, width, height } = box;
       const pad = 6;
       const ring = document.createElement("div");
       ring.style.cssText = [
@@ -46,7 +46,8 @@
         const below = y + height + pad + 14;
         const fits = below + 110 < window.innerHeight;
         root.appendChild(
-          caption(text, fits ? below : y > 140 ? Math.max(12, y - 120) : null),
+          // Below the ring if it fits, else above it, else inside its top edge.
+          caption(text, fits ? below : y > 140 ? Math.max(12, y - 120) : y + 36),
         );
       }
     },
