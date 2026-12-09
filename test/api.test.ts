@@ -310,7 +310,8 @@ describe("Ideas", () => {
 });
 
 describe("Sessions", () => {
-  const OPUS = { model: "opus", effort: "high", advisor: "off" } as const;
+  const FRESH = { mode: "fresh" } as const;
+  const CONTINUE = { mode: "continue" } as const;
 
   async function ideaAt(stageName: string) {
     const ws = await workspace();
@@ -320,117 +321,138 @@ describe("Sessions", () => {
     return { ws, idea: created, stage: at };
   }
 
+  function open(ideaId: string, body: unknown) {
+    return h.api<{ sessionId: string }>("POST", `/api/ideas/${ideaId}/sessions`, body);
+  }
+
+  async function stateOf(sessionId: string) {
+    return (await h.state()).sessions.find((s) => s.id === sessionId)?.state;
+  }
+
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
   test("an Idea in the Idea queue can't open a Session", async () => {
     const ws = await workspace();
     const queued = await idea(ws.id);
-    const response = await h.api("POST", `/api/ideas/${queued.id}/sessions`, {
-      prompt: "hi",
-      mode: "fresh",
-      launch: OPUS,
-    });
-    expect(response.status).toBe(409);
+    expect((await open(queued.id, FRESH)).status).toBe(409);
   });
 
-  test("a fresh Session launches Claude Code in the Workspace's folder with the fired Prompt", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const response = await h.api<{ sessionId: string }>(
-      "POST",
-      `/api/ideas/${created.id}/sessions`,
-      { prompt: "/grill-with-docs\n\nIdea: Dark mode", mode: "fresh", launch: OPUS },
-    );
+  test("a fresh Session launches Claude Code with the Stage's Launch options and the Workspace's Overrides", async () => {
+    const { ws, idea: created, stage: grill } = await ideaAt("Grill");
+    await h.api("PUT", `/api/workspaces/${ws.id}/overrides/${grill.id}`, {
+      model: "sonnet",
+    });
+    const response = await open(created.id, FRESH);
     expect(response.status).toBe(201);
     const [launch] = await launched(1);
     expect(launch?.cwd).toBe(h.project);
     const args = launch?.args ?? [];
     expect(args[0]).toBe("--session-id");
+    // No Prompt argument: Claude Code would send it at once.
     expect(args.slice(2)).toEqual([
       "--model",
-      "opus",
+      "sonnet",
       "--effort",
       "high",
-      "/grill-with-docs\n\nIdea: Dark mode",
+      "--settings",
+      expect.any(String),
     ]);
+    expect(launch?.advisorDisabled).toBe("1");
     const { sessions } = await h.state();
     expect(sessions).toMatchObject([
-      { id: response.body.sessionId, ideaId: created.id, state: "running" },
+      {
+        id: response.body.sessionId,
+        ideaId: created.id,
+        state: "running",
+        launch: { model: "sonnet", effort: "high", advisor: "off" },
+      },
     ]);
   });
 
-  test("continuing types the Prompt into the Idea's running Session", async () => {
+  test("the open request carries only the Session policy", async () => {
     const { idea: created } = await ideaAt("Grill");
-    const first = await h.api<{ sessionId: string }>(
-      "POST",
-      `/api/ideas/${created.id}/sessions`,
-      {
-        prompt: "/grill-with-docs",
-        mode: "fresh",
-        launch: OPUS,
-      },
+    const launch = { model: "opus", effort: "high", advisor: "off" };
+    expect((await open(created.id, { ...FRESH, prompt: "hi" })).status).toBe(400);
+    expect((await open(created.id, { ...FRESH, launch })).status).toBe(400);
+    expect((await open(created.id, {})).status).toBe(400);
+    expect(await tmuxSessions()).toEqual(new Set());
+  });
+
+  test("the Stage's Prompt is typed in once Claude Code reports it is ready, and never sent", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const release = h.holdReady();
+    const { body } = await open(created.id, FRESH);
+    await launched(1);
+    await eventually(async () =>
+      expect(await h.screen(body.sessionId)).toContain("fake claude ready"),
     );
-    await eventually(() => expect(h.launches()).toHaveLength(1));
-    const spec = await stage("Spec");
-    await move(created.id, spec.id);
-    const second = await h.api<{ sessionId: string }>(
-      "POST",
-      `/api/ideas/${created.id}/sessions`,
-      { prompt: "/to-spec", mode: "continue", launch: OPUS },
+    await pause(400);
+    expect(await h.screen(body.sessionId)).not.toContain("/grill-with-docs");
+
+    release();
+    const screen = await eventually(async () => {
+      const shown = await h.screen(body.sessionId);
+      expect(shown).toContain("/grill-with-docs");
+      expect(shown).toContain("Idea: Dark mode");
+      expect(shown).toContain("Follow the system");
+      return shown;
+    });
+    expect(screen).not.toContain("got:");
+    await pause(300);
+    expect(h.launches()[0]?.input).toBe("");
+  });
+
+  test("continuing types the Stage's Prompt into the Idea's running Session, unsent", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const first = await open(created.id, FRESH);
+    await eventually(async () =>
+      expect(await h.screen(first.body.sessionId)).toContain("/grill-with-docs"),
     );
+    await move(created.id, (await stage("Spec")).id);
+    const second = await open(created.id, CONTINUE);
     expect(second.body.sessionId).toBe(first.body.sessionId);
-    await eventually(() => expect(h.launches()[0]?.input).toContain("/to-spec"));
+    await eventually(async () =>
+      expect(await h.screen(first.body.sessionId)).toContain("/to-spec"),
+    );
     expect(h.launches()).toHaveLength(1);
+    expect(h.launches()[0]?.input).toBe("");
   });
 
   test("continuing a stopped Session resumes its Claude conversation", async () => {
     const { idea: created } = await ideaAt("Grill");
-    const first = await h.api<{ sessionId: string }>(
-      "POST",
-      `/api/ideas/${created.id}/sessions`,
-      {
-        prompt: "/grill-with-docs",
-        mode: "fresh",
-        launch: OPUS,
-      },
-    );
-    await eventually(() => expect(h.launches()).toHaveLength(1));
-    const conversation = h.launches()[0]?.args[1];
+    const first = await open(created.id, FRESH);
+    const [launch] = await launched(1);
+    const conversation = launch?.args[1];
+    await h.send(first.body.sessionId, "hello");
+    await eventually(() => expect(h.launches()[0]?.input).toBe("hello\n"));
     await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
     await eventually(async () =>
-      expect((await h.state()).sessions[0]?.state).toBe("stopped"),
+      expect(await stateOf(first.body.sessionId)).toBe("stopped"),
     );
-    const second = await h.api<{ sessionId: string }>(
-      "POST",
-      `/api/ideas/${created.id}/sessions`,
-      { prompt: "/to-spec", mode: "continue", launch: OPUS },
-    );
+
+    await move(created.id, (await stage("Spec")).id);
+    const second = await open(created.id, CONTINUE);
     expect(second.body.sessionId).not.toBe(first.body.sessionId);
-    const resumed = await eventually(() => {
-      const launch = h.launches()[1];
-      expect(launch).toBeDefined();
-      return launch;
-    });
+    const resumed = (await launched(2))[1];
     expect(resumed?.args.slice(0, 2)).toEqual(["--resume", conversation]);
-    expect(resumed?.args.at(-1)).toBe("/to-spec");
+    await eventually(async () =>
+      expect(await h.screen(second.body.sessionId)).toContain("/to-spec"),
+    );
     // A saved conversation resumes: no second launch with --session-id.
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await pause(300);
     expect(h.launches()).toHaveLength(2);
   });
 
   test("continuing a conversation that was never saved starts it under the same id", async () => {
     const { idea: created } = await ideaAt("Grill");
-    const open = (mode: "fresh" | "continue") =>
-      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
-        prompt: "",
-        mode,
-        launch: OPUS,
-      });
-    const first = await open("fresh");
-    await eventually(() => expect(h.launches()).toHaveLength(1));
+    const first = await open(created.id, FRESH);
+    await launched(1);
     const conversation = h.launches()[0]?.args[1];
     await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
     await eventually(async () =>
-      expect((await h.state()).sessions[0]?.state).toBe("stopped"),
+      expect(await stateOf(first.body.sessionId)).toBe("stopped"),
     );
-    const second = await open("continue");
+    const second = await open(created.id, CONTINUE);
     const launches = await launched(3);
     const named = launches.map((launch) => launch.args.slice(0, 2));
     expect(named).toContainEqual(["--resume", conversation]);
@@ -438,78 +460,50 @@ describe("Sessions", () => {
       ["--session-id", conversation],
       ["--session-id", conversation],
     ]);
-    await eventually(async () => {
-      const { sessions } = await h.state();
-      expect(sessions.find((s) => s.id === second.body.sessionId)?.state).toBe("running");
-    });
+    await eventually(async () =>
+      expect(await stateOf(second.body.sessionId)).toBe("running"),
+    );
   });
 
   test("advisor off disables Claude Code's advisor tool; an advisor model is a flag", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    await h.api("POST", `/api/ideas/${created.id}/sessions`, {
-      prompt: "",
-      mode: "fresh",
-      launch: OPUS,
-    });
+    const { ws, idea: created, stage: grill } = await ideaAt("Grill");
+    await open(created.id, FRESH);
     const [off] = await launched(1);
     expect(off?.advisorDisabled).toBe("1");
     expect(off?.args).not.toContain("--advisor");
 
-    await h.api("POST", `/api/ideas/${created.id}/sessions`, {
-      prompt: "",
-      mode: "fresh",
-      launch: { ...OPUS, advisor: "opus" },
+    await h.api("PUT", `/api/workspaces/${ws.id}/overrides/${grill.id}`, {
+      advisor: "opus",
     });
-    const on = await eventually(() => {
-      const launch = h.launches()[1];
-      expect(launch).toBeDefined();
-      return launch;
-    });
+    await open(created.id, FRESH);
+    const on = (await launched(2))[1];
     expect(on?.advisorDisabled).toBe("");
     expect(on?.args).toEqual(expect.arrayContaining(["--advisor", "opus"]));
   });
 
   test("a Session whose Claude Code exits keeps its pane until it is closed", async () => {
     const { idea: created } = await ideaAt("Grill");
-    const open = (prompt: string, mode: "fresh" | "continue") =>
-      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
-        prompt,
-        mode,
-        launch: OPUS,
-      });
-    const { body } = await open("", "fresh");
+    const { body } = await open(created.id, FRESH);
     await launched(1);
-    await open("/exit", "continue"); // typed into the running Session
-    const exited = await eventually(async () => {
-      const session = (await h.state()).sessions.find((s) => s.id === body.sessionId);
-      expect(session?.state).toBe("exited");
-      return session;
-    });
-    expect(exited).toBeDefined();
+    await h.send(body.sessionId, "/exit");
+    await eventually(async () => expect(await stateOf(body.sessionId)).toBe("exited"));
     expect(await h.tmux.hasSession(body.sessionId)).toBe(true);
 
     await h.api("DELETE", `/api/sessions/${body.sessionId}`);
     expect(await h.tmux.hasSession(body.sessionId)).toBe(false);
-    const { sessions } = await h.state();
-    expect(sessions.find((s) => s.id === body.sessionId)?.state).toBe("stopped");
+    expect(await stateOf(body.sessionId)).toBe("stopped");
   });
 
   test("continuing an Exited Session closes its pane and resumes in a new Session", async () => {
     const { idea: created } = await ideaAt("Grill");
-    const open = (prompt: string, mode: "fresh" | "continue") =>
-      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
-        prompt,
-        mode,
-        launch: OPUS,
-      });
-    const first = await open("hello", "fresh");
+    const first = await open(created.id, FRESH);
     await launched(1);
-    await open("/exit", "continue");
-    await eventually(async () => {
-      const { sessions } = await h.state();
-      expect(sessions.find((s) => s.id === first.body.sessionId)?.state).toBe("exited");
-    });
-    const second = await open("", "continue");
+    await h.send(first.body.sessionId, "hello");
+    await h.send(first.body.sessionId, "/exit");
+    await eventually(async () =>
+      expect(await stateOf(first.body.sessionId)).toBe("exited"),
+    );
+    const second = await open(created.id, CONTINUE);
     expect(second.body.sessionId).not.toBe(first.body.sessionId);
     expect(await tmuxSessions()).toEqual(new Set([second.body.sessionId]));
     const resumed = (await launched(2))[1];
@@ -520,16 +514,8 @@ describe("Sessions", () => {
     const { ws, idea: first } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");
     await move(second.id, (await stage("Grill")).id);
-    const open = async (id: string) =>
-      (
-        await h.api<{ sessionId: string }>("POST", `/api/ideas/${id}/sessions`, {
-          prompt: "hi",
-          mode: "fresh",
-          launch: OPUS,
-        })
-      ).body.sessionId;
-    const a = await open(first.id);
-    const b = await open(second.id);
+    const a = (await open(first.id, FRESH)).body.sessionId;
+    const b = (await open(second.id, FRESH)).body.sessionId;
     expect(await tmuxSessions()).toEqual(new Set([a, b]));
     await h.api("DELETE", `/api/ideas/${first.id}`);
     expect(await tmuxSessions()).toEqual(new Set([b]));
@@ -543,15 +529,9 @@ describe("Sessions", () => {
     const ws = await workspace(other);
     const created = await idea(ws.id);
     await move(created.id, (await stage("Grill")).id);
-    const { rmSync } = await import("node:fs");
     rmSync(other, { recursive: true });
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
-    const response = await h.api("POST", `/api/ideas/${created.id}/sessions`, {
-      prompt: "x",
-      mode: "fresh",
-      launch: OPUS,
-    });
-    expect(response.status).toBe(409);
+    expect((await open(created.id, FRESH)).status).toBe(409);
   });
 
   test("a Workspace whose folder became a file is Missing and can't open a Session", async () => {
@@ -563,12 +543,7 @@ describe("Sessions", () => {
     rmSync(other, { recursive: true });
     writeFileSync(other, "not a folder");
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
-    const response = await h.api("POST", `/api/ideas/${created.id}/sessions`, {
-      prompt: "x",
-      mode: "fresh",
-      launch: OPUS,
-    });
-    expect(response.status).toBe(409);
+    expect((await open(created.id, FRESH)).status).toBe(409);
     expect(await tmuxSessions()).toEqual(new Set());
   });
 });
