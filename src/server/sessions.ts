@@ -6,8 +6,9 @@
  */
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
-import { assertLaunchOptions, launchFlags } from "../shared/launch-options.ts";
+import { assertLaunchOptions } from "../shared/launch-options.ts";
 import { isSessionPolicy } from "../shared/pipeline.ts";
+import { claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
 import type { TmuxDriver } from "./tmux.ts";
@@ -76,7 +77,8 @@ export class Sessions {
 
   /**
    * Starts a new Session for an Idea at its Stage, in its Workspace's folder, and records it.
-   * `resume` carries on `conversationId`; otherwise a new conversation starts with that id.
+   * `resume` carries on `conversationId`, or starts it when nothing was saved; otherwise a new
+   * conversation starts with that id.
    */
   private async start(
     { ideaId, stageId, folder }: { ideaId: string; stageId: string; folder: string },
@@ -85,12 +87,13 @@ export class Sessions {
     conversation: { conversationId: string; resume: boolean },
   ): Promise<string> {
     const id = randomUUID();
-    await this.tmux.createSession(id, folder, this.claudeProgram, [
-      conversation.resume ? "--resume" : "--session-id",
-      conversation.conversationId,
-      ...launchFlags(request.launch),
-      ...(prompt === "" ? [] : [prompt]),
-    ]);
+    const command = claudeCommand(
+      this.claudeProgram,
+      conversation,
+      request.launch,
+      prompt,
+    );
+    await this.tmux.createSession(id, folder, command.program, command.args);
     this.store.addSession({
       id,
       ideaId,
