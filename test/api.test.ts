@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import type { Idea, Stage, Workspace } from "../src/shared/api.ts";
+import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "./harness.ts";
 
 let h: Harness;
@@ -41,9 +41,12 @@ async function stage(name: string): Promise<Stage> {
   return found;
 }
 
-/** Moves an Idea to a Stage, or back to the Idea queue with null. */
+/**
+ * Moves an Idea to a Stage, or back to the Idea queue with null. The answer is the Idea and the
+ * Session the Move opened or carried on, if any.
+ */
 function move(ideaId: string, to: string | null) {
-  return h.api<Idea>("POST", `/api/ideas/${ideaId}/moves`, { to });
+  return h.api<MoveResponse>("POST", `/api/ideas/${ideaId}/moves`, { to });
 }
 
 /** The ids of the Sessions tmux holds, running or Exited. */
@@ -232,12 +235,13 @@ describe("Ideas", () => {
     const spec = await stage("Spec");
     const before = Date.now();
     const onto = await move(created.id, grill.id);
-    expect(onto.body.stageId).toBe(grill.id);
+    expect(onto.body.idea.stageId).toBe(grill.id);
     await move(created.id, spec.id);
     const back = await move(created.id, null); // parked in the Idea queue again
     const after = Date.now();
     expect(back.status).toBe(200);
-    expect(back.body.stageId).toBeNull();
+    expect(back.body.idea.stageId).toBeNull();
+    expect(back.body.sessionId).toBeNull(); // the Idea queue opens no Session
 
     const { moves } = await h.state();
     expect(
@@ -262,8 +266,10 @@ describe("Ideas", () => {
     const created = await idea(ws.id);
     const grill = await stage("Grill");
     await move(created.id, grill.id);
-    await move(created.id, grill.id);
+    const again = await move(created.id, grill.id);
+    expect(again.body.sessionId).toBeNull();
     expect((await h.state()).moves).toHaveLength(1);
+    expect((await h.state()).sessions).toHaveLength(1);
   });
 
   test("an Idea changes Stage only by a Move", async () => {
@@ -313,16 +319,22 @@ describe("Sessions", () => {
   const FRESH = { mode: "fresh" } as const;
   const CONTINUE = { mode: "continue" } as const;
 
+  /** A new Idea moved to `stageName`, and the Session that Move opened. */
   async function ideaAt(stageName: string) {
     const ws = await workspace();
     const created = await idea(ws.id);
     const at = await stage(stageName);
-    await move(created.id, at.id);
-    return { ws, idea: created, stage: at };
+    const moved = await move(created.id, at.id);
+    expect(moved.status).toBe(200);
+    return { ws, idea: created, stage: at, sessionId: moved.body.sessionId as string };
   }
 
   function open(ideaId: string, body: unknown) {
     return h.api<{ sessionId: string }>("POST", `/api/ideas/${ideaId}/sessions`, body);
+  }
+
+  async function moveTo(ideaId: string, stageName: string) {
+    return (await move(ideaId, (await stage(stageName)).id)).body.sessionId;
   }
 
   async function stateOf(sessionId: string) {
@@ -344,13 +356,15 @@ describe("Sessions", () => {
     expect((await open(queued.id, FRESH)).status).toBe(409);
   });
 
-  test("a fresh Session launches Claude Code with the Stage's Launch options and the Workspace's Overrides", async () => {
-    const { ws, idea: created, stage: grill } = await ideaAt("Grill");
+  test("a Move to a Fresh Stage opens a Session with the Stage's Launch options and the Workspace's Overrides", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
     await h.api("PUT", `/api/workspaces/${ws.id}/overrides/${grill.id}`, {
       model: "sonnet",
     });
-    const response = await open(created.id, FRESH);
-    expect(response.status).toBe(201);
+    const moved = await move(created.id, grill.id);
+    expect(moved.body.sessionId).toEqual(expect.any(String));
     const [launch] = await launched(1);
     expect(launch?.cwd).toBe(h.project);
     const args = launch?.args ?? [];
@@ -368,7 +382,7 @@ describe("Sessions", () => {
     const { sessions } = await h.state();
     expect(sessions).toMatchObject([
       {
-        id: response.body.sessionId,
+        id: moved.body.sessionId,
         ideaId: created.id,
         state: "running",
         launch: { model: "sonnet", effort: "high", advisor: "off" },
@@ -378,27 +392,28 @@ describe("Sessions", () => {
 
   test("the open request carries only the Session policy", async () => {
     const { idea: created } = await ideaAt("Grill");
+    await launched(1); // the Move's
     const launch = { model: "opus", effort: "high", advisor: "off" };
     expect((await open(created.id, { ...FRESH, prompt: "hi" })).status).toBe(400);
     expect((await open(created.id, { ...FRESH, launch })).status).toBe(400);
     expect((await open(created.id, {})).status).toBe(400);
-    expect(await tmuxSessions()).toEqual(new Set());
+    await pause(400);
+    expect(h.launches()).toHaveLength(1); // still only the Move's
   });
 
   test("the Stage's Prompt is typed in once Claude Code reports it is ready, and never sent", async () => {
-    const { idea: created } = await ideaAt("Grill");
     const release = h.holdReady();
-    const { body } = await open(created.id, FRESH);
+    const { sessionId } = await ideaAt("Grill");
     await launched(1);
     await eventually(async () =>
-      expect(await h.screen(body.sessionId)).toContain("fake claude ready"),
+      expect(await h.screen(sessionId)).toContain("fake claude ready"),
     );
     await pause(400);
-    expect(await h.screen(body.sessionId)).not.toContain("/grill-with-docs");
+    expect(await h.screen(sessionId)).not.toContain("/grill-with-docs");
 
     release();
     const screen = await eventually(async () => {
-      const shown = await h.screen(body.sessionId);
+      const shown = await h.screen(sessionId);
       expect(shown).toContain("/grill-with-docs");
       expect(shown).toContain("Idea: Dark mode");
       expect(shown).toContain("Follow the system");
@@ -415,14 +430,20 @@ describe("Sessions", () => {
     ]);
   });
 
-  test("continuing before Claude Code is ready types each Prompt in order once it is", async () => {
-    const { idea: created } = await ideaAt("Grill");
+  test("a Move to a Continue Stage types its Prompt into the Idea's running Session, unsent", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    expect(await moveTo(created.id, "Spec")).toBe(sessionId);
+    await eventually(async () => expect(await h.screen(sessionId)).toContain("/to-spec"));
+    expect(h.launches()).toHaveLength(1);
+    expect(h.launches()[0]?.input).toBe("");
+  });
+
+  test("a Move before Claude Code is ready types each Prompt in order once it is", async () => {
     const release = h.holdReady();
-    const first = await open(created.id, FRESH);
+    const { idea: created, sessionId } = await ideaAt("Grill");
     await launched(1);
-    await move(created.id, (await stage("Spec")).id);
-    const second = await open(created.id, CONTINUE);
-    expect(second.body.sessionId).toBe(first.body.sessionId);
+    expect(await moveTo(created.id, "Spec")).toBe(sessionId);
     await pause(400);
     expect(h.launches()[0]?.pastes).toEqual([]);
 
@@ -437,40 +458,22 @@ describe("Sessions", () => {
     expect(h.launches()[0]?.input).toBe("");
   });
 
-  test("continuing types the Stage's Prompt into the Idea's running Session, unsent", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const first = await open(created.id, FRESH);
-    await ready(first.body.sessionId);
-    await move(created.id, (await stage("Spec")).id);
-    const second = await open(created.id, CONTINUE);
-    expect(second.body.sessionId).toBe(first.body.sessionId);
-    await eventually(async () =>
-      expect(await h.screen(first.body.sessionId)).toContain("/to-spec"),
-    );
-    expect(h.launches()).toHaveLength(1);
-    expect(h.launches()[0]?.input).toBe("");
-  });
-
-  test("continuing a stopped Session resumes its Claude conversation", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const first = await open(created.id, FRESH);
+  test("a Move to a Continue Stage whose Session stopped resumes its conversation", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
     const [launch] = await launched(1);
     const conversation = launch?.args[1];
-    await ready(first.body.sessionId);
-    await h.send(first.body.sessionId, "hello");
+    await ready(sessionId);
+    await h.send(sessionId, "hello");
     await eventually(() => expect(h.launches()[0]?.input).toBe("hello\n"));
-    await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
-    await eventually(async () =>
-      expect(await stateOf(first.body.sessionId)).toBe("stopped"),
-    );
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
 
-    await move(created.id, (await stage("Spec")).id);
-    const second = await open(created.id, CONTINUE);
-    expect(second.body.sessionId).not.toBe(first.body.sessionId);
+    const resumedId = await moveTo(created.id, "Spec");
+    expect(resumedId).not.toBe(sessionId);
     const resumed = (await launched(2))[1];
     expect(resumed?.args.slice(0, 2)).toEqual(["--resume", conversation]);
     await eventually(async () =>
-      expect(await h.screen(second.body.sessionId)).toContain("/to-spec"),
+      expect(await h.screen(resumedId as string)).toContain("/to-spec"),
     );
     // A saved conversation resumes: no second launch with --session-id.
     await pause(300);
@@ -478,15 +481,12 @@ describe("Sessions", () => {
   });
 
   test("continuing a conversation that was never saved starts it under the same id", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const first = await open(created.id, FRESH);
+    const { idea: created, sessionId } = await ideaAt("Grill");
     await launched(1);
     const conversation = h.launches()[0]?.args[1];
-    await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
-    await eventually(async () =>
-      expect(await stateOf(first.body.sessionId)).toBe("stopped"),
-    );
-    const second = await open(created.id, CONTINUE);
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
+    const second = await moveTo(created.id, "Spec");
     const launches = await launched(3);
     const named = launches.map((launch) => launch.args.slice(0, 2));
     expect(named).toContainEqual(["--resume", conversation]);
@@ -494,14 +494,44 @@ describe("Sessions", () => {
       ["--session-id", conversation],
       ["--session-id", conversation],
     ]);
-    await eventually(async () =>
-      expect(await stateOf(second.body.sessionId)).toBe("running"),
-    );
+    await eventually(async () => expect(await stateOf(second as string)).toBe("running"));
+  });
+
+  test("a Move never stops a running Session", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    const built = await moveTo(created.id, "Build"); // a Fresh Stage: a second Session
+    expect(built).not.toBe(sessionId);
+    await move(created.id, null);
+    expect(await tmuxSessions()).toEqual(new Set([sessionId, built]));
+    await eventually(async () => {
+      expect(await stateOf(sessionId)).toBe("running");
+      expect(await stateOf(built as string)).toBe("running");
+    });
+  });
+
+  test("the History records each Session open and the Stage it serves", async () => {
+    const { idea: created, stage: grill, sessionId } = await ideaAt("Grill");
+    const spec = await stage("Spec");
+    await move(created.id, spec.id); // carries on the running Session
+    await open(created.id, FRESH); // by hand
+    const { sessionOpens, sessions } = await h.state();
+    const byHand = sessions.find((s) => s.id !== sessionId)?.id;
+    expect(
+      sessionOpens.map(({ ideaId, sessionId, stageId, carriedOn }) => ({
+        ideaId,
+        sessionId,
+        stageId,
+        carriedOn,
+      })),
+    ).toEqual([
+      { ideaId: created.id, sessionId, stageId: grill.id, carriedOn: false },
+      { ideaId: created.id, sessionId, stageId: spec.id, carriedOn: true },
+      { ideaId: created.id, sessionId: byHand, stageId: spec.id, carriedOn: false },
+    ]);
   });
 
   test("advisor off disables Claude Code's advisor tool; an advisor model is a flag", async () => {
     const { ws, idea: created, stage: grill } = await ideaAt("Grill");
-    await open(created.id, FRESH);
     const [off] = await launched(1);
     expect(off?.advisorDisabled).toBe("1");
     expect(off?.args).not.toContain("--advisor");
@@ -516,40 +546,47 @@ describe("Sessions", () => {
   });
 
   test("a Session whose Claude Code exits keeps its pane until it is closed", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const { body } = await open(created.id, FRESH);
-    await ready(body.sessionId);
-    await h.send(body.sessionId, "/exit");
-    await eventually(async () => expect(await stateOf(body.sessionId)).toBe("exited"));
-    expect(await h.tmux.hasSession(body.sessionId)).toBe(true);
+    const { sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    await h.send(sessionId, "/exit");
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("exited"));
+    expect(await h.tmux.hasSession(sessionId)).toBe(true);
 
-    await h.api("DELETE", `/api/sessions/${body.sessionId}`);
-    expect(await h.tmux.hasSession(body.sessionId)).toBe(false);
-    expect(await stateOf(body.sessionId)).toBe("stopped");
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    expect(await h.tmux.hasSession(sessionId)).toBe(false);
+    expect(await stateOf(sessionId)).toBe("stopped");
   });
 
-  test("continuing an Exited Session closes its pane and resumes in a new Session", async () => {
-    const { idea: created } = await ideaAt("Grill");
-    const first = await open(created.id, FRESH);
-    await ready(first.body.sessionId);
-    await h.send(first.body.sessionId, "hello");
-    await h.send(first.body.sessionId, "/exit");
-    await eventually(async () =>
-      expect(await stateOf(first.body.sessionId)).toBe("exited"),
-    );
-    const second = await open(created.id, CONTINUE);
-    expect(second.body.sessionId).not.toBe(first.body.sessionId);
-    expect(await tmuxSessions()).toEqual(new Set([second.body.sessionId]));
+  test("a Move to a Continue Stage closes an Exited Session's pane and resumes in a new Session", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    await h.send(sessionId, "hello");
+    await h.send(sessionId, "/exit");
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("exited"));
+    const second = await moveTo(created.id, "Spec");
+    expect(second).not.toBe(sessionId);
+    expect(await tmuxSessions()).toEqual(new Set([second]));
     const resumed = (await launched(2))[1];
     expect(resumed?.args[0]).toBe("--resume");
   });
 
+  test("continuing by hand carries on the running Session", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    const continued = await open(created.id, CONTINUE);
+    expect(continued.body.sessionId).toBe(sessionId);
+    const pastes = await eventually(() => {
+      const got = h.launches()[0]?.pastes ?? [];
+      expect(got).toHaveLength(2);
+      return got;
+    });
+    expect(pastes[1]).toMatch(/^\/grill-with-docs/);
+  });
+
   test("deleting an Idea or its Workspace ends their running Sessions", async () => {
-    const { ws, idea: first } = await ideaAt("Grill");
+    const { ws, idea: first, sessionId: a } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");
-    await move(second.id, (await stage("Grill")).id);
-    const a = (await open(first.id, FRESH)).body.sessionId;
-    const b = (await open(second.id, FRESH)).body.sessionId;
+    const b = await moveTo(second.id, "Grill");
     expect(await tmuxSessions()).toEqual(new Set([a, b]));
     await h.api("DELETE", `/api/ideas/${first.id}`);
     expect(await tmuxSessions()).toEqual(new Set([b]));
@@ -557,15 +594,21 @@ describe("Sessions", () => {
     expect(await tmuxSessions()).toEqual(new Set());
   });
 
-  test("a Workspace whose folder went missing can't open a Session", async () => {
+  test("a Workspace whose folder went missing still moves its Ideas but opens no Session", async () => {
     const other = join(h.root, "projects", "beta");
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    await move(created.id, (await stage("Grill")).id);
     rmSync(other, { recursive: true });
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
+    const moved = await move(created.id, (await stage("Grill")).id);
+    expect(moved.status).toBe(200);
+    expect(moved.body).toMatchObject({
+      idea: { stageId: expect.any(String) },
+      sessionId: null,
+    });
     expect((await open(created.id, FRESH)).status).toBe(409);
+    expect(await tmuxSessions()).toEqual(new Set());
   });
 
   test("a Workspace whose folder became a file is Missing and can't open a Session", async () => {
@@ -573,10 +616,10 @@ describe("Sessions", () => {
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    await move(created.id, (await stage("Grill")).id);
     rmSync(other, { recursive: true });
     writeFileSync(other, "not a folder");
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
+    expect((await move(created.id, (await stage("Grill")).id)).body.sessionId).toBeNull();
     expect((await open(created.id, FRESH)).status).toBe(409);
     expect(await tmuxSessions()).toEqual(new Set());
   });

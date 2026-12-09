@@ -45,10 +45,13 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     return c.json({ error: "Internal error" }, 500);
   });
 
-  // Every change goes through here, so every Device hears of it.
+  // Every change goes through here, so every Device hears of it. A refusal (4xx) changed
+  // nothing; a failure (5xx) may have come after a change, such as a Move whose Session then
+  // failed to open, so the Devices refetch.
   app.use("/api/*", async (c, next) => {
     await next();
-    if (!isRead(c.req.method) && c.res.status < 400) changes.notify();
+    const refused = c.res.status >= 400 && c.res.status < 500;
+    if (!isRead(c.req.method) && !refused) changes.notify();
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
@@ -66,6 +69,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
       ideas: store.ideas(),
       sessions: await sessions.list(),
       moves: store.moves(),
+      sessionOpens: store.sessionOpens(),
     };
     return c.json(state);
   });
@@ -196,7 +200,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
-    return c.json(store.moveIdea(c.req.param("id"), to));
+    return c.json(await sessions.move(c.req.param("id"), to));
   });
 
   app.delete("/api/ideas/:id", async (c) => {
