@@ -26,8 +26,10 @@ async function moveToGrill(page: Page) {
   await page.getByRole("option", { name: "Grill" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await page.goto(`${h.base}/w/${ws.body.id}`);
-  await page.getByRole("tab", { name: /Grill/ }).click();
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Grill" })
+    .getByRole("button", { name: "Dark mode", exact: true })
+    .click();
 }
 
 test("entering the Pipeline gives the Idea its Issue", async ({ page }) => {
