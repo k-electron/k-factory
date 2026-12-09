@@ -2,7 +2,7 @@ import { FolderGit2, Plus, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -14,6 +14,7 @@ import {
 import type { AppState } from "../api";
 import { isQueued } from "../place";
 import { navigate } from "../route";
+import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { TopBar } from "./TopBar";
 
@@ -71,18 +72,12 @@ export function HomePage({ state }: { state: AppState }) {
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
                 <li key={workspace.id}>
-                  <Card
-                    role="button"
-                    tabIndex={0}
-                    className="cursor-pointer gap-1 py-4 transition-colors hover:bg-accent/40"
-                    onClick={() => openWorkspace(workspace.id)}
-                    onKeyDown={(event) =>
-                      event.key === "Enter" && openWorkspace(workspace.id)
-                    }
-                  >
+                  <ButtonCard className="gap-1 py-4">
                     <CardHeader className="px-4">
                       <CardTitle className="flex items-center gap-2">
-                        {workspace.name}
+                        <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
+                          {workspace.name}
+                        </ButtonCardTrigger>
                         {workspace.missing ? (
                           <Badge variant="destructive">Missing</Badge>
                         ) : null}
@@ -94,7 +89,7 @@ export function HomePage({ state }: { state: AppState }) {
                         {queued} queued · {ideas.length - queued - done} in the Pipeline
                       </CardDescription>
                     </CardHeader>
-                  </Card>
+                  </ButtonCard>
                 </li>
               );
             })}
