@@ -40,7 +40,8 @@ import {
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaTo, moveTargets, placeOf } from "../move";
+import { moveIdeaTo, moveTargets } from "../move";
+import { pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { ErrorAlert } from "./ErrorAlert";
@@ -156,7 +157,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
-          value={placeOf(idea)}
+          value={pickerValueOf(idea)}
           onValueChange={(value) => void moveIdeaTo(idea.id, value)}
         >
           <SelectTrigger id="idea-stage" className="w-full">
@@ -313,12 +314,6 @@ const SESSION_STATE_LABELS: Record<SessionState, string> = {
   stopped: "Stopped",
 };
 
-/** The name of a Stage, or the Idea queue for null. */
-function stageLabel(stages: AppState["stages"], stageId: string | null): string {
-  if (stageId === null) return "Idea queue";
-  return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
-}
-
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 function History({
   moves,
@@ -347,10 +342,8 @@ function History({
           "move" in event ? (
             <li key={event.move.id} className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">
-                {event.move.fromDone
-                  ? "Done"
-                  : stageLabel(stages, event.move.fromStageId)}{" "}
-                → {event.move.toDone ? "Done" : stageLabel(stages, event.move.toStageId)}
+                {placeLabel(stages, event.move.fromStageId, event.move.fromDone)} →{" "}
+                {placeLabel(stages, event.move.toStageId, event.move.toDone)}
               </span>
               <When at={event.at} />
             </li>
@@ -400,7 +393,7 @@ function SessionItem({
         {SESSION_STATE_LABELS[state]}
       </Badge>
       <span className="min-w-0 flex-1 truncate">
-        Session at {stageLabel(stages, open.stageId)}
+        Session at {placeLabel(stages, open.stageId)}
         {open.carriedOn ? ", carried on" : ""}
         {session ? ` · ${session.launch.model}` : ""}
       </span>

@@ -116,12 +116,12 @@ Open the tickets as sub-issues of {{issue}}.'
   ALTER TABLE moves ADD COLUMN to_done INTEGER NOT NULL DEFAULT 0;
   -- The Ideas at an install's Done Stage become Done, with the Move recorded; then the Stage
   -- goes, and its Overrides with it.
-  INSERT INTO moves (id, idea_id, from_stage_id, to_stage_id, created_at, to_done)
-    SELECT lower(hex(randomblob(16))), ideas.id, ideas.stage_id, NULL,
-      CAST(unixepoch('subsec') * 1000 AS INTEGER), 1
-    FROM ideas JOIN stages ON stages.id = ideas.stage_id WHERE stages.name = 'Done';
-  UPDATE ideas SET done_at = CAST(unixepoch('subsec') * 1000 AS INTEGER), stage_id = NULL
+  UPDATE ideas SET done_at = CAST(unixepoch('subsec') * 1000 AS INTEGER)
     WHERE stage_id IN (SELECT id FROM stages WHERE name = 'Done');
+  INSERT INTO moves (id, idea_id, from_stage_id, to_stage_id, created_at, to_done)
+    SELECT lower(hex(randomblob(16))), id, stage_id, NULL, done_at, 1
+    FROM ideas WHERE done_at IS NOT NULL;
+  UPDATE ideas SET stage_id = NULL WHERE done_at IS NOT NULL;
   DELETE FROM stages WHERE name = 'Done';
   `,
 ];
@@ -459,8 +459,8 @@ export class Store {
   moveIdea(id: string, to: string | null): Idea {
     const idea = this.idea(id);
     if (to !== null) this.stage(to);
-    const done = idea.doneAt !== null;
-    if (!done && idea.stageId === to) return idea;
+    const wasDone = idea.doneAt !== null;
+    if (!wasDone && idea.stageId === to) return idea;
     const now = Date.now();
     this.transaction(() => {
       this.db
@@ -468,7 +468,7 @@ export class Store {
           "UPDATE ideas SET stage_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
         )
         .run(to, now, id);
-      this.recordMove(id, idea.stageId, to, done, false, now);
+      this.recordMove(id, { from: idea.stageId, to, fromDone: wasDone }, now);
     });
     return this.idea(id);
   }
@@ -487,24 +487,34 @@ export class Store {
           "UPDATE ideas SET stage_id = NULL, done_at = ?, updated_at = ? WHERE id = ?",
         )
         .run(now, now, id);
-      this.recordMove(id, idea.stageId, null, false, true, now);
+      this.recordMove(id, { from: idea.stageId, to: null, toDone: true }, now);
     });
     return this.idea(id);
   }
 
   private recordMove(
     ideaId: string,
-    from: string | null,
-    to: string | null,
-    fromDone: boolean,
-    toDone: boolean,
+    move: {
+      from: string | null;
+      to: string | null;
+      fromDone?: boolean;
+      toDone?: boolean;
+    },
     at: number,
   ): void {
     this.db
       .prepare(
         `INSERT INTO moves (${MOVE_COLUMNS}) VALUES (${placeholders(MOVE_COLUMNS)})`,
       )
-      .run(randomUUID(), ideaId, from, to, at, fromDone ? 1 : 0, toDone ? 1 : 0);
+      .run(
+        randomUUID(),
+        ideaId,
+        move.from,
+        move.to,
+        at,
+        move.fromDone ? 1 : 0,
+        move.toDone ? 1 : 0,
+      );
   }
 
   /** Every Move, oldest first. */
