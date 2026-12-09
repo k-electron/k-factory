@@ -17,7 +17,5 @@ The default Stages follow Matt Pocock's process (PRINCIPLES.md 4):
 | Tickets | `/to-tickets {{issue}}`     | continue | opus, high, off        |
 | Build   | `/implement-spec {{issue}}` | fresh    | sonnet, high, opus     |
 | Review  | `/code-review`              | fresh    | opus, high, off        |
-| Done    | (nothing)                   | continue | opus, high, off        |
 
-Moving an Idea does not fire anything by itself: the owner fires the Stage's Prompt, edited
-or not, from the Idea.
+What a Move does, and when a Session opens, is ADR-0005.
