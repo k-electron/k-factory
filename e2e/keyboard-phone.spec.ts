@@ -9,9 +9,12 @@ import { openGrillSession } from "./session.ts";
  */
 const FAKE_VIEWPORT = `(() => {
   const viewport = new EventTarget();
-  let size = { width: window.innerWidth, height: window.innerHeight, offsetTop: 0 };
+  // Until a test sets a size, the visible page is the whole page. Read late: at this point
+  // the page's mobile viewport is not applied yet.
+  const whole = { width: () => window.innerWidth, height: () => window.innerHeight, offsetTop: () => 0 };
+  let size = {};
   for (const key of ["width", "height", "offsetTop"]) {
-    Object.defineProperty(viewport, key, { get: () => size[key] });
+    Object.defineProperty(viewport, key, { get: () => size[key] ?? whole[key]() });
   }
   Object.defineProperty(window, "visualViewport", { get: () => viewport });
   window.__viewport = (next) => {
@@ -97,7 +100,7 @@ test("a typing key keeps the terminal focused, so the keyboard stays up", async 
   page,
 }) => {
   await keyboardUp(page);
-  await typingKeys(page).getByRole("button", { name: "Esc" }).click();
+  await typingKeys(page).getByRole("button", { name: "Escape" }).click();
   expect(
     await page.evaluate<boolean>(
       `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
@@ -125,6 +128,7 @@ test("Paste sends the clipboard as one bracketed paste", async ({ context, page 
   await page.evaluate(`navigator.clipboard.writeText("pasted\\nlines")`);
   await typingKeys(page).getByRole("button", { name: "Paste" }).click();
   await eventually(async () =>
-    expect(h.launches()[0]?.pastes).toEqual(["pasted\rlines"]),
+    // The Move pasted the Prompt first; Paste is the next one.
+    expect(h.launches()[0]?.pastes.at(-1)).toBe("pasted\rlines"),
   );
 });
