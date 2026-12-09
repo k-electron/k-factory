@@ -55,10 +55,15 @@ test("the screens use the glossary's words", async ({ page }) => {
     "Anything Claude should know",
   );
   await expect(sheet.getByText("Session policy", { exact: true })).toBeVisible();
+  await sheet.getByRole("tab", { name: "Continue" }).click();
+  await expect(
+    sheet.getByText(/^Carries on (in the running Session|the Idea's last conversation)/),
+  ).toBeVisible();
   await expect(sheet.getByText(/\bagent\b|\bresume/i)).toHaveCount(0);
 });
 
-test("a Stage's Session policy is labelled as such in Settings", async ({ page }) => {
+test("every Stage's Session policy is labelled as such in Settings", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
-  await expect(page.getByText("Session policy", { exact: true }).first()).toBeVisible();
+  const stages = (await h.state()).stages.length;
+  await expect(page.getByText("Session policy", { exact: true })).toHaveCount(stages);
 });
