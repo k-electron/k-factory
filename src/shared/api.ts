@@ -57,13 +57,35 @@ export interface Move {
   createdAt: number;
 }
 
+/**
+ * A Session opened for an Idea at a Stage, by a Move or by hand. `carriedOn` when the open
+ * carried on the Idea's running Session, typing the Stage's Prompt into it, rather than
+ * starting a Session.
+ */
+export interface SessionOpen {
+  id: string;
+  ideaId: string;
+  sessionId: string;
+  stageId: string;
+  carriedOn: boolean;
+  createdAt: number;
+}
+
+/** The answer to a Move: the Idea where it now is, and the Session the Move opened, if any. */
+export interface MoveResponse {
+  idea: Idea;
+  sessionId: string | null;
+}
+
 export interface AppState {
   workspaces: Workspace[];
   stages: Stage[];
   ideas: Idea[];
   sessions: Session[];
-  /** Every Move, oldest first: with Sessions, the Ideas' History. */
+  /** Every Move, oldest first: with the Session opens, the Ideas' History. */
   moves: Move[];
+  /** Every Session open, oldest first. */
+  sessionOpens: SessionOpen[];
 }
 
 /**

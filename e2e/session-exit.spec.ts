@@ -27,13 +27,12 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
     },
   );
   const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
-  const opened = await h.api<{ sessionId: string }>(
+  const moved = await h.api<{ sessionId: string }>(
     "POST",
-    `/api/ideas/${idea.body.id}/sessions`,
-    { mode: "fresh" },
+    `/api/ideas/${idea.body.id}/moves`,
+    { to: grill?.id },
   );
-  const sessionId = opened.body.sessionId;
+  const sessionId = moved.body.sessionId;
 
   await page.goto(`${h.base}/s/${sessionId}`);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");

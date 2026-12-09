@@ -18,13 +18,14 @@ async function openSession(): Promise<string> {
     await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "T" })
   ).body;
   const grill = (await h.state()).stages[0];
-  await h.api("POST", `/api/ideas/${idea.id}/moves`, { to: grill?.id });
-  const opened = await h.api<{ sessionId: string }>(
+  const moved = await h.api<{ sessionId: string }>(
     "POST",
-    `/api/ideas/${idea.id}/sessions`,
-    { mode: "fresh" },
+    `/api/ideas/${idea.id}/moves`,
+    {
+      to: grill?.id,
+    },
   );
-  return opened.body.sessionId;
+  return moved.body.sessionId;
 }
 
 function connect(sessionId: string, headers: Record<string, string>) {

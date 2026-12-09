@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Idea, Move, Stage } from "../shared/api.ts";
+import type { Idea, Move, SessionOpen, Stage } from "../shared/api.ts";
 import {
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
@@ -74,6 +74,21 @@ const MIGRATIONS: string[] = [
     created_at    INTEGER NOT NULL
   );
   CREATE INDEX moves_idea ON moves(idea_id);
+  `,
+  `
+  -- Each time a Session was opened for an Idea, by a Move or by hand. carried_on is 1 when the
+  -- open carried on the Idea's running Session rather than starting one.
+  CREATE TABLE session_opens (
+    id         TEXT PRIMARY KEY,
+    idea_id    TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL,
+    stage_id   TEXT NOT NULL,
+    carried_on INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX session_opens_idea ON session_opens(idea_id);
+  INSERT INTO session_opens (id, idea_id, session_id, stage_id, carried_on, created_at)
+    SELECT id, idea_id, id, stage_id, 0, created_at FROM sessions;
   `,
 ];
 
@@ -404,11 +419,38 @@ export class Store {
       );
     return { ...session, createdAt };
   }
+
+  /** Records that a Session was opened for an Idea at a Stage, or carried on there. */
+  addSessionOpen(open: Omit<SessionOpen, "id" | "createdAt">): void {
+    this.db
+      .prepare(
+        `INSERT INTO session_opens (${SESSION_OPEN_COLUMNS}) VALUES (${placeholders(SESSION_OPEN_COLUMNS)})`,
+      )
+      .run(
+        randomUUID(),
+        open.ideaId,
+        open.sessionId,
+        open.stageId,
+        open.carriedOn ? 1 : 0,
+        Date.now(),
+      );
+  }
+
+  /** Every Session open, oldest first. */
+  sessionOpens(): SessionOpen[] {
+    const rows = this.db
+      .prepare(
+        `SELECT ${SESSION_OPEN_COLUMNS} FROM session_opens ORDER BY created_at, rowid`,
+      )
+      .all() as Array<Record<string, string | number>>;
+    return rows.map(toSessionOpen);
+  }
 }
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS = "id, workspace_id, title, notes, issue, stage_id, updated_at";
 const MOVE_COLUMNS = "id, idea_id, from_stage_id, to_stage_id, created_at";
+const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
 
@@ -468,6 +510,17 @@ function toSession(row: Record<string, string | number>): SessionRow {
     stageId: row.stage_id as string,
     conversationId: row.conversation_id as string,
     launch: launchFromRow(row),
+    createdAt: row.created_at as number,
+  };
+}
+
+function toSessionOpen(row: Record<string, string | number>): SessionOpen {
+  return {
+    id: row.id as string,
+    ideaId: row.idea_id as string,
+    sessionId: row.session_id as string,
+    stageId: row.stage_id as string,
+    carriedOn: row.carried_on === 1,
     createdAt: row.created_at as number,
   };
 }
