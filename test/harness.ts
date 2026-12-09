@@ -42,6 +42,8 @@ export interface Harness {
     cwd: string;
     advisorDisabled: string;
     input: string;
+    /** Each bracketed paste it got, whole. */
+    pastes: string[];
   }>;
   /** Clears Claude Code's input in a Session, types `line` and presses Enter. */
   send(sessionId: string, line: string): Promise<void>;
@@ -120,6 +122,10 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
             /** CLAUDE_CODE_DISABLE_ADVISOR_TOOL as the program saw it; "" when unset. */
             advisorDisabled: read(".env"),
             input: read(".input"),
+            pastes: read(".pastes")
+              .split("\n")
+              .filter(Boolean)
+              .map((line) => JSON.parse(line) as string),
           };
         });
     },
