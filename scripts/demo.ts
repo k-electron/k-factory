@@ -30,7 +30,7 @@ for (const dir of readdirSync(results)) {
     "error",
     "-i",
     video,
-    // H.264 in yuv420p needs even sides; the Pixel 7 viewport is 839 tall.
+    // H.264 in yuv420p needs even sides; a viewport may have an odd one.
     "-vf",
     "pad=ceil(iw/2)*2:ceil(ih/2)*2",
     "-c:v",
