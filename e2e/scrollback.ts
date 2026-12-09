@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { Harness } from "../test/harness.ts";
+import { openGrillSession } from "./session.ts";
 
 /** Lines the stand-in prints: far more than one screen of scrollback. */
 export const PRINTED = 300;
@@ -9,18 +10,8 @@ export const PRINTED = 300;
  * and returns the Session's id once the last one shows.
  */
 export async function sessionWithScrollback(h: Harness, page: Page): Promise<string> {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
-  await page.goto(`${h.base}/w/${ws.body.id}`);
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await page.getByLabel("Stage").click();
-  await page.getByRole("option", { name: "Grill" }).click();
-  await expect(page).toHaveURL(/\/s\//);
-  const sessionId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const sessionId = await openGrillSession(h, page);
   const rows = page.locator(".xterm-rows");
-  await expect(rows).toContainText("/grill-with-docs");
   await h.send(sessionId, `/print ${PRINTED}`);
   await expect(rows).toContainText(`line-${PRINTED}-end`);
   await expect(rows).not.toContainText("line-003-end");

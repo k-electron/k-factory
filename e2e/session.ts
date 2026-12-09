@@ -1,0 +1,20 @@
+import { expect, type Page } from "@playwright/test";
+import type { Harness } from "../test/harness.ts";
+
+/**
+ * Moves a fresh Idea to Grill in the UI, which opens its Session's terminal, and returns the
+ * Session's id once the stand-in shows the Grill Prompt, typed in and not sent.
+ */
+export async function openGrillSession(h: Harness, page: Page): Promise<string> {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page.getByLabel("Stage").click();
+  await page.getByRole("option", { name: "Grill" }).click();
+  await expect(page).toHaveURL(/\/s\//);
+  await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
+  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
+}

@@ -85,6 +85,10 @@ _Avoid_: setting, custom value
 One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
 _Avoid_: terminal, run, agent
 
+**Smart typing**:
+On an iPhone, typing into a **Session** the way any text field takes it, with autocorrect, suggestions and swipe typing. On unless the **Owner** turns it off for that **Session**, on that **Device**.
+_Avoid_: compose box, IME mode
+
 **Scrollback**:
 The lines a **Session** printed that have scrolled off the top of its screen, which the **Owner** scrolls back through. Not an **Idea**'s **History**.
 _Avoid_: history, buffer
