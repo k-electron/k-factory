@@ -2,6 +2,7 @@
  * Seam 1: the server, driven over HTTP and WebSocket exactly as a browser behind `tailscale
  * serve` would, with real tmux on a throwaway socket and a stand-in for `claude`.
  */
+
 import {
   mkdirSync,
   mkdtempSync,
@@ -12,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { isRead } from "../src/server/access-guard.ts";
 import { type RunningServer, startServer } from "../src/server/server.ts";
 import { TmuxDriver } from "../src/server/tmux.ts";
 import type { AppState } from "../src/shared/api.ts";
@@ -65,6 +67,8 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
       method,
       headers: {
         "tailscale-user-login": LOGIN,
+        // A browser sends Origin with every write, and the guard refuses a write without it.
+        ...(isRead(method) ? {} : { origin: base }),
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
