@@ -130,12 +130,12 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
         });
     },
     async send(sessionId, line) {
-      const target = `=kf-${sessionId}:`;
-      const tmux = (...args: string[]) =>
-        promisify(execFile)("tmux", ["-L", socket, ...args]);
-      await tmux("send-keys", "-t", target, "C-u");
-      await tmux("send-keys", "-t", target, "-l", line);
-      await tmux("send-keys", "-t", target, "Enter");
+      const target = tmux.paneTarget(sessionId);
+      const sendKeys = (...keys: string[]) =>
+        promisify(execFile)("tmux", ["-L", socket, "send-keys", "-t", target, ...keys]);
+      await sendKeys("C-u");
+      await sendKeys("-l", line);
+      await sendKeys("Enter");
     },
     screen(sessionId) {
       return tmux.capture(sessionId);

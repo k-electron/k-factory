@@ -46,7 +46,8 @@ process.stdout.write("\x1b[?2004h");
 process.stdout.write("fake claude ready\r\n> ");
 process.stdin.on("data", (chunk) => {
   // Each bracketed paste is recorded whole, so tests can tell a paste from typing.
-  for (const [, pasted] of chunk.matchAll(/\x1b\[200~([\s\S]*?)\x1b\[201~/g)) {
+  for (const part of chunk.split("\x1b[200~").slice(1)) {
+    const pasted = part.split("\x1b[201~")[0];
     appendFileSync(`${log}.pastes`, `${JSON.stringify(pasted)}\n`);
   }
   for (const key of chunk.replaceAll("\x1b[200~", "").replaceAll("\x1b[201~", "")) {

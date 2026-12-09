@@ -6,8 +6,8 @@ phone. Reachable only on your tailnet.
 - **Workspaces**: one per project folder, each with an **Idea queue**.
 - **Pipeline**: move an Idea through Grill, Spec, Tickets, Build, Review and Done.
 - **Sessions**: at any Stage, open the real Claude Code TUI, running in tmux in the Workspace's
-  folder, with the Stage's prompt typed into its input for you to edit and send. A Stage starts
-  a fresh agent or continues the last Session, with its own model, effort and advisor.
+  folder, with the Stage's Prompt typed into its input for you to edit and send. A Stage starts
+  a Fresh conversation or continues the Idea's last one, with its own model, effort and advisor.
 - **Configuration**: edit the Pipeline globally; override model, effort and advisor per
   Workspace. Running Sessions are never changed.
 

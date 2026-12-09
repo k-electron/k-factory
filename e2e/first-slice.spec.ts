@@ -40,8 +40,8 @@ test("an Idea goes from the Idea queue to a running Grill Session in its termina
   // The terminal shows the Claude Code TUI (here its stand-in) in the Workspace's folder, with
   // the Grill Prompt typed into its input once it is ready, and not sent.
   await expect(page).toHaveURL(/\/s\//);
+  // The Prompt can fill a phone's screen, pushing the stand-in's first line out of view.
   const terminal = page.locator(".xterm-rows");
-  await expect(terminal).toContainText("fake claude ready");
   await expect(terminal).toContainText("/grill-with-docs");
   await expect(terminal).toContainText("Idea: Dark mode");
   await expect(terminal).not.toContainText("got:");

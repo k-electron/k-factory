@@ -11,6 +11,7 @@ A Move to a Fresh Stage opens a new Session and a Move to a Continue Stage carri
 
 - Every launch passes `--settings` with a silent `SessionStart` hook, as k-bench passes its own. Claude Code runs it once a conversation starts, on launch or resume. It signals a tmux `wait-for` channel named for the Session; the server waits on that channel. tmux remembers a signal sent before anyone waits, and closing a Session releases its waiter.
 - The Prompt is typed with one `paste-buffer -p -r`: a bracketed paste when Claude Code asked for one, and line breaks kept as line feeds, which Claude Code takes as new lines in its input. A carriage return would press Enter, so nothing is sent even without bracketed paste. Nothing presses Enter after it.
-- Continue on a running Session types the Prompt in at once.
+- Continue on a running Session types the Prompt in as soon as that Claude Code is ready, after any Prompt still waiting for it, so Prompts arrive whole and in order. Unsent Prompts add up in the input.
+- A Claude Code that ends before it reports ready releases the wait, so nothing is left waiting.
 - The open request carries only the Session policy. A Prompt typed in while k-factory restarts is lost; the Session stays open and idle.
-- Checked against a stand-in for Claude Code that reads keys as Claude Code does; the first check against Claude Code itself is on the Host.
+- Checked against a stand-in for Claude Code that reads keys as Claude Code does. Two things only the Host can show: that Claude Code's input is up, with bracketed paste on, when `SessionStart` runs, and that no first-run dialog is in front of it then.

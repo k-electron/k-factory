@@ -36,9 +36,9 @@ import {
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { IDEA_QUEUE, toStageId } from "../ideaQueue";
+import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
-import { LAUNCH_OPTION_LABELS } from "./LaunchOptionFields";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
