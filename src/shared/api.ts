@@ -58,7 +58,7 @@ export interface Move {
 }
 
 /**
- * A Session opened for an Idea at a Stage, by a Move or by hand. `continued` when the open
+ * A Session opened for an Idea at a Stage, by a Move or by hand. `carriedOn` when the open
  * carried on the Idea's running Session, typing the Stage's Prompt into it, rather than
  * starting a Session.
  */
@@ -67,7 +67,7 @@ export interface SessionOpen {
   ideaId: string;
   sessionId: string;
   stageId: string;
-  continued: boolean;
+  carriedOn: boolean;
   createdAt: number;
 }
 

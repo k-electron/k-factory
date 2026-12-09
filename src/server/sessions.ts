@@ -16,6 +16,9 @@ import type { TmuxDriver } from "./tmux.ts";
 
 export class Refused extends Error {}
 
+/** The Workspace's folder is gone, so no Session can open in it. */
+export class FolderMissing extends Refused {}
+
 export class Sessions {
   private readonly store: Store;
   private readonly tmux: TmuxDriver;
@@ -56,7 +59,7 @@ export class Sessions {
       const sessionId = await this.openAtStage(ideaId, this.store.stage(to).policy);
       return { idea, sessionId };
     } catch (error) {
-      if (error instanceof Refused) return { idea, sessionId: null };
+      if (error instanceof FolderMissing) return { idea, sessionId: null };
       throw error;
     }
   }
@@ -75,7 +78,7 @@ export class Sessions {
     }
     const workspace = this.store.workspace(idea.workspaceId);
     if (!isFolder(workspace.folder)) {
-      throw new Refused("The Workspace's folder is missing");
+      throw new FolderMissing("The Workspace's folder is missing");
     }
     const stage = this.store.stage(idea.stageId);
     const prompt = renderPrompt(stage.prompt, idea);
@@ -90,8 +93,8 @@ export class Sessions {
       prompt,
     };
     const last = this.store.lastSession(ideaId);
-    const opened = (sessionId: string, continued: boolean): string => {
-      this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, continued });
+    const recordOpen = (sessionId: string, carriedOn: boolean): string => {
+      this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, carriedOn });
       return sessionId;
     };
 
@@ -99,7 +102,7 @@ export class Sessions {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
         if (prompt !== "") this.type(last.id, prompt);
-        return opened(last.id, true);
+        return recordOpen(last.id, true);
       }
       // The new Session carries on the conversation, so the Exited one's pane can go.
       if (state === "exited") await this.end(last.id);
@@ -107,14 +110,14 @@ export class Sessions {
         conversationId: last.conversationId,
         resume: true,
       });
-      return opened(resumed, false);
+      return recordOpen(resumed, false);
     }
     // A fresh conversation, or `continue` with nothing to continue.
     const fresh = await this.start(opening, {
       conversationId: randomUUID(),
       resume: false,
     });
-    return opened(fresh, false);
+    return recordOpen(fresh, false);
   }
 
   /**

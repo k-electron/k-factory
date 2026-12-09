@@ -45,10 +45,13 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     return c.json({ error: "Internal error" }, 500);
   });
 
-  // Every change goes through here, so every Device hears of it.
+  // Every change goes through here, so every Device hears of it. A refusal (4xx) changed
+  // nothing; a failure (5xx) may have come after a change, such as a Move whose Session then
+  // failed to open, so the Devices refetch.
   app.use("/api/*", async (c, next) => {
     await next();
-    if (!isRead(c.req.method) && c.res.status < 400) changes.notify();
+    const refused = c.res.status >= 400 && c.res.status < 500;
+    if (!isRead(c.req.method) && !refused) changes.notify();
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
