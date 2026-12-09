@@ -11,9 +11,35 @@ export interface Conversation {
 }
 
 /**
+ * A hook command running `steps` as one line of `sh` that prints nothing and exits 0 whatever
+ * happens, as in k-bench: Claude Code adds what a `SessionStart` hook prints to the
+ * conversation, and a failing hook must never show in it.
+ */
+function silentHook(...steps: string[]): string {
+  return ["{", ...steps, "} >/dev/null 2>&1; exit 0"].join(" ");
+}
+
+/**
+ * Claude Code runs this `SessionStart` hook once a conversation starts, on launch and on
+ * resume: it is how Claude Code reports it is ready (ADR-0006). It signals the Session's
+ * ready channel, which the launcher exports as `KF_READY_CHANNEL`. Bare `tmux` reaches
+ * k-factory's socket through `$TMUX`, which tmux sets in the pane. It runs again on `/clear`
+ * and the like; by then nothing waits, and the signal does nothing.
+ */
+const READY_HOOK = silentHook(
+  '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
+);
+
+/** The `--settings` every launch passes, for the ready hook. `--resume` doesn't keep them. */
+const SETTINGS = JSON.stringify({
+  hooks: { SessionStart: [{ hooks: [{ type: "command", command: READY_HOOK }] }] },
+});
+
+/**
  * The script a Session's pane runs to start Claude Code, as in k-bench. Arguments, never script
  * text: whether the advisor is off (1 or 0), whether to resume (1 or 0), the conversation id,
- * the program, then its flags and Prompt.
+ * the ready channel, the program, then its flags. There is no Prompt argument: Claude Code
+ * would send it at once, so the Prompt is typed in once Claude Code is ready (ADR-0006).
  *
  * Advisor off sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (see disablesAdvisor).
  *
@@ -29,8 +55,9 @@ const LAUNCHER = `
 advisor_off=$1
 resume=$2
 conversation=$3
-program=$4
-shift 4
+export KF_READY_CHANNEL="$4"
+program=$5
+shift 5
 [ "$advisor_off" = 1 ] && export CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1
 if [ "$resume" = 1 ]; then
   "$program" --resume "$conversation" "$@" && exit 0
@@ -43,7 +70,7 @@ export function claudeCommand(
   program: string,
   conversation: Conversation,
   options: LaunchOptions,
-  prompt: string,
+  readyChannel: string,
 ): { program: string; args: string[] } {
   return {
     program: "/bin/sh",
@@ -54,9 +81,11 @@ export function claudeCommand(
       disablesAdvisor(options) ? "1" : "0",
       conversation.resume ? "1" : "0",
       conversation.conversationId,
+      readyChannel,
       program,
       ...launchFlags(options),
-      ...(prompt === "" ? [] : [prompt]),
+      "--settings",
+      SETTINGS,
     ],
   };
 }

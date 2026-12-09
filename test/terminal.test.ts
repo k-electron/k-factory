@@ -22,11 +22,7 @@ async function openSession(): Promise<string> {
   const opened = await h.api<{ sessionId: string }>(
     "POST",
     `/api/ideas/${idea.id}/sessions`,
-    {
-      prompt: "",
-      mode: "fresh",
-      launch: { model: "default", effort: "default", advisor: "default" },
-    },
+    { mode: "fresh" },
   );
   return opened.body.sessionId;
 }
@@ -46,7 +42,7 @@ test("the terminal shows a Session's screen and types into it", async () => {
   });
   await new Promise((resolve) => socket.once("open", resolve));
   await eventually(() => expect(screen).toContain("fake claude ready"));
-  socket.send(JSON.stringify({ type: "input", data: "hello from the browser\r" }));
+  socket.send(JSON.stringify({ type: "input", data: "\x15hello from the browser\r" }));
   await eventually(() => expect(screen).toContain("got: hello from the browser"));
   socket.close();
   // Closing the terminal leaves the Session running.

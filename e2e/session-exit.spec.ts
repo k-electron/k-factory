@@ -31,17 +31,14 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
   const opened = await h.api<{ sessionId: string }>(
     "POST",
     `/api/ideas/${idea.body.id}/sessions`,
-    {
-      prompt: "",
-      mode: "fresh",
-      launch: { model: "default", effort: "default", advisor: "default" },
-    },
+    { mode: "fresh" },
   );
   const sessionId = opened.body.sessionId;
 
   await page.goto(`${h.base}/s/${sessionId}`);
-  await expect(page.locator(".xterm-rows")).toContainText("fake claude ready");
+  await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.press("Control+U"); // clears the Grill Prompt from Claude Code's input
   await page.keyboard.type("/exit");
   await page.keyboard.press("Enter");
 
