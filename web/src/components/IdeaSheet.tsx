@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { IDEA_QUEUE } from "@/ideaQueue";
 import type { Session } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
@@ -32,8 +33,6 @@ import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import { LaunchOptionFields } from "./LaunchOptionFields";
-
-const QUEUE = "__queue";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, and the Session to fire at its
@@ -132,16 +131,16 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
-          value={idea.stageId ?? QUEUE}
+          value={idea.stageId ?? IDEA_QUEUE}
           onValueChange={(value) =>
-            void api.updateIdea(idea.id, { stageId: value === QUEUE ? null : value })
+            void api.updateIdea(idea.id, { stageId: value === IDEA_QUEUE ? null : value })
           }
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={QUEUE}>Idea queue</SelectItem>
+            <SelectItem value={IDEA_QUEUE}>Idea queue</SelectItem>
             {stages.map((stage) => (
               <SelectItem key={stage.id} value={stage.id}>
                 {stage.name}

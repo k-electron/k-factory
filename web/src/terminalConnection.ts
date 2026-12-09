@@ -4,9 +4,11 @@
  */
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import type { TerminalClientMessage } from "../../src/shared/api.ts";
-
-const SESSION_ENDED = 4000;
+import {
+  TERMINAL_PATH,
+  TERMINAL_SESSION_ENDED,
+  type TerminalClientMessage,
+} from "../../src/shared/api.ts";
 
 export interface TerminalConnection {
   /** Sends keystrokes as if typed. */
@@ -44,12 +46,12 @@ export function connectTerminal(
 
   const connect = () => {
     const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-    const url = `${scheme}://${window.location.host}/api/terminal/${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`;
+    const url = `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`;
     socket = new WebSocket(url);
     socket.onmessage = (event) => terminal.write(event.data as string);
     socket.onclose = (event) => {
       if (disposed) return;
-      if (event.code === SESSION_ENDED) {
+      if (event.code === TERMINAL_SESSION_ENDED) {
         onEnded();
         return;
       }

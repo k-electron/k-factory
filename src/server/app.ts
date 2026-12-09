@@ -1,5 +1,5 @@
 /** The HTTP API. Every route sits behind the access guard (`server.ts`). */
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, resolve } from "node:path";
 import { Hono } from "hono";
@@ -10,8 +10,10 @@ import type {
   OpenSessionResponse,
   Workspace,
 } from "../shared/api.ts";
-import { isLaunchChoice, type LaunchOptions } from "../shared/launch-options.ts";
+import { assertLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
+import { isSessionPolicy } from "../shared/pipeline.ts";
 import type { Changes } from "./changes.ts";
+import { isFolder } from "./folders.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
@@ -135,21 +137,13 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
       change.prompt = body.prompt;
     }
     if (body.policy !== undefined) {
-      if (body.policy !== "fresh" && body.policy !== "continue") {
-        throw new RangeError("Bad policy");
-      }
+      if (!isSessionPolicy(body.policy)) throw new RangeError("Bad policy");
       change.policy = body.policy;
     }
     if (body.launch !== undefined) {
-      const launch = { ...stage.launch, ...body.launch };
-      if (
-        !isLaunchChoice("model", launch.model) ||
-        !isLaunchChoice("effort", launch.effort) ||
-        !isLaunchChoice("advisor", launch.advisor)
-      ) {
-        throw new RangeError("Bad Launch options");
-      }
-      change.launch = launch as LaunchOptions;
+      const launch: unknown = { ...stage.launch, ...body.launch };
+      assertLaunchOptions(launch);
+      change.launch = launch;
     }
     store.updateStage(stage.id, change);
     return c.body(null, 204);
@@ -210,14 +204,6 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
 
   if (webDir && existsSync(webDir)) mountStatic(app, webDir);
   return app;
-}
-
-function isFolder(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 /** A folder as typed: `~` is the home folder, and a relative path is under it. */
