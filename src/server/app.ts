@@ -66,6 +66,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
       ideas: store.ideas(),
       sessions: await sessions.list(),
       moves: store.moves(),
+      sessionOpens: store.sessionOpens(),
     };
     return c.json(state);
   });
@@ -196,7 +197,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
-    return c.json(store.moveIdea(c.req.param("id"), to));
+    return c.json(await sessions.move(c.req.param("id"), to));
   });
 
   app.delete("/api/ideas/:id", async (c) => {

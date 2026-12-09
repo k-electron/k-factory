@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type {
   AppState,
   Idea,
+  MoveResponse,
   OpenSessionRequest,
   OpenSessionResponse,
   Stage,
@@ -59,7 +60,7 @@ export const api = {
     request<Idea>("PATCH", `/api/ideas/${id}`, change),
   /** Moves the Idea to a Stage, or back to the Idea queue with null. */
   moveIdea: (id: string, to: string | null) =>
-    request<Idea>("POST", `/api/ideas/${id}/moves`, { to }),
+    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to }),
   deleteIdea: (id: string) => request<void>("DELETE", `/api/ideas/${id}`),
   openSession: (ideaId: string, body: OpenSessionRequest) =>
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),

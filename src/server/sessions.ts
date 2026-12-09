@@ -6,9 +6,9 @@
  * the Idea, is typed into Claude Code's input once it is ready, and never sent (ADR-0006).
  */
 import { randomUUID } from "node:crypto";
-import type { OpenSessionRequest, Session } from "../shared/api.ts";
+import type { MoveResponse, OpenSessionRequest, Session } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
-import { isSessionPolicy, renderPrompt } from "../shared/pipeline.ts";
+import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pipeline.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
@@ -41,9 +41,34 @@ export class Sessions {
     }));
   }
 
-  /** Opens a Session for the Idea at its current Stage, and returns its id. */
+  /**
+   * Moves an Idea to a Stage, or to the Idea queue with null. A Move onto or along the
+   * Pipeline opens or carries on the Idea's Session according to the target Stage's Session
+   * policy, through the same code as opening by hand. A Move never stops a Session. A Move to
+   * the queue, or to the Stage the Idea is in, opens nothing; nor does one whose Workspace's
+   * folder is missing, though the Idea still moves.
+   */
+  async move(ideaId: string, to: string | null): Promise<MoveResponse> {
+    const before = this.store.idea(ideaId);
+    const idea = this.store.moveIdea(ideaId, to);
+    if (to === null || before.stageId === to) return { idea, sessionId: null };
+    try {
+      const sessionId = await this.openAtStage(ideaId, this.store.stage(to).policy);
+      return { idea, sessionId };
+    } catch (error) {
+      if (error instanceof Refused) return { idea, sessionId: null };
+      throw error;
+    }
+  }
+
+  /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
   async open(ideaId: string, request: OpenSessionRequest): Promise<string> {
     validate(request);
+    return this.openAtStage(ideaId, request.mode);
+  }
+
+  /** Opens or carries on the Idea's Session at its Stage, records the open, and returns it. */
+  private async openAtStage(ideaId: string, policy: SessionPolicy): Promise<string> {
     const idea = this.store.idea(ideaId);
     if (idea.stageId === null) {
       throw new Refused("Move the Idea onto the Pipeline before opening a Session");
@@ -65,19 +90,31 @@ export class Sessions {
       prompt,
     };
     const last = this.store.lastSession(ideaId);
+    const opened = (sessionId: string, continued: boolean): string => {
+      this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, continued });
+      return sessionId;
+    };
 
-    if (request.mode === "continue" && last) {
+    if (policy === "continue" && last) {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
         if (prompt !== "") this.type(last.id, prompt);
-        return last.id;
+        return opened(last.id, true);
       }
       // The new Session carries on the conversation, so the Exited one's pane can go.
       if (state === "exited") await this.end(last.id);
-      return this.start(opening, { conversationId: last.conversationId, resume: true });
+      const resumed = await this.start(opening, {
+        conversationId: last.conversationId,
+        resume: true,
+      });
+      return opened(resumed, false);
     }
     // A fresh conversation, or `continue` with nothing to continue.
-    return this.start(opening, { conversationId: randomUUID(), resume: false });
+    const fresh = await this.start(opening, {
+      conversationId: randomUUID(),
+      resume: false,
+    });
+    return opened(fresh, false);
   }
 
   /**
