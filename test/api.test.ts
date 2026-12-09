@@ -1,0 +1,319 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import type { Idea, Stage, Workspace } from "../src/shared/api.ts";
+import { eventually, type Harness, LOGIN, startHarness } from "./harness.ts";
+
+let h: Harness;
+beforeEach(async () => {
+  h = await startHarness();
+});
+afterEach(async () => {
+  await h.close();
+});
+
+async function workspace(folder = h.project): Promise<Workspace> {
+  const { status, body } = await h.api<Workspace>("POST", "/api/workspaces", { folder });
+  expect(status).toBe(201);
+  return body;
+}
+
+async function idea(
+  workspaceId: string,
+  title = "Dark mode",
+  notes = "Follow the system",
+): Promise<Idea> {
+  const { status, body } = await h.api<Idea>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    {
+      title,
+      notes,
+    },
+  );
+  expect(status).toBe(201);
+  return body;
+}
+
+async function stage(name: string): Promise<Stage> {
+  const found = (await h.state()).stages.find((s) => s.name === name);
+  if (!found) throw new Error(`No Stage ${name}`);
+  return found;
+}
+
+describe("access", () => {
+  test("only the owner's tailnet login gets in", async () => {
+    expect((await fetch(`${h.base}/api/state`)).status).toBe(403);
+    const other = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": "someone@example.com" },
+    });
+    expect(other.status).toBe(403);
+    expect((await h.api("GET", "/api/health")).status).toBe(200);
+  });
+
+  test("a page on another site is refused even with the owner's login", async () => {
+    const response = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+    });
+    expect(response.status).toBe(403);
+  });
+});
+
+describe("Workspaces", () => {
+  test("a Workspace is named after its folder by default", async () => {
+    const created = await workspace();
+    expect(created.name).toBe("alpha");
+    const { workspaces } = await h.state();
+    expect(workspaces).toMatchObject([
+      { name: "alpha", folder: h.project, missing: false },
+    ]);
+  });
+
+  test("a folder has at most one Workspace", async () => {
+    await workspace();
+    const again = await h.api("POST", "/api/workspaces", {
+      folder: h.project,
+      name: "other",
+    });
+    expect(again.status).toBe(409);
+  });
+
+  test("a folder that doesn't exist is refused", async () => {
+    const response = await h.api("POST", "/api/workspaces", {
+      folder: join(h.root, "nope"),
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
+describe("the Pipeline", () => {
+  test("a new install starts with Matt Pocock's flow", async () => {
+    const { stages } = await h.state();
+    expect(stages.map((s) => s.name)).toEqual([
+      "Grill",
+      "Spec",
+      "Tickets",
+      "Build",
+      "Review",
+      "Done",
+    ]);
+    expect(stages[0]).toMatchObject({
+      policy: "fresh",
+      launch: { model: "opus", effort: "high" },
+    });
+    expect(stages[1]).toMatchObject({ policy: "continue" });
+  });
+
+  test("a Stage's Prompt, policy and Launch options are edited globally", async () => {
+    const grill = await stage("Grill");
+    const response = await h.api("PATCH", `/api/stages/${grill.id}`, {
+      prompt: "/grill-me {{title}}",
+      policy: "continue",
+      launch: { model: "sonnet" },
+    });
+    expect(response.status).toBe(204);
+    expect(await stage("Grill")).toMatchObject({
+      prompt: "/grill-me {{title}}",
+      policy: "continue",
+      launch: { model: "sonnet", effort: "high", advisor: "off" },
+    });
+  });
+
+  test("a Workspace overrides a Stage's Launch options without touching the global ones", async () => {
+    const ws = await workspace();
+    const build = await stage("Build");
+    const response = await h.api(
+      "PUT",
+      `/api/workspaces/${ws.id}/overrides/${build.id}`,
+      {
+        model: "opus",
+      },
+    );
+    expect(response.status).toBe(204);
+    const state = await h.state();
+    expect(state.workspaces[0]?.overrides).toEqual({ [build.id]: { model: "opus" } });
+    expect(state.stages.find((s) => s.id === build.id)?.launch.model).toBe("sonnet");
+  });
+});
+
+describe("Ideas", () => {
+  test("a new Idea waits in the Idea queue, then moves onto the Pipeline", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    expect(created.stageId).toBeNull();
+    const grill = await stage("Grill");
+    const moved = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, {
+      stageId: grill.id,
+    });
+    expect(moved.body.stageId).toBe(grill.id);
+    const back = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, {
+      stageId: null,
+    });
+    expect(back.body.stageId).toBeNull();
+  });
+
+  test("an Idea needs a title", async () => {
+    const ws = await workspace();
+    const response = await h.api("POST", `/api/workspaces/${ws.id}/ideas`, {
+      title: " ",
+    });
+    expect(response.status).toBe(400);
+  });
+
+  test("deleting a Workspace deletes its Ideas", async () => {
+    const ws = await workspace();
+    await idea(ws.id);
+    await h.api("DELETE", `/api/workspaces/${ws.id}`);
+    expect((await h.state()).ideas).toEqual([]);
+  });
+});
+
+describe("Sessions", () => {
+  const OPUS = { model: "opus", effort: "high", advisor: "off" } as const;
+
+  async function ideaAt(stageName: string) {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const at = await stage(stageName);
+    await h.api("PATCH", `/api/ideas/${created.id}`, { stageId: at.id });
+    return { ws, idea: created, stage: at };
+  }
+
+  test("an Idea in the Idea queue can't open a Session", async () => {
+    const ws = await workspace();
+    const queued = await idea(ws.id);
+    const response = await h.api("POST", `/api/ideas/${queued.id}/sessions`, {
+      prompt: "hi",
+      mode: "fresh",
+      launch: OPUS,
+    });
+    expect(response.status).toBe(409);
+  });
+
+  test("a fresh Session launches Claude Code in the Workspace's folder with the fired Prompt", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const response = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${created.id}/sessions`,
+      { prompt: "/grill-with-docs\n\nIdea: Dark mode", mode: "fresh", launch: OPUS },
+    );
+    expect(response.status).toBe(201);
+    const [launch] = await eventually(() => {
+      const all = h.launches();
+      expect(all).toHaveLength(1);
+      return all;
+    });
+    expect(launch?.cwd).toBe(h.project);
+    const args = launch?.args ?? [];
+    expect(args[0]).toBe("--session-id");
+    expect(args.slice(2)).toEqual([
+      "--model",
+      "opus",
+      "--effort",
+      "high",
+      "/grill-with-docs\n\nIdea: Dark mode",
+    ]);
+    const { sessions } = await h.state();
+    expect(sessions).toMatchObject([
+      { id: response.body.sessionId, ideaId: created.id, running: true },
+    ]);
+  });
+
+  test("continuing types the Prompt into the Idea's running Session", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const first = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${created.id}/sessions`,
+      {
+        prompt: "/grill-with-docs",
+        mode: "fresh",
+        launch: OPUS,
+      },
+    );
+    await eventually(() => expect(h.launches()).toHaveLength(1));
+    const spec = await stage("Spec");
+    await h.api("PATCH", `/api/ideas/${created.id}`, { stageId: spec.id });
+    const second = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${created.id}/sessions`,
+      { prompt: "/to-spec", mode: "continue", launch: OPUS },
+    );
+    expect(second.body.sessionId).toBe(first.body.sessionId);
+    await eventually(() => expect(h.launches()[0]?.input).toContain("/to-spec"));
+    expect(h.launches()).toHaveLength(1);
+  });
+
+  test("continuing a stopped Session resumes its Claude conversation", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const first = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${created.id}/sessions`,
+      {
+        prompt: "/grill-with-docs",
+        mode: "fresh",
+        launch: OPUS,
+      },
+    );
+    await eventually(() => expect(h.launches()).toHaveLength(1));
+    const conversation = h.launches()[0]?.args[1];
+    await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
+    await eventually(async () =>
+      expect((await h.state()).sessions[0]?.running).toBe(false),
+    );
+    const second = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${created.id}/sessions`,
+      { prompt: "/to-spec", mode: "continue", launch: OPUS },
+    );
+    expect(second.body.sessionId).not.toBe(first.body.sessionId);
+    const resumed = await eventually(() => {
+      const launch = h.launches()[1];
+      expect(launch).toBeDefined();
+      return launch;
+    });
+    expect(resumed?.args.slice(0, 2)).toEqual(["--resume", conversation]);
+    expect(resumed?.args.at(-1)).toBe("/to-spec");
+  });
+
+  test("deleting an Idea or its Workspace ends their running Sessions", async () => {
+    const { ws, idea: first } = await ideaAt("Grill");
+    const second = await idea(ws.id, "Second");
+    await h.api("PATCH", `/api/ideas/${second.id}`, {
+      stageId: (await stage("Grill")).id,
+    });
+    const open = async (id: string) =>
+      (
+        await h.api<{ sessionId: string }>("POST", `/api/ideas/${id}/sessions`, {
+          prompt: "hi",
+          mode: "fresh",
+          launch: OPUS,
+        })
+      ).body.sessionId;
+    const a = await open(first.id);
+    const b = await open(second.id);
+    expect(await h.tmux.running()).toEqual(new Set([a, b]));
+    await h.api("DELETE", `/api/ideas/${first.id}`);
+    expect(await h.tmux.running()).toEqual(new Set([b]));
+    await h.api("DELETE", `/api/workspaces/${ws.id}`);
+    expect(await h.tmux.running()).toEqual(new Set());
+  });
+
+  test("a Workspace whose folder went missing can't open a Session", async () => {
+    const other = join(h.root, "projects", "beta");
+    mkdirSync(other);
+    const ws = await workspace(other);
+    const created = await idea(ws.id);
+    await h.api("PATCH", `/api/ideas/${created.id}`, {
+      stageId: (await stage("Grill")).id,
+    });
+    const { rmSync } = await import("node:fs");
+    rmSync(other, { recursive: true });
+    expect((await h.state()).workspaces[0]?.missing).toBe(true);
+    const response = await h.api("POST", `/api/ideas/${created.id}/sessions`, {
+      prompt: "x",
+      mode: "fresh",
+      launch: OPUS,
+    });
+    expect(response.status).toBe(409);
+  });
+});

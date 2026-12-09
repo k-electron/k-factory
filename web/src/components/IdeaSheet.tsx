@@ -1,0 +1,337 @@
+import { Play, Square, TerminalSquare } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import type { Session } from "../../../src/shared/api.ts";
+import {
+  effectiveLaunchOptions,
+  type LaunchOptions,
+} from "../../../src/shared/launch-options.ts";
+import { renderPrompt, type SessionPolicy } from "../../../src/shared/pipeline.ts";
+import { type AppState, api, type Idea, type Workspace } from "../api";
+import { useIsPhone } from "../hooks";
+import { navigate } from "../route";
+import { LaunchOptionFields } from "./LaunchOptionFields";
+
+const QUEUE = "__queue";
+
+/**
+ * An Idea, opened: its details, where it is in the Pipeline, and the Session to fire at its
+ * Stage. The Prompt and Launch options come from the Stage and the Workspace's overrides, and
+ * can be edited for this one firing before it goes.
+ */
+export function IdeaSheet({
+  state,
+  workspace,
+  idea,
+  onOpenChange,
+}: {
+  state: AppState;
+  workspace: Workspace;
+  idea: Idea | undefined;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const phone = useIsPhone();
+  return (
+    <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
+      <SheetContent
+        side={phone ? "bottom" : "right"}
+        className="max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg"
+      >
+        {idea ? <IdeaDetails state={state} workspace={workspace} idea={idea} /> : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function IdeaDetails({
+  state,
+  workspace,
+  idea,
+}: {
+  state: AppState;
+  workspace: Workspace;
+  idea: Idea;
+}) {
+  const stage = state.stages.find((s) => s.id === idea.stageId);
+  const sessions = state.sessions
+    .filter((s) => s.ideaId === idea.id)
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const last = sessions[0];
+
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle>{idea.title}</SheetTitle>
+        <SheetDescription>
+          {stage ? `${stage.name} stage` : "In the Idea queue"} · {workspace.name}
+        </SheetDescription>
+      </SheetHeader>
+      <div className="grid gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <IdeaFields idea={idea} stages={state.stages} />
+        <Separator />
+        {stage ? (
+          <FireForm
+            key={`${idea.id}:${stage.id}`}
+            idea={idea}
+            workspace={workspace}
+            stage={stage}
+            last={last}
+          />
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            Move the Idea onto a Stage to open a Session for it.
+          </p>
+        )}
+        {sessions.length > 0 ? (
+          <>
+            <Separator />
+            <SessionList sessions={sessions} stages={state.stages} />
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }) {
+  const [title, setTitle] = useState(idea.title);
+  const [notes, setNotes] = useState(idea.notes);
+  const [issue, setIssue] = useState(idea.issue);
+  // Another Device may change the Idea; take its values unless this one is mid-edit.
+  useEffect(() => setTitle(idea.title), [idea.title]);
+  useEffect(() => setNotes(idea.notes), [idea.notes]);
+  useEffect(() => setIssue(idea.issue), [idea.issue]);
+
+  const save = (change: { title?: string; notes?: string; issue?: string }) => {
+    void api.updateIdea(idea.id, change);
+  };
+
+  return (
+    <FieldGroup>
+      <Field>
+        <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
+        <Select
+          value={idea.stageId ?? QUEUE}
+          onValueChange={(value) =>
+            void api.updateIdea(idea.id, { stageId: value === QUEUE ? null : value })
+          }
+        >
+          <SelectTrigger id="idea-stage" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={QUEUE}>Idea queue</SelectItem>
+            {stages.map((stage) => (
+              <SelectItem key={stage.id} value={stage.id}>
+                {stage.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="idea-title">Title</FieldLabel>
+        <Input
+          id="idea-title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          onBlur={() => title.trim() && title !== idea.title && save({ title })}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="idea-notes">Notes</FieldLabel>
+        <Textarea
+          id="idea-notes"
+          rows={3}
+          placeholder="Anything the agent should know"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          onBlur={() => notes !== idea.notes && save({ notes })}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="idea-issue">GitHub issue</FieldLabel>
+        <Input
+          id="idea-issue"
+          placeholder="#12 or a link, once the spec is published"
+          autoCapitalize="off"
+          value={issue}
+          onChange={(event) => setIssue(event.target.value)}
+          onBlur={() => issue !== idea.issue && save({ issue })}
+        />
+      </Field>
+    </FieldGroup>
+  );
+}
+
+function FireForm({
+  idea,
+  workspace,
+  stage,
+  last,
+}: {
+  idea: Idea;
+  workspace: Workspace;
+  stage: AppState["stages"][number];
+  last: Session | undefined;
+}) {
+  const initialPrompt = useMemo(
+    () =>
+      renderPrompt(stage.prompt, {
+        title: idea.title,
+        notes: idea.notes,
+        issue: idea.issue,
+      }),
+    [stage.prompt, idea.title, idea.notes, idea.issue],
+  );
+  const [prompt, setPrompt] = useState(initialPrompt);
+  const [mode, setMode] = useState<SessionPolicy>(last ? stage.policy : "fresh");
+  const [launch, setLaunch] = useState<LaunchOptions>(() =>
+    effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]),
+  );
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const fire = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const { sessionId } = await api.openSession(idea.id, { prompt, mode, launch });
+      navigate({ page: "terminal", sessionId });
+    } catch (caught) {
+      setError((caught as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const continuesRunning = mode === "continue" && last?.running;
+
+  return (
+    <section className="grid gap-4" aria-label="Open a Session">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-medium">{stage.name}: open a Session</h2>
+        {last?.running ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate({ page: "terminal", sessionId: last.id })}
+          >
+            <TerminalSquare /> Terminal
+          </Button>
+        ) : null}
+      </div>
+      <Field>
+        <FieldLabel>Session</FieldLabel>
+        <Tabs value={mode} onValueChange={(value) => setMode(value as SessionPolicy)}>
+          <TabsList className="w-full">
+            <TabsTrigger value="fresh">Fresh agent</TabsTrigger>
+            <TabsTrigger value="continue" disabled={!last}>
+              Continue
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <FieldDescription>
+          {mode === "fresh"
+            ? "Starts a new Claude conversation."
+            : continuesRunning
+              ? "Types the Prompt into the running Session."
+              : "Resumes the Idea's last Claude conversation."}
+        </FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="fire-prompt">Prompt</FieldLabel>
+        <Textarea
+          id="fire-prompt"
+          rows={6}
+          className="font-mono text-xs"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+        />
+        <FieldDescription>
+          Edit it before you fire, or leave it empty to start idle.
+        </FieldDescription>
+      </Field>
+      {continuesRunning ? null : (
+        <LaunchOptionFields idPrefix="fire" value={launch} onChange={setLaunch} />
+      )}
+      {error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      <Button onClick={fire} disabled={busy || workspace.missing}>
+        <Play /> {continuesRunning ? "Send to Session" : "Start Session"}
+      </Button>
+    </section>
+  );
+}
+
+function SessionList({
+  sessions,
+  stages,
+}: {
+  sessions: Session[];
+  stages: AppState["stages"];
+}) {
+  return (
+    <section className="grid gap-2" aria-label="Sessions">
+      <h2 className="font-medium">Sessions</h2>
+      <ul className="grid gap-1">
+        {sessions.map((session) => (
+          <li key={session.id} className="flex items-center gap-2 text-sm">
+            <Badge variant={session.running ? "secondary" : "outline"}>
+              {session.running ? "Running" : "Stopped"}
+            </Badge>
+            <span className="min-w-0 flex-1 truncate">
+              {stages.find((s) => s.id === session.stageId)?.name ?? "Stage"} ·{" "}
+              {session.launch.model} · {new Date(session.createdAt).toLocaleString()}
+            </span>
+            {session.running ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  aria-label="Open terminal"
+                  onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+                >
+                  <TerminalSquare />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  aria-label="Stop Session"
+                  onClick={() => void api.stopSession(session.id)}
+                >
+                  <Square />
+                </Button>
+              </>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

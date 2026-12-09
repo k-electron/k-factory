@@ -1,0 +1,55 @@
+/**
+ * The Launch options a Claude Session starts with, as in k-bench. "default" passes no flag, so
+ * the owner's own Claude Code settings apply. k-factory does not check which model and advisor
+ * go together: Claude Code rejects a bad pairing at launch, and the terminal shows its message.
+ */
+export interface LaunchOptions {
+  model: "default" | "fable" | "opus" | "sonnet" | "haiku";
+  effort: "default" | "low" | "medium" | "high" | "xhigh" | "max";
+  advisor: "default" | "off" | "fable" | "opus" | "sonnet";
+}
+
+export type LaunchOption = keyof LaunchOptions;
+
+/** The choices for each Launch option; what the API accepts. */
+export const LAUNCH_CHOICES = {
+  model: ["default", "fable", "opus", "sonnet", "haiku"],
+  effort: ["default", "low", "medium", "high", "xhigh", "max"],
+  advisor: ["default", "off", "fable", "opus", "sonnet"],
+} as const satisfies { [K in LaunchOption]: readonly LaunchOptions[K][] };
+
+export const LAUNCH_OPTION_NAMES: readonly LaunchOption[] = [
+  "model",
+  "effort",
+  "advisor",
+];
+
+/** A Workspace override: each Launch option either set, or left to the global Stage's value. */
+export type LaunchOverrides = Partial<LaunchOptions>;
+
+/** Whether `value` is one of the choices for `option`. */
+export function isLaunchChoice<K extends LaunchOption>(
+  option: K,
+  value: unknown,
+): value is LaunchOptions[K] {
+  return (LAUNCH_CHOICES[option] as readonly unknown[]).includes(value);
+}
+
+/** The Launch options a Stage runs with in a Workspace: the Stage's, then its overrides. */
+export function effectiveLaunchOptions(
+  stage: LaunchOptions,
+  overrides: LaunchOverrides | undefined,
+): LaunchOptions {
+  return { ...stage, ...(overrides ?? {}) };
+}
+
+/** The Claude Code flags that `options` map to. */
+export function launchFlags(options: LaunchOptions): string[] {
+  return [
+    ...(options.model === "default" ? [] : ["--model", options.model]),
+    ...(options.effort === "default" ? [] : ["--effort", options.effort]),
+    ...(options.advisor === "default" || options.advisor === "off"
+      ? []
+      : ["--advisor", options.advisor]),
+  ];
+}

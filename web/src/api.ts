@@ -1,0 +1,91 @@
+/** The browser's side of `/api`: requests, and the live state every page shows. */
+import { useCallback, useEffect, useState } from "react";
+import type {
+  AppState,
+  Idea,
+  OpenSessionRequest,
+  OpenSessionResponse,
+  Stage,
+  Workspace,
+} from "../../src/shared/api.ts";
+import type { LaunchOptions, LaunchOverrides } from "../../src/shared/launch-options.ts";
+import type { SessionPolicy } from "../../src/shared/pipeline.ts";
+
+export class ApiError extends Error {}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let message = `${response.status} ${response.statusText}`;
+    try {
+      message = ((await response.json()) as { error?: string }).error ?? message;
+    } catch {
+      // Not JSON.
+    }
+    throw new ApiError(message);
+  }
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export const api = {
+  createWorkspace: (folder: string, name: string) =>
+    request<Workspace>("POST", "/api/workspaces", { folder, name }),
+  renameWorkspace: (id: string, name: string) =>
+    request<void>("PATCH", `/api/workspaces/${id}`, { name }),
+  deleteWorkspace: (id: string) => request<void>("DELETE", `/api/workspaces/${id}`),
+  setOverrides: (workspaceId: string, stageId: string, overrides: LaunchOverrides) =>
+    request<void>(
+      "PUT",
+      `/api/workspaces/${workspaceId}/overrides/${stageId}`,
+      overrides,
+    ),
+  updateStage: (
+    id: string,
+    change: {
+      name?: string;
+      prompt?: string;
+      policy?: SessionPolicy;
+      launch?: LaunchOptions;
+    },
+  ) => request<void>("PATCH", `/api/stages/${id}`, change),
+  createIdea: (workspaceId: string, title: string, notes = "") =>
+    request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
+  updateIdea: (
+    id: string,
+    change: { title?: string; notes?: string; issue?: string; stageId?: string | null },
+  ) => request<Idea>("PATCH", `/api/ideas/${id}`, change),
+  deleteIdea: (id: string) => request<void>("DELETE", `/api/ideas/${id}`),
+  openSession: (ideaId: string, body: OpenSessionRequest) =>
+    request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),
+  stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
+};
+
+export type { AppState, Idea, Stage, Workspace };
+
+/**
+ * The state, kept current: fetched once, then again whenever the server says it changed,
+ * whichever Device changed it.
+ */
+export function useAppState(): { state: AppState | undefined; refresh: () => void } {
+  const [state, setState] = useState<AppState>();
+  const refresh = useCallback(() => {
+    request<AppState>("GET", "/api/state").then(setState, () => {});
+  }, []);
+  useEffect(() => {
+    const events = new EventSource("/api/events");
+    events.addEventListener("changed", refresh);
+    // A page coming back from the background may have missed changes.
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      events.close();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refresh]);
+  return { state, refresh };
+}

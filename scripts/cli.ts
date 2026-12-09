@@ -1,0 +1,384 @@
+// The `k-factory` command (scripts/k-factory runs it with this checkout's own Node):
+//
+//   k-factory install [--dry-run] [--login <login>] [--https-port <n>] [--force]
+//   k-factory update  []
+//   k-factory status
+//   k-factory uninstall [--purge]
+//
+// The checkout this runs from is the installed app (docs/setup.md): `install` builds it in
+// place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
+// on the tailnet with `tailscale serve`. Nothing else on the Mac changes (PRINCIPLES.md 10).
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { loadConfig } from "../src/server/config.ts";
+import {
+  buildLaunchAgentPlist,
+  findExecutable,
+  parseTailscaleStatus,
+  resolveTailscaleCli,
+  SERVER_LABEL,
+  UPDATE_INTERVAL_SECONDS,
+  UPDATE_LABEL,
+} from "./install-lib.ts";
+import {
+  DEFAULT_HTTPS_PORT,
+  findOwnEntries,
+  portUse,
+  readServeConfig,
+  serveOffArgs,
+  servePublishArgs,
+  serveUrl,
+} from "./tailscale-serve.ts";
+
+const appDir = resolve(import.meta.dirname, "..");
+const runtimeBin = join(appDir, ".runtime", "bin");
+// Explicit env: never pick up a K_FACTORY_* override from the shell.
+const config = loadConfig({ K_FACTORY_INSTANCE: "installed" });
+const logDir = join(homedir(), "Library", "Logs", "k-factory");
+const agentsDir = join(homedir(), "Library", "LaunchAgents");
+const plistOf = (label: string) => join(agentsDir, `${label}.plist`);
+const domain = `gui/${process.getuid?.() ?? 501}`;
+const pathDirs = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
+
+function fail(message: string): never {
+  console.error(`k-factory: ${message}`);
+  process.exit(1);
+}
+
+function succeeds(command: string, args: string[]): boolean {
+  return spawnSync(command, args, { stdio: "ignore" }).status === 0;
+}
+
+function loaded(label: string): boolean {
+  return succeeds("launchctl", ["print", `${domain}/${label}`]);
+}
+
+/** Runs a step of the build with this checkout's own Node and pnpm first on PATH. */
+function run(command: string, args: string[]): void {
+  execFileSync(command, args, {
+    cwd: appDir,
+    stdio: "inherit",
+    env: { ...process.env, PATH: `${runtimeBin}${delimiter}${process.env.PATH ?? ""}` },
+  });
+}
+
+function git(args: string[]): string {
+  return execFileSync("git", args, { cwd: appDir, encoding: "utf8" }).trim();
+}
+
+/** Bootstraps the toolchain, installs dependencies and builds. `test` also runs the tests. */
+function build(test: boolean): void {
+  run("sh", ["scripts/bootstrap.sh"]);
+  run(join(runtimeBin, "pnpm"), ["install", "--frozen-lockfile"]);
+  run(join(runtimeBin, "node"), ["scripts/fix-node-pty.mjs"]);
+  run(join(runtimeBin, "pnpm"), ["build"]);
+  if (test) run(join(runtimeBin, "pnpm"), ["test"]);
+}
+
+async function waitFor(what: string, check: () => Promise<boolean>): Promise<void> {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (await check()) return;
+    await new Promise((done) => setTimeout(done, 500));
+  }
+  fail(`timed out waiting for ${what}`);
+}
+
+/** Up and guarded: without a Tailscale-User-Login header the server answers 403. */
+async function serverAnswers(): Promise<boolean> {
+  try {
+    return (await fetch(`http://127.0.0.1:${config.port}/api/state`)).status === 403;
+  } catch {
+    return false;
+  }
+}
+
+function bootout(label: string): void {
+  if (loaded(label)) succeeds("launchctl", ["bootout", `${domain}/${label}`]);
+}
+
+// --- install ---
+
+async function install(argv: string[]): Promise<void> {
+  const { values: flags } = parseArgs({
+    args: argv,
+    options: {
+      "dry-run": { type: "boolean", default: false },
+      login: { type: "string" },
+      "https-port": { type: "string", default: String(DEFAULT_HTTPS_PORT) },
+      force: { type: "boolean", default: false },
+    },
+  });
+  const dryRun = flags["dry-run"];
+  const httpsPort = Number(flags["https-port"]);
+  if (!Number.isInteger(httpsPort) || httpsPort < 1 || httpsPort > 65535) {
+    fail("--https-port needs a port number from 1 to 65535");
+  }
+  if (process.platform !== "darwin" && !dryRun) fail("install runs on macOS only");
+
+  // Prerequisites: read-only checks, so they run in a dry run too.
+  const tools: Record<string, string> = {};
+  for (const name of ["tmux", "git", "claude"]) {
+    const found = findExecutable(name, [...pathDirs, join(homedir(), ".local", "bin")]);
+    if (!found) fail(`${name} not found. See docs/setup.md for what to install first.`);
+    tools[name] = found;
+  }
+  const tailscale = resolveTailscaleCli(pathDirs);
+  if (!tailscale) fail("the Tailscale CLI was not found on PATH or in Tailscale.app");
+
+  const identity = (() => {
+    try {
+      const status = parseTailscaleStatus(
+        execFileSync(tailscale, ["status", "--json"], { encoding: "utf8" }),
+      );
+      return { login: flags.login ?? status.login, dnsName: status.dnsName };
+    } catch (error) {
+      fail((error as Error).message);
+    }
+  })();
+
+  // Read before anything changes: if the port is someone else's, stop here.
+  const serve = (() => {
+    try {
+      return readServeConfig(tailscale);
+    } catch (error) {
+      fail((error as Error).message);
+    }
+  })();
+  const occupant = portUse(serve, httpsPort, config.port);
+  if (occupant.kind === "other" && !flags.force) {
+    const what = occupant.entry.targets.map((t) => `  ${t.description}`).join("\n");
+    fail(
+      `HTTPS port ${httpsPort} already serves something else:\n${what}\nNothing was changed. ` +
+        "Pick another port with `--https-port <n>`, or replace it with `--force`.",
+    );
+  }
+
+  const say = (line: string) => console.log(line);
+  const step = async (description: string, action: () => void | Promise<void>) => {
+    say(`${dryRun ? "would: " : ""}${description}`);
+    if (!dryRun) await action();
+  };
+
+  say(
+    dryRun
+      ? "k-factory install: dry run, nothing will be changed.\n"
+      : "k-factory install\n",
+  );
+  say(`  app        ${appDir} (${git(["rev-parse", "--short", "HEAD"])})`);
+  say(`  data       ${config.dataDir}`);
+  say(`  tmux       ${tools.tmux} (socket "${config.tmuxSocket}")`);
+  say(`  claude     ${tools.claude}`);
+  say(`  tailscale  ${tailscale}`);
+  say(`  login      ${identity.login}`);
+  say(`  logs       ${logDir}\n`);
+
+  await step("build and test this checkout with its own Node and pnpm", () =>
+    build(true),
+  );
+
+  // Stopping the old server leaves tmux, and every Session, running (AbandonProcessGroup).
+  await step("stop the running LaunchAgents, if loaded", () => {
+    bootout(SERVER_LABEL);
+    bootout(UPDATE_LABEL);
+  });
+
+  const agentPath = [
+    runtimeBin,
+    ...new Set(
+      [tools.tmux, tools.git, tools.claude, tailscale].map((tool) =>
+        dirname(tool as string),
+      ),
+    ),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+    "/usr/sbin",
+    "/sbin",
+  ].join(delimiter);
+  const node = join(runtimeBin, "node");
+
+  await step(`write ${plistOf(SERVER_LABEL)} and ${plistOf(UPDATE_LABEL)}`, () => {
+    mkdirSync(agentsDir, { recursive: true });
+    mkdirSync(logDir, { recursive: true });
+    writeFileSync(
+      plistOf(SERVER_LABEL),
+      buildLaunchAgentPlist({
+        label: SERVER_LABEL,
+        programArguments: [node, join(appDir, "src", "server", "main.ts")],
+        workingDirectory: appDir,
+        logPath: join(logDir, "server.log"),
+        env: {
+          K_FACTORY_INSTANCE: "installed",
+          K_FACTORY_ALLOWED_LOGIN: identity.login,
+          K_FACTORY_CLAUDE: tools.claude as string,
+          PATH: agentPath,
+          HOME: homedir(),
+        },
+      }),
+    );
+    writeFileSync(
+      plistOf(UPDATE_LABEL),
+      buildLaunchAgentPlist({
+        label: UPDATE_LABEL,
+        programArguments: [node, join(appDir, "scripts", "cli.ts"), "update"],
+        workingDirectory: appDir,
+        logPath: join(logDir, "update.log"),
+        env: { PATH: agentPath, HOME: homedir() },
+        startInterval: UPDATE_INTERVAL_SECONDS,
+      }),
+    );
+  });
+
+  await step("load the LaunchAgents and wait for the server to answer", async () => {
+    execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+    execFileSync("launchctl", ["bootstrap", domain, plistOf(UPDATE_LABEL)]);
+    await waitFor("the server to answer on 127.0.0.1", serverAnswers);
+  });
+
+  if (occupant.kind === "other") {
+    const off = serveOffArgs(occupant.entry);
+    await step(`replace what is on port ${httpsPort}: tailscale ${off.join(" ")}`, () => {
+      execFileSync(tailscale, off, { stdio: "inherit" });
+    });
+  }
+  const publish = servePublishArgs(httpsPort, config.port);
+  await step(`publish on your tailnet: tailscale ${publish.join(" ")}`, () => {
+    execFileSync(tailscale, publish, { stdio: "inherit" });
+  });
+
+  const url = serveUrl(identity.dnsName, httpsPort);
+  say(
+    dryRun
+      ? `\nDry run finished, nothing changed. k-factory would be at ${url}`
+      : `\nInstalled. Open ${url} on a device on your tailnet.`,
+  );
+}
+
+// --- update ---
+
+/**
+ * Moves this checkout to the newest main when there is one, builds it, runs the tests, and
+ * restarts the server. If any of that fails, it goes back to the commit it had, so a bad
+ * main never replaces a working install. Sessions keep running across the restart.
+ */
+async function update(): Promise<void> {
+  const lock = join(config.dataDir, "update.lock");
+  mkdirSync(config.dataDir, { recursive: true });
+  try {
+    mkdirSync(lock);
+  } catch {
+    fail("another update is running");
+  }
+  try {
+    git(["fetch", "--quiet", "origin", "main"]);
+    const current = git(["rev-parse", "HEAD"]);
+    const next = git(["rev-parse", "origin/main"]);
+    const stamp = new Date().toISOString();
+    if (current === next) {
+      console.log(`${stamp} up to date at ${current.slice(0, 7)}`);
+      return;
+    }
+    if (git(["status", "--porcelain", "--untracked-files=no"]) !== "") {
+      fail("this checkout has local changes, so it was not updated");
+    }
+    console.log(`${stamp} updating ${current.slice(0, 7)} -> ${next.slice(0, 7)}`);
+    git(["merge", "--ff-only", "--quiet", "origin/main"]);
+    try {
+      build(true);
+    } catch {
+      console.error(`update failed: going back to ${current.slice(0, 7)}`);
+      git(["reset", "--hard", "--quiet", current]);
+      build(false);
+      fail("the new version did not build or pass its tests, so it was not installed");
+    }
+    if (loaded(SERVER_LABEL)) {
+      execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
+      await waitFor("the server to answer after the update", serverAnswers);
+    }
+    console.log(`${new Date().toISOString()} updated to ${next.slice(0, 7)}`);
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
+// --- status ---
+
+async function status(): Promise<void> {
+  console.log(`app      ${appDir} at ${git(["log", "-1", "--format=%h %cs %s"])}`);
+  console.log(
+    `server   ${loaded(SERVER_LABEL) ? "loaded" : "not loaded"}, ${(await serverAnswers()) ? "answering" : "not answering"} on 127.0.0.1:${config.port}`,
+  );
+  console.log(
+    `update   ${loaded(UPDATE_LABEL) ? `checks main every ${UPDATE_INTERVAL_SECONDS / 60} minutes` : "not loaded"}`,
+  );
+  const tailscale = resolveTailscaleCli(pathDirs);
+  if (tailscale) {
+    try {
+      const own = findOwnEntries(readServeConfig(tailscale), config.port);
+      const { dnsName } = parseTailscaleStatus(
+        execFileSync(tailscale, ["status", "--json"], { encoding: "utf8" }),
+      );
+      console.log(
+        `tailnet  ${own.length ? own.map((e) => serveUrl(dnsName, e.port)).join(" ") : "not published"}`,
+      );
+    } catch (error) {
+      console.log(`tailnet  ${(error as Error).message}`);
+    }
+  }
+  console.log(`logs     ${logDir}`);
+}
+
+// --- uninstall ---
+
+async function uninstall(argv: string[]): Promise<void> {
+  const { values: flags } = parseArgs({
+    args: argv,
+    options: { purge: { type: "boolean", default: false } },
+  });
+  bootout(UPDATE_LABEL);
+  bootout(SERVER_LABEL);
+  for (const label of [SERVER_LABEL, UPDATE_LABEL])
+    rmSync(plistOf(label), { force: true });
+  console.log("removed the LaunchAgents");
+
+  const tailscale = resolveTailscaleCli(pathDirs);
+  if (tailscale) {
+    for (const entry of findOwnEntries(readServeConfig(tailscale), config.port)) {
+      execFileSync(tailscale, serveOffArgs(entry), { stdio: "inherit" });
+      console.log(`stopped publishing on port ${entry.port}`);
+    }
+  }
+  if (succeeds("tmux", ["-L", config.tmuxSocket, "kill-server"])) {
+    console.log("ended the running Sessions");
+  }
+  if (flags.purge) {
+    rmSync(config.dataDir, { recursive: true, force: true });
+    rmSync(logDir, { recursive: true, force: true });
+    console.log(`deleted ${config.dataDir} and ${logDir}`);
+    console.log(`\nDelete this checkout to finish: rm -rf "${appDir}"`);
+  } else {
+    console.log(`\nKept your data in ${config.dataDir}. Add --purge to delete it.`);
+  }
+}
+
+const [command, ...rest] = process.argv.slice(2);
+switch (command) {
+  case "install":
+    await install(rest);
+    break;
+  case "update":
+    await update();
+    break;
+  case "status":
+    await status();
+    break;
+  case "uninstall":
+    await uninstall(rest);
+    break;
+  default:
+    fail("usage: k-factory install | update | status | uninstall");
+}

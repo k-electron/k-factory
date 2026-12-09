@@ -1,0 +1,5 @@
+#!/bin/sh
+# Local checks before a push (PRINCIPLES.md 6). Enable with: git config core.hooksPath .githooks
+set -eu
+. "$(dirname "$0")/../scripts/env.sh"
+pnpm check
