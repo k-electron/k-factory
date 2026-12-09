@@ -28,7 +28,7 @@ test("Product tour", async ({ page }) => {
   );
 
   // Workspaces.
-  await chapter(page, "Workspaces", "One per project folder on the Mac mini");
+  await chapter(page, "Workspaces", "One per project folder on the Host");
   await spotlight(
     page.getByRole("button", { name: "Workspace" }).first(),
     "Open a Workspace for any project folder",
@@ -71,7 +71,7 @@ test("Product tour", async ({ page }) => {
   );
   await spotlight(
     sheet.getByLabel("Stage"),
-    "Move it from here, or from the card's menu",
+    "Move it from here, or from the Idea's menu",
   );
 
   // A Move opens a Session.
@@ -83,7 +83,7 @@ test("Product tour", async ({ page }) => {
   await expect(terminal).toContainText("/grill-with-docs");
   await spotlight(
     page.locator(".xterm"),
-    "The terminal opens in the project folder with the Grill Prompt typed in, not sent. (This demo runs a stand-in for Claude Code.)",
+    "The Session opens in the project folder with the Grill Prompt typed in, not sent. (This demo runs a stand-in for Claude Code.)",
     4200,
   );
   await spotlight(
@@ -104,7 +104,7 @@ test("Product tour", async ({ page }) => {
   );
   await spotlight(
     sheet.getByRole("region", { name: "History" }),
-    "History keeps every Move and Session, with a way back into each terminal",
+    "History keeps every Move and Session, with a way back into each one",
   );
   await tap(sheet.getByRole("button", { name: "Close" }));
 
@@ -125,9 +125,14 @@ test("Product tour", async ({ page }) => {
     page.locator('[id^="stage-prompt-"]').first(),
     "Each Stage's Prompt, editable",
   );
+  const fields = page.locator('[data-slot="field"]');
   await spotlight(
-    page.getByText("Session policy", { exact: true }).first().locator("../.."),
-    "Fresh or Continue per Stage, with model, effort and advisor model",
+    fields.filter({ has: page.getByText("Session policy", { exact: true }) }).first(),
+    "Each Stage starts a Fresh Session or Continues the last conversation",
+  );
+  await spotlight(
+    fields.filter({ has: page.getByText("Model", { exact: true }) }).first(),
+    "Model, effort and advisor model, per Stage",
   );
   await tap(page.getByRole("button", { name: "Back" }));
 
@@ -141,32 +146,43 @@ test("Product tour", async ({ page }) => {
   await tap(page.getByRole("button", { name: "Workspace settings" }));
   const settings = page.getByRole("dialog", { name: "Workspace settings" });
   await spotlight(
-    settings.getByText("Grill", { exact: true }).first().locator("../.."),
+    settings.locator('[data-slot="field"]').filter({ hasText: "Grill" }).first(),
     "Override model, effort or advisor per Stage. Running Sessions keep what they started with",
   );
   await page.keyboard.press("Escape");
 
   // Done.
-  await chapter(page, "Done", "From the last Stage the Idea is finished");
-  const ws = (await h.state()).workspaces[0];
-  const idea = (await h.state()).ideas.find((i) => i.title === "Dark mode");
-  const review = (await h.state()).stages.at(-1);
-  await h.api("POST", `/api/ideas/${idea?.id}/moves`, { to: review?.id });
-  await page.goto(`${h.base}/w/${ws?.id}`);
+  await chapter(
+    page,
+    "Skipping ahead",
+    "Spec, Tickets and Build work like Grill. Here the Idea is already at Review",
+  );
+  const state = await h.state();
+  const ws = state.workspaces[0];
+  const idea = state.ideas.find((i) => i.title === "Dark mode");
+  const review = state.stages.at(-1);
+  if (!ws || !idea || !review) throw new Error("The tour lost its Workspace or Idea");
+  await h.api("POST", `/api/ideas/${idea.id}/moves`, { to: review.id });
+  await page.goto(`${h.base}/w/${ws.id}`);
   await tap(
     page
       .getByRole("region", { name: "Review" })
       .getByRole("button", { name: "Dark mode", exact: true }),
   );
+  await spotlight(
+    sheet.getByRole("button", { name: "Finish" }),
+    "From the last Stage, Finish",
+  );
   await tap(sheet.getByRole("button", { name: "Finish" }));
   await expect(sheet).toContainText("Done ·");
   await tap(sheet.getByRole("button", { name: "Close" }));
   const doneList = page.getByRole("button", { name: /Done/ });
+  await spotlight(doneList, "Finished Ideas fold away under Done");
   await tap(doneList);
+  await tap(page.getByRole("button", { name: "Dark mode", exact: true }));
   await spotlight(
-    doneList.locator(".."),
-    "Finished Ideas fold away under Done, History intact",
+    sheet.getByRole("region", { name: "History" }),
+    "A Done Idea keeps its whole History, and a Move brings it back",
+    3400,
   );
-
-  await chapter(page, "Next up", "Native phone typing and scrolling in the terminal");
 });
