@@ -53,6 +53,8 @@ export interface Harness {
   ghCalls(): Array<{ args: string[]; cwd: string }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
+  /** Makes the fake gh wait until the returned release is called, like a slow network. */
+  holdGh(): () => void;
   close(): Promise<void>;
 }
 
@@ -155,6 +157,11 @@ export async function startHarness(
     screen(sessionId) {
       return tmux.capture(sessionId);
     },
+    holdGh() {
+      const hold = join(project, "gh-hold");
+      writeFileSync(hold, "");
+      return () => rmSync(hold, { force: true });
+    },
     holdReady() {
       const hold = join(log, "hold-ready");
       writeFileSync(hold, "");
@@ -167,6 +174,8 @@ export async function startHarness(
     },
   };
 }
+
+export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Waits until `check` stops throwing, or fails with its last error after `timeoutMs`. */
 export async function eventually<T>(
