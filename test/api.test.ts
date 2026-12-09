@@ -407,6 +407,34 @@ describe("Sessions", () => {
     expect(screen).not.toContain("got:");
     await pause(300);
     expect(h.launches()[0]?.input).toBe("");
+    // One bracketed paste, line breaks and all.
+    expect(h.launches()[0]?.pastes).toEqual([
+      expect.stringMatching(
+        /^\/grill-with-docs\n[\s\S]*Idea: Dark mode\n\nFollow the system$/,
+      ),
+    ]);
+  });
+
+  test("continuing before Claude Code is ready types each Prompt in order once it is", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const release = h.holdReady();
+    const first = await open(created.id, FRESH);
+    await launched(1);
+    await move(created.id, (await stage("Spec")).id);
+    const second = await open(created.id, CONTINUE);
+    expect(second.body.sessionId).toBe(first.body.sessionId);
+    await pause(400);
+    expect(h.launches()[0]?.pastes).toEqual([]);
+
+    release();
+    const pastes = await eventually(() => {
+      const got = h.launches()[0]?.pastes ?? [];
+      expect(got).toHaveLength(2);
+      return got;
+    });
+    expect(pastes[0]).toMatch(/^\/grill-with-docs/);
+    expect(pastes[1]).toBe("/to-spec");
+    expect(h.launches()[0]?.input).toBe("");
   });
 
   test("continuing types the Stage's Prompt into the Idea's running Session, unsent", async () => {
