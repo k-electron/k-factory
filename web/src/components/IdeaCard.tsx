@@ -7,13 +7,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,11 +21,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import { api, type Idea, type Stage } from "../api";
 import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf } from "../place";
-import { BUTTON_CARD, CardButton } from "./CardButton";
+import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
 export function IdeaCard({
@@ -47,10 +40,10 @@ export function IdeaCard({
 }) {
   const next = nextMove(idea, stages);
   return (
-    <Card className={cn(BUTTON_CARD, "gap-1 py-3")}>
+    <ButtonCard className="gap-1 py-3">
       <CardHeader className="px-3">
         <CardTitle className="text-sm leading-snug wrap-anywhere">
-          <CardButton onClick={onOpen}>{idea.title}</CardButton>
+          <ButtonCardTrigger onClick={onOpen}>{idea.title}</ButtonCardTrigger>
         </CardTitle>
         {idea.notes ? (
           <CardDescription className="line-clamp-2 text-xs">{idea.notes}</CardDescription>
@@ -114,6 +107,6 @@ export function IdeaCard({
           </div>
         ) : null}
       </CardHeader>
-    </Card>
+    </ButtonCard>
   );
 }

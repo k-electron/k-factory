@@ -64,7 +64,7 @@ export function LaunchOptionFields(props: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {props.inherited ? (
+              {props.inherited !== undefined ? (
                 <SelectItem value={INHERIT}>
                   Global ({props.inherited[option]})
                 </SelectItem>
