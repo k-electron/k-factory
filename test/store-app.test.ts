@@ -16,6 +16,30 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+/** What undoes each migration's schema, by its index, to stand in for an older install. */
+const UNDO_MIGRATION: Record<number, string> = {
+  2: "DROP TABLE session_opens;",
+  3: "ALTER TABLE ideas DROP COLUMN issue_error;",
+  4: `ALTER TABLE ideas DROP COLUMN done_at;
+      ALTER TABLE moves DROP COLUMN from_done;
+      ALTER TABLE moves DROP COLUMN to_done;`,
+};
+
+/** Takes the closed database back to how it stood after `version` migrations. */
+function rewind(version: number) {
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  const { user_version: current } = db.prepare("PRAGMA user_version").get() as {
+    user_version: number;
+  };
+  for (let index = current - 1; index >= version; index--) {
+    const undo = UNDO_MIGRATION[index];
+    if (!undo) throw new Error(`No undo for migration ${index}`);
+    db.exec(undo);
+  }
+  db.exec(`PRAGMA user_version = ${version};`);
+  db.close();
+}
+
 /** A Store with a Workspace, an Idea at the first Stage, and a Session for it. */
 function seeded() {
   const store = new Store(dir);
@@ -38,12 +62,7 @@ test("Sessions opened before Session opens were recorded are backfilled as one o
     launch,
   });
   store.close();
-  // The database as it stood before Session opens were recorded.
-  const db = new DatabaseSync(join(dir, "k-factory.db"));
-  db.exec(
-    "DROP TABLE session_opens; ALTER TABLE ideas DROP COLUMN issue_error; PRAGMA user_version = 2;",
-  );
-  db.close();
+  rewind(2); // before Session opens were recorded
 
   const reopened = new Store(dir);
   expect(reopened.sessionOpens()).toMatchObject([
@@ -97,15 +116,43 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
   const polish = store.addStage("Polish");
   store.updateStage(polish.id, { prompt: "/to-spec" });
   store.close();
-  // The database as it stood before the Prompts named the Issue.
-  const db = new DatabaseSync(join(dir, "k-factory.db"));
-  db.exec("ALTER TABLE ideas DROP COLUMN issue_error; PRAGMA user_version = 3;");
-  db.close();
+  rewind(3); // before the Prompts named the Issue
 
   const reopened = new Store(dir);
   const prompts = Object.fromEntries(reopened.stages().map((s) => [s.name, s.prompt]));
   expect(prompts.Spec).toContain("Write the spec into {{issue}}");
   expect(prompts.Tickets).toBe("/to-tickets {{issue}} please");
   expect(prompts.Polish).toBe("/to-spec");
+  reopened.close();
+});
+
+test("an install's Done Stage goes, and the Ideas at it become Done with the Move recorded", () => {
+  const store = new Store(dir);
+  const ws = store.createWorkspace("alpha", dir);
+  const done = store.addStage("Done");
+  const shipped = store.addStage("Shipped");
+  store.setOverrides(ws.id, done.id, { model: "haiku" });
+  const finished = store.createIdea(ws.id, "Dark mode", "");
+  store.moveIdea(finished.id, done.id);
+  const other = store.createIdea(ws.id, "Search", "");
+  store.moveIdea(other.id, shipped.id);
+  store.close();
+  rewind(4); // before Done left the Pipeline
+
+  const reopened = new Store(dir);
+  expect(reopened.stages().map((s) => s.name)).not.toContain("Done");
+  expect(reopened.stages().map((s) => s.name)).toContain("Shipped");
+  expect(reopened.overrides(ws.id)[done.id]).toBeUndefined();
+  expect(reopened.idea(finished.id)).toMatchObject({
+    stageId: null,
+    doneAt: expect.any(Number),
+  });
+  expect(reopened.idea(other.id)).toMatchObject({ stageId: shipped.id, doneAt: null });
+  expect(reopened.moves().at(-1)).toMatchObject({
+    ideaId: finished.id,
+    fromStageId: done.id,
+    toStageId: null,
+    toDone: true,
+  });
   reopened.close();
 });

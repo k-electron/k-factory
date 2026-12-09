@@ -187,7 +187,6 @@ describe("the Pipeline", () => {
       "Tickets",
       "Build",
       "Review",
-      "Done",
     ]);
     expect(stages[0]).toMatchObject({
       policy: "fresh",
@@ -718,6 +717,72 @@ describe("Sessions", () => {
     expect((await move(created.id, (await stage("Grill")).id)).body.sessionId).toBeNull();
     expect((await open(created.id, FRESH)).status).toBe(409);
     expect(await tmuxSessions()).toEqual(new Set());
+  });
+});
+
+describe("Done", () => {
+  const finish = (ideaId: string) => h.api<Idea>("POST", `/api/ideas/${ideaId}/finish`);
+
+  test("finishing an Idea at the last Stage takes it off the Pipeline and records it", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const review = await stage("Review");
+    await move(created.id, review.id);
+    const launches = (await launched(1)).length;
+
+    const finished = await finish(created.id);
+    expect(finished.status).toBe(200);
+    expect(finished.body).toMatchObject({ stageId: null, doneAt: expect.any(Number) });
+    const { moves, ideas } = await h.state();
+    expect(moves.at(-1)).toMatchObject({
+      ideaId: created.id,
+      fromStageId: review.id,
+      toStageId: null,
+      fromDone: false,
+      toDone: true,
+    });
+    expect(ideas[0]?.doneAt).toEqual(expect.any(Number));
+    await pause(300);
+    expect(h.launches()).toHaveLength(launches); // finishing opens nothing
+    expect(h.ghCalls()).toHaveLength(1);
+  });
+
+  test("only an Idea at the last Stage can be finished", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const queued = await finish(created.id);
+    expect(queued.status).toBe(409);
+    expect(queued.body).toEqual({
+      error: "Only an Idea at the last Stage can be finished",
+    });
+    await move(created.id, (await stage("Grill")).id);
+    expect((await finish(created.id)).status).toBe(409);
+    expect((await h.state()).ideas[0]).toMatchObject({ doneAt: null });
+  });
+
+  test("finishing stops no Session", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const { body } = await move(created.id, (await stage("Review")).id);
+    await launched(1);
+    await finish(created.id);
+    const session = (await h.state()).sessions.find((s) => s.id === body.sessionId);
+    expect(session?.state).toBe("running");
+  });
+
+  test("a Move takes a Done Idea back, without a second Issue", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    await move(created.id, (await stage("Review")).id);
+    await finish(created.id);
+    const back = await move(created.id, (await stage("Build")).id);
+    expect(back.body.idea).toMatchObject({ doneAt: null, issue: "#41" });
+    expect((await h.state()).moves.at(-1)).toMatchObject({
+      fromStageId: null,
+      fromDone: true,
+      toDone: false,
+    });
+    expect(h.ghCalls()).toHaveLength(1);
   });
 });
 

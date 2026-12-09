@@ -39,9 +39,9 @@ import {
 } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { IDEA_QUEUE, toStageId } from "../ideaQueue";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaAndLand } from "../move";
+import { moveIdeaTo, moveTargets } from "../move";
+import { pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { ErrorAlert } from "./ErrorAlert";
@@ -97,7 +97,12 @@ function IdeaDetails({
       <SheetHeader>
         <SheetTitle>{idea.title}</SheetTitle>
         <SheetDescription>
-          {stage ? `${stage.name} stage` : "In the Idea queue"} · {workspace.name}
+          {idea.doneAt !== null
+            ? "Done"
+            : stage
+              ? `${stage.name} stage`
+              : "In the Idea queue"}{" "}
+          · {workspace.name}
         </SheetDescription>
       </SheetHeader>
       <div className="grid gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
@@ -113,7 +118,9 @@ function IdeaDetails({
           />
         ) : (
           <p className="text-muted-foreground text-sm">
-            Move the Idea onto a Stage to open a Session for it.
+            {idea.doneAt !== null
+              ? "The Idea is Done. Move it back onto a Stage to open a Session for it."
+              : "Move the Idea onto a Stage to open a Session for it."}
           </p>
         )}
         {opens.length > 0 || moves.length > 0 ? (
@@ -150,17 +157,16 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
-          value={idea.stageId ?? IDEA_QUEUE}
-          onValueChange={(value) => void moveIdeaAndLand(idea.id, toStageId(value))}
+          value={pickerValueOf(idea)}
+          onValueChange={(value) => void moveIdeaTo(idea.id, value)}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={IDEA_QUEUE}>Idea queue</SelectItem>
-            {stages.map((stage) => (
-              <SelectItem key={stage.id} value={stage.id}>
-                {stage.name}
+            {moveTargets(idea, stages).map((target) => (
+              <SelectItem key={target.value} value={target.value}>
+                {target.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -308,12 +314,6 @@ const SESSION_STATE_LABELS: Record<SessionState, string> = {
   stopped: "Stopped",
 };
 
-/** The name of a Stage, or the Idea queue for null. */
-function stageLabel(stages: AppState["stages"], stageId: string | null): string {
-  if (stageId === null) return "Idea queue";
-  return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
-}
-
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 function History({
   moves,
@@ -342,8 +342,8 @@ function History({
           "move" in event ? (
             <li key={event.move.id} className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">
-                {stageLabel(stages, event.move.fromStageId)} →{" "}
-                {stageLabel(stages, event.move.toStageId)}
+                {placeLabel(stages, event.move.fromStageId, event.move.fromDone)} →{" "}
+                {placeLabel(stages, event.move.toStageId, event.move.toDone)}
               </span>
               <When at={event.at} />
             </li>
@@ -393,7 +393,7 @@ function SessionItem({
         {SESSION_STATE_LABELS[state]}
       </Badge>
       <span className="min-w-0 flex-1 truncate">
-        Session at {stageLabel(stages, open.stageId)}
+        Session at {placeLabel(stages, open.stageId)}
         {open.carriedOn ? ", carried on" : ""}
         {session ? ` · ${session.launch.model}` : ""}
       </span>

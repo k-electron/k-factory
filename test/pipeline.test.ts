@@ -2,6 +2,16 @@ import { expect, test } from "vitest";
 import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
 import { DEFAULT_STAGES, renderPrompt } from "../src/shared/pipeline.ts";
 
+test("the default Pipeline has no Done Stage: Done is a state of an Idea (ADR-0007)", () => {
+  expect(DEFAULT_STAGES.map((s) => s.name)).toEqual([
+    "Grill",
+    "Spec",
+    "Tickets",
+    "Build",
+    "Review",
+  ]);
+});
+
 test("a Prompt template is filled from the Idea", () => {
   expect(
     renderPrompt("/to-tickets {{issue}}\n\nIdea: {{ title }}\n\n{{notes}}", {
