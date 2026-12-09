@@ -17,6 +17,7 @@ import { loadConfig } from "../src/server/config.ts";
 import {
   buildLaunchAgentPlist,
   findPrerequisites,
+  type Prerequisite,
   parseTailscaleStatus,
   resolveTailscaleCli,
   SERVER_LABEL,
@@ -119,14 +120,16 @@ async function install(argv: string[]): Promise<void> {
   if (process.platform !== "darwin" && !dryRun) fail("install runs on macOS only");
 
   // Prerequisites: read-only checks, so they run in a dry run too.
-  const { found: tools, missing } = findPrerequisites([
+  const { found, missing } = findPrerequisites([
     ...pathDirs,
     join(homedir(), ".local", "bin"),
   ]);
   if (missing.length > 0) {
     fail(`${missing.join(", ")} not found. See docs/setup.md for what to install first.`);
   }
-  if (!succeeds(tools.gh as string, ["auth", "status"])) {
+  // Every prerequisite was found: `fail` exits otherwise.
+  const tools = found as Record<Prerequisite, string>;
+  if (!succeeds(tools.gh, ["auth", "status"])) {
     fail("the GitHub CLI isn't signed in. Run `gh auth login`, then install again.");
   }
   const tailscale = resolveTailscaleCli(pathDirs);
@@ -219,7 +222,7 @@ async function install(argv: string[]): Promise<void> {
         env: {
           K_FACTORY_INSTANCE: "installed",
           K_FACTORY_ALLOWED_LOGIN: identity.login,
-          K_FACTORY_CLAUDE: tools.claude as string,
+          K_FACTORY_CLAUDE: tools.claude,
           PATH: agentPath,
           HOME: homedir(),
         },

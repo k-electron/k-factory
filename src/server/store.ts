@@ -17,10 +17,9 @@ import {
 import {
   DEFAULT_STAGES,
   type SessionPolicy,
-  SPEC_PROMPT,
   type StageDefinition,
-  TICKETS_PROMPT,
 } from "../shared/pipeline.ts";
+import type { IssueOutcome } from "./issues.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -101,15 +100,16 @@ const MIGRATIONS: string[] = [
   -- Why an Idea has no Issue after entering the Pipeline (#21).
   ALTER TABLE ideas ADD COLUMN issue_error TEXT NOT NULL DEFAULT '';
   -- The Spec and Tickets defaults now name the Idea's Issue; Prompts the Owner edited stay.
-  UPDATE stages SET prompt = ${sql(SPEC_PROMPT)} WHERE prompt = '/to-spec';
-  UPDATE stages SET prompt = ${sql(TICKETS_PROMPT)} WHERE prompt = '/to-tickets {{issue}}';
+  UPDATE stages SET prompt = '/to-spec
+
+Write the spec into {{issue}}: edit that Issue rather than opening a new one.'
+    WHERE name = 'Spec' AND prompt = '/to-spec';
+  UPDATE stages SET prompt = '/to-tickets {{issue}}
+
+Open the tickets as sub-issues of {{issue}}.'
+    WHERE name = 'Tickets' AND prompt = '/to-tickets {{issue}}';
   `,
 ];
-
-/** `text` as an SQL string literal. */
-function sql(text: string): string {
-  return `'${text.replaceAll("'", "''")}'`;
-}
 
 export interface WorkspaceRow {
   id: string;
@@ -418,7 +418,7 @@ export class Store {
   ): Idea {
     const next = { ...this.idea(id), ...change };
     // An Issue typed in by hand answers why there was none.
-    if (change.issue !== undefined) next.issueError = "";
+    if (change.issue) next.issueError = "";
     this.db
       .prepare(
         "UPDATE ideas SET title = ?, notes = ?, issue = ?, issue_error = ?, updated_at = ? WHERE id = ?",
@@ -428,8 +428,10 @@ export class Store {
   }
 
   /** Sets the Idea's Issue, or why it has none. */
-  setIssue(id: string, issue: string, issueError: string): void {
+  setIssue(id: string, outcome: IssueOutcome): void {
     this.idea(id);
+    const [issue, issueError] =
+      "issue" in outcome ? [outcome.issue, ""] : ["", outcome.error];
     this.db
       .prepare("UPDATE ideas SET issue = ?, issue_error = ?, updated_at = ? WHERE id = ?")
       .run(issue, issueError, Date.now(), id);
