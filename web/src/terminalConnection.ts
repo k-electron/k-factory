@@ -9,6 +9,8 @@ import {
   TERMINAL_SESSION_ENDED,
   type TerminalClientMessage,
 } from "../../src/shared/api.ts";
+import { touchScrolls } from "./touchScroll";
+import { wheelReports } from "./wheelReports";
 
 /**
  * A colour token from the theme in `index.css`, as written there. xterm.js can't read a CSS
@@ -46,6 +48,9 @@ export function connectTerminal(
   terminal.loadAddon(fit);
   terminal.open(element);
   fit.fit();
+  // tmux holds the scrollback, so touch and wheel both scroll it with wheel reports.
+  const reports = wheelReports(terminal);
+  const stopTouchScroll = touchScrolls(element, reports);
 
   let socket: WebSocket | undefined;
   let disposed = false;
@@ -81,6 +86,8 @@ export function connectTerminal(
     dispose() {
       disposed = true;
       window.clearTimeout(retry);
+      stopTouchScroll();
+      reports.dispose();
       socket?.close();
       terminal.dispose();
     },

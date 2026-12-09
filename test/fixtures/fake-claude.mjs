@@ -6,6 +6,7 @@
 // `$KF_TEST_LOG/hold-ready` exists, in which case it waits until that file is gone.
 // Like Claude Code, it saves a conversation only once a line is sent: `--resume` fails with
 // exit 1 when nothing was saved, and `--session-id` fails with exit 1 on an id that was.
+// `/print N` prints N numbered lines, `line-001-end` on, for scrollback to scroll through.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -68,6 +69,13 @@ function send() {
   writeFileSync(saved, "");
   appendFileSync(`${log}.input`, `${line}\n`);
   process.stdout.write(`\r\ngot: ${line.replaceAll("\n", "\r\n")}\r\n`);
+  const print = line.match(/^\/print (\d+)$/);
+  if (print) {
+    // Fills the pane with numbered lines, so tests have scrollback to scroll through.
+    for (let n = 1; n <= Number(print[1]); n++) {
+      process.stdout.write(`line-${String(n).padStart(3, "0")}-end\r\n`);
+    }
+  }
   if (line === "/exit") {
     // Like Claude Code's /exit: the program ends, and its pane is left behind.
     process.stdout.write("fake claude exited\r\n");

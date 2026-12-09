@@ -13,10 +13,20 @@ const execFileAsync = promisify(execFile);
 /** tmux session names are this prefix and the Session's id. */
 const PREFIX = "kf-";
 
+/** Binds a wheel key in a copy-mode table to scroll one line, where tmux's default does five. */
+function oneLineWheelBinding(table: string, key: string, command: string): string[] {
+  return ["bind-key", "-T", table, key, "select-pane", "\\;", "send-keys", "-X", command];
+}
+
 /**
  * Options set on the tmux server before each new Session: no status bar, mouse scrolling, and
  * a pane that stays when its program exits, so Claude Code's last words stay readable until
  * the Session is closed (ADR-0001).
+ *
+ * Each wheel report scrolls scrollback one line, so a phone's drag can follow the finger
+ * line by line. The first report also scrolls as it enters copy mode, where tmux's default
+ * only enters it. The web app sends five reports per desktop wheel step, so the desktop
+ * keeps tmux's usual feel (`web/src/wheelReports.ts`).
  */
 const SERVER_OPTIONS: string[][] = [
   ["set-option", "-wg", "remain-on-exit", "on"],
@@ -25,6 +35,21 @@ const SERVER_OPTIONS: string[][] = [
   ["set-option", "-g", "history-limit", "50000"],
   ["set-option", "-g", "set-clipboard", "on"],
   ["set-option", "-g", "default-terminal", "tmux-256color"],
+  [
+    "bind-key",
+    "-T",
+    "root",
+    "WheelUpPane",
+    "if-shell",
+    "-F",
+    "#{||:#{pane_in_mode},#{mouse_any_flag}}",
+    "send-keys -M",
+    "copy-mode -e ; send-keys -X scroll-up",
+  ],
+  ...["copy-mode", "copy-mode-vi"].flatMap((table) => [
+    oneLineWheelBinding(table, "WheelUpPane", "scroll-up"),
+    oneLineWheelBinding(table, "WheelDownPane", "scroll-down"),
+  ]),
 ];
 
 /** The owner's login shell, which every Session runs its program under for the full PATH. */
@@ -149,6 +174,18 @@ export class TmuxDriver {
    * The Session's pane as terminal output, with its colours and its scrollback, so a copy of it
    * reads as the pane did.
    */
+  /** How many lines Session `id`'s pane is scrolled back into scrollback; 0 at the live screen. */
+  async scrollPosition(id: string): Promise<number> {
+    const out = await this.run([
+      "display-message",
+      "-p",
+      "-t",
+      this.paneTarget(id),
+      "#{scroll_position}",
+    ]);
+    return Number(out.trim() || 0);
+  }
+
   async capture(id: string): Promise<string> {
     const out = await this.run([
       "capture-pane",
