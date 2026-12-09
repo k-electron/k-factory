@@ -87,7 +87,21 @@ test("a Workspace card is a real button that opens the Workspace", async ({ page
   await workspaceWithIdea();
   await page.goto(h.base);
   await expect(page.locator('[data-slot="card"][role="button"]')).toHaveCount(0);
-  await page.locator("button", { hasText: "alpha" }).focus();
-  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "alpha", exact: true }).focus();
+  await page.keyboard.press("Space");
   await expect(page).toHaveURL(/\/w\//);
+});
+
+test("tapping a card away from its title still opens it", async ({ page }) => {
+  const { wsId, ideaId } = await workspaceWithIdea();
+  await h.api("PATCH", `/api/ideas/${ideaId}`, { notes: "Follow the system setting" });
+
+  await page.goto(h.base);
+  // The card's button covers the line, so the tap lands on the button: force skips Playwright's
+  // check that the line itself is on top.
+  await page.getByText("1 queued").click({ force: true });
+  await expect(page).toHaveURL(new RegExp(`/w/${wsId}`));
+
+  await page.getByText("Follow the system setting").click({ force: true });
+  await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
 });
