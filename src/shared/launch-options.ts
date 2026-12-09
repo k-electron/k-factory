@@ -65,7 +65,16 @@ export function effectiveLaunchOptions(
   return { ...stage, ...(overrides ?? {}) };
 }
 
-/** The Claude Code flags that `options` map to. */
+/**
+ * Whether `options` turn the advisor off. There is no flag for that, so the Session's launcher
+ * sets CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1: leaving out `--advisor` is not enough when the
+ * Owner's own settings turn the advisor on.
+ */
+export function disablesAdvisor(options: LaunchOptions): boolean {
+  return options.advisor === "off";
+}
+
+/** The Claude Code flags that `options` map to. Advisor off adds none (see disablesAdvisor). */
 export function launchFlags(options: LaunchOptions): string[] {
   return [
     ...(options.model === "default" ? [] : ["--model", options.model]),
