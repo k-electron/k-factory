@@ -35,7 +35,7 @@ import {
 } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { IDEA_QUEUE } from "../ideaQueue";
+import { IDEA_QUEUE, toStageId } from "../ideaQueue";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { LaunchOptionFields } from "./LaunchOptionFields";
@@ -139,9 +139,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={idea.stageId ?? IDEA_QUEUE}
-          onValueChange={(value) =>
-            void api.moveIdea(idea.id, value === IDEA_QUEUE ? null : value)
-          }
+          onValueChange={(value) => void api.moveIdea(idea.id, toStageId(value))}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -309,6 +307,12 @@ const SESSION_STATE_LABELS: Record<SessionState, string> = {
   stopped: "Stopped",
 };
 
+/** The name of a Stage, or the Idea queue for null. */
+function stageLabel(stages: AppState["stages"], stageId: string | null): string {
+  if (stageId === null) return "Idea queue";
+  return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
+}
+
 /** Where the Idea has been: its Moves and Sessions, newest last. */
 function History({
   moves,
@@ -319,14 +323,12 @@ function History({
   sessions: Session[];
   stages: AppState["stages"];
 }) {
-  const where = (stageId: string | null) =>
-    stageId === null
-      ? "Idea queue"
-      : (stages.find((s) => s.id === stageId)?.name ?? "A removed Stage");
   const events = [
-    ...moves.map((move) => ({ at: move.at, move })),
+    ...moves.map((move) => ({ at: move.createdAt, move })),
     ...sessions.map((session) => ({ at: session.createdAt, session })),
-  ].sort((a, b) => a.at - b.at);
+  ]
+    // At the same moment a Move comes first: a Move is what opens a Session.
+    .sort((a, b) => a.at - b.at || Number("session" in a) - Number("session" in b));
   return (
     <section className="grid gap-2" aria-label="History">
       <h2 className="font-medium">History</h2>
@@ -335,17 +337,13 @@ function History({
           "move" in event ? (
             <li key={event.move.id} className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">
-                {where(event.move.from)} → {where(event.move.to)}
+                {stageLabel(stages, event.move.fromStageId)} →{" "}
+                {stageLabel(stages, event.move.toStageId)}
               </span>
-              <time
-                className="text-muted-foreground"
-                dateTime={new Date(event.at).toISOString()}
-              >
-                {new Date(event.at).toLocaleString()}
-              </time>
+              <When at={event.at} />
             </li>
           ) : (
-            <SessionItem key={event.session.id} session={event.session} where={where} />
+            <SessionItem key={event.session.id} session={event.session} stages={stages} />
           ),
         )}
       </ol>
@@ -353,12 +351,23 @@ function History({
   );
 }
 
+function When({ at }: { at: number }) {
+  return (
+    <time
+      className="shrink-0 text-muted-foreground text-xs"
+      dateTime={new Date(at).toISOString()}
+    >
+      {new Date(at).toLocaleString()}
+    </time>
+  );
+}
+
 function SessionItem({
   session,
-  where,
+  stages,
 }: {
   session: Session;
-  where: (stageId: string | null) => string;
+  stages: AppState["stages"];
 }) {
   return (
     <li className="flex items-center gap-2 text-sm">
@@ -366,9 +375,9 @@ function SessionItem({
         {SESSION_STATE_LABELS[session.state]}
       </Badge>
       <span className="min-w-0 flex-1 truncate">
-        Session at {where(session.stageId)} · {session.launch.model} ·{" "}
-        {new Date(session.createdAt).toLocaleString()}
+        Session at {stageLabel(stages, session.stageId)} · {session.launch.model}
       </span>
+      <When at={session.createdAt} />
       {session.state !== "stopped" ? (
         <>
           <Button

@@ -48,13 +48,13 @@ export interface Session {
  */
 export type SessionState = "running" | "exited" | "stopped";
 
-/** An Idea taken onto, along or off the Pipeline. null is the Idea queue. */
+/** An Idea taken onto, along or off the Pipeline. A null Stage is the Idea queue. */
 export interface Move {
   id: string;
   ideaId: string;
-  from: string | null;
-  to: string | null;
-  at: number;
+  fromStageId: string | null;
+  toStageId: string | null;
+  createdAt: number;
 }
 
 export interface AppState {
