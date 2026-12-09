@@ -1,4 +1,5 @@
 /** The HTTP API. Every route sits behind the access guard (`server.ts`). */
+
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, resolve } from "node:path";
@@ -16,6 +17,7 @@ import {
   type LaunchOptions,
 } from "../shared/launch-options.ts";
 import { isSessionPolicy } from "../shared/pipeline.ts";
+import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
 import { Refused, type Sessions } from "./sessions.ts";
@@ -46,7 +48,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
   // Every change goes through here, so every Device hears of it.
   app.use("/api/*", async (c, next) => {
     await next();
-    if (c.req.method !== "GET" && c.res.status < 400) changes.notify();
+    if (!isRead(c.req.method) && c.res.status < 400) changes.notify();
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));

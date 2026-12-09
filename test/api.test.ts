@@ -51,11 +51,79 @@ describe("access", () => {
     expect((await h.api("GET", "/api/health")).status).toBe(200);
   });
 
-  test("a page on another site is refused even with the owner's login", async () => {
-    const response = await fetch(`${h.base}/api/state`, {
-      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+  test("a write from a page on another site is refused even with the owner's login", async () => {
+    const response = await fetch(`${h.base}/api/workspaces`, {
+      method: "POST",
+      headers: {
+        "tailscale-user-login": LOGIN,
+        origin: "https://evil.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ folder: h.project }),
     });
     expect(response.status).toBe(403);
+  });
+
+  test("a write with no Origin is refused even with the owner's login", async () => {
+    const response = await fetch(`${h.base}/api/workspaces`, {
+      method: "POST",
+      headers: { "tailscale-user-login": LOGIN, "content-type": "application/json" },
+      body: JSON.stringify({ folder: h.project }),
+    });
+    expect(response.status).toBe(403);
+    expect((await h.state()).workspaces).toEqual([]);
+  });
+
+  test("a read checks the login only", async () => {
+    const plain = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": LOGIN },
+    });
+    expect(plain.status).toBe(200);
+    const fromAnotherSite = await fetch(`${h.base}/api/state`, {
+      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+    });
+    expect(fromAnotherSite.status).toBe(200);
+  });
+
+  test("a read from another site's page with the wrong login is refused", async () => {
+    const response = await fetch(`${h.base}/api/state`, {
+      headers: {
+        "tailscale-user-login": "someone@example.com",
+        origin: "https://evil.example",
+      },
+    });
+    expect(response.status).toBe(403);
+  });
+
+  test("a read, HEAD included, tells no Device that something changed", async () => {
+    const controller = new AbortController();
+    const events = await fetch(`${h.base}/api/events`, {
+      headers: { "tailscale-user-login": LOGIN },
+      signal: controller.signal,
+    });
+    if (events.body === null) throw new Error("The events stream has no body");
+    const reader = events.body.pipeThrough(new TextDecoderStream()).getReader();
+    let changed = 0;
+    void (async () => {
+      for (;;) {
+        const { value, done } = await reader
+          .read()
+          .catch(() => ({ value: "", done: true }));
+        if (done) return;
+        changed += value.split("event: changed").length - 1;
+      }
+    })();
+    await eventually(() => expect(changed).toBe(1)); // the opening event
+    const head = await fetch(`${h.base}/api/state`, {
+      method: "HEAD",
+      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+    });
+    expect(head.status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(changed).toBe(1);
+    await workspace();
+    await eventually(() => expect(changed).toBe(2));
+    controller.abort();
   });
 });
 
