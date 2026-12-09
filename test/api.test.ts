@@ -230,21 +230,31 @@ describe("Ideas", () => {
     expect(created.stageId).toBeNull();
     const grill = await stage("Grill");
     const spec = await stage("Spec");
+    const before = Date.now();
     const onto = await move(created.id, grill.id);
     expect(onto.body.stageId).toBe(grill.id);
     await move(created.id, spec.id);
     const back = await move(created.id, null); // parked in the Idea queue again
+    const after = Date.now();
     expect(back.status).toBe(200);
     expect(back.body.stageId).toBeNull();
 
     const { moves } = await h.state();
-    expect(moves.map(({ ideaId, from, to }) => ({ ideaId, from, to }))).toEqual([
-      { ideaId: created.id, from: null, to: grill.id },
-      { ideaId: created.id, from: grill.id, to: spec.id },
-      { ideaId: created.id, from: spec.id, to: null },
+    expect(
+      moves.map(({ ideaId, fromStageId, toStageId }) => ({
+        ideaId,
+        fromStageId,
+        toStageId,
+      })),
+    ).toEqual([
+      { ideaId: created.id, fromStageId: null, toStageId: grill.id },
+      { ideaId: created.id, fromStageId: grill.id, toStageId: spec.id },
+      { ideaId: created.id, fromStageId: spec.id, toStageId: null },
     ]);
-    const times = moves.map((m) => m.at);
-    expect(times).toEqual([...times].sort((a, b) => a - b));
+    for (const { createdAt } of moves) {
+      expect(createdAt).toBeGreaterThanOrEqual(before);
+      expect(createdAt).toBeLessThanOrEqual(after);
+    }
   });
 
   test("a Move to the Stage an Idea is in records nothing", async () => {
@@ -266,6 +276,21 @@ describe("Ideas", () => {
     expect(patched.status).toBe(400);
     expect((await move(created.id, "no-such-stage")).status).toBe(404);
     expect((await h.state()).ideas[0]?.stageId).toBeNull();
+  });
+
+  test("a Move needs an Idea and a Stage id or null, and goes with its Idea", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    expect((await h.api("POST", `/api/ideas/${created.id}/moves`, {})).status).toBe(400);
+    expect(
+      (await h.api("POST", `/api/ideas/${created.id}/moves`, { to: 5 })).status,
+    ).toBe(400);
+    await move(created.id, grill.id);
+    expect((await h.state()).moves).toHaveLength(1);
+    await h.api("DELETE", `/api/ideas/${created.id}`);
+    expect((await move(created.id, null)).status).toBe(404);
+    expect((await h.state()).moves).toHaveLength(0);
   });
 
   test("an Idea needs a title", async () => {
