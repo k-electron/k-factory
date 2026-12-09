@@ -8,7 +8,7 @@ import type { TmuxDriver } from "./tmux.ts";
 export class Changes {
   private readonly listeners = new Set<() => void>();
   private timer: NodeJS.Timeout | undefined;
-  private lastRunning = "";
+  private lastPanes = "";
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -19,12 +19,18 @@ export class Changes {
     for (const listener of this.listeners) listener();
   }
 
-  /** Polls tmux every `intervalMs` and announces a change when the running set differs. */
+  /**
+   * Polls tmux every `intervalMs` and announces a change when a Session starts, exits or
+   * closes.
+   */
   watchSessions(tmux: TmuxDriver, intervalMs: number): void {
     const poll = async () => {
-      const running = [...(await tmux.running())].sort().join(",");
-      if (running !== this.lastRunning) {
-        this.lastRunning = running;
+      const panes = [...(await tmux.panes())]
+        .map(([id, state]) => `${id}:${state}`)
+        .sort()
+        .join(",");
+      if (panes !== this.lastPanes) {
+        this.lastPanes = panes;
         this.notify();
       }
     };

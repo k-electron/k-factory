@@ -39,7 +39,10 @@ export interface Session {
   stageId: string;
   launch: LaunchOptions;
   createdAt: number;
+  /** Claude Code is running in the Session's pane. */
   running: boolean;
+  /** Claude Code has exited; its pane stays, so its last words can be read, until closed. */
+  exited: boolean;
 }
 
 export interface AppState {

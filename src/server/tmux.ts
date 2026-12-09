@@ -12,8 +12,13 @@ const execFileAsync = promisify(execFile);
 /** tmux session names are this prefix and the Session's id. */
 const PREFIX = "kf-";
 
-/** Options set on the tmux server before each new Session: no status bar, mouse scrolling. */
+/**
+ * Options set on the tmux server before each new Session: no status bar, mouse scrolling, and
+ * a pane that stays when its program exits, so Claude Code's last words stay readable until
+ * the Session is closed (ADR-0001).
+ */
 const SERVER_OPTIONS: string[][] = [
+  ["set-option", "-wg", "remain-on-exit", "on"],
   ["set-option", "-g", "status", "off"],
   ["set-option", "-g", "mouse", "on"],
   ["set-option", "-g", "history-limit", "50000"],
@@ -25,6 +30,8 @@ const SERVER_OPTIONS: string[][] = [
 export function ownerShell(): string {
   return process.env.SHELL || userInfo().shell || "/bin/zsh";
 }
+
+export type PaneState = "running" | "exited";
 
 export class TmuxDriver {
   readonly socket: string;
@@ -94,23 +101,41 @@ export class TmuxDriver {
     ]);
   }
 
-  /** The ids of the Sessions tmux is running. */
-  async running(): Promise<Set<string>> {
+  /**
+   * Every Session tmux holds, by id: `running` while its program runs, `exited` once the
+   * program has ended and its pane stays.
+   */
+  async panes(): Promise<Map<string, PaneState>> {
+    let out: string;
     try {
-      const out = await this.run(["list-sessions", "-F", "#{session_name}"]);
-      return new Set(
-        out
-          .split("\n")
-          .filter((name) => name.startsWith(PREFIX))
-          .map((name) => name.slice(PREFIX.length)),
-      );
+      out = await this.run(["list-panes", "-a", "-F", "#{session_name} #{pane_dead}"]);
     } catch {
-      return new Set(); // No tmux server: nothing is running.
+      return new Map(); // No tmux server: no Sessions.
     }
+    const panes = new Map<string, PaneState>();
+    for (const line of out.split("\n")) {
+      const [name, dead] = line.split(" ");
+      if (!name?.startsWith(PREFIX)) continue;
+      panes.set(name.slice(PREFIX.length), dead === "1" ? "exited" : "running");
+    }
+    return panes;
+  }
+
+  /** The ids of the Sessions whose program is running. */
+  async running(): Promise<Set<string>> {
+    const panes = await this.panes();
+    return new Set(
+      [...panes].filter(([, state]) => state === "running").map(([id]) => id),
+    );
   }
 
   async isRunning(id: string): Promise<boolean> {
-    return (await this.running()).has(id);
+    return (await this.panes()).get(id) === "running";
+  }
+
+  /** Whether tmux still holds the Session's pane, running or exited. */
+  async hasSession(id: string): Promise<boolean> {
+    return (await this.panes()).has(id);
   }
 
   /**

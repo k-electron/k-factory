@@ -315,14 +315,14 @@ function SessionList({
       <ul className="grid gap-1">
         {sessions.map((session) => (
           <li key={session.id} className="flex items-center gap-2 text-sm">
-            <Badge variant={session.running ? "secondary" : "outline"}>
-              {session.running ? "Running" : "Stopped"}
+            <Badge variant={session.running || session.exited ? "secondary" : "outline"}>
+              {session.running ? "Running" : session.exited ? "Exited" : "Stopped"}
             </Badge>
             <span className="min-w-0 flex-1 truncate">
               {stages.find((s) => s.id === session.stageId)?.name ?? "Stage"} ·{" "}
               {session.launch.model} · {new Date(session.createdAt).toLocaleString()}
             </span>
-            {session.running ? (
+            {session.running || session.exited ? (
               <>
                 <Button
                   variant="ghost"
@@ -337,7 +337,7 @@ function SessionList({
                   variant="ghost"
                   size="icon"
                   className="size-8"
-                  aria-label="Stop Session"
+                  aria-label={session.running ? "Stop Session" : "Close Session"}
                   onClick={() => void api.stopSession(session.id)}
                 >
                   <Square />
