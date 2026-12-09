@@ -48,11 +48,22 @@ export interface Session {
  */
 export type SessionState = "running" | "exited" | "stopped";
 
+/** An Idea taken onto, along or off the Pipeline. null is the Idea queue. */
+export interface Move {
+  id: string;
+  ideaId: string;
+  from: string | null;
+  to: string | null;
+  at: number;
+}
+
 export interface AppState {
   workspaces: Workspace[];
   stages: Stage[];
   ideas: Idea[];
   sessions: Session[];
+  /** Every Move, oldest first: with Sessions, the Ideas' History. */
+  moves: Move[];
 }
 
 /** The body of `POST /api/ideas/:id/sessions`: what the owner fires at the Idea's Stage. */

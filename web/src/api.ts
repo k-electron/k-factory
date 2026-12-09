@@ -55,10 +55,11 @@ export const api = {
   ) => request<void>("PATCH", `/api/stages/${id}`, change),
   createIdea: (workspaceId: string, title: string, notes = "") =>
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
-  updateIdea: (
-    id: string,
-    change: { title?: string; notes?: string; issue?: string; stageId?: string | null },
-  ) => request<Idea>("PATCH", `/api/ideas/${id}`, change),
+  updateIdea: (id: string, change: { title?: string; notes?: string; issue?: string }) =>
+    request<Idea>("PATCH", `/api/ideas/${id}`, change),
+  /** Moves the Idea to a Stage, or back to the Idea queue with null. */
+  moveIdea: (id: string, to: string | null) =>
+    request<Idea>("POST", `/api/ideas/${id}/moves`, { to }),
   deleteIdea: (id: string) => request<void>("DELETE", `/api/ideas/${id}`),
   openSession: (ideaId: string, body: OpenSessionRequest) =>
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),

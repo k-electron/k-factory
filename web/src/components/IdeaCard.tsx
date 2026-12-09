@@ -73,9 +73,7 @@ export function IdeaCard({
                   <DropdownMenuRadioGroup
                     value={idea.stageId ?? IDEA_QUEUE}
                     onValueChange={(value) =>
-                      void api.updateIdea(idea.id, {
-                        stageId: value === IDEA_QUEUE ? null : value,
-                      })
+                      void api.moveIdea(idea.id, value === IDEA_QUEUE ? null : value)
                     }
                   >
                     <DropdownMenuRadioItem value={IDEA_QUEUE}>
