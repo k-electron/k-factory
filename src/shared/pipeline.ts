@@ -69,12 +69,6 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
     policy: "fresh",
     launch: OPUS_HIGH,
   },
-  {
-    name: "Done",
-    prompt: "",
-    policy: "continue",
-    launch: OPUS_HIGH,
-  },
 ];
 
 /** What a Prompt template is filled with. */

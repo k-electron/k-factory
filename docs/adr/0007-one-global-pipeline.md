@@ -6,3 +6,11 @@ There is one Pipeline, whose Stages are added, removed, renamed, reordered and e
 
 - **Per-Workspace Stages and Prompts now.** Deferred, as the owner asked.
 - **A Done Stage** (first slice). Dropped: a Stage opens Sessions, which a finished Idea never needs.
+
+## How Done works (#23)
+
+- An Idea is in the Idea queue, at a Stage, or Done. Done is `doneAt` on the Idea, with no Stage.
+- Only an Idea at the last Stage can be finished (`POST /api/ideas/:id/finish`). Finishing is recorded as a Move ("Review → Done"), opens nothing and, like every Move, stops no Session.
+- A Done Idea comes back with an ordinary Move, recorded as "Done → …". It keeps its Issue.
+- Done Ideas show in a collapsed Done list under the Idea queue, newest first.
+- An install that had a Done Stage loses it: its Ideas become Done, each with a Move recorded from that Stage, and its Overrides go with it.
