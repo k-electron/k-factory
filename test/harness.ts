@@ -49,6 +49,8 @@ export interface Harness {
   send(sessionId: string, line: string): Promise<void>;
   /** What a Session's pane shows, scrollback included. */
   screen(sessionId: string): Promise<string>;
+  /** Every run of the stand-in `gh`: its arguments and folder. */
+  ghCalls(): Array<{ args: string[]; cwd: string }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
   close(): Promise<void>;
@@ -56,7 +58,9 @@ export interface Harness {
 
 let counter = 0;
 
-export async function startHarness(options: { webDir?: string } = {}): Promise<Harness> {
+export async function startHarness(
+  options: { webDir?: string; ghProgram?: string } = {},
+): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), "kf-test-"));
   const project = join(root, "projects", "alpha");
   const log = join(root, "claude-log");
@@ -71,6 +75,7 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
       tmuxSocket: socket,
       allowedLogin: LOGIN,
       claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
+      ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
       webDir: options.webDir ?? join(root, "no-web"),
     },
     { sessionPollMs: 200 },
@@ -102,6 +107,16 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
     api,
     async state() {
       return (await api<AppState>("GET", "/api/state")).body;
+    },
+    ghCalls() {
+      try {
+        return readFileSync(join(log, "gh-calls.jsonl"), "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as { args: string[]; cwd: string });
+      } catch {
+        return [];
+      }
     },
     launches() {
       return readdirSync(log)

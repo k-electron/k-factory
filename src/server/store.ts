@@ -19,6 +19,7 @@ import {
   type SessionPolicy,
   type StageDefinition,
 } from "../shared/pipeline.ts";
+import type { IssueOutcome } from "./issues.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -94,6 +95,19 @@ const MIGRATIONS: string[] = [
   CREATE INDEX session_opens_idea ON session_opens(idea_id);
   INSERT INTO session_opens (id, idea_id, session_id, stage_id, carried_on, created_at)
     SELECT id, idea_id, id, stage_id, 0, created_at FROM sessions;
+  `,
+  `
+  -- Why an Idea has no Issue after entering the Pipeline (#21).
+  ALTER TABLE ideas ADD COLUMN issue_error TEXT NOT NULL DEFAULT '';
+  -- The Spec and Tickets defaults now name the Idea's Issue; Prompts the Owner edited stay.
+  UPDATE stages SET prompt = '/to-spec
+
+Write the spec into {{issue}}: edit that Issue rather than opening a new one.'
+    WHERE name = 'Spec' AND prompt = '/to-spec';
+  UPDATE stages SET prompt = '/to-tickets {{issue}}
+
+Open the tickets as sub-issues of {{issue}}.'
+    WHERE name = 'Tickets' AND prompt = '/to-tickets {{issue}}';
   `,
 ];
 
@@ -403,12 +417,24 @@ export class Store {
     change: { title?: string; notes?: string; issue?: string },
   ): Idea {
     const next = { ...this.idea(id), ...change };
+    // An Issue typed in by hand answers why there was none.
+    if (change.issue) next.issueError = "";
     this.db
       .prepare(
-        "UPDATE ideas SET title = ?, notes = ?, issue = ?, updated_at = ? WHERE id = ?",
+        "UPDATE ideas SET title = ?, notes = ?, issue = ?, issue_error = ?, updated_at = ? WHERE id = ?",
       )
-      .run(next.title, next.notes, next.issue, Date.now(), id);
+      .run(next.title, next.notes, next.issue, next.issueError, Date.now(), id);
     return this.idea(id);
+  }
+
+  /** Sets the Idea's Issue, or why it has none. */
+  setIssue(id: string, outcome: IssueOutcome): void {
+    this.idea(id);
+    const [issue, issueError] =
+      "issue" in outcome ? [outcome.issue, ""] : ["", outcome.error];
+    this.db
+      .prepare("UPDATE ideas SET issue = ?, issue_error = ?, updated_at = ? WHERE id = ?")
+      .run(issue, issueError, Date.now(), id);
   }
 
   /**
@@ -520,7 +546,8 @@ export class Store {
 }
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
-const IDEA_COLUMNS = "id, workspace_id, title, notes, issue, stage_id, updated_at";
+const IDEA_COLUMNS =
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, updated_at";
 const MOVE_COLUMNS = "id, idea_id, from_stage_id, to_stage_id, created_at";
 const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
 const SESSION_COLUMNS =
@@ -560,6 +587,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     title: row.title as string,
     notes: row.notes as string,
     issue: row.issue as string,
+    issueError: row.issue_error as string,
     stageId: (row.stage_id as string | null) ?? null,
     updatedAt: row.updated_at as number,
   };

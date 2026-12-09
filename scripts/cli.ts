@@ -16,7 +16,8 @@ import { parseArgs } from "node:util";
 import { loadConfig } from "../src/server/config.ts";
 import {
   buildLaunchAgentPlist,
-  findExecutable,
+  findPrerequisites,
+  type Prerequisite,
   parseTailscaleStatus,
   resolveTailscaleCli,
   SERVER_LABEL,
@@ -119,11 +120,17 @@ async function install(argv: string[]): Promise<void> {
   if (process.platform !== "darwin" && !dryRun) fail("install runs on macOS only");
 
   // Prerequisites: read-only checks, so they run in a dry run too.
-  const tools: Record<string, string> = {};
-  for (const name of ["tmux", "git", "claude"]) {
-    const found = findExecutable(name, [...pathDirs, join(homedir(), ".local", "bin")]);
-    if (!found) fail(`${name} not found. See docs/setup.md for what to install first.`);
-    tools[name] = found;
+  const { found, missing } = findPrerequisites([
+    ...pathDirs,
+    join(homedir(), ".local", "bin"),
+  ]);
+  if (missing.length > 0) {
+    fail(`${missing.join(", ")} not found. See docs/setup.md for what to install first.`);
+  }
+  // Every prerequisite was found: `fail` exits otherwise.
+  const tools = found as Record<Prerequisite, string>;
+  if (!succeeds(tools.gh, ["auth", "status"])) {
+    fail("the GitHub CLI isn't signed in. Run `gh auth login`, then install again.");
   }
   const tailscale = resolveTailscaleCli(pathDirs);
   if (!tailscale) fail("the Tailscale CLI was not found on PATH or in Tailscale.app");
@@ -171,6 +178,7 @@ async function install(argv: string[]): Promise<void> {
   say(`  data       ${config.dataDir}`);
   say(`  tmux       ${tools.tmux} (socket "${config.tmuxSocket}")`);
   say(`  claude     ${tools.claude}`);
+  say(`  gh         ${tools.gh}`);
   say(`  tailscale  ${tailscale}`);
   say(`  login      ${identity.login}`);
   say(`  logs       ${logDir}\n`);
@@ -188,7 +196,7 @@ async function install(argv: string[]): Promise<void> {
   const agentPath = [
     runtimeBin,
     ...new Set(
-      [tools.tmux, tools.git, tools.claude, tailscale].map((tool) =>
+      [tools.tmux, tools.git, tools.claude, tools.gh, tailscale].map((tool) =>
         dirname(tool as string),
       ),
     ),
@@ -214,7 +222,7 @@ async function install(argv: string[]): Promise<void> {
         env: {
           K_FACTORY_INSTANCE: "installed",
           K_FACTORY_ALLOWED_LOGIN: identity.login,
-          K_FACTORY_CLAUDE: tools.claude as string,
+          K_FACTORY_CLAUDE: tools.claude,
           PATH: agentPath,
           HOME: homedir(),
         },

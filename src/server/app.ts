@@ -20,6 +20,7 @@ import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
+import type { Moves } from "./moves.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
@@ -27,11 +28,12 @@ import { Conflict, NotFound, type Store } from "./store.ts";
 export interface AppDeps {
   store: Store;
   sessions: Sessions;
+  moves: Moves;
   changes: Changes;
   webDir?: string;
 }
 
-export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
+export function createApp({ store, sessions, moves, changes, webDir }: AppDeps): Hono {
   const app = new Hono();
 
   app.onError((error, c) => {
@@ -214,7 +216,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
-    return c.json(await sessions.move(c.req.param("id"), to));
+    return c.json(await moves.move(c.req.param("id"), to));
   });
 
   app.delete("/api/ideas/:id", async (c) => {

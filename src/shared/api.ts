@@ -25,8 +25,10 @@ export interface Idea {
   workspaceId: string;
   title: string;
   notes: string;
-  /** A GitHub issue the Idea is about (a number or link), once it has one. "" when none. */
+  /** The Idea's GitHub Issue (a number or link), once it has one. "" when none. */
   issue: string;
+  /** Why no Issue was opened when the Idea entered the Pipeline. "" when there is no reason. */
+  issueError: string;
   /** The Stage the Idea is in, or null while it waits in the Idea queue. */
   stageId: string | null;
   updatedAt: number;
