@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Stands in for `claude` in the tests. It records its arguments, working folder and whether the
 // advisor tool is disabled. Like Claude Code it reads keys raw with bracketed paste on: Enter
-// (CR) sends the line, a line feed (Ctrl+J) is a new line in the input, Ctrl+U clears the
-// input. It runs the `SessionStart` hooks given in `--settings` once it is ready, unless
+// (CR) sends the line, a line feed (Ctrl+J) is a new line in the input, Backspace (DEL)
+// deletes the last character, Ctrl+U clears the input. It runs the `SessionStart` hooks given in `--settings` once it is ready, unless
 // `$KF_TEST_LOG/hold-ready` exists, in which case it waits until that file is gone.
 // Like Claude Code, it saves a conversation only once a line is sent: `--resume` fails with
 // exit 1 when nothing was saved, and `--session-id` fails with exit 1 on an id that was.
@@ -53,7 +53,10 @@ process.stdin.on("data", (chunk) => {
   }
   for (const key of chunk.replaceAll("\x1b[200~", "").replaceAll("\x1b[201~", "")) {
     if (key === "\r") send();
-    else if (key === "\x15") {
+    else if (key === "\x7f") {
+      input = Array.from(input).slice(0, -1).join("");
+      process.stdout.write("\b \b");
+    } else if (key === "\x15") {
       input = "";
       process.stdout.write("\r\n> ");
     } else {

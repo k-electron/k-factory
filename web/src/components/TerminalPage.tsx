@@ -4,13 +4,21 @@ import {
   ArrowRight,
   ArrowUp,
   CornerDownLeft,
+  SpellCheck,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
+import {
+  forgetSmartTypingOfMissing,
+  setSmartTyping,
+  useSmartTypingChoice,
+  useSmartTypingOffered,
+} from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { TopBar } from "./TopBar";
 
@@ -26,6 +34,9 @@ const EXTRA_KEYS: Array<{ label: React.ReactNode; name: string; data: string }> 
   { label: <ArrowRight />, name: "Right", data: "\x1b[C" },
   { label: <CornerDownLeft />, name: "Enter", data: "\r" },
 ];
+
+/** Pressing a key must not take focus from the terminal, or the on-screen keyboard closes. */
+const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
 /** The height the page can use: above the on-screen keyboard when it is up. */
 function useViewportHeight(): number | undefined {
@@ -52,8 +63,13 @@ export function TerminalPage({
   const phone = useIsPhone();
   const height = useViewportHeight();
   const container = useRef<HTMLDivElement>(null);
-  const connection = useRef<TerminalConnection>(undefined);
   const [ended, setEnded] = useState(false);
+  const smartTypingOffered = useSmartTypingOffered();
+  const smartTypingChosen = useSmartTypingChoice(sessionId);
+  const smartTyping = smartTypingOffered && smartTypingChosen;
+  // State, not a ref: the terminal is made afresh when `exited` changes, and Smart typing
+  // follows it.
+  const [connection, setConnection] = useState<TerminalConnection>();
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -71,7 +87,7 @@ export function TerminalPage({
     const element = container.current;
     if (!element) return;
     const conn = connectTerminal(element, sessionId, () => setEnded(true));
-    connection.current = conn;
+    setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
     observer.observe(element);
     return () => {
@@ -79,6 +95,15 @@ export function TerminalPage({
       conn.dispose();
     };
   }, [sessionId, exited]);
+
+  useEffect(() => connection?.smartTyping(smartTyping), [connection, smartTyping]);
+
+  // Smart typing choices of Sessions that have gone are dropped from this Device. The list
+  // counts only once it has this Session in it.
+  useEffect(() => {
+    if (!state.sessions.some((s) => s.id === sessionId)) return;
+    forgetSmartTypingOfMissing(new Set(state.sessions.map((s) => s.id)));
+  }, [state.sessions, sessionId]);
 
   return (
     <div className="flex flex-col" style={{ height: height ? `${height}px` : "100dvh" }}>
@@ -121,13 +146,25 @@ export function TerminalPage({
               size="sm"
               aria-label={key.name}
               className="min-w-10 flex-1"
-              // Keep focus, and so the keyboard, on the terminal.
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => connection.current?.type(key.data)}
+              onPointerDown={keepFocus}
+              onClick={() => connection?.type(key.data)}
             >
               {key.label}
             </Button>
           ))}
+          {smartTypingOffered ? (
+            <Toggle
+              variant="outline"
+              size="sm"
+              aria-label="Smart typing"
+              pressed={smartTypingChosen}
+              className="min-w-10 flex-1 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+              onPointerDown={keepFocus}
+              onPressedChange={(on) => setSmartTyping(sessionId, on)}
+            >
+              <SpellCheck />
+            </Toggle>
+          ) : null}
         </div>
       ) : null}
     </div>

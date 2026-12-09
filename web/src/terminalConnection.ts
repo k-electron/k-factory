@@ -9,6 +9,7 @@ import {
   TERMINAL_SESSION_ENDED,
   type TerminalClientMessage,
 } from "../../src/shared/api.ts";
+import { type MirroredField, mirrorTypedLine } from "./mirroredField";
 import { touchScrolls } from "./touchScroll";
 import { wheelReports } from "./wheelReports";
 
@@ -20,9 +21,31 @@ function themeColour(token: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 }
 
+/**
+ * Shift+Enter, with no other modifier, starts a new line in Claude Code's input: it calls
+ * `newLine` instead of letting xterm.js send Enter. The key is caught on its way to the
+ * terminal's hidden field, so it works whoever holds xterm.js's single custom key handler
+ * (Smart typing takes it), and cancelled, so the field never sees it as a line break either.
+ */
+function shiftEnterStartsNewLine(element: HTMLElement, newLine: () => void): () => void {
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Like xterm.js, skip keyCode 229 too: WebKit can deliver the Enter that commits an IME
+    // composition after compositionend, with isComposing false.
+    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+    if (!event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.stopPropagation();
+    event.preventDefault();
+    newLine();
+  };
+  element.addEventListener("keydown", onKeyDown, true);
+  return () => element.removeEventListener("keydown", onKeyDown, true);
+}
+
 export interface TerminalConnection {
-  /** Sends keystrokes as if typed. */
+  /** Sends a key that isn't text, as if typed; it ends the line Smart typing mirrors. */
   type(data: string): void;
+  /** Turns Smart typing (ADR 0008) on or off: the hidden field keeps the typed line or not. */
+  smartTyping(on: boolean): void;
   fit(): void;
   focus(): void;
   dispose(): void;
@@ -51,6 +74,9 @@ export function connectTerminal(
   // tmux holds the scrollback, so touch and wheel both scroll it with wheel reports.
   const reports = wheelReports(terminal);
   const stopTouchScroll = touchScrolls(element, reports);
+  let typedLine: MirroredField | undefined;
+  // Sent as typed, a line feed: Claude Code's new line, where Enter sends a carriage return.
+  const stopShiftEnter = shiftEnterStartsNewLine(element, () => typeKey("\n"));
 
   let socket: WebSocket | undefined;
   let disposed = false;
@@ -76,16 +102,27 @@ export function connectTerminal(
   };
   connect();
 
+  function typeKey(data: string) {
+    terminal.input(data, true);
+    typedLine?.clear();
+  }
+
   terminal.onData((data) => send({ type: "input", data }));
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
 
   return {
-    type: (data) => send({ type: "input", data }),
+    type: typeKey,
+    smartTyping(on) {
+      typedLine?.dispose();
+      typedLine = on ? mirrorTypedLine(terminal) : undefined;
+    },
     fit: () => fit.fit(),
     focus: () => terminal.focus(),
     dispose() {
       disposed = true;
       window.clearTimeout(retry);
+      typedLine?.dispose();
+      stopShiftEnter();
       stopTouchScroll();
       reports.dispose();
       socket?.close();
