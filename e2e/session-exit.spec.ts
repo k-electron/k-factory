@@ -47,6 +47,11 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
 
   await expect(page.locator(".xterm-rows")).toContainText("fake claude exited");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
+
+  // Opened again later, the Exited Session still shows Claude Code's last words.
+  await page.reload();
+  await expect(page.locator(".xterm-rows")).toContainText("fake claude exited");
+  await expect(page.getByText("Claude Code has exited")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
 
   await expect(page).not.toHaveURL(/\/s\//);
