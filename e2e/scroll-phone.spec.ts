@@ -1,0 +1,97 @@
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
+import { finger, lineHeight, sessionWithHistory } from "./scroll-history.ts";
+
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+test("dragging down on the terminal scrolls back through Claude's history", async ({
+  page,
+}) => {
+  const sessionId = await sessionWithHistory(h, page);
+  const { top, touch } = await finger(page);
+  const rows = page.locator(".xterm-rows");
+
+  await expect
+    .poll(async () => {
+      await touch("touchStart", top);
+      for (let step = 1; step <= 10; step++) await touch("touchMove", top + step * 40);
+      await touch("touchEnd", 0);
+      return (await rows.textContent())?.includes("line-003-end");
+    })
+    .toBe(true);
+  expect(await h.scrollPosition(sessionId)).toBeGreaterThan(0);
+});
+
+test("a slow drag moves History one line per line the finger travels", async ({
+  page,
+}) => {
+  const sessionId = await sessionWithHistory(h, page);
+  const height = await lineHeight(page);
+  const { top, touch } = await finger(page);
+
+  await touch("touchStart", top);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", top + (step * (5 * height + 2)) / 10);
+    await pause(20);
+  }
+  // A finger that rests before lifting was placed, not flicked: no glide.
+  await pause(150);
+  await touch("touchEnd", 0);
+
+  await eventually(async () => expect(await h.scrollPosition(sessionId)).toBe(5));
+  await pause(500);
+  expect(await h.scrollPosition(sessionId)).toBe(5);
+});
+
+test("a flick keeps History moving after the finger lifts", async ({ page }) => {
+  const sessionId = await sessionWithHistory(h, page);
+  const { top, touch } = await finger(page);
+
+  // A quick 60px flick, a few lines' worth, sent without waiting so it stays quick.
+  await Promise.all([
+    touch("touchStart", top),
+    touch("touchMove", top + 20),
+    touch("touchMove", top + 40),
+    touch("touchMove", top + 60),
+    touch("touchEnd", 0),
+  ]);
+
+  await eventually(async () =>
+    expect(await h.scrollPosition(sessionId)).toBeGreaterThanOrEqual(15),
+  );
+});
+
+test("a touch that stops a glide leaves the keyboard down", async ({ page }) => {
+  const sessionId = await sessionWithHistory(h, page);
+  const { top, touch } = await finger(page);
+  await Promise.all([
+    touch("touchStart", top),
+    touch("touchMove", top + 40),
+    touch("touchMove", top + 80),
+    touch("touchMove", top + 120),
+    touch("touchEnd", 0),
+  ]);
+  await eventually(async () =>
+    expect(await h.scrollPosition(sessionId)).toBeGreaterThan(0),
+  );
+
+  await touch("touchStart", top + 200);
+  await touch("touchEnd", 0);
+
+  await pause(300);
+  expect(
+    await page.evaluate<boolean>(
+      `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
+    ),
+  ).toBe(false);
+});
