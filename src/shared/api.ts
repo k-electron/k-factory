@@ -39,8 +39,14 @@ export interface Session {
   stageId: string;
   launch: LaunchOptions;
   createdAt: number;
-  running: boolean;
+  state: SessionState;
 }
+
+/**
+ * Running while Claude Code runs. Exited once it has ended: its pane stays, so its last words
+ * can be read, until the Owner closes it. Stopped once tmux no longer holds it.
+ */
+export type SessionState = "running" | "exited" | "stopped";
 
 export interface AppState {
   workspaces: Workspace[];

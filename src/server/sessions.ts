@@ -27,10 +27,10 @@ export class Sessions {
   }
 
   async list(): Promise<Session[]> {
-    const running = await this.tmux.running();
+    const states = await this.tmux.sessionStates();
     return this.store.sessions().map(({ conversationId: _, ...row }) => ({
       ...row,
-      running: running.has(row.id),
+      state: states.get(row.id) ?? "stopped",
     }));
   }
 
@@ -49,10 +49,13 @@ export class Sessions {
     const last = this.store.lastSession(ideaId);
 
     if (request.mode === "continue" && last) {
-      if (await this.tmux.isRunning(last.id)) {
+      const state = (await this.tmux.sessionStates()).get(last.id);
+      if (state === "running") {
         if (prompt !== "") await this.tmux.sendPrompt(last.id, prompt);
         return last.id;
       }
+      // The new Session carries on the conversation, so the Exited one's pane can go.
+      if (state === "exited") await this.tmux.killSession(last.id);
       return this.start(
         { ideaId, stageId: idea.stageId, folder: workspace.folder },
         request,
@@ -109,7 +112,7 @@ export class Sessions {
     await this.tmux.killSession(sessionId);
   }
 
-  /** Ends every running Session of these Ideas, before their rows are deleted. */
+  /** Ends every Session of these Ideas, running or exited, before their rows are deleted. */
   async endForIdeas(ideaIds: ReadonlySet<string>): Promise<void> {
     for (const row of this.store.sessions()) {
       if (ideaIds.has(row.ideaId)) await this.tmux.killSession(row.id);

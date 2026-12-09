@@ -82,5 +82,9 @@ _Avoid_: setting, custom value
 One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
 _Avoid_: terminal, run, agent
 
+**Exited**:
+A **Session** whose Claude Code has ended. Its pane stays, so its last words can be read, until the **Owner** closes it.
+_Avoid_: dead, crashed, finished
+
 **Instance**:
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.

@@ -41,6 +41,11 @@ async function stage(name: string): Promise<Stage> {
   return found;
 }
 
+/** The ids of the Sessions tmux holds, running or Exited. */
+async function tmuxSessions(): Promise<Set<string>> {
+  return new Set((await h.tmux.sessionStates()).keys());
+}
+
 /** Waits until Claude Code has been launched `count` times, and returns the launches. */
 function launched(count: number) {
   return eventually(() => {
@@ -288,7 +293,7 @@ describe("Sessions", () => {
     ]);
     const { sessions } = await h.state();
     expect(sessions).toMatchObject([
-      { id: response.body.sessionId, ideaId: created.id, running: true },
+      { id: response.body.sessionId, ideaId: created.id, state: "running" },
     ]);
   });
 
@@ -331,7 +336,7 @@ describe("Sessions", () => {
     const conversation = h.launches()[0]?.args[1];
     await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
     await eventually(async () =>
-      expect((await h.state()).sessions[0]?.running).toBe(false),
+      expect((await h.state()).sessions[0]?.state).toBe("stopped"),
     );
     const second = await h.api<{ sessionId: string }>(
       "POST",
@@ -364,7 +369,7 @@ describe("Sessions", () => {
     const conversation = h.launches()[0]?.args[1];
     await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
     await eventually(async () =>
-      expect((await h.state()).sessions[0]?.running).toBe(false),
+      expect((await h.state()).sessions[0]?.state).toBe("stopped"),
     );
     const second = await open("continue");
     const launches = await launched(3);
@@ -376,7 +381,7 @@ describe("Sessions", () => {
     ]);
     await eventually(async () => {
       const { sessions } = await h.state();
-      expect(sessions.find((s) => s.id === second.body.sessionId)?.running).toBe(true);
+      expect(sessions.find((s) => s.id === second.body.sessionId)?.state).toBe("running");
     });
   });
 
@@ -405,6 +410,53 @@ describe("Sessions", () => {
     expect(on?.args).toEqual(expect.arrayContaining(["--advisor", "opus"]));
   });
 
+  test("a Session whose Claude Code exits keeps its pane until it is closed", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const open = (prompt: string, mode: "fresh" | "continue") =>
+      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
+        prompt,
+        mode,
+        launch: OPUS,
+      });
+    const { body } = await open("", "fresh");
+    await launched(1);
+    await open("/exit", "continue"); // typed into the running Session
+    const exited = await eventually(async () => {
+      const session = (await h.state()).sessions.find((s) => s.id === body.sessionId);
+      expect(session?.state).toBe("exited");
+      return session;
+    });
+    expect(exited).toBeDefined();
+    expect(await h.tmux.hasSession(body.sessionId)).toBe(true);
+
+    await h.api("DELETE", `/api/sessions/${body.sessionId}`);
+    expect(await h.tmux.hasSession(body.sessionId)).toBe(false);
+    const { sessions } = await h.state();
+    expect(sessions.find((s) => s.id === body.sessionId)?.state).toBe("stopped");
+  });
+
+  test("continuing an Exited Session closes its pane and resumes in a new Session", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const open = (prompt: string, mode: "fresh" | "continue") =>
+      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
+        prompt,
+        mode,
+        launch: OPUS,
+      });
+    const first = await open("hello", "fresh");
+    await launched(1);
+    await open("/exit", "continue");
+    await eventually(async () => {
+      const { sessions } = await h.state();
+      expect(sessions.find((s) => s.id === first.body.sessionId)?.state).toBe("exited");
+    });
+    const second = await open("", "continue");
+    expect(second.body.sessionId).not.toBe(first.body.sessionId);
+    expect(await tmuxSessions()).toEqual(new Set([second.body.sessionId]));
+    const resumed = (await launched(2))[1];
+    expect(resumed?.args[0]).toBe("--resume");
+  });
+
   test("deleting an Idea or its Workspace ends their running Sessions", async () => {
     const { ws, idea: first } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");
@@ -421,11 +473,11 @@ describe("Sessions", () => {
       ).body.sessionId;
     const a = await open(first.id);
     const b = await open(second.id);
-    expect(await h.tmux.running()).toEqual(new Set([a, b]));
+    expect(await tmuxSessions()).toEqual(new Set([a, b]));
     await h.api("DELETE", `/api/ideas/${first.id}`);
-    expect(await h.tmux.running()).toEqual(new Set([b]));
+    expect(await tmuxSessions()).toEqual(new Set([b]));
     await h.api("DELETE", `/api/workspaces/${ws.id}`);
-    expect(await h.tmux.running()).toEqual(new Set());
+    expect(await tmuxSessions()).toEqual(new Set());
   });
 
   test("a Workspace whose folder went missing can't open a Session", async () => {
@@ -464,6 +516,6 @@ describe("Sessions", () => {
       launch: OPUS,
     });
     expect(response.status).toBe(409);
-    expect(await h.tmux.running()).toEqual(new Set());
+    expect(await tmuxSessions()).toEqual(new Set());
   });
 });

@@ -38,4 +38,9 @@ while IFS= read -r line; do
   : > "$saved"
   printf '%s\n' "$line" >> "$log.input"
   echo "got: $line"
+  # Like Claude Code's /exit: the program ends, and its pane is left behind.
+  typed=$(printf '%s' "$line" | tr -d '\033')
+  typed=${typed#'[200~'}
+  typed=${typed%'[201~'}
+  [ "$typed" = /exit ] && echo "fake claude exited" && exit 0
 done
