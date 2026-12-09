@@ -81,3 +81,25 @@ test("a Pipeline emptied by the Owner stays empty after a restart; only a new in
   expect(reopened.stages()).toEqual([]);
   reopened.close();
 });
+
+test("an install's Spec and Tickets Prompts move to the new defaults only where never edited", () => {
+  const store = new Store(dir);
+  const byName = (name: string) => {
+    const found = store.stages().find((s) => s.name === name);
+    if (!found) throw new Error(`No ${name}`);
+    return found;
+  };
+  store.updateStage(byName("Spec").id, { prompt: "/to-spec" });
+  store.updateStage(byName("Tickets").id, { prompt: "/to-tickets {{issue}} please" });
+  store.close();
+  // The database as it stood before the Prompts named the Issue.
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.exec("PRAGMA user_version = 3;");
+  db.close();
+
+  const reopened = new Store(dir);
+  const prompts = Object.fromEntries(reopened.stages().map((s) => [s.name, s.prompt]));
+  expect(prompts.Spec).toContain("Write the spec into {{issue}}");
+  expect(prompts.Tickets).toBe("/to-tickets {{issue}} please");
+  reopened.close();
+});
