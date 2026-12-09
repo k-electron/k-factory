@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { IDEA_QUEUE } from "@/ideaQueue";
 import type { AppState, Idea, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
@@ -12,8 +13,6 @@ import { IdeaCard } from "./IdeaCard";
 import { IdeaSheet } from "./IdeaSheet";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
-
-const QUEUE = "__queue";
 
 interface Column {
   id: string;
@@ -33,14 +32,14 @@ export function WorkspacePage({
   workspace: Workspace;
 }) {
   const phone = useIsPhone();
-  const [column, setColumn] = useState(QUEUE);
+  const [column, setColumn] = useState(IDEA_QUEUE);
   const [openIdeaId, setOpenIdeaId] = useState<string>();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const ideas = state.ideas.filter((idea) => idea.workspaceId === workspace.id);
   const columns: Column[] = [
     {
-      id: QUEUE,
+      id: IDEA_QUEUE,
       name: "Idea queue",
       ideas: ideas.filter((idea) => idea.stageId === null),
     },
@@ -65,7 +64,7 @@ export function WorkspacePage({
         {col.name}
         <Badge variant="secondary">{col.ideas.length}</Badge>
       </h2>
-      {col.id === QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
+      {col.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
       <ul className="grid gap-2">
         {col.ideas.map((idea) => (
           <li key={idea.id}>
@@ -78,7 +77,7 @@ export function WorkspacePage({
           </li>
         ))}
       </ul>
-      {col.ideas.length === 0 && col.id !== QUEUE ? (
+      {col.ideas.length === 0 && col.id !== IDEA_QUEUE ? (
         <p className="px-1 py-4 text-center text-muted-foreground text-xs">
           No Ideas here
         </p>
@@ -110,7 +109,7 @@ export function WorkspacePage({
               <TabsList className="m-2 w-max">
                 {columns.map((col) => (
                   <TabsTrigger key={col.id} value={col.id}>
-                    {col.id === QUEUE ? "Queue" : col.name}
+                    {col.id === IDEA_QUEUE ? "Queue" : col.name}
                     <Badge variant="secondary" className="ml-1 px-1.5">
                       {col.ideas.length}
                     </Badge>

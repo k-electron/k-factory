@@ -35,6 +35,17 @@ export function isLaunchChoice<K extends LaunchOption>(
   return (LAUNCH_CHOICES[option] as readonly unknown[]).includes(value);
 }
 
+/** Throws a RangeError naming the first Launch option that isn't one of its choices. */
+export function assertLaunchOptions(value: unknown): asserts value is LaunchOptions {
+  const options = (typeof value === "object" && value !== null ? value : {}) as Record<
+    string,
+    unknown
+  >;
+  for (const option of LAUNCH_OPTION_NAMES) {
+    if (!isLaunchChoice(option, options[option])) throw new RangeError(`Bad ${option}`);
+  }
+}
+
 /** The Launch options a Stage runs with in a Workspace: the Stage's, then its overrides. */
 export function effectiveLaunchOptions(
   stage: LaunchOptions,

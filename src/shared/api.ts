@@ -63,6 +63,9 @@ export interface OpenSessionResponse {
 
 export const TERMINAL_PATH = "/api/terminal/";
 
+/** The WebSocket close code that says the Session has ended, so the page stops reconnecting. */
+export const TERMINAL_SESSION_ENDED = 4000;
+
 /** What the browser sends on a terminal socket. The server sends raw output as text. */
 export type TerminalClientMessage =
   | { type: "input"; data: string }

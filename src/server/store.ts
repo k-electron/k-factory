@@ -231,18 +231,14 @@ export class Store {
 
   stages(): Stage[] {
     const rows = this.db
-      .prepare(
-        "SELECT id, name, prompt, policy, model, effort, advisor FROM stages ORDER BY position",
-      )
+      .prepare(`SELECT ${STAGE_COLUMNS} FROM stages ORDER BY position`)
       .all() as Array<Record<string, string>>;
     return rows.map(toStage);
   }
 
   stage(id: string): Stage {
     const row = this.db
-      .prepare(
-        "SELECT id, name, prompt, policy, model, effort, advisor FROM stages WHERE id = ?",
-      )
+      .prepare(`SELECT ${STAGE_COLUMNS} FROM stages WHERE id = ?`)
       .get(id) as Record<string, string> | undefined;
     if (!row) throw new NotFound("No such Stage");
     return toStage(row);
@@ -278,18 +274,14 @@ export class Store {
 
   ideas(): Idea[] {
     const rows = this.db
-      .prepare(
-        "SELECT id, workspace_id, title, notes, issue, stage_id, updated_at FROM ideas ORDER BY position",
-      )
+      .prepare(`SELECT ${IDEA_COLUMNS} FROM ideas ORDER BY position`)
       .all() as Array<Record<string, string | number | null>>;
     return rows.map(toIdea);
   }
 
   idea(id: string): Idea {
     const row = this.db
-      .prepare(
-        "SELECT id, workspace_id, title, notes, issue, stage_id, updated_at FROM ideas WHERE id = ?",
-      )
+      .prepare(`SELECT ${IDEA_COLUMNS} FROM ideas WHERE id = ?`)
       .get(id) as Record<string, string | number | null> | undefined;
     if (!row) throw new NotFound("No such Idea");
     return toIdea(row);
@@ -334,18 +326,14 @@ export class Store {
 
   sessions(): SessionRow[] {
     const rows = this.db
-      .prepare(
-        "SELECT id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at FROM sessions ORDER BY created_at",
-      )
+      .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions ORDER BY created_at`)
       .all() as Array<Record<string, string | number>>;
     return rows.map(toSession);
   }
 
   session(id: string): SessionRow {
     const row = this.db
-      .prepare(
-        "SELECT id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at FROM sessions WHERE id = ?",
-      )
+      .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions WHERE id = ?`)
       .get(id) as Record<string, string | number> | undefined;
     if (!row) throw new NotFound("No such Session");
     return toSession(row);
@@ -355,7 +343,7 @@ export class Store {
   lastSession(ideaId: string): SessionRow | undefined {
     const row = this.db
       .prepare(
-        "SELECT id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at FROM sessions WHERE idea_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        `SELECT ${SESSION_COLUMNS} FROM sessions WHERE idea_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1`,
       )
       .get(ideaId) as Record<string, string | number> | undefined;
     return row ? toSession(row) : undefined;
@@ -365,7 +353,7 @@ export class Store {
     const createdAt = Date.now();
     this.db
       .prepare(
-        "INSERT INTO sessions (id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        `INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         session.id,
@@ -381,17 +369,27 @@ export class Store {
   }
 }
 
+const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
+const IDEA_COLUMNS = "id, workspace_id, title, notes, issue, stage_id, updated_at";
+const SESSION_COLUMNS =
+  "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
+
+/** A row's model, effort and advisor columns, as the Launch options they hold. */
+function launchFromRow(row: Record<string, unknown>): LaunchOptions {
+  return {
+    model: row.model as LaunchOptions["model"],
+    effort: row.effort as LaunchOptions["effort"],
+    advisor: row.advisor as LaunchOptions["advisor"],
+  };
+}
+
 function toStage(row: Record<string, string>): Stage {
   return {
     id: row.id as string,
     name: row.name as string,
     prompt: row.prompt as string,
     policy: row.policy as SessionPolicy,
-    launch: {
-      model: row.model as LaunchOptions["model"],
-      effort: row.effort as LaunchOptions["effort"],
-      advisor: row.advisor as LaunchOptions["advisor"],
-    },
+    launch: launchFromRow(row),
   };
 }
 
@@ -413,11 +411,7 @@ function toSession(row: Record<string, string | number>): SessionRow {
     ideaId: row.idea_id as string,
     stageId: row.stage_id as string,
     conversationId: row.conversation_id as string,
-    launch: {
-      model: row.model as LaunchOptions["model"],
-      effort: row.effort as LaunchOptions["effort"],
-      advisor: row.advisor as LaunchOptions["advisor"],
-    },
+    launch: launchFromRow(row),
     createdAt: row.created_at as number,
   };
 }

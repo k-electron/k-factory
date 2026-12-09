@@ -10,7 +10,12 @@ import type { LaunchOptions } from "./launch-options.ts";
  * Idea's last one. `continue` is for Stages that build on what was just said: `/to-spec`
  * turns the current conversation into a spec, so it has to run in the grilling conversation.
  */
-export type SessionPolicy = "fresh" | "continue";
+export const SESSION_POLICIES = ["fresh", "continue"] as const;
+export type SessionPolicy = (typeof SESSION_POLICIES)[number];
+
+export function isSessionPolicy(value: unknown): value is SessionPolicy {
+  return (SESSION_POLICIES as readonly unknown[]).includes(value);
+}
 
 export interface StageDefinition {
   name: string;
