@@ -190,12 +190,15 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-issue">GitHub issue</FieldLabel>
         <Input
           id="idea-issue"
-          placeholder="#12 or a link, once the spec is published"
+          placeholder="Opened when the Idea enters the Pipeline"
           autoCapitalize="off"
           value={issue}
           onChange={(event) => setIssue(event.target.value)}
           onBlur={() => issue !== idea.issue && save({ issue })}
         />
+        {idea.issueError && (
+          <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
+        )}
       </Field>
     </FieldGroup>
   );

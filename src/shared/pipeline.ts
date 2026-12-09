@@ -29,6 +29,13 @@ export interface StageDefinition {
 const OPUS_HIGH: LaunchOptions = { model: "opus", effort: "high", advisor: "off" };
 const BUILDER: LaunchOptions = { model: "sonnet", effort: "high", advisor: "opus" };
 
+/** The Spec Stage writes into the Idea's Issue rather than opening another (ADR-0005). */
+export const SPEC_PROMPT =
+  "/to-spec\n\nWrite the spec into {{issue}}: edit that Issue rather than opening a new one.";
+/** The Tickets Stage hangs its tickets off the Idea's Issue (ADR-0005). */
+export const TICKETS_PROMPT =
+  "/to-tickets {{issue}}\n\nOpen the tickets as sub-issues of {{issue}}.";
+
 /** The Stages a new install starts with. Changing them later is done in Settings. */
 export const DEFAULT_STAGES: readonly StageDefinition[] = [
   {
@@ -40,13 +47,13 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
   },
   {
     name: "Spec",
-    prompt: "/to-spec",
+    prompt: SPEC_PROMPT,
     policy: "continue",
     launch: OPUS_HIGH,
   },
   {
     name: "Tickets",
-    prompt: "/to-tickets {{issue}}",
+    prompt: TICKETS_PROMPT,
     policy: "continue",
     launch: OPUS_HIGH,
   },

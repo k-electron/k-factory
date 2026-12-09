@@ -29,6 +29,26 @@ export function findExecutable(name: string, dirs: string[]): string | undefined
   return undefined;
 }
 
+/** The programs the Host needs before install, besides Tailscale. */
+export const PREREQUISITES = ["tmux", "git", "claude", "gh"] as const;
+
+export type Prerequisite = (typeof PREREQUISITES)[number];
+
+/** Where each prerequisite is in `dirs`, and which are missing. */
+export function findPrerequisites(dirs: string[]): {
+  found: Partial<Record<Prerequisite, string>>;
+  missing: Prerequisite[];
+} {
+  const found: Partial<Record<Prerequisite, string>> = {};
+  const missing: Prerequisite[] = [];
+  for (const name of PREREQUISITES) {
+    const path = findExecutable(name, dirs);
+    if (path) found[name] = path;
+    else missing.push(name);
+  }
+  return { found, missing };
+}
+
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
 export function resolveTailscaleCli(pathDirs: string[]): string | undefined {
   return (
