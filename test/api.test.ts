@@ -405,6 +405,34 @@ describe("Sessions", () => {
     expect(on?.args).toEqual(expect.arrayContaining(["--advisor", "opus"]));
   });
 
+  test("a Session whose Claude Code exits keeps its pane until it is closed", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const open = (prompt: string, mode: "fresh" | "continue") =>
+      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
+        prompt,
+        mode,
+        launch: OPUS,
+      });
+    const { body } = await open("", "fresh");
+    await launched(1);
+    await open("/exit", "continue"); // typed into the running Session
+    const exited = await eventually(async () => {
+      const session = (await h.state()).sessions.find((s) => s.id === body.sessionId);
+      expect(session).toMatchObject({ running: false, exited: true });
+      return session;
+    });
+    expect(exited).toBeDefined();
+    expect(await h.tmux.hasSession(body.sessionId)).toBe(true);
+
+    await h.api("DELETE", `/api/sessions/${body.sessionId}`);
+    expect(await h.tmux.hasSession(body.sessionId)).toBe(false);
+    const { sessions } = await h.state();
+    expect(sessions.find((s) => s.id === body.sessionId)).toMatchObject({
+      running: false,
+      exited: false,
+    });
+  });
+
   test("deleting an Idea or its Workspace ends their running Sessions", async () => {
     const { ws, idea: first } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");

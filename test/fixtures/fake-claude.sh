@@ -38,4 +38,6 @@ while IFS= read -r line; do
   : > "$saved"
   printf '%s\n' "$line" >> "$log.input"
   echo "got: $line"
+  # Like Claude Code's /exit: the program ends, and its pane is left behind.
+  [ "$line" = /exit ] && echo "fake claude exited" && exit 0
 done
