@@ -1,6 +1,8 @@
 /**
  * The terminal WebSocket: one per open terminal in the browser, each a tmux client attached
  * to its Session under node-pty. Closing the socket detaches the client; the Session runs on.
+ * An Exited Session is shown as a copy of its pane instead, scrollback included: tmux redraws
+ * a dead pane badly when a new client resizes it, and there is nothing left to type into.
  */
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -43,8 +45,14 @@ export class TerminalSockets {
     target: { sessionId: string; cols: number; rows: number },
   ): void {
     this.wss.handleUpgrade(request, socket, head, async (ws) => {
-      if (!(await this.tmux.isRunning(target.sessionId))) {
+      const state = (await this.tmux.sessionStates()).get(target.sessionId);
+      if (state === undefined) {
         ws.close(TERMINAL_SESSION_ENDED, "Session ended");
+        return;
+      }
+      if (state === "exited") {
+        ws.send(await this.tmux.capture(target.sessionId));
+        ws.on("error", () => ws.terminate());
         return;
       }
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {

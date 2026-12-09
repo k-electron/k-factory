@@ -6,14 +6,20 @@
 import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
+import type { SessionState } from "../shared/api.ts";
 
 const execFileAsync = promisify(execFile);
 
 /** tmux session names are this prefix and the Session's id. */
 const PREFIX = "kf-";
 
-/** Options set on the tmux server before each new Session: no status bar, mouse scrolling. */
+/**
+ * Options set on the tmux server before each new Session: no status bar, mouse scrolling, and
+ * a pane that stays when its program exits, so Claude Code's last words stay readable until
+ * the Session is closed (ADR-0001).
+ */
 const SERVER_OPTIONS: string[][] = [
+  ["set-option", "-wg", "remain-on-exit", "on"],
   ["set-option", "-g", "status", "off"],
   ["set-option", "-g", "mouse", "on"],
   ["set-option", "-g", "history-limit", "50000"],
@@ -25,6 +31,9 @@ const SERVER_OPTIONS: string[][] = [
 export function ownerShell(): string {
   return process.env.SHELL || userInfo().shell || "/bin/zsh";
 }
+
+/** The states of a Session that tmux still holds. */
+export type HeldSessionState = Exclude<SessionState, "stopped">;
 
 export class TmuxDriver {
   readonly socket: string;
@@ -94,23 +103,64 @@ export class TmuxDriver {
     ]);
   }
 
-  /** The ids of the Sessions tmux is running. */
-  async running(): Promise<Set<string>> {
+  /**
+   * The state of every Session tmux holds, by id: running while Claude Code runs, exited once
+   * it has ended and its pane stays. A Session tmux doesn't hold is stopped. Claude Code runs
+   * in a Session's first pane; any pane the Owner splits off beside it doesn't count.
+   */
+  async sessionStates(): Promise<Map<string, HeldSessionState>> {
+    let out: string;
     try {
-      const out = await this.run(["list-sessions", "-F", "#{session_name}"]);
-      return new Set(
-        out
-          .split("\n")
-          .filter((name) => name.startsWith(PREFIX))
-          .map((name) => name.slice(PREFIX.length)),
-      );
+      out = await this.run(["list-panes", "-a", "-F", "#{session_name} #{pane_dead}"]);
     } catch {
-      return new Set(); // No tmux server: nothing is running.
+      return new Map(); // No tmux server: no Sessions.
     }
+    const states = new Map<string, HeldSessionState>();
+    // list-panes -a lists each session's panes in order, so its first line is the first pane.
+    for (const line of out.split("\n")) {
+      const [name, dead] = line.split(" ");
+      if (!name?.startsWith(PREFIX)) continue;
+      const id = name.slice(PREFIX.length);
+      if (!states.has(id)) states.set(id, dead === "1" ? "exited" : "running");
+    }
+    return states;
   }
 
   async isRunning(id: string): Promise<boolean> {
-    return (await this.running()).has(id);
+    return (await this.sessionStates()).get(id) === "running";
+  }
+
+  /** Whether tmux still holds the Session, running or Exited. */
+  async hasSession(id: string): Promise<boolean> {
+    return (await this.sessionStates()).has(id);
+  }
+
+  /**
+   * The Session's pane as terminal output, with its colours and its scrollback, so a copy of it
+   * reads as the pane did.
+   */
+  async capture(id: string): Promise<string> {
+    const out = await this.run([
+      "capture-pane",
+      "-p",
+      "-e",
+      "-J",
+      "-S",
+      "-",
+      "-t",
+      `=${PREFIX}${id}:`,
+    ]);
+    // Drop the blank rows between the program's last words and tmux's "Pane is dead" line,
+    // so the words are on screen and not scrolled away above a screenful of nothing.
+    const lines = out.split("\n");
+    const dropBlankEnd = () => {
+      while (lines.length > 0 && lines.at(-1)?.trim() === "") lines.pop();
+    };
+    dropBlankEnd();
+    const last = lines.pop();
+    dropBlankEnd();
+    if (last !== undefined) lines.push(last);
+    return `${lines.join("\r\n")}\r\n`;
   }
 
   /**

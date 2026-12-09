@@ -50,7 +50,9 @@ test("the terminal shows a Session's screen and types into it", async () => {
   await eventually(() => expect(screen).toContain("got: hello from the browser"));
   socket.close();
   // Closing the terminal leaves the Session running.
-  await eventually(async () => expect((await h.state()).sessions[0]?.running).toBe(true));
+  await eventually(async () =>
+    expect((await h.state()).sessions[0]?.state).toBe("running"),
+  );
 });
 
 /** The HTTP status an upgrade was refused with, or undefined if it opened. */
