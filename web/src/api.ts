@@ -1,4 +1,4 @@
-/** The browser's side of `/api`: requests, and the live state every page shows. */
+/** A Device's side of `/api`: requests, and the live state every page shows. */
 import { useCallback, useEffect, useState } from "react";
 import type {
   AppState,

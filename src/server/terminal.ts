@@ -1,5 +1,5 @@
 /**
- * The terminal WebSocket: one per open terminal in the browser, each a tmux client attached
+ * The terminal WebSocket: one per terminal open on a Device, each a tmux client attached
  * to its Session under node-pty. Closing the socket detaches the client; the Session runs on.
  * An Exited Session is shown as a copy of its pane instead, scrollback included: tmux redraws
  * a dead pane badly when a new client resizes it, and there is nothing left to type into.

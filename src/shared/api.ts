@@ -1,4 +1,4 @@
-/** What the server and the browser say to each other over `/api`. */
+/** What the server and a Device say to each other over `/api`. */
 import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
 import type { SessionPolicy } from "./pipeline.ts";
 
@@ -105,7 +105,7 @@ export interface AppState {
  */
 export interface OpenSessionRequest {
   /** `fresh` starts a new Claude conversation; `continue` carries on the Idea's last one. */
-  mode: SessionPolicy;
+  policy: SessionPolicy;
 }
 
 export interface OpenSessionResponse {
@@ -117,7 +117,7 @@ export const TERMINAL_PATH = "/api/terminal/";
 /** The WebSocket close code that says the Session has ended, so the page stops reconnecting. */
 export const TERMINAL_SESSION_ENDED = 4000;
 
-/** What the browser sends on a terminal socket. The server sends raw output as text. */
+/** What a Device sends on a terminal socket. The server sends raw output as text. */
 export type TerminalClientMessage =
   | { type: "input"; data: string }
   | { type: "resize"; cols: number; rows: number };
