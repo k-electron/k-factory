@@ -3,6 +3,7 @@
  * serve` would, with real tmux on a throwaway socket and a stand-in for `claude`.
  */
 
+import { execFile } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,9 +11,11 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { isRead } from "../src/server/access-guard.ts";
 import { type RunningServer, startServer } from "../src/server/server.ts";
 import { TmuxDriver } from "../src/server/tmux.ts";
@@ -40,6 +43,12 @@ export interface Harness {
     advisorDisabled: string;
     input: string;
   }>;
+  /** Clears Claude Code's input in a Session, types `line` and presses Enter. */
+  send(sessionId: string, line: string): Promise<void>;
+  /** What a Session's pane shows, scrollback included. */
+  screen(sessionId: string): Promise<string>;
+  /** Keeps the stand-in from reporting it is ready until the returned function is called. */
+  holdReady(): () => void;
   close(): Promise<void>;
 }
 
@@ -59,7 +68,7 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
       dataDir: join(root, "data"),
       tmuxSocket: socket,
       allowedLogin: LOGIN,
-      claudeProgram: resolve("test/fixtures/fake-claude.sh"),
+      claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
       webDir: options.webDir ?? join(root, "no-web"),
     },
     { sessionPollMs: 200 },
@@ -113,6 +122,22 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
             input: read(".input"),
           };
         });
+    },
+    async send(sessionId, line) {
+      const target = `=kf-${sessionId}:`;
+      const tmux = (...args: string[]) =>
+        promisify(execFile)("tmux", ["-L", socket, ...args]);
+      await tmux("send-keys", "-t", target, "C-u");
+      await tmux("send-keys", "-t", target, "-l", line);
+      await tmux("send-keys", "-t", target, "Enter");
+    },
+    screen(sessionId) {
+      return tmux.capture(sessionId);
+    },
+    holdReady() {
+      const hold = join(log, "hold-ready");
+      writeFileSync(hold, "");
+      return () => rmSync(hold, { force: true });
     },
     async close() {
       await server.stop();
