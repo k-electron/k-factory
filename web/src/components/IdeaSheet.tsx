@@ -1,6 +1,5 @@
 import { Play, Square, TerminalSquare } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -45,6 +44,7 @@ import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaAndLand } from "../move";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
+import { ErrorAlert } from "./ErrorAlert";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -276,11 +276,7 @@ function OpenSession({
         </FieldDescription>
       </Field>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+      <ErrorAlert error={error} />
       <Button onClick={open} disabled={busy || workspace.missing}>
         <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
       </Button>
