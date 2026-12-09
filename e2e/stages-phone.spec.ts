@@ -13,7 +13,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("Settings adds a Stage, moves it up, and removes it after asking", async ({
+test("Settings adds a Stage, moves it up and down, and removes it after asking", async ({
   page,
 }) => {
   await page.goto(`${h.base}/settings`);
@@ -32,6 +32,18 @@ test("Settings adds a Stage, moves it up, and removes it after asking", async ({
   await deploy.getByRole("button", { name: "Move Deploy up" }).click();
   await expect(names().nth(count - 1)).toHaveText(`${count}. Deploy`);
   await expect(names().last()).toHaveText(`${count + 1}. ${last}`);
+  await deploy.getByRole("button", { name: "Move Deploy down" }).click();
+  await expect(names().last()).toHaveText(`${count + 1}. Deploy`);
+
+  // The ends can't move further, and every control is big enough for a thumb.
+  const first = before.stages[0]?.name;
+  await expect(stages.getByRole("button", { name: `Move ${first} up` })).toBeDisabled();
+  await expect(deploy.getByRole("button", { name: "Move Deploy down" })).toBeDisabled();
+  for (const control of await deploy.getByRole("button").all()) {
+    const box = await control.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(40);
+    expect(box?.width).toBeGreaterThanOrEqual(40);
+  }
 
   await deploy.getByRole("button", { name: "Remove Deploy" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
@@ -51,15 +63,16 @@ test("removing a Stage that holds an Idea says which Idea", async ({ page }) => 
     },
   );
   const { stages } = await h.state();
-  const done = stages.at(-1);
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: done?.id });
+  const grill = stages.find((s) => s.name === "Grill");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
 
   await page.goto(`${h.base}/settings`);
   const card = page
     .getByRole("list", { name: "Stages" })
     .getByRole("listitem")
-    .filter({ hasText: "Done" });
-  await card.getByRole("button", { name: "Remove Done" }).click();
+    .filter({ hasText: "Grill" })
+    .first();
+  await card.getByRole("button", { name: "Remove Grill" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(card.getByRole("alert")).toContainText("Dark mode (alpha)");
 });

@@ -315,6 +315,7 @@ describe("the Pipeline", () => {
     const grill = await stage("Grill");
     const { body } = await move(created.id, grill.id);
     await h.api("PATCH", `/api/stages/${grill.id}`, { launch: { model: "haiku" } });
+    expect((await stage("Grill")).launch.model).toBe("haiku");
     const running = (await h.state()).sessions.find((s) => s.id === body.sessionId);
     expect(running?.launch.model).toBe("opus");
     await h.api("DELETE", `/api/sessions/${body.sessionId}`);
