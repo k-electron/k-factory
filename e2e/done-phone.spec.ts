@@ -35,7 +35,8 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toContainText("Done ·");
+  await page.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("tab", { name: /Review/ }).click();
   await expect(page.getByText("No Ideas here")).toBeVisible();

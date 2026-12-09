@@ -109,6 +109,21 @@ Write the spec into {{issue}}: edit that Issue rather than opening a new one.'
 Open the tickets as sub-issues of {{issue}}.'
     WHERE name = 'Tickets' AND prompt = '/to-tickets {{issue}}';
   `,
+  `
+  -- Done is a state of an Idea, not a Stage (ADR-0007, #23).
+  ALTER TABLE ideas ADD COLUMN done_at INTEGER;
+  ALTER TABLE moves ADD COLUMN from_done INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE moves ADD COLUMN to_done INTEGER NOT NULL DEFAULT 0;
+  -- The Ideas at an install's Done Stage become Done, with the Move recorded; then the Stage
+  -- goes, and its Overrides with it.
+  INSERT INTO moves (id, idea_id, from_stage_id, to_stage_id, created_at, to_done)
+    SELECT lower(hex(randomblob(16))), ideas.id, ideas.stage_id, NULL,
+      CAST(unixepoch('subsec') * 1000 AS INTEGER), 1
+    FROM ideas JOIN stages ON stages.id = ideas.stage_id WHERE stages.name = 'Done';
+  UPDATE ideas SET done_at = CAST(unixepoch('subsec') * 1000 AS INTEGER), stage_id = NULL
+    WHERE stage_id IN (SELECT id FROM stages WHERE name = 'Done');
+  DELETE FROM stages WHERE name = 'Done';
+  `,
 ];
 
 export interface WorkspaceRow {
@@ -444,19 +459,52 @@ export class Store {
   moveIdea(id: string, to: string | null): Idea {
     const idea = this.idea(id);
     if (to !== null) this.stage(to);
-    if (idea.stageId === to) return idea;
+    const done = idea.doneAt !== null;
+    if (!done && idea.stageId === to) return idea;
     const now = Date.now();
     this.transaction(() => {
       this.db
-        .prepare("UPDATE ideas SET stage_id = ?, updated_at = ? WHERE id = ?")
-        .run(to, now, id);
-      this.db
         .prepare(
-          `INSERT INTO moves (${MOVE_COLUMNS}) VALUES (${placeholders(MOVE_COLUMNS)})`,
+          "UPDATE ideas SET stage_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
         )
-        .run(randomUUID(), id, idea.stageId, to, now);
+        .run(to, now, id);
+      this.recordMove(id, idea.stageId, to, done, false, now);
     });
     return this.idea(id);
+  }
+
+  /** Finishes an Idea at the last Stage: it leaves the Pipeline and is Done. */
+  finishIdea(id: string): Idea {
+    const idea = this.idea(id);
+    const last = this.stages().at(-1);
+    if (idea.stageId === null || idea.stageId !== last?.id) {
+      throw new Conflict("Only an Idea at the last Stage can be finished");
+    }
+    const now = Date.now();
+    this.transaction(() => {
+      this.db
+        .prepare(
+          "UPDATE ideas SET stage_id = NULL, done_at = ?, updated_at = ? WHERE id = ?",
+        )
+        .run(now, now, id);
+      this.recordMove(id, idea.stageId, null, false, true, now);
+    });
+    return this.idea(id);
+  }
+
+  private recordMove(
+    ideaId: string,
+    from: string | null,
+    to: string | null,
+    fromDone: boolean,
+    toDone: boolean,
+    at: number,
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO moves (${MOVE_COLUMNS}) VALUES (${placeholders(MOVE_COLUMNS)})`,
+      )
+      .run(randomUUID(), ideaId, from, to, at, fromDone ? 1 : 0, toDone ? 1 : 0);
   }
 
   /** Every Move, oldest first. */
@@ -547,8 +595,9 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, updated_at";
-const MOVE_COLUMNS = "id, idea_id, from_stage_id, to_stage_id, created_at";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, updated_at";
+const MOVE_COLUMNS =
+  "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done";
 const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
@@ -588,6 +637,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     notes: row.notes as string,
     issue: row.issue as string,
     issueError: row.issue_error as string,
+    doneAt: (row.done_at as number | null) ?? null,
     stageId: (row.stage_id as string | null) ?? null,
     updatedAt: row.updated_at as number,
   };
@@ -600,6 +650,8 @@ function toMove(row: Record<string, string | number | null>): Move {
     fromStageId: (row.from_stage_id as string | null) ?? null,
     toStageId: (row.to_stage_id as string | null) ?? null,
     createdAt: row.created_at as number,
+    fromDone: row.from_done === 1,
+    toDone: row.to_done === 1,
   };
 }
 

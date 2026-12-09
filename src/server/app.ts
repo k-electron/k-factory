@@ -219,6 +219,9 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     return c.json(await moves.move(c.req.param("id"), to));
   });
 
+  // Finishing opens nothing and, like every Move, stops no Session.
+  app.post("/api/ideas/:id/finish", (c) => c.json(store.finishIdea(c.req.param("id"))));
+
   app.delete("/api/ideas/:id", async (c) => {
     const id = c.req.param("id");
     store.idea(id);

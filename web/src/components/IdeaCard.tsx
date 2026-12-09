@@ -22,8 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api, type Idea, type Stage } from "../api";
-import { IDEA_QUEUE, toStageId } from "../ideaQueue";
-import { moveIdeaAndLand } from "../move";
+import { moveIdeaTo, moveTargets, placeOf } from "../move";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
 export function IdeaCard({
@@ -72,17 +71,12 @@ export function IdeaCard({
                 <DropdownMenuSubContent>
                   <DropdownMenuLabel>Stage</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
-                    value={idea.stageId ?? IDEA_QUEUE}
-                    onValueChange={(value) =>
-                      void moveIdeaAndLand(idea.id, toStageId(value))
-                    }
+                    value={placeOf(idea)}
+                    onValueChange={(value) => void moveIdeaTo(idea.id, value)}
                   >
-                    <DropdownMenuRadioItem value={IDEA_QUEUE}>
-                      Idea queue
-                    </DropdownMenuRadioItem>
-                    {stages.map((stage) => (
-                      <DropdownMenuRadioItem key={stage.id} value={stage.id}>
-                        {stage.name}
+                    {moveTargets(idea, stages).map((target) => (
+                      <DropdownMenuRadioItem key={target.value} value={target.value}>
+                        {target.label}
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
