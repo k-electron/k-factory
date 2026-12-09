@@ -42,9 +42,19 @@ export class TmuxDriver {
     this.socket = socket;
   }
 
+  /** The tmux target of Session `id`, matched exactly. */
+  private sessionTarget(id: string): string {
+    return `=${PREFIX}${id}`;
+  }
+
+  /** The tmux target of Session `id`'s pane, where Claude Code runs. */
+  paneTarget(id: string): string {
+    return `${this.sessionTarget(id)}:`;
+  }
+
   /** The tmux arguments that attach a client to the Session, for the terminal's pty. */
   attachArgs(id: string): string[] {
-    return ["-u", "-L", this.socket, "attach-session", "-t", `=${PREFIX}${id}`];
+    return ["-u", "-L", this.socket, "attach-session", "-t", this.sessionTarget(id)];
   }
 
   /**
@@ -148,7 +158,7 @@ export class TmuxDriver {
       "-S",
       "-",
       "-t",
-      `=${PREFIX}${id}:`,
+      this.paneTarget(id),
     ]);
     // Drop the blank rows between the program's last words and tmux's "Pane is dead" line,
     // so the words are on screen and not scrolled away above a screenful of nothing.
@@ -171,9 +181,18 @@ export class TmuxDriver {
     return `${PREFIX}ready-${id}`;
   }
 
-  /** Resolves once Session `id`'s Claude Code reports it is ready, or the Session is killed. */
+  /** Resolves once Session `id`'s Claude Code reports it is ready, or `release` is called. */
   async whenReady(id: string): Promise<void> {
     await this.run(["wait-for", this.readyChannel(id)]);
+  }
+
+  /** Stops waiting for Session `id` to be ready, when it has ended or never will be. */
+  async release(id: string): Promise<void> {
+    try {
+      await this.run(["wait-for", "-S", this.readyChannel(id)]);
+    } catch {
+      // No tmux server.
+    }
   }
 
   /**
@@ -186,22 +205,18 @@ export class TmuxDriver {
     const buffer = `${PREFIX}prompt-${id}`;
     await this.run(
       ["set-buffer", "-b", buffer, "--", text],
-      ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", `=${PREFIX}${id}:`],
+      ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", this.paneTarget(id)],
     );
   }
 
   /** Ends Session `id`, and releases anything still waiting for it to be ready. */
   async killSession(id: string): Promise<void> {
     try {
-      await this.run(["kill-session", "-t", `=${PREFIX}${id}`]);
+      await this.run(["kill-session", "-t", this.sessionTarget(id)]);
     } catch {
       // Already gone.
     }
-    try {
-      await this.run(["wait-for", "-S", this.readyChannel(id)]);
-    } catch {
-      // No tmux server.
-    }
+    await this.release(id);
   }
 
   /** Ends the tmux server and every Session on this socket. Tests use it to clean up. */

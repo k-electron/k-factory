@@ -20,6 +20,12 @@ export class Sessions {
   private readonly store: Store;
   private readonly tmux: TmuxDriver;
   private readonly claudeProgram: string;
+  /**
+   * For each Session this server started, when the next Prompt can be typed into it: once its
+   * Claude Code is ready and every Prompt before it has gone in, so Prompts arrive in order.
+   * A Session started before a restart has no entry and counts as ready.
+   */
+  private readonly typing = new Map<string, Promise<void>>();
 
   constructor(store: Store, tmux: TmuxDriver, claudeProgram: string) {
     this.store = store;
@@ -48,7 +54,7 @@ export class Sessions {
     }
     const stage = this.store.stage(idea.stageId);
     const prompt = renderPrompt(stage.prompt, idea);
-    const opening: Opening = {
+    const opening: NewSession = {
       ideaId,
       stageId: stage.id,
       folder: workspace.folder,
@@ -63,11 +69,11 @@ export class Sessions {
     if (request.mode === "continue" && last) {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
-        if (prompt !== "") await this.tmux.typePrompt(last.id, prompt);
+        if (prompt !== "") this.type(last.id, prompt);
         return last.id;
       }
       // The new Session carries on the conversation, so the Exited one's pane can go.
-      if (state === "exited") await this.tmux.killSession(last.id);
+      if (state === "exited") await this.end(last.id);
       return this.start(opening, { conversationId: last.conversationId, resume: true });
     }
     // A fresh conversation, or `continue` with nothing to continue.
@@ -80,7 +86,7 @@ export class Sessions {
    * conversation starts with that id. The Prompt is typed in once Claude Code is ready; when
    * the Session is closed first, or k-factory restarts, it is not.
    */
-  private async start(opening: Opening, conversation: Conversation): Promise<string> {
+  private async start(opening: NewSession, conversation: Conversation): Promise<string> {
     const id = randomUUID();
     const command = claudeCommand(
       this.claudeProgram,
@@ -96,36 +102,61 @@ export class Sessions {
       conversationId: conversation.conversationId,
       launch: opening.launch,
     });
-    if (opening.prompt !== "") void this.typeWhenReady(id, opening.prompt);
+    this.typing.set(id, this.ready(id));
+    if (opening.prompt !== "") this.type(id, opening.prompt);
     return id;
   }
 
-  private async typeWhenReady(id: string, prompt: string): Promise<void> {
+  /**
+   * Waits for Session `id`'s Claude Code to report it is ready. A Claude Code that ends first
+   * never will, so the wait is released once the Session stops running.
+   */
+  private async ready(id: string): Promise<void> {
+    const watch = setInterval(async () => {
+      if (!(await this.tmux.isRunning(id))) await this.tmux.release(id);
+    }, 1000);
     try {
       await this.tmux.whenReady(id);
-      if ((await this.tmux.sessionStates()).get(id) === "running") {
-        await this.tmux.typePrompt(id, prompt);
-      }
     } catch {
-      // The tmux server is gone; there is nothing to type into.
+      // The tmux server is gone.
+    } finally {
+      clearInterval(watch);
     }
+  }
+
+  /** Types `prompt` into Session `id` after the Prompts before it, once it is ready. Never sent. */
+  private type(id: string, prompt: string): void {
+    const typed = (this.typing.get(id) ?? Promise.resolve()).then(async () => {
+      try {
+        if (await this.tmux.isRunning(id)) await this.tmux.typePrompt(id, prompt);
+      } catch {
+        // The Session ended; there is nothing to type into.
+      }
+    });
+    this.typing.set(id, typed);
+  }
+
+  /** Ends Session `id`'s tmux session and forgets its Prompts. */
+  private async end(id: string): Promise<void> {
+    await this.tmux.killSession(id);
+    this.typing.delete(id);
   }
 
   async stop(sessionId: string): Promise<void> {
     this.store.session(sessionId);
-    await this.tmux.killSession(sessionId);
+    await this.end(sessionId);
   }
 
   /** Ends every Session of these Ideas, running or exited, before their rows are deleted. */
   async endForIdeas(ideaIds: ReadonlySet<string>): Promise<void> {
     for (const row of this.store.sessions()) {
-      if (ideaIds.has(row.ideaId)) await this.tmux.killSession(row.id);
+      if (ideaIds.has(row.ideaId)) await this.end(row.id);
     }
   }
 }
 
-/** What a new Session is opened with. */
-interface Opening {
+/** What a new Session is started with. */
+interface NewSession {
   ideaId: string;
   stageId: string;
   folder: string;
@@ -135,7 +166,7 @@ interface Opening {
 
 function validate(request: OpenSessionRequest): void {
   if (typeof request !== "object" || request === null) {
-    throw new RangeError("mode is required");
+    throw new RangeError("The request must be a JSON object with a mode");
   }
   if ("prompt" in request || "launch" in request) {
     throw new RangeError("The Prompt and Launch options come from the Stage");

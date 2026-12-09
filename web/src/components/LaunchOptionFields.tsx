@@ -7,7 +7,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type {
-  LaunchOption,
   LaunchOptions,
   LaunchOverrides,
 } from "../../../src/shared/launch-options.ts";
@@ -15,12 +14,7 @@ import {
   LAUNCH_CHOICES,
   LAUNCH_OPTION_NAMES,
 } from "../../../src/shared/launch-options.ts";
-
-export const LAUNCH_OPTION_LABELS: Record<LaunchOption, string> = {
-  model: "Model",
-  effort: "Effort",
-  advisor: "Advisor",
-};
+import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 
 const INHERIT = "__inherit";
 
