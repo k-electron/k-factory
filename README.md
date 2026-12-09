@@ -1,0 +1,15 @@
+# k-factory
+
+A visual orchestrator for building software with Claude Code, on your own Mac, from your
+phone. Reachable only on your tailnet.
+
+- **Workspaces**: one per project folder, each with an **Idea queue**.
+- **Pipeline**: move an Idea through Grill, Spec, Tickets, Build, Review and Done.
+- **Sessions**: at any Stage, fire the Stage's prompt (edit it first if you like) into the real
+  Claude Code TUI, running in tmux in the Workspace's folder. A Stage starts a fresh agent or
+  continues the last Session, with its own model, effort and advisor.
+- **Configuration**: edit the Pipeline globally; override model, effort and advisor per
+  Workspace. Running Sessions are never changed.
+
+Read [VISION.md](VISION.md) and [PRINCIPLES.md](PRINCIPLES.md). To install on the Mac, follow
+[docs/setup.md](docs/setup.md). To work on it, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,90 @@
+/**
+ * The Pipeline: the Stages an Idea moves through after it leaves the Idea queue. Stages and
+ * their Prompts are global (VISION.md). The defaults follow Matt Pocock's skills: grill the
+ * idea, turn it into a spec, cut tickets, implement them, review the result.
+ */
+import type { LaunchOptions } from "./launch-options.ts";
+
+/**
+ * Whether opening a Stage's Session starts a new Claude conversation, or carries on the
+ * Idea's last one. `continue` is for Stages that build on what was just said: `/to-spec`
+ * turns the current conversation into a spec, so it has to run in the grilling conversation.
+ */
+export type SessionPolicy = "fresh" | "continue";
+
+export interface StageDefinition {
+  name: string;
+  /** The Prompt template. `{{title}}`, `{{notes}}` and `{{issue}}` are filled from the Idea. */
+  prompt: string;
+  policy: SessionPolicy;
+  launch: LaunchOptions;
+}
+
+const OPUS_HIGH: LaunchOptions = { model: "opus", effort: "high", advisor: "off" };
+const BUILDER: LaunchOptions = { model: "sonnet", effort: "high", advisor: "opus" };
+
+/** The Stages a new install starts with. Changing them later is done in Settings. */
+export const DEFAULT_STAGES: readonly StageDefinition[] = [
+  {
+    name: "Grill",
+    prompt:
+      "/grill-with-docs\n\nGrill me on this idea until we share a clear picture of it.\n\nIdea: {{title}}\n\n{{notes}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Spec",
+    prompt: "/to-spec",
+    policy: "continue",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Tickets",
+    prompt: "/to-tickets {{issue}}",
+    policy: "continue",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Build",
+    prompt: "/implement-spec {{issue}}\n\nIdea: {{title}}",
+    policy: "fresh",
+    launch: BUILDER,
+  },
+  {
+    name: "Review",
+    prompt: "/code-review\n\nReview the work for: {{title}} {{issue}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Done",
+    prompt: "",
+    policy: "continue",
+    launch: OPUS_HIGH,
+  },
+];
+
+/** What a Prompt template is filled with. */
+export interface PromptContext {
+  title: string;
+  notes: string;
+  issue: string;
+}
+
+/**
+ * Fills a Prompt template. Unknown placeholders are left as written, so a typo shows in the
+ * Prompt the owner reviews before firing it. Lines left blank by an empty value collapse, and
+ * the result is trimmed.
+ */
+export function renderPrompt(template: string, context: PromptContext): string {
+  const filled = template.replace(
+    /\{\{\s*(title|notes|issue)\s*\}\}/g,
+    (_, key: string) => context[key as keyof PromptContext].trim(),
+  );
+  return filled
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}

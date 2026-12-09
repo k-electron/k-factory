@@ -1,0 +1,69 @@
+/** What the server and the browser say to each other over `/api`. */
+import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
+import type { SessionPolicy } from "./pipeline.ts";
+
+export interface Workspace {
+  id: string;
+  name: string;
+  folder: string;
+  /** Whether `folder` exists on the Host. A Missing Workspace can't start Sessions. */
+  missing: boolean;
+  /** Launch option overrides by Stage id. A Stage with none takes the global values. */
+  overrides: Record<string, LaunchOverrides>;
+}
+
+export interface Stage {
+  id: string;
+  name: string;
+  prompt: string;
+  policy: SessionPolicy;
+  launch: LaunchOptions;
+}
+
+export interface Idea {
+  id: string;
+  workspaceId: string;
+  title: string;
+  notes: string;
+  /** A GitHub issue the Idea is about (a number or link), once it has one. "" when none. */
+  issue: string;
+  /** The Stage the Idea is in, or null while it waits in the Idea queue. */
+  stageId: string | null;
+  updatedAt: number;
+}
+
+/** A Claude Session opened for an Idea at a Stage. Running or Stopped comes from tmux. */
+export interface Session {
+  id: string;
+  ideaId: string;
+  stageId: string;
+  launch: LaunchOptions;
+  createdAt: number;
+  running: boolean;
+}
+
+export interface AppState {
+  workspaces: Workspace[];
+  stages: Stage[];
+  ideas: Idea[];
+  sessions: Session[];
+}
+
+/** The body of `POST /api/ideas/:id/sessions`: what the owner fires at the Idea's Stage. */
+export interface OpenSessionRequest {
+  prompt: string;
+  /** `fresh` starts a new Claude conversation; `continue` carries on the Idea's last one. */
+  mode: SessionPolicy;
+  launch: LaunchOptions;
+}
+
+export interface OpenSessionResponse {
+  sessionId: string;
+}
+
+export const TERMINAL_PATH = "/api/terminal/";
+
+/** What the browser sends on a terminal socket. The server sends raw output as text. */
+export type TerminalClientMessage =
+  | { type: "input"; data: string }
+  | { type: "resize"; cols: number; rows: number };

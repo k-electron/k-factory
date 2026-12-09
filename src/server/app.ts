@@ -1,0 +1,230 @@
+/** The HTTP API. Every route sits behind the access guard (`server.ts`). */
+import { existsSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, isAbsolute, resolve } from "node:path";
+import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+import type {
+  AppState,
+  OpenSessionRequest,
+  OpenSessionResponse,
+  Workspace,
+} from "../shared/api.ts";
+import { isLaunchChoice, type LaunchOptions } from "../shared/launch-options.ts";
+import type { Changes } from "./changes.ts";
+import { Refused, type Sessions } from "./sessions.ts";
+import { mountStatic } from "./static.ts";
+import { Conflict, NotFound, type Store } from "./store.ts";
+
+export interface AppDeps {
+  store: Store;
+  sessions: Sessions;
+  changes: Changes;
+  webDir?: string;
+}
+
+export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
+  const app = new Hono();
+
+  app.onError((error, c) => {
+    if (error instanceof NotFound) return c.json({ error: error.message }, 404);
+    if (error instanceof Conflict) return c.json({ error: error.message }, 409);
+    if (error instanceof Refused) return c.json({ error: error.message }, 409);
+    if (error instanceof RangeError || error instanceof SyntaxError) {
+      return c.json({ error: error.message }, 400);
+    }
+    console.error(error);
+    return c.json({ error: "Internal error" }, 500);
+  });
+
+  // Every change goes through here, so every Device hears of it.
+  app.use("/api/*", async (c, next) => {
+    await next();
+    if (c.req.method !== "GET" && c.res.status < 400) changes.notify();
+  });
+
+  app.get("/api/health", (c) => c.json({ ok: true }));
+
+  app.get("/api/state", async (c) => {
+    const state: AppState = {
+      workspaces: store.workspaces().map(
+        (row): Workspace => ({
+          ...row,
+          missing: !isFolder(row.folder),
+          overrides: store.overrides(row.id),
+        }),
+      ),
+      stages: store.stages(),
+      ideas: store.ideas(),
+      sessions: await sessions.list(),
+    };
+    return c.json(state);
+  });
+
+  app.get("/api/events", (c) =>
+    streamSSE(c, async (stream) => {
+      let wake: () => void = () => {};
+      const unsubscribe = changes.subscribe(() => wake());
+      stream.onAbort(() => unsubscribe());
+      await stream.writeSSE({ event: "changed", data: "" });
+      while (!stream.aborted) {
+        const changed = await new Promise<boolean>((resolve) => {
+          wake = () => resolve(true);
+          setTimeout(() => resolve(false), 25_000);
+        });
+        // A comment every 25 s keeps proxies from closing a quiet stream.
+        if (changed) await stream.writeSSE({ event: "changed", data: "" });
+        else await stream.write(": keep-alive\n\n");
+      }
+      unsubscribe();
+    }),
+  );
+
+  // --- Workspaces ---
+
+  app.post("/api/workspaces", async (c) => {
+    const body = await c.req.json<{ folder?: string; name?: string }>();
+    const folder = expandFolder(body.folder);
+    if (!isFolder(folder)) throw new RangeError("That folder doesn't exist on the Host");
+    const name = (body.name ?? "").trim() || basename(folder);
+    return c.json(store.createWorkspace(name, folder), 201);
+  });
+
+  app.patch("/api/workspaces/:id", async (c) => {
+    const body = await c.req.json<{ name?: string }>();
+    const name = (body.name ?? "").trim();
+    if (name === "") throw new RangeError("A name is required");
+    store.renameWorkspace(c.req.param("id"), name);
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/workspaces/:id", async (c) => {
+    const id = c.req.param("id");
+    store.workspace(id);
+    const ideas = store.ideas().filter((idea) => idea.workspaceId === id);
+    await sessions.endForIdeas(new Set(ideas.map((idea) => idea.id)));
+    store.deleteWorkspace(id);
+    return c.body(null, 204);
+  });
+
+  app.put("/api/workspaces/:id/overrides/:stageId", async (c) => {
+    const body = await c.req.json<Record<string, unknown>>();
+    store.setOverrides(c.req.param("id"), c.req.param("stageId"), body);
+    return c.body(null, 204);
+  });
+
+  // --- The Pipeline ---
+
+  app.patch("/api/stages/:id", async (c) => {
+    const body = await c.req.json<{
+      name?: unknown;
+      prompt?: unknown;
+      policy?: unknown;
+      launch?: Partial<Record<keyof LaunchOptions, unknown>>;
+    }>();
+    const stage = store.stage(c.req.param("id"));
+    const change: Parameters<Store["updateStage"]>[1] = {};
+    if (body.name !== undefined) {
+      if (typeof body.name !== "string" || body.name.trim() === "") {
+        throw new RangeError("A name is required");
+      }
+      change.name = body.name.trim();
+    }
+    if (body.prompt !== undefined) {
+      if (typeof body.prompt !== "string") throw new RangeError("Bad prompt");
+      change.prompt = body.prompt;
+    }
+    if (body.policy !== undefined) {
+      if (body.policy !== "fresh" && body.policy !== "continue") {
+        throw new RangeError("Bad policy");
+      }
+      change.policy = body.policy;
+    }
+    if (body.launch !== undefined) {
+      const launch = { ...stage.launch, ...body.launch };
+      if (
+        !isLaunchChoice("model", launch.model) ||
+        !isLaunchChoice("effort", launch.effort) ||
+        !isLaunchChoice("advisor", launch.advisor)
+      ) {
+        throw new RangeError("Bad Launch options");
+      }
+      change.launch = launch as LaunchOptions;
+    }
+    store.updateStage(stage.id, change);
+    return c.body(null, 204);
+  });
+
+  // --- Ideas ---
+
+  app.post("/api/workspaces/:id/ideas", async (c) => {
+    const body = await c.req.json<{ title?: string; notes?: string }>();
+    const title = (body.title ?? "").trim();
+    if (title === "") throw new RangeError("An Idea needs a title");
+    return c.json(
+      store.createIdea(c.req.param("id"), title, (body.notes ?? "").trim()),
+      201,
+    );
+  });
+
+  app.patch("/api/ideas/:id", async (c) => {
+    const body = await c.req.json<{
+      title?: string;
+      notes?: string;
+      issue?: string;
+      stageId?: string | null;
+    }>();
+    if (body.title !== undefined && body.title.trim() === "") {
+      throw new RangeError("An Idea needs a title");
+    }
+    return c.json(
+      store.updateIdea(c.req.param("id"), {
+        ...(body.title !== undefined ? { title: body.title.trim() } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        ...(body.issue !== undefined ? { issue: body.issue.trim() } : {}),
+        ...(body.stageId !== undefined ? { stageId: body.stageId } : {}),
+      }),
+    );
+  });
+
+  app.delete("/api/ideas/:id", async (c) => {
+    const id = c.req.param("id");
+    store.idea(id);
+    await sessions.endForIdeas(new Set([id]));
+    store.deleteIdea(id);
+    return c.body(null, 204);
+  });
+
+  // --- Sessions ---
+
+  app.post("/api/ideas/:id/sessions", async (c) => {
+    const body = await c.req.json<OpenSessionRequest>();
+    const sessionId = await sessions.open(c.req.param("id"), body);
+    return c.json({ sessionId } satisfies OpenSessionResponse, 201);
+  });
+
+  app.delete("/api/sessions/:id", async (c) => {
+    await sessions.stop(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  if (webDir && existsSync(webDir)) mountStatic(app, webDir);
+  return app;
+}
+
+function isFolder(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** A folder as typed: `~` is the home folder, and a relative path is under it. */
+function expandFolder(input: string | undefined): string {
+  const text = (input ?? "").trim();
+  if (text === "") throw new RangeError("A folder is required");
+  if (text === "~") return homedir();
+  if (text.startsWith("~/")) return resolve(homedir(), text.slice(2));
+  return isAbsolute(text) ? resolve(text) : resolve(homedir(), text);
+}

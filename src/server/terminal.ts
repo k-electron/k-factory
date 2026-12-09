@@ -1,0 +1,90 @@
+/**
+ * The terminal WebSocket: one per open terminal in the browser, each a tmux client attached
+ * to its Session under node-pty. Closing the socket detaches the client; the Session runs on.
+ */
+import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
+import { spawn } from "node-pty";
+import { type RawData, WebSocketServer } from "ws";
+import { TERMINAL_PATH, type TerminalClientMessage } from "../shared/api.ts";
+import type { TmuxDriver } from "./tmux.ts";
+
+const CLOSE_SESSION_ENDED = 4000;
+
+export class TerminalSockets {
+  private readonly wss = new WebSocketServer({ noServer: true });
+  private readonly tmux: TmuxDriver;
+
+  constructor(tmux: TmuxDriver) {
+    this.tmux = tmux;
+  }
+
+  /** The Session a terminal upgrade asks for, or undefined when it is not one. */
+  static match(
+    request: IncomingMessage,
+  ): { sessionId: string; cols: number; rows: number } | undefined {
+    const url = new URL(request.url ?? "/", "http://localhost");
+    if (!url.pathname.startsWith(TERMINAL_PATH)) return undefined;
+    const sessionId = url.pathname.slice(TERMINAL_PATH.length);
+    if (!/^[0-9a-f-]{36}$/.test(sessionId)) return undefined;
+    return {
+      sessionId,
+      cols: clamp(Number(url.searchParams.get("cols")), 80),
+      rows: clamp(Number(url.searchParams.get("rows")), 24),
+    };
+  }
+
+  handleUpgrade(
+    request: IncomingMessage,
+    socket: Duplex,
+    head: Buffer,
+    target: { sessionId: string; cols: number; rows: number },
+  ): void {
+    this.wss.handleUpgrade(request, socket, head, async (ws) => {
+      if (!(await this.tmux.isRunning(target.sessionId))) {
+        ws.close(CLOSE_SESSION_ENDED, "Session ended");
+        return;
+      }
+      const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
+        name: "xterm-256color",
+        cols: target.cols,
+        rows: target.rows,
+        env: { ...this.tmux.env(), TERM: "xterm-256color" } as Record<string, string>,
+      });
+      pty.onData((data) => {
+        if (ws.readyState === ws.OPEN) ws.send(data);
+      });
+      pty.onExit(() => {
+        if (ws.readyState === ws.OPEN) ws.close(CLOSE_SESSION_ENDED, "Session ended");
+      });
+      ws.on("message", (raw: RawData) => {
+        const message = decode(raw.toString());
+        if (message?.type === "input") pty.write(message.data);
+        else if (message?.type === "resize") {
+          pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
+        }
+      });
+      ws.on("close", () => pty.kill());
+      ws.on("error", () => ws.terminate());
+    });
+  }
+
+  closeAll(): void {
+    for (const client of this.wss.clients) client.terminate();
+  }
+}
+
+function clamp(value: number, fallback: number): number {
+  return Number.isInteger(value) && value >= 2 && value <= 1000 ? value : fallback;
+}
+
+function decode(text: string): TerminalClientMessage | undefined {
+  try {
+    const message = JSON.parse(text) as TerminalClientMessage;
+    if (message.type === "input" && typeof message.data === "string") return message;
+    if (message.type === "resize") return message;
+  } catch {
+    // Not a message.
+  }
+  return undefined;
+}

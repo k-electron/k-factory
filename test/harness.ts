@@ -1,0 +1,128 @@
+/**
+ * Seam 1: the server, driven over HTTP and WebSocket exactly as a browser behind `tailscale
+ * serve` would, with real tmux on a throwaway socket and a stand-in for `claude`.
+ */
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { type RunningServer, startServer } from "../src/server/server.ts";
+import { TmuxDriver } from "../src/server/tmux.ts";
+import type { AppState } from "../src/shared/api.ts";
+
+export const LOGIN = "owner@example.com";
+
+export interface Harness {
+  base: string;
+  root: string;
+  /** A project folder that exists, for Workspaces. */
+  project: string;
+  server: RunningServer;
+  tmux: TmuxDriver;
+  api<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; body: T }>;
+  state(): Promise<AppState>;
+  /** Every launch of the stand-in `claude`: its arguments, folder and typed lines. */
+  launches(): Array<{ args: string[]; cwd: string; input: string }>;
+  close(): Promise<void>;
+}
+
+let counter = 0;
+
+export async function startHarness(options: { webDir?: string } = {}): Promise<Harness> {
+  const root = mkdtempSync(join(tmpdir(), "kf-test-"));
+  const project = join(root, "projects", "alpha");
+  const log = join(root, "claude-log");
+  mkdirSync(project, { recursive: true });
+  mkdirSync(log);
+  process.env.KF_TEST_LOG = log;
+  const socket = `kf-test-${process.pid}-${counter++}`;
+  const server = await startServer(
+    {
+      port: 0,
+      dataDir: join(root, "data"),
+      tmuxSocket: socket,
+      allowedLogin: LOGIN,
+      claudeProgram: resolve("test/fixtures/fake-claude.sh"),
+      webDir: options.webDir ?? join(root, "no-web"),
+    },
+    { sessionPollMs: 200 },
+  );
+  const base = `http://127.0.0.1:${server.port}`;
+  const tmux = new TmuxDriver(socket);
+
+  const api: Harness["api"] = async (method, path, body) => {
+    const response = await fetch(base + path, {
+      method,
+      headers: {
+        "tailscale-user-login": LOGIN,
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, body: (text ? JSON.parse(text) : null) as never };
+  };
+
+  return {
+    base,
+    root,
+    project,
+    server,
+    tmux,
+    api,
+    async state() {
+      return (await api<AppState>("GET", "/api/state")).body;
+    },
+    launches() {
+      return readdirSync(log)
+        .filter((file) => file.endsWith(".args"))
+        .sort((a, b) => statSync(join(log, a)).mtimeMs - statSync(join(log, b)).mtimeMs)
+        .map((file) => {
+          const pid = file.slice(0, -".args".length);
+          const read = (suffix: string) => {
+            try {
+              return readFileSync(join(log, pid + suffix), "utf8");
+            } catch {
+              return "";
+            }
+          };
+          return {
+            args: read(".args").split("\0").slice(0, -1),
+            cwd: read(".cwd").trim(),
+            input: read(".input"),
+          };
+        });
+    },
+    async close() {
+      await server.stop();
+      await tmux.killServer();
+      rmSync(root, { recursive: true, force: true });
+    },
+  };
+}
+
+/** Waits until `check` stops throwing, or fails with its last error after `timeoutMs`. */
+export async function eventually<T>(
+  check: () => T | Promise<T>,
+  timeoutMs = 5000,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}

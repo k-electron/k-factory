@@ -1,0 +1,127 @@
+// The pure parts of the `k-factory` commands: reading Tailscale's status, and writing the
+// LaunchAgents. `cli.ts` runs the programs; these only take and return plain data, so they
+// are tested on any machine (test/install-lib.test.ts).
+import { accessSync, constants, statSync } from "node:fs";
+import { join } from "node:path";
+
+export const SERVER_LABEL = "com.k-factory.server";
+export const UPDATE_LABEL = "com.k-factory.update";
+/** How often the update agent looks for a new version of main, in seconds. */
+export const UPDATE_INTERVAL_SECONDS = 3600;
+
+const TAILSCALE_APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+
+function isExecutableFile(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The first executable file called `name` in `dirs`, like `which`. */
+export function findExecutable(name: string, dirs: string[]): string | undefined {
+  for (const dir of dirs) {
+    const candidate = join(dir, name);
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+/** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
+export function resolveTailscaleCli(pathDirs: string[]): string | undefined {
+  return (
+    findExecutable("tailscale", pathDirs) ??
+    (isExecutableFile(TAILSCALE_APP_CLI) ? TAILSCALE_APP_CLI : undefined)
+  );
+}
+
+export interface TailscaleIdentity {
+  /** The tailnet login of the user this node belongs to. */
+  login: string;
+  /** This node's tailnet name, e.g. `host.tailnet.ts.net` (no trailing dot). */
+  dnsName: string;
+}
+
+/** Reads the output of `tailscale status --json`. */
+export function parseTailscaleStatus(json: string): TailscaleIdentity {
+  const status = JSON.parse(json) as {
+    Self?: { UserID?: number; DNSName?: string };
+    User?: Record<string, { LoginName?: string }>;
+  };
+  const userId = status.Self?.UserID;
+  const login =
+    userId === undefined ? undefined : status.User?.[String(userId)]?.LoginName;
+  if (!login) {
+    throw new Error(
+      "Could not read your tailnet login from `tailscale status --json`. Is Tailscale running and logged in?",
+    );
+  }
+  return { login, dnsName: (status.Self?.DNSName ?? "").replace(/\.$/, "") };
+}
+
+function xml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+/**
+ * A LaunchAgent plist.
+ * - The server agent has `KeepAlive`: it starts at login and after a crash.
+ * - The update agent has `StartInterval` instead: launchd runs it every so often.
+ * - `AbandonProcessGroup`: when launchd stops the job it must not kill the rest of its
+ *   process group, which is where tmux, and so every Session, may live (ADR-0001).
+ */
+export function buildLaunchAgentPlist(options: {
+  label: string;
+  programArguments: string[];
+  workingDirectory: string;
+  logPath: string;
+  env: Record<string, string>;
+  /** Run every this many seconds; omitted for an always-on agent. */
+  startInterval?: number;
+}): string {
+  const env = Object.entries(options.env)
+    .map(
+      ([key, value]) => `    <key>${xml(key)}</key>\n    <string>${xml(value)}</string>`,
+    )
+    .join("\n");
+  const args = options.programArguments
+    .map((arg) => `    <string>${xml(arg)}</string>`)
+    .join("\n");
+  const schedule =
+    options.startInterval === undefined
+      ? "  <key>RunAtLoad</key>\n  <true/>\n  <key>KeepAlive</key>\n  <true/>"
+      : `  <key>StartInterval</key>\n  <integer>${options.startInterval}</integer>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${xml(options.label)}</string>
+  <key>ProgramArguments</key>
+  <array>
+${args}
+  </array>
+  <key>WorkingDirectory</key>
+  <string>${xml(options.workingDirectory)}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+${env}
+  </dict>
+${schedule}
+  <key>AbandonProcessGroup</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>${xml(options.logPath)}</string>
+  <key>StandardErrorPath</key>
+  <string>${xml(options.logPath)}</string>
+</dict>
+</plist>
+`;
+}

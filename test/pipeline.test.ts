@@ -1,0 +1,45 @@
+import { expect, test } from "vitest";
+import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
+import { renderPrompt } from "../src/shared/pipeline.ts";
+
+test("a Prompt template is filled from the Idea", () => {
+  expect(
+    renderPrompt("/to-tickets {{issue}}\n\nIdea: {{ title }}\n\n{{notes}}", {
+      title: "Dark mode",
+      notes: "Follow the system setting",
+      issue: "#12",
+    }),
+  ).toBe("/to-tickets #12\n\nIdea: Dark mode\n\nFollow the system setting");
+});
+
+test("empty values leave no gaps, and unknown placeholders stay as written", () => {
+  expect(
+    renderPrompt("/implement-spec {{issue}}\n\n\n{{notes}}\n\nIdea: {{title}} {{who}}", {
+      title: "Dark mode",
+      notes: "",
+      issue: "",
+    }),
+  ).toBe("/implement-spec\n\nIdea: Dark mode {{who}}");
+});
+
+test("a Workspace override wins over the Stage's Launch options, option by option", () => {
+  expect(
+    effectiveLaunchOptions(
+      { model: "sonnet", effort: "high", advisor: "opus" },
+      { model: "opus" },
+    ),
+  ).toEqual({ model: "opus", effort: "high", advisor: "opus" });
+});
+
+test("default and off pass no flag", () => {
+  expect(launchFlags({ model: "default", effort: "max", advisor: "off" })).toEqual([
+    "--effort",
+    "max",
+  ]);
+  expect(launchFlags({ model: "fable", effort: "default", advisor: "opus" })).toEqual([
+    "--model",
+    "fable",
+    "--advisor",
+    "opus",
+  ]);
+});
