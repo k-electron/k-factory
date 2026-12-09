@@ -20,10 +20,9 @@ export default defineConfig({
       name: "phone",
       use: {
         ...phone,
-        video: {
-          mode: "on",
-          size: { width: phone.viewport.width * 2, height: phone.viewport.height * 2 },
-        },
+        // Playwright draws the page at its CSS size, so a bigger video only pads it: the
+        // video is the viewport's size, and the app fills the frame (#55).
+        video: { mode: "on", size: phone.viewport },
       },
     },
   ],
