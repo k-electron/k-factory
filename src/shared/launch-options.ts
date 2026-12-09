@@ -11,6 +11,13 @@ export interface LaunchOptions {
 
 export type LaunchOption = keyof LaunchOptions;
 
+/** Claude Code's own model, effort and advisor: what a new Stage starts with. */
+export const CLAUDE_CODE_DEFAULTS: LaunchOptions = {
+  model: "default",
+  effort: "default",
+  advisor: "default",
+};
+
 /** The choices for each Launch option; what the API accepts. */
 export const LAUNCH_CHOICES = {
   model: ["default", "fable", "opus", "sonnet", "haiku"],

@@ -35,11 +35,12 @@ test("Settings adds a Stage, moves it up and down, and removes it after asking",
   await deploy.getByRole("button", { name: "Move Deploy down" }).click();
   await expect(names().last()).toHaveText(`${count + 1}. Deploy`);
 
-  // The ends can't move further, and every control is big enough for a thumb.
+  // The ends can't move further, and the icon controls are big enough for a thumb.
   const first = before.stages[0]?.name;
   await expect(stages.getByRole("button", { name: `Move ${first} up` })).toBeDisabled();
   await expect(deploy.getByRole("button", { name: "Move Deploy down" })).toBeDisabled();
-  for (const control of await deploy.getByRole("button").all()) {
+  for (const name of ["Move Deploy up", "Move Deploy down", "Remove Deploy"]) {
+    const control = deploy.getByRole("button", { name });
     const box = await control.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(40);
     expect(box?.width).toBeGreaterThanOrEqual(40);

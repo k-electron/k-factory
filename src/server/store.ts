@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Idea, Move, SessionOpen, Stage } from "../shared/api.ts";
 import {
+  CLAUDE_CODE_DEFAULTS,
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
   type LaunchOverrides,
@@ -133,18 +134,17 @@ export class Store {
     for (let index = row.user_version; index < MIGRATIONS.length; index++) {
       this.transaction(() => {
         this.db.exec(MIGRATIONS[index] as string);
+        // Only a new install gets the default Pipeline, with the tables that hold it: the
+        // Owner may later remove every Stage.
+        if (index === 0) {
+          for (const stage of DEFAULT_STAGES) this.insertStage(stage);
+        }
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
-      });
-    }
-    // Only a new install gets the default Pipeline: the Owner may have removed every Stage.
-    if (row.user_version === 0) {
-      this.transaction(() => {
-        for (const stage of DEFAULT_STAGES) this.insertStage(stage);
       });
     }
   }
 
-  /** Adds a Stage at the end of the Pipeline. */
+  /** Writes a Stage, as given, at the end of the Pipeline. No checks. */
   private insertStage(stage: StageDefinition): Stage {
     const id = randomUUID();
     const next = this.db
@@ -290,7 +290,7 @@ export class Store {
       name,
       prompt: "",
       policy: "fresh",
-      launch: { model: "default", effort: "default", advisor: "default" },
+      launch: CLAUDE_CODE_DEFAULTS,
     });
   }
 
