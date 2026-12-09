@@ -49,7 +49,7 @@ Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along
 _Avoid_: transition
 
 **Done**:
-An **Idea** the **Owner** has finished. It has left the **Pipeline** and keeps its **History**.
+An **Idea** the **Owner** has finished from the last **Stage**. It has left the **Pipeline**, keeps its **History**, and comes back with a **Move**.
 _Avoid_: archived, closed
 
 **History**:

@@ -29,8 +29,10 @@ export interface Idea {
   issue: string;
   /** Why no Issue was opened when the Idea entered the Pipeline. "" when there is no reason. */
   issueError: string;
-  /** The Stage the Idea is in, or null while it waits in the Idea queue. */
+  /** The Stage the Idea is in, or null while it waits in the Idea queue or is Done. */
   stageId: string | null;
+  /** When the Owner finished the Idea, or null while it isn't Done. A Done Idea has no Stage. */
+  doneAt: number | null;
   updatedAt: number;
 }
 
@@ -50,12 +52,19 @@ export interface Session {
  */
 export type SessionState = "running" | "exited" | "stopped";
 
-/** An Idea taken onto, along or off the Pipeline. A null Stage is the Idea queue. */
+/**
+ * An Idea taken onto, along or off the Pipeline. A null Stage is the Idea queue, or Done when
+ * `fromDone` or `toDone` says so.
+ */
 export interface Move {
   id: string;
   ideaId: string;
   fromStageId: string | null;
   toStageId: string | null;
+  /** The Idea was Done before this Move. */
+  fromDone: boolean;
+  /** This Move finished the Idea. */
+  toDone: boolean;
   createdAt: number;
 }
 

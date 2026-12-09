@@ -67,6 +67,8 @@ export const api = {
   /** Moves the Idea to a Stage, or back to the Idea queue with null. */
   moveIdea: (id: string, to: string | null) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to }),
+  /** Finishes an Idea at the last Stage: it leaves the Pipeline and is Done. */
+  finishIdea: (id: string) => request<Idea>("POST", `/api/ideas/${id}/finish`),
   deleteIdea: (id: string) => request<void>("DELETE", `/api/ideas/${id}`),
   openSession: (ideaId: string, body: OpenSessionRequest) =>
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),
