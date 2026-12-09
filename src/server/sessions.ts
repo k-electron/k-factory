@@ -5,13 +5,10 @@
  * is still running, or resumed in a new Session when it has stopped.
  */
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
-import {
-  isLaunchChoice,
-  LAUNCH_OPTION_NAMES,
-  launchFlags,
-} from "../shared/launch-options.ts";
+import { assertLaunchOptions, launchFlags } from "../shared/launch-options.ts";
+import { isSessionPolicy } from "../shared/pipeline.ts";
+import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
 import type { TmuxDriver } from "./tmux.ts";
 
@@ -44,7 +41,7 @@ export class Sessions {
       throw new Refused("Move the Idea onto the Pipeline before opening a Session");
     }
     const workspace = this.store.workspace(idea.workspaceId);
-    if (!existsSync(workspace.folder)) {
+    if (!isFolder(workspace.folder)) {
       throw new Refused("The Workspace's folder is missing");
     }
     const prompt = request.prompt.trim();
@@ -55,37 +52,50 @@ export class Sessions {
         if (prompt !== "") await this.tmux.sendPrompt(last.id, prompt);
         return last.id;
       }
-      const id = randomUUID();
-      await this.tmux.createSession(id, workspace.folder, this.claudeProgram, [
-        "--resume",
-        last.conversationId,
-        ...launchFlags(request.launch),
-        ...(prompt === "" ? [] : [prompt]),
-      ]);
-      this.store.addSession({
-        id,
-        ideaId,
-        stageId: idea.stageId,
-        conversationId: last.conversationId,
-        launch: request.launch,
-      });
-      return id;
+      return this.start(
+        { ideaId, stageId: idea.stageId, folder: workspace.folder },
+        request,
+        prompt,
+        {
+          conversationId: last.conversationId,
+          resume: true,
+        },
+      );
     }
-
     // A fresh conversation, or `continue` with nothing to continue.
+    return this.start(
+      { ideaId, stageId: idea.stageId, folder: workspace.folder },
+      request,
+      prompt,
+      {
+        conversationId: randomUUID(),
+        resume: false,
+      },
+    );
+  }
+
+  /**
+   * Starts a new Session for an Idea at its Stage, in its Workspace's folder, and records it.
+   * `resume` carries on `conversationId`; otherwise a new conversation starts with that id.
+   */
+  private async start(
+    { ideaId, stageId, folder }: { ideaId: string; stageId: string; folder: string },
+    request: OpenSessionRequest,
+    prompt: string,
+    conversation: { conversationId: string; resume: boolean },
+  ): Promise<string> {
     const id = randomUUID();
-    const conversationId = randomUUID();
-    await this.tmux.createSession(id, workspace.folder, this.claudeProgram, [
-      "--session-id",
-      conversationId,
+    await this.tmux.createSession(id, folder, this.claudeProgram, [
+      conversation.resume ? "--resume" : "--session-id",
+      conversation.conversationId,
       ...launchFlags(request.launch),
       ...(prompt === "" ? [] : [prompt]),
     ]);
     this.store.addSession({
       id,
       ideaId,
-      stageId: idea.stageId,
-      conversationId,
+      stageId,
+      conversationId: conversation.conversationId,
       launch: request.launch,
     });
     return id;
@@ -106,12 +116,7 @@ export class Sessions {
 
 function validate(request: OpenSessionRequest): void {
   if (typeof request?.prompt !== "string") throw new RangeError("prompt is required");
-  if (request.mode !== "fresh" && request.mode !== "continue") {
+  if (!isSessionPolicy(request.mode))
     throw new RangeError("mode must be fresh or continue");
-  }
-  for (const option of LAUNCH_OPTION_NAMES) {
-    if (!isLaunchChoice(option, request.launch?.[option])) {
-      throw new RangeError(`Bad ${option}`);
-    }
-  }
+  assertLaunchOptions(request.launch);
 }

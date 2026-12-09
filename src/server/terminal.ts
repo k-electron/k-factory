@@ -6,10 +6,12 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { spawn } from "node-pty";
 import { type RawData, WebSocketServer } from "ws";
-import { TERMINAL_PATH, type TerminalClientMessage } from "../shared/api.ts";
+import {
+  TERMINAL_PATH,
+  TERMINAL_SESSION_ENDED,
+  type TerminalClientMessage,
+} from "../shared/api.ts";
 import type { TmuxDriver } from "./tmux.ts";
-
-const CLOSE_SESSION_ENDED = 4000;
 
 export class TerminalSockets {
   private readonly wss = new WebSocketServer({ noServer: true });
@@ -42,7 +44,7 @@ export class TerminalSockets {
   ): void {
     this.wss.handleUpgrade(request, socket, head, async (ws) => {
       if (!(await this.tmux.isRunning(target.sessionId))) {
-        ws.close(CLOSE_SESSION_ENDED, "Session ended");
+        ws.close(TERMINAL_SESSION_ENDED, "Session ended");
         return;
       }
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
@@ -55,7 +57,7 @@ export class TerminalSockets {
         if (ws.readyState === ws.OPEN) ws.send(data);
       });
       pty.onExit(() => {
-        if (ws.readyState === ws.OPEN) ws.close(CLOSE_SESSION_ENDED, "Session ended");
+        if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
       ws.on("message", (raw: RawData) => {
         const message = decode(raw.toString());
