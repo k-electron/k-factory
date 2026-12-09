@@ -27,7 +27,7 @@ Host dependencies for development: tmux and git.
 ## Tests
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
-  `test/fixtures/fake-claude.sh` standing in for Claude Code.
+  `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
 
 ## UI

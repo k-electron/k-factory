@@ -66,12 +66,13 @@ export interface AppState {
   moves: Move[];
 }
 
-/** The body of `POST /api/ideas/:id/sessions`: what the owner fires at the Idea's Stage. */
+/**
+ * The body of `POST /api/ideas/:id/sessions`: only the Session policy. The server takes the
+ * Prompt from the Stage and the Launch options from the Stage and the Workspace's Overrides.
+ */
 export interface OpenSessionRequest {
-  prompt: string;
   /** `fresh` starts a new Claude conversation; `continue` carries on the Idea's last one. */
   mode: SessionPolicy;
-  launch: LaunchOptions;
 }
 
 export interface OpenSessionResponse {

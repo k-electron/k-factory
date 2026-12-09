@@ -42,9 +42,19 @@ export class TmuxDriver {
     this.socket = socket;
   }
 
+  /** The tmux target of Session `id`, matched exactly. */
+  private sessionTarget(id: string): string {
+    return `=${PREFIX}${id}`;
+  }
+
+  /** The tmux target of Session `id`'s pane, where Claude Code runs. */
+  paneTarget(id: string): string {
+    return `${this.sessionTarget(id)}:`;
+  }
+
   /** The tmux arguments that attach a client to the Session, for the terminal's pty. */
   attachArgs(id: string): string[] {
-    return ["-u", "-L", this.socket, "attach-session", "-t", `=${PREFIX}${id}`];
+    return ["-u", "-L", this.socket, "attach-session", "-t", this.sessionTarget(id)];
   }
 
   /**
@@ -148,7 +158,7 @@ export class TmuxDriver {
       "-S",
       "-",
       "-t",
-      `=${PREFIX}${id}:`,
+      this.paneTarget(id),
     ]);
     // Drop the blank rows between the program's last words and tmux's "Pane is dead" line,
     // so the words are on screen and not scrolled away above a screenful of nothing.
@@ -164,24 +174,49 @@ export class TmuxDriver {
   }
 
   /**
-   * Types `text` into the Session as one bracketed paste, then presses Enter. A paste keeps a
-   * multi-line Prompt together: typing it would press Enter at each line break and send it
-   * early.
+   * The tmux `wait-for` channel Session `id`'s Claude Code signals once it is ready (see
+   * claude-launch.ts). tmux remembers a signal sent before anyone waits, so there is no race.
    */
-  async sendPrompt(id: string, text: string): Promise<void> {
-    const target = `=${PREFIX}${id}:`;
-    const buffer = `kf-prompt-${id}`;
-    await this.run(["set-buffer", "-b", buffer, "--", text]);
-    await this.run(["paste-buffer", "-p", "-d", "-b", buffer, "-t", target]);
-    await this.run(["send-keys", "-t", target, "Enter"]);
+  readyChannel(id: string): string {
+    return `${PREFIX}ready-${id}`;
   }
 
+  /** Resolves once Session `id`'s Claude Code reports it is ready, or `release` is called. */
+  async whenReady(id: string): Promise<void> {
+    await this.run(["wait-for", this.readyChannel(id)]);
+  }
+
+  /** Stops waiting for Session `id` to be ready, when it has ended or never will be. */
+  async release(id: string): Promise<void> {
+    try {
+      await this.run(["wait-for", "-S", this.readyChannel(id)]);
+    } catch {
+      // No tmux server.
+    }
+  }
+
+  /**
+   * Types `text` into the Session's input without sending it: one paste, bracketed when the
+   * program asked for bracketed paste. `-r` keeps line breaks as line feeds, which Claude Code
+   * takes as new lines in its input, where carriage returns would press Enter. Nothing presses
+   * Enter after it (ADR-0006).
+   */
+  async typePrompt(id: string, text: string): Promise<void> {
+    const buffer = `${PREFIX}prompt-${id}`;
+    await this.run(
+      ["set-buffer", "-b", buffer, "--", text],
+      ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", this.paneTarget(id)],
+    );
+  }
+
+  /** Ends Session `id`, and releases anything still waiting for it to be ready. */
   async killSession(id: string): Promise<void> {
     try {
-      await this.run(["kill-session", "-t", `=${PREFIX}${id}`]);
+      await this.run(["kill-session", "-t", this.sessionTarget(id)]);
     } catch {
       // Already gone.
     }
+    await this.release(id);
   }
 
   /** Ends the tmux server and every Session on this socket. Tests use it to clean up. */

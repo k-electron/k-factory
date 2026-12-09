@@ -40,11 +40,7 @@ test("the History lists Moves and Sessions in order, and another Device sees a M
   await expect(history.getByRole("listitem")).toHaveText([/Idea queue\s*→\s*Grill/]);
   await expect(other.getByRole("tab", { name: /Grill/ })).toContainText("1");
 
-  await h.api("POST", `/api/ideas/${idea.body.id}/sessions`, {
-    prompt: "",
-    mode: "fresh",
-    launch: { model: "default", effort: "default", advisor: "default" },
-  });
+  await h.api("POST", `/api/ideas/${idea.body.id}/sessions`, { mode: "fresh" });
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Spec" }).click();
   await expect(history.getByRole("listitem")).toHaveText([
