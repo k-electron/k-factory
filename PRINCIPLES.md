@@ -21,6 +21,6 @@ only the owner adds to or changes this list.
 - **1, 4**: the roadmap is GitHub issues, worked through Matt Pocock's skills (`AGENTS.md`).
 - **2**: the server listens on 127.0.0.1 only and admits one tailnet login ([ADR-0002](docs/adr/0002-tailnet-only-access.md)).
 - **3, 10**: the checkout on the Mac is the install; it carries its own Node and pnpm in `.runtime/` and updates itself hourly ([ADR-0003](docs/adr/0003-self-contained-install.md), [setup](docs/setup.md)).
-- **5, 6**: `pnpm check` runs before every push (`.githooks/pre-push`); GitHub CI runs only on pull requests to `main` and on `main` itself.
+- **5, 6**: the full local suite, browser tests included (`pnpm check:all`), runs before every push (`.githooks/pre-push`); GitHub CI runs only on pull requests to `main` and on `main` itself.
 - **8, 12**: every Session is the real Claude Code TUI in tmux, shown with xterm.js ([ADR-0001](docs/adr/0001-tmux-owns-terminals.md)).
 - **9, 11**: the UI is designed on a phone first and built from `web/src/components/ui/` (shadcn/ui).

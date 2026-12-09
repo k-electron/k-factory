@@ -9,8 +9,10 @@ only while a browser shows it; xterm.js draws it in the browser (PRINCIPLES.md 1
 - Sessions outlive the server, a restart, an update and a closed browser tab. The LaunchAgent
   sets `AbandonProcessGroup` so launchd never takes tmux down with the server.
 - Whether a Session is running is read from tmux (`list-sessions`), never stored.
-- Firing a Prompt into a running Session pastes it with bracketed paste and presses Enter, as
-  if typed. A stopped Session continues with `claude --resume <conversation>`.
+- A stopped Session continues with `claude --resume <conversation>`, or starts that same
+  conversation when there is nothing to resume, as in k-bench.
+- A Session's pane stays after Claude Code exits (`remain-on-exit`), so its last words stay
+  readable until the owner closes it.
 - Each Session runs under the owner's login shell, in the Workspace's folder, so the owner's
   PATH, `gh` login and Claude settings apply.
 - tmux keeps the scrollback; xterm.js keeps none.

@@ -1,15 +1,86 @@
-# Glossary
+# k-factory
 
-- **Owner**: the one person k-factory serves, signed in to the tailnet. The only login admitted.
-- **Host**: the owner's Mac (a Mac mini) where k-factory, tmux and every Session run.
-- **Workspace**: a project folder on the Host, with its Ideas and its overrides. One per folder.
-- **Idea**: something the owner wants built: a title, notes, and later an issue. It sits in the Idea queue or at one Stage.
-- **Idea queue**: a Workspace's Ideas that are not on the Pipeline yet.
-- **Pipeline**: the ordered Stages an Idea moves through. One global Pipeline for now.
-- **Stage**: one step of the Pipeline (Grill, Spec, Tickets, Build, Review, Done), with its prompt template, Session policy and Launch options.
-- **Prompt**: the text fired into a Session. Rendered from the Stage's template with the Idea's `{{title}}`, `{{notes}}` and `{{issue}}`, and editable before firing.
-- **Session policy**: whether a Stage starts a fresh agent (`fresh`) or carries on the Idea's last Session (`continue`).
-- **Launch options**: model, effort and advisor model for a new Claude Code process.
-- **Override**: a Workspace's own value for one Launch option of one Stage. Unset means the global value.
-- **Session**: one Claude Code TUI process in tmux for an Idea, with its Claude conversation. Running or not is read from tmux, never stored.
-- **Instance**: a running k-factory. _Dev_ runs from a checkout (port 7790, tmux socket `k-factory-dev`, data in `.data/`); _Installed_ is the one on the Host (port 7780, socket `k-factory`).
+k-factory is the owner's visual orchestrator for building software with Claude: Ideas move through a Pipeline of Stages, and each Stage runs Claude Code in a terminal.
+
+## Language
+
+**Owner**:
+The one person k-factory serves, signed in to the tailnet.
+_Avoid_: user, admin
+
+**Host**:
+The **Owner**'s Mac, where k-factory and every **Session** run.
+_Avoid_: server, machine
+
+**Device**:
+A phone, tablet or computer on the **Owner**'s tailnet with k-factory open.
+_Avoid_: client, browser
+
+**Workspace**:
+A project folder on the **Host**, with its **Ideas** and its **Overrides**. One per folder.
+_Avoid_: project, repo
+
+**Missing Workspace**:
+A **Workspace** whose folder is gone from the **Host**. It keeps its **Ideas** but can't open **Sessions**.
+_Avoid_: broken, deleted
+
+**Idea**:
+Something the **Owner** wants built: a title and notes. It sits in the **Idea queue**, at one **Stage**, or is **Done**.
+_Avoid_: task, ticket, card
+
+**Idea queue**:
+A **Workspace**'s **Ideas** that are not on the **Pipeline** yet.
+_Avoid_: backlog, inbox, Queue
+
+**Issue**:
+The issue in the **Workspace**'s repo that belongs to an **Idea**, opened when the **Idea** moves onto the **Pipeline**. It later holds the **Idea**'s spec, with the work split into its sub-issues.
+_Avoid_: ticket, spec issue
+
+**Pipeline**:
+The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**.
+_Avoid_: board, workflow
+
+**Stage**:
+One step of the **Pipeline**, with its **Prompt** template, **Session policy** and **Launch options**.
+_Avoid_: column, state, step
+
+**Move**:
+Taking an **Idea** onto, along or off the **Pipeline**. A **Move** to a **Stage** may open a **Session**.
+_Avoid_: transition
+
+**Done**:
+An **Idea** the **Owner** has finished. It has left the **Pipeline** and keeps its **History**.
+_Avoid_: archived, closed
+
+**History**:
+The record of an **Idea**'s **Moves** and **Sessions**, in order.
+
+**Prompt**:
+The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the **Owner** to send or edit.
+_Avoid_: command, message
+
+**Session policy**:
+Whether a **Stage** starts a **Fresh** conversation or **Continues** the **Idea**'s last one.
+_Avoid_: mode
+
+**Fresh**:
+A **Session policy**: a new Claude Code conversation, in a new **Session**.
+_Avoid_: new agent
+
+**Continue**:
+A **Session policy**: the **Idea**'s last conversation, in its running **Session** or resumed in a new one.
+_Avoid_: resume
+
+**Launch options**:
+The model, effort and advisor model a **Session** starts with. They are fixed for that **Session**'s life.
+
+**Override**:
+A **Workspace**'s own value for one **Launch option** of one **Stage**.
+_Avoid_: setting, custom value
+
+**Session**:
+One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
+_Avoid_: terminal, run, agent
+
+**Instance**:
+A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
