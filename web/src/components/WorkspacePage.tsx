@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { IDEA_QUEUE } from "@/ideaQueue";
 import type { AppState, Idea, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
+import { IDEA_QUEUE } from "../ideaQueue";
 import { navigate } from "../route";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { IdeaCard } from "./IdeaCard";
@@ -109,7 +109,7 @@ export function WorkspacePage({
               <TabsList className="m-2 w-max">
                 {columns.map((col) => (
                   <TabsTrigger key={col.id} value={col.id}>
-                    {col.id === IDEA_QUEUE ? "Queue" : col.name}
+                    {col.id === IDEA_QUEUE ? "Idea queue" : col.name}
                     <Badge variant="secondary" className="ml-1 px-1.5">
                       {col.ideas.length}
                     </Badge>

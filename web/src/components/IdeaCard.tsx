@@ -21,8 +21,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IDEA_QUEUE } from "@/ideaQueue";
 import { api, type Idea, type Stage } from "../api";
+import { IDEA_QUEUE } from "../ideaQueue";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
 export function IdeaCard({

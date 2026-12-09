@@ -10,7 +10,11 @@ import type {
   OpenSessionResponse,
   Workspace,
 } from "../shared/api.ts";
-import { assertLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
+import {
+  assertLaunchOptions,
+  assertLaunchOverrides,
+  type LaunchOptions,
+} from "../shared/launch-options.ts";
 import { isSessionPolicy } from "../shared/pipeline.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
@@ -110,7 +114,8 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
   });
 
   app.put("/api/workspaces/:id/overrides/:stageId", async (c) => {
-    const body = await c.req.json<Record<string, unknown>>();
+    const body = await c.req.json<unknown>();
+    assertLaunchOverrides(body);
     store.setOverrides(c.req.param("id"), c.req.param("stageId"), body);
     return c.body(null, 204);
   });

@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Idea, Stage, Workspace } from "../src/shared/api.ts";
@@ -325,7 +325,6 @@ describe("Sessions", () => {
     await h.api("PATCH", `/api/ideas/${created.id}`, {
       stageId: (await stage("Grill")).id,
     });
-    const { rmSync, writeFileSync } = await import("node:fs");
     rmSync(other, { recursive: true });
     writeFileSync(other, "not a folder");
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
