@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile);
 const PREFIX = "kf-";
 
 /** Binds a wheel key in a copy-mode table to scroll one line, where tmux's default does five. */
-function scrollOneLine(table: string, key: string, command: string): string[] {
+function oneLineWheelBinding(table: string, key: string, command: string): string[] {
   return ["bind-key", "-T", table, key, "select-pane", "\\;", "send-keys", "-X", command];
 }
 
@@ -47,8 +47,8 @@ const SERVER_OPTIONS: string[][] = [
     "copy-mode -e ; send-keys -X scroll-up",
   ],
   ...["copy-mode", "copy-mode-vi"].flatMap((table) => [
-    scrollOneLine(table, "WheelUpPane", "scroll-up"),
-    scrollOneLine(table, "WheelDownPane", "scroll-down"),
+    oneLineWheelBinding(table, "WheelUpPane", "scroll-up"),
+    oneLineWheelBinding(table, "WheelDownPane", "scroll-down"),
   ]),
 ];
 
@@ -174,6 +174,18 @@ export class TmuxDriver {
    * The Session's pane as terminal output, with its colours and its scrollback, so a copy of it
    * reads as the pane did.
    */
+  /** How many lines Session `id`'s pane is scrolled back into scrollback; 0 at the live screen. */
+  async scrollPosition(id: string): Promise<number> {
+    const out = await this.run([
+      "display-message",
+      "-p",
+      "-t",
+      this.paneTarget(id),
+      "#{scroll_position}",
+    ]);
+    return Number(out.trim() || 0);
+  }
+
   async capture(id: string): Promise<string> {
     const out = await this.run([
       "capture-pane",

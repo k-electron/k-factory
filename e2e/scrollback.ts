@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import type { Harness } from "../test/harness.ts";
 
 /** Lines the stand-in prints: far more than one screen of scrollback. */
-export const PRINTED = 100;
+export const PRINTED = 300;
 
 /**
  * Opens a Grill Session for a fresh Idea, has the stand-in print `PRINTED` numbered lines,

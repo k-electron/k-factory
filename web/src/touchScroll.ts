@@ -1,4 +1,4 @@
-import { glideSpeedAfter } from "./scrollMath";
+import { FRAME_MS, glideSpeedAfter } from "./scrollMath";
 
 /** What a touch scroll moves: whole lines, the way the wheel does. */
 export interface ScrollTarget {
@@ -16,7 +16,6 @@ const REST_BEFORE_LIFT_MS = 50;
 const MIN_GLIDE_SPEED = 0.05;
 /** A flick this soon after touching down during a glide adds to the glide's speed. */
 const STACK_WITHIN_MS = 300;
-const FRAME_MS = 1000 / 60;
 
 interface Sample {
   time: number;
@@ -86,9 +85,13 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
     glideFrame = requestAnimationFrame(glide);
   };
 
+  /** The finger's positions within the window its speed is measured over. */
+  const recentSamples = (now: number) =>
+    samples.filter((sample) => now - sample.time <= VELOCITY_WINDOW_MS);
+
   /** The finger's speed as it lifted, in px/ms in `scroll`'s direction; 0 if it rested. */
   const releaseSpeed = (now: number): number => {
-    const recent = samples.filter((sample) => now - sample.time <= VELOCITY_WINDOW_MS);
+    const recent = recentSamples(now);
     const first = recent[0];
     const last = recent[recent.length - 1];
     if (!first || !last || first === last || now - last.time > REST_BEFORE_LIFT_MS) {
@@ -120,7 +123,7 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
     lastY = touch.clientY;
     const now = performance.now();
     samples.push({ time: now, y: touch.clientY });
-    samples = samples.filter((sample) => now - sample.time <= VELOCITY_WINDOW_MS);
+    samples = recentSamples(now);
   };
 
   const onEnd = (event: TouchEvent) => {

@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { finger, lineHeight, sessionWithScrollback } from "./scrollback.ts";
 
@@ -69,6 +69,22 @@ test("a flick keeps scrollback moving after the finger lifts", async ({ page }) 
   await eventually(async () =>
     expect(await h.scrollPosition(sessionId)).toBeGreaterThanOrEqual(15),
   );
+  // Then it comes to rest.
+  await eventually(async () => {
+    const before = await h.scrollPosition(sessionId);
+    await pause(400);
+    expect(await h.scrollPosition(sessionId)).toBe(before);
+  });
+});
+
+test("a plain tap on the terminal opens the keyboard", async ({ page }) => {
+  await sessionWithScrollback(h, page);
+  const { top, touch } = await finger(page);
+
+  await touch("touchStart", top + 200);
+  await touch("touchEnd", 0);
+
+  await expect.poll(() => keyboardUp(page)).toBe(true);
 });
 
 test("a touch that stops a glide leaves the keyboard down", async ({ page }) => {
@@ -81,17 +97,24 @@ test("a touch that stops a glide leaves the keyboard down", async ({ page }) => 
     touch("touchMove", top + 120),
     touch("touchEnd", 0),
   ]);
+  // Touch down while it is still gliding.
+  const moving = await h.scrollPosition(sessionId);
   await eventually(async () =>
-    expect(await h.scrollPosition(sessionId)).toBeGreaterThan(0),
+    expect(await h.scrollPosition(sessionId)).toBeGreaterThan(moving),
   );
-
   await touch("touchStart", top + 200);
   await touch("touchEnd", 0);
+  const stopped = await h.scrollPosition(sessionId);
 
-  await pause(300);
-  expect(
-    await page.evaluate<boolean>(
-      `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
-    ),
-  ).toBe(false);
+  await pause(400);
+  expect(await keyboardUp(page)).toBe(false);
+  // At most a report already on its way lands after the touch.
+  expect(await h.scrollPosition(sessionId)).toBeLessThanOrEqual(stopped + 1);
 });
+
+/** Whether the terminal has focus, which is what raises the on-screen keyboard. */
+function keyboardUp(page: Page): Promise<boolean> {
+  return page.evaluate<boolean>(
+    `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
+  );
+}

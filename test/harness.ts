@@ -159,17 +159,8 @@ export async function startHarness(
     screen(sessionId) {
       return tmux.capture(sessionId);
     },
-    async scrollPosition(sessionId) {
-      const { stdout } = await promisify(execFile)("tmux", [
-        "-L",
-        socket,
-        "display-message",
-        "-p",
-        "-t",
-        tmux.paneTarget(sessionId),
-        "#{scroll_position}",
-      ]);
-      return Number(stdout.trim() || 0);
+    scrollPosition(sessionId) {
+      return tmux.scrollPosition(sessionId);
     },
     holdGh() {
       const hold = join(project, "gh-hold");

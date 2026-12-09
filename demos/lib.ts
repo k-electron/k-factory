@@ -64,3 +64,33 @@ export async function typeInto(target: Locator, text: string) {
   await target.pressSequentially(text, { delay: 45 });
   await wait(target.page(), 400);
 }
+
+/**
+ * Drags one finger down the middle of `target` by `distance` CSS pixels (negative drags up)
+ * over about `ms`, through the browser's own touch input. A slow drag marks the finger as it
+ * goes; a fast one marks only where it lands, so the marks don't slow the flick.
+ */
+export async function swipe(target: Locator, distance: number, ms: number) {
+  const page = target.page();
+  const box = await onScreen(target);
+  const x = box.x + box.width / 2;
+  const start = distance > 0 ? box.y + 60 : box.y + box.height - 60;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const steps = Math.max(4, Math.round(ms / 40));
+  const slow = ms >= 400;
+  await page.evaluate(`window.__demo.tap(${x}, ${start})`);
+  await touch("touchStart", start);
+  for (let step = 1; step <= steps; step++) {
+    const y = start + (distance * step) / steps;
+    await touch("touchMove", y);
+    if (slow) await page.evaluate(`window.__demo.tap(${x}, ${y})`);
+    await wait(page, ms / steps);
+  }
+  await touch("touchEnd", start + distance);
+  await cdp.detach();
+}

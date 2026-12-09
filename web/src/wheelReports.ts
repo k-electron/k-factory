@@ -1,5 +1,6 @@
 import type { Terminal } from "@xterm/xterm";
 import { wheelStep } from "./scrollMath";
+import type { ScrollTarget } from "./touchScroll";
 
 /**
  * How many lines tmux used to scroll scrollback per wheel report, and how many reports a
@@ -7,14 +8,8 @@ import { wheelStep } from "./scrollMath";
  */
 const REPORTS_PER_WHEEL_STEP = 5;
 
-export interface WheelReports {
-  /**
-   * Sends one wheel report per line: positive scrolls down towards the live screen,
-   * negative up into scrollback, as a wheel's `deltaY` does.
-   */
-  scroll(lines: number): void;
-  /** The height in CSS pixels of one line, which is what one report scrolls scrollback by. */
-  lineHeight(): number;
+/** A ScrollTarget whose every line is one wheel report, as tmux scrolls scrollback by. */
+export interface WheelReports extends ScrollTarget {
   dispose(): void;
 }
 

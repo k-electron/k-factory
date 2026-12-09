@@ -3,7 +3,8 @@
  * DOM so it can be tested on its own (see `touchScroll.ts` and `wheelReports.ts`).
  */
 
-const FRAME_MS = 1000 / 60;
+/** One frame at 60 Hz, in ms. */
+export const FRAME_MS = 1000 / 60;
 /**
  * The share of speed a fast glide keeps each millisecond: a little gentler than iOS's
  * normal (0.998), to make up for the distance the settle takes off.
@@ -51,7 +52,7 @@ export function wheelStep(
   event: { deltaY: number; deltaMode: number },
   lineHeight: number,
   carry: number,
-  sensitivity = 1,
+  sensitivity: number,
 ): { step: number; carry: number } {
   let amount = event.deltaY * sensitivity;
   if (event.deltaMode !== DELTA_PIXEL) return { step: Math.sign(amount), carry };
