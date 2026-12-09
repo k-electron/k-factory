@@ -517,16 +517,16 @@ describe("Sessions", () => {
     const { sessionOpens, sessions } = await h.state();
     const byHand = sessions.find((s) => s.id !== sessionId)?.id;
     expect(
-      sessionOpens.map(({ ideaId, sessionId, stageId, continued }) => ({
+      sessionOpens.map(({ ideaId, sessionId, stageId, carriedOn }) => ({
         ideaId,
         sessionId,
         stageId,
-        continued,
+        carriedOn,
       })),
     ).toEqual([
-      { ideaId: created.id, sessionId, stageId: grill.id, continued: false },
-      { ideaId: created.id, sessionId, stageId: spec.id, continued: true },
-      { ideaId: created.id, sessionId: byHand, stageId: spec.id, continued: false },
+      { ideaId: created.id, sessionId, stageId: grill.id, carriedOn: false },
+      { ideaId: created.id, sessionId, stageId: spec.id, carriedOn: true },
+      { ideaId: created.id, sessionId: byHand, stageId: spec.id, carriedOn: false },
     ]);
   });
 
