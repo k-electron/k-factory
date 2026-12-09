@@ -157,7 +157,8 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     <FieldGroup>
       {next ? (
         <Button
-          className="h-10 w-full"
+          size="lg"
+          className="w-full"
           onClick={() => void moveIdeaTo(idea.id, next.value)}
         >
           {next.label}
