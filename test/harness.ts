@@ -49,7 +49,7 @@ export interface Harness {
   send(sessionId: string, line: string): Promise<void>;
   /** What a Session's pane shows, scrollback included. */
   screen(sessionId: string): Promise<string>;
-  /** How many lines up into History a Session's pane is scrolled: 0 at the live screen. */
+  /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
   scrollPosition(sessionId: string): Promise<number>;
   /** Every run of the stand-in `gh`: its arguments and folder. */
   ghCalls(): Array<{ args: string[]; cwd: string }>;
