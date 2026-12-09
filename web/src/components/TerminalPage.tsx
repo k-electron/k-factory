@@ -108,7 +108,7 @@ export function TerminalPage({
           <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
         </Alert>
       ) : null}
-      <div className="min-h-0 flex-1 bg-[#161616] p-1">
+      <div className="min-h-0 flex-1 bg-background p-1">
         <div ref={container} className="h-full w-full" />
       </div>
       {phone ? (
