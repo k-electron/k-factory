@@ -27,9 +27,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { api, type Idea, type Stage } from "../api";
 import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf } from "../place";
+import { BUTTON_CARD, CardButton } from "./CardButton";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
 export function IdeaCard({
@@ -45,20 +47,15 @@ export function IdeaCard({
 }) {
   const next = nextMove(idea, stages);
   return (
-    <Card
-      role="button"
-      tabIndex={0}
-      aria-label={idea.title}
-      className="cursor-pointer gap-1 py-3 transition-colors hover:bg-accent/40"
-      onClick={onOpen}
-      onKeyDown={(event) => event.key === "Enter" && onOpen()}
-    >
+    <Card className={cn(BUTTON_CARD, "gap-1 py-3")}>
       <CardHeader className="px-3">
-        <CardTitle className="text-sm leading-snug wrap-anywhere">{idea.title}</CardTitle>
+        <CardTitle className="text-sm leading-snug wrap-anywhere">
+          <CardButton onClick={onOpen}>{idea.title}</CardButton>
+        </CardTitle>
         {idea.notes ? (
           <CardDescription className="line-clamp-2 text-xs">{idea.notes}</CardDescription>
         ) : null}
-        <CardAction>
+        <CardAction className="relative z-10">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -66,12 +63,11 @@ export function IdeaCard({
                 size="icon"
                 className="size-8"
                 aria-label={`Actions for ${idea.title}`}
-                onClick={(event) => event.stopPropagation()}
               >
                 <MoreVertical />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+            <DropdownMenuContent align="end">
               {next ? (
                 <DropdownMenuItem onSelect={() => void moveIdeaTo(idea.id, next.value)}>
                   <ArrowRight /> {next.label}

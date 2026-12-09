@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type {
+  LaunchOption,
   LaunchOptions,
   LaunchOverrides,
 } from "../../../src/shared/launch-options.ts";
@@ -18,59 +19,36 @@ import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 
 const INHERIT = "__inherit";
 
-/** The three Launch options as Selects, in a row that wraps on a phone. */
-export function LaunchOptionFields({
-  value,
-  onChange,
-  idPrefix,
-}: {
-  value: LaunchOptions;
-  onChange: (next: LaunchOptions) => void;
-  idPrefix: string;
-}) {
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {LAUNCH_OPTION_NAMES.map((option) => (
-        <Field key={option}>
-          <FieldLabel htmlFor={`${idPrefix}-${option}`}>
-            {LAUNCH_OPTION_LABELS[option]}
-          </FieldLabel>
-          <Select
-            value={value[option]}
-            onValueChange={(next) => onChange({ ...value, [option]: next })}
-          >
-            <SelectTrigger id={`${idPrefix}-${option}`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LAUNCH_CHOICES[option].map((choice) => (
-                <SelectItem key={choice} value={choice}>
-                  {choice}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      ))}
-    </div>
-  );
-}
+type Props = { idPrefix: string } & (
+  | {
+      /** The global Launch options of a Stage: every option is set. */
+      value: LaunchOptions;
+      onChange: (next: LaunchOptions) => void;
+      inherited?: undefined;
+    }
+  | {
+      /** A Workspace's Overrides for a Stage: an unset option inherits the global value. */
+      value: LaunchOverrides;
+      onChange: (next: LaunchOverrides) => void;
+      inherited: LaunchOptions;
+    }
+);
 
 /**
- * A Workspace's overrides for one Stage: each option either inherits the global value, shown
- * in its label, or is set here.
+ * The three Launch options as Selects, in a row. Given `inherited`, it edits a Workspace's
+ * Overrides: each Select also offers the global value, shown in its label, and choosing it
+ * unsets the option.
  */
-export function OverrideFields({
-  inherited,
-  value,
-  onChange,
-  idPrefix,
-}: {
-  inherited: LaunchOptions;
-  value: LaunchOverrides;
-  onChange: (next: LaunchOverrides) => void;
-  idPrefix: string;
-}) {
+export function LaunchOptionFields(props: Props) {
+  const { idPrefix, value } = props;
+  const change = (option: LaunchOption, choice: string) => {
+    if (props.inherited === undefined) {
+      props.onChange({ ...props.value, [option]: choice });
+      return;
+    }
+    const { [option]: _, ...rest } = props.value;
+    props.onChange(choice === INHERIT ? rest : { ...rest, [option]: choice });
+  };
   return (
     <div className="grid grid-cols-3 gap-2">
       {LAUNCH_OPTION_NAMES.map((option) => (
@@ -80,16 +58,17 @@ export function OverrideFields({
           </FieldLabel>
           <Select
             value={value[option] ?? INHERIT}
-            onValueChange={(next) => {
-              const { [option]: _, ...rest } = value;
-              onChange(next === INHERIT ? rest : { ...rest, [option]: next });
-            }}
+            onValueChange={(choice) => change(option, choice)}
           >
             <SelectTrigger id={`${idPrefix}-${option}`} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={INHERIT}>Global ({inherited[option]})</SelectItem>
+              {props.inherited ? (
+                <SelectItem value={INHERIT}>
+                  Global ({props.inherited[option]})
+                </SelectItem>
+              ) : null}
               {LAUNCH_CHOICES[option].map((choice) => (
                 <SelectItem key={choice} value={choice}>
                   {choice}

@@ -10,6 +10,14 @@ import {
   type TerminalClientMessage,
 } from "../../src/shared/api.ts";
 
+/**
+ * A colour token from the theme in `index.css`, as written there. xterm.js can't read a CSS
+ * variable, but it takes any colour a canvas does, oklch included.
+ */
+function themeColour(token: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+}
+
 export interface TerminalConnection {
   /** Sends keystrokes as if typed. */
   type(data: string): void;
@@ -28,7 +36,10 @@ export function connectTerminal(
     fontSize: 13,
     cursorBlink: true,
     scrollback: 0, // tmux owns the history (ADR-0001).
-    theme: { background: "#161616", foreground: "#eaeaea" },
+    theme: {
+      background: themeColour("--background"),
+      foreground: themeColour("--foreground"),
+    },
     allowProposedApi: true,
   });
   const fit = new FitAddon();

@@ -12,13 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type {
@@ -38,12 +32,12 @@ import {
   type SessionPolicy,
 } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
-import { useIsPhone } from "../hooks";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
+import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
 
 /**
@@ -62,15 +56,11 @@ export function IdeaSheet({
   idea: Idea | undefined;
   onOpenChange: (open: boolean) => void;
 }) {
-  const phone = useIsPhone();
   return (
     <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={phone ? "bottom" : "right"}
-        className="max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg"
-      >
+      <AppSheetContent>
         {idea ? <IdeaDetails state={state} workspace={workspace} idea={idea} /> : null}
-      </SheetContent>
+      </AppSheetContent>
     </Sheet>
   );
 }
@@ -105,7 +95,7 @@ function IdeaDetails({
           · {workspace.name}
         </SheetDescription>
       </SheetHeader>
-      <div className="grid gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <AppSheetBody>
         <IdeaFields idea={idea} stages={state.stages} />
         <Separator />
         {stage ? (
@@ -134,7 +124,7 @@ function IdeaDetails({
             />
           </>
         ) : null}
-      </div>
+      </AppSheetBody>
     </>
   );
 }

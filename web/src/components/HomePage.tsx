@@ -11,9 +11,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import { isQueued } from "../place";
 import { navigate } from "../route";
+import { BUTTON_CARD, CardButton } from "./CardButton";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { TopBar } from "./TopBar";
 
@@ -71,18 +73,12 @@ export function HomePage({ state }: { state: AppState }) {
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
                 <li key={workspace.id}>
-                  <Card
-                    role="button"
-                    tabIndex={0}
-                    className="cursor-pointer gap-1 py-4 transition-colors hover:bg-accent/40"
-                    onClick={() => openWorkspace(workspace.id)}
-                    onKeyDown={(event) =>
-                      event.key === "Enter" && openWorkspace(workspace.id)
-                    }
-                  >
+                  <Card className={cn(BUTTON_CARD, "gap-1 py-4")}>
                     <CardHeader className="px-4">
                       <CardTitle className="flex items-center gap-2">
-                        {workspace.name}
+                        <CardButton onClick={() => openWorkspace(workspace.id)}>
+                          {workspace.name}
+                        </CardButton>
                         {workspace.missing ? (
                           <Badge variant="destructive">Missing</Badge>
                         ) : null}
