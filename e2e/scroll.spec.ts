@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
-import { sessionWithHistory } from "./scroll-history.ts";
+import { sessionWithScrollback } from "./scrollback.ts";
 
 let h: Harness;
 
@@ -14,10 +14,12 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("one mouse wheel step scrolls History five lines, as tmux always has", async ({
+test("one mouse wheel step scrolls scrollback five lines, as tmux always has", async ({
   page,
+  isMobile,
 }) => {
-  const sessionId = await sessionWithHistory(h, page);
+  test.skip(isMobile, "A phone has no mouse wheel");
+  const sessionId = await sessionWithScrollback(h, page);
   await page.locator(".xterm-screen").hover();
 
   await page.mouse.wheel(0, -100);

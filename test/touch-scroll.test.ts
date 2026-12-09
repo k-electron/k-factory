@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glideSpeedAfter } from "../web/src/touchScroll.ts";
-import { wheelStep } from "../web/src/wheelReports.ts";
+import { glideSpeedAfter, wheelStep } from "../web/src/scrollMath.ts";
 
 const LINE = 16;
 /** The speed (px/ms) below which a glide settles at an even rate: two lines a frame. */

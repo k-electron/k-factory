@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
-import { finger, lineHeight, sessionWithHistory } from "./scroll-history.ts";
+import { finger, lineHeight, sessionWithScrollback } from "./scrollback.ts";
 
 let h: Harness;
 
@@ -14,10 +14,10 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("dragging down on the terminal scrolls back through Claude's history", async ({
+test("dragging down on the terminal scrolls back through Claude's scrollback", async ({
   page,
 }) => {
-  const sessionId = await sessionWithHistory(h, page);
+  const sessionId = await sessionWithScrollback(h, page);
   const { top, touch } = await finger(page);
   const rows = page.locator(".xterm-rows");
 
@@ -32,10 +32,10 @@ test("dragging down on the terminal scrolls back through Claude's history", asyn
   expect(await h.scrollPosition(sessionId)).toBeGreaterThan(0);
 });
 
-test("a slow drag moves History one line per line the finger travels", async ({
+test("a slow drag moves scrollback one line per line the finger travels", async ({
   page,
 }) => {
-  const sessionId = await sessionWithHistory(h, page);
+  const sessionId = await sessionWithScrollback(h, page);
   const height = await lineHeight(page);
   const { top, touch } = await finger(page);
 
@@ -53,8 +53,8 @@ test("a slow drag moves History one line per line the finger travels", async ({
   expect(await h.scrollPosition(sessionId)).toBe(5);
 });
 
-test("a flick keeps History moving after the finger lifts", async ({ page }) => {
-  const sessionId = await sessionWithHistory(h, page);
+test("a flick keeps scrollback moving after the finger lifts", async ({ page }) => {
+  const sessionId = await sessionWithScrollback(h, page);
   const { top, touch } = await finger(page);
 
   // A quick 60px flick, a few lines' worth, sent without waiting so it stays quick.
@@ -72,7 +72,7 @@ test("a flick keeps History moving after the finger lifts", async ({ page }) => 
 });
 
 test("a touch that stops a glide leaves the keyboard down", async ({ page }) => {
-  const sessionId = await sessionWithHistory(h, page);
+  const sessionId = await sessionWithScrollback(h, page);
   const { top, touch } = await finger(page);
   await Promise.all([
     touch("touchStart", top),
