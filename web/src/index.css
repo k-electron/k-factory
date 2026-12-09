@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * shadcn/ui theme tokens, taken from k-bench. The app is dark only. The greys are untinted and
- * matched to the terminal's background (#161616 is oklch 0.2). Blue is the one accent.
+ * shadcn/ui theme tokens, taken from k-bench. The app is dark only. The greys are untinted, and
+ * the terminal draws in --background and --foreground. Blue is the one accent.
  */
 :root {
   /* Native scrollbars and controls render dark too; `web/index.html` says the same before this loads. */
