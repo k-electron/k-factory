@@ -23,12 +23,16 @@ Host dependencies for development: tmux and git.
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
   Needs `pnpm test:e2e:install` once.
 - `pnpm format`: Biome, writing fixes.
+- `pnpm demo [file]`: records each feature demo in `demos/` as a phone-sized MP4 in
+  `demos/out`. Not part of `check:all`.
 
 ## Tests
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
+- `demos/`: one `NNN-name.demo.ts` per feature that lands, recorded on a phone with rings
+  and captions from `demos/lib.ts` pointing at the feature. It asserts as it goes, like a test.
 
 ## UI
 
