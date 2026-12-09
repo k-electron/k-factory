@@ -41,6 +41,11 @@ async function stage(name: string): Promise<Stage> {
   return found;
 }
 
+/** Moves an Idea to a Stage, or back to the Idea queue with null. */
+function move(ideaId: string, to: string | null) {
+  return h.api<Idea>("POST", `/api/ideas/${ideaId}/moves`, { to });
+}
+
 /** The ids of the Sessions tmux holds, running or Exited. */
 async function tmuxSessions(): Promise<Set<string>> {
   return new Set((await h.tmux.sessionStates()).keys());
@@ -219,19 +224,48 @@ describe("the Pipeline", () => {
 });
 
 describe("Ideas", () => {
-  test("a new Idea waits in the Idea queue, then moves onto the Pipeline", async () => {
+  test("each Move is recorded in the Idea's History", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
     expect(created.stageId).toBeNull();
     const grill = await stage("Grill");
-    const moved = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, {
+    const spec = await stage("Spec");
+    const onto = await move(created.id, grill.id);
+    expect(onto.body.stageId).toBe(grill.id);
+    await move(created.id, spec.id);
+    const back = await move(created.id, null); // parked in the Idea queue again
+    expect(back.status).toBe(200);
+    expect(back.body.stageId).toBeNull();
+
+    const { moves } = await h.state();
+    expect(moves.map(({ ideaId, from, to }) => ({ ideaId, from, to }))).toEqual([
+      { ideaId: created.id, from: null, to: grill.id },
+      { ideaId: created.id, from: grill.id, to: spec.id },
+      { ideaId: created.id, from: spec.id, to: null },
+    ]);
+    const times = moves.map((m) => m.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  test("a Move to the Stage an Idea is in records nothing", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    await move(created.id, grill.id);
+    await move(created.id, grill.id);
+    expect((await h.state()).moves).toHaveLength(1);
+  });
+
+  test("an Idea changes Stage only by a Move", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    const patched = await h.api("PATCH", `/api/ideas/${created.id}`, {
       stageId: grill.id,
     });
-    expect(moved.body.stageId).toBe(grill.id);
-    const back = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, {
-      stageId: null,
-    });
-    expect(back.body.stageId).toBeNull();
+    expect(patched.status).toBe(400);
+    expect((await move(created.id, "no-such-stage")).status).toBe(404);
+    expect((await h.state()).ideas[0]?.stageId).toBeNull();
   });
 
   test("an Idea needs a title", async () => {
@@ -257,7 +291,7 @@ describe("Sessions", () => {
     const ws = await workspace();
     const created = await idea(ws.id);
     const at = await stage(stageName);
-    await h.api("PATCH", `/api/ideas/${created.id}`, { stageId: at.id });
+    await move(created.id, at.id);
     return { ws, idea: created, stage: at };
   }
 
@@ -310,7 +344,7 @@ describe("Sessions", () => {
     );
     await eventually(() => expect(h.launches()).toHaveLength(1));
     const spec = await stage("Spec");
-    await h.api("PATCH", `/api/ideas/${created.id}`, { stageId: spec.id });
+    await move(created.id, spec.id);
     const second = await h.api<{ sessionId: string }>(
       "POST",
       `/api/ideas/${created.id}/sessions`,
@@ -460,9 +494,7 @@ describe("Sessions", () => {
   test("deleting an Idea or its Workspace ends their running Sessions", async () => {
     const { ws, idea: first } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");
-    await h.api("PATCH", `/api/ideas/${second.id}`, {
-      stageId: (await stage("Grill")).id,
-    });
+    await move(second.id, (await stage("Grill")).id);
     const open = async (id: string) =>
       (
         await h.api<{ sessionId: string }>("POST", `/api/ideas/${id}/sessions`, {
@@ -485,9 +517,7 @@ describe("Sessions", () => {
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    await h.api("PATCH", `/api/ideas/${created.id}`, {
-      stageId: (await stage("Grill")).id,
-    });
+    await move(created.id, (await stage("Grill")).id);
     const { rmSync } = await import("node:fs");
     rmSync(other, { recursive: true });
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
@@ -504,9 +534,7 @@ describe("Sessions", () => {
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    await h.api("PATCH", `/api/ideas/${created.id}`, {
-      stageId: (await stage("Grill")).id,
-    });
+    await move(created.id, (await stage("Grill")).id);
     rmSync(other, { recursive: true });
     writeFileSync(other, "not a folder");
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
