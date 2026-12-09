@@ -1,0 +1,74 @@
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+test("from the last Stage the Idea is finished, and shows in the collapsed Done list with its History", async ({
+  page,
+}) => {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    {
+      title: "Dark mode",
+    },
+  );
+  const { stages } = await h.state();
+  const review = stages.at(-1);
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await page.getByRole("tab", { name: /Review/ }).click();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page.getByLabel("Stage").click();
+  await page.getByRole("option", { name: "Done" }).click();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("tab", { name: /Review/ }).click();
+  await expect(page.getByText("No Ideas here")).toBeVisible();
+  await page.getByRole("tab", { name: /Idea queue/ }).click();
+  const doneList = page.getByRole("button", { name: /Done/ });
+  await expect(doneList).toContainText("1");
+  await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toBeHidden();
+  await doneList.click();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "History" }).getByRole("listitem").first(),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "History" })).toContainText(
+    /Review\s*→\s*Done/,
+  );
+});
+
+test("Done is offered only at the last Stage", async ({ page }) => {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    {
+      title: "Dark mode",
+    },
+  );
+  const grill = (await h.state()).stages[0];
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await page.getByRole("tab", { name: /Grill/ }).click();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page.getByLabel("Stage").click();
+  await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
+});
