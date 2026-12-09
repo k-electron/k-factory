@@ -23,24 +23,27 @@ test("the History lists Moves and Session opens in order, and another Device see
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   const other = await context.newPage(); // a second Device
   await other.goto(`${h.base}/w/${ws.body.id}`);
-  await expect(other.getByRole("tab", { name: /Grill/ })).toContainText("0");
+  const grillHeading = other.getByRole("heading", { name: /Grill/ });
+  await expect(grillHeading).toContainText("0");
 
-  const openIdea = async (column: RegExp) => {
+  const openIdea = async (column: string) => {
     await page.goto(`${h.base}/w/${ws.body.id}`);
-    await page.getByRole("tab", { name: column }).click();
-    await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+    await page
+      .getByRole("region", { name: column })
+      .getByRole("button", { name: "Dark mode", exact: true })
+      .click();
   };
-  const moveTo = async (from: RegExp, stage: string) => {
+  const moveTo = async (from: string, stage: string) => {
     await openIdea(from);
     await page.getByLabel("Stage").click();
     await page.getByRole("option", { name: stage }).click();
     await expect(page).toHaveURL(/\/s\//); // the Move lands in the terminal
   };
-  await moveTo(/Idea queue/, "Grill");
-  await expect(other.getByRole("tab", { name: /Grill/ })).toContainText("1");
-  await moveTo(/Grill/, "Spec"); // carries on the running Session
+  await moveTo("Idea queue", "Grill");
+  await expect(grillHeading).toContainText("1");
+  await moveTo("Grill", "Spec"); // carries on the running Session
 
-  await openIdea(/Spec/);
+  await openIdea("Spec");
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem")).toHaveText([
     /Idea queue\s*→\s*Grill/,

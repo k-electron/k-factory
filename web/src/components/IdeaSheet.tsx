@@ -1,4 +1,4 @@
-import { Play, Square, TerminalSquare } from "lucide-react";
+import { ArrowRight, Play, Square, TerminalSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ import {
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaTo, moveTargets } from "../move";
+import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
@@ -152,8 +152,19 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     void api.updateIdea(idea.id, change);
   };
 
+  const next = nextMove(idea, stages);
   return (
     <FieldGroup>
+      {next ? (
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => void moveIdeaTo(idea.id, next.value)}
+        >
+          {next.label}
+          <ArrowRight />
+        </Button>
+      ) : null}
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select

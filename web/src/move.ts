@@ -23,6 +23,20 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
 }
 
 /**
+ * The Move offered first: the next Stage, the first Stage from the Idea queue, or Finish at the
+ * last Stage. A Done Idea, or one at a Stage that no longer exists, has none.
+ */
+export function nextMove(idea: Idea, stages: Stage[]): MoveTarget | undefined {
+  if (idea.doneAt !== null) return undefined;
+  const to = (stage: Stage | undefined) =>
+    stage ? { value: stage.id, label: `Move to ${stage.name}` } : undefined;
+  if (idea.stageId === null) return to(stages[0]);
+  const stageIndex = stages.findIndex((s) => s.id === idea.stageId);
+  if (stageIndex === -1) return undefined;
+  return to(stages[stageIndex + 1]) ?? { value: DONE, label: "Finish" };
+}
+
+/**
  * Moves the Idea to a picker's value: finishes it for Done; otherwise moves it and lands in the
  * terminal of the Session the Move opened or carried on, if it did.
  */
