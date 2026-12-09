@@ -1,6 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +32,7 @@ import {
 import { type AppState, api, type Stage } from "../api";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
+import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { TopBar } from "./TopBar";
 
@@ -42,6 +42,12 @@ import { TopBar } from "./TopBar";
  * ones keep what they started with.
  */
 export function SettingsPage({ state }: { state: AppState }) {
+  const order = state.stages.map((s) => s.id);
+  /** Moves the Stage at `index` one place up (-1) or down (1), if it isn't at that end. */
+  const mover = (index: number, by: -1 | 1) => {
+    const next = swapped(order, index, by);
+    return next ? () => api.reorderStages(next) : undefined;
+  };
   return (
     <div className="flex h-full flex-col">
       <TopBar
@@ -60,7 +66,8 @@ export function SettingsPage({ state }: { state: AppState }) {
               <StageCard
                 stage={stage}
                 index={index}
-                order={state.stages.map((s) => s.id)}
+                moveUp={mover(index, -1)}
+                moveDown={mover(index, 1)}
               />
             </li>
           ))}
@@ -71,11 +78,14 @@ export function SettingsPage({ state }: { state: AppState }) {
   );
 }
 
-/** The ids in `order` with the one at `index` swapped with its neighbour `by` places away. */
-function swapped(order: string[], index: number, by: -1 | 1): string[] {
+/**
+ * The ids in `order` with the one at `index` swapped with its neighbour `by` places away, or
+ * undefined when there is no such neighbour.
+ */
+function swapped(order: string[], index: number, by: -1 | 1): string[] | undefined {
   const next = [...order];
   const [a, b] = [next[index], next[index + by]];
-  if (a === undefined || b === undefined) return order;
+  if (a === undefined || b === undefined) return undefined;
   next[index] = b;
   next[index + by] = a;
   return next;
@@ -95,23 +105,28 @@ function AddStageForm() {
     }
   };
   return (
-    <form onSubmit={submit} className="mx-auto mt-3 grid max-w-2xl gap-2">
-      <div className="flex gap-2">
-        <Input
-          aria-label="New Stage"
-          placeholder="Add a Stage…"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Button type="submit" disabled={name.trim() === ""}>
-          <Plus /> Add Stage
-        </Button>
-      </div>
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+    <form onSubmit={submit} className="mx-auto mt-3 max-w-2xl">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="new-stage">New Stage</FieldLabel>
+          <div className="flex gap-2">
+            <Input
+              id="new-stage"
+              placeholder="Its name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button type="submit" disabled={name.trim() === ""}>
+              <Plus /> Add Stage
+            </Button>
+          </div>
+          <FieldDescription>
+            It goes at the end of the Pipeline, Fresh, with Claude Code's own model,
+            effort and advisor.
+          </FieldDescription>
+        </Field>
+        <ErrorAlert error={error} />
+      </FieldGroup>
     </form>
   );
 }
@@ -119,12 +134,15 @@ function AddStageForm() {
 function StageCard({
   stage,
   index,
-  order,
+  moveUp,
+  moveDown,
 }: {
   stage: Stage;
   index: number;
-  /** Every Stage's id, in order. */
-  order: string[];
+  /** Moves the Stage one place up; undefined for the first Stage. */
+  moveUp: (() => Promise<void>) | undefined;
+  /** Moves the Stage one place down; undefined for the last Stage. */
+  moveDown: (() => Promise<void>) | undefined;
 }) {
   const [error, setError] = useState<string>();
   const attempt = (work: Promise<unknown>) => {
@@ -157,24 +175,25 @@ function StageCard({
         <CardTitle role="heading" aria-level={2} className="text-sm">
           {index + 1}. {stage.name}
         </CardTitle>
+        {/* Thumb-sized controls, with Remove set apart from the moves. */}
         <CardAction className="flex gap-1">
           <Button
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10"
             aria-label={`Move ${stage.name} up`}
-            disabled={index === 0}
-            onClick={() => attempt(api.reorderStages(swapped(order, index, -1)))}
+            disabled={!moveUp}
+            onClick={() => moveUp && attempt(moveUp())}
           >
             <ArrowUp />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10"
             aria-label={`Move ${stage.name} down`}
-            disabled={index === order.length - 1}
-            onClick={() => attempt(api.reorderStages(swapped(order, index, 1)))}
+            disabled={!moveDown}
+            onClick={() => moveDown && attempt(moveDown())}
           >
             <ArrowDown />
           </Button>
@@ -183,7 +202,7 @@ function StageCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="ml-3 size-10"
                 aria-label={`Remove ${stage.name}`}
               >
                 <Trash2 />
@@ -210,11 +229,7 @@ function StageCard({
       </CardHeader>
       <CardContent className="px-4">
         <FieldGroup>
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <ErrorAlert error={error} />
           <Field>
             <FieldLabel htmlFor={`stage-name-${stage.id}`}>Name</FieldLabel>
             <Input
