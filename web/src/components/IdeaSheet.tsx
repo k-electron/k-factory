@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { Session, SessionState } from "../../../src/shared/api.ts";
+import type { Move, Session, SessionState } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
   type LaunchOptions,
@@ -35,7 +35,7 @@ import {
 } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { IDEA_QUEUE } from "../ideaQueue";
+import { IDEA_QUEUE, toStageId } from "../ideaQueue";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { LaunchOptionFields } from "./LaunchOptionFields";
@@ -83,6 +83,7 @@ function IdeaDetails({
     .filter((s) => s.ideaId === idea.id)
     .sort((a, b) => b.createdAt - a.createdAt);
   const last = sessions[0];
+  const moves = state.moves.filter((m) => m.ideaId === idea.id);
 
   return (
     <>
@@ -108,10 +109,10 @@ function IdeaDetails({
             Move the Idea onto a Stage to open a Session for it.
           </p>
         )}
-        {sessions.length > 0 ? (
+        {sessions.length > 0 || moves.length > 0 ? (
           <>
             <Separator />
-            <SessionList sessions={sessions} stages={state.stages} />
+            <History moves={moves} sessions={sessions} stages={state.stages} />
           </>
         ) : null}
       </div>
@@ -138,9 +139,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={idea.stageId ?? IDEA_QUEUE}
-          onValueChange={(value) =>
-            void api.updateIdea(idea.id, { stageId: value === IDEA_QUEUE ? null : value })
-          }
+          onValueChange={(value) => void api.moveIdea(idea.id, toStageId(value))}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -308,53 +307,99 @@ const SESSION_STATE_LABELS: Record<SessionState, string> = {
   stopped: "Stopped",
 };
 
-function SessionList({
+/** The name of a Stage, or the Idea queue for null. */
+function stageLabel(stages: AppState["stages"], stageId: string | null): string {
+  if (stageId === null) return "Idea queue";
+  return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
+}
+
+/** Where the Idea has been: its Moves and Sessions, newest last. */
+function History({
+  moves,
   sessions,
   stages,
 }: {
+  moves: Move[];
   sessions: Session[];
   stages: AppState["stages"];
 }) {
+  const events = [
+    ...moves.map((move) => ({ at: move.createdAt, move })),
+    ...sessions.map((session) => ({ at: session.createdAt, session })),
+  ]
+    // At the same moment a Move comes first: a Move is what opens a Session.
+    .sort((a, b) => a.at - b.at || Number("session" in a) - Number("session" in b));
   return (
-    <section className="grid gap-2" aria-label="Sessions">
-      <h2 className="font-medium">Sessions</h2>
-      <ul className="grid gap-1">
-        {sessions.map((session) => (
-          <li key={session.id} className="flex items-center gap-2 text-sm">
-            <Badge variant={session.state === "stopped" ? "outline" : "secondary"}>
-              {SESSION_STATE_LABELS[session.state]}
-            </Badge>
-            <span className="min-w-0 flex-1 truncate">
-              {stages.find((s) => s.id === session.stageId)?.name ?? "Stage"} ·{" "}
-              {session.launch.model} · {new Date(session.createdAt).toLocaleString()}
-            </span>
-            {session.state !== "stopped" ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  aria-label="Open terminal"
-                  onClick={() => navigate({ page: "terminal", sessionId: session.id })}
-                >
-                  <TerminalSquare />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  aria-label={
-                    session.state === "running" ? "Stop Session" : "Close Session"
-                  }
-                  onClick={() => void api.stopSession(session.id)}
-                >
-                  <Square />
-                </Button>
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <section className="grid gap-2" aria-label="History">
+      <h2 className="font-medium">History</h2>
+      <ol className="grid gap-1">
+        {events.map((event) =>
+          "move" in event ? (
+            <li key={event.move.id} className="flex items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">
+                {stageLabel(stages, event.move.fromStageId)} →{" "}
+                {stageLabel(stages, event.move.toStageId)}
+              </span>
+              <When at={event.at} />
+            </li>
+          ) : (
+            <SessionItem key={event.session.id} session={event.session} stages={stages} />
+          ),
+        )}
+      </ol>
     </section>
+  );
+}
+
+function When({ at }: { at: number }) {
+  return (
+    <time
+      className="shrink-0 text-muted-foreground text-xs"
+      dateTime={new Date(at).toISOString()}
+    >
+      {new Date(at).toLocaleString()}
+    </time>
+  );
+}
+
+function SessionItem({
+  session,
+  stages,
+}: {
+  session: Session;
+  stages: AppState["stages"];
+}) {
+  return (
+    <li className="flex items-center gap-2 text-sm">
+      <Badge variant={session.state === "stopped" ? "outline" : "secondary"}>
+        {SESSION_STATE_LABELS[session.state]}
+      </Badge>
+      <span className="min-w-0 flex-1 truncate">
+        Session at {stageLabel(stages, session.stageId)} · {session.launch.model}
+      </span>
+      <When at={session.createdAt} />
+      {session.state !== "stopped" ? (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Open terminal"
+            onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+          >
+            <TerminalSquare />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label={session.state === "running" ? "Stop Session" : "Close Session"}
+            onClick={() => void api.stopSession(session.id)}
+          >
+            <Square />
+          </Button>
+        </>
+      ) : null}
+    </li>
   );
 }
