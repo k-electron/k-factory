@@ -224,6 +224,101 @@ describe("the Pipeline", () => {
     expect(state.workspaces[0]?.overrides).toEqual({ [build.id]: { model: "opus" } });
     expect(state.stages.find((s) => s.id === build.id)?.launch.model).toBe("sonnet");
   });
+
+  test("a new Stage goes at the end with an empty Prompt, Fresh and default Launch options", async () => {
+    const added = await h.api<Stage>("POST", "/api/stages", { name: " Deploy " });
+    expect(added.status).toBe(201);
+    expect(added.body).toMatchObject({
+      name: "Deploy",
+      prompt: "",
+      policy: "fresh",
+      launch: { model: "default", effort: "default", advisor: "default" },
+    });
+    const { stages } = await h.state();
+    expect(stages.at(-1)?.id).toBe(added.body.id);
+    expect((await h.api("POST", "/api/stages", { name: " " })).status).toBe(400);
+  });
+
+  test("Stage names are unique, ignoring case", async () => {
+    expect((await h.api("POST", "/api/stages", { name: "grill" })).status).toBe(409);
+    const spec = await stage("Spec");
+    expect(
+      (await h.api("PATCH", `/api/stages/${spec.id}`, { name: "GRILL" })).status,
+    ).toBe(409);
+    expect(
+      (await h.api("PATCH", `/api/stages/${spec.id}`, { name: "Spec" })).status,
+    ).toBe(204);
+  });
+
+  test("a Stage is renamed", async () => {
+    const grill = await stage("Grill");
+    await h.api("PATCH", `/api/stages/${grill.id}`, { name: "Interview" });
+    expect((await h.state()).stages[0]).toMatchObject({
+      id: grill.id,
+      name: "Interview",
+    });
+  });
+
+  test("the Stages are reordered by naming every one of them once", async () => {
+    const ids = (await h.state()).stages.map((s) => s.id);
+    const swapped = [ids[1], ids[0], ...ids.slice(2)];
+    expect((await h.api("PUT", "/api/stages/order", { ids: swapped })).status).toBe(204);
+    expect((await h.state()).stages.map((s) => s.id)).toEqual(swapped);
+
+    const bad = [
+      ids.slice(1), // one missing
+      [...ids, ids[0]], // one twice
+      [...ids.slice(1), "nope"], // one unknown
+      "not a list",
+    ];
+    for (const order of bad) {
+      expect((await h.api("PUT", "/api/stages/order", { ids: order })).status).toBe(400);
+    }
+    expect((await h.state()).stages.map((s) => s.id)).toEqual(swapped);
+  });
+
+  test("removing a Stage that holds Ideas is refused, naming them", async () => {
+    const ws = await workspace();
+    const grill = await stage("Grill");
+    for (const title of ["Dark mode", "Offline"]) {
+      await move((await idea(ws.id, title)).id, grill.id);
+    }
+    const refused = await h.api<{ error: string }>("DELETE", `/api/stages/${grill.id}`);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toContain("Dark mode (alpha)");
+    expect(refused.body.error).toContain("Offline (alpha)");
+    expect((await h.state()).stages[0]?.id).toBe(grill.id);
+  });
+
+  test("removing an empty Stage takes its Overrides and keeps the History", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    const spec = await stage("Spec");
+    await h.api("PUT", `/api/workspaces/${ws.id}/overrides/${grill.id}`, {
+      model: "sonnet",
+    });
+    await move(created.id, grill.id);
+    await move(created.id, spec.id);
+    expect((await h.api("DELETE", `/api/stages/${grill.id}`)).status).toBe(204);
+    const state = await h.state();
+    expect(state.stages.map((s) => s.name)).not.toContain("Grill");
+    expect(state.workspaces[0]?.overrides).toEqual({});
+    expect(state.moves.map((m) => m.toStageId)).toEqual([grill.id, spec.id]);
+    expect(state.sessionOpens[0]?.stageId).toBe(grill.id);
+    expect((await h.api("DELETE", `/api/stages/${grill.id}`)).status).toBe(404);
+  });
+
+  test("a running Session keeps its Launch options after its Stage is edited", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    const { body } = await move(created.id, grill.id);
+    await h.api("PATCH", `/api/stages/${grill.id}`, { launch: { model: "haiku" } });
+    const running = (await h.state()).sessions.find((s) => s.id === body.sessionId);
+    expect(running?.launch.model).toBe("opus");
+    await h.api("DELETE", `/api/sessions/${body.sessionId}`);
+  });
 });
 
 describe("Ideas", () => {
