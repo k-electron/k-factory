@@ -9,22 +9,12 @@ owner adds to or changes them.
 This project uses pnpm, from the checkout's own toolchain: `scripts/bootstrap.sh`, then
 `. scripts/env.sh` (see `CONTRIBUTING.md`).
 
-## Agent skills
+## Workflow
 
-The roadmap runs through Matt Pocock's skills (github.com/mattpocock/skills): `/grill-with-docs`,
-`/to-spec`, `/to-tickets`, `/implement` or `/implement-spec`, `/tdd`, `/code-review`, `/triage`.
-
-### Issue tracker
-
-Issues and specs live in GitHub Issues on k-electron/k-factory, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+All work runs through Matt Pocock's skills (github.com/mattpocock/skills), in this order:
+`/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement` or `/implement-spec` (driving `/tdd`),
+`/code-review`, then a pull request into `main`. Nothing goes straight to `main`. The skills'
+per-repo setup is in `CLAUDE.md` under "Agent skills".
 
 ## Conventions
 
