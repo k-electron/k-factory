@@ -57,8 +57,8 @@ test("the Stages show top to bottom joined by arrows, with no sideways scroll", 
   );
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Spec" })).toContainText("Dark mode");
-  const sideways = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth,
+  const sideways = await page.evaluate<boolean>(
+    "document.documentElement.scrollWidth > window.innerWidth",
   );
   expect(sideways).toBe(false);
 });

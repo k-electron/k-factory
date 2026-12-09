@@ -1,4 +1,10 @@
-import { ArrowRightLeft, MoreVertical, TerminalSquare, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  MoreVertical,
+  TerminalSquare,
+  Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api, type Idea, type Stage } from "../api";
-import { moveIdeaTo, moveTargets } from "../move";
+import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf } from "../place";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
@@ -37,6 +43,7 @@ export function IdeaCard({
   running: boolean;
   onOpen: () => void;
 }) {
+  const next = nextMove(idea, stages);
   return (
     <Card
       role="button"
@@ -65,6 +72,11 @@ export function IdeaCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+              {next ? (
+                <DropdownMenuItem onSelect={() => void moveIdeaTo(idea.id, next.value)}>
+                  <ArrowRight /> {next.label}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <ArrowRightLeft /> Move to
