@@ -16,7 +16,7 @@ import {
   LAUNCH_OPTION_NAMES,
 } from "../../../src/shared/launch-options.ts";
 
-const LABELS: Record<LaunchOption, string> = {
+export const LAUNCH_OPTION_LABELS: Record<LaunchOption, string> = {
   model: "Model",
   effort: "Effort",
   advisor: "Advisor",
@@ -38,7 +38,9 @@ export function LaunchOptionFields({
     <div className="grid grid-cols-3 gap-2">
       {LAUNCH_OPTION_NAMES.map((option) => (
         <Field key={option}>
-          <FieldLabel htmlFor={`${idPrefix}-${option}`}>{LABELS[option]}</FieldLabel>
+          <FieldLabel htmlFor={`${idPrefix}-${option}`}>
+            {LAUNCH_OPTION_LABELS[option]}
+          </FieldLabel>
           <Select
             value={value[option]}
             onValueChange={(next) => onChange({ ...value, [option]: next })}
@@ -79,7 +81,9 @@ export function OverrideFields({
     <div className="grid grid-cols-3 gap-2">
       {LAUNCH_OPTION_NAMES.map((option) => (
         <Field key={option}>
-          <FieldLabel htmlFor={`${idPrefix}-${option}`}>{LABELS[option]}</FieldLabel>
+          <FieldLabel htmlFor={`${idPrefix}-${option}`}>
+            {LAUNCH_OPTION_LABELS[option]}
+          </FieldLabel>
           <Select
             value={value[option] ?? INHERIT}
             onValueChange={(next) => {

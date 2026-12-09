@@ -1,5 +1,5 @@
 import { Play, Square, TerminalSquare } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,11 +25,11 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Move, Session, SessionState } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
+  LAUNCH_OPTION_NAMES,
   type LaunchOptions,
 } from "../../../src/shared/launch-options.ts";
 import {
   isSessionPolicy,
-  renderPrompt,
   SESSION_POLICIES,
   type SessionPolicy,
 } from "../../../src/shared/pipeline.ts";
@@ -38,12 +38,12 @@ import { useIsPhone } from "../hooks";
 import { IDEA_QUEUE, toStageId } from "../ideaQueue";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
-import { LaunchOptionFields } from "./LaunchOptionFields";
+import { LAUNCH_OPTION_LABELS } from "./LaunchOptionFields";
 
 /**
- * An Idea, opened: its details, where it is in the Pipeline, and the Session to fire at its
- * Stage. The Prompt and Launch options come from the Stage and the Workspace's overrides, and
- * can be edited for this one firing before it goes.
+ * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
+ * and its History. The Session's Prompt and Launch options come from the Stage and the
+ * Workspace's Overrides; the Prompt is edited in the terminal, before it is sent.
  */
 export function IdeaSheet({
   state,
@@ -97,7 +97,7 @@ function IdeaDetails({
         <IdeaFields idea={idea} stages={state.stages} />
         <Separator />
         {stage ? (
-          <FireForm
+          <OpenSession
             key={`${idea.id}:${stage.id}`}
             idea={idea}
             workspace={workspace}
@@ -189,7 +189,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
   );
 }
 
-function FireForm({
+function OpenSession({
   idea,
   workspace,
   stage,
@@ -200,28 +200,16 @@ function FireForm({
   stage: AppState["stages"][number];
   last: Session | undefined;
 }) {
-  const initialPrompt = useMemo(
-    () =>
-      renderPrompt(stage.prompt, {
-        title: idea.title,
-        notes: idea.notes,
-        issue: idea.issue,
-      }),
-    [stage.prompt, idea.title, idea.notes, idea.issue],
-  );
-  const [prompt, setPrompt] = useState(initialPrompt);
   const [mode, setMode] = useState<SessionPolicy>(last ? stage.policy : "fresh");
-  const [launch, setLaunch] = useState<LaunchOptions>(() =>
-    effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]),
-  );
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
 
-  const fire = async () => {
+  const open = async () => {
     setBusy(true);
     setError(undefined);
     try {
-      const { sessionId } = await api.openSession(idea.id, { prompt, mode, launch });
+      const { sessionId } = await api.openSession(idea.id, { mode });
       navigate({ page: "terminal", sessionId });
     } catch (caught) {
       setError((caught as Error).message);
@@ -269,35 +257,37 @@ function FireForm({
           {mode === "fresh"
             ? "Starts a new Claude conversation."
             : continuesRunning
-              ? "Types the Prompt into the running Session."
-              : "Resumes the Idea's last Claude conversation."}
+              ? "Carries on in the running Session."
+              : "Resumes the Idea's last Claude conversation."}{" "}
+          The {stage.name} Prompt is typed into Claude Code's input for you to edit and
+          send.
         </FieldDescription>
       </Field>
-      <Field>
-        <FieldLabel htmlFor="fire-prompt">Prompt</FieldLabel>
-        <Textarea
-          id="fire-prompt"
-          rows={6}
-          className="font-mono text-xs"
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-        />
-        <FieldDescription>
-          Edit it before you fire, or leave it empty to start idle.
-        </FieldDescription>
-      </Field>
-      {continuesRunning ? null : (
-        <LaunchOptionFields idPrefix="fire" value={launch} onChange={setLaunch} />
-      )}
+      {continuesRunning ? null : <LaunchSummary launch={launch} />}
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
-      <Button onClick={fire} disabled={busy || workspace.missing}>
-        <Play /> {continuesRunning ? "Send to Session" : "Start Session"}
+      <Button onClick={open} disabled={busy || workspace.missing}>
+        <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
       </Button>
     </section>
+  );
+}
+
+/** The Launch options a new Session gets: the Stage's, with the Workspace's Overrides. */
+function LaunchSummary({ launch }: { launch: LaunchOptions }) {
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Launch options">
+      {LAUNCH_OPTION_NAMES.map((name) => (
+        <li key={name}>
+          <Badge variant="outline">
+            {LAUNCH_OPTION_LABELS[name]}: {launch[name]}
+          </Badge>
+        </li>
+      ))}
+    </ul>
   );
 }
 

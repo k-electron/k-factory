@@ -329,6 +329,13 @@ describe("Sessions", () => {
     return (await h.state()).sessions.find((s) => s.id === sessionId)?.state;
   }
 
+  /** Waits until the Session's Claude Code is ready: the Grill Prompt is typed in. */
+  function ready(sessionId: string) {
+    return eventually(async () =>
+      expect(await h.screen(sessionId)).toContain("/grill-with-docs"),
+    );
+  }
+
   const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   test("an Idea in the Idea queue can't open a Session", async () => {
@@ -405,9 +412,7 @@ describe("Sessions", () => {
   test("continuing types the Stage's Prompt into the Idea's running Session, unsent", async () => {
     const { idea: created } = await ideaAt("Grill");
     const first = await open(created.id, FRESH);
-    await eventually(async () =>
-      expect(await h.screen(first.body.sessionId)).toContain("/grill-with-docs"),
-    );
+    await ready(first.body.sessionId);
     await move(created.id, (await stage("Spec")).id);
     const second = await open(created.id, CONTINUE);
     expect(second.body.sessionId).toBe(first.body.sessionId);
@@ -423,6 +428,7 @@ describe("Sessions", () => {
     const first = await open(created.id, FRESH);
     const [launch] = await launched(1);
     const conversation = launch?.args[1];
+    await ready(first.body.sessionId);
     await h.send(first.body.sessionId, "hello");
     await eventually(() => expect(h.launches()[0]?.input).toBe("hello\n"));
     await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
@@ -484,7 +490,7 @@ describe("Sessions", () => {
   test("a Session whose Claude Code exits keeps its pane until it is closed", async () => {
     const { idea: created } = await ideaAt("Grill");
     const { body } = await open(created.id, FRESH);
-    await launched(1);
+    await ready(body.sessionId);
     await h.send(body.sessionId, "/exit");
     await eventually(async () => expect(await stateOf(body.sessionId)).toBe("exited"));
     expect(await h.tmux.hasSession(body.sessionId)).toBe(true);
@@ -497,7 +503,7 @@ describe("Sessions", () => {
   test("continuing an Exited Session closes its pane and resumes in a new Session", async () => {
     const { idea: created } = await ideaAt("Grill");
     const first = await open(created.id, FRESH);
-    await launched(1);
+    await ready(first.body.sessionId);
     await h.send(first.body.sessionId, "hello");
     await h.send(first.body.sessionId, "/exit");
     await eventually(async () =>

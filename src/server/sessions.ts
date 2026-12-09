@@ -1,13 +1,14 @@
 /**
- * Opening a Claude Session for an Idea at its Stage. The owner reviews the Prompt and the
- * Launch options first; this fires them. A `fresh` open starts a new Claude conversation. A
- * `continue` open carries on the Idea's last conversation: typed into its Session when that
- * is still running, or resumed in a new Session when it has stopped.
+ * Opening a Claude Session for an Idea at its Stage, with the Stage's Launch options and the
+ * Workspace's Overrides. A `fresh` open starts a new Claude conversation. A `continue` open
+ * carries on the Idea's last conversation: in its Session when that is still running, or
+ * resumed in a new Session when it has stopped. Either way the Stage's Prompt, filled in for
+ * the Idea, is typed into Claude Code's input once it is ready, and never sent (ADR-0006).
  */
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
-import { assertLaunchOptions } from "../shared/launch-options.ts";
-import { isSessionPolicy } from "../shared/pipeline.ts";
+import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
+import { isSessionPolicy, renderPrompt } from "../shared/pipeline.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
@@ -45,66 +46,69 @@ export class Sessions {
     if (!isFolder(workspace.folder)) {
       throw new Refused("The Workspace's folder is missing");
     }
-    const prompt = request.prompt.trim();
+    const stage = this.store.stage(idea.stageId);
+    const prompt = renderPrompt(stage.prompt, idea);
+    const opening: Opening = {
+      ideaId,
+      stageId: stage.id,
+      folder: workspace.folder,
+      launch: effectiveLaunchOptions(
+        stage.launch,
+        this.store.overrides(workspace.id)[stage.id],
+      ),
+      prompt,
+    };
     const last = this.store.lastSession(ideaId);
 
     if (request.mode === "continue" && last) {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
-        if (prompt !== "") await this.tmux.sendPrompt(last.id, prompt);
+        if (prompt !== "") await this.tmux.typePrompt(last.id, prompt);
         return last.id;
       }
       // The new Session carries on the conversation, so the Exited one's pane can go.
       if (state === "exited") await this.tmux.killSession(last.id);
-      return this.start(
-        { ideaId, stageId: idea.stageId, folder: workspace.folder },
-        request,
-        prompt,
-        {
-          conversationId: last.conversationId,
-          resume: true,
-        },
-      );
+      return this.start(opening, { conversationId: last.conversationId, resume: true });
     }
     // A fresh conversation, or `continue` with nothing to continue.
-    return this.start(
-      { ideaId, stageId: idea.stageId, folder: workspace.folder },
-      request,
-      prompt,
-      {
-        conversationId: randomUUID(),
-        resume: false,
-      },
-    );
+    return this.start(opening, { conversationId: randomUUID(), resume: false });
   }
 
   /**
    * Starts a new Session for an Idea at its Stage, in its Workspace's folder, and records it.
    * `resume` carries on `conversationId`, or starts it when nothing was saved; otherwise a new
-   * conversation starts with that id.
+   * conversation starts with that id. The Prompt is typed in once Claude Code is ready; when
+   * the Session is closed first, or k-factory restarts, it is not.
    */
-  private async start(
-    { ideaId, stageId, folder }: { ideaId: string; stageId: string; folder: string },
-    request: OpenSessionRequest,
-    prompt: string,
-    conversation: Conversation,
-  ): Promise<string> {
+  private async start(opening: Opening, conversation: Conversation): Promise<string> {
     const id = randomUUID();
     const command = claudeCommand(
       this.claudeProgram,
       conversation,
-      request.launch,
-      prompt,
+      opening.launch,
+      this.tmux.readyChannel(id),
     );
-    await this.tmux.createSession(id, folder, command.program, command.args);
+    await this.tmux.createSession(id, opening.folder, command.program, command.args);
     this.store.addSession({
       id,
-      ideaId,
-      stageId,
+      ideaId: opening.ideaId,
+      stageId: opening.stageId,
       conversationId: conversation.conversationId,
-      launch: request.launch,
+      launch: opening.launch,
     });
+    if (opening.prompt !== "") void this.typeWhenReady(id, opening.prompt);
     return id;
+  }
+
+  private async typeWhenReady(id: string, prompt: string): Promise<void> {
+    try {
+      await this.tmux.whenReady(id);
+      if ((await this.tmux.sessionStates()).get(id) === "running") {
+        await this.tmux.typePrompt(id, prompt);
+      }
+    } catch {
+      // The tmux server is gone; there is nothing to type into.
+    }
   }
 
   async stop(sessionId: string): Promise<void> {
@@ -120,9 +124,22 @@ export class Sessions {
   }
 }
 
+/** What a new Session is opened with. */
+interface Opening {
+  ideaId: string;
+  stageId: string;
+  folder: string;
+  launch: LaunchOptions;
+  prompt: string;
+}
+
 function validate(request: OpenSessionRequest): void {
-  if (typeof request?.prompt !== "string") throw new RangeError("prompt is required");
+  if (typeof request !== "object" || request === null) {
+    throw new RangeError("mode is required");
+  }
+  if ("prompt" in request || "launch" in request) {
+    throw new RangeError("The Prompt and Launch options come from the Stage");
+  }
   if (!isSessionPolicy(request.mode))
     throw new RangeError("mode must be fresh or continue");
-  assertLaunchOptions(request.launch);
 }

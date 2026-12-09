@@ -39,12 +39,11 @@ if (!resume && existsSync(saved)) {
   process.exit(1);
 }
 
-process.stdout.write("\x1b[?2004h");
-process.stdout.write("fake claude ready\r\n> ");
-
 let input = "";
 process.stdin.setRawMode(true);
 process.stdin.setEncoding("utf8");
+process.stdout.write("\x1b[?2004h");
+process.stdout.write("fake claude ready\r\n> ");
 process.stdin.on("data", (chunk) => {
   for (const key of chunk.replaceAll("\x1b[200~", "").replaceAll("\x1b[201~", "")) {
     if (key === "\r") send();

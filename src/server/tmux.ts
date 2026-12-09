@@ -164,23 +164,43 @@ export class TmuxDriver {
   }
 
   /**
-   * Types `text` into the Session as one bracketed paste, then presses Enter. A paste keeps a
-   * multi-line Prompt together: typing it would press Enter at each line break and send it
-   * early.
+   * The tmux `wait-for` channel Session `id`'s Claude Code signals once it is ready (see
+   * claude-launch.ts). tmux remembers a signal sent before anyone waits, so there is no race.
    */
-  async sendPrompt(id: string, text: string): Promise<void> {
-    const target = `=${PREFIX}${id}:`;
-    const buffer = `kf-prompt-${id}`;
-    await this.run(["set-buffer", "-b", buffer, "--", text]);
-    await this.run(["paste-buffer", "-p", "-d", "-b", buffer, "-t", target]);
-    await this.run(["send-keys", "-t", target, "Enter"]);
+  readyChannel(id: string): string {
+    return `${PREFIX}ready-${id}`;
   }
 
+  /** Resolves once Session `id`'s Claude Code reports it is ready, or the Session is killed. */
+  async whenReady(id: string): Promise<void> {
+    await this.run(["wait-for", this.readyChannel(id)]);
+  }
+
+  /**
+   * Types `text` into the Session's input without sending it: one paste, bracketed when the
+   * program asked for bracketed paste. `-r` keeps line breaks as line feeds, which Claude Code
+   * takes as new lines in its input, where carriage returns would press Enter. Nothing presses
+   * Enter after it (ADR-0006).
+   */
+  async typePrompt(id: string, text: string): Promise<void> {
+    const buffer = `${PREFIX}prompt-${id}`;
+    await this.run(
+      ["set-buffer", "-b", buffer, "--", text],
+      ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", `=${PREFIX}${id}:`],
+    );
+  }
+
+  /** Ends Session `id`, and releases anything still waiting for it to be ready. */
   async killSession(id: string): Promise<void> {
     try {
       await this.run(["kill-session", "-t", `=${PREFIX}${id}`]);
     } catch {
       // Already gone.
+    }
+    try {
+      await this.run(["wait-for", "-S", this.readyChannel(id)]);
+    } catch {
+      // No tmux server.
     }
   }
 
