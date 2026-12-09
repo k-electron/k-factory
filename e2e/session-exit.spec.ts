@@ -27,7 +27,7 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
     },
   );
   const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
-  await h.api("PATCH", `/api/ideas/${idea.body.id}`, { stageId: grill?.id });
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
   const opened = await h.api<{ sessionId: string }>(
     "POST",
     `/api/ideas/${idea.body.id}/sessions`,

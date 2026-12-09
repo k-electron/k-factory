@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Idea, Stage } from "../shared/api.ts";
+import type { Idea, Move, Stage } from "../shared/api.ts";
 import {
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
@@ -63,6 +63,17 @@ const MIGRATIONS: string[] = [
     advisor         TEXT NOT NULL,
     created_at      INTEGER NOT NULL
   );
+  `,
+  `
+  -- No foreign keys on the Stages: a Move stays in the History after its Stage is removed.
+  CREATE TABLE moves (
+    id            TEXT PRIMARY KEY,
+    idea_id       TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
+    from_stage_id TEXT,
+    to_stage_id   TEXT,
+    created_at    INTEGER NOT NULL
+  );
+  CREATE INDEX moves_idea ON moves(idea_id);
   `,
 ];
 
@@ -302,17 +313,45 @@ export class Store {
 
   updateIdea(
     id: string,
-    change: { title?: string; notes?: string; issue?: string; stageId?: string | null },
+    change: { title?: string; notes?: string; issue?: string },
   ): Idea {
-    const idea = this.idea(id);
-    if (change.stageId) this.stage(change.stageId);
-    const next = { ...idea, ...change };
+    const next = { ...this.idea(id), ...change };
     this.db
       .prepare(
-        "UPDATE ideas SET title = ?, notes = ?, issue = ?, stage_id = ?, updated_at = ? WHERE id = ?",
+        "UPDATE ideas SET title = ?, notes = ?, issue = ?, updated_at = ? WHERE id = ?",
       )
-      .run(next.title, next.notes, next.issue, next.stageId, Date.now(), id);
+      .run(next.title, next.notes, next.issue, Date.now(), id);
     return this.idea(id);
+  }
+
+  /**
+   * Moves an Idea to a Stage, or back to the Idea queue with null, and records the Move in
+   * its History. A Move to where the Idea already is changes and records nothing.
+   */
+  moveIdea(id: string, to: string | null): Idea {
+    const idea = this.idea(id);
+    if (to !== null) this.stage(to);
+    if (idea.stageId === to) return idea;
+    const now = Date.now();
+    this.transaction(() => {
+      this.db
+        .prepare("UPDATE ideas SET stage_id = ?, updated_at = ? WHERE id = ?")
+        .run(to, now, id);
+      this.db
+        .prepare(
+          `INSERT INTO moves (${MOVE_COLUMNS}) VALUES (${placeholders(MOVE_COLUMNS)})`,
+        )
+        .run(randomUUID(), id, idea.stageId, to, now);
+    });
+    return this.idea(id);
+  }
+
+  /** Every Move, oldest first. */
+  moves(): Move[] {
+    const rows = this.db
+      .prepare(`SELECT ${MOVE_COLUMNS} FROM moves ORDER BY created_at, rowid`)
+      .all() as Array<Record<string, string | number | null>>;
+    return rows.map(toMove);
   }
 
   deleteIdea(id: string): void {
@@ -369,6 +408,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS = "id, workspace_id, title, notes, issue, stage_id, updated_at";
+const MOVE_COLUMNS = "id, idea_id, from_stage_id, to_stage_id, created_at";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
 
@@ -408,6 +448,16 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     issue: row.issue as string,
     stageId: (row.stage_id as string | null) ?? null,
     updatedAt: row.updated_at as number,
+  };
+}
+
+function toMove(row: Record<string, string | number | null>): Move {
+  return {
+    id: row.id as string,
+    ideaId: row.idea_id as string,
+    fromStageId: (row.from_stage_id as string | null) ?? null,
+    toStageId: (row.to_stage_id as string | null) ?? null,
+    createdAt: row.created_at as number,
   };
 }
 
