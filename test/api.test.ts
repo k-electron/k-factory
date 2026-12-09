@@ -63,6 +63,8 @@ function launched(count: number) {
   });
 }
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 describe("access", () => {
   test("only the owner's tailnet login gets in", async () => {
     expect((await fetch(`${h.base}/api/state`)).status).toBe(403);
@@ -444,8 +446,6 @@ describe("Sessions", () => {
     );
   }
 
-  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
   test("an Idea in the Idea queue can't open a Session", async () => {
     const ws = await workspace();
     const queued = await idea(ws.id);
@@ -758,6 +758,42 @@ describe("Issues", () => {
     expect(pastes[0]).toMatch(/^\/to-tickets #41\n/);
   });
 
+  test("a Move made while the Issue is still opening opens no second one", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    writeFileSync(join(h.project, "gh-hold"), "");
+    const first = move(created.id, (await stage("Grill")).id);
+    await eventually(() => expect(h.ghCalls()).toHaveLength(1));
+    await move(created.id, null);
+    const second = move(created.id, (await stage("Grill")).id);
+    await pause(200);
+    rmSync(join(h.project, "gh-hold"));
+    await Promise.all([first, second]);
+    expect(h.ghCalls()).toHaveLength(1);
+    expect((await second).body.idea).toMatchObject({ issue: "#41", issueError: "" });
+  });
+
+  test("an Issue the Owner types in while gh is still working is kept", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    writeFileSync(join(h.project, "gh-hold"), "");
+    const moving = move(created.id, (await stage("Grill")).id);
+    await eventually(() => expect(h.ghCalls()).toHaveLength(1));
+    await h.api("PATCH", `/api/ideas/${created.id}`, { issue: "#7" });
+    rmSync(join(h.project, "gh-hold"));
+    expect((await moving).body.idea).toMatchObject({ issue: "#7", issueError: "" });
+  });
+
+  test("when gh fails without a word, the reason says so and doesn't repeat the notes", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id, "Dark mode", "Private detail");
+    writeFileSync(join(h.project, "gh-silent"), "");
+    const moved = await move(created.id, (await stage("Grill")).id);
+    expect(moved.body.idea.issueError).toBe(
+      "gh couldn't open the Issue and gave no reason",
+    );
+  });
+
   test("an Idea whose Issue the Owner typed in opens none", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
@@ -788,6 +824,8 @@ describe("Issues", () => {
     const created = await idea(ws.id);
     writeFileSync(join(h.project, "no-github"), "");
     await move(created.id, (await stage("Grill")).id);
+    const emptied = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, { issue: "" });
+    expect(emptied.body.issueError).toContain("no git remotes found");
     const typed = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, { issue: "#9" });
     expect(typed.body).toMatchObject({ issue: "#9", issueError: "" });
   });
