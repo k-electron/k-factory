@@ -6,6 +6,7 @@ import { AccessGuard } from "./access-guard.ts";
 import { createApp } from "./app.ts";
 import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
+import { InFlight } from "./in-flight.ts";
 import { IssueTracker } from "./issues.ts";
 import { Moves } from "./moves.ts";
 import { Sessions } from "./sessions.ts";
@@ -15,9 +16,18 @@ import { TmuxDriver } from "./tmux.ts";
 
 export interface RunningServer {
   port: number;
-  /** Stops listening and releases the database. tmux, and so every Session, runs on. */
+  /**
+   * Stops listening, lets the requests already running finish, then releases the database.
+   * tmux, and so every Session, runs on.
+   */
   stop(): Promise<void>;
 }
+
+/**
+ * How long a stop waits for requests already running. A Move can wait on gh for a minute; past
+ * this, something is stuck and the Store closes anyway.
+ */
+const STOP_WAIT_MS = 70_000;
 
 export async function startServer(
   config: InstanceConfig,
@@ -32,9 +42,10 @@ export async function startServer(
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
   const app = createApp({ store, sessions, moves, changes, webDir: config.webDir });
+  const requests = new InFlight();
 
   const server = serve({
-    fetch: guard.wrapFetch(app.fetch),
+    fetch: guard.wrapFetch(requests.wrap(app.fetch)),
     port: config.port,
     hostname: "127.0.0.1",
   }) as Server;
@@ -65,6 +76,9 @@ export async function startServer(
           server.close(() => resolve());
           server.closeAllConnections();
         });
+        // A request whose connection was just dropped still runs: a Move may be waiting on
+        // gh. The Store closes once each has finished writing.
+        await requests.settled(STOP_WAIT_MS);
         store.close();
       })();
       return stopping;
