@@ -69,7 +69,7 @@ export function HomePage({ state }: { state: AppState }) {
               const ideas = state.ideas.filter(
                 (idea) => idea.workspaceId === workspace.id,
               );
-              const queued = ideas.filter(isQueued).length;
+              const inIdeaQueue = ideas.filter(isQueued).length;
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
                 <li key={workspace.id}>
@@ -87,8 +87,8 @@ export function HomePage({ state }: { state: AppState }) {
                         {workspace.folder}
                       </CardDescription>
                       <CardDescription>
-                        {queued} in the Idea queue · {ideas.length - queued - done} on the
-                        Pipeline
+                        {inIdeaQueue} in the Idea queue ·{" "}
+                        {ideas.length - inIdeaQueue - done} on the Pipeline
                       </CardDescription>
                     </CardHeader>
                   </ButtonCard>
