@@ -16,17 +16,18 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --resume) resume=1; conversation=$2; shift 2 ;;
     --session-id) conversation=$2; shift 2 ;;
-    --model|--effort|--advisor) shift 2 ;;
+    --model|--effort|--advisor|--settings) shift 2 ;;
+    -*) shift ;;
     *) prompt=$1; shift ;;
   esac
 done
 saved="$KF_TEST_LOG/conversation-$conversation"
 if [ "$resume" = 1 ] && [ ! -e "$saved" ]; then
-  echo "No conversation found with session ID: $conversation"
+  echo "No conversation found with session ID: $conversation" >&2
   exit 1
 fi
 if [ "$resume" = 0 ] && [ -e "$saved" ]; then
-  echo "Session ID $conversation is already in use."
+  echo "Session ID $conversation is already in use." >&2
   exit 1
 fi
 [ -n "$prompt" ] && : > "$saved"

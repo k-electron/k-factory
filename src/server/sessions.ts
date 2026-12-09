@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
 import { assertLaunchOptions } from "../shared/launch-options.ts";
 import { isSessionPolicy } from "../shared/pipeline.ts";
-import { claudeCommand } from "./claude-launch.ts";
+import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
 import type { TmuxDriver } from "./tmux.ts";
@@ -84,7 +84,7 @@ export class Sessions {
     { ideaId, stageId, folder }: { ideaId: string; stageId: string; folder: string },
     request: OpenSessionRequest,
     prompt: string,
-    conversation: { conversationId: string; resume: boolean },
+    conversation: Conversation,
   ): Promise<string> {
     const id = randomUUID();
     const command = claudeCommand(
