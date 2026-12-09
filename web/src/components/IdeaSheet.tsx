@@ -42,7 +42,7 @@ import { type AppState, api, type Idea, type Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { IDEA_QUEUE, toStageId } from "../ideaQueue";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdea } from "../move";
+import { moveIdeaAndLand } from "../move";
 import { navigate } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 
@@ -151,7 +151,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={idea.stageId ?? IDEA_QUEUE}
-          onValueChange={(value) => void moveIdea(idea.id, toStageId(value))}
+          onValueChange={(value) => void moveIdeaAndLand(idea.id, toStageId(value))}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -333,6 +333,8 @@ function History({
   ]
     // At the same moment a Move comes first: a Move is what opens a Session.
     .sort((a, b) => a.at - b.at || Number("open" in a) - Number("open" in b));
+  // Opens arrive oldest first, so the last one seen for each Session is its newest.
+  const newestOpen = new Map(opens.map((open) => [open.sessionId, open.id]));
   return (
     <section className="grid gap-2" aria-label="History">
       <h2 className="font-medium">History</h2>
@@ -351,6 +353,7 @@ function History({
               key={event.open.id}
               open={event.open}
               session={sessions.find((s) => s.id === event.open.sessionId)}
+              newest={newestOpen.get(event.open.sessionId) === event.open.id}
               stages={stages}
             />
           ),
@@ -375,10 +378,13 @@ function When({ at }: { at: number }) {
 function SessionItem({
   open,
   session,
+  newest,
   stages,
 }: {
   open: SessionOpen;
   session: Session | undefined;
+  /** Whether this is the Session's newest open, the one row that carries its controls. */
+  newest: boolean;
   stages: AppState["stages"];
 }) {
   const state = session?.state ?? "stopped";
@@ -389,10 +395,11 @@ function SessionItem({
       </Badge>
       <span className="min-w-0 flex-1 truncate">
         Session at {stageLabel(stages, open.stageId)}
-        {open.continued ? ", carried on" : session ? ` · ${session.launch.model}` : ""}
+        {open.carriedOn ? ", carried on" : ""}
+        {session ? ` · ${session.launch.model}` : ""}
       </span>
       <When at={open.createdAt} />
-      {session && state !== "stopped" ? (
+      {session && newest && state !== "stopped" ? (
         <>
           <Button
             variant="ghost"
