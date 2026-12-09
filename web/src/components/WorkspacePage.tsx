@@ -11,7 +11,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AppState, Idea, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { IDEA_QUEUE } from "../ideaQueue";
+import { IDEA_QUEUE, isQueued } from "../place";
 import { navigate } from "../route";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { IdeaCard } from "./IdeaCard";
@@ -46,7 +46,7 @@ export function WorkspacePage({
     {
       id: IDEA_QUEUE,
       name: "Idea queue",
-      ideas: ideas.filter((idea) => idea.stageId === null && idea.doneAt === null),
+      ideas: ideas.filter(isQueued),
     },
     ...state.stages.map((stage) => ({
       id: stage.id,

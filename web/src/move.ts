@@ -1,9 +1,6 @@
 import { api, type Idea, type Stage } from "./api";
-import { IDEA_QUEUE, toStageId } from "./ideaQueue";
+import { DONE, IDEA_QUEUE, toStageId } from "./place";
 import { navigate } from "./route";
-
-/** The value that stands for Done wherever a picker lists it beside the Stages. */
-const DONE = "__done";
 
 /** Where an Idea can be moved, as a picker lists it. */
 export interface MoveTarget {
@@ -23,12 +20,6 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
   const atLast = idea.stageId !== null && idea.stageId === stages.at(-1)?.id;
   if (atLast || idea.doneAt !== null) targets.push({ value: DONE, label: "Done" });
   return targets;
-}
-
-/** The picker value for where the Idea is now. */
-export function placeOf(idea: Idea): string {
-  if (idea.doneAt !== null) return DONE;
-  return idea.stageId ?? IDEA_QUEUE;
 }
 
 /**

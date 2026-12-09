@@ -12,6 +12,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import type { AppState } from "../api";
+import { isQueued } from "../place";
 import { navigate } from "../route";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { TopBar } from "./TopBar";
@@ -66,9 +67,7 @@ export function HomePage({ state }: { state: AppState }) {
               const ideas = state.ideas.filter(
                 (idea) => idea.workspaceId === workspace.id,
               );
-              const queued = ideas.filter(
-                (idea) => idea.stageId === null && idea.doneAt === null,
-              ).length;
+              const queued = ideas.filter(isQueued).length;
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
                 <li key={workspace.id}>
@@ -93,7 +92,6 @@ export function HomePage({ state }: { state: AppState }) {
                       </CardDescription>
                       <CardDescription>
                         {queued} queued · {ideas.length - queued - done} in the Pipeline
-                        {done > 0 ? ` · ${done} done` : ""}
                       </CardDescription>
                     </CardHeader>
                   </Card>
