@@ -10,11 +10,11 @@ const FORBIDDEN_BODY = "Forbidden\n";
  * Whether a request's `Origin` header names the `Host` it was addressed to: the tailnet name
  * behind `tailscale serve`, or the dev server's own address behind the Vite proxy. Browsers
  * attach `Origin` to every write and every WebSocket upgrade, and `tailscale serve` adds the
- * owner's login to anything their browser sends, so without this check any web page the owner
+ * Owner's login to anything their browser sends, so without this check any web page the Owner
  * visits could drive the app. A missing `Origin`, "null" from a sandboxed frame, and garbage
  * all fail.
  */
-export function originMatchesHost(
+function originMatchesHost(
   origin: string | null | undefined,
   host: string | null | undefined,
 ): boolean {
@@ -26,8 +26,15 @@ export function originMatchesHost(
   }
 }
 
-/** Methods that only read. A page on another site can't read the answer, so they need no Origin. */
 const READ_METHODS = new Set(["GET", "HEAD"]);
+
+/**
+ * Whether `method` only reads. A read needs no `Origin`, because a page on another site can't
+ * read the answer, and it is not a change any Device needs to hear of.
+ */
+export function isRead(method: string): boolean {
+  return READ_METHODS.has(method.toUpperCase());
+}
 
 /**
  * The access guard (ADR-0002, taken from k-bench): a request gets in only when its
@@ -47,13 +54,16 @@ export class AccessGuard {
     return this.allowedLogin !== "" && login === this.allowedLogin;
   }
 
-  /** Wraps a fetch handler so that it only ever sees allowed requests. */
+  /**
+   * Wraps a fetch handler so that it only ever sees allowed requests. WebSocket upgrades never
+   * reach it: they go through `wrapUpgrade`, which has no exemption for reads.
+   */
   wrapFetch(
     fetch: (request: Request) => Response | Promise<Response>,
   ): (request: Request) => Response | Promise<Response> {
     return (request) =>
       this.allows(request.headers.get(LOGIN_HEADER)) &&
-      (READ_METHODS.has(request.method) ||
+      (isRead(request.method) ||
         originMatchesHost(request.headers.get("origin"), request.headers.get("host")))
         ? fetch(request)
         : new Response(FORBIDDEN_BODY, { status: 403 });
