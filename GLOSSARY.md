@@ -9,22 +9,23 @@ The one person k-factory serves, signed in to the tailnet.
 _Avoid_: user, admin
 
 **Host**:
-The owner's Mac where k-factory and every **Session** run.
+The **Owner**'s Mac, where k-factory and every **Session** run.
 _Avoid_: server, machine
 
 **Device**:
-A phone, tablet or computer on the owner's tailnet that has k-factory open.
+A phone, tablet or computer on the **Owner**'s tailnet with k-factory open.
 _Avoid_: client, browser
 
 **Workspace**:
 A project folder on the **Host**, with its **Ideas** and its **Overrides**. One per folder.
 _Avoid_: project, repo
 
-**Missing**:
+**Missing Workspace**:
 A **Workspace** whose folder is gone from the **Host**. It keeps its **Ideas** but can't open **Sessions**.
+_Avoid_: broken, deleted
 
 **Idea**:
-Something the owner wants built: a title and notes. It sits in the **Idea queue**, at one **Stage**, or is **Done**.
+Something the **Owner** wants built: a title and notes. It sits in the **Idea queue**, at one **Stage**, or is **Done**.
 _Avoid_: task, ticket, card
 
 **Idea queue**:
@@ -32,11 +33,11 @@ A **Workspace**'s **Ideas** that are not on the **Pipeline** yet.
 _Avoid_: backlog, inbox, Queue
 
 **Issue**:
-The GitHub issue that belongs to an **Idea**, opened when the **Idea** moves onto the **Pipeline**. It later holds the **Idea**'s spec, and its tickets hang off it.
+The issue in the **Workspace**'s repo that belongs to an **Idea**, opened when the **Idea** moves onto the **Pipeline**. It later holds the **Idea**'s spec, with the work split into its sub-issues.
 _Avoid_: ticket, spec issue
 
 **Pipeline**:
-The ordered **Stages** an **Idea** moves through, drawn as a state machine. There is one global **Pipeline**.
+The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**.
 _Avoid_: board, workflow
 
 **Stage**:
@@ -48,14 +49,15 @@ Taking an **Idea** onto, along or off the **Pipeline**. A **Move** to a **Stage*
 _Avoid_: transition
 
 **Done**:
-An **Idea** the owner has finished. It has left the **Pipeline** and keeps its **History**.
+An **Idea** the **Owner** has finished. It has left the **Pipeline** and keeps its **History**.
 _Avoid_: archived, closed
 
 **History**:
 The record of an **Idea**'s **Moves** and **Sessions**, in order.
 
 **Prompt**:
-The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the owner to send or edit.
+The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the **Owner** to send or edit.
+_Avoid_: command, message
 
 **Session policy**:
 Whether a **Stage** starts a **Fresh** conversation or **Continues** the **Idea**'s last one.
@@ -74,10 +76,11 @@ The model, effort and advisor model a **Session** starts with. They are fixed fo
 
 **Override**:
 A **Workspace**'s own value for one **Launch option** of one **Stage**.
+_Avoid_: setting, custom value
 
 **Session**:
-One Claude Code TUI for an **Idea**, in tmux on the **Host**, with its conversation.
+One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
 _Avoid_: terminal, run, agent
 
 **Instance**:
-A running k-factory. _Dev_ runs from a checkout; _Installed_ is the one on the **Host**.
+A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
