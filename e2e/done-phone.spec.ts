@@ -31,16 +31,18 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
 
   await page.goto(`${h.base}/w/${ws.body.id}`);
-  await page.getByRole("tab", { name: /Review/ }).click();
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Review" })
+    .getByRole("button", { name: "Dark mode", exact: true })
+    .click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
 
-  await page.getByRole("tab", { name: /Review/ }).click();
-  await expect(page.getByText("No Ideas here")).toBeVisible();
-  await page.getByRole("tab", { name: /Idea queue/ }).click();
+  await expect(page.getByRole("region", { name: "Review" })).toContainText(
+    "No Ideas here",
+  );
   const doneList = page.getByRole("button", { name: /Done/ });
   await expect(doneList).toContainText("1");
   await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toBeHidden();
@@ -68,8 +70,10 @@ test("Done is offered only at the last Stage", async ({ page }) => {
   const grill = (await h.state()).stages[0];
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
   await page.goto(`${h.base}/w/${ws.body.id}`);
-  await page.getByRole("tab", { name: /Grill/ }).click();
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Grill" })
+    .getByRole("button", { name: "Dark mode", exact: true })
+    .click();
   await page.getByLabel("Stage").click();
   await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
 });
