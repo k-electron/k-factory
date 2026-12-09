@@ -109,7 +109,8 @@ export function TerminalPage({
         </Alert>
       ) : null}
       <div className="min-h-0 flex-1 bg-background p-1">
-        <div ref={container} className="h-full w-full" />
+        {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. */}
+        <div ref={container} className="h-full w-full touch-none" />
       </div>
       {phone ? (
         <div className="flex shrink-0 gap-1 overflow-x-auto border-t p-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]">

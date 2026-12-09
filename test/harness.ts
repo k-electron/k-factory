@@ -49,6 +49,8 @@ export interface Harness {
   send(sessionId: string, line: string): Promise<void>;
   /** What a Session's pane shows, scrollback included. */
   screen(sessionId: string): Promise<string>;
+  /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
+  scrollPosition(sessionId: string): Promise<number>;
   /** Every run of the stand-in `gh`: its arguments and folder. */
   ghCalls(): Array<{ args: string[]; cwd: string }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
@@ -156,6 +158,9 @@ export async function startHarness(
     },
     screen(sessionId) {
       return tmux.capture(sessionId);
+    },
+    scrollPosition(sessionId) {
+      return tmux.scrollPosition(sessionId);
     },
     holdGh() {
       const hold = join(project, "gh-hold");
