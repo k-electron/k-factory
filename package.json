@@ -19,7 +19,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "check:all": "pnpm check && pnpm test:e2e",
+    "e2e:install": "playwright install chromium"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
