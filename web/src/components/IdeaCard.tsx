@@ -54,7 +54,7 @@ export function IdeaCard({
       onKeyDown={(event) => event.key === "Enter" && onOpen()}
     >
       <CardHeader className="px-3">
-        <CardTitle className="text-sm leading-snug">{idea.title}</CardTitle>
+        <CardTitle className="text-sm leading-snug wrap-anywhere">{idea.title}</CardTitle>
         {idea.notes ? (
           <CardDescription className="line-clamp-2 text-xs">{idea.notes}</CardDescription>
         ) : null}
@@ -87,11 +87,13 @@ export function IdeaCard({
                     value={pickerValueOf(idea)}
                     onValueChange={(value) => void moveIdeaTo(idea.id, value)}
                   >
-                    {moveTargets(idea, stages).map((target) => (
-                      <DropdownMenuRadioItem key={target.value} value={target.value}>
-                        {target.label}
-                      </DropdownMenuRadioItem>
-                    ))}
+                    {moveTargets(idea, stages)
+                      .filter((target) => target.value !== next?.value)
+                      .map((target) => (
+                        <DropdownMenuRadioItem key={target.value} value={target.value}>
+                          {target.label}
+                        </DropdownMenuRadioItem>
+                      ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>

@@ -28,11 +28,12 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
  */
 export function nextMove(idea: Idea, stages: Stage[]): MoveTarget | undefined {
   if (idea.doneAt !== null) return undefined;
-  const at = idea.stageId === null ? -1 : stages.findIndex((s) => s.id === idea.stageId);
-  if (idea.stageId !== null && at === -1) return undefined;
-  const next = stages[at + 1];
-  if (next) return { value: next.id, label: `Move to ${next.name}` };
-  return at === -1 ? undefined : { value: DONE, label: "Finish" };
+  const to = (stage: Stage | undefined) =>
+    stage ? { value: stage.id, label: `Move to ${stage.name}` } : undefined;
+  if (idea.stageId === null) return to(stages[0]);
+  const stageIndex = stages.findIndex((s) => s.id === idea.stageId);
+  if (stageIndex === -1) return undefined;
+  return to(stages[stageIndex + 1]) ?? { value: DONE, label: "Finish" };
 }
 
 /**
