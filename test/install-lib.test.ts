@@ -1,5 +1,12 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { buildLaunchAgentPlist, parseTailscaleStatus } from "../scripts/install-lib.ts";
+import {
+  buildLaunchAgentPlist,
+  findPrerequisites,
+  parseTailscaleStatus,
+} from "../scripts/install-lib.ts";
 import {
   parseServeConfig,
   portUse,
@@ -66,5 +73,18 @@ describe("install", () => {
     expect(serveUrl("mini.example.ts.net", 8443)).toBe(
       "https://mini.example.ts.net:8443/",
     );
+  });
+});
+
+describe("install prerequisites", () => {
+  test("tmux, git, Claude Code and the GitHub CLI are each required", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kf-bin-"));
+    for (const name of ["tmux", "git", "claude"]) {
+      writeFileSync(join(dir, name), "#!/bin/sh\n", { mode: 0o755 });
+    }
+    const { found, missing } = findPrerequisites([dir]);
+    expect(Object.keys(found).sort()).toEqual(["claude", "git", "tmux"]);
+    expect(missing).toEqual(["gh"]);
+    rmSync(dir, { recursive: true });
   });
 });

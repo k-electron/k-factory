@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
-import { renderPrompt } from "../src/shared/pipeline.ts";
+import { DEFAULT_STAGES, renderPrompt } from "../src/shared/pipeline.ts";
 
 test("a Prompt template is filled from the Idea", () => {
   expect(
@@ -42,4 +42,12 @@ test("default and off pass no flag", () => {
     "--advisor",
     "opus",
   ]);
+});
+
+test("the default Spec and Tickets Prompts work in the Idea's Issue", () => {
+  const prompt = (name: string) => DEFAULT_STAGES.find((s) => s.name === name)?.prompt;
+  expect(prompt("Spec")).toMatch(/^\/to-spec\n/);
+  expect(prompt("Spec")).toContain("Write the spec into {{issue}}");
+  expect(prompt("Tickets")).toMatch(/^\/to-tickets \{\{issue\}\}\n/);
+  expect(prompt("Tickets")).toContain("sub-issues of {{issue}}");
 });
