@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 
 /** An Issue reference such as `#12`, or why none was opened. */
-export type OpenedIssue = { issue: string } | { error: string };
+export type IssueOutcome = { issue: string } | { error: string };
 
 export const NO_GH = "gh, the GitHub CLI, isn't installed on the Host";
 
@@ -20,7 +20,7 @@ export class IssueTracker {
   }
 
   /** Opens an Issue in the repo of `folder`, titled `title` with `body`. */
-  async open(folder: string, title: string, body: string): Promise<OpenedIssue> {
+  async open(folder: string, title: string, body: string): Promise<IssueOutcome> {
     try {
       const { stdout } = await run(
         this.ghProgram,
@@ -30,10 +30,16 @@ export class IssueTracker {
       const number = /\/issues\/(\d+)\s*$/.exec(stdout.trim())?.[1];
       return number ? { issue: `#${number}` } : { error: "gh printed no Issue link" };
     } catch (caught) {
-      const error = caught as NodeJS.ErrnoException & { stderr?: string };
+      const error = caught as NodeJS.ErrnoException & {
+        stderr?: string;
+        killed?: boolean;
+      };
       if (error.code === "ENOENT") return { error: NO_GH };
+      if (error.killed)
+        return { error: "gh took longer than a minute to open the Issue" };
+      // Never the error's message: it repeats the command, notes and all.
       const line = (error.stderr ?? "").split("\n").find((l) => l.trim() !== "");
-      return { error: line?.trim() ?? error.message };
+      return { error: line?.trim() ?? "gh couldn't open the Issue and gave no reason" };
     }
   }
 }
