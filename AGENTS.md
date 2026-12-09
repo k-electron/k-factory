@@ -13,7 +13,8 @@ This project uses pnpm, from the checkout's own toolchain: `scripts/bootstrap.sh
 
 All work runs through Matt Pocock's skills (github.com/mattpocock/skills), in this order:
 `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement` or `/implement-spec` (driving `/tdd`),
-`/code-review`, then a pull request into `main`. Nothing goes straight to `main`. The skills'
+`/code-review`, then a pull request into `main`; `/triage` sorts incoming issues. Nothing goes straight to
+`main`. The skills'
 per-repo setup is in `CLAUDE.md` under "Agent skills".
 
 ## Conventions
@@ -26,7 +27,7 @@ Never put real hostnames, tailnet names, logins, emails or personal paths in iss
 commits, docs or screenshots. Use placeholders such as `<your-host>.<tailnet>.ts.net` and
 `you@example.com`.
 
-Build and test locally before pushing (`pnpm check`, and `pnpm test:e2e` for UI changes).
+Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
 GitHub CI runs only on pull requests to `main` and on `main`.
 
 Every UI change is checked on a phone-sized screen first.

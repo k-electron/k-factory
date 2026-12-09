@@ -8,7 +8,7 @@ The checkout carries its own Node and pnpm (PRINCIPLES.md 10):
 scripts/bootstrap.sh     # once, and after .node-version or packageManager change
 . scripts/env.sh         # in each shell: puts .runtime/bin first on PATH
 pnpm install
-pnpm e2e:install         # once: Playwright's browser, into .runtime/
+pnpm test:e2e:install    # once: Playwright's browser, into .runtime/
 git config core.hooksPath .githooks   # runs pnpm check:all before each push
 ```
 
@@ -21,7 +21,7 @@ Host dependencies for development: tmux and git.
 - `pnpm check`: lint, typecheck, unit and server tests.
 - `pnpm check:all`: `pnpm check`, then the browser tests. Every push runs it first.
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
-  Needs `pnpm e2e:install` once.
+  Needs `pnpm test:e2e:install` once.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
