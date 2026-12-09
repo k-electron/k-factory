@@ -44,7 +44,7 @@ function shiftEnterStartsNewLine(element: HTMLElement, newLine: () => void): () 
 export interface TerminalConnection {
   /** Sends a key that isn't text, as if typed; it ends the line Smart typing mirrors. */
   type(data: string): void;
-  /** Turns Smart typing (#48) on or off: the hidden field keeps the typed line or not. */
+  /** Turns Smart typing (ADR 0008) on or off: the hidden field keeps the typed line or not. */
   smartTyping(on: boolean): void;
   fit(): void;
   focus(): void;

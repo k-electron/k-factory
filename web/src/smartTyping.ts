@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { useIsPhone } from "./hooks";
 
 /**
- * Whether Smart typing (#48) is on for a Session: offered only on an iPhone in the phone
+ * Whether Smart typing (ADR 0008) is on for a Session: offered only on an iPhone in the phone
  * layout, and there a per-Session choice kept on this Device, in browser storage. A Session
  * with no stored choice is on, so only the Sessions it is off for are stored. Nothing about
  * it reaches the Host.
@@ -34,6 +34,12 @@ function save(sessionsOff: Set<string>): void {
 let sessionsOff = load();
 const listeners = new Set<() => void>();
 
+function setSessionsOff(next: Set<string>) {
+  sessionsOff = next;
+  save(sessionsOff);
+  for (const listener of listeners) listener();
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -50,9 +56,13 @@ export function setSmartTyping(sessionId: string, on: boolean): void {
   const next = new Set(sessionsOff);
   if (on) next.delete(sessionId);
   else next.add(sessionId);
-  sessionsOff = next;
-  save(sessionsOff);
-  for (const listener of listeners) listener();
+  setSessionsOff(next);
+}
+
+/** Forgets the choice of every Session not in `existing`, so ended Sessions don't pile up. */
+export function forgetSmartTypingOfMissing(existing: Set<string>): void {
+  const kept = new Set([...sessionsOff].filter((id) => existing.has(id)));
+  if (kept.size !== sessionsOff.size) setSessionsOff(kept);
 }
 
 /** Smart typing is offered on an iPhone (iOS WebKit, whatever the browser), not an iPad or Android. */
