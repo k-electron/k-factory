@@ -46,6 +46,12 @@ test("the History lists Moves and Session opens in order, and another Device see
     /Idea queue\s*→\s*Grill/,
     /Session at Grill/,
     /Grill\s*→\s*Spec/,
-    /Session at Spec, carried on/,
+    /Session at Spec, carried on · \w+/,
   ]);
+  // One Session, opened at Grill and carried on at Spec: its controls show once, on its
+  // newest open.
+  await expect(history.getByRole("button", { name: "Stop Session" })).toHaveCount(1);
+  await expect(
+    history.getByRole("listitem").last().getByRole("button", { name: "Stop Session" }),
+  ).toBeVisible();
 });

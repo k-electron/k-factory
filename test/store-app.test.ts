@@ -1,0 +1,73 @@
+/** The Store's migrations and the API's change announcements, without tmux or a server. */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { createApp } from "../src/server/app.ts";
+import { Changes } from "../src/server/changes.ts";
+import type { Sessions } from "../src/server/sessions.ts";
+import { Store } from "../src/server/store.ts";
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "kf-store-"));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+/** A Store with a Workspace, an Idea at the first Stage, and a Session for it. */
+function seeded() {
+  const store = new Store(dir);
+  const ws = store.createWorkspace("alpha", dir);
+  const idea = store.createIdea(ws.id, "Dark mode", "");
+  const stage = store.stages()[0];
+  if (!stage) throw new Error("No Stages");
+  store.moveIdea(idea.id, stage.id);
+  return { store, idea, stage };
+}
+
+test("Sessions opened before Session opens were recorded are backfilled as one open each", () => {
+  const { store, idea, stage } = seeded();
+  const launch = stage.launch;
+  store.addSession({
+    id: "old",
+    ideaId: idea.id,
+    stageId: stage.id,
+    conversationId: "c",
+    launch,
+  });
+  store.close();
+  // The database as it stood before Session opens were recorded.
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.exec("DROP TABLE session_opens; PRAGMA user_version = 2;");
+  db.close();
+
+  const reopened = new Store(dir);
+  expect(reopened.sessionOpens()).toMatchObject([
+    { ideaId: idea.id, sessionId: "old", stageId: stage.id, carriedOn: false },
+  ]);
+  reopened.close();
+});
+
+test("a Move whose Session fails to open still tells every Device the Idea moved", async () => {
+  const { store, idea } = seeded();
+  const changes = new Changes();
+  let announced = 0;
+  changes.subscribe(() => announced++);
+  const failing = {
+    move: async (ideaId: string, to: string | null) => {
+      store.moveIdea(ideaId, to);
+      throw new Error("tmux failed");
+    },
+  } as unknown as Sessions;
+  const app = createApp({ store, sessions: failing, changes });
+  const second = store.stages()[1];
+  const response = await app.request(`/api/ideas/${idea.id}/moves`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ to: second?.id }),
+  });
+  expect(response.status).toBe(500);
+  expect(announced).toBe(1);
+  store.close();
+});
