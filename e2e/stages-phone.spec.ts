@@ -19,20 +19,24 @@ test("Settings adds a Stage, moves it up, and removes it after asking", async ({
   await page.goto(`${h.base}/settings`);
   const stages = page.getByRole("list", { name: "Stages" });
   const names = () => stages.getByRole("heading");
+  const before = await h.state();
+  await expect(names()).toHaveCount(before.stages.length);
 
   await page.getByLabel("New Stage").fill("Deploy");
   await page.getByRole("button", { name: "Add Stage" }).click();
-  await expect(names().last()).toHaveText("6. Deploy");
+  const count = before.stages.length;
+  const last = before.stages.at(-1)?.name;
+  await expect(names().last()).toHaveText(`${count + 1}. Deploy`);
 
   const deploy = stages.getByRole("listitem").filter({ hasText: "Deploy" });
   await deploy.getByRole("button", { name: "Move Deploy up" }).click();
-  await expect(names().nth(4)).toHaveText("5. Deploy");
-  await expect(names().last()).toHaveText("6. Done");
+  await expect(names().nth(count - 1)).toHaveText(`${count}. Deploy`);
+  await expect(names().last()).toHaveText(`${count + 1}. ${last}`);
 
   await deploy.getByRole("button", { name: "Remove Deploy" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(stages.getByText("Deploy")).toHaveCount(0);
-  await expect(names()).toHaveCount(6);
+  await expect(names()).toHaveCount(before.stages.length);
 });
 
 test("removing a Stage that holds an Idea says which Idea", async ({ page }) => {
