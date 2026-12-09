@@ -34,7 +34,12 @@ export interface Harness {
   ): Promise<{ status: number; body: T }>;
   state(): Promise<AppState>;
   /** Every launch of the stand-in `claude`: its arguments, folder and typed lines. */
-  launches(): Array<{ args: string[]; cwd: string; input: string }>;
+  launches(): Array<{
+    args: string[];
+    cwd: string;
+    advisorDisabled: string;
+    input: string;
+  }>;
   close(): Promise<void>;
 }
 
@@ -103,6 +108,8 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
           return {
             args: read(".args").split("\0").slice(0, -1),
             cwd: read(".cwd").trim(),
+            /** CLAUDE_CODE_DISABLE_ADVISOR_TOOL as the program saw it; "" when unset. */
+            advisorDisabled: read(".env"),
             input: read(".input"),
           };
         });

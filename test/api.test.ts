@@ -343,6 +343,68 @@ describe("Sessions", () => {
     expect(resumed?.args.at(-1)).toBe("/to-spec");
   });
 
+  test("continuing a conversation that was never saved starts it under the same id", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    const open = (mode: "fresh" | "continue") =>
+      h.api<{ sessionId: string }>("POST", `/api/ideas/${created.id}/sessions`, {
+        prompt: "",
+        mode,
+        launch: OPUS,
+      });
+    const first = await open("fresh");
+    await eventually(() => expect(h.launches()).toHaveLength(1));
+    const conversation = h.launches()[0]?.args[1];
+    await h.api("DELETE", `/api/sessions/${first.body.sessionId}`);
+    await eventually(async () =>
+      expect((await h.state()).sessions[0]?.running).toBe(false),
+    );
+    const second = await open("continue");
+    const launches = await eventually(() => {
+      const all = h.launches();
+      expect(all).toHaveLength(3);
+      return all;
+    });
+    const named = launches.map((launch) => launch.args.slice(0, 2));
+    expect(named).toContainEqual(["--resume", conversation]);
+    expect(named.filter(([flag]) => flag === "--session-id")).toEqual([
+      ["--session-id", conversation],
+      ["--session-id", conversation],
+    ]);
+    await eventually(async () => {
+      const { sessions } = await h.state();
+      expect(sessions.find((s) => s.id === second.body.sessionId)?.running).toBe(true);
+    });
+  });
+
+  test("advisor off disables Claude Code's advisor tool; a model is passed as a flag", async () => {
+    const { idea: created } = await ideaAt("Grill");
+    await h.api("POST", `/api/ideas/${created.id}/sessions`, {
+      prompt: "",
+      mode: "fresh",
+      launch: OPUS,
+    });
+    const [off] = await eventually(() => {
+      const all = h.launches();
+      expect(all).toHaveLength(1);
+      return all;
+    });
+    expect(off?.advisorDisabled).toBe("1");
+    expect(off?.args).not.toContain("--advisor");
+
+    await h.api("POST", `/api/ideas/${created.id}/sessions`, {
+      prompt: "",
+      mode: "fresh",
+      launch: { ...OPUS, advisor: "opus" },
+    });
+    const on = await eventually(() => {
+      const launch = h.launches()[1];
+      expect(launch).toBeDefined();
+      return launch;
+    });
+    expect(on?.advisorDisabled).toBe("");
+    expect(on?.args).toEqual(expect.arrayContaining(["--advisor", "opus"]));
+  });
+
   test("deleting an Idea or its Workspace ends their running Sessions", async () => {
     const { ws, idea: first } = await ideaAt("Grill");
     const second = await idea(ws.id, "Second");
