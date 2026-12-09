@@ -83,10 +83,47 @@ describe("access", () => {
       headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
     });
     expect(fromAnotherSite.status).toBe(200);
-    const wrongLogin = await fetch(`${h.base}/api/state`, {
-      headers: { "tailscale-user-login": "someone@example.com", origin: h.base },
+  });
+
+  test("a read from another site's page with the wrong login is refused", async () => {
+    const response = await fetch(`${h.base}/api/state`, {
+      headers: {
+        "tailscale-user-login": "someone@example.com",
+        origin: "https://evil.example",
+      },
     });
-    expect(wrongLogin.status).toBe(403);
+    expect(response.status).toBe(403);
+  });
+
+  test("a read, HEAD included, tells no Device that something changed", async () => {
+    const controller = new AbortController();
+    const events = await fetch(`${h.base}/api/events`, {
+      headers: { "tailscale-user-login": LOGIN },
+      signal: controller.signal,
+    });
+    if (events.body === null) throw new Error("The events stream has no body");
+    const reader = events.body.pipeThrough(new TextDecoderStream()).getReader();
+    let changed = 0;
+    void (async () => {
+      for (;;) {
+        const { value, done } = await reader
+          .read()
+          .catch(() => ({ value: "", done: true }));
+        if (done) return;
+        changed += value.split("event: changed").length - 1;
+      }
+    })();
+    await eventually(() => expect(changed).toBe(1)); // the opening event
+    const head = await fetch(`${h.base}/api/state`, {
+      method: "HEAD",
+      headers: { "tailscale-user-login": LOGIN, origin: "https://evil.example" },
+    });
+    expect(head.status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(changed).toBe(1);
+    await workspace();
+    await eventually(() => expect(changed).toBe(2));
+    controller.abort();
   });
 });
 
