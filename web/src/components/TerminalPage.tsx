@@ -63,6 +63,10 @@ export function TerminalPage({
       ? navigate({ page: "workspace", workspaceId: idea.workspaceId })
       : navigate({ page: "home" });
 
+  // When Claude Code exits, connect again to show the copy of its pane the server keeps:
+  // tmux redraws a dead pane badly when the terminal resizes, and its last words could go.
+  const exited = session?.state === "exited";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `exited` reconnects on purpose.
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -74,7 +78,7 @@ export function TerminalPage({
       observer.disconnect();
       conn.dispose();
     };
-  }, [sessionId]);
+  }, [sessionId, exited]);
 
   return (
     <div className="flex flex-col" style={{ height: height ? `${height}px` : "100dvh" }}>
@@ -83,7 +87,7 @@ export function TerminalPage({
         subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
         onBack={back}
       />
-      {session?.state === "exited" && !ended ? (
+      {exited && !ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>Claude Code has exited</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
