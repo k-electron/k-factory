@@ -13,14 +13,20 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("a Move shows in the Idea's History, and another Device sees it at once", async ({
+test("the History lists Moves and Sessions in order, and another Device sees a Move at once", async ({
   context,
   page,
 }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
-  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    {
+      title: "Dark mode",
+    },
+  );
   const other = await context.newPage(); // a second Device
   await other.goto(`${h.base}/w/${ws.body.id}`);
   await expect(other.getByRole("tab", { name: /Grill/ })).toContainText("0");
@@ -33,4 +39,17 @@ test("a Move shows in the Idea's History, and another Device sees it at once", a
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem")).toHaveText([/Idea queue\s*→\s*Grill/]);
   await expect(other.getByRole("tab", { name: /Grill/ })).toContainText("1");
+
+  await h.api("POST", `/api/ideas/${idea.body.id}/sessions`, {
+    prompt: "",
+    mode: "fresh",
+    launch: { model: "default", effort: "default", advisor: "default" },
+  });
+  await page.getByLabel("Stage").click();
+  await page.getByRole("option", { name: "Spec" }).click();
+  await expect(history.getByRole("listitem")).toHaveText([
+    /Idea queue\s*→\s*Grill/,
+    /Session at Grill/,
+    /Grill\s*→\s*Spec/,
+  ]);
 });
