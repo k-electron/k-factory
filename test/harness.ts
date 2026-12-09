@@ -65,6 +65,8 @@ export async function startHarness(options: { webDir?: string } = {}): Promise<H
       method,
       headers: {
         "tailscale-user-login": LOGIN,
+        // A browser sends Origin with every write, and the guard refuses a write without it.
+        ...(method === "GET" ? {} : { origin: base }),
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
