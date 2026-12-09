@@ -2,7 +2,7 @@ import type { Terminal } from "@xterm/xterm";
 import { FILLER_CHAR, sessionEdit } from "./smartTypingEdit";
 
 /**
- * Smart typing (#48, after k-bench ADR 0006): the terminal's hidden field keeps the text the
+ * Smart typing (ADR 0008): the terminal's hidden field keeps the text the
  * Owner has typed, so the iPhone keyboard's typing aids work on it, and each change the
  * keyboard makes to it reaches the Session as Backspaces and new text. This module is the DOM
  * and xterm.js side; `smartTypingEdit.ts` is the comparison.
@@ -51,7 +51,7 @@ const XTERM_SETTINGS: Record<string, string> = {
 
 /**
  * Invisible characters (zero-width spaces) a freshly cleared field starts with, before the
- * caret. They count as text already in the program, so deleting one sends a Backspace and a
+ * caret. They count as text already in Claude Code, so deleting one sends a Backspace and a
  * held ⌫ keeps repeating, and speeds up, past what the Owner typed: iOS never repeats
  * Backspace in an empty field, and reports the key released at once.
  */
@@ -97,7 +97,7 @@ export function mirrorTypedLine(terminal: Terminal): MirroredField | undefined {
   const send = (data: string) => terminal.input(data, true);
 
   // Keys: text goes to the field (and arrives as an input event), a key that isn't text goes
-  // to the program as xterm.js sends it and ends the line.
+  // to Claude Code as xterm.js sends it and ends the line.
   terminal.attachCustomKeyEventHandler((event) => {
     const { key } = event;
     if (MODIFIER_KEYS.has(key)) return true;
@@ -105,7 +105,7 @@ export function mirrorTypedLine(terminal: Terminal): MirroredField | undefined {
 
     if (key === "Backspace") {
       // In a field with text the keyboard deletes it, and the input event says so; in an
-      // empty one there is nothing to delete, so the Backspace goes to the program.
+      // empty one there is nothing to delete, so the Backspace goes to Claude Code.
       if (typesText && field.value !== "") return false;
     } else if (key === "Enter") {
       // iOS sends Enter before it applies a pending correction. It is sent when the field
@@ -135,7 +135,7 @@ export function mirrorTypedLine(terminal: Terminal): MirroredField | undefined {
       // A line break typed as text is Enter, never a `\n`.
       const data = "\x7f".repeat(backspaces) + text.replace(/\r?\n/g, "\r");
       if (data) send(data);
-      // Filler left after the change no longer stands for text in the program: start afresh.
+      // Filler left after the change no longer stands for text in Claude Code: start afresh.
       if (fillerLeft) clear();
     }
   };
@@ -147,7 +147,7 @@ export function mirrorTypedLine(terminal: Terminal): MirroredField | undefined {
     composing = event.type !== "compositionend";
     event.stopPropagation();
   };
-  // xterm.js sends a paste itself, bracketed when the program asked for it; the field is
+  // xterm.js sends a paste itself, bracketed when Claude Code asked for it; the field is
   // then cleared so the pasted text is not mistaken for typing.
   const onPaste = (event: Event) => {
     if (event.target === field) clear();

@@ -1,11 +1,11 @@
 /**
- * The comparison behind Smart typing (#48, after k-bench ADR 0006), with no DOM and no xterm.js: what the
+ * The comparison behind Smart typing (ADR 0008), with no DOM and no xterm.js: what the
  * Session's program has to be sent for the keyboard's change to the typed text.
  */
 
 /**
  * The invisible character (zero-width space) the field is filled with before the caret. It
- * counts as text already in the program, so deleting one is a Backspace, but it is never
+ * counts as text already in Claude Code, so deleting one is a Backspace, but it is never
  * sent as text.
  */
 export const FILLER_CHAR = "\u200b";
@@ -30,13 +30,13 @@ function toPlainAscii(text: string): string {
 }
 
 /**
- * The edit that turns `before` into `after`, as the program sees it: Backspaces from the
+ * The edit that turns `before` into `after`, as Claude Code sees it: Backspaces from the
  * end back to the first character that differs, then the new text from there. Both texts
- * are compared as plain ASCII, so the program is sent exactly what it was sent before.
- * Characters are counted as the program counts them, an emoji being one, and each filler
+ * are compared as plain ASCII, so Claude Code is sent exactly what it was sent before.
+ * Characters are counted as Claude Code counts them, an emoji being one, and each filler
  * character deleted is a Backspace. The filler is never in the new text; when the change
  * left some of it after the first difference (a replacement that started inside it),
- * `fillerLeft` says the field no longer matches the program's line.
+ * `fillerLeft` says the field no longer matches Claude Code's input.
  */
 export function sessionEdit(
   before: string,

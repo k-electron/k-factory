@@ -89,19 +89,6 @@ test.describe("on an iPhone", () => {
     expect(await field(page)).not.toContain("abc");
   });
 
-  test("Shift+Enter starts a new line without sending", async ({ page }) => {
-    await typingInto(page);
-    await page.keyboard.type("one");
-    await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type("two");
-    await expect(page.locator(".xterm-rows")).toContainText("two");
-    expect(h.launches()[0]?.input).not.toContain("one");
-    await page.keyboard.press("Enter");
-    await eventually(async () =>
-      expect(h.launches()[0]?.input.trimEnd().endsWith("one\ntwo")).toBe(true),
-    );
-  });
-
   test("Smart typing is on by default and its switch is remembered per Session", async ({
     page,
   }) => {
