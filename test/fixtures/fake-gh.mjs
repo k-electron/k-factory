@@ -2,7 +2,8 @@
 // A stand-in for the GitHub CLI. It knows `gh issue create --title T --body B`: it records
 // its arguments and folder in $KF_TEST_LOG/gh-calls.jsonl and prints a new Issue's URL, as
 // gh does. In a folder holding a file called `no-github` it fails as gh does in a folder with
-// no GitHub remote.
+// no GitHub remote. While the folder holds `gh-hold` it waits, like a slow network; with
+// `gh-silent` it fails without a word.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -18,6 +19,8 @@ if (args[0] !== "issue" || args[1] !== "create") {
   process.stderr.write(`unknown command ${args.join(" ")}\n`);
   process.exit(1);
 }
+while (existsSync("gh-hold")) await new Promise((done) => setTimeout(done, 50));
+if (existsSync("gh-silent")) process.exit(1);
 if (existsSync("no-github")) {
   process.stderr.write("no git remotes found\n");
   process.exit(1);

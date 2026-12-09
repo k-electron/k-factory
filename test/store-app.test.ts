@@ -94,6 +94,8 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
   };
   store.updateStage(byName("Spec").id, { prompt: "/to-spec" });
   store.updateStage(byName("Tickets").id, { prompt: "/to-tickets {{issue}} please" });
+  const polish = store.addStage("Polish");
+  store.updateStage(polish.id, { prompt: "/to-spec" });
   store.close();
   // The database as it stood before the Prompts named the Issue.
   const db = new DatabaseSync(join(dir, "k-factory.db"));
@@ -104,5 +106,6 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
   const prompts = Object.fromEntries(reopened.stages().map((s) => [s.name, s.prompt]));
   expect(prompts.Spec).toContain("Write the spec into {{issue}}");
   expect(prompts.Tickets).toBe("/to-tickets {{issue}} please");
+  expect(prompts.Polish).toBe("/to-spec");
   reopened.close();
 });
