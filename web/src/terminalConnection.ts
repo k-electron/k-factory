@@ -1,5 +1,5 @@
 /**
- * The browser end of a terminal socket: xterm.js shows what tmux sends, and keystrokes and
+ * A Device's end of a terminal socket: xterm.js shows what tmux sends, and keystrokes and
  * size changes go back. It reconnects after a dropped connection while the Session runs.
  */
 import { FitAddon } from "@xterm/addon-fit";

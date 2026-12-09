@@ -2,7 +2,7 @@
  * Opening a Claude Session for an Idea at its Stage, with the Stage's Launch options and the
  * Workspace's Overrides. A `fresh` open starts a new Claude conversation. A `continue` open
  * carries on the Idea's last conversation: in its Session when that is still running, or
- * resumed in a new Session when it has stopped. Either way the Stage's Prompt, filled in for
+ * in a new Session when it has Stopped. Either way the Stage's Prompt, filled in for
  * the Idea, is typed into Claude Code's input once it is ready, and never sent (ADR-0006).
  */
 import { randomUUID } from "node:crypto";
@@ -47,7 +47,7 @@ export class Sessions {
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
   async open(ideaId: string, request: OpenSessionRequest): Promise<string> {
     validate(request);
-    return this.openAt(ideaId, request.mode);
+    return this.openAt(ideaId, request.policy);
   }
 
   /**
@@ -189,11 +189,11 @@ interface NewSession {
 
 function validate(request: OpenSessionRequest): void {
   if (typeof request !== "object" || request === null) {
-    throw new RangeError("The request must be a JSON object with a mode");
+    throw new RangeError("The request must be a JSON object with a policy");
   }
   if ("prompt" in request || "launch" in request) {
     throw new RangeError("The Prompt and Launch options come from the Stage");
   }
-  if (!isSessionPolicy(request.mode))
-    throw new RangeError("mode must be fresh or continue");
+  if (!isSessionPolicy(request.policy))
+    throw new RangeError("policy must be fresh or continue");
 }

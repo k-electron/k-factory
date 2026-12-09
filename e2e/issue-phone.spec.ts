@@ -34,12 +34,12 @@ async function moveToGrill(page: Page) {
 
 test("entering the Pipeline gives the Idea its Issue", async ({ page }) => {
   await moveToGrill(page);
-  await expect(page.getByLabel("GitHub issue")).toHaveValue("#41");
+  await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("#41");
 });
 
 test("with no GitHub repo the Idea says why it has no Issue", async ({ page }) => {
   writeFileSync(join(h.project, "no-github"), "");
   await moveToGrill(page);
-  await expect(page.getByLabel("GitHub issue")).toHaveValue("");
+  await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("");
   await expect(page.getByText("No Issue was opened: no git remotes found")).toBeVisible();
 });

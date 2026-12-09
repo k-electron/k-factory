@@ -413,8 +413,8 @@ describe("Ideas", () => {
 });
 
 describe("Sessions", () => {
-  const FRESH = { mode: "fresh" } as const;
-  const CONTINUE = { mode: "continue" } as const;
+  const FRESH = { policy: "fresh" } as const;
+  const CONTINUE = { policy: "continue" } as const;
 
   /** A new Idea moved to `stageName`, and the Session that Move opened. */
   async function ideaAt(stageName: string) {
@@ -492,6 +492,9 @@ describe("Sessions", () => {
     expect((await open(created.id, { ...FRESH, prompt: "hi" })).status).toBe(400);
     expect((await open(created.id, { ...FRESH, launch })).status).toBe(400);
     expect((await open(created.id, {})).status).toBe(400);
+    const oldField = await open(created.id, { mode: "fresh" });
+    expect(oldField.status).toBe(400);
+    expect(oldField.body).toEqual({ error: "policy must be fresh or continue" });
     await pause(400);
     expect(h.launches()).toHaveLength(1); // still only the Move's
   });
