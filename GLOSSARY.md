@@ -45,7 +45,7 @@ One step of the **Pipeline**, with its **Prompt** template, **Session policy** a
 _Avoid_: column, state, step
 
 **Move**:
-Taking an **Idea** onto, along or off the **Pipeline**. A **Move** to a **Stage** may open a **Session**.
+Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along the **Pipeline** opens or carries on the **Idea**'s **Session** by the target **Stage**'s **Session policy**; a **Move** never stops a **Session**.
 _Avoid_: transition
 
 **Done**:
@@ -53,7 +53,10 @@ An **Idea** the **Owner** has finished. It has left the **Pipeline** and keeps i
 _Avoid_: archived, closed
 
 **History**:
-The record of an **Idea**'s **Moves** and **Sessions**, in order.
+The record of an **Idea**'s **Moves** and **Session opens**, in order.
+
+**Session open**:
+One time a **Session** was opened for an **Idea** at a **Stage**, by a **Move** or by hand. It is _carried on_ when the **Prompt** went into the **Idea**'s running **Session** rather than a new one.
 
 **Prompt**:
 The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the **Owner** to send or edit.

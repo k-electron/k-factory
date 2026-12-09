@@ -15,3 +15,10 @@ A Move to a Fresh Stage opens a new Session and a Move to a Continue Stage carri
 - A Claude Code that ends before it reports ready releases the wait, so nothing is left waiting.
 - The open request carries only the Session policy. A Prompt typed in while k-factory restarts is lost; the Session stays open and idle.
 - Checked against a stand-in for Claude Code that reads keys as Claude Code does. Two things only the Host can show: that Claude Code's input is up, with bracketed paste on, when `SessionStart` runs, and that no first-run dialog is in front of it then.
+
+## How (#20)
+
+- `POST /api/ideas/:id/moves` is the one Move operation. It moves the Idea, records the Move, then opens or carries on a Session through the same code as `POST /api/ideas/:id/sessions`, with the target Stage's Session policy, and answers `{ idea, sessionId }`. The web lands in that Session's terminal.
+- A Move to the Idea queue, or to the Stage the Idea is in, opens nothing. A Move whose Workspace's folder is missing still moves the Idea and answers a null `sessionId`.
+- A Move never stops a Session, so an Idea moved along Fresh Stages can have several running at once; the Owner stops them from the History.
+- Every open, by a Move or by hand, is a row in `session_opens` with its Session, Stage and whether it carried on a running Session. Sessions opened before #20 are backfilled as one open each. The History is the Moves and the Session opens, in time order.

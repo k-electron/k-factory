@@ -392,11 +392,13 @@ describe("Sessions", () => {
 
   test("the open request carries only the Session policy", async () => {
     const { idea: created } = await ideaAt("Grill");
+    await launched(1); // the Move's
     const launch = { model: "opus", effort: "high", advisor: "off" };
     expect((await open(created.id, { ...FRESH, prompt: "hi" })).status).toBe(400);
     expect((await open(created.id, { ...FRESH, launch })).status).toBe(400);
     expect((await open(created.id, {})).status).toBe(400);
-    expect(h.launches()).toHaveLength(1); // only the Move's
+    await pause(400);
+    expect(h.launches()).toHaveLength(1); // still only the Move's
   });
 
   test("the Stage's Prompt is typed in once Claude Code reports it is ready, and never sent", async () => {
