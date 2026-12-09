@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type {
   Move,
@@ -26,19 +25,15 @@ import {
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
 } from "../../../src/shared/launch-options.ts";
-import {
-  isSessionPolicy,
-  SESSION_POLICIES,
-  type SessionPolicy,
-} from "../../../src/shared/pipeline.ts";
+import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveTargets, nextMove } from "../move";
 import { pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
-import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
+import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -255,36 +250,19 @@ function OpenSession({
           </Button>
         ) : null}
       </div>
-      <Field>
-        <FieldLabel>Session policy</FieldLabel>
-        <Tabs
-          value={policy}
-          onValueChange={(value) => {
-            if (isSessionPolicy(value)) setPolicy(value);
-          }}
-        >
-          <TabsList className="w-full">
-            {SESSION_POLICIES.map((option) => (
-              <TabsTrigger
-                key={option}
-                value={option}
-                disabled={option === "continue" && !last}
-              >
-                {SESSION_POLICY_LABELS[option]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <FieldDescription>
-          {policy === "fresh"
-            ? "Starts a new Claude conversation."
-            : continuesRunning
-              ? "Carries on in the running Session."
-              : "Carries on the Idea's last conversation in a new Session."}{" "}
-          The {stage.name} Prompt is typed into Claude Code's input for you to edit and
-          send.
-        </FieldDescription>
-      </Field>
+      <SessionPolicyField
+        value={policy}
+        onChange={setPolicy}
+        canContinue={last !== undefined}
+      >
+        {policy === "fresh"
+          ? "Starts a new Claude conversation."
+          : continuesRunning
+            ? "Carries on in the running Session."
+            : "Carries on the Idea's last conversation in a new Session."}{" "}
+        The {stage.name} Prompt is typed into Claude Code's input for you to edit and
+        send.
+      </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <ErrorAlert error={error} />
       <Button onClick={open} disabled={busy || workspace.missing}>

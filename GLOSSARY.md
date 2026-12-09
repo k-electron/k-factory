@@ -90,8 +90,8 @@ A **Session** whose Claude Code has ended. Its pane stays, so its last words can
 _Avoid_: dead, crashed, finished
 
 **Stopped**:
-A **Session** that tmux no longer holds: the **Owner** stopped or closed it, or the **Host** restarted. The **Idea** can open a new **Session**, and **Continue** carries on its conversation there.
-_Avoid_: killed, gone
+A **Session** that tmux no longer holds: the **Owner** ended or closed it, or the **Host** restarted. The **Idea** can open a new **Session**, and **Continue** carries on its conversation there.
+_Avoid_: killed
 
 **Instance**:
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
