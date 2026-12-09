@@ -6,6 +6,7 @@ import { AccessGuard } from "./access-guard.ts";
 import { createApp } from "./app.ts";
 import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
+import { InFlight } from "./in-flight.ts";
 import { IssueTracker } from "./issues.ts";
 import { Moves } from "./moves.ts";
 import { Sessions } from "./sessions.ts";
@@ -22,24 +23,11 @@ export interface RunningServer {
   stop(): Promise<void>;
 }
 
-/** The requests being answered, so a stop can wait for them. */
-class InFlight {
-  private readonly running = new Set<Promise<unknown>>();
-
-  wrap<A extends unknown[], R>(handle: (...args: A) => R | Promise<R>) {
-    return (...args: A): Promise<R> => {
-      const answer = Promise.resolve().then(() => handle(...args));
-      this.running.add(answer);
-      const forget = () => this.running.delete(answer);
-      answer.then(forget, forget);
-      return answer;
-    };
-  }
-
-  async settled(): Promise<void> {
-    await Promise.allSettled([...this.running]);
-  }
-}
+/**
+ * How long a stop waits for requests already running. A Move can wait on gh for a minute; past
+ * this, something is stuck and the Store closes anyway.
+ */
+const STOP_WAIT_MS = 70_000;
 
 export async function startServer(
   config: InstanceConfig,
@@ -90,7 +78,7 @@ export async function startServer(
         });
         // A request whose connection was just dropped still runs: a Move may be waiting on
         // gh. The Store closes once each has finished writing.
-        await requests.settled();
+        await requests.settled(STOP_WAIT_MS);
         store.close();
       })();
       return stopping;

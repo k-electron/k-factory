@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
-import { eventually, type Harness, LOGIN, startHarness } from "./harness.ts";
+import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
 beforeEach(async () => {
@@ -62,8 +62,6 @@ function launched(count: number) {
     return all;
   });
 }
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("access", () => {
   test("only the owner's tailnet login gets in", async () => {
@@ -829,13 +827,13 @@ describe("Issues", () => {
   test("a Move made while the Issue is still opening opens no second one", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
-    writeFileSync(join(h.project, "gh-hold"), "");
+    const releaseGh = h.holdGh();
     const first = move(created.id, (await stage("Grill")).id);
     await eventually(() => expect(h.ghCalls()).toHaveLength(1));
     await move(created.id, null);
     const second = move(created.id, (await stage("Grill")).id);
     await pause(200);
-    rmSync(join(h.project, "gh-hold"));
+    releaseGh();
     await Promise.all([first, second]);
     expect(h.ghCalls()).toHaveLength(1);
     expect((await second).body.idea).toMatchObject({ issue: "#41", issueError: "" });
@@ -844,11 +842,11 @@ describe("Issues", () => {
   test("an Issue the Owner types in while gh is still working is kept", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
-    writeFileSync(join(h.project, "gh-hold"), "");
+    const releaseGh = h.holdGh();
     const moving = move(created.id, (await stage("Grill")).id);
     await eventually(() => expect(h.ghCalls()).toHaveLength(1));
     await h.api("PATCH", `/api/ideas/${created.id}`, { issue: "#7" });
-    rmSync(join(h.project, "gh-hold"));
+    releaseGh();
     expect((await moving).body.idea).toMatchObject({ issue: "#7", issueError: "" });
   });
 
