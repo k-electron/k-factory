@@ -1,8 +1,7 @@
-import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { Store } from "../src/server/store.ts";
-import { eventually, type Harness, startHarness } from "./harness.ts";
+import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
 
@@ -10,8 +9,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
   await h.close();
 });
-
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 test("stopping waits for a Move still waiting on gh, then closes the Store", async () => {
   h = await startHarness();
@@ -28,7 +25,7 @@ test("stopping waits for a Move still waiting on gh, then closes the Store", asy
   );
   const grill = (await h.state()).stages.find((s) => s.name === "Grill");
 
-  writeFileSync(join(h.project, "gh-hold"), "");
+  const releaseGh = h.holdGh();
   // Its connection is dropped by the stop, so its answer never arrives.
   const moving = h
     .api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id })
@@ -36,13 +33,13 @@ test("stopping waits for a Move still waiting on gh, then closes the Store", asy
   await eventually(() => expect(h.ghCalls()).toHaveLength(1));
 
   let stopped = false;
-  const stopping = h.stop().then(() => {
+  const stopping = h.server.stop().then(() => {
     stopped = true;
   });
   await pause(300);
   expect(stopped).toBe(false);
 
-  rmSync(join(h.project, "gh-hold"));
+  releaseGh();
   await stopping;
   await moving;
   expect(errors).not.toHaveBeenCalled();

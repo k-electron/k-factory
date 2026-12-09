@@ -4,7 +4,9 @@ import { InFlight } from "../src/server/in-flight.ts";
 test("settled waits for every running call to finish", async () => {
   const requests = new InFlight();
   let finish = () => {};
-  const call = requests.wrap(() => new Promise<string>((done) => (finish = () => done("ok"))));
+  const call = requests.wrap(
+    () => new Promise<string>((done) => (finish = () => done("ok"))),
+  );
   const answer = call();
   let settled = false;
   const settling = requests.settled(5_000).then(() => {
