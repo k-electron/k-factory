@@ -85,6 +85,10 @@ _Avoid_: setting, custom value
 One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
 _Avoid_: terminal, run, agent
 
+**Scrollback**:
+The lines a **Session** printed that have scrolled off the top of its screen, which the **Owner** scrolls back through. Not an **Idea**'s **History**.
+_Avoid_: history, buffer
+
 **Exited**:
 A **Session** whose Claude Code has ended. Its pane stays, so its last words can be read, until the **Owner** closes it.
 _Avoid_: dead, crashed, finished

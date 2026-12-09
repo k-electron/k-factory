@@ -27,21 +27,21 @@ describe("glideSpeedAfter", () => {
 
 describe("wheelStep", () => {
   it("turns a mouse wheel's line step into one step its way", () => {
-    expect(wheelStep({ deltaY: -3, deltaMode: 1 }, LINE, 0)).toEqual({
+    expect(wheelStep({ deltaY: -3, deltaMode: 1 }, LINE, 0, 1)).toEqual({
       step: -1,
       carry: 0,
     });
   });
 
   it("turns a mouse wheel's pixel step into one step", () => {
-    expect(wheelStep({ deltaY: 100, deltaMode: 0 }, LINE, 0).step).toBe(1);
+    expect(wheelStep({ deltaY: 100, deltaMode: 0 }, LINE, 0, 1).step).toBe(1);
   });
 
   it("adds a trackpad's small deltas up until they make a step", () => {
     let carry = 0;
     const steps: number[] = [];
     for (let i = 0; i < 6; i++) {
-      const next = wheelStep({ deltaY: 10, deltaMode: 0 }, LINE, carry);
+      const next = wheelStep({ deltaY: 10, deltaMode: 0 }, LINE, carry, 1);
       carry = next.carry;
       steps.push(next.step);
     }
