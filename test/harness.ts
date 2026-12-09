@@ -53,6 +53,8 @@ export interface Harness {
   ghCalls(): Array<{ args: string[]; cwd: string }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
+  /** Stops the server alone, keeping tmux and the files, as the Host's restart would. */
+  stop(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -159,6 +161,9 @@ export async function startHarness(
       const hold = join(log, "hold-ready");
       writeFileSync(hold, "");
       return () => rmSync(hold, { force: true });
+    },
+    stop() {
+      return server.stop();
     },
     async close() {
       await server.stop();
