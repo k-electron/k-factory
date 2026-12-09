@@ -65,6 +65,7 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
       stages: store.stages(),
       ideas: store.ideas(),
       sessions: await sessions.list(),
+      moves: store.moves(),
     };
     return c.json(state);
   });
@@ -173,8 +174,11 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
       title?: string;
       notes?: string;
       issue?: string;
-      stageId?: string | null;
+      stageId?: unknown;
     }>();
+    if (body.stageId !== undefined) {
+      throw new RangeError("An Idea changes Stage only by a Move");
+    }
     if (body.title !== undefined && body.title.trim() === "") {
       throw new RangeError("An Idea needs a title");
     }
@@ -183,9 +187,16 @@ export function createApp({ store, sessions, changes, webDir }: AppDeps): Hono {
         ...(body.title !== undefined ? { title: body.title.trim() } : {}),
         ...(body.notes !== undefined ? { notes: body.notes } : {}),
         ...(body.issue !== undefined ? { issue: body.issue.trim() } : {}),
-        ...(body.stageId !== undefined ? { stageId: body.stageId } : {}),
       }),
     );
+  });
+
+  app.post("/api/ideas/:id/moves", async (c) => {
+    const { to } = await c.req.json<{ to?: unknown }>();
+    if (to !== null && typeof to !== "string") {
+      throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
+    }
+    return c.json(store.moveIdea(c.req.param("id"), to));
   });
 
   app.delete("/api/ideas/:id", async (c) => {
