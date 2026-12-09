@@ -1,6 +1,6 @@
 /**
  * The tmux driver. Every Session is a tmux session on k-factory's own socket, so Sessions
- * outlive the server, the browser and a server restart (ADR-0001). tmux is the only record of
+ * outlive the server, every Device and a server restart (ADR-0001). tmux is the only record of
  * which Sessions are running.
  */
 import { execFile } from "node:child_process";

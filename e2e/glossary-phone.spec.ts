@@ -46,9 +46,10 @@ test("the screens use the glossary's words", async ({ page }) => {
     .click();
   const sheet = page.getByRole("dialog", { name: "Dark mode" });
   await expect(sheet.getByLabel("Issue", { exact: true })).toBeVisible();
-  await expect(
-    sheet.getByText("Opened when the Idea moves onto the Pipeline"),
-  ).toBeVisible();
+  await expect(sheet.getByLabel("Issue", { exact: true })).toHaveAttribute(
+    "placeholder",
+    "Opened when the Idea moves onto the Pipeline",
+  );
   await expect(sheet.getByLabel("Notes")).toHaveAttribute(
     "placeholder",
     "Anything Claude should know",

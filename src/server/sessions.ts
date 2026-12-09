@@ -47,7 +47,7 @@ export class Sessions {
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
   async open(ideaId: string, request: OpenSessionRequest): Promise<string> {
     validate(request);
-    return this.openAt(ideaId, request.mode);
+    return this.openAt(ideaId, request.policy);
   }
 
   /**
@@ -189,11 +189,11 @@ interface NewSession {
 
 function validate(request: OpenSessionRequest): void {
   if (typeof request !== "object" || request === null) {
-    throw new RangeError("The request must be a JSON object with a mode");
+    throw new RangeError("The request must be a JSON object with a policy");
   }
   if ("prompt" in request || "launch" in request) {
     throw new RangeError("The Prompt and Launch options come from the Stage");
   }
-  if (!isSessionPolicy(request.mode))
-    throw new RangeError("mode must be fresh or continue");
+  if (!isSessionPolicy(request.policy))
+    throw new RangeError("policy must be fresh or continue");
 }

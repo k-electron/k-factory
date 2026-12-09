@@ -18,7 +18,7 @@ export function AddIdeaForm({ workspaceId }: { workspaceId: string }) {
     <form onSubmit={submit} className="flex gap-2">
       <Input
         aria-label="New Idea"
-        placeholder="Drop an idea…"
+        placeholder="Drop an Idea…"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
