@@ -387,8 +387,9 @@ the page has drawn slides in over the content (3.2).
 
 - **Words:** `GLOSSARY.md` is the vocabulary. Never "terminal" for a Session, "restart" for Carry
   on, "ended" for Exited, Stopped or Closed, or "Mac" for the Host.
-- **Buttons:** a verb, two to four words, naming the result: `Start Session`, `Carry on`,
-  `Delete Idea`. Never "OK", "Submit" or "Yes".
+- **Buttons:** a verb, up to four words, naming the result: `Start Session`, `Carry on`,
+  `Delete Idea`. One word is enough where the verb alone names it, as `Retry` does for a read
+  that failed (3.3). Never "OK", "Submit" or "Yes".
 - **Case and punctuation:** sentence case, with glossary nouns capitalised. Labels, status lines
   and titles have no full stop; sentences do.
 - **The Owner is "you"**; k-factory doesn't say "we" or "I".
