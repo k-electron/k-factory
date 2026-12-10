@@ -119,9 +119,9 @@ export const api = {
   /** What Recover shows for an Idea: its conversations and the folder's unsaved work (ticket 152). */
   recover: (ideaId: string) =>
     request<RecoverView>("GET", `/api/ideas/${ideaId}/recover`),
-  /** Resumes one of the Idea's conversations in a new Session at its Stage (ticket 152). */
-  resumeConversation: (ideaId: string, conversationId: string) =>
-    request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/recover/resume`, {
+  /** Carries on in one of the Idea's conversations, in a new Session at its Stage (ticket 152). */
+  carryOnIn: (ideaId: string, conversationId: string) =>
+    request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/recover/carry-on`, {
       conversationId,
     }),
   /** Commits the Workspace folder's unsaved work to a new rescue branch (ticket 152). */

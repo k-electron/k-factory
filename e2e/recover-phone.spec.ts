@@ -7,7 +7,7 @@ import { expectCalloutAt } from "./callout.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * #152: Recover, from the Idea sheet, lists the Idea's conversations to resume and saves the
+ * #152: Recover, from the Idea sheet, lists the Idea's conversations to carry on in and saves the
  * Workspace folder's unsaved work to a rescue branch.
  */
 let h: Harness;
@@ -49,7 +49,7 @@ async function recovering(page: Page) {
   return { sheet, sessionId };
 }
 
-test("Recover resumes one of the Idea's conversations in a new Session", async ({
+test("Recover carries on in one of the Idea's conversations, in a new Session", async ({
   page,
 }) => {
   const { sheet, sessionId } = await recovering(page);
@@ -58,7 +58,7 @@ test("Recover resumes one of the Idea's conversations in a new Session", async (
   await expect(row).toContainText("Grill");
   await expect(row).toContainText("opus");
 
-  await row.getByRole("button", { name: "Resume" }).click();
+  await row.getByRole("button", { name: "Carry on" }).click();
   await expect(page).toHaveURL(/\/s\//);
   expect(new URL(page.url()).pathname).not.toContain(sessionId);
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped");
@@ -88,19 +88,19 @@ test("a folder that isn't a git checkout has nothing to save, and Back returns t
   await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
 });
 
-test("a failed resume says why at its Resume", async ({ page }) => {
+test("a failed Carry on says why at its button", async ({ page }) => {
   const { sheet } = await recovering(page);
-  await page.route(/\/recover\/resume$/, (route) =>
+  await page.route(/\/recover\/carry-on$/, (route) =>
     route.fulfill({
       status: 409,
       contentType: "application/json",
       body: JSON.stringify({ error: "A running Session is in this conversation" }),
     }),
   );
-  const resume = sheet
+  const carryOn = sheet
     .getByRole("region", { name: "Conversations" })
-    .getByRole("button", { name: "Resume" })
+    .getByRole("button", { name: "Carry on" })
     .first();
-  await resume.click();
-  await expectCalloutAt(page, resume, "A running Session is in this conversation");
+  await carryOn.click();
+  await expectCalloutAt(page, carryOn, "A running Session is in this conversation");
 });

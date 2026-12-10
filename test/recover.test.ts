@@ -6,7 +6,7 @@ import type { Idea, RecoverView, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
 /**
- * #152: Recover lists every conversation an Idea had and resumes any of them, and saves the
+ * #152: Recover lists every conversation an Idea had and carries on in any of them, and saves the
  * Workspace folder's unsaved work to a rescue branch without touching anything else.
  */
 let h: Harness;
@@ -99,7 +99,7 @@ describe("Recover lists an Idea's conversations (#152)", () => {
     );
   });
 
-  test("resumes the chosen conversation in a new Session at the Idea's Stage", async () => {
+  test("carries on in the chosen conversation, in a new Session at the Idea's Stage", async () => {
     const { idea, sessionId } = await grilling();
     await say(sessionId, "first thoughts");
     const first = await reported(sessionId);
@@ -108,7 +108,7 @@ describe("Recover lists an Idea's conversations (#152)", () => {
 
     const resumed = await h.api<{ sessionId: string }>(
       "POST",
-      `/api/ideas/${idea.id}/recover/resume`,
+      `/api/ideas/${idea.id}/recover/carry-on`,
       { conversationId: first.conversation },
     );
     expect(resumed.status).toBe(201);
@@ -128,21 +128,21 @@ describe("Recover lists an Idea's conversations (#152)", () => {
     expect(session).toMatchObject({ ideaId: idea.id, stageId: await stageId("Grill") });
   });
 
-  test("won't resume a conversation a running Session is in", async () => {
+  test("won't carry on in a conversation a running Session is in", async () => {
     const { idea, sessionId } = await grilling();
     await say(sessionId, "first thoughts");
     const first = await reported(sessionId);
     await pause(500);
     const refused = await h.api<{ error: string }>(
       "POST",
-      `/api/ideas/${idea.id}/recover/resume`,
+      `/api/ideas/${idea.id}/recover/carry-on`,
       { conversationId: first.conversation },
     );
     expect(refused.status).toBe(409);
     expect(refused.body.error).toContain("running");
   });
 
-  test("a resumed conversation is listed once", async () => {
+  test("a conversation carried on in is listed once", async () => {
     const { idea, sessionId } = await grilling();
     await say(sessionId, "first thoughts");
     const first = await reported(sessionId);
@@ -150,7 +150,7 @@ describe("Recover lists an Idea's conversations (#152)", () => {
     await h.api("DELETE", `/api/sessions/${sessionId}`);
     const resumed = await h.api<{ sessionId: string }>(
       "POST",
-      `/api/ideas/${idea.id}/recover/resume`,
+      `/api/ideas/${idea.id}/recover/carry-on`,
       { conversationId: first.conversation },
     );
     await reported(resumed.body.sessionId);
@@ -160,9 +160,9 @@ describe("Recover lists an Idea's conversations (#152)", () => {
     expect(listed).toEqual([first.conversation]);
   });
 
-  test("won't resume a conversation the Idea never had", async () => {
+  test("won't carry on in a conversation the Idea never had", async () => {
     const { idea } = await grilling();
-    const refused = await h.api("POST", `/api/ideas/${idea.id}/recover/resume`, {
+    const refused = await h.api("POST", `/api/ideas/${idea.id}/recover/carry-on`, {
       conversationId: "00000000-0000-4000-8000-000000000000",
     });
     expect(refused.status).toBe(404);
