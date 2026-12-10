@@ -39,6 +39,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
+import { useAction } from "../action";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
@@ -184,8 +185,11 @@ function IdeaFields({
   useEffect(() => setNotes(idea.notes), [idea.notes]);
   useEffect(() => setIssue(idea.issue), [idea.issue]);
 
+  // A failed save or Move says why beside its own fields, and keeps what was typed (ticket 170).
+  const saving = useAction();
+  const moving = useAction();
   const save = (change: { title?: string; notes?: string; issue?: string }) => {
-    void api.updateIdea(idea.id, change);
+    void saving.run(() => api.updateIdea(idea.id, change));
   };
 
   const confirmFinish = useConfirmFinish();
@@ -215,7 +219,8 @@ function IdeaFields({
               size="lg"
               variant={index === 0 && !childrenOpen ? "default" : "outline"}
               className="w-full"
-              onClick={() => void offer.take()}
+              disabled={moving.busy}
+              onClick={() => void moving.run(offer.take)}
             >
               <RouteLabel words={offer} />
               {offer.targetLabel ? null : <ArrowRight />}
@@ -227,8 +232,10 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          disabled={locked}
-          onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
+          disabled={locked || moving.busy}
+          onValueChange={(value) =>
+            void moving.run(() => moveIdeaTo(idea, value, confirmFinish))
+          }
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -241,6 +248,7 @@ function IdeaFields({
             ))}
           </SelectContent>
         </Select>
+        <ErrorAlert error={moving.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-title">Title</FieldLabel>
@@ -285,6 +293,7 @@ function IdeaFields({
           </FieldDescription>
         )}
       </Field>
+      <ErrorAlert error={saving.error} />
       {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
   );
@@ -295,6 +304,7 @@ function IdeaFields({
  * the board's text of an overruled edit, until the Owner dismisses them.
  */
 function NotAppliedNote({ idea }: { idea: Idea }) {
+  const dismissing = useAction();
   return (
     <Alert variant="destructive">
       <TriangleAlert />
@@ -316,10 +326,12 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           variant="outline"
           size="sm"
           className="justify-self-start"
-          onClick={() => void api.dismissNotApplied(idea.id)}
+          disabled={dismissing.busy}
+          onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
         >
           Dismiss
         </Button>
+        <ErrorAlert error={dismissing.error} />
       </AlertDescription>
     </Alert>
   );
@@ -506,6 +518,7 @@ function SessionItem({
 }) {
   const state = session?.state ?? "stopped";
   const carrying = useCarryOn(session?.id ?? "");
+  const stopping = useAction();
   const why =
     newest && session?.ending && canCarryOn(session.ending)
       ? endingWords(session.ending)
@@ -536,7 +549,7 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
-        <ErrorAlert error={carrying.error} />
+        <ErrorAlert error={carrying.error ?? stopping.error} />
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />
@@ -559,7 +572,8 @@ function SessionItem({
               size="icon"
               className="size-8"
               aria-label={state === "running" ? "Stop Session" : "Close Session"}
-              onClick={() => void api.stopSession(session.id)}
+              disabled={stopping.busy}
+              onClick={() => void stopping.run(() => api.stopSession(session.id))}
             >
               <Square />
             </Button>

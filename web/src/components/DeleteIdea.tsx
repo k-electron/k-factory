@@ -1,5 +1,4 @@
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,21 +11,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ApiError, api, type Idea } from "../api";
+import { useAction } from "../action";
+import { api, type Idea } from "../api";
 import { ErrorAlert } from "./ErrorAlert";
 
-/** Deletes an Idea from its sheet, once the Owner confirms: it can't be undone. */
+/**
+ * Deletes an Idea from its sheet, once the Owner confirms: it can't be undone. The dialog stays
+ * open until the delete lands, so a failure shows inside it (ticket 170).
+ */
 export function DeleteIdea({ idea }: { idea: Idea }) {
-  const [error, setError] = useState<string>();
-  const remove = async () => {
-    try {
-      await api.deleteIdea(idea.id);
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : String(caught));
-    }
-  };
+  const deleting = useAction();
   return (
-    <AlertDialog>
+    <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
       <AlertDialogTrigger asChild>
         <Button variant="outline" className="w-full text-destructive">
           <Trash2 /> Delete Idea
@@ -39,10 +35,17 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
             The Idea and its History go. This can't be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ErrorAlert error={error} />
+        <ErrorAlert error={deleting.error} />
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => void remove()}>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={deleting.busy}
+            onClick={(event) => {
+              event.preventDefault();
+              void deleting.run(() => api.deleteIdea(idea.id));
+            }}
+          >
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>
