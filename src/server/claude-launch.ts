@@ -3,6 +3,7 @@ import {
   type LaunchOptions,
   launchFlags,
 } from "../shared/launch-options.ts";
+import { WAITING_OPTION } from "./tmux.ts";
 
 /** Which Claude conversation a Session runs, and whether it carries on a saved one. */
 export interface Conversation {
@@ -29,12 +30,6 @@ function silentHook(...steps: string[]): string {
 const READY_HOOK = silentHook(
   '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
 );
-
-/**
- * The tmux pane option a Session is Waiting by (#5, ADR 0020): set while Claude Code has
- * stopped partway through a turn for the Owner. Read by `TmuxDriver.panes`.
- */
-export const WAITING_OPTION = "@kf-waiting";
 
 /**
  * Matches the stdin of an event fired inside a subagent, which carries an `agent_id` key, as in
@@ -65,7 +60,8 @@ function waitingHook(waiting: boolean, ignore: string[]): string {
  * Which Claude Code hook events start and end Waiting, as k-bench learned them:
  * - Waiting on `PermissionRequest` (it fires as the prompt shows; `Notification` lags about six
  *   seconds), `PreToolUse` for `AskUserQuestion` and `ExitPlanMode`, and `Elicitation` (an MCP
- *   server's question). A subagent's prompt counts too: it needs the Owner whoever asked.
+ *   server's question). A subagent's permission prompt or MCP question counts too: it needs
+ *   the Owner whoever asked.
  * - Ended on `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `ElicitationResult`,
  *   `Stop`, `StopFailure`, and `SessionStart` except on compaction, which keeps the turn. A
  *   subagent's events never end it. No hook fires when the Owner denies a tool, so the Owner's
