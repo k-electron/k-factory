@@ -1,14 +1,18 @@
+import { useEffect } from "react";
 import { Spinner } from "@/components/ui/spinner";
-import { useAppState } from "./api";
+import { type AppState, useAppState } from "./api";
 import { HomePage } from "./components/HomePage";
 import { SettingsPage } from "./components/SettingsPage";
 import { TerminalPage } from "./components/TerminalPage";
 import { WorkspacePage } from "./components/WorkspacePage";
-import { navigate, useRoute } from "./route";
+import { forgetComposeDraftsOfMissing } from "./composeDraft";
+import { navigate, type Route, useRoute } from "./route";
+import { forgetSmartTypingOfMissing } from "./smartTyping";
 
 export function App() {
   const { state } = useAppState();
   const route = useRoute();
+  useForgetGoneSessions(state, route);
 
   if (!state) {
     return (
@@ -36,4 +40,21 @@ export function App() {
     default:
       return <HomePage state={state} />;
   }
+}
+
+/**
+ * Drops what this Device keeps for Sessions that have gone, their drafts and Smart typing
+ * choices, whatever page is open (design language 3.9). The Session whose page is open counts
+ * as present, so a state read just before it opened can't take its draft.
+ */
+function useForgetGoneSessions(state: AppState | undefined, route: Route): void {
+  const sessions = state?.sessions;
+  const open = route.page === "terminal" ? route.sessionId : undefined;
+  useEffect(() => {
+    if (!sessions) return;
+    const present = new Set(sessions.map((s) => s.id));
+    if (open) present.add(open);
+    forgetComposeDraftsOfMissing(present);
+    forgetSmartTypingOfMissing(present);
+  }, [sessions, open]);
 }

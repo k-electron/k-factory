@@ -8,11 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
-import {
-  composeDraft,
-  forgetComposeDraftsOfMissing,
-  setComposeDraft,
-} from "../composeDraft";
+import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
@@ -24,7 +20,6 @@ import {
   type SessionView,
 } from "../sessionView";
 import {
-  forgetSmartTypingOfMissing,
   setSmartTyping,
   useSmartTypingChoice,
   useSmartTypingOffered,
@@ -107,15 +102,6 @@ export function TerminalPage({
   }, [sessionId, exited]);
 
   useEffect(() => connection?.smartTyping(smartTyping), [connection, smartTyping]);
-
-  // Smart typing choices of Sessions that have gone are dropped from this Device. The list
-  // counts only once it has this Session in it.
-  useEffect(() => {
-    if (!state.sessions.some((s) => s.id === sessionId)) return;
-    const present = new Set(state.sessions.map((s) => s.id));
-    forgetSmartTypingOfMissing(present);
-    forgetComposeDraftsOfMissing(present);
-  }, [state.sessions, sessionId]);
 
   const typeKey = (data: string) => connection?.type(data);
 
