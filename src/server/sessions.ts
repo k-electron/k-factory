@@ -450,13 +450,24 @@ export class Sessions {
     await this.tmux.typePrompt(id, text);
   }
 
-  /** Checks that `text` can go into Session `id` now, once its owed Prompts have gone in. */
+  /**
+   * Checks that `text` can go into Session `id` now, once its owed Prompts have gone in: its
+   * Claude Code runs and isn't Waiting.
+   */
   private async intoRunning(id: string, text: string): Promise<void> {
     if (text.trim() === "") throw new RangeError("A message needs text");
     this.store.session(id); // throws if there is no such Session
-    const state = (await this.tmux.sessionStates()).get(id);
-    if (state === "exited") throw new Refused("Claude Code has exited in this Session");
-    if (state !== "running") throw new Refused("This Session has stopped");
+    const held = (await this.tmux.held()).get(id);
+    if (held?.state === "exited")
+      throw new Refused("Claude Code has exited in this Session");
+    if (held?.state !== "running") throw new Refused("This Session has stopped");
+    // While Waiting, Claude Code shows a permission or question dialog rather than its input,
+    // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
+    if (held.attention === "waiting") {
+      throw new Refused(
+        "Claude Code is asking something. Answer it in the terminal first, then send again.",
+      );
+    }
     await this.typing.get(id);
   }
 

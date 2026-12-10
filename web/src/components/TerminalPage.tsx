@@ -253,6 +253,7 @@ export function TerminalPage({
             <ComposeField
               sessionId={sessionId}
               off={!running}
+              waiting={waiting}
               lineStarted={lineStarted}
               onSent={() => setLineStarted(false)}
             />

@@ -7,7 +7,7 @@ A Session has two places the Owner can write: the Compose field under the Readin
 - While the Reading view shows, the Compose field is the only place to write: the terminal under it takes no keys.
 - Send pastes the message into the pane as the Stage's Prompt is pasted (ADR 0006), line breaks kept as line feeds, then presses Enter as a key of its own. It waits for any Prompt still owed to the Session, so they arrive in order. Sending into an Exited or Stopped Session is refused.
 - Switching to the Terminal view with text in the field pastes it into Claude Code's input, unsent, and clears the field once it is in. If that fails, the draft stays in the field and a Callout at the view switch says why.
-- While the Session is Waiting, Claude Code shows a dialog rather than its input, so a switch leaves the draft in the field: pasted into the dialog, it could answer it (ticket 145).
+- While the Session is Waiting, Claude Code shows a dialog rather than its input, so a switch leaves the draft in the field: pasted into the dialog, it could answer it (ticket 145). For the same reason Send is off while Waiting, the draft stays, and a line over the field's top says to answer in the terminal first; the server refuses a message or a draft carry while Waiting too, so a stale page can't send one.
 - k-factory doesn't read the screen (ADR 0020), so a line left half-typed in the terminal joins the next message sent. The page follows what the Owner typed into the terminal since its last Enter or Ctrl+C, a carried draft included, and the Compose field says so under it.
 - The draft is kept on the Device, per Session, until it is sent or carried (design language 3.5).
 
