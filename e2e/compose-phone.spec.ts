@@ -137,6 +137,38 @@ test("a line typed in the terminal is noted under the field until a message is s
   );
 });
 
+test("questions asked in plain text at the end of a turn leave Send on, and a multi-line answer goes as one message", async ({
+  page,
+}) => {
+  const sessionId = await openReading(page);
+  // A Grill asks its questions in its reply and ends the turn: no dialog, so the Session is
+  // not Waiting (ADR 0020) and the Compose field answers them.
+  await h.send(sessionId, "/grill-questions");
+  await expect(reading(page).getByText("Which made-up colour first?")).toBeVisible();
+  await pause(300);
+  const attention = (await h.state()).sessions.find((s) => s.id === sessionId)?.attention;
+  expect(attention).not.toBe("waiting");
+  await expect(compose(page)).not.toContainText(
+    "Answer Claude Code in the terminal first.",
+  );
+
+  await message(page).click();
+  await page.keyboard.type("1. Blue");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("2. On Friday");
+  await expect(send(page)).toBeEnabled();
+  await send(page).click();
+
+  await expect(message(page)).toHaveValue("");
+  await eventually(() =>
+    expect(h.launches()[0]?.pastes.at(-1)).toBe("1. Blue\n2. On Friday"),
+  );
+  // One Enter after the paste: the answer is one message, its line break kept.
+  await expect(terminal(page)).toContainText("got: 1. Blue");
+  await expect(terminal(page)).toContainText("2. On Friday");
+  await expect(terminal(page)).not.toContainText("got: 2. On Friday");
+});
+
 test("a draft outlives a reload", async ({ page }) => {
   await openReading(page);
   await message(page).fill("not lost");
