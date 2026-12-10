@@ -73,7 +73,7 @@ function rewind(version: number) {
   };
   for (let index = current - 1; index >= version; index--) {
     const undo = UNDO_MIGRATION[index];
-    if (!undo) throw new Error(`No undo for migration ${index}`);
+    if (undo === undefined) throw new Error(`No undo for migration ${index}`);
     db.exec(undo);
   }
   db.exec(`PRAGMA user_version = ${version};`);
@@ -83,6 +83,7 @@ function rewind(version: number) {
 /** A Store with a Workspace, an Idea at the first Stage, and a Session for it. */
 function seeded() {
   const store = new Store(dir);
+  firstPipeline(store);
   const ws = store.createWorkspace("alpha", dir);
   const idea = store.createIdea(ws.id, "Dark mode", "");
   const stage = store.stages()[0];
@@ -146,6 +147,7 @@ test("a Pipeline emptied by the Owner stays empty after a restart; only a new in
 
 test("an install's Spec and Tickets Prompts move to the new defaults only where never edited", () => {
   const store = new Store(dir);
+  firstPipeline(store);
   const byName = (name: string) => {
     const found = store.stages().find((s) => s.name === name);
     if (!found) throw new Error(`No ${name}`);
@@ -168,6 +170,7 @@ test("an install's Spec and Tickets Prompts move to the new defaults only where 
 
 test("an install's Done Stage goes, and the Ideas at it become Done with the Move recorded", () => {
   const store = new Store(dir);
+  firstPipeline(store);
   const ws = store.createWorkspace("alpha", dir);
   const done = store.addStage("Done");
   const shipped = store.addStage("Shipped");

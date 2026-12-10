@@ -28,14 +28,18 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
     await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText([
       /^Idea queue/,
       /^Grill/,
+      /^Wayfind/,
+      /^Prototype/,
       /^Spec/,
       /^Tickets/,
       /^Build/,
       /^Review/,
+      /^Retro/,
+      /^Diagnose/,
     ]);
     await expect(
       panel(page).getByRole("list", { name: "Review Routes" }).getByRole("listitem"),
-    ).toHaveText(["Finish", "Back: Changes requested → Build"]);
+    ).toHaveText(["Merged → Retro", "Back: Changes requested → Build"]);
     const grill = panel(page).getByRole("region", { name: "Grill" });
     await expect(grill.locator("[aria-current='true']")).toContainText("Dark mode");
     const terminal = await page.locator(".xterm-screen").boundingBox();

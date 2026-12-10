@@ -51,7 +51,18 @@ test("the Stages show top to bottom joined by arrows, with no sideways scroll", 
   const wsId = await workspaceWithIdea("Spec");
   await page.goto(`${h.base}/w/${wsId}`);
 
-  const names = ["Idea queue", "Grill", "Spec", "Tickets", "Build", "Review"];
+  const names = [
+    "Idea queue",
+    "Grill",
+    "Wayfind",
+    "Prototype",
+    "Spec",
+    "Tickets",
+    "Build",
+    "Review",
+    "Retro",
+    "Diagnose",
+  ];
   let above = -1;
   for (const name of names) {
     const box = await page.getByRole("region", { name }).boundingBox();
@@ -104,10 +115,14 @@ test("an Idea's menu offers its Stage's Routes first, then every place", async (
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Idea queue",
     "Grill",
+    "Wayfind",
+    "Prototype",
     "Spec",
     "Tickets",
     "Build",
     "Review",
+    "Retro",
+    "Diagnose",
     "Done",
   ]);
   await page.keyboard.press("Escape");
@@ -116,13 +131,13 @@ test("an Idea's menu offers its Stage's Routes first, then every place", async (
   await expect(page).toHaveURL(/\/s\//);
 });
 
-test("at the last Stage the first offer is Finish", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Review");
+test("at Retro the first offer is Finish", async ({ page }) => {
+  const wsId = await workspaceWithIdea("Retro");
   await page.goto(`${h.base}/w/${wsId}`);
   await page.getByRole("button", { name: "Actions for Dark mode" }).click();
   await expect(page.getByRole("menuitem").first()).toHaveText("Finish");
   await page.keyboard.press("Escape");
-  await openIdea(page, "Review");
+  await openIdea(page, "Retro");
   await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });

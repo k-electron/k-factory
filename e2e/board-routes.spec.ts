@@ -32,16 +32,20 @@ test("each Stage lists its Routes, and a Route back to an earlier Stage is marke
 
   await expect(routesOn(page, "Grill")).toHaveText([
     "Move to Spec",
-    "Small fix: skip the spec → Build",
+    "Needs a prototype → Prototype",
+    "Too big: chart a map → Wayfind",
+    "Small: build it now → Build",
   ]);
+  await expect(routesOn(page, "Prototype")).toHaveText(["Back: Answered → Grill"]);
   await expect(routesOn(page, "Spec")).toHaveText([
     "Move to Tickets",
     "Back: Needs more grilling → Grill",
   ]);
   await expect(routesOn(page, "Review")).toHaveText([
-    "Finish",
+    "Merged → Retro",
     "Back: Changes requested → Build",
   ]);
+  await expect(routesOn(page, "Retro")).toHaveText(["Finish"]);
   await expect(
     page
       .getByRole("region", { name: "Idea queue" })
