@@ -8,6 +8,7 @@ import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
 import { GitHub } from "./github.ts";
 import { InFlight } from "./in-flight.ts";
+import { IssueOpener } from "./issue-opener.ts";
 import { Moves } from "./moves.ts";
 import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
@@ -36,13 +37,26 @@ export async function startServer(
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
   const sessions = new Sessions(store, tmux, config.claudeProgram);
-  const moves = new Moves(store, sessions, new GitHub(config.ghProgram));
   const changes = new Changes();
+  const requests = new InFlight();
+  const issues = new IssueOpener(
+    store,
+    new GitHub(config.ghProgram),
+    () => changes.notify(),
+    requests,
+  );
+  const moves = new Moves(store, sessions, issues);
   changes.watchSessions(tmux, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
-  const app = createApp({ store, sessions, moves, changes, webDir: config.webDir });
-  const requests = new InFlight();
+  const app = createApp({
+    store,
+    sessions,
+    moves,
+    issues,
+    changes,
+    webDir: config.webDir,
+  });
 
   const server = serve({
     fetch: guard.wrapFetch(requests.wrap(app.fetch)),
@@ -77,7 +91,8 @@ export async function startServer(
           server.closeAllConnections();
         });
         // A request whose connection was just dropped still runs: a Move may be waiting on
-        // gh. The Store closes once each has finished writing.
+        // gh, and an Idea just added may still be opening its Issue. The Store closes once
+        // each has finished writing.
         await requests.settled(STOP_WAIT_MS);
         store.close();
       })();

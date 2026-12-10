@@ -21,6 +21,7 @@ import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
+import type { IssueOpener } from "./issue-opener.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
@@ -30,11 +31,19 @@ export interface AppDeps {
   store: Store;
   sessions: Sessions;
   moves: Moves;
+  issues: IssueOpener;
   changes: Changes;
   webDir?: string;
 }
 
-export function createApp({ store, sessions, moves, changes, webDir }: AppDeps): Hono {
+export function createApp({
+  store,
+  sessions,
+  moves,
+  issues,
+  changes,
+  webDir,
+}: AppDeps): Hono {
   const app = new Hono();
 
   app.onError((error, c) => {
@@ -216,10 +225,11 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     const body = await c.req.json<{ title?: string; notes?: string }>();
     const title = (body.title ?? "").trim();
     if (title === "") throw new RangeError("An Idea needs a title");
-    return c.json(
-      store.createIdea(c.req.param("id"), title, (body.notes ?? "").trim()),
-      201,
-    );
+    const idea = store.createIdea(c.req.param("id"), title, (body.notes ?? "").trim());
+    // The Issue opens behind the answer (#86): the Idea shows at once, and its Issue, or why
+    // it has none, follows as a change.
+    issues.open(idea.id).catch((error) => console.error(error));
+    return c.json(idea, 201);
   });
 
   app.patch("/api/ideas/:id", async (c) => {

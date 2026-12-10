@@ -40,31 +40,81 @@ interface GhResponse {
   body: string;
 }
 
-const LABEL_IDEA = "idea";
+/** The label that marks an Issue as an Idea's, made in a repo the first time it's needed. */
+const IDEA_LABEL = {
+  name: "idea",
+  color: "1d76db",
+  description: "An Idea on the k-factory board",
+};
 const PAGE = 100;
 
 export class GitHub {
   private readonly ghProgram: string;
   /** The ETag of the last full read's first page, by folder. */
   private readonly etags = new Map<string, string>();
+  /** Folders whose repo already has the `idea` label. */
+  private readonly labelled = new Set<string>();
 
   constructor(ghProgram: string) {
     this.ghProgram = ghProgram;
   }
 
-  /** Opens an Issue in the repo of `folder`, titled `title` with `body`. */
-  async openIssue(folder: string, title: string, body: string): Promise<IssueOutcome> {
+  /**
+   * Opens an Idea's Issue in the repo of `folder`, titled `title` with `body` and labelled
+   * `idea`, making the label first if the repo hasn't got it. A label that can't be made doesn't
+   * stop the Issue: it opens all the same.
+   */
+  async openIdeaIssue(
+    folder: string,
+    title: string,
+    body: string,
+  ): Promise<IssueOutcome> {
+    await this.ensureIdeaLabel(folder);
     const response = await this.api(
       folder,
       "open the Issue",
       "repos/{owner}/{repo}/issues",
-      ["-X", "POST", "-f", `title=${title}`, "-f", `body=${body}`],
+      [
+        "-X",
+        "POST",
+        "-f",
+        `title=${title}`,
+        "-f",
+        `body=${body}`,
+        "-f",
+        `labels[]=${IDEA_LABEL.name}`,
+      ],
     );
     if ("error" in response) return response;
     const number = (JSON.parse(response.body) as { number?: number }).number;
     return number
       ? { issue: `#${number}` }
       : { error: "GitHub sent back no Issue number" };
+  }
+
+  /**
+   * Makes the `idea` label in `folder`'s repo once. One already there (422) is kept as it is;
+   * one that can't be made is tried again with the next Issue.
+   */
+  private async ensureIdeaLabel(folder: string): Promise<void> {
+    if (this.labelled.has(folder)) return;
+    const response = await this.api(
+      folder,
+      "make the idea label",
+      "repos/{owner}/{repo}/labels",
+      [
+        "-X",
+        "POST",
+        "-f",
+        `name=${IDEA_LABEL.name}`,
+        "-f",
+        `color=${IDEA_LABEL.color}`,
+        "-f",
+        `description=${IDEA_LABEL.description}`,
+      ],
+      [422],
+    );
+    if (!("error" in response)) this.labelled.add(folder);
   }
 
   /**
@@ -81,8 +131,9 @@ export class GitHub {
       const response = await this.api(
         folder,
         "read the Issues",
-        `repos/{owner}/{repo}/issues?labels=${LABEL_IDEA}&state=all&sort=updated&direction=desc&per_page=${PAGE}&page=${page}`,
+        `repos/{owner}/{repo}/issues?labels=${IDEA_LABEL.name}&state=all&sort=updated&direction=desc&per_page=${PAGE}&page=${page}`,
         known ? ["-H", `If-None-Match: ${known}`] : [],
+        [304],
       );
       if ("error" in response) {
         this.etags.delete(folder);
@@ -102,13 +153,14 @@ export class GitHub {
   /**
    * Runs `gh api <path> --include` in `folder`; `doing` names the work for an error, as in "gh
    * took longer than a minute to read the Issues". gh exits non-zero for any status above 299,
-   * 304 included, so the status comes from what it printed, not from how it ended.
+   * so a status the caller expects, in `accept`, comes back from what gh printed.
    */
   private async api(
     folder: string,
     doing: string,
     path: string,
     options: string[],
+    accept: number[] = [],
   ): Promise<GhResponse | { error: string }> {
     let stdout: string;
     try {
@@ -125,7 +177,7 @@ export class GitHub {
       if (error.code === "ENOENT") return { error: NO_GH };
       if (error.killed) return { error: `gh took longer than a minute to ${doing}` };
       const response = parseIncluded(error.stdout ?? "");
-      if (response?.status === 304) return response;
+      if (response && accept.includes(response.status)) return response;
       // Never the error's message: it repeats the command, notes and all.
       const line = (error.stderr ?? "").split("\n").find((l) => l.trim() !== "");
       return { error: line?.trim() ?? `gh couldn't ${doing} and gave no reason` };

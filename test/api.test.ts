@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   Flow,
   Idea,
@@ -843,7 +843,7 @@ describe("Done", () => {
     expect(ideas[0]?.doneAt).toEqual(expect.any(Number));
     await pause(300);
     expect(h.launches()).toHaveLength(launches); // finishing opens nothing
-    expect(h.ghCalls()).toHaveLength(1);
+    expect(readRepo(h.project).issues).toHaveLength(1);
   });
 
   test("an Idea at any Stage can be finished, but not one in the Idea queue", async () => {
@@ -948,7 +948,7 @@ describe("Done", () => {
       fromDone: true,
       toDone: false,
     });
-    expect(h.ghCalls()).toHaveLength(1);
+    expect(readRepo(h.project).issues).toHaveLength(1);
   });
 });
 
@@ -1143,27 +1143,55 @@ describe("Routes", () => {
 });
 
 describe("Issues", () => {
-  test("entering the Pipeline opens one Issue in the Workspace's repo, from the Idea", async () => {
+  test("adding an Idea opens its Issue in the Workspace's repo, labelled idea", async () => {
     const ws = await workspace();
     const created = await idea(ws.id, "Dark mode", "Follow the system");
-    const moved = await move(created.id, (await stage("Grill")).id);
-    expect(moved.body.idea).toMatchObject({ issue: "#41", issueError: "" });
-    expect(h.ghCalls()).toHaveLength(1);
-    expect(h.ghCalls()[0]?.cwd).toBe(h.project);
-    expect(readRepo(h.project).issues).toMatchObject([
-      { number: 41, title: "Dark mode", body: "Follow the system", state: "open" },
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]).toMatchObject({ issue: "#41", issueError: "" }),
+    );
+    expect(h.ghCalls().every((call) => call.cwd === h.project)).toBe(true);
+    const repo = readRepo(h.project);
+    expect(repo.issues).toMatchObject([
+      {
+        number: 41,
+        title: "Dark mode",
+        body: "Follow the system",
+        state: "open",
+        labels: ["idea"],
+      },
     ]);
+    expect(repo.labels.map((label) => label.name)).toContain("idea");
+    expect(created.stageId).toBeNull();
   });
 
-  test("a later Move opens no other Issue, even back on from the Idea queue", async () => {
+  test("a Move onto the Pipeline opens no second Issue, nor does a later one", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
-    await move(created.id, (await stage("Grill")).id);
+    const moved = await move(created.id, (await stage("Grill")).id);
+    expect(moved.body.idea).toMatchObject({ issue: "#41", issueError: "" });
     await move(created.id, (await stage("Spec")).id);
     await move(created.id, null);
     await move(created.id, (await stage("Build")).id);
-    expect(h.ghCalls()).toHaveLength(1);
+    expect(readRepo(h.project).issues).toHaveLength(1);
     expect((await h.state()).ideas[0]?.issue).toBe("#41");
+  });
+
+  test("an Idea removed while its Issue is still opening stays removed, and nothing breaks", async () => {
+    const errors = vi.spyOn(console, "error");
+    try {
+      const ws = await workspace();
+      const releaseGh = h.holdGh();
+      const created = await idea(ws.id);
+      await eventually(() => expect(h.ghCalls()).not.toHaveLength(0));
+      await h.api("DELETE", `/api/ideas/${created.id}`);
+      releaseGh();
+      await eventually(() => expect(readRepo(h.project).issues).toHaveLength(1));
+      await pause(200);
+      expect((await h.state()).ideas).toEqual([]);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
   });
 
   test("the Prompt names the Idea's Issue", async () => {
@@ -1180,85 +1208,92 @@ describe("Issues", () => {
 
   test("a Move made while the Issue is still opening opens no second one", async () => {
     const ws = await workspace();
-    const created = await idea(ws.id);
     const releaseGh = h.holdGh();
-    const first = move(created.id, (await stage("Grill")).id);
-    await eventually(() => expect(h.ghCalls()).toHaveLength(1));
-    await move(created.id, null);
-    const second = move(created.id, (await stage("Grill")).id);
+    const created = await idea(ws.id);
+    await eventually(() => expect(h.ghCalls()).not.toHaveLength(0));
+    const moving = move(created.id, (await stage("Grill")).id);
     await pause(200);
     releaseGh();
-    await Promise.all([first, second]);
-    expect(h.ghCalls()).toHaveLength(1);
-    expect((await second).body.idea).toMatchObject({ issue: "#41", issueError: "" });
+    expect((await moving).body.idea).toMatchObject({ issue: "#41", issueError: "" });
+    expect(readRepo(h.project).issues).toHaveLength(1);
   });
 
   test("an Issue the Owner types in while gh is still working is kept", async () => {
     const ws = await workspace();
-    const created = await idea(ws.id);
     const releaseGh = h.holdGh();
-    const moving = move(created.id, (await stage("Grill")).id);
-    await eventually(() => expect(h.ghCalls()).toHaveLength(1));
+    const created = await idea(ws.id);
+    await eventually(() => expect(h.ghCalls()).not.toHaveLength(0));
     await h.api("PATCH", `/api/ideas/${created.id}`, { issue: "#7" });
     releaseGh();
-    expect((await moving).body.idea).toMatchObject({ issue: "#7", issueError: "" });
+    await eventually(() => expect(readRepo(h.project).issues).toHaveLength(1));
+    await pause(200);
+    expect((await h.state()).ideas[0]).toMatchObject({ issue: "#7", issueError: "" });
   });
 
   test("when gh fails without a word, the reason says so and doesn't repeat the notes", async () => {
     const ws = await workspace();
-    const created = await idea(ws.id, "Dark mode", "Private detail");
     writeFileSync(join(h.project, "gh-silent"), "");
-    const moved = await move(created.id, (await stage("Grill")).id);
-    expect(moved.body.idea.issueError).toBe(
-      "gh couldn't open the Issue and gave no reason",
+    await idea(ws.id, "Dark mode", "Private detail");
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]?.issueError).toBe(
+        "gh couldn't open the Issue and gave no reason",
+      ),
     );
   });
 
   test("an Idea whose Issue the Owner typed in opens none", async () => {
     const ws = await workspace();
+    writeFileSync(join(h.project, "no-github"), "");
     const created = await idea(ws.id);
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]?.issueError).not.toBe(""),
+    );
+    rmSync(join(h.project, "no-github"));
     await h.api("PATCH", `/api/ideas/${created.id}`, { issue: "#7" });
     await move(created.id, (await stage("Grill")).id);
-    expect(h.ghCalls()).toEqual([]);
+    expect(readRepo(h.project).issues).toEqual([]);
   });
 
-  test("with no GitHub repo the Idea moves without an Issue, says why, and tries again next time", async () => {
+  test("with no GitHub repo the Idea is added without an Issue, says why, and gets one on the next try", async () => {
     const ws = await workspace();
-    const created = await idea(ws.id);
     writeFileSync(join(h.project, "no-github"), "");
-    const moved = await move(created.id, (await stage("Grill")).id);
-    expect(moved.body.sessionId).toEqual(expect.any(String));
-    expect(moved.body.idea).toMatchObject({
-      issue: "",
-      issueError: expect.stringContaining("no git remotes found"),
-    });
+    const created = await idea(ws.id);
+    expect(created.title).toBe("Dark mode");
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]).toMatchObject({
+        issue: "",
+        issueError: expect.stringContaining("no git remotes found"),
+      }),
+    );
 
     rmSync(join(h.project, "no-github"));
-    await move(created.id, null);
-    const again = await move(created.id, (await stage("Grill")).id);
-    expect(again.body.idea).toMatchObject({ issue: "#41", issueError: "" });
+    const moved = await move(created.id, (await stage("Grill")).id);
+    expect(moved.body.sessionId).toEqual(expect.any(String));
+    expect(moved.body.idea).toMatchObject({ issue: "#41", issueError: "" });
   });
 
   test("typing an Issue in by hand clears the reason there was none", async () => {
     const ws = await workspace();
-    const created = await idea(ws.id);
     writeFileSync(join(h.project, "no-github"), "");
-    await move(created.id, (await stage("Grill")).id);
+    const created = await idea(ws.id);
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]?.issueError).toContain("no git remotes found"),
+    );
     const emptied = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, { issue: "" });
     expect(emptied.body.issueError).toContain("no git remotes found");
     const typed = await h.api<Idea>("PATCH", `/api/ideas/${created.id}`, { issue: "#9" });
     expect(typed.body).toMatchObject({ issue: "#9", issueError: "" });
   });
 
-  test("with no gh on the Host the Idea moves without an Issue and says so", async () => {
+  test("with no gh on the Host the Idea is added without an Issue and says so", async () => {
     await h.close();
     h = await startHarness({ ghProgram: "/nonexistent/gh" });
     const ws = await workspace();
-    const created = await idea(ws.id);
-    const moved = await move(created.id, (await stage("Grill")).id);
-    expect(moved.status).toBe(200);
-    expect(moved.body.idea.issueError).toBe(
-      "gh, the GitHub CLI, isn't installed on the Host",
+    await idea(ws.id);
+    await eventually(async () =>
+      expect((await h.state()).ideas[0]?.issueError).toBe(
+        "gh, the GitHub CLI, isn't installed on the Host",
+      ),
     );
   });
 });
