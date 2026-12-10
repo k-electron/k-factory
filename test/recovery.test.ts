@@ -472,4 +472,22 @@ describe("a k-factory restart types the Prompts it still owed (#151)", () => {
     await pause(1200);
     expect(h.launches()[0]?.pastes).toHaveLength(1);
   });
+
+  test("a Session still starting at a restart, with nothing owed, gets a later Prompt only once it is ready", async () => {
+    const grill = await stageId("Grill");
+    expect((await h.api("PATCH", `/api/stages/${grill}`, { prompt: "" })).status).toBe(
+      204,
+    );
+    const { sessionId, release } = await grillingNotReady();
+    const ideaId = (await sessionOf(sessionId)).ideaId;
+    await h.restart();
+
+    expect(await moveTo(ideaId, "Spec")).toBe(sessionId);
+    await pause(600);
+    expect(h.launches()[0]?.pastes).toEqual([]);
+    release();
+    await eventually(() =>
+      expect(h.launches()[0]?.pastes).toEqual([expect.stringMatching(/^\/to-spec\n/)]),
+    );
+  });
 });
