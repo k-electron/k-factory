@@ -140,6 +140,8 @@ test("a child blocked by an open issue can't be Moved until it closes", async ()
     blockedBy: [index],
   });
   await sync();
+  // The children's Stage labels are written behind the first sync; let that finish first.
+  await sync();
   const child = await ideaOfIssue(ranking);
   expect(child?.waitingOn).toEqual([{ number: index, title: "Which index?" }]);
   const refused = await h.api<{ error: string }>(

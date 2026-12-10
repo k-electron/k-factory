@@ -21,9 +21,7 @@ export function reconcile(
 ): boolean {
   const ideas = store.ideas().filter((idea) => idea.workspaceId === workspaceId);
   const byIssue = new Map(ideas.map((idea) => [idea.issue, idea.id]));
-  const stageOf = new Map(
-    store.stages().map((stage) => [stageLabel(stage.name).name, stage.id]),
-  );
+  const stageOf = stagesByLabel(store);
   let changed = false;
   for (const issue of issues) {
     const read = readOf(issue);
@@ -75,11 +73,36 @@ function arrive(
   issue: GitHubIssue,
   read: Read,
   stageOf: Map<string, string>,
-): void {
+): string {
   const { id } = store.createIdea(workspaceId, issue.title, issue.body);
   store.setIssue(id, { issue: `#${issue.number}` });
   place(store, id, read, stageOf);
   store.setLastRead(id, keep(read));
+  return id;
+}
+
+/**
+ * A new child Idea for an open sub-issue (#91), returning its id. A `stage:` label places it,
+ * as it does any Issue; with none it starts at the first Stage of `flowName`, the Flow its
+ * wayfinder label asks for, or waits in the Idea queue when there is none.
+ */
+export function adopt(
+  store: Store,
+  workspaceId: string,
+  issue: GitHubIssue,
+  flowName: string | null,
+): string {
+  const read = readOf(issue);
+  const id = arrive(store, workspaceId, issue, read, stagesByLabel(store));
+  const flow = store.flows().find((each) => each.name === flowName);
+  const first = flow?.stageIds[0];
+  if (read.stages.length === 0 && flow && first) store.moveIdea(id, first, flow.id);
+  return id;
+}
+
+/** Each Stage's id, by its `stage:` label. */
+function stagesByLabel(store: Store): Map<string, string> {
+  return new Map(store.stages().map((stage) => [stageLabel(stage.name).name, stage.id]));
 }
 
 /**

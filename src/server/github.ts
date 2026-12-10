@@ -5,8 +5,9 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { Ticket } from "../shared/api.ts";
+import type { IssueSummary, Ticket } from "../shared/api.ts";
 import { type Label, STAGE_PREFIX } from "./stage-label.ts";
+import { subIssueKind } from "./wayfinder.ts";
 
 const run = promisify(execFile);
 
@@ -58,7 +59,7 @@ interface GhResponse {
 }
 
 /** The label that marks an Issue as an Idea's. */
-const IDEA_LABEL: Label = {
+export const IDEA_LABEL: Label = {
   name: "idea",
   color: "1d76db",
   description: "An Idea in k-factory",
@@ -79,8 +80,17 @@ export function issueNumber(reference: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-/** An Idea's Tickets as read from GitHub, or why they couldn't be. */
-export type IdeaTickets = { tickets: Ticket[] } | GhError;
+/**
+ * A child Idea's Issue as read among its parent's sub-issues (#91): the Flow its wayfinder
+ * label asks for, if any, and the open issues blocking it.
+ */
+export interface ChildIssue extends GitHubIssue {
+  flow: string | null;
+  waitingOn: IssueSummary[];
+}
+
+/** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
+export type SubIssues = { tickets: Ticket[]; children: ChildIssue[] } | GhError;
 
 export class GitHub {
   private readonly ghProgram: string;
@@ -245,27 +255,29 @@ export class GitHub {
   }
 
   /**
-   * Reads an Idea's Tickets (#90): the sub-issues of its Issue that aren't labelled `idea`, in
-   * GitHub's order. For each open one, the open issues it is blocked by are read from that issue
-   * itself, as the sub-issues list doesn't carry them. Each read sends the ETag of its last
-   * answer, so an unchanged one costs no rate limit.
+   * Reads the sub-issues of an Idea's Issue, in GitHub's order (#90, #91): its child Ideas'
+   * Issues, and its Tickets, the rest. For each open one, the open issues it is blocked by are
+   * read from that issue itself, as the sub-issues list doesn't carry them. Each read sends the
+   * ETag of its last answer, so an unchanged one costs no rate limit.
    */
-  async readTickets({ folder, number }: IssueRef): Promise<IdeaTickets> {
-    const subIssues = await this.readAll(
+  async readSubIssues({ folder, number }: IssueRef): Promise<SubIssues> {
+    const listed = await this.readAll(
       folder,
-      "read the Tickets",
+      "read the sub-issues",
       `repos/{owner}/{repo}/issues/${number}/sub_issues`,
     );
-    if ("error" in subIssues) return subIssues;
-    const tickets: Ticket[] = [];
-    for (const issue of subIssues.items) {
-      if (issueLabels(issue).includes(IDEA_LABEL.name)) continue;
+    if ("error" in listed) return listed;
+    const read: { tickets: Ticket[]; children: ChildIssue[] } = {
+      tickets: [],
+      children: [],
+    };
+    for (const issue of listed.items) {
       const done = issue.state === "closed";
-      let waitingOn: Ticket["waitingOn"] = [];
+      let waitingOn: IssueSummary[] = [];
       if (!done) {
         const blockers = await this.readAll(
           folder,
-          "read what blocks a Ticket",
+          "read what blocks a sub-issue",
           `repos/{owner}/{repo}/issues/${issue.number}/dependencies/blocked_by`,
         );
         if ("error" in blockers) return blockers;
@@ -273,15 +285,32 @@ export class GitHub {
           .filter((blocker) => blocker.state === "open")
           .map(({ number, title }) => ({ number, title }));
       }
-      tickets.push({
-        number: issue.number,
-        title: issue.title,
-        done,
-        url: issue.html_url,
-        waitingOn,
-      });
+      const kind = subIssueKind(issueLabels(issue), IDEA_LABEL.name);
+      if (kind.child)
+        read.children.push({ ...fromRest(issue), flow: kind.flow, waitingOn });
+      else
+        read.tickets.push({
+          number: issue.number,
+          title: issue.title,
+          done,
+          url: issue.html_url,
+          waitingOn,
+        });
     }
-    return { tickets };
+    return read;
+  }
+
+  /** Labels the Issue `idea`, making the label first if the repo hasn't got it (#91). */
+  async labelIdea({ folder, number }: IssueRef): Promise<WriteOutcome> {
+    await this.ensureLabel(folder, IDEA_LABEL);
+    return written(
+      await this.api(
+        folder,
+        "label the Issue",
+        `repos/{owner}/{repo}/issues/${number}/labels`,
+        ["-X", "POST", ...fields({ "labels[]": IDEA_LABEL.name })],
+      ),
+    );
   }
 
   /** Every page of a list of issues, each read with the ETag of its last answer. */
