@@ -101,7 +101,7 @@ function IdeaDetails({
         </SheetDescription>
       </SheetHeader>
       <AppSheetBody>
-        <IdeaFields idea={idea} stages={state.stages} />
+        <IdeaFields idea={idea} stages={state.stages} flows={state.flows} />
         <Separator />
         {stage ? (
           <OpenSession
@@ -136,7 +136,15 @@ function IdeaDetails({
   );
 }
 
-function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }) {
+function IdeaFields({
+  idea,
+  stages,
+  flows,
+}: {
+  idea: Idea;
+  stages: AppState["stages"];
+  flows: AppState["flows"];
+}) {
   const [title, setTitle] = useState(idea.title);
   const [notes, setNotes] = useState(idea.notes);
   const [issue, setIssue] = useState(idea.issue);
@@ -150,7 +158,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
   };
 
   const confirmFinish = useConfirmFinish();
-  const offers = moveOffers(idea, stages, confirmFinish);
+  const offers = moveOffers(idea, stages, flows, confirmFinish);
   return (
     <FieldGroup>
       {offers.length > 0 ? (

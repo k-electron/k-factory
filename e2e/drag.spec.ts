@@ -75,7 +75,7 @@ async function touchDrag(page: Page, from: Locator, to: Locator, holdMs: number)
   const cdp = await page.context().newCDPSession(page);
   const a = await centre(from);
   const b = await centre(to);
-  const touch = (type: string, x: number, y: number) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: type === "touchEnd" ? [] : [{ x, y }],
@@ -110,7 +110,7 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
     line.getByRole("region", { name: "Diagnose", exact: true }).getByRole("button", {
       name: "Dark mode",
     }),
-  ).toHaveAccessibleDescription("Diagnose");
+  ).toHaveAccessibleDescription(/^Diagnose/);
   await expect(chip(page).locator(".bg-flow-red")).toBeVisible();
 });
 

@@ -1,3 +1,4 @@
+import { useDroppable } from "@dnd-kit/core";
 import { ChevronDown } from "lucide-react";
 import {
   type ReactNode,
@@ -17,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { FlowColor } from "../../../src/shared/pipeline.ts";
 import type { Stage } from "../api";
-import { flowText } from "../flowColor";
+import { flowBorder, flowText } from "../flowColor";
 import { arcLevels, type MetroStop, metroGraph, type Track } from "../metro";
 import { DONE } from "../place";
 
@@ -28,15 +29,20 @@ export type Axis = "column" | "row";
  * each stop's Ideas beside it. The main line joins the stops in the Flow's colour; skips and
  * back Routes arc beside it, the back ones dashed. It runs top to bottom (`column`) on a phone
  * and in the panel beside the terminal, and left to right (`row`) on a wide screen, with Route
- * names on the arcs.
+ * names on the arcs. Each stop takes a dropped chip (#96), and lights up in the line's colour
+ * while the chip being dragged could be dropped there.
  */
 export function MetroLine({
+  lineKey,
   stages,
   color,
   axis,
   count,
   content,
+  reachable,
 }: {
+  /** Names the line among the board's lines, for the stops' drop targets. */
+  lineKey: string;
   /** The line's Stages, in its Flow's order. */
   stages: Stage[];
   /** Its Flow's colour; null for the Stages on no Flow. */
@@ -46,6 +52,8 @@ export function MetroLine({
   count: (stop: string) => number;
   /** What sits beside a stop: its chips, and the Idea queue's new-Idea form. */
   content: (stop: string) => ReactNode;
+  /** Whether the chip being dragged could be dropped at a stop. */
+  reachable: (stop: string) => boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const graph = metroGraph(stages);
@@ -73,6 +81,11 @@ export function MetroLine({
           axis={axis}
           count={count(stop.id)}
           folded={stop.id === DONE}
+          drop={{
+            id: `${lineKey}|${stop.id}`,
+            reachable: reachable(stop.id),
+            color,
+          }}
         >
           {content(stop.id)}
         </Stop>
@@ -90,12 +103,20 @@ export function StopCount({ count }: { count: number }) {
   );
 }
 
+/** A stop's drop target on a line (#96): its id, and whether the dragged chip could land there. */
+export interface StopDrop {
+  id: string;
+  reachable: boolean;
+  color: FlowColor | null;
+}
+
 /** A stop: its name and count on a pill, with what sits there beside it. */
 export function Stop({
   stop,
   axis,
   count,
   folded = false,
+  drop,
   children,
 }: {
   stop: MetroStop;
@@ -103,8 +124,15 @@ export function Stop({
   count: number;
   /** Done: its name opens and folds what sits beside it. */
   folded?: boolean;
+  /** Where a stop on a line takes a dropped chip; the Idea queue takes none. */
+  drop?: StopDrop;
   children: ReactNode;
 }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: drop?.id ?? stop.id,
+    disabled: !drop?.reachable,
+  });
+  const lit = drop?.reachable ?? false;
   const name = (
     <>
       <span className="truncate">{stop.name}</span>
@@ -114,8 +142,11 @@ export function Stop({
       ) : null}
     </>
   );
-  const pill =
-    "relative z-10 flex h-7 w-28 shrink-0 items-center justify-between gap-1 rounded-full border-2 bg-background px-2.5 font-medium text-xs";
+  const pill = cn(
+    "relative z-10 flex h-7 w-28 shrink-0 items-center justify-between gap-1 rounded-full border-2 bg-background px-2.5 font-medium text-xs transition-colors",
+    lit && cn(flowBorder(drop?.color ?? null), "border-solid"),
+    lit && isOver && "bg-accent",
+  );
   const section = cn(
     "relative flex gap-2",
     axis === "row" ? "w-40 shrink-0 flex-col items-center" : "items-start",
@@ -124,9 +155,10 @@ export function Stop({
   if (folded) {
     return (
       <Collapsible asChild>
-        <section aria-label={stop.name} className={section}>
+        <section ref={setNodeRef} aria-label={stop.name} className={section}>
           <CollapsibleTrigger
             data-stop={stop.id}
+            data-reachable={lit ? "" : undefined}
             className={cn(
               pill,
               "group cursor-pointer border-dashed outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
@@ -140,8 +172,8 @@ export function Stop({
     );
   }
   return (
-    <section aria-label={stop.name} className={section}>
-      <div data-stop={stop.id} className={pill}>
+    <section ref={setNodeRef} aria-label={stop.name} className={section}>
+      <div data-stop={stop.id} data-reachable={lit ? "" : undefined} className={pill}>
         {name}
       </div>
       <div className={beside}>{children}</div>
