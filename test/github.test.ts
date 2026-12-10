@@ -155,3 +155,28 @@ test("an Issue's number is read from a reference such as #12, and nothing else",
   expect(issueNumber("12")).toBeUndefined();
   expect(issueNumber("https://github.com/example/project/issues/12")).toBeUndefined();
 });
+
+test("the fake keeps every change when gh calls run at once, as GitHub does", async () => {
+  editRepo(folder, (repo) => {
+    for (let n = 1; n <= 12; n++) {
+      repo.issues.push({
+        number: n,
+        title: "",
+        body: "",
+        state: "open",
+        stateReason: null,
+        labels: [],
+        subIssues: [],
+        blockedBy: [],
+      });
+    }
+  });
+  const numbers = readRepo(folder).issues.map((issue) => issue.number);
+  await Promise.all(
+    numbers.map((number) =>
+      github.editIssueText({ folder, number }, { title: `#${number}` }),
+    ),
+  );
+  const titles = readRepo(folder).issues.map((issue) => issue.title);
+  expect(titles).toEqual(numbers.map((number) => `#${number}`));
+});
