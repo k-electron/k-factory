@@ -2,7 +2,7 @@
 // A stand-in for the GitHub CLI that is a small, stateful GitHub (#85). It answers `gh api`
 // REST calls for the repo of the folder it runs in, keeping that repo's issues, labels,
 // sub-issues and blocked-by links in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
-// and edits it). Every run is logged, with the status it answered, to $KF_TEST_LOG/gh-calls.jsonl.
+// and edits it). Each answer's ETag is a hash of its body. Every run is logged, with the status it answered, to $KF_TEST_LOG/gh-calls.jsonl.
 //
 // Like gh, it fills `{owner}` and `{repo}` from the folder's remote, prints the status line and
 // headers before the body with `--include`, sends `If-None-Match` from `-H` and answers 304 when
@@ -15,6 +15,8 @@ import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// The repo file and its empty state are also in test/fixtures/fake-repo.ts, which this script
+// can't import: change both together.
 const REPO_FILE = ".fake-github.json";
 const log = process.env.KF_TEST_LOG;
 const args = process.argv.slice(2);
@@ -84,7 +86,7 @@ if (
 
 const repo = existsSync(REPO_FILE)
   ? JSON.parse(readFileSync(REPO_FILE, "utf8"))
-  : { nextNumber: 41, issues: [], labels: [], version: 0 };
+  : { nextNumber: 41, issues: [], labels: [] };
 let changed = false;
 
 const asJson = (issue) => ({
@@ -135,7 +137,9 @@ function issues() {
   const list = repo.issues
     .filter((issue) => want.every((label) => issue.labels.includes(label)))
     .filter((issue) => state === "all" || issue.state === state);
-  return [200, list.map(asJson)];
+  const perPage = Number(url.searchParams.get("per_page") ?? 30);
+  const page = Number(url.searchParams.get("page") ?? 1);
+  return [200, list.slice((page - 1) * perPage, page * perPage).map(asJson)];
 }
 
 function oneIssue(issue, sub, subId, rest) {
@@ -194,7 +198,6 @@ function route() {
 
 const [answered, body] = route();
 if (changed) {
-  repo.version = (repo.version ?? 0) + 1;
   writeFileSync(REPO_FILE, JSON.stringify(repo, null, 2));
 }
 const text = JSON.stringify(body);

@@ -52,7 +52,7 @@ export interface Harness {
   screen(sessionId: string): Promise<string>;
   /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
   scrollPosition(sessionId: string): Promise<number>;
-  /** Every run of the stand-in `gh`: its arguments and folder. */
+  /** Every run of the stand-in `gh`: its arguments, folder and, once answered, its HTTP status. */
   ghCalls(): Array<{ args: string[]; cwd: string; status?: number }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
