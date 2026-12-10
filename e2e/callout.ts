@@ -42,7 +42,7 @@ export async function expectCalloutAt(page: Page, control: Locator, text: string
     })
     .toBeGreaterThanOrEqual(0);
   const shown = callout(page, text).nth(at);
-  await expect(shown.getByRole("alert")).toHaveText(text);
+  await expect(shown.getByRole("alert")).toContainText(text);
   await expect(shown.getByRole("button", { name: "Dismiss" })).toBeVisible();
   expect(await shown.evaluate((node) => node.contains(document.activeElement))).toBe(
     false,

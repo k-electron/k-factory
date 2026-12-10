@@ -29,18 +29,31 @@ export function useAction() {
   return { busy, error, run, clear };
 }
 
+/** One control of a `useFailureAt` card: its request, and its last failure, if that was its. */
+export interface FailingControl {
+  attempt: (work: Promise<unknown>) => void;
+  error: string | undefined;
+}
+
 /**
- * For a card whose controls each save on their own: runs one control's request and keeps which
- * control the last failure belongs to, so it shows at that control (ticket 205). `failureAt`
- * gives a control's failure, or nothing.
+ * For a card whose controls each act on their own: runs one control's request and keeps which
+ * control the last failure belongs to, so it shows at that control (ticket 205). `at(key)` gives
+ * one control's handle, so its request and its Callout name it once; `busy` while a request runs.
  */
 export function useFailureAt() {
   const [failure, setFailure] = useState<{ at: string; error: string }>();
-  const attempt = useCallback((at: string, work: Promise<unknown>) => {
-    setFailure(undefined);
-    work.catch((caught: unknown) => setFailure({ at, error: failureMessage(caught) }));
-  }, []);
-  const failureAt = (control: string) =>
-    failure?.at === control ? failure.error : undefined;
-  return { attempt, failureAt };
+  const [running, setRunning] = useState(0);
+  const at = (key: string): FailingControl => ({
+    attempt: (work) => {
+      setFailure(undefined);
+      setRunning((count) => count + 1);
+      work
+        .catch((caught: unknown) =>
+          setFailure({ at: key, error: failureMessage(caught) }),
+        )
+        .finally(() => setRunning((count) => count - 1));
+    },
+    error: failure?.at === key ? failure.error : undefined,
+  });
+  return { at, busy: running > 0 };
 }

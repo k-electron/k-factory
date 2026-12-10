@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { placeAgainst } from "./callout.ts";
+import { expectCalloutAt } from "./callout.ts";
 
 let h: Harness;
 
@@ -75,12 +75,26 @@ test("removing a Stage that holds an Idea says which Idea", async ({ page }) => 
     .filter({ hasText: "Grill" })
     .first();
   await card.getByRole("button", { name: "Remove Grill" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
-  const why = page.locator("[data-callout]").filter({ hasText: "Dark mode (alpha)" });
-  await expect(why).toBeVisible();
-  await expect
-    .poll(() => placeAgainst(why, card.getByRole("button", { name: "Remove Grill" })))
-    .not.toBe("apart");
+  // The dialog stays open until the request lands, and says why at its Remove (3.4, 3.10).
+  const confirm = page.getByRole("alertdialog").getByRole("button", { name: "Remove" });
+  await confirm.click();
+  await expectCalloutAt(page, confirm, "Dark mode (alpha)");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+});
+
+test("a failed move of a Stage says why at the button used", async ({ page }) => {
+  await page.route(/\/api\/stages\/order$/, (route) =>
+    route.fulfill({ status: 500, json: { error: "The database is busy" } }),
+  );
+  await page.goto(`${h.base}/settings`);
+  const card = page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("listitem")
+    .filter({ hasText: "Grill" })
+    .first();
+  const down = card.getByRole("button", { name: "Move Grill down" });
+  await down.click();
+  await expectCalloutAt(page, down, "The database is busy");
 });
 
 test("a Continue Stage's Return Prompt is edited in Settings; a Fresh Stage has none (#101)", async ({

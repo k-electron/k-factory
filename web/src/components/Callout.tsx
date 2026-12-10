@@ -62,7 +62,7 @@ export function Callout({
           variant="ghost"
           size="icon"
           aria-label="Dismiss"
-          className="-m-1.5 size-7 text-destructive"
+          className="-m-1.5 size-7 text-destructive pointer-coarse:-m-3 pointer-coarse:size-11"
           onClick={dismiss}
         >
           <X />

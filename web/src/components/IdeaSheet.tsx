@@ -39,7 +39,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
-import { useAction } from "../action";
+import { useAction, useFailureAt } from "../action";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
@@ -185,15 +185,10 @@ function IdeaFields({
   useEffect(() => setNotes(idea.notes), [idea.notes]);
   useEffect(() => setIssue(idea.issue), [idea.issue]);
 
-  // A failed save or Move says why under its own field, and keeps what was typed (ticket 170).
-  const moving = useAction();
-  // Which control the last Move came from, so its failure shows there (ticket 205).
-  const [movedBy, setMovedBy] = useState<string>();
-  const move = (by: string, take: () => Promise<unknown>) => {
-    setMovedBy(by);
-    void moving.run(take);
-  };
-  const moveFailureAt = (by: string) => (movedBy === by ? moving.error : undefined);
+  // A failed save or Move says why at its own control, and keeps what was typed (tickets 170, 205).
+  // A failed Move shows at the Route or the picker it came from (ticket 205).
+  const moving = useFailureAt();
+  const picking = moving.at("picker");
   const savingTitle = useAction();
   const savingNotes = useAction();
   const savingIssue = useAction();
@@ -223,20 +218,23 @@ function IdeaFields({
       {offers.length > 0 ? (
         <FieldSet className="gap-2">
           <FieldLegend className="sr-only">Routes</FieldLegend>
-          {offers.map((offer, index) => (
-            <Callout key={offer.key} error={moveFailureAt(offer.key)}>
-              <Button
-                size="lg"
-                variant={index === 0 && !childrenOpen ? "default" : "outline"}
-                className="w-full"
-                disabled={moving.busy}
-                onClick={() => move(offer.key, offer.take)}
-              >
-                <RouteLabel words={offer} />
-                {offer.targetLabel ? null : <ArrowRight />}
-              </Button>
-            </Callout>
-          ))}
+          {offers.map((offer, index) => {
+            const route = moving.at(offer.key);
+            return (
+              <Callout key={offer.key} error={route.error}>
+                <Button
+                  size="lg"
+                  variant={index === 0 && !childrenOpen ? "default" : "outline"}
+                  className="w-full"
+                  disabled={moving.busy}
+                  onClick={() => route.attempt(offer.take())}
+                >
+                  <RouteLabel words={offer} />
+                  {offer.targetLabel ? null : <ArrowRight />}
+                </Button>
+              </Callout>
+            );
+          })}
         </FieldSet>
       ) : null}
       <Field>
@@ -245,10 +243,10 @@ function IdeaFields({
           value={pickerValueOf(idea)}
           disabled={locked || moving.busy}
           onValueChange={(value) =>
-            move("picker", () => moveIdeaTo(idea, value, confirmFinish))
+            picking.attempt(moveIdeaTo(idea, value, confirmFinish))
           }
         >
-          <Callout error={moveFailureAt("picker")}>
+          <Callout error={picking.error}>
             <SelectTrigger id="idea-stage" className="w-full">
               <SelectValue />
             </SelectTrigger>
