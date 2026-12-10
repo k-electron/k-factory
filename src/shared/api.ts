@@ -230,7 +230,12 @@ export const TERMINAL_SESSION_ENDED = 4000;
 export type TerminalClientMessage =
   /** `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). */
   | { type: "input"; data: string; automatic?: boolean }
-  | { type: "resize"; cols: number; rows: number };
+  | { type: "resize"; cols: number; rows: number }
+  /**
+   * The Session takes this terminal's size, and follows its resizes, until another terminal
+   * claims it. Sent by a page the Owner can see; the Owner typing claims too (#52, ADR 0023).
+   */
+  | { type: "claim" };
 
 /** The commit a Host runs (#8): read from its checkout when the server starts. */
 export interface RunningCommit {

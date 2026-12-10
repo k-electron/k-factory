@@ -15,9 +15,21 @@ import {
 } from "../shared/api.ts";
 import type { TmuxDriver } from "./tmux.ts";
 
+/** One terminal on a Session, at the size its Device shows. */
+interface Viewer {
+  size: { cols: number; rows: number };
+}
+
 export class TerminalSockets {
   private readonly wss = new WebSocketServer({ noServer: true });
   private readonly tmux: TmuxDriver;
+  /**
+   * Per Session, the terminal that sizes it: the last to claim it, while it is still open.
+   * A Session whose holder left has none, and keeps its size (ADR 0023).
+   */
+  private readonly holders = new Map<string, Viewer>();
+  /** Per Session, its window resizes, one at a time, each to the holder's size as it runs. */
+  private readonly windowResizes = new Map<string, () => void>();
 
   constructor(tmux: TmuxDriver) {
     this.tmux = tmux;
@@ -65,6 +77,11 @@ export class TerminalSockets {
         ws.on("error", () => ws.terminate());
         return;
       }
+      const viewer: Viewer = { size: { cols: target.cols, rows: target.rows } };
+      const claim = () => {
+        this.holders.set(target.sessionId, viewer);
+        this.sizeWindow(target.sessionId);
+      };
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
         name: "xterm-256color",
         cols: target.cols,
@@ -81,11 +98,20 @@ export class TerminalSockets {
         const message = decode(raw.toString());
         if (message?.type === "input") {
           pty.write(message.data);
-          // The Owner's own key ends Waiting, since a denied tool fires no hook. Scrolling, and
-          // what the terminal answered by itself, aren't the Owner answering (#5).
-          if (!message.automatic && !isOnlyMouseReports(message.data)) endWaiting();
+          // The Owner's own key ends Waiting, since a denied tool fires no hook, and turns the
+          // Session to this terminal. Scrolling, and what the terminal answered by itself,
+          // aren't the Owner answering (#5, #52).
+          if (!message.automatic && !isOnlyMouseReports(message.data)) {
+            endWaiting();
+            claim();
+          }
         } else if (message?.type === "resize") {
-          pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
+          viewer.size = { cols: clamp(message.cols, 80), rows: clamp(message.rows, 24) };
+          pty.resize(viewer.size.cols, viewer.size.rows);
+          if (this.holders.get(target.sessionId) === viewer)
+            this.sizeWindow(target.sessionId);
+        } else if (message?.type === "claim") {
+          claim();
         }
       };
       let attached = false;
@@ -101,9 +127,27 @@ export class TerminalSockets {
       pty.onExit(() => {
         if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
-      ws.on("close", () => pty.kill());
+      ws.on("close", () => {
+        pty.kill();
+        // The Session keeps the size it had: a terminal leaving never resizes it.
+        if (this.holders.get(target.sessionId) === viewer)
+          this.holders.delete(target.sessionId);
+      });
       ws.on("error", () => ws.terminate());
     });
+  }
+
+  /** Resizes the Session's window to its holder's size, after any resize already under way. */
+  private sizeWindow(sessionId: string): void {
+    let resize = this.windowResizes.get(sessionId);
+    if (!resize) {
+      resize = oneAtATime(async () => {
+        const holder = this.holders.get(sessionId);
+        if (holder) await this.tmux.resizeWindow(sessionId, holder.size);
+      });
+      this.windowResizes.set(sessionId, resize);
+    }
+    resize();
   }
 
   closeAll(): void {
@@ -156,7 +200,7 @@ function decode(text: string): TerminalClientMessage | undefined {
   try {
     const message = JSON.parse(text) as TerminalClientMessage;
     if (message.type === "input" && typeof message.data === "string") return message;
-    if (message.type === "resize") return message;
+    if (message.type === "resize" || message.type === "claim") return message;
   } catch {
     // Not a message.
   }
