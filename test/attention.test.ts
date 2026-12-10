@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket } from "ws";
 import type { Idea, Workspace } from "../src/shared/api.ts";
@@ -88,6 +90,37 @@ test("viewing doesn't end Waiting, but the Owner's own key does", async () => {
   const socket = await view(id);
   await pause(500);
   expect(await attention()).toBe("waiting");
+  socket.send(JSON.stringify({ type: "input", data: "n" }));
+  await eventually(async () => expect(await attention()).toBeNull());
+  socket.close();
+});
+
+test("scrolling, and what the terminal answers by itself, don't end Waiting", async () => {
+  // xterm.js sends mouse reports for the wheel once tmux asks for the mouse, and answers
+  // tmux's queries itself; neither is the Owner answering (k-bench's ownerSent).
+  const id = await openSession();
+  await h.send(id, "/ask");
+  await eventually(async () => expect(await attention()).toBe("waiting"));
+  const socket = await view(id);
+  socket.send(JSON.stringify({ type: "input", data: "\x1b[<64;10;5M\x1b[<65;10;5M" }));
+  socket.send(JSON.stringify({ type: "input", data: "\x1b[?1;2c", automatic: true }));
+  await pause(500);
+  expect(await attention()).toBe("waiting");
+  socket.close();
+});
+
+test("the Owner's key ends Waiting with another pane split off and focused", async () => {
+  const id = await openSession();
+  await h.send(id, "/ask");
+  await eventually(async () => expect(await attention()).toBe("waiting"));
+  await promisify(execFile)("tmux", [
+    "-L",
+    h.tmux.socket,
+    "split-window",
+    "-t",
+    h.tmux.paneTarget(id),
+  ]);
+  const socket = await view(id);
   socket.send(JSON.stringify({ type: "input", data: "n" }));
   await eventually(async () => expect(await attention()).toBeNull());
   socket.close();
