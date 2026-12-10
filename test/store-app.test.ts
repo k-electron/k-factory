@@ -328,6 +328,7 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
     "Spec",
     "Slices", // renamed by the owner: no Tickets Stage comes back
     "Build",
+    "Implement", // #100 adds Implement after Build
     "Review",
     "Retro",
     "Triage",
@@ -343,19 +344,24 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
       "→ Spec",
       "Needs a prototype → Prototype",
       "Too big: chart a map → Chart",
-      "Small: build it now → Build",
+      "Small: build it now → Implement",
     ],
     Chart: ["→ Wayfind", "No fog: grill it → Grill"],
-    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
     Prototype: ["Answered → Grill"],
     Research: ["→ Done"],
     Decide: ["Decided → Done"],
     Spec: ["→ Slices", "Needs more grilling → Grill"],
     Slices: ["→ Build"],
     Build: ["→ Review", "Hotfix → Done"], // edited by the owner: kept
-    Review: ["Merged → Retro", "Changes requested → Build"],
+    Implement: ["→ Review"],
+    Review: [
+      "Merged → Retro",
+      "Changes requested → Build",
+      "Changes requested → Implement",
+    ],
     Retro: ["→ Done"],
-    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+    Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
     Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
   });
   reopened.close();

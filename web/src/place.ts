@@ -92,3 +92,26 @@ export function isBackRoute(stages: Stage[], fromStageId: string, route: Route):
   const to = stages.findIndex((stage) => stage.id === route.toStageId);
   return from !== -1 && to !== -1 && to < from;
 }
+
+/**
+ * The Routes an Idea at `stage` is offered (issue 100): every Route, except that of Routes sharing a
+ * name, only the one whose target is on the Idea's line (`lineStageIds`; Done is on every
+ * line), or the first of them when none is or the Idea is on no line. So "Changes requested" at
+ * a shared Review goes back to where the build ran. Unnamed Routes read as their targets, so
+ * each stands alone.
+ */
+export function routesOffered(
+  stage: Stage,
+  lineStageIds: readonly string[] | null,
+): Route[] {
+  const onLine = (route: Route) =>
+    route.toStageId === null || (lineStageIds?.includes(route.toStageId) ?? false);
+  const chosen = new Map<string, Route>();
+  for (const route of stage.routes) {
+    if (!route.name) continue;
+    const held = chosen.get(route.name);
+    if (held === undefined || (!onLine(held) && onLine(route)))
+      chosen.set(route.name, route);
+  }
+  return stage.routes.filter((route) => !route.name || chosen.get(route.name) === route);
+}

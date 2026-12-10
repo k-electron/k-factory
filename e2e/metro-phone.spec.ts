@@ -68,6 +68,7 @@ test("the line picker names each Flow with its count, and switches lines", async
   const picker = page.getByRole("tablist", { name: "Flows" });
   await expect(picker.getByRole("tab")).toHaveText([
     /Grill\s*2/,
+    /Small\s*0/,
     /Wayfinder\s*0/,
     /Triage\s*0/,
     /Diagnose\s*0/,
@@ -131,6 +132,14 @@ test("an Idea is a chip by its stop, with no menu, and tapping it opens its shee
 test("the line draws skips and back Routes within its Flow as arcs, the back ones dashed", async ({
   page,
 }) => {
+  // The default Grill line has no skip since small work moved to Implement (#100): add one.
+  const before = await h.state();
+  const grillStage = before.stages.find((s) => s.name === "Grill");
+  const tickets = before.stages.find((s) => s.name === "Tickets");
+  await h.api("POST", `/api/stages/${grillStage?.id}/routes`, {
+    name: "Spec written",
+    to: tickets?.id,
+  });
   await board(page);
   const { stages, flows } = await h.state();
   const grill = flows.find((flow) => flow.name === "Grill")?.stageIds ?? [];

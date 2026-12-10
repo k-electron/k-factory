@@ -98,6 +98,8 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   await expect(await offersAt(page, wsId, "Review")).toHaveText([
     "Needs work → Spec",
     "Merged → Retro",
+    // The other "Changes requested" is now the only one, so it's offered (#100).
+    "Changes requested → Implement",
   ]);
 });
 
