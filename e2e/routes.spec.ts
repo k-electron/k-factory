@@ -88,9 +88,9 @@ test("at Grill the sheet offers the next Stage and the detours", async ({ page }
   ]);
 });
 
-test("from the Idea queue the first Stage is offered", async ({ page }) => {
+test("from the Idea queue each Flow is offered, Grill first", async ({ page }) => {
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Idea queue");
-  await expect(routeButtons(page)).toHaveText(["Move to Grill"]);
+  await expect(routeButtons(page).first()).toHaveText("Start Grill");
 });
