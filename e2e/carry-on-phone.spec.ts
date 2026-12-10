@@ -1,0 +1,30 @@
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openGrillSession } from "./session.ts";
+
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+test("a Session whose tmux went away says why and carries on in one tap (#149)", async ({
+  page,
+}) => {
+  const stopped = await openGrillSession(h, page);
+  await h.tmux.killServer();
+
+  await expect(page.getByText("This Session stopped")).toBeVisible();
+  await expect(page.getByText("tmux or the Host went away")).toBeVisible();
+  await page.getByRole("button", { name: "Carry on" }).click();
+
+  await expect(page).not.toHaveURL(new RegExp(stopped));
+  await expect(page).toHaveURL(/\/s\//);
+  await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
+});

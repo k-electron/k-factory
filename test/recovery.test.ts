@@ -172,3 +172,126 @@ describe("carrying on resumes the conversation a Session last reported (#148)", 
     });
   });
 });
+
+describe("a stopped Session says why and carries on in one tap (#149)", () => {
+  const CARRY_ON = "Carry on where you stopped. Check the working tree first.";
+
+  async function sessionOf(sessionId: string) {
+    const session = (await h.state()).sessions.find((s) => s.id === sessionId);
+    if (!session) throw new Error("no such Session");
+    return session;
+  }
+
+  async function carryOn(sessionId: string): Promise<string> {
+    const carried = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/sessions/${sessionId}/carry-on`,
+    );
+    expect(carried.status).toBe(201);
+    return carried.body.sessionId;
+  }
+
+  /** The newest launch once there are `count`, and the Prompt typed into it. */
+  async function launchNumber(count: number) {
+    return eventually(() => {
+      const launch = h.launches()[count - 1];
+      expect(launch?.pastes).toHaveLength(1);
+      return launch as NonNullable<typeof launch>;
+    });
+  }
+
+  const flag = (args: string[], name: string) => args[args.indexOf(name) + 1];
+
+  test("killed Claude Code: Exited by its signal, then Carry on resumes it", async () => {
+    const { sessionId } = await grilling();
+    const first = h.launches()[0];
+    const launchedWith = first?.args[1] as string;
+    process.kill(first?.pid as number, "SIGKILL");
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending).toEqual({
+        kind: "exited",
+        code: null,
+        signal: 9,
+      }),
+    );
+
+    const carried = await carryOn(sessionId);
+    const resumed = await launchNumber(2);
+    expect(resumed.args.slice(0, 2)).toEqual(["--resume", launchedWith]);
+    expect(resumed.pastes[0]).toBe(CARRY_ON);
+    const session = await sessionOf(carried);
+    expect(session.stageId).toBe(await stageId("Grill"));
+    expect(session.state).toBe("running");
+    // The stopped one is closed, so it offers no second Carry on.
+    expect(await sessionOf(sessionId)).toMatchObject({
+      state: "stopped",
+      ending: { kind: "closed" },
+    });
+  });
+
+  test("/exit: Exited with Claude Code's exit code", async () => {
+    const { sessionId } = await grilling();
+    await h.send(sessionId, "/exit");
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending).toEqual({
+        kind: "exited",
+        code: 0,
+        signal: null,
+      }),
+    );
+  });
+
+  test("killed tmux server: Stopped as lost, then Carry on resumes with the Session's own Launch options", async () => {
+    const { sessionId } = await grilling();
+    const launchedWith = h.launches()[0]?.args[1] as string;
+    const model = flag(h.launches()[0]?.args ?? [], "--model");
+    await h.tmux.killServer();
+    await eventually(async () =>
+      expect(await sessionOf(sessionId)).toMatchObject({
+        state: "stopped",
+        ending: { kind: "lost" },
+      }),
+    );
+    // The Stage has changed since: Carry on keeps what the Session had, whatever the policy.
+    const grill = await stageId("Grill");
+    const other = model === "sonnet" ? "haiku" : "sonnet";
+    await h.api("PATCH", `/api/stages/${grill}`, {
+      policy: "fresh",
+      launch: { model: other },
+    });
+
+    await carryOn(sessionId);
+    const resumed = await launchNumber(2);
+    expect(resumed.args.slice(0, 2)).toEqual(["--resume", launchedWith]);
+    expect(flag(resumed.args, "--model")).toBe(model);
+    expect(resumed.cwd).toBe(h.project);
+    expect(resumed.pastes[0]).toBe(CARRY_ON);
+  });
+
+  test("Host reboot: a new k-factory with no tmux server shows Stopped and carries on", async () => {
+    const { sessionId } = await grilling();
+    const launchedWith = h.launches()[0]?.args[1] as string;
+    await pause(600);
+    await h.restart({ reboot: true });
+    expect(await sessionOf(sessionId)).toMatchObject({
+      state: "stopped",
+      ending: { kind: "lost" },
+    });
+
+    await carryOn(sessionId);
+    const resumed = await launchNumber(2);
+    expect(resumed.args.slice(0, 2)).toEqual(["--resume", launchedWith]);
+  });
+
+  test("a Session the Owner closed says so, and a running one can't be carried on", async () => {
+    const { sessionId } = await grilling();
+    const running = await h.api("POST", `/api/sessions/${sessionId}/carry-on`);
+    expect(running.status).toBe(409);
+    expect((await sessionOf(sessionId)).ending).toBeNull();
+
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending).toEqual({ kind: "closed" }),
+    );
+  });
+});
