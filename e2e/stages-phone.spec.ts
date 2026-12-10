@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { placeAgainst } from "./callout.ts";
 
 let h: Harness;
 
@@ -75,7 +76,11 @@ test("removing a Stage that holds an Idea says which Idea", async ({ page }) => 
     .first();
   await card.getByRole("button", { name: "Remove Grill" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
-  await expect(card.getByRole("alert")).toContainText("Dark mode (alpha)");
+  const why = page.locator("[data-callout]").filter({ hasText: "Dark mode (alpha)" });
+  await expect(why).toBeVisible();
+  await expect
+    .poll(() => placeAgainst(why, card.getByRole("button", { name: "Remove Grill" })))
+    .not.toBe("apart");
 });
 
 test("a Continue Stage's Return Prompt is edited in Settings; a Fresh Stage has none (#101)", async ({
