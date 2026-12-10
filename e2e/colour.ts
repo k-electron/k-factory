@@ -5,12 +5,12 @@ import type { Page } from "@playwright/test";
  * this page, as `rgb(…)`, for comparing with what an element shows.
  */
 export function computedColour(page: Page, colour: string): Promise<string> {
-  return page.evaluate((colour) => {
+  return page.evaluate<string>(`(() => {
     const probe = document.createElement("div");
-    probe.style.backgroundColor = colour;
+    probe.style.backgroundColor = ${JSON.stringify(colour)};
     document.body.append(probe);
     const computed = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return computed;
-  }, colour);
+  })()`);
 }

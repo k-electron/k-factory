@@ -35,19 +35,21 @@ const PRIMER = { light: "rgb(255, 255, 255)", dark: "rgb(13, 17, 23)" };
 
 /** What the page shows now, and what it showed on its first frame. */
 async function shown(page: Page) {
-  const look = await page.evaluate(() => {
-    const first = (window as unknown as { __firstPaint: { dark: boolean; bars: string } })
-      .__firstPaint;
-    return {
-      background: getComputedStyle(document.body).backgroundColor,
-      font: getComputedStyle(document.body).fontFamily,
-      colorScheme: getComputedStyle(document.documentElement).colorScheme,
-      bars:
-        document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? "",
-      firstDark: first.dark,
-      firstBars: first.bars,
-    };
-  });
+  const look = await page.evaluate<{
+    background: string;
+    font: string;
+    colorScheme: string;
+    bars: string;
+    firstDark: boolean;
+    firstBars: string;
+  }>(`(() => ({
+    background: getComputedStyle(document.body).backgroundColor,
+    font: getComputedStyle(document.body).fontFamily,
+    colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    bars: document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? "",
+    firstDark: window.__firstPaint.dark,
+    firstBars: window.__firstPaint.bars,
+  }))()`);
   return {
     ...look,
     bars: await computedColour(page, look.bars),
@@ -96,9 +98,11 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Night reading", exact: true }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    expect(await sheet.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-      PRIMER[scheme],
-    );
+    expect(
+      await page.evaluate<string>(
+        `getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor`,
+      ),
+    ).toBe(PRIMER[scheme]);
   });
 }
 
