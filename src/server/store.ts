@@ -1159,6 +1159,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     doneAt: (row.done_at as number | null) ?? null,
     stageId: (row.stage_id as string | null) ?? null,
     flowId: (row.flow_id as string | null) ?? null,
+    unknownStage: "",
     updatedAt: row.updated_at as number,
   };
 }
@@ -1173,6 +1174,7 @@ function toMove(row: Record<string, string | number | null>): Move {
     fromDone: row.from_done === 1,
     toDone: row.to_done === 1,
     routeName: row.route_name as string,
+    notPlanned: false,
   };
 }
 
