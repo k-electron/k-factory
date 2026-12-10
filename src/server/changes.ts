@@ -3,12 +3,13 @@
  * stays current. Mutations announce themselves; a poll catches Sessions that ended on their
  * own, which nothing announces.
  */
-import type { TmuxDriver } from "./tmux.ts";
+import type { HeldSession } from "./tmux.ts";
 
 export class Changes {
   private readonly listeners = new Set<() => void>();
   private timer: NodeJS.Timeout | undefined;
   private lastPanes = "";
+  private stopped = false;
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -20,12 +21,23 @@ export class Changes {
   }
 
   /**
-   * Polls tmux every `intervalMs` and announces a change when a Session starts, exits or
-   * closes, or starts or stops needing the Owner (#5).
+   * Reads the Sessions tmux holds every `intervalMs` and announces a change when a Session
+   * starts, exits or closes, or starts or stops needing the Owner (#5).
    */
-  watchSessions(tmux: TmuxDriver, intervalMs: number): void {
+  watchSessions(
+    held: () => Promise<ReadonlyMap<string, HeldSession>>,
+    intervalMs: number,
+  ): void {
     const poll = async () => {
-      const panes = [...(await tmux.held())]
+      let sessions: ReadonlyMap<string, HeldSession>;
+      try {
+        sessions = await held();
+      } catch (error) {
+        // A read still in flight when the server stops finds the store closed.
+        if (this.stopped) return;
+        throw error;
+      }
+      const panes = [...sessions]
         .map(([id, { state, attention }]) => `${id}:${state}:${attention}`)
         .sort()
         .join(",");
@@ -39,6 +51,7 @@ export class Changes {
   }
 
   stop(): void {
+    this.stopped = true;
     clearInterval(this.timer);
     this.listeners.clear();
   }

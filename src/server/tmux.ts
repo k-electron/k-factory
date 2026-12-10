@@ -92,10 +92,14 @@ export function ownerShell(): string {
 /** The states of a Session that tmux still holds. */
 export type HeldSessionState = Exclude<SessionState, "stopped">;
 
-/** A Session tmux holds: its state, and what it needs from the Owner (#5). */
+/**
+ * A Session tmux holds: its state, what it needs from the Owner (#5), and the conversation its
+ * Claude Code last reported, unchecked and "" before any report (#148).
+ */
 export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
+  conversation: string;
 }
 
 export class TmuxDriver {
@@ -212,7 +216,7 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -220,14 +224,14 @@ export class TmuxDriver {
     const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
-      const [name, dead, waiting, bell] = line.split(" ");
+      const [name, dead, waiting, bell, conversation = ""] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
       if (held.has(id)) continue;
       const state = dead === "1" ? "exited" : "running";
       const attention =
         state === "exited" ? null : waiting ? "waiting" : bell ? "bell" : null;
-      held.set(id, { state, attention });
+      held.set(id, { state, attention, conversation });
     }
     return held;
   }

@@ -14,8 +14,12 @@ import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
-import type { TmuxDriver } from "./tmux.ts";
-import { readTranscriptPage, reportedTranscript } from "./transcript.ts";
+import type { HeldSession, TmuxDriver } from "./tmux.ts";
+import {
+  isConversationId,
+  readTranscriptPage,
+  reportedTranscript,
+} from "./transcript.ts";
 
 export class Refused extends Error {}
 
@@ -32,6 +36,8 @@ export class Sessions {
    * A Session started before a restart has no entry and counts as ready.
    */
   private readonly typing = new Map<string, Promise<void>>();
+  /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
+  private following: Promise<unknown> = Promise.resolve();
 
   constructor(store: Store, tmux: TmuxDriver, claudeProgram: string) {
     this.store = store;
@@ -50,8 +56,33 @@ export class Sessions {
     return path === null ? { status: "restart" } : readTranscriptPage(path, before);
   }
 
+  /**
+   * Every Session tmux holds, having stored the conversation each one's Claude Code last
+   * reported, so it outlives tmux (ADR 0026). k-factory's poll reads Sessions through this, and
+   * so does anything about to rely on a Session's conversation. Reads run one at a time, so an
+   * older read never lands after a newer one.
+   */
+  held(): Promise<ReadonlyMap<string, HeldSession>> {
+    const read = this.following.then(async () => {
+      const held = await this.tmux.held();
+      for (const [id, { conversation }] of held) {
+        const stored = this.store.conversationOf(id);
+        if (
+          stored !== undefined &&
+          stored !== conversation &&
+          isConversationId(conversation)
+        ) {
+          this.store.followConversation(id, conversation);
+        }
+      }
+      return held;
+    });
+    this.following = read.catch(() => {});
+    return read;
+  }
+
   async list(): Promise<Session[]> {
-    const held = await this.tmux.held();
+    const held = await this.held();
     const done = new Set(
       this.store
         .ideas()
@@ -92,6 +123,7 @@ export class Sessions {
       throw new FolderMissing("The Workspace's folder is missing");
     }
     const stage = this.store.stage(idea.stageId);
+    await this.held();
     const last = this.store.sessionToContinue(ideaId, idea.flowId);
     const carryingOn = policy === "continue" && last !== undefined;
     // Back at a Stage this conversation has been at, the Return Prompt points at what came
@@ -111,8 +143,15 @@ export class Sessions {
       ),
       prompt,
     };
-    const recordOpen = (sessionId: string, carriedOn: boolean): string => {
-      this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, carriedOn });
+    const recordOpen = (
+      sessionId: string,
+      carriedOn: boolean,
+      conversationId: string,
+    ): string => {
+      this.store.addSessionOpen(
+        { ideaId, sessionId, stageId: stage.id, carriedOn },
+        conversationId,
+      );
       return sessionId;
     };
 
@@ -120,7 +159,7 @@ export class Sessions {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
         if (prompt !== "") this.type(last.id, prompt);
-        return recordOpen(last.id, true);
+        return recordOpen(last.id, true, last.conversationId);
       }
       // The new Session carries on the conversation, so the Exited one's pane can go.
       if (state === "exited") await this.end(last.id);
@@ -128,14 +167,12 @@ export class Sessions {
         conversationId: last.conversationId,
         resume: true,
       });
-      return recordOpen(resumed, false);
+      return recordOpen(resumed, false, last.conversationId);
     }
     // A fresh conversation, or `continue` with nothing to continue.
-    const fresh = await this.start(opening, {
-      conversationId: randomUUID(),
-      resume: false,
-    });
-    return recordOpen(fresh, false);
+    const conversationId = randomUUID();
+    const fresh = await this.start(opening, { conversationId, resume: false });
+    return recordOpen(fresh, false, conversationId);
   }
 
   /**
@@ -194,8 +231,9 @@ export class Sessions {
     this.typing.set(id, typed);
   }
 
-  /** Ends Session `id`'s tmux session and forgets its Prompts. */
+  /** Ends Session `id`'s tmux session, keeping its last conversation, and forgets its Prompts. */
   private async end(id: string): Promise<void> {
+    await this.held();
     await this.tmux.killSession(id);
     this.typing.delete(id);
   }

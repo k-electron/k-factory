@@ -68,6 +68,8 @@ const UNDO_MIGRATION: Record<number, string> = {
           CASE name WHEN 'Triage' THEN 0 WHEN 'Build' THEN 1 WHEN 'Review' THEN 2 ELSE 3 END
         FROM stages WHERE name IN ('Triage', 'Build', 'Review', 'Retro');`,
   14: "ALTER TABLE stages DROP COLUMN return_prompt;",
+  15: `DROP TABLE session_conversations;
+      ALTER TABLE session_opens DROP COLUMN conversation_id;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -168,6 +170,28 @@ test("Sessions opened before Session opens were recorded are backfilled as one o
   expect(reopened.sessionOpens()).toMatchObject([
     { ideaId: idea.id, sessionId: "old", stageId: stage.id, carriedOn: false },
   ]);
+  reopened.close();
+});
+
+test("Sessions from before conversations were kept keep their one conversation, and their opens follow it (#148)", () => {
+  const { store, idea, stage } = seeded();
+  store.addSession({
+    id: "old",
+    ideaId: idea.id,
+    stageId: stage.id,
+    conversationId: "c",
+    launch: stage.launch,
+  });
+  store.addSessionOpen(
+    { ideaId: idea.id, sessionId: "old", stageId: stage.id, carriedOn: false },
+    "c",
+  );
+  store.close();
+  rewind(15); // before every conversation was kept
+
+  const reopened = new Store(dir);
+  expect(reopened.conversationsOf("old")).toEqual(["c"]);
+  expect(reopened.conversationWasAt("c", stage.id)).toBe(true);
   reopened.close();
 });
 

@@ -48,7 +48,7 @@ export async function startServer(
     requests,
   );
   const moves = new Moves(store, sessions, issues);
-  changes.watchSessions(tmux, options.sessionPollMs ?? 3000);
+  changes.watchSessions(() => sessions.held(), options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
   // An update restarts the server, so the commit read at start stays true (#8).
