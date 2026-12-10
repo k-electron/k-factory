@@ -8,7 +8,7 @@
 /*
  * shadcn/ui theme tokens in GitHub's Primer colours (#123), light on `:root` and dark on `.dark`.
  * Each value is Primer's own, named in its comment, so it can be checked against Primer's
- * primitives. `web/src/mode.ts` puts `.dark` on the root when the Device is in dark mode.
+ * primitives. `web/src/appearance.ts` puts `.dark` on the root when the Device shows dark.
  */
 :root {
   color-scheme: light;
@@ -43,16 +43,17 @@
   --status-live: #1a7f37; /* fgColor-success */
   /* The marker of a Session that needs the Owner: Waiting or a Bell (#5). */
   --status-attention: #9a6700; /* fgColor-attention */
-  /* Each Flow's line and dot (#95), tuned for dark; light values come with #126. */
-  --flow-blue: oklch(0.65 0.17 255);
-  /* Small, the Grill line's path for small work (#100): a lighter, cooler blue. */
-  --flow-sky: oklch(0.82 0.1 225);
-  --flow-purple: oklch(0.63 0.2 300);
-  --flow-amber: oklch(0.78 0.15 75);
-  --flow-red: oklch(0.65 0.2 25);
-  --flow-green: oklch(0.7 0.17 130);
-  --flow-teal: oklch(0.72 0.12 190);
-  --flow-pink: oklch(0.7 0.18 350);
+  /* Each Flow's line and dot (#95). Light keeps each hue, darker and inside sRGB, so every line
+     reaches 3:1 on every light surface (#126; test/contrast.test.ts checks). */
+  --flow-blue: oklch(0.55 0.17 255);
+  /* Small, the Grill line's path for small work (#100): a lighter, cooler blue than Blue. */
+  --flow-sky: oklch(0.62 0.11 225);
+  --flow-purple: oklch(0.57 0.2 300);
+  --flow-amber: oklch(0.63 0.13 75);
+  --flow-red: oklch(0.58 0.2 25);
+  --flow-green: oklch(0.61 0.16 130);
+  --flow-teal: oklch(0.61 0.105 190);
+  --flow-pink: oklch(0.65 0.18 350);
   /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its
      background and text are --background and --foreground. Some equal a UI token's value, but
      they are Primer's own ANSI tokens, kept apart so the terminal can't change with the UI. */
@@ -95,6 +96,15 @@
   --sidebar: #010409; /* bgColor-inset */
   --status-live: #3fb950; /* fgColor-success */
   --status-attention: #d29922; /* fgColor-attention */
+  /* Each Flow's line and dot, as first tuned for dark (#95). */
+  --flow-blue: oklch(0.65 0.17 255);
+  --flow-sky: oklch(0.82 0.1 225);
+  --flow-purple: oklch(0.63 0.2 300);
+  --flow-amber: oklch(0.78 0.15 75);
+  --flow-red: oklch(0.65 0.2 25);
+  --flow-green: oklch(0.7 0.17 130);
+  --flow-teal: oklch(0.72 0.12 190);
+  --flow-pink: oklch(0.7 0.18 350);
   /* The terminal's palette (#125): Primer's dark ANSI colours. */
   --terminal-cursor: #4493f8; /* fgColor-accent */
   --terminal-cursor-accent: #0d1117; /* bgColor-default */

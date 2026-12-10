@@ -16,6 +16,6 @@ k-factory was dark only, a choice taken from k-bench. The Owner asked for Primer
 
 ## Consequences
 
-- The Flow line colours were tuned for dark. Until #126 lands, light mode shows them with dark-mode values. The terminal takes Primer's light or dark palette since #125.
+- The Flow line colours were first tuned for dark; since #126 light has its own, darker value for each, inside sRGB, held to WCAG contrast by `test/contrast.test.ts`. The terminal takes Primer's light or dark palette since #125.
 - What draws its own colours (the terminal) listens for the colour scheme changing on `window`; everything else follows the shadcn tokens by itself.
 - If Primer's page background changes in `web/src/index.css`, the inline script in `web/index.html` changes with it; the appearance e2e checks the first frame against Primer's values.
