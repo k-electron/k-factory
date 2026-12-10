@@ -12,24 +12,25 @@ import {
   TERMINAL_PATH,
   TERMINAL_SESSION_ENDED,
   type TerminalClientMessage,
+  type TerminalSize,
 } from "../shared/api.ts";
 import type { TmuxDriver } from "./tmux.ts";
 
-/** One terminal on a Session, at the size its Device shows. */
-interface Viewer {
-  size: { cols: number; rows: number };
+/** One open terminal on a Session, at the size its Device shows: a possible Holder. */
+interface OpenTerminal {
+  size: TerminalSize;
 }
 
 export class TerminalSockets {
   private readonly wss = new WebSocketServer({ noServer: true });
   private readonly tmux: TmuxDriver;
   /**
-   * Per Session, the terminal that sizes it: the last to claim it, while it is still open.
+   * Per Session, its Holder: the terminal that last claimed it, while it is still open.
    * A Session whose holder left has none, and keeps its size (ADR 0023).
    */
-  private readonly holders = new Map<string, Viewer>();
-  /** Per Session, its window resizes, one at a time, each to the holder's size as it runs. */
-  private readonly windowResizes = new Map<string, () => void>();
+  private readonly holders = new Map<string, OpenTerminal>();
+  /** Per Session with window resizes under way, the last of them. They run in order. */
+  private readonly windowResizes = new Map<string, Promise<void>>();
 
   constructor(tmux: TmuxDriver) {
     this.tmux = tmux;
@@ -77,10 +78,20 @@ export class TerminalSockets {
         ws.on("error", () => ws.terminate());
         return;
       }
-      const viewer: Viewer = { size: { cols: target.cols, rows: target.rows } };
+      const terminal: OpenTerminal = { size: { cols: target.cols, rows: target.rows } };
+      const holds = () => this.holders.get(target.sessionId) === terminal;
       const claim = () => {
-        this.holders.set(target.sessionId, viewer);
-        this.sizeWindow(target.sessionId);
+        this.holders.set(target.sessionId, terminal);
+        return this.sizeWindow(target.sessionId);
+      };
+      // What reaches Claude Code, in order. Keys that turn the Session to this terminal wait
+      // for its window to take this terminal's size, at most half a second, so Claude Code
+      // reads them at the size it will draw at (from k-bench's 9520c0a).
+      let writes = Promise.resolve();
+      const write = (data: string, first?: Promise<void>) => {
+        writes = writes
+          .then(() => first && Promise.race([first, delay(CLAIM_WAIT_MS)]))
+          .then(() => pty.write(data));
       };
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
         name: "xterm-256color",
@@ -97,21 +108,23 @@ export class TerminalSockets {
       const onMessage = (raw: RawData) => {
         const message = decode(raw.toString());
         if (message?.type === "input") {
-          pty.write(message.data);
           // The Owner's own key ends Waiting, since a denied tool fires no hook, and turns the
           // Session to this terminal. Scrolling, and what the terminal answered by itself,
           // aren't the Owner answering (#5, #52).
-          if (!message.automatic && !isOnlyMouseReports(message.data)) {
-            endWaiting();
-            claim();
-          }
+          const owners = !message.automatic && !isOnlyMouseReports(message.data);
+          write(message.data, owners && !holds() ? claim() : undefined);
+          if (owners) endWaiting();
         } else if (message?.type === "resize") {
-          viewer.size = { cols: clamp(message.cols, 80), rows: clamp(message.rows, 24) };
-          pty.resize(viewer.size.cols, viewer.size.rows);
-          if (this.holders.get(target.sessionId) === viewer)
-            this.sizeWindow(target.sessionId);
+          terminal.size = {
+            cols: clamp(message.cols, 80),
+            rows: clamp(message.rows, 24),
+          };
+          pty.resize(terminal.size.cols, terminal.size.rows);
+          if (holds()) void this.sizeWindow(target.sessionId);
         } else if (message?.type === "claim") {
-          claim();
+          void claim();
+        } else if (message?.type === "release") {
+          if (holds()) this.holders.delete(target.sessionId);
         }
       };
       let attached = false;
@@ -130,24 +143,30 @@ export class TerminalSockets {
       ws.on("close", () => {
         pty.kill();
         // The Session keeps the size it had: a terminal leaving never resizes it.
-        if (this.holders.get(target.sessionId) === viewer)
-          this.holders.delete(target.sessionId);
+        if (holds()) this.holders.delete(target.sessionId);
       });
       ws.on("error", () => ws.terminate());
     });
   }
 
-  /** Resizes the Session's window to its holder's size, after any resize already under way. */
-  private sizeWindow(sessionId: string): void {
-    let resize = this.windowResizes.get(sessionId);
-    if (!resize) {
-      resize = oneAtATime(async () => {
+  /**
+   * Resizes the Session's window to its holder's size, after any resize already under way, and
+   * resolves once it has. Each reads the holder's size as it runs, so a run of them ends on
+   * the newest.
+   */
+  private sizeWindow(sessionId: string): Promise<void> {
+    const resize = (this.windowResizes.get(sessionId) ?? Promise.resolve()).then(
+      async () => {
         const holder = this.holders.get(sessionId);
         if (holder) await this.tmux.resizeWindow(sessionId, holder.size);
-      });
-      this.windowResizes.set(sessionId, resize);
-    }
-    resize();
+      },
+    );
+    this.windowResizes.set(sessionId, resize);
+    void resize.then(() => {
+      if (this.windowResizes.get(sessionId) === resize)
+        this.windowResizes.delete(sessionId);
+    });
+    return resize;
   }
 
   closeAll(): void {
@@ -192,6 +211,11 @@ function oneAtATime(task: () => Promise<void>): () => void {
   };
 }
 
+/** The longest keys that claim a Session wait for its window to take their terminal's size. */
+const CLAIM_WAIT_MS = 500;
+
+const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
 function clamp(value: number, fallback: number): number {
   return Number.isInteger(value) && value >= 2 && value <= 1000 ? value : fallback;
 }
@@ -200,7 +224,12 @@ function decode(text: string): TerminalClientMessage | undefined {
   try {
     const message = JSON.parse(text) as TerminalClientMessage;
     if (message.type === "input" && typeof message.data === "string") return message;
-    if (message.type === "resize" || message.type === "claim") return message;
+    if (
+      message.type === "resize" ||
+      message.type === "claim" ||
+      message.type === "release"
+    )
+      return message;
   } catch {
     // Not a message.
   }

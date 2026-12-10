@@ -227,6 +227,12 @@ export const TERMINAL_PATH = "/api/terminal/";
 export const TERMINAL_SESSION_ENDED = 4000;
 
 /** What a Device sends on a terminal socket. The server sends raw output as text. */
+/** A terminal's size in character cells. */
+export interface TerminalSize {
+  cols: number;
+  rows: number;
+}
+
 export type TerminalClientMessage =
   /** `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). */
   | { type: "input"; data: string; automatic?: boolean }
@@ -235,7 +241,9 @@ export type TerminalClientMessage =
    * The Session takes this terminal's size, and follows its resizes, until another terminal
    * claims it. Sent by a page the Owner can see; the Owner typing claims too (#52, ADR 0023).
    */
-  | { type: "claim" };
+  | { type: "claim" }
+  /** The page was hidden: if this terminal sizes its Session, it stops, and the size stays. */
+  | { type: "release" };
 
 /** The commit a Host runs (#8): read from its checkout when the server starts. */
 export interface RunningCommit {

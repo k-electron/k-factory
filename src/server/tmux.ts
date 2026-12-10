@@ -6,7 +6,7 @@
 import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
-import type { SessionAttention, SessionState } from "../shared/api.ts";
+import type { SessionAttention, SessionState, TerminalSize } from "../shared/api.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -246,15 +246,11 @@ export class TmuxDriver {
   }
 
   /**
-   * Ends Waiting on `pane`, when the Owner types into its Session: no hook fires when the Owner
-   * denies a tool (#5). One tmux call; a pane not Waiting is left as it is.
-   */
-  /**
    * Sets the Session's window to `cols` by `rows`. Windows are sized manually (ADR 0023), so
    * this is the only thing that changes one: a tmux client attaching, resizing or leaving
    * never does.
    */
-  async resizeWindow(id: string, size: { cols: number; rows: number }): Promise<void> {
+  async resizeWindow(id: string, size: TerminalSize): Promise<void> {
     try {
       await this.run([
         "resize-window",
@@ -270,6 +266,10 @@ export class TmuxDriver {
     }
   }
 
+  /**
+   * Ends Waiting on `pane`, when the Owner types into its Session: no hook fires when the Owner
+   * denies a tool (#5). One tmux call; a pane not Waiting is left as it is.
+   */
   async endWaiting(pane: string): Promise<void> {
     try {
       await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);

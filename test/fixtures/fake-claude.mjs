@@ -87,9 +87,11 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
-  // The size Claude Code would draw at, as its terminal reports it (#52).
+  // The pane's size as the line is read, asked of the terminal itself rather than waiting
+  // for the resize signal (#52).
   if (line === "/size") {
-    process.stdout.write(`size: ${process.stdout.columns}x${process.stdout.rows}\r\n`);
+    const [cols, rows] = process.stdout.getWindowSize();
+    process.stdout.write(`size: ${cols}x${rows}\r\n`);
   }
   if (line === "/emoji") {
     // A joined emoji and a plain one, each followed by a marker, then a second marker two
