@@ -5,6 +5,7 @@ import type { AppState, Idea, Workspace } from "../api";
 import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
+import { BoardDrag, type Reachable } from "./BoardDrag";
 import { FinishConfirmation } from "./FinishConfirmation";
 import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
@@ -20,7 +21,8 @@ const NO_FLOW = "__none";
  * `vertical` runs the lines top to bottom and shows one at a time, picked by name (a phone's
  * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
  * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
- * left to right. `currentIdeaId` marks the Idea whose Session is open beside it.
+ * left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
+ * dragged along their lines (#96).
  */
 export function Pipeline({
   state,
@@ -72,21 +74,23 @@ export function Pipeline({
     state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
   );
   const flowOf = new Map(lines.map((line) => [line.id, line]));
+  const chipFlow = (idea: Idea) =>
+    isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null);
   const chip = (idea: Idea) => (
     <IdeaChip
       key={idea.id}
       idea={idea}
-      flow={
-        isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null)
-      }
+      flow={chipFlow(idea)}
       running={running.has(idea.id)}
       finished={finished.has(idea.id)}
       current={idea.id === currentIdeaId}
       onOpen={() => setOpenIdeaId(idea.id)}
     />
   );
-  const metroLine = (line: BoardLine) => (
+  const metroLine = (line: BoardLine, reachable: Reachable) => (
     <MetroLine
+      lineKey={tabOf(line)}
+      reachable={(stop) => reachable(tabOf(line), stop)}
       stages={line.stages}
       color={line.color}
       axis={vertical ? "column" : "row"}
@@ -103,61 +107,69 @@ export function Pipeline({
 
   return (
     <FinishConfirmation sessions={state.sessions}>
-      <div className="grid grid-cols-1 gap-4">
-        <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
-          <Stop
-            stop={{ id: IDEA_QUEUE, name: "Idea queue" }}
-            axis={vertical ? "column" : "row"}
-            count={queued.length}
-          >
-            <AddIdeaForm workspaceId={workspace.id} />
-            {queued.map(chip)}
-          </Stop>
-        </div>
-        {vertical ? (
-          <Tabs value={shown} onValueChange={setShown}>
-            <TabsList
-              aria-label="Flows"
-              variant="line"
-              className="h-auto w-full justify-start overflow-x-auto"
-            >
-              {lines.map((line) => (
-                <TabsTrigger
-                  key={tabOf(line)}
-                  value={tabOf(line)}
-                  className="flex-none gap-1.5"
-                >
-                  {lineName(line)}
-                  <StopCount count={activeOn(line)} />
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            {lines.map((line) => (
-              <TabsContent
-                key={tabOf(line)}
-                value={tabOf(line)}
-                data-flow-color={line.color ?? undefined}
+      <BoardDrag
+        ideas={ideas}
+        lines={new Map(lines.map((line) => [tabOf(line), line]))}
+        chipFlow={chipFlow}
+      >
+        {(reachable) => (
+          <div className="grid grid-cols-1 gap-4">
+            <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
+              <Stop
+                stop={{ id: IDEA_QUEUE, name: "Idea queue" }}
+                axis={vertical ? "column" : "row"}
+                count={queued.length}
               >
-                {metroLine(line)}
-              </TabsContent>
-            ))}
-          </Tabs>
-        ) : (
-          lines.map((line) => (
-            <section
-              key={tabOf(line)}
-              aria-label={`${line.name} line`}
-              data-flow-color={line.color ?? undefined}
-              className="grid gap-1"
-            >
-              <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
-                {lineName(line)}
-              </h3>
-              <div className="overflow-x-auto">{metroLine(line)}</div>
-            </section>
-          ))
+                <AddIdeaForm workspaceId={workspace.id} />
+                {queued.map(chip)}
+              </Stop>
+            </div>
+            {vertical ? (
+              <Tabs value={shown} onValueChange={setShown}>
+                <TabsList
+                  aria-label="Flows"
+                  variant="line"
+                  className="h-auto w-full justify-start overflow-x-auto"
+                >
+                  {lines.map((line) => (
+                    <TabsTrigger
+                      key={tabOf(line)}
+                      value={tabOf(line)}
+                      className="flex-none gap-1.5"
+                    >
+                      {lineName(line)}
+                      <StopCount count={activeOn(line)} />
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {lines.map((line) => (
+                  <TabsContent
+                    key={tabOf(line)}
+                    value={tabOf(line)}
+                    data-flow-color={line.color ?? undefined}
+                  >
+                    {metroLine(line, reachable)}
+                  </TabsContent>
+                ))}
+              </Tabs>
+            ) : (
+              lines.map((line) => (
+                <section
+                  key={tabOf(line)}
+                  aria-label={`${line.name} line`}
+                  data-flow-color={line.color ?? undefined}
+                  className="grid gap-1"
+                >
+                  <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
+                    {lineName(line)}
+                  </h3>
+                  <div className="overflow-x-auto">{metroLine(line, reachable)}</div>
+                </section>
+              ))
+            )}
+          </div>
         )}
-      </div>
+      </BoardDrag>
       <IdeaSheet
         state={state}
         workspace={workspace}

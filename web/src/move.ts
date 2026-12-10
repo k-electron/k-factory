@@ -1,4 +1,6 @@
-import { api, type Idea, type Stage } from "./api";
+import type { Flow } from "../../src/shared/api.ts";
+import { api, type Idea, type Route, type Stage } from "./api";
+import type { Drop } from "./drag";
 import { DONE, IDEA_QUEUE, type RouteWords, routeWords, toStageId } from "./place";
 import { navigate } from "./route";
 
@@ -39,17 +41,27 @@ export interface MoveOffer extends RouteWords {
 }
 
 /**
- * The Moves an Idea offers first (#63): its Stage's Routes in order, or the first Stage from
- * the Idea queue. A Route without a name reads as where it goes: "Move to Spec", "Finish". A
- * Done Idea, or one at a Stage that no longer exists, offers none.
+ * The Moves an Idea offers first (#63): its Stage's Routes in order, or from the Idea queue each
+ * Flow to start (#96), else the first Stage when there are no Flows. A Route without a name
+ * reads as where it goes: "Move to Spec", "Finish". A Done Idea, or one at a Stage that no
+ * longer exists, offers none.
  */
 export function moveOffers(
   idea: Idea,
   stages: Stage[],
+  flows: Flow[],
   confirmFinish: ConfirmFinish,
 ): MoveOffer[] {
   if (idea.doneAt !== null) return [];
   if (idea.stageId === null) {
+    const starts = flows.filter((flow) => flow.stageIds.length > 0);
+    if (starts.length > 0)
+      return starts.map((flow) => ({
+        key: flow.id,
+        label: `Start ${flow.name}`,
+        take: () =>
+          api.startFlow(idea.id, flow.id).then(({ sessionId }) => landIn(sessionId)),
+      }));
     const first = stages[0];
     if (!first) return [];
     return [
@@ -64,11 +76,30 @@ export function moveOffers(
   return routes.map((route) => ({
     key: route.id,
     ...routeWords(stages, route),
-    take: () =>
-      route.toStageId === null
-        ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
-        : api.takeRoute(idea.id, route.id).then(({ sessionId }) => landIn(sessionId)),
+    take: () => takeRoute(idea, route, confirmFinish),
   }));
+}
+
+/** Takes one of the Idea's Stage's Routes: a Route to Done asks first when Sessions run. */
+function takeRoute(
+  idea: Idea,
+  route: Route,
+  confirmFinish: ConfirmFinish,
+): Promise<void> {
+  return route.toStageId === null
+    ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
+    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => landIn(sessionId));
+}
+
+/** Makes the Move a drop on a Metro line's stop stands for (#96). */
+export function takeDrop(
+  idea: Idea,
+  drop: Drop,
+  confirmFinish: ConfirmFinish,
+): Promise<void> {
+  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish);
+  if (drop.kind === "finish") return moveIdeaTo(idea, DONE, confirmFinish);
+  return moveIdeaTo(idea, drop.to, confirmFinish, drop.flowId ?? undefined);
 }
 
 /** Goes to the terminal of the Session a Move opened or carried on, if it did. */
@@ -77,7 +108,7 @@ function landIn(sessionId: string | null): void {
 }
 
 /**
- * Moves the Idea to a picker's value: finishes it for Done, asking first when its Sessions
+ * Moves the Idea to a picker's value, on `flowId` when given: finishes it for Done, asking first when its Sessions
  * run; otherwise moves it and lands in the terminal of the Session the Move opened or carried
  * on, if it did.
  */
@@ -85,10 +116,11 @@ export async function moveIdeaTo(
   idea: Idea,
   value: string,
   confirmFinish: ConfirmFinish,
+  flowId?: string,
 ): Promise<void> {
   if (value === DONE) {
     await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
-  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId);
+  landIn((await api.moveIdea(idea.id, toStageId(value), flowId)).sessionId);
 }
