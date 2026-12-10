@@ -1,7 +1,7 @@
-import type { MoveOffer } from "../move";
+import type { RouteWords } from "../place";
 
-/** A Move offer's words: the label, then "→ Build" in a quieter tone when a named Route says where. */
-export function MoveOfferLabel({ offer }: { offer: MoveOffer }) {
+/** A Route's words, on an offer or the board: the label, then "→ Build" in a quieter tone when a named Route says where. */
+export function MoveOfferLabel({ offer }: { offer: RouteWords }) {
   return (
     <>
       {offer.label}
