@@ -296,12 +296,12 @@ Every list, page and panel specifies:
 
 ### 3.7 Agent transparency (3, 7)
 
-| Question           | Answered by                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| What is it doing?  | The chip's state, the Session's TopBar and its live view                                               |
-| What does it need? | Waiting or Bell, and its question at the top of the Reading view                                       |
-| What did it do?    | The latest reply on the Idea sheet, the Reading view, History, Tickets, the branch and PR              |
-| How do I step in?  | Close Session, Carry on, a Move back and Recover: on the Session page and the Idea sheet's Session row |
+| Question           | Answered by                                                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is it doing?  | The chip's state, the Session's TopBar and its live view                                                                                            |
+| What does it need? | Waiting or Bell, and its question at the top of the Reading view                                                                                    |
+| What did it do?    | The latest reply on the Idea sheet, the Reading view, History, Tickets, the branch and PR                                                           |
+| How do I step in?  | Close Session, Carry on and a Move back: on the Session page and the Idea sheet's Session row; Recover at the foot of the Idea sheet, beside Delete |
 
 ### 3.8 Collections
 
