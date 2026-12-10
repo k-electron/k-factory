@@ -185,12 +185,15 @@ function IdeaFields({
   useEffect(() => setNotes(idea.notes), [idea.notes]);
   useEffect(() => setIssue(idea.issue), [idea.issue]);
 
-  // A failed save or Move says why beside its own fields, and keeps what was typed (ticket 170).
-  const saving = useAction();
+  // A failed save or Move says why under its own field, and keeps what was typed (ticket 170).
   const moving = useAction();
-  const save = (change: { title?: string; notes?: string; issue?: string }) => {
-    void saving.run(() => api.updateIdea(idea.id, change));
-  };
+  const savingTitle = useAction();
+  const savingNotes = useAction();
+  const savingIssue = useAction();
+  const save = (
+    saving: ReturnType<typeof useAction>,
+    change: { title?: string; notes?: string; issue?: string },
+  ) => void saving.run(() => api.updateIdea(idea.id, change));
 
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
@@ -256,8 +259,11 @@ function IdeaFields({
           id="idea-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          onBlur={() => title.trim() && title !== idea.title && save({ title })}
+          onBlur={() =>
+            title.trim() && title !== idea.title && save(savingTitle, { title })
+          }
         />
+        <ErrorAlert error={savingTitle.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-notes">Notes</FieldLabel>
@@ -267,8 +273,9 @@ function IdeaFields({
           placeholder="Anything Claude should know"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          onBlur={() => notes !== idea.notes && save({ notes })}
+          onBlur={() => notes !== idea.notes && save(savingNotes, { notes })}
         />
+        <ErrorAlert error={savingNotes.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
@@ -278,8 +285,9 @@ function IdeaFields({
           autoCapitalize="off"
           value={issue}
           onChange={(event) => setIssue(event.target.value)}
-          onBlur={() => issue !== idea.issue && save({ issue })}
+          onBlur={() => issue !== idea.issue && save(savingIssue, { issue })}
         />
+        <ErrorAlert error={savingIssue.error} />
         {idea.issueError && (
           <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
         )}
@@ -293,7 +301,6 @@ function IdeaFields({
           </FieldDescription>
         )}
       </Field>
-      <ErrorAlert error={saving.error} />
       {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
   );
@@ -549,7 +556,8 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
-        <ErrorAlert error={carrying.error ?? stopping.error} />
+        <ErrorAlert error={carrying.error} />
+        <ErrorAlert error={stopping.error} />
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />

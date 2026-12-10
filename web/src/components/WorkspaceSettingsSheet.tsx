@@ -48,7 +48,6 @@ export function WorkspaceSettingsSheet({
   const [name, setName] = useState(workspace.name);
   useEffect(() => setName(workspace.name), [workspace.name]);
   const renaming = useAction();
-  const overriding = useAction();
   const deleting = useAction();
 
   return (
@@ -84,22 +83,9 @@ export function WorkspaceSettingsSheet({
             </FieldDescription>
             <FieldGroup>
               {state.stages.map((stage) => (
-                <Field key={stage.id}>
-                  <FieldLabel>{stage.name}</FieldLabel>
-                  <LaunchOptionFields
-                    idPrefix={`override-${stage.id}`}
-                    inherited={stage.launch}
-                    value={workspace.overrides[stage.id] ?? {}}
-                    onChange={(next) =>
-                      void overriding.run(() =>
-                        api.setOverrides(workspace.id, stage.id, next),
-                      )
-                    }
-                  />
-                </Field>
+                <StageOverrides key={stage.id} workspace={workspace} stage={stage} />
               ))}
             </FieldGroup>
-            <ErrorAlert error={overriding.error} />
           </FieldSet>
           <Separator />
           <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
@@ -136,5 +122,30 @@ export function WorkspaceSettingsSheet({
         </AppSheetBody>
       </AppSheetContent>
     </Sheet>
+  );
+}
+
+/** One Stage's overrides in this Workspace; a failed change says why under them. */
+function StageOverrides({
+  workspace,
+  stage,
+}: {
+  workspace: Workspace;
+  stage: AppState["stages"][number];
+}) {
+  const overriding = useAction();
+  return (
+    <Field>
+      <FieldLabel>{stage.name}</FieldLabel>
+      <LaunchOptionFields
+        idPrefix={`override-${stage.id}`}
+        inherited={stage.launch}
+        value={workspace.overrides[stage.id] ?? {}}
+        onChange={(next) =>
+          void overriding.run(() => api.setOverrides(workspace.id, stage.id, next))
+        }
+      />
+      <ErrorAlert error={overriding.error} />
+    </Field>
   );
 }

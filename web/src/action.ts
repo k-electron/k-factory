@@ -1,11 +1,8 @@
 import { useCallback, useState } from "react";
-import { ApiError } from "./api";
 
 /** What a failed request says, in the server's words where it gave them. */
 export function failureMessage(caught: unknown): string {
-  return caught instanceof ApiError || caught instanceof Error
-    ? caught.message
-    : String(caught);
+  return caught instanceof Error ? caught.message : String(caught);
 }
 
 /**
