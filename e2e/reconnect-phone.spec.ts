@@ -42,8 +42,10 @@ async function networkSwitch(page: Page) {
   };
 }
 
-const wakeThePage = (page: Page) =>
-  page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+/** Sets what the page reports as its visibility, and tells it, as iOS does around a sleep. */
+const showThePage = (page: Page, visibility: "visible" | "hidden") =>
+  page.evaluate(`Object.defineProperty(document, "visibilityState", { value: "${visibility}", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"))`);
 
 test("keys typed while the connection is down reach Claude Code once, in order", async ({
   page,
@@ -62,8 +64,14 @@ test("keys typed while the connection is down reach Claude Code once, in order",
   // Long enough for the backoff to have grown past a second.
   await pause(2500);
 
+  // The network coming back while the page is hidden doesn't retry yet: the phone sleeps.
+  await showThePage(page, "hidden");
   network.restore();
-  await wakeThePage(page);
+  await page.evaluate('window.dispatchEvent(new Event("online"))');
+  await pause(600);
+  await expect(badge).toBeVisible();
+  // Waking it retries at once, without waiting for the backoff.
+  await showThePage(page, "visible");
   await expect(badge).toBeHidden({ timeout: 800 });
   await keys.press("Enter");
   // Typed after the line the Grill preloads, once each and in order.
