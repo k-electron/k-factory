@@ -41,6 +41,7 @@ test("a Stopped Session's row in the Idea's History carries on too, and the old 
     .click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem").last()).toContainText("Stopped");
+  await expect(history).toContainText("tmux or the Host went away");
   await history.getByRole("button", { name: "Carry on" }).click();
 
   await expect(page).toHaveURL(/\/s\//);

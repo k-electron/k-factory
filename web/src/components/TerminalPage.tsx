@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
-import { endingWords } from "../ending";
+import { endingWords, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
@@ -95,22 +95,9 @@ export function TerminalPage({
   const typeKey = (data: string) => connection?.type(data);
 
   const ending = session?.ending ?? null;
-  const [carrying, setCarrying] = useState(false);
-  const [carryError, setCarryError] = useState<string>();
-  const carryOn = async () => {
-    setCarrying(true);
-    setCarryError(undefined);
-    try {
-      const carried = await api.carryOn(sessionId);
-      navigate({ page: "terminal", sessionId: carried.sessionId });
-    } catch (caught) {
-      setCarryError((caught as Error).message);
-    } finally {
-      setCarrying(false);
-    }
-  };
+  const carrying = useCarryOn(sessionId);
   const carryOnButton = (
-    <Button size="sm" onClick={() => void carryOn()} disabled={carrying}>
+    <Button size="sm" onClick={() => void carrying.carryOn()} disabled={carrying.busy}>
       <RotateCcw /> Carry on
     </Button>
   );
@@ -153,7 +140,7 @@ export function TerminalPage({
           </AlertDescription>
         </Alert>
       ) : null}
-      {ending?.kind === "lost" ? (
+      {ending?.kind === "stopped" ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>This Session stopped</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -167,9 +154,9 @@ export function TerminalPage({
           <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
         </Alert>
       ) : null}
-      {carryError ? (
+      {carrying.error ? (
         <div className="m-2">
-          <ErrorAlert error={carryError} />
+          <ErrorAlert error={carrying.error} />
         </div>
       ) : null}
       <div className="relative min-h-0 flex-1 bg-background p-1">

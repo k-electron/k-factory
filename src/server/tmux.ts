@@ -6,7 +6,12 @@
 import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
-import type { SessionAttention, SessionState, TerminalSize } from "../shared/api.ts";
+import type {
+  ExitStatus,
+  SessionAttention,
+  SessionState,
+  TerminalSize,
+} from "../shared/api.ts";
 import type { ReportedConversation } from "./transcript.ts";
 
 const execFileAsync = promisify(execFile);
@@ -106,7 +111,7 @@ export interface HeldSession {
   attention: SessionAttention | null;
   conversation: string;
   /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
-  exit: { code: number | null; signal: number | null } | null;
+  exit: ExitStatus | null;
 }
 
 export class TmuxDriver {
@@ -431,7 +436,7 @@ function exitOf(
   recorded: string | undefined,
   status: string | undefined,
   signal: string | undefined,
-): { code: number | null; signal: number | null } {
+): ExitStatus {
   const code = numberOrNull(recorded) ?? numberOrNull(status);
   if (code === null) return { code: null, signal: numberOrNull(signal) };
   return code > 128 ? { code: null, signal: code - 128 } : { code, signal: null };

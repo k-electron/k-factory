@@ -260,18 +260,28 @@ export class Sessions {
     if (!isFolder(workspace.folder)) {
       throw new FolderMissing("The Workspace's folder is missing");
     }
-    this.store.stage(row.stageId);
-    await this.end(id);
-    const sessionId = await this.start(
-      {
-        ideaId: row.ideaId,
-        stageId: row.stageId,
-        folder: workspace.folder,
-        launch: row.launch,
-        prompt: CARRY_ON_PROMPT,
-      },
-      { conversationId: row.conversationId, resume: true },
-    );
+    this.store.stage(row.stageId); // throws if the Stage has gone since
+    // Closing it first is the claim: a second Carry on, from another Device, is refused.
+    if (!this.store.closeSession(id)) {
+      throw new Refused("This Session was closed or carried on already");
+    }
+    let sessionId: string;
+    try {
+      sessionId = await this.start(
+        {
+          ideaId: row.ideaId,
+          stageId: row.stageId,
+          folder: workspace.folder,
+          launch: row.launch,
+          prompt: CARRY_ON_PROMPT,
+        },
+        { conversationId: row.conversationId, resume: true },
+      );
+    } catch (error) {
+      this.store.reopenSession(id); // nothing started: it can still be carried on
+      throw error;
+    }
+    await this.end(id); // its dead pane, if tmux still holds one
     this.store.addSessionOpen(
       { ideaId: row.ideaId, sessionId, stageId: row.stageId, carriedOn: false },
       row.conversationId,
@@ -319,5 +329,5 @@ function validate(request: OpenSessionRequest): void {
 function endingOf(held: HeldSession | undefined, closed: boolean): SessionEnding | null {
   if (held?.state === "running") return null;
   if (held?.exit) return { kind: "exited", ...held.exit };
-  return closed ? { kind: "closed" } : { kind: "lost" };
+  return closed ? { kind: "closed" } : { kind: "stopped" };
 }

@@ -1491,11 +1491,20 @@ export class Store {
     });
   }
 
-  /** Marks Session `id` closed on purpose, by the Owner or by k-factory (#149). */
-  closeSession(id: string): void {
-    this.db
+  /**
+   * Marks Session `id` closed on purpose, by the Owner or by k-factory (#149). False when it
+   * was closed already, so only one caller closes it.
+   */
+  closeSession(id: string): boolean {
+    const { changes } = this.db
       .prepare("UPDATE sessions SET closed_at = ? WHERE id = ? AND closed_at IS NULL")
       .run(Date.now(), id);
+    return changes > 0;
+  }
+
+  /** Undoes closeSession, for a Carry on whose new Session did not start (#149). */
+  reopenSession(id: string): void {
+    this.db.prepare("UPDATE sessions SET closed_at = NULL WHERE id = ?").run(id);
   }
 
   /** The ids of every Session closed on purpose (#149). */

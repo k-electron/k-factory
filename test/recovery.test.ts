@@ -289,7 +289,7 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
     );
   });
 
-  test("killed tmux server: Stopped as lost, then Carry on resumes with the Session's own Launch options", async () => {
+  test("killed tmux server: Stopped, then Carry on resumes with the Session's own Launch options", async () => {
     const sessionId = await talking();
     const launchedWith = h.launches()[0]?.args[1] as string;
     const model = flag(h.launches()[0]?.args ?? [], "--model");
@@ -297,7 +297,7 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
     await eventually(async () =>
       expect(await sessionOf(sessionId)).toMatchObject({
         state: "stopped",
-        ending: { kind: "lost" },
+        ending: { kind: "stopped" },
       }),
     );
     // The Stage has changed since: Carry on keeps what the Session had, whatever the policy.
@@ -323,7 +323,7 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
     await h.restart({ reboot: true });
     expect(await sessionOf(sessionId)).toMatchObject({
       state: "stopped",
-      ending: { kind: "lost" },
+      ending: { kind: "stopped" },
     });
 
     await carryOn(sessionId);
