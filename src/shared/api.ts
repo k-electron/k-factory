@@ -73,20 +73,18 @@ export interface Idea {
   updatedAt: number;
 }
 
-/** One of an Idea's tickets: a sub-issue of its Issue that isn't a child Idea (#90). */
-export interface Ticket {
-  number: number;
-  title: string;
+/** One of an Idea's Tickets: a sub-issue of its Issue that isn't a child Idea (#90). */
+export interface Ticket extends IssueSummary {
   /** Closed on GitHub. */
   done: boolean;
   /** The issue on GitHub. */
   url: string;
   /** The open issues it is blocked by; none once they close, or once it is done. */
-  waitingOn: TicketBlocker[];
+  waitingOn: IssueSummary[];
 }
 
-/** An open issue a ticket is blocked by. */
-export interface TicketBlocker {
+/** An issue on GitHub, by its number and title. */
+export interface IssueSummary {
   number: number;
   title: string;
 }
