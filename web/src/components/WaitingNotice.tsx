@@ -32,7 +32,7 @@ export function WaitingNotice({
         data-state={waiting ? "open" : "closed"}
         inert={!waiting}
         // Like a Callout, it only fades as it goes (design language 3.10).
-        className="pointer-events-auto mx-auto max-w-3xl border-status-attention shadow-md [&>svg]:text-status-attention data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-[var(--motion-open-duration)] data-[state=open]:ease-[var(--motion-open-easing)]"
+        className="pointer-events-auto mx-auto max-w-3xl border-status-attention [&>svg]:text-status-attention data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-[var(--motion-open-duration)] data-[state=open]:ease-[var(--motion-open-easing)]"
       >
         <WaitingIcon />
         <AlertTitle>{ATTENTION_WORDS.waiting}</AlertTitle>
