@@ -3,7 +3,10 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { chapter, installOverlay, spotlight, tap, typeInto } from "./lib.ts";
 
-/** #61-#65: Routes make the Pipeline a graph: a skip, a back move, an early finish, and Settings. */
+/**
+ * #61-#65: Routes make the Pipeline a graph: a skip, a back move, an early finish, and Settings.
+ * Updated for the Metro board (#95): Routes are arcs on the line and buttons in the sheet.
+ */
 let h: Harness;
 
 test.beforeEach(async ({ context, page }) => {
@@ -25,9 +28,8 @@ async function ideaAt(wsId: string, title: string, stageName: string) {
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
 }
 
-const column = (page: Page, name: string) => page.getByRole("region", { name });
-const routesOn = (page: Page, stageName: string) =>
-  column(page, stageName).getByRole("list", { name: `${stageName} Routes` });
+const column = (page: Page, name: string) =>
+  page.getByRole("region", { name, exact: true });
 const routeButton = (page: Page, text: string) =>
   page
     .getByRole("dialog")
@@ -61,12 +63,9 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
     "The Pipeline is a graph now: skip, loop back, finish early",
   );
 
-  await spotlight(routesOn(page, "Grill"), "Each Stage lists its Routes on the board");
   await spotlight(
-    routesOn(page, "Review")
-      .getByRole("listitem")
-      .filter({ hasText: "Changes requested" }),
-    "A Route back to an earlier Stage is marked with a back arrow",
+    page.locator("[data-line-kind=back]").first(),
+    "Routes arc beside the line; the dashed ones go back",
   );
 
   // A skip: a small fix goes from Grill straight to Build.
@@ -95,13 +94,18 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
   );
 
   // An early finish: any Stage can finish an Idea.
-  await tap(page.getByRole("button", { name: "Actions for Offline drafts" }));
-  await tap(page.getByRole("menuitem", { name: "Move to", exact: true }));
+  await openIdea(page, "Spec", "Offline drafts");
+  await tap(page.getByLabel("Stage"));
   await spotlight(
-    page.getByRole("menuitemradio", { name: "Done" }),
+    page.getByRole("option", { name: "Done" }),
     "Any Stage can finish an Idea early",
   );
-  await tap(page.getByRole("menuitemradio", { name: "Done" }));
+  await tap(page.getByRole("option", { name: "Done" }));
+  // Its Session still runs, so Finish asks first (#84).
+  await tap(
+    page.getByRole("alertdialog").getByRole("button", { name: "Finish", exact: true }),
+  );
+  await tap(page.getByRole("dialog").getByRole("button", { name: "Close" }));
   await expect(
     column(page, "Spec").getByRole("button", { name: "Offline drafts" }),
   ).toHaveCount(0);
@@ -123,11 +127,4 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
     page.getByRole("list", { name: "Tickets Routes" }),
     "A new Route from Tickets back to Spec",
   );
-
-  await page.goto(`${h.base}/w/${wsId}`);
-  await expect(routesOn(page, "Tickets").getByRole("listitem")).toHaveText([
-    "Move to Build",
-    "Back: Spec has gaps → Spec",
-  ]);
-  await spotlight(routesOn(page, "Tickets"), "The board shows it, marked as a back move");
 });

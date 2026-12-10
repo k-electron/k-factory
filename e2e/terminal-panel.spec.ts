@@ -25,25 +25,18 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
   for (const width of [1280, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(panel(page)).toBeVisible();
-    await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText([
+    await expect(panel(page).locator("[data-stop]")).toHaveText([
       /^Idea queue/,
       /^Grill/,
-      /^Chart/,
-      /^Wayfind/,
-      /^Prototype/,
-      /^Research/,
-      /^Decide/,
       /^Spec/,
       /^Tickets/,
       /^Build/,
       /^Review/,
       /^Retro/,
-      /^Triage/,
-      /^Diagnose/,
+      /^Done/,
     ]);
-    await expect(
-      panel(page).getByRole("list", { name: "Review Routes" }).getByRole("listitem"),
-    ).toHaveText(["Merged → Retro", "Back: Changes requested → Build"]);
+    // The panel runs top to bottom, one Flow at a time, with its back Routes as dashed arcs (#95).
+    await expect(panel(page).locator("[data-line-kind=back]").first()).toBeAttached();
     const grill = panel(page).getByRole("region", { name: "Grill" });
     await expect(grill.locator("[aria-current='true']")).toContainText("Dark mode");
     const terminal = await page.locator(".xterm-screen").boundingBox();
@@ -83,4 +76,47 @@ test("the panel scrolls to the Idea whose Session is open", async ({ page }, inf
   );
   await page.goto(`${h.base}/s/${moved.body.sessionId}`);
   await expect(panel(page).locator("[aria-current='true']")).toBeInViewport();
+});
+
+test("the panel follows an Idea that a Route takes onto another Flow", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
+  await panel(page)
+    .getByRole("region", { name: "Grill" })
+    .getByRole("button")
+    .first()
+    .click();
+  await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  await page.keyboard.press("Escape");
+  await expect(panel(page).getByRole("tab", { name: /Wayfinder/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(panel(page).getByRole("region", { name: "Chart" })).toContainText(
+    "Dark mode",
+  );
+});
+
+test("the panel opens on the line of the Idea whose Session is open", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
+  // Another Idea moves onto Wayfinder after this Session opened.
+  const { workspaces, stages } = await h.state();
+  const other = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaces[0]?.id}/ideas`,
+    { title: "Map" },
+  );
+  const chart = stages.find((s) => s.name === "Chart");
+  await h.api("POST", `/api/ideas/${other.body.id}/moves`, { to: chart?.id });
+  await page.reload();
+  await expect(panel(page).getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(panel(page).locator("[aria-current='true']")).toContainText("Dark mode");
 });

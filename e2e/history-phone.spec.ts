@@ -23,7 +23,7 @@ test("the History lists Moves and Session opens in order, and another Device see
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   const other = await context.newPage(); // a second Device
   await other.goto(`${h.base}/w/${ws.body.id}`);
-  const grillHeading = other.getByRole("heading", { name: /Grill/ });
+  const grillHeading = other.locator("[data-stop]", { hasText: /^Grill/ });
   await expect(grillHeading).toContainText("0");
 
   const openIdea = async (column: string) => {

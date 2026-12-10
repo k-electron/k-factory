@@ -155,18 +155,18 @@ test("Product tour", async ({ page }) => {
   await chapter(
     page,
     "Skipping ahead",
-    "Spec, Tickets and Build work like Grill. Here the Idea is already at Review",
+    "Spec, Tickets, Build and Review work like Grill. Here the Idea is already at Retro",
   );
   const state = await h.state();
   const ws = state.workspaces[0];
   const idea = state.ideas.find((i) => i.title === "Dark mode");
-  const review = state.stages.at(-1);
-  if (!ws || !idea || !review) throw new Error("The tour lost its Workspace or Idea");
-  await h.api("POST", `/api/ideas/${idea.id}/moves`, { to: review.id });
+  const retro = state.stages.find((s) => s.name === "Retro");
+  if (!ws || !idea || !retro) throw new Error("The tour lost its Workspace or Idea");
+  await h.api("POST", `/api/ideas/${idea.id}/moves`, { to: retro.id });
   await page.goto(`${h.base}/w/${ws.id}`);
   await tap(
     page
-      .getByRole("region", { name: "Review" })
+      .getByRole("region", { name: "Retro" })
       .getByRole("button", { name: "Dark mode", exact: true }),
   );
   await spotlight(
@@ -174,6 +174,10 @@ test("Product tour", async ({ page }) => {
     "From the last Stage, Finish",
   );
   await tap(sheet.getByRole("button", { name: "Finish" }));
+  // Its Grill Session still runs, so Finish asks first (#84).
+  await tap(
+    page.getByRole("alertdialog").getByRole("button", { name: "Finish", exact: true }),
+  );
   await expect(sheet).toContainText("Done ·");
   await tap(sheet.getByRole("button", { name: "Close" }));
   const doneList = page.getByRole("button", { name: /Done/ });

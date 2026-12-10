@@ -1,34 +1,26 @@
-import { ArrowDown, ChevronDown } from "lucide-react";
-import { Fragment, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import type { AppState, Idea, Stage, Workspace } from "../api";
+import { useEffect, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import type { AppState, Idea, Workspace } from "../api";
+import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { FinishConfirmation } from "./FinishConfirmation";
-import { IdeaCard } from "./IdeaCard";
+import { FlowDot } from "./FlowDot";
+import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
-import { StageRoutes } from "./StageRoutes";
+import { MetroLine, Stop, StopCount } from "./MetroLine";
 
-interface Lane {
-  id: string;
-  name: string;
-  /** The Stage the lane shows; undefined for the Idea queue. */
-  stage?: Stage;
-  ideas: Idea[];
-}
+/** The Tabs value for the line of Stages on no Flow, which has no id. */
+const NO_FLOW = "__none";
 
 /**
- * A Workspace's Idea queue and the Pipeline's Stages, each with its Routes and Ideas; tapping an
- * Idea opens its sheet. `vertical` stacks them top to bottom, joined by arrows, as a state
- * machine (a phone's board, and the panel beside a wide screen's terminal); otherwise they are
- * lanes side by side. `currentIdeaId` marks the Idea whose Session is open beside it.
+ * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
+ * each Idea as a chip at its stop on its own Flow's line. Tapping a chip opens the Idea's sheet.
+ * `vertical` runs the lines top to bottom and shows one at a time, picked by name (a phone's
+ * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
+ * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
+ * left to right. `currentIdeaId` marks the Idea whose Session is open beside it.
  */
 export function Pipeline({
   state,
@@ -43,19 +35,34 @@ export function Pipeline({
 }) {
   const [openIdeaId, setOpenIdeaId] = useState<string>();
   const ideas = state.ideas.filter((idea) => idea.workspaceId === workspace.id);
-  const lanes: Lane[] = [
-    {
-      id: IDEA_QUEUE,
-      name: "Idea queue",
-      ideas: ideas.filter(isQueued),
-    },
-    ...state.stages.map((stage) => ({
-      id: stage.id,
-      name: stage.name,
-      stage,
-      ideas: ideas.filter((idea) => idea.stageId === stage.id),
-    })),
-  ];
+  const lines = boardLines(
+    state.stages,
+    state.flows,
+    ideas.some((idea) => idea.flowId === null && !isQueued(idea)),
+  );
+  const tabOf = (line: BoardLine) => line.id ?? NO_FLOW;
+  // The current Idea's Flow, while it's on one: its line is the one to show.
+  const currentFlow =
+    ideas.find((idea) => idea.id === currentIdeaId)?.flowId ?? undefined;
+  const [shown, setShown] = useState(
+    () =>
+      currentFlow ??
+      lineToOpen(
+        ideas,
+        state.moves,
+        lines.map((line) => line.id),
+      ) ??
+      NO_FLOW,
+  );
+  // The panel stays beside the terminal as the current Idea moves onto another Flow.
+  useEffect(() => {
+    if (currentFlow) setShown(currentFlow);
+  }, [currentFlow]);
+  const openIdea = ideas.find((idea) => idea.id === openIdeaId);
+
+  const activeOn = (line: BoardLine) =>
+    ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
+  const queued = ideas.filter(isQueued);
   const running = new Set(
     state.sessions
       .filter((session) => session.state === "running")
@@ -64,74 +71,93 @@ export function Pipeline({
   const finished = new Set(
     state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
   );
-  const openIdea = ideas.find((idea) => idea.id === openIdeaId);
-  const done = ideas
-    .filter((idea) => idea.doneAt !== null)
-    .sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
-  const card = (idea: Idea) => (
-    <li key={idea.id}>
-      <IdeaCard
-        idea={idea}
-        stages={state.stages}
-        running={running.has(idea.id)}
-        finished={finished.has(idea.id)}
-        current={idea.id === currentIdeaId}
-        onOpen={() => setOpenIdeaId(idea.id)}
-      />
-    </li>
+  const flowOf = new Map(lines.map((line) => [line.id, line]));
+  const chip = (idea: Idea) => (
+    <IdeaChip
+      key={idea.id}
+      idea={idea}
+      flow={
+        isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null)
+      }
+      running={running.has(idea.id)}
+      finished={finished.has(idea.id)}
+      current={idea.id === currentIdeaId}
+      onOpen={() => setOpenIdeaId(idea.id)}
+    />
   );
-
-  const renderLane = (lane: Lane) => (
-    <section
-      key={lane.id}
-      aria-label={lane.name}
-      className="flex min-h-0 flex-col gap-2 rounded-xl bg-muted/30 p-2 md:w-72 md:shrink-0"
-    >
-      <h2 className="flex items-center gap-2 px-1 font-medium text-sm">
-        {lane.name}
-        <Badge variant="secondary">{lane.ideas.length}</Badge>
-      </h2>
-      {lane.stage ? <StageRoutes stage={lane.stage} stages={state.stages} /> : null}
-      {lane.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
-      <ul className="grid gap-2">{lane.ideas.map(card)}</ul>
-      {lane.ideas.length === 0 && lane.id !== IDEA_QUEUE ? (
-        <Empty className="flex-none border p-3 md:p-6">
-          <EmptyHeader>
-            <EmptyTitle className="font-normal text-muted-foreground text-xs">
-              No Ideas here
-            </EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      ) : null}
-      {lane.id === IDEA_QUEUE && done.length > 0 ? (
-        <Collapsible className="grid gap-2 pt-2">
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="group h-10 w-full justify-start">
-              Done
-              <Badge variant="secondary">{done.length}</Badge>
-              <ChevronDown className="ml-auto transition-transform group-data-[state=open]:rotate-180" />
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="grid gap-2">{done.map(card)}</ul>
-          </CollapsibleContent>
-        </Collapsible>
-      ) : null}
-    </section>
+  const metroLine = (line: BoardLine) => (
+    <MetroLine
+      stages={line.stages}
+      color={line.color}
+      axis={vertical ? "column" : "row"}
+      count={(stop) => ideasAt(ideas, line, stop).length}
+      content={(stop) => ideasAt(ideas, line, stop).map(chip)}
+    />
+  );
+  const lineName = (line: BoardLine) => (
+    <>
+      <FlowDot color={line.color} />
+      {line.name}
+    </>
   );
 
   return (
     <FinishConfirmation sessions={state.sessions}>
-      {vertical ? (
-        lanes.map((lane, index) => (
-          <Fragment key={lane.id}>
-            {index > 0 ? <PipelineArrow /> : null}
-            {renderLane(lane)}
-          </Fragment>
-        ))
-      ) : (
-        <div className="flex h-full items-start gap-3">{lanes.map(renderLane)}</div>
-      )}
+      <div className="grid grid-cols-1 gap-4">
+        <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
+          <Stop
+            stop={{ id: IDEA_QUEUE, name: "Idea queue" }}
+            axis={vertical ? "column" : "row"}
+            count={queued.length}
+          >
+            <AddIdeaForm workspaceId={workspace.id} />
+            {queued.map(chip)}
+          </Stop>
+        </div>
+        {vertical ? (
+          <Tabs value={shown} onValueChange={setShown}>
+            <TabsList
+              aria-label="Flows"
+              variant="line"
+              className="h-auto w-full justify-start overflow-x-auto"
+            >
+              {lines.map((line) => (
+                <TabsTrigger
+                  key={tabOf(line)}
+                  value={tabOf(line)}
+                  className="flex-none gap-1.5"
+                >
+                  {lineName(line)}
+                  <StopCount count={activeOn(line)} />
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {lines.map((line) => (
+              <TabsContent
+                key={tabOf(line)}
+                value={tabOf(line)}
+                data-flow-color={line.color ?? undefined}
+              >
+                {metroLine(line)}
+              </TabsContent>
+            ))}
+          </Tabs>
+        ) : (
+          lines.map((line) => (
+            <section
+              key={tabOf(line)}
+              aria-label={`${line.name} line`}
+              data-flow-color={line.color ?? undefined}
+              className="grid gap-1"
+            >
+              <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
+                {lineName(line)}
+              </h3>
+              <div className="overflow-x-auto">{metroLine(line)}</div>
+            </section>
+          ))
+        )}
+      </div>
       <IdeaSheet
         state={state}
         workspace={workspace}
@@ -139,18 +165,5 @@ export function Pipeline({
         onOpenChange={(open) => !open && setOpenIdeaId(undefined)}
       />
     </FinishConfirmation>
-  );
-}
-
-/** The arrow between two lanes when they stack: the one hand-rolled piece, in shadcn's muted style. */
-function PipelineArrow() {
-  return (
-    <div
-      data-slot="pipeline-arrow"
-      aria-hidden
-      className="flex justify-center py-1 text-muted-foreground"
-    >
-      <ArrowDown className="size-4" />
-    </div>
   );
 }
