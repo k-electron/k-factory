@@ -17,6 +17,7 @@ import type {
   VersionInfo,
   Workspace,
 } from "../shared/api.ts";
+import { HEARTBEAT_MS } from "../shared/api.ts";
 import {
   assertLaunchOptions,
   assertLaunchOverrides,
@@ -46,6 +47,8 @@ export interface AppDeps {
   version: () => VersionInfo;
   /** Follows a Session's Transcript while a Device reads it (ticket 143). */
   transcripts?: TranscriptWatches;
+  /** How often a quiet changes stream says `heartbeat`; HEARTBEAT_MS unless a test says. */
+  heartbeatMs?: number;
 }
 
 export function createApp({
@@ -57,6 +60,7 @@ export function createApp({
   webDir,
   version,
   transcripts,
+  heartbeatMs = HEARTBEAT_MS,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -109,7 +113,9 @@ export function createApp({
   // `changed` when the state may have changed. A Device reading a Session's Transcript opens
   // it with `?transcript=<Session id>`, and also hears `transcript` each time that Transcript
   // changes; the Transcript is followed while it reads (ticket 143). Each opens with one of
-  // each, so a Device that reconnects catches up.
+  // each, so a Device that reconnects catches up. A stream with nothing to say says
+  // `heartbeat` every HEARTBEAT_MS, which also keeps proxies from closing it, so a Device can
+  // tell a stream that went silent from a quiet one (ticket 171, ADR 0040).
   app.get("/api/events", (c) =>
     streamSSE(c, async (stream) => {
       const reading = c.req.query("transcript");
@@ -136,12 +142,11 @@ export function createApp({
           let timer: NodeJS.Timeout | undefined;
           const told = await new Promise<boolean>((resolve) => {
             wake = () => resolve(true);
-            timer = setTimeout(() => resolve(false), 25_000);
+            timer = setTimeout(() => resolve(false), heartbeatMs);
           });
           clearTimeout(timer);
           wake = () => {};
-          // A comment every 25 s keeps proxies from closing a quiet stream.
-          if (!told) await stream.write(": keep-alive\n\n");
+          if (!told) await stream.writeSSE({ event: "heartbeat", data: "" });
           continue;
         }
         for (const event of [...due]) {

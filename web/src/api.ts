@@ -228,7 +228,7 @@ export function useAppState(): { state: AppState | undefined; host: HostView } {
   readingNow.current = reading;
   useEffect(() => {
     const host = keepHostLink({
-      open: (changed) => {
+      open: (changed, heard) => {
         const following = readingNow.current;
         const events = new EventSource(
           following
@@ -236,7 +236,9 @@ export function useAppState(): { state: AppState | undefined; host: HostView } {
             : "/api/events",
         );
         events.addEventListener("changed", changed);
+        events.addEventListener("heartbeat", heard);
         events.addEventListener("transcript", () => {
+          heard();
           if (reader?.sessionId === following) reader?.onChange();
         });
         return events;
