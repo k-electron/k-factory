@@ -248,10 +248,19 @@ export class IssueSync {
    */
   private async takeSubIssues(parent: Idea, read: SubIssueRead): Promise<WriteOutcome> {
     let failed: WriteOutcome;
+    const listed = new Set(read.children.map((child) => `#${child.number}`));
+    // A decision added on the board isn't under the parent's Issue until its own opens there,
+    // so GitHub's count leaves it out until then (ticket 159).
+    const pending = this.store
+      .ideas()
+      .filter(
+        (idea) =>
+          idea.parentId === parent.id && notUnderYet(idea) && !listed.has(idea.issue),
+      ).length;
     const done = read.children.filter((child) => child.state === "closed").length;
     this.store.setSubIssues(parent.id, {
       tickets: read.tickets,
-      children: { done, total: read.children.length },
+      children: { done, total: read.children.length + pending },
     });
     const { folder } = this.store.workspace(parent.workspaceId);
     for (const child of read.children) {
@@ -267,11 +276,8 @@ export class IssueSync {
           failed ??= { error: `Couldn't label #${child.number} idea: ${labelled.error}` };
       }
     }
-    const listed = new Set(read.children.map((child) => `#${child.number}`));
     for (const idea of this.store.ideas()) {
-      // A decision added on the board isn't under the parent's Issue until its own opens there.
-      const pending = idea.issue === "" || idea.linkError !== "";
-      if (idea.parentId === parent.id && !pending && !listed.has(idea.issue))
+      if (idea.parentId === parent.id && !notUnderYet(idea) && !listed.has(idea.issue))
         this.store.setChildOf(idea.id, null, []);
     }
     return failed;
@@ -437,4 +443,9 @@ export class IssueSync {
     }
     this.changed();
   }
+}
+
+/** A child added on the board whose Issue hasn't opened, or hasn't gone under its parent's. */
+function notUnderYet(child: Idea): boolean {
+  return child.issue === "" || child.linkError !== "";
 }
