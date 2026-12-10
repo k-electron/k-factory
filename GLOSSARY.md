@@ -136,6 +136,18 @@ _Avoid_: setting, custom value
 One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
 _Avoid_: terminal, run, agent
 
+**Transcript**:
+The file Claude Code writes a **Session**'s conversation to, one entry per line, which the **Reading view** reads (ADR 0025).
+_Avoid_: log, history
+
+**Reading view**:
+A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. One tap from the **Terminal view** of the same **Session** (#141).
+_Avoid_: chat mode, web mode
+
+**Terminal view**:
+A **Session** shown as its real Claude Code TUI, through tmux.
+_Avoid_: TUI mode
+
 **Smart typing**:
 On an iPhone, typing into a **Session** the way any text field takes it, with autocorrect, suggestions and swipe typing. On unless the **Owner** turns it off for that **Session**, on that **Device**.
 _Avoid_: compose box, IME mode

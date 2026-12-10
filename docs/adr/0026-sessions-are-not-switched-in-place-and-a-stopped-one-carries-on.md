@@ -1,0 +1,23 @@
+# 26. Sessions are not switched in place, and a stopped one carries on its last conversation
+
+The Owner said Sessions may be reused across Stages, with `/clear` and model switches, as long as k-factory holds up when Claude Code or tmux dies, and has a way back when everything is broken (#147). Two questions get decided here: whether a Fresh Stage reuses the running Claude Code, and how work carries on after a failure.
+
+## Decision
+
+- A Fresh Stage still starts a new Claude Code in a new Session, launched with its Launch options as flags. A Continue Stage still types into the running Session. So reuse happens only where the conversation is the same one.
+- A Session's conversation is the one its SessionStart hook last reported. That changes on `/clear` and `/resume`. k-factory stores it, because tmux's pane options die with tmux. Continue, Carry on and Recover all resume that conversation.
+- A Session that stops says why: Exited, with Claude Code's exit code, or Stopped, because tmux or the Host went away. One tap, _Carry on_, resumes its conversation in a new Session at the same Stage, with the same Launch options and folder, and types an unsent Prompt to check the working tree. Nothing relaunches by itself.
+- A resume that comes up as a new conversation, because the transcript is gone, is shown and recorded, never silent.
+- _Recover_ on an Idea lists every conversation it had and saves the folder's uncommitted work to a `rescue/` branch, through a throwaway index. `k-factory recover` prints the same from the database when the page is down.
+
+## Considered Options
+
+- **`/clear`, then `/model`, `/effort` and `/advisor` typed into the running Claude Code.** Saves a launch. But each typed command saves its value as the Owner's default in the user settings, which reaches every Claude Code they run. A switch that stays in one session needs the picker's `s` key, which would be blind keystrokes through tmux, and no hook confirms that a switch took effect. Revisit if Claude Code gains a typed session-only form.
+- **Relaunching Claude Code in the same tmux pane.** Keeps one Session per Idea. But a Fresh Stage can open while the last Session still runs, and both should keep going.
+- **Relaunching every stopped Session when the Host boots.** Nothing would be sent (ADR 0006), so it would only leave idle processes, and some would resume a turn that was cut off mid-edit before the Owner had looked at the working tree.
+
+## Consequences
+
+- The Session's stored conversation id can differ from its launch id; the History's Stage check (Return Prompts, ADR 0018) follows the stored one.
+- The launcher's fallback from `--resume` to `--session-id` stays, so a Session always starts, and the hook's `source` reveals when it fell back.
+- A rescue branch is only ever added, never moved or deleted, so saving needs no confirmation.
