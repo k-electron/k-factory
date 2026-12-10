@@ -18,6 +18,7 @@ import type {
   RouteChange,
   SessionOpen,
   Stage,
+  StageChange,
   Ticket,
   WorkspaceSync,
 } from "../shared/api.ts";
@@ -917,16 +918,7 @@ export class Store {
     );
   }
 
-  updateStage(
-    id: string,
-    change: {
-      name?: string;
-      prompt?: string;
-      returnPrompt?: string;
-      policy?: SessionPolicy;
-      launch?: LaunchOptions;
-    },
-  ): void {
+  updateStage(id: string, change: StageChange): void {
     const stage = this.stage(id);
     if (change.name !== undefined) this.assertStageNameFree(change.name, id);
     const next = { ...stage, ...change };
@@ -1554,7 +1546,8 @@ function toStage(row: Record<string, string>, routes: readonly RouteRow[]): Stag
     id: row.id as string,
     name: row.name as string,
     prompt: row.prompt as string,
-    returnPrompt: row.return_prompt ?? "",
+    // Missing in the upgrades that run before migration 14 adds it.
+    returnPrompt: (row.return_prompt as string | undefined) ?? "",
     policy: row.policy as SessionPolicy,
     launch: launchFromRow(row),
     routes: routes.map(({ id, name, toStageId }) => ({ id, name, toStageId })),
