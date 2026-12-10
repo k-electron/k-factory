@@ -1,10 +1,18 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import {
+  longestBlockDuring,
+  moved,
+  outsideTheRule,
+  recordMotion,
+  shiftDuring,
+} from "./motion.ts";
 
 /**
  * #127: Sheets and Dialogs open and close with Primer's timings and easing, and a Move carries
- * the Idea's chip from its old Stage to the new one. With reduced motion, nothing animates.
+ * the Idea's chip from its old Stage to the new one. Ticket 187: only transform, opacity and
+ * colour move, and with reduced motion everything fades in place instead of cutting.
  */
 let h: Harness;
 
@@ -27,6 +35,7 @@ interface Seen {
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
   // Records the first keyframe of each chip a script animates, and each Sheet and Dialog as it
   // appears and as it opens or closes.
   await context.addInitScript(`
@@ -149,25 +158,56 @@ test("a Move carries the chip down from Grill to Spec", async ({ page }) => {
   expect(slide?.from).toMatch(/^translate\(-?[\d.]+px, -[\d.]+px\)$/);
 });
 
-test("with reduced motion, a Sheet is open on its first frame and a Move is instant", async ({
+test("opening and closing a Sheet moves only transform, opacity and colour, and shifts nothing", async ({
+  page,
+}) => {
+  const { chip } = await board(page);
+  const shift = await shiftDuring(page, async () => {
+    await chip.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+  expect(shift).toBeLessThan(0.001);
+  const blocked = await longestBlockDuring(page, async () => {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+  test
+    .info()
+    .annotations.push({ type: "longest block (ms)", description: String(blocked) });
+  expect(blocked).toBeLessThan(100);
+  expect(await moved(page)).not.toEqual([]);
+  expect(outsideTheRule(await moved(page))).toEqual([]);
+});
+
+test("with reduced motion, a Sheet fades in place and a Move fades rather than slides", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { chip, move } = await board(page);
-  expect(await transition(page, "Faster sync")).toBe("0s");
+  // A control's colour still changes at the hover timing: that is feedback, not movement.
+  expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
 
   await chip.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
   const first = (await panels(page, "sheet-content"))[0];
-  expect(first?.duration).toBe("0s");
+  expect(first?.duration).toBe(PRIMER.close.duration);
   const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
   expect(first?.top).toBeCloseTo(settled, 0);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
   await move("Spec");
-  // Long enough for a slide to have started, had there been one.
-  await page.waitForTimeout(500);
-  expect(await animated(page)).toEqual([]);
+  const fade = async () =>
+    (await moved(page)).find(
+      (each) => each.kind === "script" && each.on === "Faster sync",
+    );
+  await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
+
+  const animations = (await moved(page)).filter((each) => each.kind !== "transition");
+  expect(animations).not.toEqual([]);
+  for (const each of animations) {
+    expect(each.properties).toEqual(["opacity"]);
+    expect(each.durationMs).toBeGreaterThan(0);
+  }
 });
