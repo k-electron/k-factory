@@ -16,7 +16,7 @@ import { onTerminalInput } from "./xtermInput.ts";
 
 /**
  * A colour token from the theme in `index.css`, as written there. xterm.js can't read a CSS
- * variable, but it takes any colour a canvas does, oklch included.
+ * variable, but it takes any colour a canvas does.
  */
 function themeColour(token: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim();

@@ -6,11 +6,22 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="" />
     <script>
-      // The Device's mode before the page draws, so the first frame isn't the other one
-      // (#123). web/src/mode.ts follows it from then on.
-      if (matchMedia("(prefers-color-scheme: dark)").matches) {
-        document.documentElement.classList.add("dark");
-      }
+      // The Appearance before the page draws, so the first frame isn't the other colour scheme
+      // and the browser's bars already match (ticket 123). web/src/appearance.ts follows it from
+      // then on. The two colours are Primer's page backgrounds, as in web/src/index.css.
+      (() => {
+        let choice = null;
+        try {
+          choice = localStorage.getItem("k-factory.appearance");
+        } catch {}
+        const dark =
+          choice === "dark" ||
+          (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.classList.add("dark");
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", dark ? "#0d1117" : "#ffffff");
+      })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

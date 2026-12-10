@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference lib="dom" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   APPEARANCE_KEY,
