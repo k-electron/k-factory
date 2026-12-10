@@ -620,6 +620,18 @@ describe("Sessions", () => {
     expect(await moveTo(created.id, "Spec")).toBe(grilling);
   });
 
+  test("Continue goes by where a Session was last used on the Flow, not only where it opened (#99 review)", async () => {
+    const shows = (sessionId: string, text: string) =>
+      eventually(async () => expect(await h.screen(sessionId)).toContain(text));
+    const { idea: created } = await ideaAt("Chart");
+    const wayfinding = (await moveTo(created.id, "Wayfind")) as string;
+    await shows(wayfinding, "next ticket");
+    // Spec carries on the Wayfind Session while it runs, so no new Session opens at Spec.
+    expect(await moveTo(created.id, "Spec")).toBe(wayfinding);
+    // Back to Grill puts the Idea on the Grill Flow, whose Spec that Session was last used at.
+    expect(await moveTo(created.id, "Grill")).toBe(wayfinding);
+  });
+
   test("a Move before Claude Code is ready types each Prompt in order once it is", async () => {
     const release = h.holdReady();
     const { idea: created, sessionId } = await ideaAt("Grill");
