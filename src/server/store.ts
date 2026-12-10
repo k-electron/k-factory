@@ -251,7 +251,7 @@ Open the tickets as sub-issues of {{issue}}.'
   `,
   `
   -- When a Session's resume found no conversation and a new one started in its place (#150).
-  ALTER TABLE sessions ADD COLUMN conversation_lost_at INTEGER;
+  ALTER TABLE sessions ADD COLUMN conversation_not_found_at INTEGER;
   `,
 ];
 
@@ -1512,18 +1512,18 @@ export class Store {
   }
 
   /** Records that Session `id`'s resume found no conversation, so a new one started (#150). */
-  markConversationLost(id: string): void {
+  markConversationNotFound(id: string): void {
     this.db
       .prepare(
-        "UPDATE sessions SET conversation_lost_at = ? WHERE id = ? AND conversation_lost_at IS NULL",
+        "UPDATE sessions SET conversation_not_found_at = ? WHERE id = ? AND conversation_not_found_at IS NULL",
       )
       .run(Date.now(), id);
   }
 
   /** The ids of every Session whose resume found no conversation (#150). */
-  lostConversations(): ReadonlySet<string> {
+  conversationsNotFound(): ReadonlySet<string> {
     const rows = this.db
-      .prepare("SELECT id FROM sessions WHERE conversation_lost_at IS NOT NULL")
+      .prepare("SELECT id FROM sessions WHERE conversation_not_found_at IS NOT NULL")
       .all() as Array<{ id: string }>;
     return new Set(rows.map((row) => row.id));
   }

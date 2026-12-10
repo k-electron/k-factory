@@ -45,7 +45,7 @@ import { stillOpenWords } from "../children";
 import {
   canCarryOn,
   endingWords,
-  LOST_CONVERSATION_WORDS,
+  NOT_FOUND_WORDS,
   sessionLabel,
   useCarryOn,
 } from "../ending";
@@ -532,8 +532,8 @@ function SessionItem({
             {session ? ` · ${session.launch.model}` : ""}
           </span>
         </ListRowTitle>
-        {first && session?.conversationLost ? (
-          <p className="text-muted-foreground text-sm">{LOST_CONVERSATION_WORDS}</p>
+        {first && session?.conversationNotFound ? (
+          <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
         <ErrorAlert error={carrying.error} />

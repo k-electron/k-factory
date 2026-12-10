@@ -146,7 +146,7 @@ export interface Session {
    * Its resume found no conversation, as when Claude Code's transcript is gone, so a new one
    * started in its place (#150).
    */
-  conversationLost: boolean;
+  conversationNotFound: boolean;
 }
 
 /** How Claude Code ended: its exit code, or the signal that stopped it; null when unknown. */

@@ -7,6 +7,7 @@ import {
   CONVERSATION_OPTION,
   EXIT_OPTION,
   FELL_BACK_OPTION,
+  SOURCE_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
 } from "./tmux.ts";
@@ -46,18 +47,20 @@ function sedJsonString(key: string): string {
  * This `SessionStart` hook records the conversation running in its pane and the transcript
  * file Claude Code keeps it in, as k-bench does: on launch, resume, `/clear`, `/resume` and
  * compaction alike, so the Reading view follows whatever Claude Code is on (#141). It takes
- * `session_id` and `transcript_path` from its stdin and sets both pane options in one tmux
- * call, the path empty when there is none, so a path never outlives its conversation. The
- * values go as arguments, so they can't inject a tmux command; the server checks them
- * (`reportedTranscript`).
+ * `session_id`, `transcript_path` and `source` (startup, resume, clear or compact) from its
+ * stdin and sets the pane options in one tmux call, the path empty when there is none, so a
+ * path never outlives its conversation. The values go as arguments, so they can't inject a
+ * tmux command; the server checks them (`reportedTranscript`).
  */
 const CONVERSATION_HOOK = silentHook(
   "input=$(tr -d '\\n');",
   `id=$(printf '%s' "$input" | sed -n ${sedJsonString("session_id")});`,
   `transcript=$(printf '%s' "$input" | sed -n ${sedJsonString("transcript_path")});`,
+  `source=$(printf '%s' "$input" | sed -n ${sedJsonString("source")});`,
   '[ -n "$id" ] && [ -n "$TMUX_PANE" ] &&',
   `tmux set-option -p -t "$TMUX_PANE" ${CONVERSATION_OPTION} "$id"`,
-  `\\; set-option -p -t "$TMUX_PANE" ${TRANSCRIPT_OPTION} "$transcript";`,
+  `\\; set-option -p -t "$TMUX_PANE" ${TRANSCRIPT_OPTION} "$transcript"`,
+  `\\; set-option -p -t "$TMUX_PANE" ${SOURCE_OPTION} "$source";`,
 );
 
 /**
@@ -168,8 +171,8 @@ const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });
  * run one conversation twice: `--session-id` fails on an id that already has a conversation.
  * When a resumed Claude Code fails for another reason, its message stays in the pane above
  * the second one. A resume ended by a signal is not retried, so its signal stays the
- * Session's ending (#149). A fallback sets the pane's @kf-fell-back option, and once the
- * new conversation reports itself, the Session says its conversation couldn't be found
+ * Session's ending (#149). A fallback sets the pane's @kf-fell-back option; if the new
+ * conversation then reports itself as a `startup`, the resumed one couldn't be found
  * (#150). It runs under `/bin/sh`, the system's POSIX shell, as k-bench does.
  *
  * Claude Code runs as the script's child, not in its place, so the script can put its exit

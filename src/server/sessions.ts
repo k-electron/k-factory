@@ -69,10 +69,8 @@ export class Sessions {
   held(): Promise<ReadonlyMap<string, HeldSession>> {
     const read = this.following.then(async () => {
       const held = await this.tmux.held();
-      for (const [id, { conversation, fellBack }] of held) {
-        // The fallback started a conversation: the one it was to resume is gone (#150).
-        if (fellBack && isConversationId(conversation))
-          this.store.markConversationLost(id);
+      for (const [id, { conversation, conversationNotFound }] of held) {
+        if (conversationNotFound) this.store.markConversationNotFound(id);
         const stored = this.store.conversationOf(id);
         if (
           stored !== undefined &&
@@ -97,7 +95,7 @@ export class Sessions {
         .map((idea) => idea.id),
     );
     const closed = this.store.closedSessions();
-    const lost = this.store.lostConversations();
+    const notFound = this.store.conversationsNotFound();
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
       const tmux = held.get(row.id);
       const state = tmux?.state ?? "stopped";
@@ -107,7 +105,7 @@ export class Sessions {
         attention: tmux?.attention ?? null,
         finished: state !== "stopped" && done.has(row.ideaId),
         ending: endingOf(tmux, closed.has(row.id)),
-        conversationLost: lost.has(row.id),
+        conversationNotFound: notFound.has(row.id),
       };
     });
   }
