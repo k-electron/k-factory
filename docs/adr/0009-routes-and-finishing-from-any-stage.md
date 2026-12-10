@@ -15,4 +15,5 @@ The owner asked why the Pipeline was linear, then for "branching" and "skipping 
 - A Route is `{ id, name, toStageId }`; `toStageId` null finishes the Idea. It is created with `to`, as a Move is. A Route can't go to its own Stage. An empty name is shown as the target's ("Move to Spec", "Finish").
 - A Move along a Route sends the Route's id. The server refuses a Route that doesn't start at the Idea's Stage, then moves as a Move to that Stage would: the target Stage's Session policy and Prompt apply. The Move's History line keeps the Route's name as it was (none for an unnamed Route, whose target says it all): "Review → Build: Changes requested".
 - Removing a Stage removes its Routes and the Routes to it.
+- Settings edits each Stage's Routes (#64): a Route's name and where it goes change in place and keep its position; Routes save as they change, apart from the Stage's own Save.
 - New installs and existing ones get default Routes: the defaults where Stage names match (ignoring case) and the target still exists; a Stage left with no way forward gets a Route to the next Stage, or a Finish Route when it is last.

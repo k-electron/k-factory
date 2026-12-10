@@ -11,35 +11,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api, type Route, type Stage } from "../api";
-import { DONE, unnamedRouteLabel } from "../place";
+import { swapped } from "../order";
+import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
 
-/** The picker value for where a Route goes: a Stage id, or DONE. */
-const targetValue = (toStageId: string | null) => toStageId ?? DONE;
-/** Where a picker value sends a Route: a Stage id, or null for Done. */
-const targetOf = (value: string) => (value === DONE ? null : value);
+/** What every part of a Stage's Routes field needs: the Stage, all Stages, and where a refusal shows. */
+interface RoutesContext {
+  stage: Stage;
+  stages: Stage[];
+  /** Runs a save and shows its refusal on the Stage's card. */
+  attempt: (work: Promise<unknown>) => void;
+}
 
 /**
  * A Stage's Routes in Settings (#64): each one's name and where it goes, saved as it changes,
  * moved up or down, or removed; and a row that adds one. `attempt` shows a refusal on the card.
  */
-export function RoutesField({
-  stage,
-  stages,
-  attempt,
-}: {
-  stage: Stage;
-  stages: Stage[];
-  attempt: (work: Promise<unknown>) => void;
-}) {
+export function RoutesField({ stage, stages, attempt }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
   /** Moves the Route at `index` one place up (-1) or down (1), if it isn't at that end. */
   const mover = (index: number, by: -1 | 1) => {
-    const next = [...order];
-    const [a, b] = [next[index], next[index + by]];
-    if (a === undefined || b === undefined) return undefined;
-    next[index] = b;
-    next[index + by] = a;
-    return () => attempt(api.reorderRoutes(stage.id, next));
+    const next = swapped(order, index, by);
+    return next && (() => attempt(api.reorderRoutes(stage.id, next)));
   };
   return (
     <FieldSet className="gap-3">
@@ -91,18 +83,15 @@ function RouteRow({
   attempt,
   moveUp,
   moveDown,
-}: {
+}: RoutesContext & {
   route: Route;
-  stage: Stage;
-  stages: Stage[];
-  attempt: (work: Promise<unknown>) => void;
   moveUp: (() => void) | undefined;
   moveDown: (() => void) | undefined;
 }) {
   const [name, setName] = useState(route.name);
   useEffect(() => setName(route.name), [route.name]);
   const fallback = unnamedRouteLabel(stages, route.toStageId);
-  const called = route.name || fallback;
+  const label = route.name || fallback;
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-2">
       <Input
@@ -120,7 +109,7 @@ function RouteRow({
           variant="ghost"
           size="icon"
           className="size-10"
-          aria-label={`Move Route ${called} up`}
+          aria-label={`Move Route ${label} up`}
           disabled={!moveUp}
           onClick={moveUp}
         >
@@ -130,7 +119,7 @@ function RouteRow({
           variant="ghost"
           size="icon"
           className="size-10"
-          aria-label={`Move Route ${called} down`}
+          aria-label={`Move Route ${label} down`}
           disabled={!moveDown}
           onClick={moveDown}
         >
@@ -140,16 +129,16 @@ function RouteRow({
           variant="ghost"
           size="icon"
           className="size-10"
-          aria-label={`Remove Route ${called}`}
+          aria-label={`Remove Route ${label}`}
           onClick={() => attempt(api.deleteRoute(route.id))}
         >
           <Trash2 />
         </Button>
       </div>
       <Select
-        value={targetValue(route.toStageId)}
+        value={routeTargetValue(route.toStageId)}
         onValueChange={(value) =>
-          attempt(api.updateRoute(route.id, { to: targetOf(value) }))
+          attempt(api.updateRoute(route.id, { to: routeTargetOf(value) }))
         }
       >
         <SelectTrigger aria-label="Goes to" className="w-full">
@@ -163,21 +152,13 @@ function RouteRow({
   );
 }
 
-function NewRoute({
-  stage,
-  stages,
-  attempt,
-}: {
-  stage: Stage;
-  stages: Stage[];
-  attempt: (work: Promise<unknown>) => void;
-}) {
+function NewRoute({ stage, stages, attempt }: RoutesContext) {
   const [to, setTo] = useState<string>();
   const [name, setName] = useState("");
   const add = () => {
     if (to === undefined) return;
     attempt(
-      api.addRoute(stage.id, name.trim(), targetOf(to)).then(() => {
+      api.addRoute(stage.id, name.trim(), routeTargetOf(to)).then(() => {
         setTo(undefined);
         setName("");
       }),
@@ -203,7 +184,7 @@ function NewRoute({
           placeholder={
             to === undefined
               ? "Its name (optional)"
-              : unnamedRouteLabel(stages, targetOf(to))
+              : unnamedRouteLabel(stages, routeTargetOf(to))
           }
           value={name}
           onChange={(event) => setName(event.target.value)}

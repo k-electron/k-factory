@@ -7,6 +7,7 @@ import type {
   OpenSessionRequest,
   OpenSessionResponse,
   Route,
+  RouteChange,
   Stage,
   Workspace,
 } from "../../src/shared/api.ts";
@@ -65,7 +66,7 @@ export const api = {
   addRoute: (stageId: string, name: string, to: string | null) =>
     request<Route>("POST", `/api/stages/${stageId}/routes`, { name, to }),
   /** Renames a Route or changes where it goes. */
-  updateRoute: (id: string, change: { name?: string; to?: string | null }) =>
+  updateRoute: (id: string, change: RouteChange) =>
     request<void>("PATCH", `/api/routes/${id}`, change),
   reorderRoutes: (stageId: string, ids: string[]) =>
     request<void>("PUT", `/api/stages/${stageId}/routes/order`, { ids }),

@@ -9,6 +9,7 @@ import type {
   AppState,
   OpenSessionRequest,
   OpenSessionResponse,
+  RouteChange,
   Workspace,
 } from "../shared/api.ts";
 import {
@@ -164,7 +165,7 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
 
   app.patch("/api/routes/:id", async (c) => {
     const { name, to } = await c.req.json<{ name?: unknown; to?: unknown }>();
-    const change: Parameters<Store["updateRoute"]>[1] = {};
+    const change: RouteChange = {};
     if (name !== undefined) change.name = routeName(name);
     if (to !== undefined) change.to = routeTarget(to);
     store.updateRoute(c.req.param("id"), change);
