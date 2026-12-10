@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
+import { networkSwitch, showThePage } from "./network.ts";
 import { openGrillSession } from "./session.ts";
 
 /** #51: after the phone sleeps or loses the network, the terminal comes back by itself. */
@@ -14,38 +15,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/**
- * Passes the terminal's sockets through to the server until `drop()`, which closes the open
- * one and refuses new ones, as a sleeping phone's network would, until `restore()`.
- */
-async function networkSwitch(page: Page) {
-  let down = false;
-  const open = new Set<{ close(): Promise<void> }>();
-  await page.routeWebSocket(/\/api\/terminal\//, (ws) => {
-    if (down) {
-      void ws.close();
-      return;
-    }
-    ws.connectToServer();
-    open.add(ws);
-    ws.onClose(() => open.delete(ws));
-  });
-  return {
-    async drop() {
-      down = true;
-      for (const ws of open) await ws.close();
-    },
-    restore() {
-      down = false;
-    },
-  };
-}
-
-/** Sets what the page reports as its visibility, and tells it, as iOS does around a sleep. */
-const showThePage = (page: Page, visibility: "visible" | "hidden") =>
-  page.evaluate(`Object.defineProperty(document, "visibilityState", { value: "${visibility}", configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"))`);
 
 test("keys typed while the connection is down reach Claude Code once, in order", async ({
   page,
