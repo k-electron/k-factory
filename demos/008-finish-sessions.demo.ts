@@ -85,7 +85,9 @@ test("Finishing an Idea whose Session still runs", async ({ page }) => {
 
   await tap(page.getByRole("button", { name: /Done/ }));
   await spotlight(
-    page.getByRole("listitem").filter({ hasText: "Dark mode" }),
+    page
+      .getByRole("region", { name: "Done", exact: true })
+      .getByRole("button", { name: "Dark mode", exact: true }),
     "On the board, a Done Idea with a running Session shows Finished",
   );
 });
