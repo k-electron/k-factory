@@ -8,6 +8,12 @@ import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage.ts";
 
 type Drafts = Readonly<Record<string, string>>;
 
+/**
+ * The longest draft kept across a reload, a few dozen pages of text. A longer one stays in the
+ * field for the page, so one draft can't crowd the others out of the Device's small storage.
+ */
+export const COMPOSE_DRAFT_MAX_CHARS = 50_000;
+
 /** Only drafts, by Session id, from what is stored. */
 function readDrafts(value: unknown): Drafts | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value))
@@ -25,7 +31,12 @@ const drafts = deviceValue<Drafts>({
   empty: {},
   read: readDrafts,
   readUnversioned: (stored) => readDrafts(parsedJson(stored)),
-  write: (value) => (Object.keys(value).length === 0 ? undefined : value),
+  write: (value) => {
+    const kept = Object.entries(value).filter(
+      ([, text]) => text.length <= COMPOSE_DRAFT_MAX_CHARS,
+    );
+    return kept.length === 0 ? undefined : Object.fromEntries(kept);
+  },
 });
 
 /** The Session's draft, "" when there is none. */
