@@ -6,6 +6,8 @@ import type {
   MoveResponse,
   OpenSessionRequest,
   OpenSessionResponse,
+  Route,
+  RouteChange,
   Stage,
   Workspace,
 } from "../../src/shared/api.ts";
@@ -60,6 +62,15 @@ export const api = {
   reorderStages: (ids: string[]) => request<void>("PUT", "/api/stages/order", { ids }),
   /** Removes an empty Stage. A Stage that holds Ideas is refused, naming them. */
   deleteStage: (id: string) => request<void>("DELETE", `/api/stages/${id}`),
+  /** Adds a Route at the end of a Stage's Routes, to a Stage or, with null, to Done. */
+  addRoute: (stageId: string, name: string, to: string | null) =>
+    request<Route>("POST", `/api/stages/${stageId}/routes`, { name, to }),
+  /** Renames a Route or changes where it goes. */
+  updateRoute: (id: string, change: RouteChange) =>
+    request<void>("PATCH", `/api/routes/${id}`, change),
+  reorderRoutes: (stageId: string, ids: string[]) =>
+    request<void>("PUT", `/api/stages/${stageId}/routes/order`, { ids }),
+  deleteRoute: (id: string) => request<void>("DELETE", `/api/routes/${id}`),
   createIdea: (workspaceId: string, title: string, notes = "") =>
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
   updateIdea: (id: string, change: { title?: string; notes?: string; issue?: string }) =>
@@ -78,7 +89,7 @@ export const api = {
   stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
 };
 
-export type { AppState, Idea, Stage, Workspace };
+export type { AppState, Idea, Route, Stage, Workspace };
 
 /**
  * The state, kept current: fetched once, then again whenever the server says it changed,

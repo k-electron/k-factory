@@ -1,5 +1,5 @@
 import { api, type Idea, type Stage } from "./api";
-import { DONE, IDEA_QUEUE, placeLabel, toStageId } from "./place";
+import { DONE, IDEA_QUEUE, placeLabel, toStageId, unnamedRouteLabel } from "./place";
 import { navigate } from "./route";
 
 /** Where an Idea can be moved, as a picker lists it. */
@@ -32,9 +32,6 @@ export interface MoveOffer {
   take: () => Promise<void>;
 }
 
-/** How a Move to a Stage reads when nothing else names it. */
-const moveToLabel = (stageName: string) => `Move to ${stageName}`;
-
 /**
  * The Moves an Idea offers first (#63): its Stage's Routes in order, or the first Stage from
  * the Idea queue. A Route without a name reads as where it goes: "Move to Spec", "Finish". A
@@ -48,19 +45,19 @@ export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
     return [
       {
         key: first.id,
-        label: moveToLabel(first.name),
+        label: `Move to ${first.name}`,
         take: () => moveIdeaTo(idea.id, first.id),
       },
     ];
   }
   const routes = stages.find((stage) => stage.id === idea.stageId)?.routes ?? [];
   return routes.map((route) => {
-    const finishes = route.toStageId === null;
-    const targetLabel = placeLabel(stages, route.toStageId, finishes);
     return {
       key: route.id,
-      label: route.name || (finishes ? "Finish" : moveToLabel(targetLabel)),
-      targetLabel: route.name ? targetLabel : undefined,
+      label: route.name || unnamedRouteLabel(stages, route.toStageId),
+      targetLabel: route.name
+        ? placeLabel(stages, route.toStageId, route.toStageId === null)
+        : undefined,
       take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
     };
   });
