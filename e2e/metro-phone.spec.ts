@@ -62,7 +62,7 @@ test("the whole line fits one phone screen, with no sideways scroll", async ({
   const done = await stop(page, "Done").boundingBox();
   expect((done?.y ?? 0) + (done?.height ?? 0)).toBeLessThanOrEqual(viewport?.height ?? 0);
   const wide = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    "document.documentElement.scrollWidth > document.documentElement.clientWidth",
   );
   expect(wide).toBe(false);
 });
