@@ -18,6 +18,17 @@ export interface Stage {
   prompt: string;
   policy: SessionPolicy;
   launch: LaunchOptions;
+  /** The Moves this Stage offers first, in order. Moves stay free: any place can be picked. */
+  routes: Route[];
+}
+
+/** A named Move from its Stage to another Stage, or to Done. */
+export interface Route {
+  id: string;
+  /** "" when the Owner gave none; the target then names it. */
+  name: string;
+  /** The Stage the route goes to, or null when it finishes the Idea. */
+  toStageId: string | null;
 }
 
 export interface Idea {
@@ -65,6 +76,8 @@ export interface Move {
   fromDone: boolean;
   /** This Move finished the Idea. */
   toDone: boolean;
+  /** The name of the route the Move took, as it was then; "" when it took none or an unnamed one. */
+  routeName: string;
   createdAt: number;
 }
 

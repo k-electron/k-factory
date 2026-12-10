@@ -29,7 +29,7 @@ import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveTargets, nextMove } from "../move";
-import { pickerValueOf, placeLabel } from "../place";
+import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
@@ -321,8 +321,7 @@ function History({
           "move" in event ? (
             <li key={event.move.id} className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">
-                {placeLabel(stages, event.move.fromStageId, event.move.fromDone)} →{" "}
-                {placeLabel(stages, event.move.toStageId, event.move.toDone)}
+                {moveLabel(stages, event.move)}
               </span>
               <When at={event.at} />
             </li>

@@ -27,14 +27,34 @@ export class Moves {
    * folder is missing the Idea still moves, without an Issue or a Session.
    */
   async move(ideaId: string, to: string | null): Promise<MoveResponse> {
-    const before = this.store.idea(ideaId);
+    const from = this.store.idea(ideaId).stageId;
     this.store.moveIdea(ideaId, to);
+    return this.arrive(ideaId, from);
+  }
+
+  /**
+   * Moves an Idea along a route of its Stage (#62), which opens what a Move to the route's
+   * Stage opens. A route to Done finishes the Idea and opens nothing.
+   */
+  async take(ideaId: string, routeId: string): Promise<MoveResponse> {
+    const from = this.store.idea(ideaId).stageId;
+    this.store.takeRoute(ideaId, routeId);
+    return this.arrive(ideaId, from);
+  }
+
+  /**
+   * Opens what an Idea that just moved from `from` needs where it is now: its Issue when it
+   * entered the Pipeline, then its Session by the Stage's policy. A Move that left the
+   * Pipeline, or stayed put, opens nothing.
+   */
+  private async arrive(ideaId: string, from: string | null): Promise<MoveResponse> {
+    const to = this.store.idea(ideaId).stageId;
     const moved = (sessionId: string | null): MoveResponse => ({
       idea: this.store.idea(ideaId),
       sessionId,
     });
-    if (to === null || before.stageId === to) return moved(null);
-    if (before.stageId === null) await this.issueFor(ideaId);
+    if (to === null || from === to) return moved(null);
+    if (from === null) await this.issueFor(ideaId);
     try {
       return moved(await this.sessions.openAt(ideaId, this.store.stage(to).policy));
     } catch (error) {

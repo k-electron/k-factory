@@ -71,6 +71,45 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
   },
 ];
 
+/** A default route, by the names of the Stages it joins. `to` null finishes the Idea. */
+export interface RouteDefinition {
+  name: string;
+  to: string | null;
+}
+
+/**
+ * The routes a Stage starts with, by its name (#61): forward by default, with a skip for a
+ * small fix, a step back for more grilling, and the Build and Review loop.
+ */
+export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+  string,
+  readonly RouteDefinition[]
+>([
+  [
+    "Grill",
+    [
+      { name: "", to: "Spec" },
+      { name: "Small fix: skip the spec", to: "Build" },
+    ],
+  ],
+  [
+    "Spec",
+    [
+      { name: "", to: "Tickets" },
+      { name: "Needs more grilling", to: "Grill" },
+    ],
+  ],
+  ["Tickets", [{ name: "", to: "Build" }]],
+  ["Build", [{ name: "", to: "Review" }]],
+  [
+    "Review",
+    [
+      { name: "", to: null },
+      { name: "Changes requested", to: "Build" },
+    ],
+  ],
+]);
+
 /** What a Prompt template is filled with. */
 export interface PromptContext {
   title: string;

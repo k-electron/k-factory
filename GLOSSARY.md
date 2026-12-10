@@ -48,8 +48,12 @@ _Avoid_: column, state, step
 Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along the **Pipeline** opens or carries on the **Idea**'s **Session** by the target **Stage**'s **Session policy**; a **Move** never stops a **Session**.
 _Avoid_: transition
 
+**Route**:
+A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Changes requested" from Review to Build. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name.
+_Avoid_: edge, transition
+
 **Done**:
-An **Idea** the **Owner** has finished from the last **Stage**. It has left the **Pipeline**, keeps its **History**, and comes back with a **Move**.
+An **Idea** the **Owner** has finished, from any **Stage**. It has left the **Pipeline**, keeps its **History**, and comes back with a **Move**.
 _Avoid_: archived, closed
 
 **History**:

@@ -107,6 +107,7 @@ test("an Idea's menu offers the next Stage first, then every other place", async
     "Tickets",
     "Build",
     "Review",
+    "Done",
   ]);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Actions for Dark mode" }).click();
