@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { DEFAULT_FLOWS } from "../src/shared/pipeline.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { chapter, installOverlay, spotlight, tap } from "./lib.ts";
 
@@ -16,22 +17,15 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const FLOWS = [
-  "Grill",
-  "Wayfinder",
-  "Triage",
-  "Diagnose",
-  "Prototype",
-  "Research",
-  "Decide",
-  "Small",
-];
+const FLOWS = DEFAULT_FLOWS.map((flow) => flow.name);
 
 const flowTabs = (page: Page) => page.getByRole("tablist", { name: "Flows" });
 
 async function everyLine(page: Page, scheme: string) {
   for (const flow of FLOWS) {
-    await tap(flowTabs(page).getByRole("tab", { name: new RegExp(`^${flow}`) }));
+    const tab = flowTabs(page).getByRole("tab", { name: new RegExp(`^${flow}`) });
+    await tap(tab);
+    await expect(tab).toHaveAttribute("aria-selected", "true");
     await spotlight(page.getByRole("main"), `${flow}, in ${scheme}`);
   }
 }
