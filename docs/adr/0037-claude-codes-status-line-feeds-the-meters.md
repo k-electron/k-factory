@@ -19,5 +19,5 @@ The Owner, Dec 10: context meters and usage meters should be plainly visible eve
 
 - An Owner with no status line of their own gets an empty status line row, and Claude Code drops a few footer hints such as `? for shortcuts`.
 - The Owner's status line is read at launch: a change to it reaches running Sessions only when they start again.
-- Readings carry whole seconds, so two Sessions reporting in the same second tie, and the kept one stands.
+- Readings carry whole seconds, so within a second k-factory orders them by when it first saw each, and a reading in the same second as the kept one replaces it. On the first look after a start, which can't tell them apart, the kept one stands.
 - Unverified on the Host until checked (ADR 0027's list): that `--settings` carries `statusLine`, that it runs in a detached pane and under focus view, and that it stays blank until a folder is trusted.
