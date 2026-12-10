@@ -6,6 +6,17 @@
  */
 
 export type Appearance = "system" | "light" | "dark";
+
+/** What each Appearance is called on screen, in the order Settings offers them. */
+export const APPEARANCE_LABELS: Record<Appearance, string> = {
+  system: "Follow the phone",
+  light: "Light",
+  dark: "Dark",
+};
+
+export function isAppearance(value: unknown): value is Appearance {
+  return typeof value === "string" && Object.hasOwn(APPEARANCE_LABELS, value);
+}
 export type ColorScheme = "light" | "dark";
 
 /** Where the Owner's choice is kept; `web/index.html` reads the same key. */
@@ -20,7 +31,7 @@ const DEVICE_DARK = "(prefers-color-scheme: dark)";
 export function storedAppearance(): Appearance {
   try {
     const stored = localStorage.getItem(APPEARANCE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    return isAppearance(stored) ? stored : "system";
   } catch {
     return "system";
   }
