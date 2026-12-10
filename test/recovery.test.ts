@@ -54,6 +54,16 @@ async function stateOf(
   return session.state;
 }
 
+/** The conversation k-factory keeps for Session `id`, read from its database. */
+function storedConversationOf(id: string): string | undefined {
+  const store = new Store(join(h.root, "data"));
+  try {
+    return store.conversationOf(id);
+  } finally {
+    store.close();
+  }
+}
+
 /** The conversation the Session's Claude Code reported last, once it is not `other`. */
 async function reportedOtherThan(sessionId: string, other: string): Promise<string> {
   return eventually(async () => {
@@ -131,8 +141,8 @@ describe("carrying on resumes the conversation a Session last reported (#148)", 
     await eventually(async () =>
       expect(await h.screen(sessionId)).toContain("got: a message after the clear"),
     );
-    // Long enough for k-factory to have seen the report; then everything tmux held is gone.
-    await pause(600);
+    // Once k-factory has kept the report, everything tmux held goes.
+    await eventually(() => expect(storedConversationOf(sessionId)).toBe(cleared));
     await h.tmux.killServer();
     await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
 
@@ -184,7 +194,6 @@ describe("carrying on resumes the conversation a Session last reported (#148)", 
       expect(id).toMatch(/^[0-9a-f-]{36}$/);
       return id as string;
     });
-    await pause(600);
     await h.tmux.killServer();
     await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
     release();
