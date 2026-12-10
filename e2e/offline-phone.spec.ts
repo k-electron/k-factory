@@ -93,5 +93,6 @@ test("a notes edit that GitHub overruled says so, with the board's text, until d
   await expect(note).toContainText("Use the OS setting");
   await note.getByRole("button", { name: "Dismiss" }).click();
   await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(chip).not.toHaveAccessibleDescription(/A change wasn't applied/);
 });

@@ -1,5 +1,5 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
-import type { WorkspaceSync } from "../../src/shared/api.ts";
+import type { SyncConflict, WorkspaceSync } from "../../src/shared/api.ts";
 
 export interface GithubStatus {
   text: string;
@@ -43,4 +43,39 @@ export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatu
 /** Why an Idea waits in the queue when its Issue's `stage:` label names no Stage. */
 export function unknownStageWords(label: string): string {
   return `Its Issue's label ${label} names no Stage, so it waits in the Idea queue`;
+}
+
+/** An Idea with a change its Issue hasn't got yet (#89): briefly, on its chip. */
+export const UNSYNCED = "Not synced yet";
+
+/** The same, in the Idea's sheet. */
+export const UNSYNCED_WORDS = "Not synced yet: GitHub gets this change on the next sync";
+
+/** An Idea with a board change a sync didn't apply: briefly, on its chip. */
+export const NOT_APPLIED = "A change wasn't applied";
+
+/** What GitHub did first, so the board's change wasn't applied, by field. */
+const OVERRULED: Record<SyncConflict["field"], string> = {
+  title: "the Issue's title changed on GitHub first",
+  notes: "the Issue's body changed on GitHub first",
+  place: "the Issue moved on GitHub first",
+};
+
+/**
+ * Says which board change wasn't applied and why, and, for a title or notes edit, the
+ * board's text, which is otherwise gone.
+ */
+export function conflictWords(conflict: SyncConflict): { text: string; yours?: string } {
+  const why = OVERRULED[conflict.field];
+  if (conflict.field !== "place") {
+    return {
+      text: `Your ${conflict.field} edit wasn't applied: ${why}`,
+      yours: conflict.board,
+    };
+  }
+  const move =
+    conflict.board === "Done"
+      ? "Finish"
+      : `Move to ${conflict.board === "Idea queue" ? "the Idea queue" : conflict.board}`;
+  return { text: `Your ${move} wasn't applied: ${why}` };
 }
