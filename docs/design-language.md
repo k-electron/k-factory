@@ -1,0 +1,288 @@
+# Design language
+
+The concrete vocabulary of k-factory's UI: the tokens, components, patterns and words that carry
+`docs/ux-principles.md`. Numbers in brackets, such as (19), are those principles. The research
+behind the structure is `docs/research/design-languages.md`; what ships today and where it
+drifts is `docs/research/design-language-audit.md` and `docs/research/ux-audit.md`.
+
+It has four layers, as every mature design language does: **foundations** (tokens), **components**
+(which shadcn component for which job), **patterns** (how components combine for a job) and
+**voice** (the words). A change to any of them is an ADR and an edit here, in the same PR.
+
+## 1. Foundations
+
+### 1.1 Colour roles
+
+Colours are named by their job, never their hue, and each job has one colour (24). Values are
+Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing outside
+`components/ui/` names a hex or palette colour (`test/theme.test.ts`).
+
+| Role      | Tokens                                                                                        | Means                                                                                   | Never                         |
+| --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| Neutral   | `background`, `foreground`, `card`, `popover`, `muted`, `muted-foreground`, `border`, `input` | Surfaces, text, lines                                                                   | Status                        |
+| Accent    | `primary`, `ring`                                                                             | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
+| Selected  | `accent` with a `foreground` border                                                           | The current Idea, the open tab, a pressed toggle                                        | Focus                         |
+| Live      | `status-live` (Primer success)                                                                | A Session that is running                                                               | Done or finished              |
+| Attention | `status-attention`, `status-attention-muted`                                                  | Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied | Failure                       |
+| Danger    | `status-danger` (text), `destructive` (fill)                                                  | Work has failed or stopped, a meter past its last line, an action that destroys         | A warning                     |
+| Done      | `status-done` (Primer done)                                                                   | A finished Ticket, a merged PR, a Finished Session                                      | Running                       |
+| Flow      | `flow-*` (8)                                                                                  | Which Flow an Idea is on                                                                | Status                        |
+| Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
+
+Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
+both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `overlay` token.
+
+### 1.2 Type
+
+| Style     | Font and size                   | For                                                                |
+| --------- | ------------------------------- | ------------------------------------------------------------------ |
+| Title     | Geist 18 px, semibold           | The TopBar's place name                                            |
+| Heading   | Geist 16 px, medium             | A section in a page or sheet                                       |
+| Body      | Geist 16 px                     | Text, inputs (16 px stops a phone zooming in)                      |
+| Secondary | Geist 14 px, `muted-foreground` | Descriptions, subtitles, row details                               |
+| Caption   | Geist 12 px, `muted-foreground` | Counts, times, badges; the smallest size anywhere                  |
+| Code      | Monaspace Neon 13 px            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only |
+
+One code-block style everywhere. Weights are 400, 500 and 600 only.
+
+### 1.3 Space, density and layout
+
+- **Scale:** 4 px steps. Inside a control 4 px; between related items 8 px; the page's edge on a
+  phone 12 px, in a sheet 16 px; between sections 20 px (25).
+- **Density:** Primer's: compact rows, no decorative padding. A row is at least the target size.
+- **Layout:** one column on a phone; from 768 px, Home's cards go to two columns and the
+  Pipeline's lines run side by side; from 1024 px, the Pipeline panel sits beside a Session.
+  Safe areas are always respected.
+- **Input, not width, decides touch:** a coarse pointer gets touch sizes and the terminal's key
+  rows at any width; a fine pointer gets desktop sizes and keyboard shortcuts (5, 19).
+
+### 1.4 Size
+
+| Name    | Coarse pointer | Fine pointer | For                                                                         |
+| ------- | -------------- | ------------ | --------------------------------------------------------------------------- |
+| Target  | 44 px          | 36 px        | Every control the Owner taps: buttons, chips, rows, inputs, tabs            |
+| Dense   | 32 px          | 28 px        | Secondary controls inside a row that is itself a target; never the only way |
+| Minimum | 24 px          | 24 px        | The floor, with spacing to the next target (WCAG 2.5.8)                     |
+
+### 1.5 Shape and elevation
+
+- **Radius:** 6 px inside controls, 8 px for controls and chips, 10 px for cards, notices and
+  sheets, full for dots, pills and counts. Nothing else.
+- **Elevation:** the page is flat and borders separate it. Only what floats above the page gets a
+  shadow: sheets, dialogs, popovers, menus and a chip being dragged.
+
+### 1.6 Motion
+
+| Token   | Duration and easing          | For                                                                                   |
+| ------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `open`  | 300 ms, Primer's enter curve | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
+| `close` | 200 ms, Primer's exit curve  | Anything leaving                                                                      |
+| `hover` | 100 ms                       | Hover and press feedback                                                              |
+
+Motion explains a change: where a thing came from, where it went, what opened (27). All of it
+goes to zero under reduced motion. Behaviour timings (the 300 ms hold before a drag) are named
+constants, not motion tokens.
+
+### 1.7 Icons
+
+lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10):
+
+| Thing                            | Icon                                               |
+| -------------------------------- | -------------------------------------------------- |
+| Waiting / Bell                   | `MessageCircleQuestion` / `BellRing`               |
+| Running / Finished               | filled dot / ringed dot                            |
+| Waits on an Issue                | `Lock`                                             |
+| Not synced yet / Not applied     | `CloudUpload` / `TriangleAlert`                    |
+| GitHub read / trouble / local    | `CloudCheck` / `CloudAlert` / `HardDrive`          |
+| Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
+| Carry on                         | `RotateCcw`                                        |
+| Terminal view / Reading view     | `SquareTerminal` / `BookOpen`                      |
+| Start Session / Stop             | `Play` / `Square`                                  |
+| Settings / Workspace settings    | `Settings` / `SlidersHorizontal`                   |
+| Context fill / Plan usage        | `Gauge` / `ChartNoAxesColumn`                      |
+| Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
+
+An icon alone is allowed only for Up, Close, Add, Settings and More; every other control carries
+a word.
+
+## 2. Components: which one for which job
+
+Pick by the job (2), then check the phone note. A hand-built component is allowed only where no
+shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar), and it
+follows shadcn's style and these tokens.
+
+### 2.1 Places: where content opens
+
+| Component                       | Use when                                                                                                   | Not when                                                | Phone                                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Page                            | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                          | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                   |
+| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor      | A short question, or something new being created        | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
+| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                      | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up                                                                                            |
+| AlertDialog                     | A choice that can't be undone, or must be made before going on                                             | Anything undoable (9)                                   | Names the item and the consequence                                                                                            |
+| Popover                         | The detail behind a glanceable value (a meter, a count)                                                    | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                  |
+| Tooltip                         | The name of an icon button on a fine pointer                                                               | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                              |
+| DropdownMenu                    | Three or more secondary actions on one thing                                                               | One or two actions; the primary action                  | A list of 44 px rows                                                                                                          |
+| HoverCard, ContextMenu, Command | Not used: hover and right-click don't exist on a phone, a long-press is a drag, and there is no search yet |                                                         |                                                                                                                               |
+
+### 2.2 Status and feedback
+
+| Component          | Use when                                                                                  | Not when                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state              | Anything interactive; long text                                                       |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited | The result of a single action; ambient status. `role="status"` unless work is failing |
+| ErrorAlert         | A failed action, beside its control, until the next try or a dismiss                      | A lasting state                                                                       |
+| Meter (hand-built) | A level against a limit: context fill, plan usage                                         | Progress of a task                                                                    |
+| Progress           | A task with a known end, longer than 10 s: an Update                                      | A level; an unknown wait                                                              |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button            | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view  | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it       | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)              |                                                                                       |
+
+### 2.3 Choosing and acting
+
+| Component                    | Use when                                                                                                                        | Not when                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                            | A second action in the same view                             |
+| Button, outline or secondary | Other actions                                                                                                                   |                                                              |
+| Button, ghost                | Icon or dense actions inside a row                                                                                              | The only way to do something important                       |
+| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                            | The button that opens that dialog (outline with danger text) |
+| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
+| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                         | A setting                                                    |
+| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                      | Many options                                                 |
+| Select                       | One of many, or where space is short: the Stage picker, an Override                                                             | Two or three options, which show instead (22)                |
+| Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
+| Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools                                                   | More than two levels (13)                                    |
+
+### 2.4 Collections and input
+
+| Component              | Use when                                                                        | Not when                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home           | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                 |                                                           |
+| Separator              | Between sections where space alone isn't enough                                 | Decoration                                                |
+| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                 | Vertical page scroll, which the page does                 |
+| Table                  | Not used: it doesn't fit a phone                                                |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field | Placeholder as the only label                             |
+
+## 3. Patterns
+
+### 3.1 Navigation and wayfinding (10, 11, 16)
+
+- **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
+  sheet over its board; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
+  or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor. Opening a
+  sheet, tab or view adds a history entry.
+- **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
+  previous history entry it goes back, so Back and Up agree and history doesn't grow. The phone's
+  Back always undoes the last step.
+- **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its meter
+  and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
+  needs the Owner.
+- **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
+  sits one level down, never off the phone (4).
+
+### 3.2 Status and notices (17, 18, 24)
+
+| Information               | Lifetime                        | Attention                                                                        | Carried by                                                                        |
+| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Session Waiting or Bell   | Until answered or seen          | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title    |
+| Session running           | While it runs                   | Ambient                                                                          | Live dot on the chip                                                              |
+| Session Exited or Stopped | Until carried on or closed      | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                 |
+| Terminal reconnecting     | Seconds                         | Ambient                                                                          | Badge with a Spinner                                                              |
+| Host unreachable          | While it lasts                  | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                       |
+| GitHub read status        | While it lasts                  | Ambient; attention on trouble                                                    | Status line under the TopBar                                                      |
+| A failed action           | Until the next try or a dismiss | Notice beside the control                                                        | ErrorAlert, input kept                                                            |
+| An action that worked     | None                            | None                                                                             | The result itself                                                                 |
+| An irreversible choice    | A moment                        | Blocking                                                                         | AlertDialog naming the item                                                       |
+| Context fill, per Session | Each turn                       | Ambient; attention from 15%, danger from 25%                                     | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15% |
+| Plan usage, account-wide  | Each turn                       | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; Settings                                 |
+| A failed Update           | Until the next good one         | Notice on Home                                                                   | Alert                                                                             |
+| Moves, Sessions, endings  | For good                        | On request                                                                       | History in the Idea sheet                                                         |
+
+One notice shows in a place at a time; the most urgent wins and the rest wait. Ambient notices
+use `role="status"`; only failing work uses `role="alert"`.
+
+### 3.3 States (6)
+
+Every list, page and panel specifies:
+
+- **First run:** what the place is for and the one action that starts it (Home: add a Workspace).
+- **Empty:** why it is empty and what fills it (an empty Idea queue offers Add Idea).
+- **Loading:** a Skeleton where the layout is known, a Spinner in place otherwise; nothing under
+  1 s.
+- **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
+  Host say so beside them.
+- **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
+- **Finished:** the result and what comes next (a Finished Session offers its Idea's next Move).
+
+### 3.4 Actions, confirmation and undo (9, 21)
+
+- One default Button per view: the action the view is for.
+- An undoable action happens at once and shows its result. Optimistic only where the result can
+  be rolled back on failure, and the rollback shows an ErrorAlert.
+- A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and
+  labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
+  request lands and shows a failure inside it.
+- A busy control is disabled and shows a Spinner after 1 s; what the Owner typed stays.
+
+### 3.5 Forms and saving (8, 21)
+
+- Editing an existing thing saves on its own: text on blur or Enter, choices on change. No Save
+  buttons, so every edit behaves the same. A failure keeps the text and shows the error under the
+  field.
+- Creating a new thing is a Dialog or an inline form with one default Button; it clears only
+  once the thing exists.
+- A text field that is being typed into is a draft: the device keeps it until it is saved or
+  sent.
+
+### 3.6 Direct manipulation and gestures (20, 23)
+
+- **Drag** is how an Idea Moves. A touch holds for 300 ms (a buzz says it lifted), the chip rides
+  above the finger and says what the drop will do, reachable Stops light in the Flow's colour and
+  the rest dim. Dropping where nothing happens puts it back.
+- **Every drag has a tap:** the Idea sheet's Routes and Stage picker do the same Move.
+- **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
+  Prompt is the Owner's next step (2). Back returns to where the Move began.
+- **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
+  downwards. **The phone's Back gesture** is history Back.
+- **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
+  with a visible control too.
+
+### 3.7 Agent transparency (3, 7)
+
+| Question           | Answered by                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| What is it doing?  | The chip's state, the Session's TopBar and its live view                                      |
+| What does it need? | Waiting or Bell, and its question at the top of the Reading view                              |
+| What did it do?    | The latest reply on the Idea sheet, the Reading view, History, Tickets, the branch and PR     |
+| How do I step in?  | Stop, Carry on, a Move back and Recover: on the Session page and the Idea sheet's Session row |
+
+### 3.8 Collections
+
+- Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
+- A Workspace card shows what needs the Owner first, then its counts.
+- A create action sits under its list, in the thumb's reach (19).
+
+### 3.9 Continuity (15)
+
+Each device remembers, per place: the Flow tab, the Reading or Terminal view, what is folded,
+and drafts. The URL carries the rest, so a link opens the same place on any device.
+
+## 4. Voice and tone (28)
+
+- **Words:** `GLOSSARY.md` is the vocabulary. Never "terminal" for a Session, "restart" for Carry
+  on, "ended" for Exited, Stopped or Closed, or "Mac" for the Host.
+- **Buttons:** a verb, two to four words, naming the result: `Start Session`, `Carry on`,
+  `Delete Idea`. Never "OK", "Submit" or "Yes".
+- **Case and punctuation:** sentence case, with glossary nouns capitalised. Labels, status lines
+  and titles have no full stop; sentences do.
+- **The Owner is "you"**; k-factory doesn't say "we" or "I".
+- **Errors:** what happened, then what to do: "Couldn't save the title. The Host can't be
+  reached; it's kept here until you try again." No codes, no blame, no exclamation marks.
+- **Empty states:** what goes here and how to add it.
+- **Time:** relative within a day ("3 min ago"), then the date and time; reset times as clock
+  times ("until 14:20").
+- **Numbers:** percentages as whole numbers; counts as digits.
+- **Tone:** calm and direct when all is well, plainer still when something fails. No humour in an
+  error.

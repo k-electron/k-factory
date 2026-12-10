@@ -1,67 +1,127 @@
-# UX principles
+# UX philosophy
 
-How k-factory shows things. Every spec and ticket that touches the UI checks against these. They
-sit under `PRINCIPLES.md`: where they meet, the Owner's twelve win. The research behind each one,
-with its sources, is in `docs/research/ux-philosophy.md` (#162).
+How k-factory is designed, from what it is for down to how it looks. Every spec and ticket that
+touches the UI says which principles it meets, and the audit (`docs/research/ux-audit.md`) checks
+each feature against them. They sit under `PRINCIPLES.md`: where they meet, the Owner's twelve win.
 
-k-factory is used from a phone, in short visits, to supervise agents that run for a long time.
-So the Owner should tell at a glance what needs them, and never wonder whether something
-happened.
+The principles follow Garrett's five planes, from abstract to concrete: **strategy** (who it is
+for and why), **scope** (what it must do), **structure** (how its parts and flows fit together),
+**skeleton** (how a screen is arranged) and **surface** (how it looks and reads). A lower plane
+never overrides a higher one: a component is chosen because the job and the structure call for
+it, never because it is already there.
 
-1. **Every fact has one home, picked by how long it stays true.** The result of an action sits
-   next to that action until the next one or a dismiss. State that holds for a while lives in the
-   page's own frame (the TopBar, its status line, the chip, the Idea sheet) for as long as it is
-   true. What happened goes in History. No toasts.
-2. **Interruption matches urgency, on four levels.** Ambient: always on and quiet. Glanceable: an
-   icon or count on the thing. Notice: an `Alert` in the page until it is resolved or dismissed.
-   Blocking: an `AlertDialog`, only for a choice that must be made now or can't be undone. A
-   notice is for work that has stopped or a fact the Owner must act on.
-3. **Status sits on the thing, and rolls up.** Whatever a Session needs shows on its chip, then on
-   its Flow tab, its Workspace card and the page title, so nothing has to be opened to find it.
-4. **Show what the agent is doing; never act silently.** Every Session shows its state, every Move
-   says what it will do and History says what it did, and a Prompt is typed but never sent
-   (ADR 0006).
-5. **Calm by default.** Neutral while all is well. Colour carries meaning only, appears only when a
-   value crosses a line, and always comes with words or an icon.
-6. **Nothing fails silently.** An error appears next to its cause, in plain words, keeps what the
-   Owner typed, and offers a way forward.
-7. **Reversible over confirmed.** Confirm only what can't be undone; the dialog names the item and
-   the consequence, and its buttons say what they do. A Move needs no confirmation: a Move back
-   undoes it.
-8. **Feedback within the response-time limits.** Under 0.1 s the result is the feedback; up to 1 s,
-   nothing extra or the result shown at once; 1 to 10 s, a spinner where the result will appear;
-   past 10 s, say what is happening and let the Owner leave.
-9. **Degrade; don't disappear.** When the Host or GitHub can't be reached, the page says so and how
-   old its data is, and keeps working. What the Owner typed is kept.
-10. **Two levels of detail at most.** The chip opens the sheet; a turn unfolds its tools; a meter
-    opens a popover.
-11. **Designed for the thumb.** Main actions within reach, at the bottom or middle of the screen;
-    44 px for main controls and never under 24 px; the whole row is the target; every gesture
-    also has a visible tap.
-12. **The URL is the record.** Opening a sheet adds a history entry, so the phone's Back closes it,
-    and a sheet can be linked. Sheets never stack.
-13. **One name per thing.** `GLOSSARY.md` is the UI's vocabulary: the same thing gets the same
-    label and icon everywhere.
-14. **Motion explains a change.** Never decoration, and it stops under reduced motion.
-15. **Accessible by construction, to WCAG 2.2 AA.** A status change reaches a screen reader through
-    `role="status"` without taking focus, and only when it matters to where the Owner is.
+`docs/design-language.md` is the concrete vocabulary that carries these principles: tokens,
+components, patterns and voice. The sources behind every principle are in
+`docs/research/ux-foundations.md`, `docs/research/ux-philosophy.md` and
+`docs/research/design-languages.md`.
 
-## Where each kind of information lives
+## Strategy: who it is for and why
 
-| Information                      | Lifetime                           | Attention                                       | Carried by                                                                                      |
-| -------------------------------- | ---------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell          | Until answered or seen             | Glanceable, rolled up                           | Icon and words on the chip; count on the Flow tab, Workspace card and TopBar; page title prefix |
-| Session Exited or Stopped        | Until carried on or closed         | Ambient on the chip; one notice on its own page | Chip state; one `Alert` with Carry on and Close                                                 |
-| Terminal reconnecting            | Seconds                            | Ambient                                         | `Badge` with a spinner, `role="status"`                                                         |
-| Host or event stream unreachable | While it lasts                     | Notice, not dismissible                         | Warning `Alert` under the TopBar, with the data's age                                           |
-| GitHub read status               | While it lasts                     | Ambient; attention colour on trouble            | Status line under the TopBar                                                                    |
-| A failed action                  | Until the next action or a dismiss | Notice, beside the control                      | `ErrorAlert`, input kept                                                                        |
-| An action that worked            | None                               | None                                            | The result itself                                                                               |
-| Loading, 1 to 10 s               | Seconds                            | Ambient                                         | `Spinner` or `Skeleton` in place                                                                |
-| An irreversible choice           | A moment                           | Blocking                                        | `AlertDialog` naming the item                                                                   |
-| Context fill, per Session        | Changes each turn                  | Ambient; glanceable past its line               | Meter in the Session TopBar and the Idea sheet; `Popover` for detail                            |
-| Plan usage, account-wide         | Changes each turn                  | Ambient; notice when work is limited            | Meter on the Home and Workspace TopBars; Settings; `Alert` at the limit                         |
-| A failed Update                  | Until the next good Update         | Notice on Home                                  | Warning `Alert`                                                                                 |
-| Moves, Session opens, endings    | For good                           | On request                                      | History in the Idea sheet                                                                       |
+**The Owner** is one person who steers autonomous Claude Code agents. Mostly on a phone, in short
+visits between other things, often one-handed; sometimes at a desk for a long stretch. They know
+the domain deeply and use k-factory every day.
 
-At most one notice shows at a time in a place; the most urgent wins and the rest wait their turn.
+**Their jobs**, most frequent first:
+
+| Job       | What it means                                 | How often           | Cost of getting it wrong           |
+| --------- | --------------------------------------------- | ------------------- | ---------------------------------- |
+| Check     | Does anything need me? Is the work moving?    | Many times a day    | High: a stalled agent waits unseen |
+| Answer    | Reply to a Session that is Waiting            | Many times a day    | High: the agent sits idle          |
+| Review    | See what an agent did, and whether it is good | Several times a day | High: bad work moves on            |
+| Steer     | Move an Idea to its next Stage, or start one  | Daily               | Medium: a Move back undoes it      |
+| Capture   | Add an Idea before it is forgotten            | Daily               | Medium: the thought is lost        |
+| Intervene | Stop, redirect, Carry on or rescue work       | Now and then        | Very high: work can be lost        |
+| Configure | Tune Stages, Prompts, Routes and defaults     | Rarely, at a desk   | Medium                             |
+
+1. **Design for the visit.** A visit is short, interrupted and one-handed. Every screen answers
+   "does anything need me?" before anything else, and the most frequent jobs (check, answer,
+   review) take the fewest taps.
+2. **The Owner steers; the agents work.** k-factory augments the Owner's judgement and automates
+   the toil around it. It prepares each step (the Prompt typed, the folder open, the issue
+   loaded) and leaves the decision to the Owner (ADR 0006). It never acts on the Owner's behalf
+   beyond what a Stage is for.
+3. **Calibrate trust; don't ask for it.** Show what each agent did, why and with what evidence
+   (its conversation, Tickets, branch and PR), so the Owner can judge it. Never a confidence
+   score, and never a claim of success the Owner can't check.
+4. **Prominence follows the job.** How often a job comes up and what a mistake costs decide how
+   prominent its controls are. A rare job moves one level down, never off the phone.
+
+## Scope: what it must do
+
+5. **The same capabilities at every size.** The phone is primary. A wider screen shows more at
+   once, never more abilities, and a phone never loses one.
+6. **Every state is designed.** First run, empty, loading, partly loaded, offline, failed,
+   Waiting and finished each have their own content and a next step. A feature isn't done until
+   each of its states is.
+7. **The Owner can always intervene.** Wherever work is shown, stopping it, redirecting it,
+   carrying it on and rescuing it are within reach. A failure hands control back with a next
+   step, never a dead end.
+8. **Nothing the Owner typed is lost.** Not on a failed request, a reload, a dropped connection
+   or a switch of device.
+9. **Reversible over confirmed.** Make actions undoable where possible, and confirm only what
+   can't be undone. A Move needs no confirmation: a Move back undoes it.
+
+## Structure: how the parts fit together
+
+10. **One model, everywhere.** Workspace → Idea → Flow → Stage → Session is the Owner's model of
+    the work. Screens follow that hierarchy, and `GLOSSARY.md` is the UI's vocabulary: one name
+    and one icon per thing.
+11. **Every place has an address.** Pages, sheets, tabs and views live in the URL. Back always
+    undoes the last step of navigation, and any place can be linked, bookmarked or opened on
+    another device.
+12. **Short paths for frequent jobs.** Check takes no taps; answer and review take one or two
+    from where the Owner lands; any common job takes at most three. The audit counts them.
+13. **Two levels of detail at most.** The thing, then its detail. What is needed often is up
+    front, and the path to the rest is obvious.
+14. **Few modes, always visible.** Where a mode exists (the Reading or Terminal view, the
+    keyboard up, Smart typing, a drag in progress), its state is on screen and leaving it is one
+    tap.
+15. **Pick up where you left off.** Each device remembers its last view of a place, a link opens
+    the same place anywhere, and drafts outlive a reload.
+
+## Skeleton: how a screen is arranged
+
+16. **You are here.** Every page names where the Owner is (Workspace, Idea, Stage, Session) and
+    offers one way up. The page title says the same.
+17. **Status sits on the thing, and rolls up.** Whatever a Session needs shows on its chip, then
+    on its Flow tab, its Workspace card, Home and the page title, so nothing has to be opened to
+    find it.
+18. **Interruption matches urgency.** Four levels: ambient (always on and quiet), glanceable (an
+    icon or a count on the thing), a notice (in the page until resolved or dismissed) and
+    blocking (only for a choice that must be made now or can't be undone). At most one notice
+    shows in a place at a time.
+19. **Designed for the thumb.** Frequent actions sit in the lower and middle of the screen.
+    Controls are 44 px, never under 24 px, with the whole row as the target and space between
+    targets.
+20. **Direct manipulation, with a visible tap.** Dragging is the primary way to Move, and it
+    shows what the drop will do before it happens. Every gesture also has a visible control, and
+    no gesture is the only way to do something.
+21. **Feedback within the response-time limits.** Under 0.1 s the result is the feedback; up to
+    1 s, show the result at once (optimistically, where it can be rolled back); 1 to 10 s,
+    progress where the result will appear; past 10 s, say what is happening and let the Owner
+    leave.
+22. **Recognition over recall.** Show the choices, the current Prompt, recent places and what
+    each Route does, rather than asking the Owner to remember them.
+23. **Fast for the expert, clear the first time.** Accelerators (keyboard shortcuts on a wide
+    screen, drag) speed up an Owner who knows the app, and never replace the visible way.
+
+## Surface: how it looks and reads
+
+24. **Calm by default.** Neutral while all is well. Colour carries meaning only, appears only
+    when a value crosses a line, and always comes with words or an icon.
+25. **Group by space before boxes.** Proximity groups first, then a shared region. The same job
+    looks the same everywhere, and size and weight follow importance.
+26. **One identity.** Primer's colours and density, Geist for the interface, Monaspace Neon for
+    code and the terminal, and shadcn's components, in light and dark. `docs/design-language.md`
+    is its only source.
+27. **Motion explains a change.** Never decoration, and it stops under reduced motion.
+28. **Plain words, calm voice.** Glossary words, verbs on buttons, sentence case, no blame. An
+    error says what happened and what to do next.
+29. **Accessible by construction, to WCAG 2.2 AA.** Contrast, labels, focus order, target size
+    and screen-reader announcements are designed in, not checked afterwards.
+
+## How a spec uses this
+
+A spec that touches the UI states, for each feature: the job it serves, how often and in what
+context, what a mistake costs, and the principles and design-language patterns that decide where
+it lives and how it looks. An existing component is never the reason for a choice.

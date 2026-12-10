@@ -1,6 +1,6 @@
 # UX philosophy: where each kind of information lives, and how loudly it speaks
 
-Research for k-factory, December 2026. Nothing was built. Claims carry a link to their primary source; anything that is a proposal or inference rather than a source's own guidance is marked **(proposal)** or **(inferred)**. The web UI was read as it stands in `web/src`, plus the uncommitted `docs/research/meters.md`.
+Research for k-factory, December 2026. Nothing was built. This first round covered status and feedback only; the full philosophy is `docs/ux-principles.md` and the design language `docs/design-language.md` (#169). Claims carry a link to their primary source; anything that is a proposal or inference rather than a source's own guidance is marked **(proposal)** or **(inferred)**. The web UI was read as it stands in `web/src`, plus the uncommitted `docs/research/meters.md`.
 
 ## Answer
 
@@ -87,7 +87,7 @@ These follow from `docs/research/meters.md` and the principles above **(proposal
 
 - **Context fill is per Session.** It appears in the Session page's TopBar, beside the view switch, as `42%` with a thin bar. It also appears in the Idea sheet's Session section. It shows on a chip only once it crosses the threshold.
   - Read `used_percentage`, which is the share of the auto-compact window, because that is when compaction actually happens.
-  - Quiet below 75%. At 75% and above, use the attention colour with the words "Compacts soon".
+  - Quiet below 75%. At 75% and above, use the attention colour with the words "Compacts soon". (Superseded: the Owner set 15% for attention and 25% for danger; see `docs/design-language.md` §3.2.)
   - Reset the meter on `PostCompact`, or on `SessionStart` with `source: "compact"`.
 - **Plan usage is account-wide.** It appears ambient on the Home and Workspace TopBars, and in a Settings section that shows both windows with their reset times.
   - Show the fuller of the two windows, for example `5h 62%`.
@@ -216,6 +216,6 @@ Local: `VISION.md`, `PRINCIPLES.md`, `GLOSSARY.md`, ADR 0006, 0020 and 0022, `do
 
 - **Waiting while away.** Should a Waiting Session reach the Owner when no page is open? A Web Push notification at Apple's "Time Sensitive" level is the only thing that would. It needs a service worker and permission, and over Tailscale it is **(unverified)**.
 - **Working vs idle.** Should a chip tell "working" from "idle at the prompt"? ADR 0020 left this out. The same hooks could carry it, and principle 4 argues for it.
-- **Thresholds.** Are 75% and 90% the right steps for the Owner? They are a proposal. They could be settings, but each setting costs calm.
+- **Thresholds.** Are 75% and 90% the right steps for the Owner? They were a proposal. The Owner kept 75% and 90% for plan usage and set 15% and 25% for context fill.
 - **Glossary drift.** Should the Compose field the Glossary describes (#144) live in the Reading view? It isn't in `ReadingView.tsx` today.
 - **Adoption.** Should these principles become an ADR, or a section in `AGENTS.md`, so future UI work is checked against them?
