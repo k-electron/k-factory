@@ -11,7 +11,10 @@ class FakeStream implements HostStream {
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
-  constructor(readonly changed: () => void) {}
+  readonly changed: () => void;
+  constructor(changed: () => void) {
+    this.changed = changed;
+  }
   close() {
     this.closed = true;
   }

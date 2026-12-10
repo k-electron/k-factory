@@ -46,11 +46,15 @@ test("stopping the Host shows the notice with the data's age, and its return cle
 
   // The age keeps up, without announcing the notice again: one status, the same element, and
   // the age that changes is outside the live region.
-  await notice(page).evaluate("(el) => { el.__first = true; }");
+  await notice(page).evaluate((el) => {
+    (el as unknown as { first: boolean }).first = true;
+  });
   await page.clock.fastForward("02:00");
   await expect(notice(page)).toContainText("Last read 2 min ago");
   await expect(notice(page)).toHaveCount(1);
-  expect(await notice(page).evaluate("(el) => el.__first === true")).toBe(true);
+  expect(
+    await notice(page).evaluate((el) => (el as unknown as { first?: boolean }).first),
+  ).toBe(true);
   await expect(notice(page).locator("[aria-live=off]")).toHaveText("2 min ago");
 
   const leaving = await shiftDuring(page, async () => {
