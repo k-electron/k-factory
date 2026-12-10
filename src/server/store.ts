@@ -336,7 +336,9 @@ export interface ConversationRow {
   conversationId: string;
   sessionId: string;
   stage: string;
-  model: string;
+  model: LaunchOptions["model"];
+  effort: LaunchOptions["effort"];
+  advisor: LaunchOptions["advisor"];
   seenAt: number;
   /** The transcript file its hook reported, or "". */
   transcript: string;
@@ -1618,7 +1620,7 @@ export class Store {
     this.idea(ideaId);
     const rows = this.db
       .prepare(
-        `SELECT c.conversation_id, c.session_id, c.seen_at, c.transcript, s.model,
+        `SELECT c.conversation_id, c.session_id, c.seen_at, c.transcript, s.model, s.effort, s.advisor,
                 (SELECT name FROM stages WHERE stages.id = s.stage_id) AS stage_name
            FROM session_conversations c JOIN sessions s ON s.id = c.session_id
           WHERE s.idea_id = ?
@@ -1630,6 +1632,8 @@ export class Store {
       seen_at: number;
       transcript: string;
       model: string;
+      effort: string;
+      advisor: string;
       stage_name: string | null;
     }>;
     const byConversation = new Map<string, ConversationRow>();
@@ -1644,7 +1648,9 @@ export class Store {
         sessionId: row.session_id,
         seenAt: row.seen_at,
         transcript: row.transcript,
-        model: row.model,
+        model: row.model as LaunchOptions["model"],
+        effort: row.effort as LaunchOptions["effort"],
+        advisor: row.advisor as LaunchOptions["advisor"],
         stage: row.stage_name ?? "",
       });
     }
