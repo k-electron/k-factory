@@ -37,6 +37,8 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
     .click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
+  // Its Session still runs, so Finish asks first (#84).
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
 
@@ -85,6 +87,8 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
     .click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
+  // Its Session still runs, so Finish asks first (#84).
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
   await expect
     .poll(async () => (await h.state()).ideas.find((i) => i.id === idea.body.id)?.doneAt)
     .toEqual(expect.any(Number));

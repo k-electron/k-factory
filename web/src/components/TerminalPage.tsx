@@ -85,7 +85,13 @@ export function TerminalPage({
       {aboveKeyboard ? null : (
         <TopBar
           title={idea?.title ?? "Session"}
-          subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
+          subtitle={
+            stage
+              ? [stage.name, session?.launch.model, idea?.doneAt != null && "Finished"]
+                  .filter(Boolean)
+                  .join(" · ")
+              : undefined
+          }
           onBack={back}
         />
       )}

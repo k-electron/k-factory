@@ -60,6 +60,9 @@ _Avoid_: edge, transition
 An **Idea** the **Owner** has finished, from any **Stage**. It has left the **Pipeline**, keeps its **History**, and comes back with a **Move**.
 _Avoid_: archived, closed
 
+**Finished**:
+The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Stop its Sessions stops them (#84).
+
 **History**:
 The record of an **Idea**'s **Moves** and **Session opens**, in order.
 
