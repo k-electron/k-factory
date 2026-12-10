@@ -71,6 +71,8 @@ test("Finish takes the Idea to Done", async ({ page }) => {
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
+  // Its Session still runs, so Finish asks first (#84).
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
 

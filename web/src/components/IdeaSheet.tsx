@@ -40,6 +40,7 @@ import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
+import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 
@@ -124,6 +125,7 @@ function IdeaDetails({
               opens={opens}
               sessions={sessions}
               stages={state.stages}
+              finished={idea.doneAt !== null}
             />
           </>
         ) : null}
@@ -145,7 +147,8 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     void api.updateIdea(idea.id, change);
   };
 
-  const offers = moveOffers(idea, stages);
+  const confirmFinish = useConfirmFinish();
+  const offers = moveOffers(idea, stages, confirmFinish);
   return (
     <FieldGroup>
       {offers.length > 0 ? (
@@ -169,7 +172,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          onValueChange={(value) => void moveIdeaTo(idea.id, value)}
+          onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -314,11 +317,14 @@ function History({
   opens,
   sessions,
   stages,
+  finished,
 }: {
   moves: Move[];
   opens: SessionOpen[];
   sessions: Session[];
   stages: AppState["stages"];
+  /** Whether the Idea is Done, so its Sessions still open are marked Finished. */
+  finished: boolean;
 }) {
   const events = [
     ...moves.map((move) => ({ at: move.createdAt, move })),
@@ -347,6 +353,7 @@ function History({
               session={sessions.find((s) => s.id === event.open.sessionId)}
               newest={newestOpen.get(event.open.sessionId) === event.open.id}
               stages={stages}
+              finished={finished}
             />
           ),
         )}
@@ -372,12 +379,14 @@ function SessionItem({
   session,
   newest,
   stages,
+  finished,
 }: {
   open: SessionOpen;
   session: Session | undefined;
   /** Whether this is the Session's newest open, the one row that carries its controls. */
   newest: boolean;
   stages: AppState["stages"];
+  finished: boolean;
 }) {
   const state = session?.state ?? "stopped";
   return (
@@ -385,6 +394,9 @@ function SessionItem({
       <Badge variant={state === "stopped" ? "outline" : "secondary"}>
         {SESSION_STATE_LABELS[state]}
       </Badge>
+      {finished && newest && state !== "stopped" ? (
+        <Badge variant="outline">Finished</Badge>
+      ) : null}
       <span className="min-w-0 flex-1 truncate">
         Session at {placeLabel(stages, open.stageId)}
         {open.carriedOn ? ", carried on" : ""}

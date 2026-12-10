@@ -11,6 +11,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { AppState, Idea, Stage, Workspace } from "../api";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
+import { FinishConfirmation } from "./FinishConfirmation";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaSheet } from "./IdeaSheet";
 import { StageRoutes } from "./StageRoutes";
@@ -116,7 +117,7 @@ export function Pipeline({
   );
 
   return (
-    <>
+    <FinishConfirmation sessions={state.sessions}>
       {vertical ? (
         lanes.map((lane, index) => (
           <Fragment key={lane.id}>
@@ -133,7 +134,7 @@ export function Pipeline({
         idea={openIdea}
         onOpenChange={(open) => !open && setOpenIdeaId(undefined)}
       />
-    </>
+    </FinishConfirmation>
   );
 }
 

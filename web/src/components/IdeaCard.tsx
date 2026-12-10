@@ -26,6 +26,7 @@ import { api, type Idea, type Stage } from "../api";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { pickerValueOf } from "../place";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
@@ -43,7 +44,8 @@ export function IdeaCard({
   current?: boolean;
   onOpen: () => void;
 }) {
-  const offers = moveOffers(idea, stages);
+  const confirmFinish = useConfirmFinish();
+  const offers = moveOffers(idea, stages, confirmFinish);
   const element = useRef<HTMLDivElement>(null);
   // The current Idea is scrolled into sight, wherever it sits in the panel.
   useEffect(() => {
@@ -88,7 +90,7 @@ export function IdeaCard({
                   <DropdownMenuLabel>Stage</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     value={pickerValueOf(idea)}
-                    onValueChange={(value) => void moveIdeaTo(idea.id, value)}
+                    onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
                   >
                     {moveTargets(idea, stages).map((target) => (
                       <DropdownMenuRadioItem key={target.value} value={target.value}>
@@ -115,6 +117,9 @@ export function IdeaCard({
               <Badge variant="secondary">
                 <TerminalSquare className="text-status-live" /> Running
               </Badge>
+            ) : null}
+            {running && idea.doneAt !== null ? (
+              <Badge variant="outline">Finished</Badge>
             ) : null}
           </div>
         ) : null}
