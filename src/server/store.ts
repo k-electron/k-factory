@@ -150,7 +150,7 @@ export interface WorkspaceRow {
 }
 
 /** A route with the Stage it starts at. */
-export interface RouteRow extends Route {
+interface RouteRow extends Route {
   stageId: string;
 }
 
@@ -220,24 +220,29 @@ export class Store {
   }
 
   /**
-   * Gives each Stage its default routes, keeping those whose target Stage exists (#61). A Stage
-   * left with none goes to the next Stage, and the last Stage can always finish.
+   * Gives each Stage its default routes, keeping those whose target Stage exists (#61); names
+   * match ignoring case, as Stage names do. A Stage left with no way forward goes to the next
+   * Stage, and the last Stage can always finish.
    */
   private insertDefaultRoutes(): void {
     const stages = this.stages();
-    const idOf = new Map(stages.map((stage) => [stage.name, stage.id]));
+    const key = (name: string) => name.toLowerCase();
+    const defaults = new Map(
+      [...DEFAULT_ROUTES].map(([name, routes]) => [key(name), routes]),
+    );
+    const indexOf = new Map(stages.map((stage, index) => [key(stage.name), index]));
     stages.forEach((stage, index) => {
-      const routes: Array<{ name: string; to: string | null }> = [];
-      for (const route of DEFAULT_ROUTES.get(stage.name) ?? []) {
-        const to = route.to === null ? null : idOf.get(route.to);
-        if (to !== undefined) routes.push({ name: route.name, to });
+      const routes: Array<{ name: string; toStageId: string | null }> = [];
+      let forward = false;
+      for (const route of defaults.get(key(stage.name)) ?? []) {
+        const target = route.to === null ? stages.length : indexOf.get(key(route.to));
+        if (target === undefined) continue;
+        forward ||= target > index;
+        routes.push({ name: route.name, toStageId: stages[target]?.id ?? null });
       }
       const next = stages[index + 1];
-      if (next && routes.length === 0) routes.push({ name: "", to: next.id });
-      if (!next && !routes.some((route) => route.to === null)) {
-        routes.push({ name: "", to: null });
-      }
-      for (const route of routes) this.insertRoute(stage.id, route.name, route.to);
+      if (!forward) routes.unshift({ name: "", toStageId: next?.id ?? null });
+      for (const route of routes) this.insertRoute(stage.id, route.name, route.toStageId);
     });
   }
 
@@ -465,20 +470,20 @@ export class Store {
     return rows.map(toRouteRow);
   }
 
-  route(id: string): RouteRow {
+  private route(id: string): RouteRow {
     const row = this.db
       .prepare(`SELECT ${ROUTE_COLUMNS} FROM routes WHERE id = ?`)
       .get(id) as Record<string, string | null> | undefined;
-    if (!row) throw new NotFound("No such route");
+    if (!row) throw new NotFound("No such Route");
     return toRouteRow(row);
   }
 
   /** Adds a route at the end of a Stage's routes, to another Stage or, with null, to Done. */
   addRoute(stageId: string, name: string, to: string | null): Route {
     this.stage(stageId);
-    if (to === stageId) throw new RangeError("A route goes to another Stage");
+    if (to === stageId) throw new RangeError("A Route goes to another Stage");
     if (to !== null && !this.stages().some((stage) => stage.id === to)) {
-      throw new RangeError("There is no such Stage to route to");
+      throw new RangeError("There is no such Stage for the Route to go to");
     }
     return this.insertRoute(stageId, name, to);
   }
@@ -494,7 +499,7 @@ export class Store {
     assertSameIds(
       current,
       ids,
-      "The order must name every route of the Stage exactly once",
+      "The order must name every Route of the Stage exactly once",
     );
     this.transaction(() => {
       const update = this.db.prepare("UPDATE routes SET position = ? WHERE id = ?");
@@ -595,7 +600,7 @@ export class Store {
     const idea = this.idea(ideaId);
     const route = this.route(routeId);
     if (idea.stageId !== route.stageId) {
-      throw new Conflict("That route doesn't start at the Idea's Stage");
+      throw new Conflict("That Route doesn't start at the Idea's Stage");
     }
     return route.toStageId === null
       ? this.finishAlong(ideaId, route.name)
