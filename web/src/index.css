@@ -44,14 +44,14 @@
   /* The marker of a Session that needs the Owner: Waiting or a Bell (#5). */
   --status-attention: #9a6700; /* fgColor-attention */
   /* Each Flow's line and dot (#95). Light keeps each hue, darker and inside sRGB, so every line
-     reaches 3:1 on the light surfaces (#126; test/contrast.test.ts checks). */
+     reaches 3:1 on every light surface (#126; test/contrast.test.ts checks). */
   --flow-blue: oklch(0.55 0.17 255);
   /* Small, the Grill line's path for small work (#100): a lighter, cooler blue than Blue. */
   --flow-sky: oklch(0.62 0.11 225);
-  --flow-purple: oklch(0.63 0.2 300);
+  --flow-purple: oklch(0.57 0.2 300);
   --flow-amber: oklch(0.63 0.13 75);
-  --flow-red: oklch(0.65 0.2 25);
-  --flow-green: oklch(0.61 0.165 130);
+  --flow-red: oklch(0.58 0.2 25);
+  --flow-green: oklch(0.61 0.16 130);
   --flow-teal: oklch(0.61 0.105 190);
   --flow-pink: oklch(0.65 0.18 350);
   /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its

@@ -44,7 +44,7 @@ function value(scheme: Map<string, string>, name: string): string {
 
 type Rgb = [number, number, number];
 
-/** A colour as linear-light sRGB, each channel 0 to 1 (clipped to sRGB's gamut). */
+/** A colour as linear-light sRGB, each channel 0 to 1; one outside sRGB is an error. */
 function linear(colour: string): Rgb {
   const hex = /^#([0-9a-f]{6})$/i.exec(colour)?.[1];
   if (hex) {
@@ -61,12 +61,15 @@ function linear(colour: string): Rgb {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const clip = (c: number) => Math.min(1, Math.max(0, c));
-  return [
-    clip(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clip(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clip(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  const rgb: Rgb = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
+  // A browser would map it into sRGB its own way, so the ratio here wouldn't be what shows.
+  if (rgb.some((c) => c < -1e-4 || c > 1 + 1e-4))
+    throw new Error(`${colour} is outside sRGB`);
+  return rgb.map((c) => Math.min(1, Math.max(0, c))) as Rgb;
 }
 
 function luminance(colour: string): number {
@@ -82,8 +85,17 @@ function contrast(one: string, other: string): number {
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
 const MARKERS = ["--status-live", "--status-attention"];
-/** What the Flow lines, markers and text are drawn on. */
-const SURFACES = ["--background", "--card", "--muted"];
+/** Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included. */
+const SURFACES = [
+  "--background",
+  "--card",
+  "--muted",
+  "--popover",
+  "--secondary",
+  "--accent",
+];
+/** Where words sit: pages, cards, Sheets and Dialogs. */
+const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover"];
 
 describe("Flow and status colours in each Appearance", () => {
   it("every Flow token and status token has its own light and dark value", () => {
@@ -94,20 +106,21 @@ describe("Flow and status colours in each Appearance", () => {
   });
 
   for (const [appearance, scheme] of Object.entries(SCHEMES)) {
-    it(`in ${appearance}, Flow lines reach 3:1 and markers and text 4.5:1 on every surface`, () => {
-      const short: string[] = [];
-      const check = (names: string[], least: number) => {
+    it(`in ${appearance}, lines and markers reach 3:1 on every surface and text 4.5:1`, () => {
+      const belowBar: string[] = [];
+      const check = (names: string[], surfaces: string[], least: number) => {
         for (const name of names) {
-          for (const surface of SURFACES) {
+          for (const surface of surfaces) {
             const ratio = contrast(value(scheme, name), value(scheme, surface));
-            if (ratio < least) short.push(`${name} on ${surface}: ${ratio.toFixed(2)}`);
+            if (ratio < least)
+              belowBar.push(`${name} on ${surface}: ${ratio.toFixed(2)}`);
           }
         }
       };
-      check(FLOWS, 3);
+      check([...FLOWS, ...MARKERS], SURFACES, 3);
       // The markers also colour words (a Waiting badge, a finished ticket), so they read as text.
-      check([...MARKERS, "--foreground", "--muted-foreground"], 4.5);
-      expect(short).toEqual([]);
+      check([...MARKERS, "--foreground", "--muted-foreground"], TEXT_SURFACES, 4.5);
+      expect(belowBar).toEqual([]);
     });
   }
 });
