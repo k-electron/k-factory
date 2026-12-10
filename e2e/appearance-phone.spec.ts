@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { computedColour } from "./colour.ts";
+import { computedColour, PRIMER_BACKGROUND } from "./colour.ts";
 
 /**
  * #123: the web UI takes Primer's colours and Geist, in the Appearance the Device shows: its own
@@ -29,9 +29,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** Primer's page background, light and dark (bgColor-default). */
-const PRIMER = { light: "rgb(255, 255, 255)", dark: "rgb(13, 17, 23)" };
 
 /** What the page shows now, and what it showed on its first frame. */
 async function shown(page: Page) {
@@ -85,10 +82,10 @@ for (const scheme of ["light", "dark"] as const) {
       const look = await shown(page);
       expect(look, path).toMatchObject({
         firstDark: scheme === "dark",
-        firstBars: PRIMER[scheme],
-        background: PRIMER[scheme],
+        firstBars: PRIMER_BACKGROUND[scheme],
+        background: PRIMER_BACKGROUND[scheme],
         colorScheme: scheme,
-        bars: PRIMER[scheme],
+        bars: PRIMER_BACKGROUND[scheme],
       });
       expect(look.font, path).toMatch(/^"?Geist/);
     }
@@ -102,7 +99,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.evaluate<string>(
         `getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor`,
       ),
-    ).toBe(PRIMER[scheme]);
+    ).toBe(PRIMER_BACKGROUND[scheme]);
   });
 }
 
@@ -110,14 +107,18 @@ test("a page left open follows the Device when it switches", async ({ page }) =>
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(h.base);
   await expect(page.getByRole("button", { name: "New Workspace" }).first()).toBeVisible();
-  expect((await shown(page)).background).toBe(PRIMER.light);
+  expect((await shown(page)).background).toBe(PRIMER_BACKGROUND.light);
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(async () => (await shown(page)).background).toBe(PRIMER.dark);
-  expect((await shown(page)).bars).toBe(PRIMER.dark);
+  await expect
+    .poll(async () => (await shown(page)).background)
+    .toBe(PRIMER_BACKGROUND.dark);
+  expect((await shown(page)).bars).toBe(PRIMER_BACKGROUND.dark);
 
   await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(async () => (await shown(page)).background).toBe(PRIMER.light);
+  await expect
+    .poll(async () => (await shown(page)).background)
+    .toBe(PRIMER_BACKGROUND.light);
 });
 
 test("a choice kept on the Device wins over its colour scheme from the first frame", async ({
@@ -131,15 +132,15 @@ test("a choice kept on the Device wins over its colour scheme from the first fra
   await expect(page.getByRole("button", { name: "New Workspace" }).first()).toBeVisible();
   expect(await shown(page)).toMatchObject({
     firstDark: false,
-    firstBars: PRIMER.light,
-    background: PRIMER.light,
+    firstBars: PRIMER_BACKGROUND.light,
+    background: PRIMER_BACKGROUND.light,
     colorScheme: "light",
-    bars: PRIMER.light,
+    bars: PRIMER_BACKGROUND.light,
   });
 
   await page.emulateMedia({ colorScheme: "light" });
   await page.emulateMedia({ colorScheme: "dark" });
-  expect((await shown(page)).background).toBe(PRIMER.light);
+  expect((await shown(page)).background).toBe(PRIMER_BACKGROUND.light);
 });
 
 test("Geist is preloaded from the Host, with its licence beside it", async ({ page }) => {
