@@ -1,6 +1,6 @@
 /**
  * Opening a Claude Session for an Idea at its Stage, with the Stage's Launch options and the
- * Workspace's Overrides. A `fresh` open starts a new Claude conversation. A `continue` open
+ * Workspace's Overrides, or for a Workspace, as Skills setup's Workspace Session (ADR 0031). A `fresh` open starts a new Claude conversation. A `continue` open
  * carries on the Idea's last conversation: in its Session when that is still running, or
  * in a new Session when it has Stopped. Either way the Stage's Prompt, or its Return Prompt
  * when that conversation has been at the Stage before, filled in for the Idea, is typed into
@@ -21,7 +21,7 @@ import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { PlanReading } from "./meters.ts";
 import { ownerStatusLine } from "./status-line.ts";
-import { NotFound, type OwedPrompt, type Store } from "./store.ts";
+import { NotFound, type OwedPrompt, type SessionRow, type Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
@@ -38,6 +38,19 @@ export const CARRY_ON_PROMPT =
 
 /** The Workspace's folder is gone, so no Session can open in it. */
 export class FolderMissing extends Refused {}
+
+/** What Skills setup types into its Workspace Session, unsent, for the Owner to send (spec 196). */
+export const SKILLS_SETUP_PROMPT = "/setup-matt-pocock-skills";
+
+/**
+ * Skills setup's Launch options (spec 196): Opus, as the Owner runs grills, since setup is a
+ * back-and-forth; Claude Code's own effort; no advisor.
+ */
+export const SKILLS_SETUP_LAUNCH: LaunchOptions = {
+  model: "opus",
+  effort: "default",
+  advisor: "off",
+};
 
 export class Sessions {
   private readonly store: Store;
@@ -61,6 +74,8 @@ export class Sessions {
   private following: Promise<unknown> = Promise.resolve();
   /** Each Session's plan reading as k-factory last saw it; undefined before the first look. */
   private planSeen: Map<string, string> | undefined;
+  /** Skills setup opens under way, by Workspace, so two at once share one Session. */
+  private readonly settingUp = new Map<string, Promise<string>>();
 
   constructor(
     store: Store,
@@ -177,7 +192,7 @@ export class Sessions {
         ...row,
         state,
         attention: tmux?.attention ?? null,
-        finished: state !== "stopped" && done.has(row.ideaId),
+        finished: state !== "stopped" && row.ideaId !== null && done.has(row.ideaId),
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),
         context: tmux?.context ?? null,
@@ -221,8 +236,7 @@ export class Sessions {
       this.store.conversationWasAt(last.conversationId, stage.id);
     const prompt = renderPrompt(returning ? stage.returnPrompt : stage.prompt, idea);
     const opening: NewSession = {
-      ideaId,
-      stageId: stage.id,
+      owner: { ideaId, stageId: stage.id },
       folder: workspace.folder,
       launch: effectiveLaunchOptions(
         stage.launch,
@@ -263,7 +277,46 @@ export class Sessions {
   }
 
   /**
-   * Starts a new Session for an Idea at its Stage, in its Workspace's folder, and records it.
+   * Opens Skills setup's Workspace Session in the Workspace's folder (ticket 199), with
+   * `/setup-matt-pocock-skills` typed in and not sent, and returns its id. While one runs it is
+   * returned instead; an Exited one's pane is closed and setup starts afresh.
+   */
+  openSkillsSetup(workspaceId: string): Promise<string> {
+    const under = this.settingUp.get(workspaceId);
+    if (under) return under;
+    const opening = this.openSkillsSetupNow(workspaceId).finally(() =>
+      this.settingUp.delete(workspaceId),
+    );
+    this.settingUp.set(workspaceId, opening);
+    return opening;
+  }
+
+  private async openSkillsSetupNow(workspaceId: string): Promise<string> {
+    const workspace = this.store.workspace(workspaceId);
+    if (!isFolder(workspace.folder)) {
+      throw new FolderMissing("The Workspace's folder is missing");
+    }
+    const held = await this.held();
+    for (const row of this.store.sessions()) {
+      if (row.workspaceId !== workspaceId) continue;
+      const state = held.get(row.id)?.state;
+      if (state === "running") return row.id;
+      if (state === "exited") await this.end(row.id);
+    }
+    return this.start(
+      {
+        owner: { workspaceId },
+        folder: workspace.folder,
+        launch: SKILLS_SETUP_LAUNCH,
+        prompt: SKILLS_SETUP_PROMPT,
+      },
+      { conversationId: randomUUID(), resume: false },
+    );
+  }
+
+  /**
+   * Starts a new Session for an Idea at its Stage, or for a Workspace, in the Workspace's
+   * folder, and records it.
    * `resume` carries on `conversationId`, or starts it when nothing was saved; otherwise a new
    * conversation starts with that id. The Prompt is typed in once Claude Code is ready; when
    * the Session is closed first, or k-factory restarts, it is not.
@@ -280,8 +333,7 @@ export class Sessions {
     await this.tmux.createSession(id, opening.folder, command.program, command.args);
     this.store.addSession({
       id,
-      ideaId: opening.ideaId,
-      stageId: opening.stageId,
+      ...opening.owner,
       conversationId: conversation.conversationId,
       launch: opening.launch,
     });
@@ -386,9 +438,10 @@ export class Sessions {
 
   /**
    * Carries on Session `id` once it has stopped running (#149, ADR 0026): a new Session at the
-   * same Stage, with the same Launch options and folder, resumes the conversation it last
-   * reported, whatever the Stage's policy now says, and the Carry on Prompt is typed in. The
-   * stopped one is closed, so it is carried on once. Returns the new Session's id.
+   * same Stage, or for the same Workspace, with the same Launch options and folder, resumes the
+   * conversation it last reported, whatever the Stage's policy now says, and the Carry on Prompt
+   * is typed in. The stopped one is closed, so it is carried on once. Returns the new Session's
+   * id.
    */
   async carryOn(id: string): Promise<string> {
     const held = await this.held();
@@ -396,12 +449,16 @@ export class Sessions {
       throw new Refused("This Session is still running");
     }
     const row = this.store.session(id);
-    const idea = this.store.idea(row.ideaId);
-    const workspace = this.store.workspace(idea.workspaceId);
+    const owner = ownerOf(row);
+    const workspace = this.store.workspace(
+      "workspaceId" in owner
+        ? owner.workspaceId
+        : this.store.idea(owner.ideaId).workspaceId,
+    );
     if (!isFolder(workspace.folder)) {
       throw new FolderMissing("The Workspace's folder is missing");
     }
-    this.store.stage(row.stageId); // throws if the Stage has gone since
+    if ("stageId" in owner) this.store.stage(owner.stageId); // throws if it has gone since
     // Closing it first is the claim: a second Carry on, from another Device, is refused.
     if (!this.store.closeSession(id)) {
       throw new Refused("This Session was closed or carried on already");
@@ -410,8 +467,7 @@ export class Sessions {
     try {
       sessionId = await this.start(
         {
-          ideaId: row.ideaId,
-          stageId: row.stageId,
+          owner,
           folder: workspace.folder,
           launch: row.launch,
           prompt: CARRY_ON_PROMPT,
@@ -423,10 +479,13 @@ export class Sessions {
       throw error;
     }
     await this.end(id); // its dead pane, if tmux still holds one
-    this.store.addSessionOpen(
-      { ideaId: row.ideaId, sessionId, stageId: row.stageId, carriedOn: false },
-      row.conversationId,
-    );
+    // Session opens make an Idea's History; a Workspace Session has none (ADR 0031).
+    if ("ideaId" in owner) {
+      this.store.addSessionOpen(
+        { ideaId: owner.ideaId, sessionId, stageId: owner.stageId, carriedOn: false },
+        row.conversationId,
+      );
+    }
     return sessionId;
   }
 
@@ -467,8 +526,7 @@ export class Sessions {
     const stage = this.store.stage(idea.stageId);
     const sessionId = await this.start(
       {
-        ideaId,
-        stageId: stage.id,
+        owner: { ideaId, stageId: stage.id },
         folder: workspace.folder,
         launch: effectiveLaunchOptions(
           stage.launch,
@@ -543,15 +601,32 @@ export class Sessions {
    */
   async endForIdeas(ideaIds: ReadonlySet<string>): Promise<void> {
     for (const row of this.store.sessions()) {
-      if (ideaIds.has(row.ideaId)) await this.end(row.id);
+      if (row.ideaId !== null && ideaIds.has(row.ideaId)) await this.end(row.id);
+    }
+  }
+
+  /** Ends every Workspace Session of Workspace `workspaceId`, running or exited (ADR 0031). */
+  async endForWorkspace(workspaceId: string): Promise<void> {
+    for (const row of this.store.sessions()) {
+      if (row.workspaceId === workspaceId) await this.end(row.id);
     }
   }
 }
 
+/** Whom a Session belongs to: an Idea at a Stage, or a Workspace (ADR 0031). */
+type SessionOwner = { ideaId: string; stageId: string } | { workspaceId: string };
+
+function ownerOf(row: SessionRow): SessionOwner {
+  if (row.workspaceId !== null) return { workspaceId: row.workspaceId };
+  if (row.ideaId === null || row.stageId === null) {
+    throw new Error(`Session ${row.id} belongs to nobody`);
+  }
+  return { ideaId: row.ideaId, stageId: row.stageId };
+}
+
 /** What a new Session is started with. */
 interface NewSession {
-  ideaId: string;
-  stageId: string;
+  owner: SessionOwner;
   folder: string;
   launch: LaunchOptions;
   prompt: string;

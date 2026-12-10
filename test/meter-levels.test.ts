@@ -83,6 +83,7 @@ const session = (
   id,
   ideaId,
   stageId: "s",
+  workspaceId: null,
   launch: { model: "opus", effort: "high", advisor: "off" },
   createdAt: 0,
   state,
