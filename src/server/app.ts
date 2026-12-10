@@ -26,6 +26,7 @@ import type { Finishing, Moves } from "./moves.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
+import { decisionLabel } from "./wayfinder.ts";
 
 export interface AppDeps {
   store: Store;
@@ -240,6 +241,30 @@ export function createApp({
     // it has none, follows as a change.
     issues.open(idea.id).catch((error) => console.error(error));
     return c.json(idea, 201);
+  });
+
+  // A decision added on the board (#91): its Issue opens under the parent's, labelled for the
+  // Flow that answers it, and shows its Stage once open.
+  app.post("/api/ideas/:id/children", async (c) => {
+    const body = await c.req.json<{ title?: string; flowId?: unknown }>();
+    const title = (body.title ?? "").trim();
+    if (title === "") throw new RangeError("A decision needs a title");
+    const flow = store.flows().find((each) => each.id === body.flowId);
+    if (!flow || !decisionLabel(flow.name))
+      throw new RangeError("A decision runs on Decide, Prototype or Research");
+    const parent = store.idea(c.req.param("id"));
+    if (!parent.issue)
+      throw new Conflict(
+        `${parent.title} has no Issue yet, so a decision can't go under it`,
+      );
+    if (parent.doneAt !== null)
+      throw new Conflict(`${parent.title} is Done, so a decision can't go under it`);
+    const child = store.addChild(parent.id, title, flow.id);
+    issues
+      .open(child.id)
+      .then(() => issues.place(child.id))
+      .catch((error) => console.error(error));
+    return c.json(child, 201);
   });
 
   app.patch("/api/ideas/:id", async (c) => {

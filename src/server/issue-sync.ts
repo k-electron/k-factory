@@ -21,10 +21,11 @@ import { isFolder } from "./folders.ts";
 import {
   type GitHub,
   IDEA_LABEL,
-  type IssueOutcome,
   type IssuePlace,
   type IssueRef,
   issueNumber,
+  type OpenedIssue,
+  type SubIssuePlacement,
   type SubIssueRead,
   type WriteOutcome,
 } from "./github.ts";
@@ -32,6 +33,7 @@ import type { InFlight } from "./in-flight.ts";
 import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
+import { decisionLabel } from "./wayfinder.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
 export interface IssueText {
@@ -199,6 +201,20 @@ export class IssueSync {
   }
 
   /**
+   * Puts each decision added under `parent` whose Issue couldn't go under the parent's when it
+   * opened there now, or keeps why it still can't (#91).
+   */
+  private async linkPending(parent: Idea, parentIssue: IssueRef): Promise<void> {
+    for (const child of this.store.ideas()) {
+      const number = issueNumber(child.issue);
+      if (child.parentId !== parent.id || !child.linkError || number === undefined)
+        continue;
+      const linked = await this.github.linkSubIssue(parentIssue, number);
+      this.store.setLinkError(child.id, linked?.error ?? "");
+    }
+  }
+
+  /**
    * Reads the sub-issues of each of `ideas` that has an Issue (#90, #91): the Ideas open now,
    * and those that were open before this sync reconciled, so one finished on GitHub as its last
    * Ticket closed gets that last read. A Done Idea keeps what it had after that, and so does one
@@ -209,6 +225,7 @@ export class IssueSync {
     for (const idea of ideas) {
       const issue = this.issueOf(idea);
       if (!issue) continue;
+      await this.linkPending(idea, issue);
       const read = await this.github.readSubIssues(issue);
       if ("error" in read)
         failed ??= {
@@ -252,7 +269,9 @@ export class IssueSync {
     }
     const listed = new Set(read.children.map((child) => `#${child.number}`));
     for (const idea of this.store.ideas()) {
-      if (idea.parentId === parent.id && !listed.has(idea.issue))
+      // A decision added on the board isn't under the parent's Issue until its own opens there.
+      const pending = idea.issue === "" || idea.linkError !== "";
+      if (idea.parentId === parent.id && !pending && !listed.has(idea.issue))
         this.store.setChildOf(idea.id, null, []);
     }
     return failed;
@@ -369,6 +388,18 @@ export class IssueSync {
   }
 
   /**
+   * How a child's Issue opens (#91): labelled for the decision its Flow answers, under its
+   * parent's Issue if the parent has one. Undefined for an Idea that isn't a child.
+   */
+  private subIssuePlacement(idea: Idea): SubIssuePlacement | undefined {
+    const parent = idea.parentId ? this.findIdea(idea.parentId) : undefined;
+    const flow = this.store.flows().find((each) => each.id === idea.flowId);
+    const label = flow && decisionLabel(flow.name);
+    if (!parent || !label) return undefined;
+    return { label, parent: this.issueOf(parent)?.number };
+  }
+
+  /**
    * Opens the Idea's Issue, or keeps why it couldn't. An Issue the Owner typed in meanwhile
    * stays, and an Idea removed meanwhile is left gone.
    */
@@ -376,8 +407,13 @@ export class IssueSync {
     const idea = this.withoutIssue(ideaId);
     if (!idea) return;
     const { folder } = this.store.workspace(idea.workspaceId);
-    const outcome: IssueOutcome = isFolder(folder)
-      ? await this.github.openIdeaIssue(folder, idea.title, idea.notes)
+    const outcome: OpenedIssue = isFolder(folder)
+      ? await this.github.openIdeaIssue(
+          folder,
+          idea.title,
+          idea.notes,
+          this.subIssuePlacement(idea),
+        )
       : { error: FOLDER_MISSING };
     if (!this.findIdea(ideaId)) {
       // Deleted while its Issue opened: the Issue goes the way of a deleted Idea's.
@@ -386,7 +422,9 @@ export class IssueSync {
       return;
     }
     if (!this.withoutIssue(ideaId)) return;
-    this.store.setIssue(ideaId, outcome);
+    this.store.setIssue(ideaId, "issue" in outcome ? { issue: outcome.issue } : outcome);
+    if ("linkError" in outcome && outcome.linkError)
+      this.store.setLinkError(ideaId, outcome.linkError);
     // What the Issue opened with is what a sync compares GitHub against at first.
     if ("issue" in outcome) {
       this.store.setLastRead(ideaId, {
