@@ -430,6 +430,16 @@ export class TmuxDriver {
     );
   }
 
+  /**
+   * Sends `text` to the Session's program as the Owner's message (ticket 144): the same paste
+   * as `typePrompt`, line breaks kept, then Enter as a key of its own, so the paste has ended
+   * before Enter arrives and Enter sends it rather than joining it.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.typePrompt(id, text);
+    await this.run(["send-keys", "-t", this.paneTarget(id), "Enter"]);
+  }
+
   /** Ends Session `id`, and releases anything still waiting for it to be ready. */
   async killSession(id: string): Promise<void> {
     try {
