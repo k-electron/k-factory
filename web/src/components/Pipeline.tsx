@@ -86,6 +86,7 @@ export function Pipeline({
       running={running.has(idea.id)}
       finished={finished.has(idea.id)}
       current={idea.id === currentIdeaId}
+      parentTitle={ideas.find((each) => each.id === idea.parentId)?.title}
       onOpen={() => setOpenIdeaId(idea.id)}
     />
   );

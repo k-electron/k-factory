@@ -1,5 +1,5 @@
 /** How an Idea's Tickets read on the board (#90). */
-import type { Ticket } from "../../src/shared/api.ts";
+import type { IssueSummary, Ticket } from "../../src/shared/api.ts";
 
 /** How many of the tickets are done: short for the card, long for a screen reader. */
 export function ticketCount(
@@ -13,9 +13,9 @@ export function ticketCount(
   };
 }
 
-/** The issues a Ticket waits on, as "#12 Write tokens and #14 Add a switch". */
-export function waitingOnWords(ticket: Ticket): string {
-  return ticket.waitingOn.map((issue) => `#${issue.number} ${issue.title}`).join(" and ");
+/** The issues a Ticket or a child Idea waits on, as "#12 Write tokens and #14 Add a switch". */
+export function waitingOnWords({ waitingOn }: { waitingOn: IssueSummary[] }): string {
+  return waitingOn.map((issue) => `#${issue.number} ${issue.title}`).join(" and ");
 }
 
 /** A Ticket as a screen reader says it: its title, then done, open, or what it waits on. */
