@@ -1,7 +1,8 @@
 /** A Device's side of `/api`: requests, and the live state every page shows. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type {
   AppState,
+  ComposeRequest,
   Idea,
   MoveResponse,
   OpenSessionRequest,
@@ -16,7 +17,11 @@ import type {
   Workspace,
 } from "../../src/shared/api.ts";
 import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
-import { type TranscriptPage, transcriptPath } from "../../src/shared/transcript.ts";
+import {
+  type TranscriptPage,
+  transcriptPath,
+  transcriptSincePath,
+} from "../../src/shared/transcript.ts";
 
 export class ApiError extends Error {}
 
@@ -127,10 +132,55 @@ export const api = {
   /** Commits the Workspace folder's unsaved work to a new rescue branch (ticket 152). */
   saveToBranch: (ideaId: string) =>
     request<SavedToBranch>("POST", `/api/ideas/${ideaId}/recover/save`),
+  /**
+   * Sends the Compose field's message into the Session's Claude Code: pasted, then Enter
+   * (ticket 144). Refused once Claude Code isn't running.
+   */
+  sendMessage: (id: string, text: string) =>
+    request<void>("POST", `/api/sessions/${id}/messages`, {
+      text,
+    } satisfies ComposeRequest),
+  /** Pastes a Compose field draft into the Session's Claude Code input, unsent (ticket 144). */
+  carryDraft: (id: string, text: string) =>
+    request<void>("POST", `/api/sessions/${id}/draft`, { text } satisfies ComposeRequest),
   /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
   transcript: (id: string, before?: string) =>
     request<TranscriptPage>("GET", transcriptPath(id, before)),
+  /**
+   * A Session's turns from a `since` cursor a page answered to the latest: that page's turns
+   * as they are now, and any after them (ticket 143).
+   */
+  transcriptSince: (id: string, since: string) =>
+    request<TranscriptPage>("GET", transcriptSincePath(id, since)),
 };
+
+/** The Session whose Transcript this Device reads now (ticket 143), and who hears of it. */
+let reader: { sessionId: string; onChange: () => void } | undefined;
+const readerListeners = new Set<() => void>();
+
+function setReader(next: typeof reader): void {
+  reader = next;
+  for (const listener of readerListeners) listener();
+}
+
+function subscribeReader(listener: () => void): () => void {
+  readerListeners.add(listener);
+  return () => readerListeners.delete(listener);
+}
+
+/**
+ * Hears of each change to Session `sessionId`'s Transcript, through the app's one changes
+ * stream, which follows it while this Device reads it (ticket 143). Called once as the stream
+ * opens, and again as it reopens, so nothing missed meanwhile stays missed. One Transcript is
+ * read at a time: the latest call wins. Returns a stop.
+ */
+export function onTranscriptChange(sessionId: string, onChange: () => void): () => void {
+  const mine = { sessionId, onChange };
+  setReader(mine);
+  return () => {
+    if (reader === mine) setReader(undefined);
+  };
+}
 
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
 
@@ -143,9 +193,17 @@ export function useAppState(): { state: AppState | undefined; refresh: () => voi
   const refresh = useCallback(() => {
     request<AppState>("GET", "/api/state").then(setState, () => {});
   }, []);
+  // The stream also carries the Transcript this Device reads, so it opens afresh when that
+  // changes; each opening says `changed`, so the state catches up too.
+  const reading = useSyncExternalStore(subscribeReader, () => reader?.sessionId);
   useEffect(() => {
-    const events = new EventSource("/api/events");
+    const events = new EventSource(
+      reading ? `/api/events?transcript=${encodeURIComponent(reading)}` : "/api/events",
+    );
     events.addEventListener("changed", refresh);
+    events.addEventListener("transcript", () => {
+      if (reader?.sessionId === reading) reader?.onChange();
+    });
     // A page coming back from the background may have missed changes.
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
@@ -153,6 +211,6 @@ export function useAppState(): { state: AppState | undefined; refresh: () => voi
       events.close();
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, reading]);
   return { state, refresh };
 }

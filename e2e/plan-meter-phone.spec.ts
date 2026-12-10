@@ -207,3 +207,40 @@ test("a stop on the rate limit shows Limited until its reset, which then goes", 
   // The 5-hour window has reset with it, so the week shows.
   await expect(page.getByRole("banner")).toContainText("Week 85%");
 });
+
+test("while Waiting, the Reading view's Waiting notice outranks Limited, which comes back once it is answered", async ({
+  page,
+}) => {
+  rateLimits(100, 85, { fiveHour: Math.floor(Date.now() / 1000) + 600 });
+  const sessionId = await openGrillSession(h, page);
+  await replyWithPlan(sessionId, "one", 100);
+  await send(sessionId, "/rate-limit", "rate limit reached");
+  const limited = page.getByRole("status").filter({ hasText: "Limited until" });
+  const waiting = page
+    .getByRole("status")
+    .filter({ hasText: "Claude Code is asking something" });
+  const view = (name: "Reading" | "Terminal") =>
+    page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
+
+  await view("Reading").click();
+  await expect(limited).toBeVisible();
+
+  // One page notice at a time, the most urgent (design language 3.2): Waiting needs the
+  // Owner, while Limited goes by itself.
+  await send(sessionId, "/ask", "Do you want to proceed?");
+  await expect(waiting).toBeVisible();
+  await expect(limited).toHaveCount(0);
+
+  // The Terminal view shows the question itself, so Limited is the page's notice there.
+  await view("Terminal").click();
+  await expect(limited).toBeVisible();
+  await page.locator(".xterm-helper-textarea").press("n");
+  await expect
+    .poll(
+      async () => (await h.state()).sessions.find((s) => s.id === sessionId)?.attention,
+    )
+    .toBeNull();
+  await view("Reading").click();
+  await expect(waiting).toHaveCount(0);
+  await expect(limited).toBeVisible();
+});

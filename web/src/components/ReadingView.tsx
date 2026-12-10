@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
-import { api } from "../api";
+import { useTranscriptPages } from "../transcriptPages";
+import { useReadersPlace } from "../useReadersPlace";
+import { OlderTurns } from "./OlderTurns";
 import { TranscriptItemView } from "./TranscriptItem";
 
 type Notice = { title: string; description: string };
 
 /** Why a Transcript can't show, in the Owner's words. */
-const NOTICES: Record<Exclude<TranscriptPage["status"], "ok">, Notice> = {
+const NOTICES: Record<Exclude<TranscriptPage["status"], "ok" | "changed">, Notice> = {
   restart: {
     title: "Restart this Session to read its conversation",
     description:
@@ -18,10 +20,6 @@ const NOTICES: Record<Exclude<TranscriptPage["status"], "ok">, Notice> = {
   unreadable: {
     title: "The conversation can't be read",
     description: "Its terminal still shows it.",
-  },
-  changed: {
-    title: "The conversation changed",
-    description: "Switch to the terminal and back to read it again.",
   },
 };
 
@@ -32,47 +30,42 @@ const NOT_LOADED: Notice = {
 
 /**
  * A Session's Reading view (ticket 141): its Transcript as a web page, the Owner's messages and
- * Claude's replies as Markdown, the rest folded, opening at the latest turns.
+ * Claude's replies as Markdown, the rest folded, opening at the latest turns. Older turns load
+ * above as the Owner scrolls up, and the turn being read stays where it is (ticket 142). New
+ * turns land below as Claude Code writes them: at the bottom the view follows them, scrolled
+ * up it holds the Owner's place (ticket 143).
  */
 export function ReadingView({ sessionId }: { sessionId: string }) {
-  const [page, setPage] = useState<TranscriptPage>();
-  const [failed, setFailed] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const page = useTranscriptPages(sessionId);
+  const scroller = useRef<HTMLElement>(null);
+  const onScroll = useReadersPlace(scroller, page.turns, page.reloads);
 
-  useEffect(() => {
-    let live = true;
-    api
-      .transcript(sessionId)
-      .then((answer) => live && setPage(answer))
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [sessionId]);
-
-  // Opens at the latest turns.
-  useEffect(() => {
-    if (page?.status === "ok") end.current?.scrollIntoView({ block: "end" });
-  }, [page]);
-
-  const notice = failed
-    ? NOT_LOADED
-    : page && page.status !== "ok"
-      ? NOTICES[page.status]
-      : undefined;
+  const notice =
+    page.status === "failed"
+      ? NOT_LOADED
+      : page.status === "ok" || page.status === "loading"
+        ? undefined
+        : NOTICES[page.status];
 
   return (
+    // The browser's own scroll anchoring is off, as WebKit has none here: the view keeps the
+    // Owner's place itself (useReadersPlace).
     <section
+      ref={scroller}
       aria-label="Reading view"
-      className="absolute inset-0 overflow-y-auto overscroll-contain bg-background"
+      onScroll={onScroll}
+      className="absolute inset-0 overflow-y-auto overscroll-contain bg-background [overflow-anchor:none]"
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 text-sm">
+        {page.status === "ok" && page.turns.length > 0 && !page.atStart ? (
+          <OlderTurns root={scroller} earlier={page.earlier} onLoad={page.loadEarlier} />
+        ) : null}
         {notice ? (
           <Alert>
             <AlertTitle>{notice.title}</AlertTitle>
             <AlertDescription>{notice.description}</AlertDescription>
           </Alert>
-        ) : page === undefined ? (
+        ) : page.status === "loading" ? (
           <Spinner className="self-center" />
         ) : page.status === "ok" && page.turns.length === 0 ? (
           <Empty>
@@ -82,9 +75,16 @@ export function ReadingView({ sessionId }: { sessionId: string }) {
           </Empty>
         ) : page.status === "ok" ? (
           page.turns.map((turn, at) => (
-            // A page's turns only grow at its end, so their places are stable.
-            // biome-ignore lint/suspicious/noArrayIndexKey: turns have no id of their own.
-            <div key={at} className="flex flex-col gap-2 border-b pb-3 last:border-b-0">
+            // Keyed by place from the latest page's first turn, which older turns added above
+            // don't change, and by reload, since a reload shows another conversation.
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: turns have no id of their own.
+              key={`${page.reloads} ${at - page.older}`}
+              data-turn
+              // Each item fades in as it lands: on opening, above as older turns load, and
+              // below as Claude Code writes them (ticket 143, design language 1.6).
+              className="flex flex-col gap-2 border-b pb-3 last:border-b-0 *:animate-in *:fade-in *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
+            >
               {turn.items.map((item, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: items have no id of their own.
                 <TranscriptItemView key={i} item={item} />
@@ -92,7 +92,6 @@ export function ReadingView({ sessionId }: { sessionId: string }) {
             </div>
           ))
         ) : null}
-        <div ref={end} />
       </div>
     </section>
   );

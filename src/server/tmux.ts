@@ -45,6 +45,12 @@ export const FELL_BACK_OPTION = "@kf-fell-back";
 export const SOURCE_OPTION = "@kf-source";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
 /**
+ * The pane option that counts the turns Claude Code's hooks have nudged about (ticket 143):
+ * `UserPromptSubmit` and `Stop` each add one, so the Reading view hears of a turn even when
+ * the transcript file's change went unseen.
+ */
+export const NUDGES_OPTION = "@kf-nudges";
+/**
  * The pane options the status line sets (ticket 166): Claude Code's status line JSON, on one
  * line, and the second it was read.
  */
@@ -133,6 +139,8 @@ export interface HeldSession {
   exit: ExitStatus | null;
   /** Its resume found no conversation, so a new one started in its place (#150). */
   conversationNotFound: boolean;
+  /** How many times its hooks have nudged that a turn began or ended (ticket 143). */
+  nudges: number;
   /** Its context fill, as its status line last reported it; null before (ticket 166). */
   context: ContextReading | null;
   /** The plan's windows, as its status line last reported them; null when it had none. */
@@ -257,7 +265,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -279,6 +287,7 @@ export class TmuxDriver {
         recorded,
         fellBack,
         source,
+        nudges,
         limited,
         statusAt = "",
         ...transcript
@@ -301,6 +310,7 @@ export class TmuxDriver {
         transcript: transcript.join(" "),
         exit,
         conversationNotFound,
+        nudges: Number(nudges) || 0,
         ...readStatus(statusJson, statusAt),
         limitedAt: limitedAt === null ? null : limitedAt * 1000,
       });
@@ -464,6 +474,16 @@ export class TmuxDriver {
       ["set-buffer", "-b", buffer, "--", text],
       ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", this.paneTarget(id)],
     );
+  }
+
+  /**
+   * Sends `text` to the Session's program as the Owner's message (ticket 144): the same paste
+   * as `typePrompt`, line breaks kept, then Enter as a key of its own, so the paste has ended
+   * before Enter arrives and Enter sends it rather than joining it.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.typePrompt(id, text);
+    await this.run(["send-keys", "-t", this.paneTarget(id), "Enter"]);
   }
 
   /** Ends Session `id`, and releases anything still waiting for it to be ready. */
