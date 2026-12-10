@@ -77,18 +77,33 @@ test("the Session page's meter reads — at first, then the context fill after e
   await expect
     .poll(() => fillColour(meter))
     .toBe(await computedColour(page, "var(--destructive)"));
+});
 
-  // The Reading view keeps the same TopBar, meter and all.
-  await page
+test("the Reading view shows the context meter too, following each reply, its detail a tap away", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  const reading = page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", {
-      name: "Reading",
-    })
-    .click();
-  await expect(contextMeter(page.getByRole("banner"))).toHaveAttribute(
-    "aria-valuenow",
-    "32",
+    .getByRole("radio", { name: "Reading" });
+  await reading.click();
+  await expect(reading).toBeChecked();
+  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  const meter = contextMeter(page.getByRole("banner"));
+  await expect(meter).toHaveAttribute("aria-valuetext", "No reading yet");
+
+  await replyUnseen(sessionId, "one");
+  await replyUnseen(sessionId, "two");
+  await expect(meter).toHaveAttribute(
+    "aria-valuetext",
+    "16% of the context window, filling up",
   );
+  await expect(page.getByRole("banner")).toContainText("16%");
+  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Context fill details" }).click();
+  const detail = page.getByRole("dialog", { name: "Context fill" });
+  await expect(detail).toContainText("32,000 of 200,000 tokens");
 });
 
 test("a tap on the meter opens its detail: tokens, the window, the reading's age and the plan's usage", async ({
