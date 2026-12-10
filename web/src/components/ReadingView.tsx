@@ -31,7 +31,9 @@ const NOT_LOADED: Notice = {
 /**
  * A Session's Reading view (ticket 141): its Transcript as a web page, the Owner's messages and
  * Claude's replies as Markdown, the rest folded, opening at the latest turns. Older turns load
- * above as the Owner scrolls up, and the turn being read stays where it is (ticket 142).
+ * above as the Owner scrolls up, and the turn being read stays where it is (ticket 142). New
+ * turns land below as Claude Code writes them: at the bottom the view follows them, scrolled
+ * up it holds the Owner's place (ticket 143).
  */
 export function ReadingView({ sessionId }: { sessionId: string }) {
   const page = useTranscriptPages(sessionId);
@@ -79,7 +81,9 @@ export function ReadingView({ sessionId }: { sessionId: string }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: turns have no id of their own.
               key={`${page.reloads} ${at - page.older}`}
               data-turn
-              className="flex flex-col gap-2 border-b pb-3 last:border-b-0"
+              // Each item fades in as it lands: on opening, above as older turns load, and
+              // below as Claude Code writes them (ticket 143, design language 1.6).
+              className="flex flex-col gap-2 border-b pb-3 last:border-b-0 *:animate-in *:fade-in *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
             >
               {turn.items.map((item, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: items have no id of their own.

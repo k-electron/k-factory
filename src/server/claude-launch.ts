@@ -7,6 +7,7 @@ import {
   CONVERSATION_OPTION,
   EXIT_OPTION,
   FELL_BACK_OPTION,
+  NUDGES_OPTION,
   SOURCE_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
@@ -124,9 +125,25 @@ const WAITING_EVENTS: {
   { event: "SessionStart", waiting: false, ignore: [ON_COMPACTION] },
 ];
 
+/**
+ * This hook nudges the server that a turn began or ended (ticket 143): it adds one to its
+ * pane's count, with tmux's own arithmetic, so the Reading view refetches even when the
+ * transcript file's change went unseen, as the file can trail the screen.
+ */
+const NUDGE_HOOK = silentHook(
+  "cat >/dev/null;",
+  `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" -F ${NUDGES_OPTION} '#{e|+:0#{${NUDGES_OPTION}},1}';`,
+);
+
+/** The events that nudge: a message sent, and a turn answered. */
+const NUDGE_EVENTS = ["UserPromptSubmit", "Stop"];
+
 type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
 
-/** The hooks every launch passes: the ready hook, and those that keep Waiting (#5). */
+/**
+ * The hooks every launch passes: the ready hook, those that keep Waiting (#5), and those that
+ * nudge the Reading view (ticket 143).
+ */
 function hooks(): Record<string, HookGroup[]> {
   const all: Record<string, HookGroup[]> = {
     SessionStart: [
@@ -144,6 +161,12 @@ function hooks(): Record<string, HookGroup[]> {
       hooks: [{ type: "command", command: waitingHook(waiting, ignore) }],
     };
     all[event] = [...(all[event] ?? []), group];
+  }
+  for (const event of NUDGE_EVENTS) {
+    all[event] = [
+      ...(all[event] ?? []),
+      { hooks: [{ type: "command", command: NUDGE_HOOK }] },
+    ];
   }
   return all;
 }

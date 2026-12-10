@@ -9,6 +9,7 @@ The Owner asked for a way to read a Session as a page, with the TUI one tap away
 - The Transcript is paged backwards from its end and turned into turns by the entry rules ported from k-bench. Entries it doesn't know, and lines that aren't JSON, are kept and shown folded as "Unrecognised entry", never dropped.
 - Markdown is rendered by markdown-it with raw HTML off, then cleaned by DOMPurify. Only `http` and `https` links keep their target, and they open in a new tab.
 - The Reading view and the Terminal view are two views of one Session and one Claude Code. Switching sends nothing, and the terminal keeps its connection underneath.
+- The Reading view follows the conversation live (#143). While a Device reads a Session, the server watches the Transcript's folder, takes a nudge from the `Stop` and `UserPromptSubmit` hooks (a count on the tmux pane, since the file can trail the screen and a watch can miss a write), and moves with a new path from `SessionStart`. Each is announced on the changes stream, and the page asks for the turns since its latest page's start. The server never pushes turns.
 - What the Owner writes in the Compose field is pasted into that same tmux pane, as typing in the Terminal view is (#144). Nothing reaches Claude Code another way.
 
 ## Considered Options
