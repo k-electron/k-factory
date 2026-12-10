@@ -6,6 +6,7 @@
  * when that conversation has been at the Stage before, filled in for the Idea, is typed into
  * Claude Code's input once it is ready, and never sent (ADR-0006).
  */
+
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
@@ -13,7 +14,7 @@ import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pip
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
-import type { Store } from "./store.ts";
+import type { OwedPrompt, Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
@@ -37,10 +38,12 @@ export class Sessions {
   /**
    * For each Session this server started, when the next Prompt can be typed into it: once its
    * Claude Code is ready and every Prompt before it has gone in, so Prompts arrive in order.
-   * A Session started before a restart has no entry and counts as ready.
+   * A Session this Instance didn't start is waited on until it reports a conversation (#151).
    */
   private readonly typing = new Map<string, Promise<void>>();
-  /** Set once k-factory stops: nothing more is typed, as when its process ends. */
+  /** Pastes under way, which a stop lets finish. */
+  private readonly pasting = new Set<Promise<void>>();
+  /** Set once this Instance stops: nothing more is typed, as when its process ends. */
   private closed = false;
   /** The checks that release a ready wait once its Session stops running. */
   private readonly watches = new Set<ReturnType<typeof setInterval>>();
@@ -237,53 +240,65 @@ export class Sessions {
    * It is stored until then, so a restart still types it (#151).
    */
   private type(id: string, prompt: string): void {
-    this.queue(id, this.store.owePrompt(id, prompt), prompt);
-  }
-
-  /** Types owed Prompt `owed` into Session `id` in its turn, or drops it if the Session stopped. */
-  private queue(id: string, owed: number, prompt: string): void {
-    const typed = (this.typing.get(id) ?? Promise.resolve()).then(async () => {
-      if (this.closed) return; // still owed: the next k-factory types it
-      try {
-        if (await this.tmux.isRunning(id)) await this.tmux.typePrompt(id, prompt);
-      } catch {
-        // The Session ended; there is nothing to type into.
-      }
-      this.store.forgetOwedPrompt(owed);
-    });
-    this.typing.set(id, typed);
+    this.queue(id, { id: this.store.owePrompt(id, prompt), sessionId: id, text: prompt });
   }
 
   /**
-   * Types the Prompts a stopped k-factory still owed (#151): each once its Session reports a
-   * conversation, which its Claude Code does once it is ready; dropped if the Session stopped.
-   * Called once, at start.
+   * Types an owed Prompt into its Session in its turn, or drops it if the Session stopped. A
+   * Session this Instance didn't start is first waited on until it reports a conversation.
+   */
+  private queue(sessionId: string, owed: OwedPrompt): void {
+    const before = this.typing.get(sessionId) ?? this.untilReported(sessionId);
+    const typed = before.then(async () => {
+      if (this.closed) return; // still owed: the next Instance types it
+      const paste = this.typeOwed(owed);
+      this.pasting.add(paste);
+      await paste;
+      this.pasting.delete(paste);
+    });
+    this.typing.set(sessionId, typed);
+  }
+
+  private async typeOwed({ id, sessionId, text }: OwedPrompt): Promise<void> {
+    try {
+      if (await this.tmux.isRunning(sessionId))
+        await this.tmux.typePrompt(sessionId, text);
+    } catch {
+      // The Session ended; there is nothing to type into.
+    }
+    this.store.forgetOwedPrompt(id);
+  }
+
+  /**
+   * Types the Prompts the Instance before this one still owed (#151), each once its Session
+   * reports a conversation; dropped if the Session stopped. Called once, at start.
    */
   typeOwedPrompts(): void {
-    for (const { id, sessionId, text } of this.store.owedPrompts()) {
-      if (!this.typing.has(sessionId))
-        this.typing.set(sessionId, this.reported(sessionId));
-      this.queue(sessionId, id, text);
-    }
+    for (const owed of this.store.owedPrompts()) this.queue(owed.sessionId, owed);
   }
 
   /**
-   * Waits for Session `id` to report a conversation, or to stop running. A k-factory that
-   * restarted can't wait on the ready signal: the one before it may have taken it.
+   * Waits until Session `id` has reported a conversation, which its Claude Code does once it is
+   * ready, or has stopped running. It reads tmux rather than the ready signal, which the
+   * Instance before this one may have taken.
    */
-  private async reported(id: string): Promise<void> {
+  private async untilReported(id: string): Promise<void> {
     while (!this.closed) {
       const held = (await this.tmux.held()).get(id);
       if (held?.state !== "running" || held.conversation !== "") return;
-      await new Promise((done) => setTimeout(done, 250));
+      await new Promise((done) => setTimeout(done, 1000));
     }
   }
 
-  /** Stops typing for good, as k-factory's process ending would: called when it stops. */
-  close(): void {
+  /**
+   * Stops typing for good, as the process ending would: called when k-factory stops. A paste
+   * already under way finishes and is forgotten first, so the next Instance won't type it again.
+   */
+  async close(): Promise<void> {
     this.closed = true;
     for (const watch of this.watches) clearInterval(watch);
     this.watches.clear();
+    await Promise.all(this.pasting);
   }
 
   /** Ends Session `id`'s tmux session, keeping its last conversation, and forgets its Prompts. */

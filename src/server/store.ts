@@ -336,6 +336,13 @@ function resolveRoutes(
 export class NotFound extends Error {}
 export class Conflict extends Error {}
 
+/** A Prompt still to be typed into a Session, kept across a restart (#151). */
+export interface OwedPrompt {
+  id: number;
+  sessionId: string;
+  text: string;
+}
+
 export class Store {
   private readonly db: DatabaseSync;
 
@@ -1538,10 +1545,10 @@ export class Store {
   }
 
   /** Every Prompt still owed, oldest first. */
-  owedPrompts(): Array<{ id: number; sessionId: string; text: string }> {
+  owedPrompts(): OwedPrompt[] {
     return this.db
       .prepare("SELECT id, session_id AS sessionId, text FROM owed_prompts ORDER BY id")
-      .all() as Array<{ id: number; sessionId: string; text: string }>;
+      .all() as unknown as OwedPrompt[];
   }
 
   /** Records that Session `id`'s resume found no conversation, so a new one started (#150). */
