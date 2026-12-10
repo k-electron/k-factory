@@ -13,6 +13,7 @@
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
 // `/bell` rings the terminal bell.
+// `/red` prints `red-mark` in the palette's red (ANSI 1).
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -87,6 +88,8 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  // Text in the terminal palette's red, for checking the palette the terminal draws in (#125).
+  if (line === "/red") process.stdout.write("\x1b[31mred-mark\x1b[0m\r\n");
   // The pane's size as the line is read, asked of the terminal itself rather than waiting
   // for the resize signal (#52).
   if (line === "/size") {
