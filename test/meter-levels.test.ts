@@ -13,6 +13,7 @@ import {
   planAt,
   planValueText,
   planWords,
+  resetWords,
 } from "../web/src/meters.ts";
 
 /**
@@ -189,4 +190,21 @@ describe("the plan as it stands now", () => {
 test("a limit says until when, or only that it is limited when no reading said", () => {
   expect(limitedWords(null)).toBe("Limited");
   expect(limitedWords(Date.now() + 3_600_000)).toMatch(/^Limited until \S/);
+});
+
+describe("reset times read as 24-hour clock times (design language 4)", () => {
+  // Thursday, Dec 10, in the Host's own time zone.
+  const thursday = new Date(2026, 11, 10, 9, 0).getTime();
+  const at = (day: number, hour: number, minute: number) =>
+    new Date(2026, 11, day, hour, minute).getTime();
+
+  test("today, as the time alone", () => {
+    expect(resetWords(at(10, 14, 20), thursday)).toBe("Resets at 14:20");
+    expect(limitedWords(at(10, 14, 20), thursday)).toBe("Limited until 14:20");
+  });
+
+  test("on another day, with its weekday", () => {
+    expect(resetWords(at(11, 2, 5), thursday)).toBe("Resets Fri 02:05");
+    expect(limitedWords(at(14, 0, 30), thursday)).toBe("Limited until Mon 00:30");
+  });
 });
