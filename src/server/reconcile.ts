@@ -113,8 +113,8 @@ function apply(
 
 /**
  * Puts an Idea where its Issue's one `stage:` label says, or in the Idea queue with none. A
- * label that names no Stage flags the Idea and leaves it where it is; more than one leaves it
- * alone, as GitHub is changing it.
+ * label that names no Stage sends the Idea to the Idea queue, flagged with the label; more than
+ * one leaves it alone, as GitHub is changing it. Any Move clears the flag.
  */
 function place(
   store: Store,
@@ -124,11 +124,6 @@ function place(
 ): void {
   if (read.stages.length > 1) return;
   const stageId = read.stage === "" ? null : stageOf.get(read.stage);
-  if (stageId === undefined) {
-    store.setUnknownStage(ideaId, read.stage);
-    if (store.idea(ideaId).doneAt !== null) store.moveIdea(ideaId, null);
-    return;
-  }
-  store.setUnknownStage(ideaId, "");
-  store.moveIdea(ideaId, stageId);
+  store.moveIdea(ideaId, stageId ?? null);
+  store.setUnknownStage(ideaId, stageId === undefined ? read.stage : "");
 }

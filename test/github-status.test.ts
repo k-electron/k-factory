@@ -39,7 +39,7 @@ test("a failed read says why, and when the last good one was", () => {
   });
 });
 
-test("with no GitHub repo the Workspace says its state stays on this Mac", () => {
+test("with no GitHub repo the Workspace says its state stays on your Mac", () => {
   expect(read({ localOnly: true, syncError: "no git remotes found" })).toEqual({
     text: "No GitHub repo: this Workspace's state stays on your Mac",
     kind: "local",

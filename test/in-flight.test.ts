@@ -26,3 +26,23 @@ test("settled gives up on a call that never finishes once the deadline passes", 
   await requests.settled(100);
   expect(Date.now() - started).toBeLessThan(2_000);
 });
+
+test("settled also waits for work that running work starts", async () => {
+  const requests = new InFlight();
+  let later = false;
+  void requests.track(
+    (async () => {
+      await new Promise((done) => setTimeout(done, 20));
+      void requests.track(
+        new Promise<void>((done) =>
+          setTimeout(() => {
+            later = true;
+            done();
+          }, 50),
+        ),
+      );
+    })(),
+  );
+  await requests.settled(5_000);
+  expect(later).toBe(true);
+});

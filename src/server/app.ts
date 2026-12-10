@@ -311,6 +311,7 @@ export function createApp({
     const id = c.req.param("id");
     store.idea(id);
     await sessions.endForIdeas(new Set([id]));
+    void issues.retire(id);
     store.deleteIdea(id);
     return c.body(null, 204);
   });

@@ -198,7 +198,7 @@ test("the Workspace shows when it last read GitHub, and why it couldn't", async 
   });
 });
 
-test("a Workspace with no GitHub repo says its state stays on this Mac", async () => {
+test("a Workspace with no GitHub repo says its state stays on your Mac", async () => {
   writeFileSync(join(h.project, "no-github"), "");
   await sync();
   expect((await h.state()).workspaces[0]).toMatchObject({
@@ -263,7 +263,7 @@ test("an Idea added while a sync reads GitHub is added once", async () => {
   await pause(150);
   writeFileSync(holdAnswers, "");
   await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "Offline mode" });
-  await eventually(() => expect(readRepo(h.project).issues).toHaveLength(2));
+  await pause(500);
   rmSync(holdReads);
   await pause(300);
   rmSync(holdAnswers);

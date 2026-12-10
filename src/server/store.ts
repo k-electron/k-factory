@@ -15,6 +15,7 @@ import type {
   RouteChange,
   SessionOpen,
   Stage,
+  WorkspaceSync,
 } from "../shared/api.ts";
 import {
   CLAUDE_CODE_DEFAULTS,
@@ -200,16 +201,6 @@ export interface WorkspaceRow {
   id: string;
   name: string;
   folder: string;
-}
-
-/** How a Workspace's last read of GitHub went. */
-export interface WorkspaceSync {
-  /** When it last read GitHub, or null if it never has. */
-  syncedAt: number | null;
-  /** Why the last read failed; "" when it worked. */
-  syncError: string;
-  /** The folder has no GitHub repo, so the Workspace's state stays on this Mac. */
-  localOnly: boolean;
 }
 
 /** An Idea's Issue as the board last read it from GitHub. */
@@ -993,7 +984,7 @@ export class Store {
    * noting in its History when it was closed as not planned.
    */
   closeIdea(id: string, notPlanned: boolean): Idea {
-    return this.finishAlong(id, "", { fromQueue: true, notPlanned });
+    return this.finishAlong(id, "", { notPlanned });
   }
 
   /**
@@ -1053,7 +1044,7 @@ export class Store {
     this.transaction(() => {
       this.db
         .prepare(
-          "UPDATE ideas SET stage_id = ?, flow_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
+          "UPDATE ideas SET stage_id = ?, flow_id = ?, done_at = NULL, unknown_stage = '', updated_at = ? WHERE id = ?",
         )
         .run(to, flow, now, id);
       this.recordMove(id, { from: idea.stageId, to, fromDone: wasDone, routeName }, now);
@@ -1061,24 +1052,25 @@ export class Store {
     return this.idea(id);
   }
 
+  /**
+   * Finishes the Idea, recording `routeName`. `closedOnGitHub` is set when its Issue was closed:
+   * then an Idea in the Idea queue finishes too, and one already Done is left as it is.
+   */
   private finishAlong(
     id: string,
     routeName: string,
-    github: { fromQueue: boolean; notPlanned: boolean } = {
-      fromQueue: false,
-      notPlanned: false,
-    },
+    closedOnGitHub?: { notPlanned: boolean },
   ): Idea {
     const idea = this.idea(id);
-    if (github.fromQueue && idea.doneAt !== null) return idea;
-    if (idea.stageId === null && !github.fromQueue) {
+    if (closedOnGitHub && idea.doneAt !== null) return idea;
+    if (idea.stageId === null && !closedOnGitHub) {
       throw new Conflict("Only an Idea in the Pipeline can be finished");
     }
     const now = Date.now();
     this.transaction(() => {
       this.db
         .prepare(
-          "UPDATE ideas SET stage_id = NULL, done_at = ?, updated_at = ? WHERE id = ?",
+          "UPDATE ideas SET stage_id = NULL, done_at = ?, unknown_stage = '', updated_at = ? WHERE id = ?",
         )
         .run(now, now, id);
       this.recordMove(
@@ -1088,7 +1080,7 @@ export class Store {
           to: null,
           toDone: true,
           routeName,
-          notPlanned: github.notPlanned,
+          notPlanned: closedOnGitHub?.notPlanned ?? false,
         },
         now,
       );
