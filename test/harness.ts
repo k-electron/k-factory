@@ -64,6 +64,8 @@ export interface Harness {
   scrollPosition(sessionId: string): Promise<number>;
   /** Every run of the stand-in `gh`: its arguments, folder and, once answered, its HTTP status. */
   ghCalls(): Array<{ args: string[]; cwd: string; status?: number }>;
+  /** Deletes what the stand-in saved of `conversation`, as if Claude Code's transcript went. */
+  loseConversation(conversation: string): void;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
   /** Makes the fake gh wait until the returned release is called, like a slow network. */
@@ -136,6 +138,10 @@ export async function startHarness(
     },
     ghCalls() {
       return ghCalls(log);
+    },
+    loseConversation(conversation) {
+      rmSync(join(log, `conversation-${conversation}`), { force: true });
+      rmSync(join(log, "transcripts", `${conversation}.jsonl`), { force: true });
     },
     launches() {
       return readdirSync(log)
