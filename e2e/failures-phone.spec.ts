@@ -4,7 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 
 /**
  * #170: a failed action says why beside its control, and keeps what the Owner typed
- * (docs/ux-principles.md, principle 6). Each failure is the server answering with an error.
+ * (docs/ux-principles.md, principle 8). Each failure is the server answering with an error.
  */
 let h: Harness;
 let workspaceId: string;
@@ -101,16 +101,37 @@ test("a failed Route says why in the sheet", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/s\//);
 });
 
-test("failed notes and Issue saves keep what was typed and say why", async ({ page }) => {
+test("each failed save says why under its own field, and keeps what was typed", async ({
+  page,
+}) => {
   const sheet = await openIdea(page);
   await failing(page, "PATCH", /\/api\/ideas\/[^/]+$/);
+  const failures = sheet.getByRole("alert").filter({ hasText: WHY });
   await sheet.getByLabel("Notes").fill("Follow the phone");
   await sheet.getByLabel("Issue").click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
-  await expect(sheet.getByLabel("Notes")).toHaveValue("Follow the phone");
+  await expect(failures).toHaveCount(1);
   await sheet.getByLabel("Issue").fill("owner/repo#7");
   await sheet.getByLabel("Title").click();
+  // The notes' failure stays while the Issue's shows under its own field.
+  await expect(failures).toHaveCount(2);
+  await expect(sheet.getByLabel("Notes")).toHaveValue("Follow the phone");
   await expect(sheet.getByLabel("Issue")).toHaveValue("owner/repo#7");
+});
+
+test("a failed Close Session from the Idea's History says why", async ({ page }) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    { title: "Dark mode" },
+  );
+  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await failing(page, "DELETE", /\/api\/sessions\/[^/]+$/);
+  await sheet.getByRole("button", { name: /^(Stop|Close) Session$/ }).click();
+  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
 });
 
 test("a failed Workspace override says why", async ({ page }) => {
