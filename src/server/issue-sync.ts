@@ -6,7 +6,8 @@
  * body. Only the part that changed is written, so what an agent put on the Issue stays. A
  * deleted Idea's Issue is closed as not planned, so a later read doesn't bring it back.
  *
- * A sync reads the Workspace's Issues back and reconciles them into the store (#88, ADR 0013).
+ * A sync reads the Workspace's Issues back and reconciles them into the store (#88, ADR 0013),
+ * then reads each open Idea's tickets from its Issue's sub-issues (#90).
  *
  * Opens, writes and reads run behind the answer, one at a time for each Workspace, in the order
  * they were asked for. So a read never sees an Issue between GitHub taking a change and the
@@ -156,8 +157,12 @@ export class IssueSync {
           );
           reconcile(this.store, workspaceId, kept);
         }
+        const tickets = await this.readTickets(workspaceId);
         this.pushUnsynced(workspaceId);
-        this.store.setWorkspaceSync(workspaceId, { at: Date.now() });
+        this.store.setWorkspaceSync(
+          workspaceId,
+          tickets ? { error: tickets.error, localOnly: false } : { at: Date.now() },
+        );
       }
     } catch (error) {
       // What was read wasn't taken in, so the next read reads it all again.
@@ -168,6 +173,26 @@ export class IssueSync {
       });
     }
     this.changed();
+  }
+
+  /**
+   * Reads the tickets of each Idea in the Workspace that has an Issue and isn't Done (#90). A
+   * Done Idea keeps the tickets it had, and so does one whose read failed. Says why the first
+   * failed read failed, if one did.
+   */
+  private async readTickets(workspaceId: string): Promise<{ error: string } | undefined> {
+    const ideas = this.store
+      .ideas()
+      .filter((idea) => idea.workspaceId === workspaceId && idea.doneAt === null);
+    let failed: { error: string } | undefined;
+    for (const idea of ideas) {
+      const issue = this.issueOf(idea);
+      if (!issue) continue;
+      const read = await this.github.readTickets(issue);
+      if ("error" in read) failed ??= { error: read.error };
+      else if (this.findIdea(idea.id)) this.store.setTickets(idea.id, read.tickets);
+    }
+    return failed;
   }
 
   /**
