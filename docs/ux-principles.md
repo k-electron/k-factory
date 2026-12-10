@@ -117,7 +117,11 @@ the domain deeply and use k-factory every day.
 26. **One identity.** Primer's colours and density, Geist for the interface, Monaspace Neon for
     code and the terminal, and shadcn's components, in light and dark. `docs/design-language.md`
     is its only source.
-27. **Motion explains a change.** Never decoration, and it stops under reduced motion.
+27. **Every change moves smoothly.** The Owner's rule: every transition and movement has to be smooth, without exception. Nothing on screen jumps, snaps, shifts or flashes: not a page or view change, a sheet,
+    a drag, a list change, a theme switch, loading or a reconnect. Motion explains a change, where a
+    thing came from and where it went, and is never decoration. Under reduced motion it fades
+    instead of moving, so nothing jumps there either. Design language §1.6 holds the rules and
+    the checks.
 28. **Plain words, calm voice.** Glossary words, verbs on buttons, sentence case, no blame. An
     error says what happened and what to do next.
 29. **Accessible by construction, to WCAG 2.2 AA.** Contrast, labels, focus order, target size

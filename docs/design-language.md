@@ -79,9 +79,41 @@ One code-block style everywhere. Weights are 400, 500 and 600 only.
 | `close` | 200 ms, Primer's exit curve  | Anything leaving                                                                      |
 | `hover` | 100 ms                       | Hover and press feedback                                                              |
 
-Motion explains a change: where a thing came from, where it went, what opened (27). All of it
-goes to zero under reduced motion. Behaviour timings (the 300 ms hold before a drag) are named
-constants, not motion tokens.
+Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens.
+
+**The Owner's rule: every transition and movement has to be smooth, without exception** (principle 27, ADR 0029).
+It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 frames a second.
+
+1. **Only `transform` and `opacity` move.** Colour may change on hover and state. No other
+   property animates, and no `transition-all`. A Collapsible's height is the one exception, at
+   `close` or less, once checked on an iPhone.
+2. **The tokens above, and nothing else.** Library defaults are mapped onto them. An exit is
+   shorter than its entrance.
+3. **Nothing shifts.** Space is kept for what will arrive: a skeleton the size of the content, a
+   notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
+   causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.
+4. **Lists glide.** An item fades in or out, and every item that moved, neighbours included, slides
+   from where it was (FLIP, by transform).
+5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
+   and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
+   other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
+   Where the browser animates a swipe back itself, the app doesn't animate again.
+6. **A theme switch cross-fades in one frame**, page and terminal together.
+7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
+   drag's return all animate. A dropped item never reappears where it came from.
+8. **Reduced motion fades.** Under `prefers-reduced-motion`, slides, scales and FLIPs become a
+   cross-fade at `close`. Nothing goes to zero, because a cut is a jump. Motion is never the only
+   sign that something changed.
+9. **Loading leads into content.** Its space is kept from the start. A Skeleton the size of the
+   content shows after 1 s (3.3), and the content fades in at `open`.
+10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
+    Owner never waits for an animation to finish.
+
+Checked by: a source scan that bans the properties and classes above; e2e that measures layout
+shift around each action (under 0.001), records which properties animate, checks that every
+animation under reduced motion is an opacity fade longer than 0 ms, and flags long animation
+frames. These run in Chromium only. What only an iPhone can show is listed in
+`docs/research/motion-audit.md` §5, for the first real run.
 
 ### 1.7 Icons
 
@@ -206,6 +238,10 @@ the model's whole window (`total_input_tokens` over `context_window_size`), the 
 model. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
 
+A notice that arrives after a page has drawn slides in over the top of the content rather than
+pushing it down (1.6, rule 3). On the Session page this also keeps the terminal, and so the
+Session, the same size.
+
 ### 3.3 States (6)
 
 Every list, page and panel specifies:
@@ -244,7 +280,8 @@ Every list, page and panel specifies:
 
 - **Drag** is how an Idea Moves. A touch holds for 300 ms (a buzz says it lifted), the chip rides
   above the finger and says what the drop will do, reachable Stops light in the Flow's colour and
-  the rest dim. Dropping where nothing happens puts it back.
+  the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
+  the return all animate, and the chip never reappears where it came from (1.6, rule 7).
 - **Every drag has a tap:** the Idea sheet's Routes and Stage picker do the same Move.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.

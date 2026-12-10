@@ -214,6 +214,8 @@ actions drop their errors. Fix: #170.
 26). Built: danger used for warnings, green for two things, focus colour for selection, 10 px
 text, two code-block styles, a Select outside the motion tokens. Fix: #182.
 
+**Movement.** Intent: nothing on screen jumps, so the Owner keeps their place through every change (27). Every moving thing is audited on its own in `motion-audit.md`. Fix: #187 to #192.
+
 **Component choice and anatomy.** Intent: the same job looks and works the same (25). Built:
 seven error placements, three Alert anatomies, two dismiss styles, two disclosure chevrons, mixed
 section headings, Tabs and ToggleGroup for the same kind of choice, busy buttons with no
