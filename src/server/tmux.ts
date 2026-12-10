@@ -117,6 +117,8 @@ export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
   conversation: string;
+  /** The transcript file of that conversation, unchecked and "" before any report (#152). */
+  transcript: string;
   /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
   exit: ExitStatus | null;
   /** Its resume found no conversation, so a new one started in its place (#150). */
@@ -237,7 +239,8 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}}`,
+        // The transcript comes last: a path may hold spaces.
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} #{${TRANSCRIPT_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -256,6 +259,7 @@ export class TmuxDriver {
         recorded,
         fellBack,
         source,
+        ...transcript
       ] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
@@ -267,7 +271,14 @@ export class TmuxDriver {
       // The resume failed and the fallback's conversation started afresh. A resume that ran,
       // then failed, reported "resume", and its fallback never started (#150).
       const conversationNotFound = fellBack === "1" && source === "startup";
-      held.set(id, { state, attention, conversation, exit, conversationNotFound });
+      held.set(id, {
+        state,
+        attention,
+        conversation,
+        transcript: transcript.join(" "),
+        exit,
+        conversationNotFound,
+      });
     }
     return held;
   }

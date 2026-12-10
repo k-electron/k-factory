@@ -112,7 +112,7 @@ describe("Recover lists an Idea's conversations (#152)", () => {
       `/api/ideas/${idea.id}/recover/resume`,
       { conversationId: first.conversation },
     );
-    expect(resumed.status).toBe(200);
+    expect(resumed.status).toBe(201);
     expect(resumed.body.sessionId).not.toBe(sessionId);
     const launch = await eventually(() => {
       const last = h.launches().at(-1);

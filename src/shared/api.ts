@@ -315,7 +315,7 @@ export interface RecoveredConversation {
   /** The name of the Stage it ran at, or "" when that Stage has been removed. */
   stage: string;
   model: string;
-  /** When k-factory first saw it. */
+  /** When it last started or was resumed in a Session. */
   seenAt: number;
   /** Whether Claude Code's transcript of it is still on disk; unknown when none was reported. */
   transcript: "on-disk" | "missing" | "unknown";
@@ -335,4 +335,9 @@ export interface RecoverView {
   /** Newest first. */
   conversations: RecoveredConversation[];
   changes: UnsavedWork;
+}
+
+/** Where Recover saved the unsaved work (#152). */
+export interface SavedToBranch {
+  branch: string;
 }
