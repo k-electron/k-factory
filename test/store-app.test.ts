@@ -419,6 +419,7 @@ test("an install from before Flows gains Matt Pocock's Flows and their Stages, a
   });
   expect(stageNamed(reopened, "Spec").prompt).toBe("/to-spec my way");
   expect(stageNamed(reopened, "Wayfind").prompt).toContain("next ticket");
+  expect(stageNamed(reopened, "Grill").policy).toBe("continue");
   reopened.close();
 });
 

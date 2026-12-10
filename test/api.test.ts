@@ -211,7 +211,7 @@ describe("the Pipeline", () => {
       "Decide",
     ]);
     expect(stages[0]).toMatchObject({
-      policy: "fresh",
+      policy: "continue",
       launch: { model: "opus", effort: "high" },
     });
     expect(stages.find((s) => s.name === "Spec")).toMatchObject({ policy: "continue" });
