@@ -147,7 +147,7 @@ The file Claude Code writes a **Session**'s conversation to, one entry per line,
 _Avoid_: log, history
 
 **Reading view**:
-A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). One tap from the **Terminal view** of the same **Session** (#141).
+A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
 _Avoid_: chat mode, web mode
 
 **Terminal view**:

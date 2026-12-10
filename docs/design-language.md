@@ -324,6 +324,11 @@ Every list, page and panel specifies:
 Each device remembers, per place: the Flow tab, the Reading or Terminal view, what is folded,
 and drafts. The URL carries the rest, so a link opens the same place on any device.
 
+The Reading or Terminal view is one choice for all of a device's Sessions, the last one the
+Owner tapped. Before any, a phone opens the Reading view and a wider screen the terminal. A
+Session that has just opened with its Prompt typed in and unsent opens in the terminal, where the
+Prompt is, without changing the choice (#146).
+
 ### 3.10 Situational feedback and page notices (1, 17, 18)
 
 Feedback is one of two kinds, and each has a look of its own, so the Owner tells them apart at a

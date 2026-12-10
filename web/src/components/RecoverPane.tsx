@@ -16,7 +16,7 @@ import type {
 import { useAction, useFailureAt } from "../action";
 import { ago } from "../ago";
 import { api, type Idea } from "../api";
-import { navigate } from "../route";
+import { openWithPromptTyped } from "../sessionView";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -187,12 +187,7 @@ function Conversations({
                           void carryOn.attempt(
                             api
                               .carryOnIn(ideaId, conversation.conversationId)
-                              .then((opened) =>
-                                navigate({
-                                  page: "terminal",
-                                  sessionId: opened.sessionId,
-                                }),
-                              ),
+                              .then((opened) => openWithPromptTyped(opened.sessionId)),
                           )
                         }
                       >
