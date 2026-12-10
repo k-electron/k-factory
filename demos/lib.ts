@@ -9,12 +9,26 @@ import type { Locator, Page } from "@playwright/test";
 
 const OVERLAY = resolve("demos/overlay.js");
 
+/**
+ * Which build a demo is recording: "after" is this branch, "before" the build that
+ * `pnpm demo --before <ref>` made from an earlier commit, for a side-by-side comparison. A demo
+ * that runs on both drives the same steps and skips only what the earlier build lacks.
+ */
+export const side: "before" | "after" =
+  process.env.DEMO_SIDE === "before" ? "before" : "after";
+
+/** The web build the harness serves: this branch's, or the earlier one for "before". */
+export const webDir = () => process.env.DEMO_WEB_DIR ?? resolve("dist/web");
+
 /** How long a viewer gets to read a caption. */
 const READ_MS = 2600;
 
 const wait = (page: Page, ms: number) => page.waitForTimeout(ms);
 
 export async function installOverlay(page: Page) {
+  // In a before/after recording, each side wears a label so the comparison reads on its own.
+  if (process.env.DEMO_SIDE)
+    await page.addInitScript(`window.__demoSide = ${JSON.stringify(side)}`);
   await page.addInitScript({ path: OVERLAY });
 }
 
