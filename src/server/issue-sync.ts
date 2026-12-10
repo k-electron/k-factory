@@ -7,7 +7,7 @@
  * deleted Idea's Issue is closed as not planned, so a later read doesn't bring it back.
  *
  * A sync reads the Workspace's Issues back and reconciles them into the store (#88, ADR 0013),
- * then reads each open Idea's tickets from its Issue's sub-issues (#90).
+ * then reads each open Idea's sub-issues: its Tickets (#90) and child Ideas (#91).
  *
  * Opens, writes and reads run behind the answer, one at a time for each Workspace, in the order
  * they were asked for. So a read never sees an Issue between GitHub taking a change and the
@@ -16,10 +16,12 @@
  * reached GitHub is followed by a sync.
  */
 
-import type { Idea } from "../shared/api.ts";
+import type { Idea, Ticket } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
 import {
+  type ChildIssue,
   type GitHub,
+  IDEA_LABEL,
   type IssueOutcome,
   type IssuePlace,
   type IssueRef,
@@ -27,7 +29,7 @@ import {
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
-import { reconcile } from "./reconcile.ts";
+import { adopt, reconcile } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
 
@@ -158,15 +160,15 @@ export class IssueSync {
           );
           reconcile(this.store, workspaceId, kept);
         }
-        const ticketFailure = await this.readTickets([
+        const subIssueFailure = await this.readSubIssues([
           ...this.openIdeas(workspaceId),
           ...open.filter((idea) => (this.findIdea(idea.id)?.doneAt ?? null) !== null),
         ]);
         this.pushUnsynced(workspaceId);
         this.store.setWorkspaceSync(
           workspaceId,
-          ticketFailure
-            ? { error: ticketFailure.error, localOnly: false }
+          subIssueFailure
+            ? { error: subIssueFailure.error, localOnly: false }
             : { at: Date.now() },
         );
       }
@@ -189,25 +191,54 @@ export class IssueSync {
   }
 
   /**
-   * Reads the Tickets of each of `ideas` that has an Issue (#90): the Ideas open now, and those
-   * that were open before this sync reconciled, so one finished on GitHub as its last Ticket
-   * closed gets that last read. A Done Idea keeps the Tickets it had after that, and so does one
-   * whose read failed. Says which
-   * Issue's read failed first, and why, if one did.
+   * Reads the sub-issues of each of `ideas` that has an Issue (#90, #91): the Ideas open now,
+   * and those that were open before this sync reconciled, so one finished on GitHub as its last
+   * Ticket closed gets that last read. A Done Idea keeps what it had after that, and so does one
+   * whose read failed. Says which Issue's read failed first, and why, if one did.
    */
-  private async readTickets(ideas: Idea[]): Promise<{ error: string } | undefined> {
+  private async readSubIssues(ideas: Idea[]): Promise<{ error: string } | undefined> {
     let failed: { error: string } | undefined;
     for (const idea of ideas) {
       const issue = this.issueOf(idea);
       if (!issue) continue;
-      const read = await this.github.readTickets(issue);
+      const read = await this.github.readSubIssues(issue);
       if ("error" in read)
         failed ??= {
-          error: `Couldn't read the Tickets of #${issue.number}: ${read.error}`,
+          error: `Couldn't read the sub-issues of #${issue.number}: ${read.error}`,
         };
-      else if (this.findIdea(idea.id)) this.store.setTickets(idea.id, read.tickets);
+      else if (this.findIdea(idea.id)) await this.takeSubIssues(idea, read);
     }
     return failed;
+  }
+
+  /**
+   * Keeps an Idea's Tickets and child count, and links its children (#91): a child Issue no
+   * Idea has yet becomes a new Idea while it is open, and one without the `idea` label gets it,
+   * so the Workspace's read of its Issues includes it from then on.
+   */
+  private async takeSubIssues(
+    parent: Idea,
+    read: { tickets: Ticket[]; children: ChildIssue[] },
+  ): Promise<void> {
+    const done = read.children.filter((child) => child.state === "closed").length;
+    this.store.setSubIssues(parent.id, {
+      tickets: read.tickets,
+      children: { done, total: read.children.length },
+    });
+    const { folder } = this.store.workspace(parent.workspaceId);
+    for (const child of read.children) {
+      const known = this.store
+        .ideas()
+        .find(
+          (idea) =>
+            idea.workspaceId === parent.workspaceId && idea.issue === `#${child.number}`,
+        );
+      if (!known && child.state === "closed") continue;
+      const id = known?.id ?? adopt(this.store, parent.workspaceId, child, child.flow);
+      this.store.setChildOf(id, parent.id, child.waitingOn);
+      if (!child.labels.includes(IDEA_LABEL.name))
+        await this.github.labelIdea({ folder, number: child.number });
+    }
   }
 
   /**
