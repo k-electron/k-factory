@@ -10,7 +10,8 @@ import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
-import type { RouteWords } from "../place";
+import { useMoveAnimation } from "../moveAnimation";
+import { pickerValueOf, type RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { RouteLabel } from "./RouteLabel";
@@ -60,6 +61,7 @@ export function IdeaChip({
     id: idea.id,
     disabled: locked,
   });
+  useMoveAnimation(element, idea.id, pickerValueOf(idea), isDragging);
   const description = [
     flow?.name,
     parentTitle && `Child of ${parentTitle}`,
