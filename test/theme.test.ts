@@ -1,31 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { offenders as matching, sourceFiles, WEB } from "./sources.ts";
 
-const WEB = join(import.meta.dirname, "..", "web", "src");
 /** shadcn/ui's own files, kept as the registry ships them. */
 const VENDORED = join(WEB, "components", "ui");
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return /\.tsx?$/.test(entry.name) ? [path] : [];
-  });
-}
-
 /** Each line of the web's own source that matches `pattern`, as "file:line". */
-function offenders(pattern: RegExp): string[] {
-  return sourceFiles(WEB)
-    .filter((file) => !file.startsWith(VENDORED))
-    .flatMap((file) =>
-      readFileSync(file, "utf8")
-        .split("\n")
-        .flatMap((line, index) =>
-          pattern.test(line) ? [`${relative(WEB, file)}:${index + 1}`] : [],
-        ),
-    );
-}
+const offenders = (pattern: RegExp) =>
+  matching(
+    pattern,
+    sourceFiles(WEB, /\.tsx?$/).filter((file) => !file.startsWith(VENDORED)),
+  );
 
 describe("colours come from the theme's tokens", () => {
   it("no web source has a hex colour", () => {

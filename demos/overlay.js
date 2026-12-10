@@ -24,6 +24,22 @@
     ].join(";");
     return box;
   };
+  // A Before or After label in the corner, apart from the layer that captions clear.
+  const badge = () => {
+    if (!window.__demoSide || document.getElementById("kf-demo-side")) return;
+    const tag = document.createElement("div");
+    tag.id = "kf-demo-side";
+    tag.textContent = window.__demoSide === "before" ? "Before" : "After";
+    tag.style.cssText = [
+      "position:fixed;right:10px;bottom:10px;z-index:2147483647;pointer-events:none",
+      "padding:6px 12px;border-radius:999px;font:700 15px/1 system-ui,sans-serif;color:#fff",
+      `background:${window.__demoSide === "before" ? "#6b7280" : ACCENT}`,
+    ].join(";");
+    document.documentElement.appendChild(tag);
+  };
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", badge);
+  else badge();
   window.__demo = {
     clear() {
       layer().replaceChildren();

@@ -8,6 +8,10 @@ let h: Harness;
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await context.addInitScript(`
+    window.__scrolls = 0;
+    addEventListener("wheel", (event) => { if (!event.isTrusted) window.__scrolls++; }, true);
+  `);
 });
 
 test.afterEach(async () => {
@@ -104,12 +108,13 @@ test("a touch that stops a glide leaves the keyboard down", async ({ page }) => 
   );
   await touch("touchStart", top + 200);
   await touch("touchEnd", 0);
-  const stopped = await h.scrollPosition(sessionId);
+  // Counted in the page, where the glide runs: tmux applies scrolls already on their way later,
+  // and later still on a slow machine.
+  const stopped = await scrollsSent(page);
 
   await pause(400);
   expect(await keyboardUp(page)).toBe(false);
-  // At most a report already on its way lands after the touch.
-  expect(await h.scrollPosition(sessionId)).toBeLessThanOrEqual(stopped + 1);
+  expect(await scrollsSent(page)).toBe(stopped);
 });
 
 /** Whether the terminal has focus, which is what raises the on-screen keyboard. */
@@ -117,4 +122,12 @@ function keyboardUp(page: Page): Promise<boolean> {
   return page.evaluate<boolean>(
     `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
   );
+}
+
+/**
+ * How many scroll reports the page has sent the terminal so far: touch scrolling sends each line
+ * as a wheel event that xterm turns into a report for tmux.
+ */
+function scrollsSent(page: Page): Promise<number> {
+  return page.evaluate<number>(`window.__scrolls ?? 0`);
 }
