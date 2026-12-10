@@ -54,6 +54,8 @@ export interface KeepConnectedOptions {
 export interface KeptConnection {
   /** Sends `data` now if a socket is open, else once one opens, after anything sent earlier. */
   send(data: string): void;
+  /** Whether a socket is open now, so something sent goes straight out rather than waiting. */
+  connected(): boolean;
   /** Disconnects for good. */
   close(): void;
 }
@@ -122,6 +124,9 @@ export function keepConnected(options: KeepConnectedOptions): KeptConnection {
       if (stopped) return;
       if (socket?.readyState === OPEN && queued.length === 0) socket.send(data);
       else queued.push(data);
+    },
+    connected() {
+      return !stopped && socket?.readyState === OPEN;
     },
     close() {
       stop();

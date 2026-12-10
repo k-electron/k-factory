@@ -146,27 +146,42 @@ export class TmuxDriver {
     program: string,
     args: readonly string[],
   ): Promise<void> {
-    await this.run(...SERVER_OPTIONS, [
-      "new-session",
-      "-d",
-      "-s",
-      PREFIX + id,
-      "-c",
-      folder,
-      "-x",
-      "120",
-      "-y",
-      "40",
-      "--",
-      ownerShell(),
-      "-l",
-      "-c",
-      'cd -- "$1" && shift && exec "$@"',
-      "k-factory",
-      folder,
-      program,
-      ...args,
-    ]);
+    await this.run(
+      ...SERVER_OPTIONS,
+      [
+        "new-session",
+        "-d",
+        "-s",
+        PREFIX + id,
+        "-c",
+        folder,
+        "-x",
+        "120",
+        "-y",
+        "40",
+        "--",
+        ownerShell(),
+        "-l",
+        "-c",
+        'cd -- "$1" && shift && exec "$@"',
+        "k-factory",
+        folder,
+        program,
+        ...args,
+      ],
+      [
+        // k-factory sizes each Session's window itself, from the terminal the Owner last turned
+        // to (`resizeWindow`, ADR 0023): tmux can't tell a hidden tab from one the Owner sees.
+        // Set on the window, not globally: tmux 3.4's server exits on `new-session -d` while the
+        // global value is manual.
+        "set-option",
+        "-w",
+        "-t",
+        this.paneTarget(id),
+        "window-size",
+        "manual",
+      ],
+    );
   }
 
   /**
@@ -234,6 +249,27 @@ export class TmuxDriver {
    * Ends Waiting on `pane`, when the Owner types into its Session: no hook fires when the Owner
    * denies a tool (#5). One tmux call; a pane not Waiting is left as it is.
    */
+  /**
+   * Sets the Session's window to `cols` by `rows`. Windows are sized manually (ADR 0023), so
+   * this is the only thing that changes one: a tmux client attaching, resizing or leaving
+   * never does.
+   */
+  async resizeWindow(id: string, size: { cols: number; rows: number }): Promise<void> {
+    try {
+      await this.run([
+        "resize-window",
+        "-t",
+        this.paneTarget(id),
+        "-x",
+        String(size.cols),
+        "-y",
+        String(size.rows),
+      ]);
+    } catch {
+      // The Session has gone.
+    }
+  }
+
   async endWaiting(pane: string): Promise<void> {
     try {
       await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
