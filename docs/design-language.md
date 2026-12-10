@@ -332,6 +332,9 @@ glance.
 - **Page notices** are about a state that lasts: Host unreachable, Missing, Exited or Stopped, a
   failed Update, an offer to set something up. Each is a flat Alert band under the TopBar (3.2),
   with no pointer and no ×, except where the row says it can be dismissed.
+- **A failed read of one card's own data** (Settings' Version card, when the version can't be
+  read) is neither: nobody acted, and it lasts only as long as that card. It shows inside the card
+  as a status Alert that says what happened and what to do, with no ×.
 
 Motion: a Callout enters at `open`, rising a few pixels from its control as it fades in, and leaves
 at `close` with a fade; under reduced motion it only fades (1.6). A page notice that arrives after
