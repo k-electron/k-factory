@@ -20,10 +20,14 @@ import {
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
   type LaunchOverrides,
+  sameLaunchOptions,
 } from "../shared/launch-options.ts";
 import {
   DEFAULT_ROUTES,
   DEFAULT_STAGES,
+  FIRST_ROUTES,
+  FIRST_STAGES,
+  type RouteDefinition,
   type SessionPolicy,
   type StageDefinition,
 } from "../shared/pipeline.ts";
@@ -145,10 +149,15 @@ Open the tickets as sub-issues of {{issue}}.'
   CREATE INDEX routes_stage ON routes(stage_id);
   ALTER TABLE moves ADD COLUMN route_name TEXT NOT NULL DEFAULT '';
   `,
+  `
+  -- The AI-DLC defaults (#83): data only, done by upgradeToAiDlc.
+  `,
 ];
 
-/** The migration that adds routes; every install, new or old, gets its default routes then. */
+/** The migration that adds routes; every install, new or old, gets its first routes then. */
 const ROUTES_MIGRATION = 5;
+/** The migration that brings every install, new or old, onto the AI-DLC defaults (#83). */
+const AI_DLC_MIGRATION = 6;
 
 export interface WorkspaceRow {
   id: string;
@@ -168,6 +177,33 @@ export interface SessionRow {
   conversationId: string;
   launch: LaunchOptions;
   createdAt: number;
+}
+
+/** Stage names match ignoring case. */
+const stageKey = (name: string) => name.toLowerCase();
+
+/** Default routes keyed by their Stage's name, ignoring case. */
+function byStageKey(
+  routes: ReadonlyMap<string, readonly RouteDefinition[]>,
+): Map<string, readonly RouteDefinition[]> {
+  return new Map([...routes].map(([name, list]) => [stageKey(name), list]));
+}
+
+/**
+ * A Stage's default routes from `defaults`, as Stage ids, skipping any whose target Stage
+ * doesn't exist. Names match ignoring case.
+ */
+function resolveRoutes(
+  defaults: ReadonlyMap<string, readonly RouteDefinition[]>,
+  stageName: string,
+  idOf: ReadonlyMap<string, string>,
+): Array<{ name: string; toStageId: string | null }> {
+  const routes = byStageKey(defaults).get(stageKey(stageName)) ?? [];
+  return routes.flatMap((route): Array<{ name: string; toStageId: string | null }> => {
+    if (route.to === null) return [{ name: route.name, toStageId: null }];
+    const id = idOf.get(stageKey(route.to));
+    return id === undefined ? [] : [{ name: route.name, toStageId: id }];
+  });
 }
 
 export class NotFound extends Error {}
@@ -192,12 +228,14 @@ export class Store {
     for (let index = row.user_version; index < MIGRATIONS.length; index++) {
       this.transaction(() => {
         this.db.exec(MIGRATIONS[index] as string);
-        // Only a new install gets the default Pipeline, with the tables that hold it: the
-        // Owner may later remove every Stage.
+        // Only a new install gets a Pipeline here, with the tables that hold it: the Owner may
+        // later remove every Stage. It starts on the first Pipeline and is upgraded like any
+        // other install, so there is one way to reach today's defaults.
         if (index === 0) {
-          for (const stage of DEFAULT_STAGES) this.insertStage(stage);
+          for (const stage of FIRST_STAGES) this.insertStage(stage);
         }
-        if (index === ROUTES_MIGRATION) this.insertDefaultRoutes();
+        if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
+        if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
@@ -227,30 +265,125 @@ export class Store {
   }
 
   /**
-   * Gives each Stage its default routes, keeping those whose target Stage exists (#61); names
-   * match ignoring case, as Stage names do. A Stage left with no way forward goes to the next
-   * Stage, and the last Stage can always finish.
+   * Gives each Stage the first defaults' routes, keeping those whose target Stage exists
+   * (#61); names match ignoring case, as Stage names do. A Stage left with no way forward
+   * goes to the next Stage, and the last Stage can always finish.
    */
-  private insertDefaultRoutes(): void {
+  private insertFirstRoutes(): void {
     const stages = this.stages();
-    const key = (name: string) => name.toLowerCase();
-    const defaults = new Map(
-      [...DEFAULT_ROUTES].map(([name, routes]) => [key(name), routes]),
-    );
-    const indexOf = new Map(stages.map((stage, index) => [key(stage.name), index]));
+    const position = new Map(stages.map((stage, index) => [stage.id, index]));
+    const idOf = this.stageIdsByKey();
     stages.forEach((stage, index) => {
-      const routes: Array<{ name: string; toStageId: string | null }> = [];
-      let forward = false;
-      for (const route of defaults.get(key(stage.name)) ?? []) {
-        const target = route.to === null ? stages.length : indexOf.get(key(route.to));
-        if (target === undefined) continue;
-        forward ||= target > index;
-        routes.push({ name: route.name, toStageId: stages[target]?.id ?? null });
-      }
-      const next = stages[index + 1];
-      if (!forward) routes.unshift({ name: "", toStageId: next?.id ?? null });
+      const routes = resolveRoutes(FIRST_ROUTES, stage.name, idOf);
+      const forward = routes.some(
+        (r) => r.toStageId === null || (position.get(r.toStageId) ?? -1) > index,
+      );
+      if (!forward)
+        routes.unshift({ name: "", toStageId: stages[index + 1]?.id ?? null });
       for (const route of routes) this.insertRoute(stage.id, route.name, route.toStageId);
     });
+  }
+
+  /** Each Stage's id, by its name ignoring case. */
+  private stageIdsByKey(): Map<string, string> {
+    return new Map(this.stages().map((s) => [stageKey(s.name), s.id]));
+  }
+
+  /**
+   * Brings the Pipeline onto the AI-DLC defaults (#83) without undoing the Owner's work (ADR
+   * 0009): unedited parts of the first-install Stages take the new defaults, the new Stages
+   * are added, and routes follow.
+   */
+  private upgradeToAiDlc(): void {
+    const untouchedRoutes = this.stagesWithFirstRoutes();
+    this.upgradeFirstStages();
+    const added = this.addNewDefaultStages();
+    const idOf = this.stageIdsByKey();
+    for (const stage of this.stages()) {
+      const defaults = resolveRoutes(DEFAULT_ROUTES, stage.name, idOf);
+      if (added.has(stage.id) || untouchedRoutes.has(stage.id)) {
+        for (const route of stage.routes) this.deleteRoute(route.id);
+        for (const route of defaults)
+          this.insertRoute(stage.id, route.name, route.toStageId);
+        continue;
+      }
+      // An edited Stage keeps its routes, and gains the default ones to the new Stages.
+      const names = new Set(stage.routes.map((r) => r.name.toLowerCase()));
+      for (const route of defaults) {
+        if (route.toStageId === null || !added.has(route.toStageId)) continue;
+        if (names.has(route.name.toLowerCase())) continue;
+        this.insertRoute(stage.id, route.name, route.toStageId);
+      }
+    }
+  }
+
+  /** The Stages whose routes are still exactly their first defaults, by name and target. */
+  private stagesWithFirstRoutes(): Set<string> {
+    const stages = this.stages();
+    const keyOf = new Map(stages.map((s) => [s.id, stageKey(s.name)]));
+    const sameRoute = (route: Route, first: RouteDefinition) =>
+      route.name === first.name &&
+      (route.toStageId === null
+        ? first.to === null
+        : first.to !== null && keyOf.get(route.toStageId) === stageKey(first.to));
+    return new Set(
+      stages
+        .filter((stage) => {
+          const first = byStageKey(FIRST_ROUTES).get(stageKey(stage.name));
+          return (
+            first !== undefined &&
+            first.length === stage.routes.length &&
+            stage.routes.every((route, i) =>
+              sameRoute(route, first[i] as RouteDefinition),
+            )
+          );
+        })
+        .map((s) => s.id),
+    );
+  }
+
+  /** A first-install Stage takes the new default for each of its Prompt, policy and Launch
+   * options that is still as the first install had it. */
+  private upgradeFirstStages(): void {
+    const first = new Map(FIRST_STAGES.map((s) => [stageKey(s.name), s]));
+    const next = new Map(DEFAULT_STAGES.map((s) => [stageKey(s.name), s]));
+    for (const stage of this.stages()) {
+      const was = first.get(stageKey(stage.name));
+      const now = next.get(stageKey(stage.name));
+      if (!was || !now) continue;
+      this.updateStage(stage.id, {
+        prompt: stage.prompt === was.prompt ? now.prompt : stage.prompt,
+        policy: stage.policy === was.policy ? now.policy : stage.policy,
+        launch: sameLaunchOptions(stage.launch, was.launch) ? now.launch : stage.launch,
+      });
+    }
+  }
+
+  /**
+   * Adds the default Stages the first install didn't have, each after the default Stage
+   * before it, unless a Stage already has the name. A first-install Stage the Owner removed
+   * or renamed doesn't come back. Returns the added Stages' ids.
+   */
+  private addNewDefaultStages(): Set<string> {
+    const firstNames = new Set(FIRST_STAGES.map((s) => stageKey(s.name)));
+    const order = this.stages().map((s) => ({ id: s.id, key: stageKey(s.name) }));
+    const added = new Set<string>();
+    DEFAULT_STAGES.forEach((definition, index) => {
+      const key = stageKey(definition.name);
+      if (firstNames.has(key) || order.some((s) => s.key === key)) return;
+      const id = this.insertStage(definition);
+      added.add(id);
+      const before = DEFAULT_STAGES.slice(0, index)
+        .reverse()
+        .map((s) => order.findIndex((o) => o.key === stageKey(s.name)))
+        .find((at) => at >= 0);
+      order.splice(before === undefined ? order.length : before + 1, 0, { id, key });
+    });
+    const place = this.db.prepare("UPDATE stages SET position = ? WHERE id = ?");
+    order.forEach(({ id }, position) => {
+      place.run(position, id);
+    });
+    return added;
   }
 
   /** Writes a route at the end of its Stage's routes. No checks. */

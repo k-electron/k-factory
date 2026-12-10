@@ -17,3 +17,16 @@ The owner asked why the Pipeline was linear, then for "branching" and the abilit
 - Removing a Stage removes its Routes and the Routes to it.
 - Settings edits each Stage's Routes (#64): a Route's name and where it goes change in place and keep its position; Routes save as they change, apart from the Stage's own Save.
 - New installs and existing ones get default Routes: the defaults where Stage names match (ignoring case) and the target still exists; a Stage left with no way forward gets a Route to the next Stage, or a Finish Route when it is last.
+
+## The AI-DLC defaults (#83)
+
+The default Pipeline became Matt Pocock's full AI-DLC (#74), and its Routes are taken exactly as written, with no way forward made up. Prototype's only Route, "Answered", goes back to Grill, and a made-up Route to the next Stage would send a prototype on to Spec without the fresh grilling that reads its verdict. Routes never restrict Moves, so any Stage can still be reached by a plain Move.
+
+Each install, new or old, is upgraded once:
+
+- **New Stages.** Wayfind, Prototype, Retro and Diagnose are added after the default Stage before them, unless a Stage already has the name.
+- **Removed or renamed Stages.** A first-install Stage the owner removed or renamed doesn't come back.
+- **Stage settings.** A first-install Stage takes the new default Prompt, policy and Launch options, each one only where the owner left it as it was.
+- **Routes.** A Stage whose Routes are still exactly the first defaults gets the new default Routes. Any other Stage keeps its own Routes and gains the default Routes to the added Stages.
+
+A new install starts on the first Pipeline and goes through the same upgrade, so there is one way to reach the defaults. The routes rule above, of a Route to the next Stage or a Finish Route when a Stage is left with no way forward, still applies to the first defaults, through migrations that stay as they ran.

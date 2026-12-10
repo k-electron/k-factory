@@ -48,13 +48,16 @@ function routeButtons(page: Page) {
     .getByRole("button");
 }
 
-test("at Review the sheet offers Finish and Changes requested; Changes requested goes to Build and opens its Session", async ({
+test("at Review the sheet offers Merged and Changes requested; Changes requested goes to Build and opens its Session", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea("Review");
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Review");
-  await expect(routeButtons(page)).toHaveText(["Finish", "Changes requested → Build"]);
+  await expect(routeButtons(page)).toHaveText([
+    "Merged → Retro",
+    "Changes requested → Build",
+  ]);
 
   await routeButtons(page).filter({ hasText: "Changes requested" }).click();
   await expect(page).toHaveURL(/\/s\//);
@@ -64,20 +67,22 @@ test("at Review the sheet offers Finish and Changes requested; Changes requested
 });
 
 test("Finish takes the Idea to Done", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Review");
+  const wsId = await workspaceWithIdea("Retro");
   await page.goto(`${h.base}/w/${wsId}`);
-  await openIdea(page, "Review");
+  await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
 
-test("at Grill the sheet offers the next Stage and the skip", async ({ page }) => {
+test("at Grill the sheet offers the next Stage and the detours", async ({ page }) => {
   const wsId = await workspaceWithIdea("Grill");
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   await expect(routeButtons(page)).toHaveText([
     "Move to Spec",
-    "Small fix: skip the spec → Build",
+    "Needs a prototype → Prototype",
+    "Too big: chart a map → Wayfind",
+    "Small: build it now → Build",
   ]);
 });
 
@@ -92,7 +97,7 @@ test("an Idea card's menu offers its Stage's Routes first", async ({ page }) => 
   const wsId = await workspaceWithIdea("Review");
   await page.goto(`${h.base}/w/${wsId}`);
   await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await expect(page.getByRole("menuitem").nth(0)).toHaveText("Finish");
+  await expect(page.getByRole("menuitem").nth(0)).toHaveText("Merged → Retro");
   await expect(page.getByRole("menuitem").nth(1)).toHaveText("Changes requested → Build");
   await page.getByRole("menuitem").nth(1).click();
   await expect(page).toHaveURL(/\/s\//);

@@ -40,6 +40,10 @@ _Avoid_: ticket, spec issue
 The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
 _Avoid_: board, workflow
 
+**AI-DLC**:
+Matt Pocock's full development flow, which the default **Pipeline** follows: Grill, with Wayfind and Prototype as detours, then Spec, Tickets, Build, Review and Retro, and Diagnose for a bug.
+_Avoid_: SDLC, workflow
+
 **Stage**:
 One step of the **Pipeline**, with its **Prompt** template, **Session policy** and **Launch options**.
 _Avoid_: column, state, step

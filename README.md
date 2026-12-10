@@ -4,7 +4,7 @@ A visual orchestrator for building software with Claude Code, on your own Mac, f
 phone. Reachable only on your tailnet.
 
 - **Workspaces**: one per project folder, each with an **Idea queue**.
-- **Pipeline**: move an Idea through Grill, Spec, Tickets, Build, Review and Done.
+- **Pipeline**: move an Idea through Matt Pocock's full AI-DLC: Grill, Wayfind, Prototype, Spec, Tickets, Build, Review and Retro to Done, with Diagnose for bugs.
 - **Sessions**: at any Stage, open the real Claude Code TUI, running in tmux in the Workspace's
   folder, with the Stage's Prompt typed into its input for you to edit and send. A Stage starts
   a Fresh conversation or continues the Idea's last one, with its own model, effort and advisor.
