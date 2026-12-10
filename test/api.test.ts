@@ -190,25 +190,11 @@ describe("the Pipeline", () => {
       "Retro",
       "Diagnose",
     ]);
-    // Exactly the default Routes: no extra way forward is made up for a Stage whose Routes
-    // all go back, like Prototype's.
-    const place = (id: string | null) =>
-      id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "?");
-    const routesOf = (name: string) =>
-      stages
-        .find((s) => s.name === name)
-        ?.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId));
-    expect(routesOf("Prototype")).toEqual(["Answered → Grill"]);
-    expect(routesOf("Diagnose")).toEqual([
-      "Fixed → Review",
-      "Needs a bigger change → Grill",
-    ]);
-    expect(routesOf("Review")).toEqual(["Merged → Retro", "Changes requested → Build"]);
     expect(stages[0]).toMatchObject({
       policy: "fresh",
       launch: { model: "opus", effort: "high" },
     });
-    expect(stages[1]).toMatchObject({ policy: "continue" });
+    expect(stages.find((s) => s.name === "Spec")).toMatchObject({ policy: "continue" });
   });
 
   test("a Stage's Prompt, policy and Launch options are edited globally", async () => {
@@ -832,13 +818,23 @@ describe("Routes", () => {
     return found;
   }
 
-  test("a new install has the default routes", async () => {
+  test("a new install has exactly the default routes", async () => {
+    // No extra way forward is made up for a Stage whose routes all go back, like Prototype's.
     expect(await shape()).toEqual({
-      Grill: ["→ Spec", "Small fix: skip the spec → Build"],
+      Grill: [
+        "→ Spec",
+        "Needs a prototype → Prototype",
+        "Too big: chart a map → Wayfind",
+        "Small: build it now → Build",
+      ],
+      Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+      Prototype: ["Answered → Grill"],
       Spec: ["→ Tickets", "Needs more grilling → Grill"],
       Tickets: ["→ Build"],
       Build: ["→ Review"],
-      Review: ["→ Done", "Changes requested → Build"],
+      Review: ["Merged → Retro", "Changes requested → Build"],
+      Retro: ["→ Done"],
+      Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
     });
   });
 
@@ -944,9 +940,9 @@ describe("Routes", () => {
   test("a route to Done finishes the Idea", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
-    const review = await stage("Review");
-    await move(created.id, review.id);
-    const finish = review.routes.find((r) => r.toStageId === null);
+    const retro = await stage("Retro");
+    await move(created.id, retro.id);
+    const finish = retro.routes.find((r) => r.toStageId === null);
     if (!finish) throw new Error("No Finish route");
     const taken = await take(created.id, finish.id);
     expect(taken.status).toBe(200);

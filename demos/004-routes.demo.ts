@@ -75,7 +75,7 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
     page.getByRole("dialog").getByRole("group", { name: "Routes" }),
     "The Idea offers its Stage's Routes, in order",
   );
-  await tap(routeButton(page, "Small fix"));
+  await tap(routeButton(page, "Small: build it now"));
   await backToBoard(page);
   await spotlight(
     column(page, "Build").getByRole("button", {

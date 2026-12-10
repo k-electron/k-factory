@@ -1,7 +1,8 @@
 /**
  * The Pipeline: the Stages an Idea moves through after it leaves the Idea queue. Stages and
- * their Prompts are global (VISION.md). The defaults follow Matt Pocock's skills: grill the
- * idea, turn it into a spec, cut tickets, implement them, review the result.
+ * their Prompts are global (VISION.md). The defaults follow Matt Pocock's full AI-DLC (#74):
+ * grill the idea, detour through a map or a prototype when it needs one, turn it into a spec,
+ * cut tickets, implement them, review the PR and look back.
  */
 import type { LaunchOptions } from "./launch-options.ts";
 
@@ -36,8 +37,11 @@ export const SPEC_PROMPT =
 export const TICKETS_PROMPT =
   "/to-tickets {{issue}}\n\nOpen the tickets as sub-issues of {{issue}}.";
 
-/** The Stages a new install starts with. Changing them later is done in Settings. */
-export const DEFAULT_STAGES: readonly StageDefinition[] = [
+/**
+ * The first install's Pipeline and routes, kept as they were so that older installs migrate
+ * the same way whatever the defaults become (#83). Not offered anywhere else.
+ */
+export const FIRST_STAGES: readonly StageDefinition[] = [
   {
     name: "Grill",
     prompt:
@@ -45,18 +49,8 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
     policy: "fresh",
     launch: OPUS_HIGH,
   },
-  {
-    name: "Spec",
-    prompt: SPEC_PROMPT,
-    policy: "continue",
-    launch: OPUS_HIGH,
-  },
-  {
-    name: "Tickets",
-    prompt: TICKETS_PROMPT,
-    policy: "continue",
-    launch: OPUS_HIGH,
-  },
+  { name: "Spec", prompt: SPEC_PROMPT, policy: "continue", launch: OPUS_HIGH },
+  { name: "Tickets", prompt: TICKETS_PROMPT, policy: "continue", launch: OPUS_HIGH },
   {
     name: "Build",
     prompt: "/implement-spec {{issue}}\n\nIdea: {{title}}",
@@ -77,11 +71,8 @@ export interface RouteDefinition {
   to: string | null;
 }
 
-/**
- * The routes a Stage starts with, by its name (#61): forward by default, with a skip for a
- * small fix, a step back for more grilling, and the Build and Review loop.
- */
-export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+/** The first install's routes (#61), by Stage name. See FIRST_STAGES. */
+export const FIRST_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
   readonly RouteDefinition[]
 >([
@@ -106,6 +97,104 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
     [
       { name: "", to: null },
       { name: "Changes requested", to: "Build" },
+    ],
+  ],
+]);
+
+const stageNamed = (
+  stages: readonly StageDefinition[],
+  name: string,
+): StageDefinition => {
+  const found = stages.find((stage) => stage.name === name);
+  if (!found) throw new Error(`No Stage ${name}`);
+  return found;
+};
+
+/**
+ * The Stages a new install starts with: Matt Pocock's full AI-DLC (#74). Grill, Spec and
+ * Tickets share one conversation; Wayfind and Prototype are detours for big or unclear
+ * Ideas; Build implements the tickets test-first; Review is the owner's own look at the PR;
+ * Retro looks back in the Session it reviews. Diagnose is where a bug starts. Changing them
+ * later is done in Settings.
+ */
+export const DEFAULT_STAGES: readonly StageDefinition[] = [
+  stageNamed(FIRST_STAGES, "Grill"),
+  {
+    name: "Wayfind",
+    prompt:
+      "/wayfinder {{issue}}\n\nChart the map for this Idea, or resolve its next ticket.\n\nIdea: {{title}}\n\n{{notes}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Prototype",
+    prompt:
+      "/prototype\n\nIdea: {{title}} {{issue}}\n\n{{notes}}\n\nWrite the verdict to {{issue}} and keep the prototype's code on a prototype/ branch, out of main.",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  stageNamed(FIRST_STAGES, "Spec"),
+  stageNamed(FIRST_STAGES, "Tickets"),
+  stageNamed(FIRST_STAGES, "Build"),
+  {
+    name: "Review",
+    prompt:
+      "Walk me through the pull request for {{title}} {{issue}} and what the code review found. Fix what I ask for, then write the PR body with /pr.",
+    policy: "continue",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Retro",
+    prompt: "/retro\n\nLook back on the work for {{title}} {{issue}}.",
+    policy: "continue",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Diagnose",
+    prompt: "/diagnosing-bugs\n\nBug: {{title}} {{issue}}\n\n{{notes}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+];
+
+/** The routes each default Stage starts with, by its name (#74). */
+export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+  string,
+  readonly RouteDefinition[]
+>([
+  [
+    "Grill",
+    [
+      { name: "", to: "Spec" },
+      { name: "Needs a prototype", to: "Prototype" },
+      { name: "Too big: chart a map", to: "Wayfind" },
+      { name: "Small: build it now", to: "Build" },
+    ],
+  ],
+  [
+    "Wayfind",
+    [
+      { name: "Way is clear", to: "Spec" },
+      { name: "Turned out small", to: "Build" },
+    ],
+  ],
+  ["Prototype", [{ name: "Answered", to: "Grill" }]],
+  ["Spec", FIRST_ROUTES.get("Spec") ?? []],
+  ["Tickets", FIRST_ROUTES.get("Tickets") ?? []],
+  ["Build", FIRST_ROUTES.get("Build") ?? []],
+  [
+    "Review",
+    [
+      { name: "Merged", to: "Retro" },
+      { name: "Changes requested", to: "Build" },
+    ],
+  ],
+  ["Retro", [{ name: "", to: null }]],
+  [
+    "Diagnose",
+    [
+      { name: "Fixed", to: "Review" },
+      { name: "Needs a bigger change", to: "Grill" },
     ],
   ],
 ]);
