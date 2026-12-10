@@ -232,17 +232,51 @@ export class Sessions {
     }
   }
 
-  /** Types `prompt` into Session `id` after the Prompts before it, once it is ready. Never sent. */
+  /**
+   * Types `prompt` into Session `id` after the Prompts before it, once it is ready. Never sent.
+   * It is stored until then, so a restart still types it (#151).
+   */
   private type(id: string, prompt: string): void {
+    this.queue(id, this.store.owePrompt(id, prompt), prompt);
+  }
+
+  /** Types owed Prompt `owed` into Session `id` in its turn, or drops it if the Session stopped. */
+  private queue(id: string, owed: number, prompt: string): void {
     const typed = (this.typing.get(id) ?? Promise.resolve()).then(async () => {
+      if (this.closed) return; // still owed: the next k-factory types it
       try {
-        if (this.closed) return;
         if (await this.tmux.isRunning(id)) await this.tmux.typePrompt(id, prompt);
       } catch {
         // The Session ended; there is nothing to type into.
       }
+      this.store.forgetOwedPrompt(owed);
     });
     this.typing.set(id, typed);
+  }
+
+  /**
+   * Types the Prompts a stopped k-factory still owed (#151): each once its Session reports a
+   * conversation, which its Claude Code does once it is ready; dropped if the Session stopped.
+   * Called once, at start.
+   */
+  typeOwedPrompts(): void {
+    for (const { id, sessionId, text } of this.store.owedPrompts()) {
+      if (!this.typing.has(sessionId))
+        this.typing.set(sessionId, this.reported(sessionId));
+      this.queue(sessionId, id, text);
+    }
+  }
+
+  /**
+   * Waits for Session `id` to report a conversation, or to stop running. A k-factory that
+   * restarted can't wait on the ready signal: the one before it may have taken it.
+   */
+  private async reported(id: string): Promise<void> {
+    while (!this.closed) {
+      const held = (await this.tmux.held()).get(id);
+      if (held?.state !== "running" || held.conversation !== "") return;
+      await new Promise((done) => setTimeout(done, 250));
+    }
   }
 
   /** Stops typing for good, as k-factory's process ending would: called when it stops. */
@@ -258,6 +292,7 @@ export class Sessions {
     await this.tmux.killSession(id);
     this.store.closeSession(id);
     this.typing.delete(id);
+    this.store.forgetOwedPrompts(id);
   }
 
   /**
