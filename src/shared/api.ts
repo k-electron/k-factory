@@ -140,7 +140,19 @@ export interface Session {
   finished: boolean;
   /** What the Session needs from the Owner, if anything (#5). */
   attention: SessionAttention | null;
+  /** Why it is no longer running; null while it runs (#149). */
+  ending: SessionEnding | null;
 }
+
+/**
+ * Why a Session is no longer running (#149, ADR 0026). Exited: Claude Code ended, with its exit
+ * code, or the signal that stopped it. Closed: the Owner closed it, or k-factory did, as when
+ * Carry on replaced it. Lost: tmux or the Host went away.
+ */
+export type SessionEnding =
+  | { kind: "exited"; code: number | null; signal: number | null }
+  | { kind: "closed" }
+  | { kind: "lost" };
 
 /**
  * Waiting: Claude Code stopped partway through a turn for the Owner (a permission prompt, a

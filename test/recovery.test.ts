@@ -202,8 +202,18 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
 
   const flag = (args: string[], name: string) => args[args.indexOf(name) + 1];
 
-  test("killed Claude Code: Exited by its signal, then Carry on resumes it", async () => {
+  /** A Grill Session whose conversation is saved, since Claude Code saves one only once it has a message. */
+  async function talking(): Promise<string> {
     const { sessionId } = await grilling();
+    await h.send(sessionId, "hello");
+    await eventually(async () =>
+      expect(await h.screen(sessionId)).toContain("got: hello"),
+    );
+    return sessionId;
+  }
+
+  test("killed Claude Code: Exited by its signal, then Carry on resumes it", async () => {
+    const sessionId = await talking();
     const first = h.launches()[0];
     const launchedWith = first?.args[1] as string;
     process.kill(first?.pid as number, "SIGKILL");
@@ -242,7 +252,7 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
   });
 
   test("killed tmux server: Stopped as lost, then Carry on resumes with the Session's own Launch options", async () => {
-    const { sessionId } = await grilling();
+    const sessionId = await talking();
     const launchedWith = h.launches()[0]?.args[1] as string;
     const model = flag(h.launches()[0]?.args ?? [], "--model");
     await h.tmux.killServer();
@@ -269,7 +279,7 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
   });
 
   test("Host reboot: a new k-factory with no tmux server shows Stopped and carries on", async () => {
-    const { sessionId } = await grilling();
+    const sessionId = await talking();
     const launchedWith = h.launches()[0]?.args[1] as string;
     await pause(600);
     await h.restart({ reboot: true });

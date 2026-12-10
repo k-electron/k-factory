@@ -1,4 +1,4 @@
-import { BookOpen, SquareTerminal } from "lucide-react";
+import { BookOpen, RotateCcw, SquareTerminal } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
+import { endingWords } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { useKeyboardUp } from "../useKeyboardUp";
+import { ErrorAlert } from "./ErrorAlert";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -92,6 +94,27 @@ export function TerminalPage({
 
   const typeKey = (data: string) => connection?.type(data);
 
+  const ending = session?.ending ?? null;
+  const [carrying, setCarrying] = useState(false);
+  const [carryError, setCarryError] = useState<string>();
+  const carryOn = async () => {
+    setCarrying(true);
+    setCarryError(undefined);
+    try {
+      const carried = await api.carryOn(sessionId);
+      navigate({ page: "terminal", sessionId: carried.sessionId });
+    } catch (caught) {
+      setCarryError((caught as Error).message);
+    } finally {
+      setCarrying(false);
+    }
+  };
+  const carryOnButton = (
+    <Button size="sm" onClick={() => void carryOn()} disabled={carrying}>
+      <RotateCcw /> Carry on
+    </Button>
+  );
+
   const terminal = (
     <div
       // With the keyboard up the page fits what is visible above it, wherever iOS has
@@ -117,7 +140,9 @@ export function TerminalPage({
         <Alert className="m-2 w-auto">
           <AlertTitle>Claude Code has exited</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
-            Its last words stay below until you close it.
+            {ending ? endingWords(ending) : null} Its last words stay below until you
+            close it.
+            {carryOnButton}
             <Button
               size="sm"
               variant="outline"
@@ -128,11 +153,24 @@ export function TerminalPage({
           </AlertDescription>
         </Alert>
       ) : null}
-      {ended ? (
+      {ending?.kind === "lost" ? (
+        <Alert className="m-2 w-auto">
+          <AlertTitle>This Session stopped</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            {endingWords(ending)}
+            {carryOnButton}
+          </AlertDescription>
+        </Alert>
+      ) : ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>This Session has ended</AlertTitle>
           <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
         </Alert>
+      ) : null}
+      {carryError ? (
+        <div className="m-2">
+          <ErrorAlert error={carryError} />
+        </div>
       ) : null}
       <div className="relative min-h-0 flex-1 bg-background p-1">
         {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
