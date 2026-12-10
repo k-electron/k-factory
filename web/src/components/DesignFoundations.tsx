@@ -190,7 +190,11 @@ function TypeStyle({ name, use, className }: (typeof TYPE)[number]) {
 }
 
 const width = (element: HTMLElement) => getComputedStyle(element).width;
-const rounding = (element: HTMLElement) => getComputedStyle(element).borderTopLeftRadius;
+/** A radius as the browser has it; Tailwind's full radius is infinite, so it reads as full. */
+const rounding = (element: HTMLElement) => {
+  const radius = getComputedStyle(element).borderTopLeftRadius;
+  return Number.parseFloat(radius) > element.offsetWidth ? "full" : radius;
+};
 
 /** Design language 1.3's spacing steps, as the widths they keep. */
 const SPACE = [
