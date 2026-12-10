@@ -90,6 +90,9 @@ async function board(page: Page) {
   await page.goto(`${h.base}/w/${ws}`);
   const chip = page.getByRole("button", { name: "Faster sync", exact: true });
   await expect(chip).toBeVisible();
+  // The Move's sync to GitHub lands on its own time and takes the Sheet's Not synced yet line
+  // away, which would read as the Sheet shifting as it opens.
+  await expect(chip).not.toHaveAccessibleDescription(/Not synced yet/);
   return {
     chip,
     move: async (to: string) => {

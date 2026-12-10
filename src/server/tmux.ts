@@ -7,11 +7,13 @@ import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
 import type {
+  ContextReading,
   ExitStatus,
   SessionAttention,
   SessionState,
   TerminalSize,
 } from "../shared/api.ts";
+import { type PlanReading, readStatus } from "./meters.ts";
 import type { ReportedConversation } from "./transcript.ts";
 
 const execFileAsync = promisify(execFile);
@@ -42,6 +44,20 @@ export const FELL_BACK_OPTION = "@kf-fell-back";
 /** The pane option the `SessionStart` hook puts its `source` in: startup, resume, clear or compact. */
 export const SOURCE_OPTION = "@kf-source";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
+/**
+ * The pane option that counts the turns Claude Code's hooks have nudged about (ticket 143):
+ * `UserPromptSubmit` and `Stop` each add one, so the Reading view hears of a turn even when
+ * the transcript file's change went unseen.
+ */
+export const NUDGES_OPTION = "@kf-nudges";
+/**
+ * The pane options the status line sets (ticket 166): Claude Code's status line JSON, on one
+ * line, and the second it was read.
+ */
+export const STATUS_OPTION = "@kf-status";
+export const STATUS_AT_OPTION = "@kf-status-at";
+/** The pane option the `StopFailure` hook sets to the second a turn stopped on the rate limit. */
+export const LIMITED_OPTION = "@kf-limited-at";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -117,10 +133,20 @@ export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
   conversation: string;
+  /** The transcript file of that conversation, unchecked and "" before any report (#152). */
+  transcript: string;
   /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
   exit: ExitStatus | null;
   /** Its resume found no conversation, so a new one started in its place (#150). */
   conversationNotFound: boolean;
+  /** How many times its hooks have nudged that a turn began or ended (ticket 143). */
+  nudges: number;
+  /** Its context fill, as its status line last reported it; null before (ticket 166). */
+  context: ContextReading | null;
+  /** The plan's windows, as its status line last reported them; null when it had none. */
+  plan: PlanReading | null;
+  /** When it last stopped on the rate limit, in ms since the epoch; null if it never has. */
+  limitedAt: number | null;
 }
 
 export class TmuxDriver {
@@ -237,7 +263,9 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}}`,
+        // The status JSON comes last, after a tab, since it holds spaces of its own; the
+        // transcript comes last before the tab, since a path may hold spaces.
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -245,6 +273,9 @@ export class TmuxDriver {
     const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
+      const tab = line.indexOf("\t");
+      const fields = (tab === -1 ? line : line.slice(0, tab)).split(" ");
+      const statusJson = tab === -1 ? "" : line.slice(tab + 1);
       const [
         name,
         dead,
@@ -256,7 +287,11 @@ export class TmuxDriver {
         recorded,
         fellBack,
         source,
-      ] = line.split(" ");
+        nudges,
+        limited,
+        statusAt = "",
+        ...transcript
+      ] = fields;
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
       if (held.has(id)) continue;
@@ -267,7 +302,18 @@ export class TmuxDriver {
       // The resume failed and the fallback's conversation started afresh. A resume that ran,
       // then failed, reported "resume", and its fallback never started (#150).
       const conversationNotFound = fellBack === "1" && source === "startup";
-      held.set(id, { state, attention, conversation, exit, conversationNotFound });
+      const limitedAt = numberOrNull(limited);
+      held.set(id, {
+        state,
+        attention,
+        conversation,
+        transcript: transcript.join(" "),
+        exit,
+        conversationNotFound,
+        nudges: Number(nudges) || 0,
+        ...readStatus(statusJson, statusAt),
+        limitedAt: limitedAt === null ? null : limitedAt * 1000,
+      });
     }
     return held;
   }
@@ -428,6 +474,16 @@ export class TmuxDriver {
       ["set-buffer", "-b", buffer, "--", text],
       ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", this.paneTarget(id)],
     );
+  }
+
+  /**
+   * Sends `text` to the Session's program as the Owner's message (ticket 144): the same paste
+   * as `typePrompt`, line breaks kept, then Enter as a key of its own, so the paste has ended
+   * before Enter arrives and Enter sends it rather than joining it.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.typePrompt(id, text);
+    await this.run(["send-keys", "-t", this.paneTarget(id), "Enter"]);
   }
 
   /** Ends Session `id`, and releases anything still waiting for it to be ready. */

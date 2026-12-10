@@ -10,15 +10,23 @@
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
-import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pipeline.ts";
+import {
+  isSessionPolicy,
+  openToContinue,
+  renderPrompt,
+  type SessionPolicy,
+} from "../shared/pipeline.ts";
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
-import type { OwedPrompt, Store } from "./store.ts";
+import type { PlanReading } from "./meters.ts";
+import { ownerStatusLine } from "./status-line.ts";
+import { NotFound, type OwedPrompt, type Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
   readTranscriptPage,
+  readTranscriptSince,
   reportedTranscript,
 } from "./transcript.ts";
 
@@ -35,6 +43,8 @@ export class Sessions {
   private readonly store: Store;
   private readonly tmux: TmuxDriver;
   private readonly claudeProgram: string;
+  /** The Owner's own Claude Code settings folder, where their status line is (ticket 166). */
+  private readonly claudeConfigDir: string;
   /**
    * For each Session this server started, when the next Prompt can be typed into it: once its
    * Claude Code is ready and every Prompt before it has gone in, so Prompts arrive in order.
@@ -49,34 +59,58 @@ export class Sessions {
   private readonly watches = new Set<ReturnType<typeof setInterval>>();
   /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
   private following: Promise<unknown> = Promise.resolve();
+  /** Each Session's plan reading as k-factory last saw it; undefined before the first look. */
+  private planSeen: Map<string, string> | undefined;
 
-  constructor(store: Store, tmux: TmuxDriver, claudeProgram: string) {
+  constructor(
+    store: Store,
+    tmux: TmuxDriver,
+    claudeProgram: string,
+    claudeConfigDir: string,
+  ) {
     this.store = store;
     this.tmux = tmux;
     this.claudeProgram = claudeProgram;
+    this.claudeConfigDir = claudeConfigDir;
   }
 
   /**
-   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, or
-   * the one `before` a cursor. Undefined when tmux doesn't hold the Session.
+   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, the
+   * one `before` a cursor, or the turns `since` one (ticket 143). Undefined when tmux doesn't
+   * hold the Session.
    */
-  async transcript(id: string, before?: string): Promise<TranscriptPage | undefined> {
+  async transcript(
+    id: string,
+    at: { before?: string; since?: string } = {},
+  ): Promise<TranscriptPage | undefined> {
+    const path = await this.transcriptFile(id);
+    if (path === undefined) return undefined;
+    if (path === null) return { status: "restart" };
+    return at.since === undefined
+      ? readTranscriptPage(path, at.before)
+      : readTranscriptSince(path, at.since);
+  }
+
+  /**
+   * The transcript file Session `id`'s Claude Code last reported, once checked: null when it
+   * reported none fit to read, undefined when tmux doesn't hold the Session.
+   */
+  async transcriptFile(id: string): Promise<string | null | undefined> {
     const reported = await this.tmux.reported(id);
-    if (!reported) return undefined;
-    const path = reportedTranscript(reported);
-    return path === null ? { status: "restart" } : readTranscriptPage(path, before);
+    return reported && reportedTranscript(reported);
   }
 
   /**
    * Every Session tmux holds, having stored the conversation each one's Claude Code last
    * reported, so it outlives tmux (ADR 0026). k-factory's poll reads Sessions through this, and
    * so does anything about to rely on a Session's conversation. Reads run one at a time, so an
-   * older read never lands after a newer one.
+   * older read never lands after a newer one. It also keeps the plan's usage each status line
+   * reported, then any stop on the rate limit, which goes by the readings (ticket 166).
    */
   held(): Promise<ReadonlyMap<string, HeldSession>> {
     const read = this.following.then(async () => {
       const held = await this.tmux.held();
-      for (const [id, { conversation, conversationNotFound }] of held) {
+      for (const [id, { conversation, transcript, conversationNotFound }] of held) {
         if (conversationNotFound) this.store.markConversationNotFound(id);
         const stored = this.store.conversationOf(id);
         if (
@@ -86,11 +120,44 @@ export class Sessions {
         ) {
           this.store.followConversation(id, conversation);
         }
+        const path = reportedTranscript({ conversation, transcript });
+        if (stored !== undefined && path !== null) {
+          this.store.noteTranscript(id, conversation, path);
+        }
+      }
+      for (const plan of this.newPlanReadings(held)) this.store.recordPlanReading(plan);
+      for (const { limitedAt } of held.values()) {
+        if (limitedAt !== null) this.store.recordRateLimitStop(limitedAt);
       }
       return held;
     });
     this.following = read.catch(() => {});
     return read;
+  }
+
+  /**
+   * The plan readings in `held` that k-factory hasn't seen before, oldest first, so the newest
+   * is recorded last and an older one still in a pane never wins back. Readings carry whole
+   * seconds, so within a second they go by when k-factory first saw each. On the first look
+   * after a start, which can't tell, only a reading newer than the kept one counts.
+   */
+  private newPlanReadings(held: ReadonlyMap<string, HeldSession>): PlanReading[] {
+    const firstLook = this.planSeen === undefined;
+    const before = this.planSeen ?? new Map<string, string>();
+    const seen = new Map<string, string>();
+    const fresh: PlanReading[] = [];
+    for (const [id, { plan }] of held) {
+      if (!plan) continue;
+      const key = JSON.stringify(plan);
+      seen.set(id, key);
+      if (before.get(id) !== key) fresh.push(plan);
+    }
+    this.planSeen = seen;
+    const kept = firstLook ? this.store.planUsage(Date.now()).readAt : null;
+    // A stable sort keeps tmux's order within a second: a look sees them at the same moment.
+    return fresh
+      .filter((plan) => kept === null || plan.readAt > kept)
+      .sort((a, b) => a.readAt - b.readAt);
   }
 
   async list(): Promise<Session[]> {
@@ -113,6 +180,7 @@ export class Sessions {
         finished: state !== "stopped" && done.has(row.ideaId),
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),
+        context: tmux?.context ?? null,
       };
     });
   }
@@ -138,7 +206,12 @@ export class Sessions {
     }
     const stage = this.store.stage(idea.stageId);
     await this.held();
-    const last = this.store.sessionToContinue(ideaId, idea.flowId);
+    const flowStageIds =
+      idea.flowId === null
+        ? null
+        : (this.store.flows().find((flow) => flow.id === idea.flowId)?.stageIds ?? []);
+    const open = openToContinue(this.store.sessionOpens(), ideaId, flowStageIds);
+    const last = open ? this.store.session(open.sessionId) : undefined;
     const carryingOn = policy === "continue" && last !== undefined;
     // Back at a Stage this conversation has been at, the Return Prompt points at what came
     // back rather than opening the Stage again (#101).
@@ -202,6 +275,7 @@ export class Sessions {
       conversation,
       opening.launch,
       this.tmux.readyChannel(id),
+      ownerStatusLine(this.claudeConfigDir, opening.folder),
     );
     await this.tmux.createSession(id, opening.folder, command.program, command.args);
     this.store.addSession({
@@ -354,6 +428,108 @@ export class Sessions {
       row.conversationId,
     );
     return sessionId;
+  }
+
+  /**
+   * Carries on in `conversationId`, one the Idea had, in a new Session at the Idea's Stage with that
+   * Stage's Launch options, and types the Carry on Prompt in (#152). Refused while a running
+   * Session is in that conversation, as Claude Code would refuse it. Returns the new Session.
+   */
+  async carryOnIn(ideaId: string, conversationId: string): Promise<string> {
+    const idea = this.store.idea(ideaId);
+    const had = this.store
+      .conversationsOfIdea(ideaId)
+      .some((each) => each.conversationId === conversationId);
+    if (!had) throw new NotFound("This Idea never had that conversation");
+    if (idea.stageId === null) {
+      throw new Refused(
+        "Move the Idea onto the Pipeline, then carry on in one of its conversations",
+      );
+    }
+    const workspace = this.store.workspace(idea.workspaceId);
+    if (!isFolder(workspace.folder)) {
+      throw new FolderMissing("The Workspace's folder is missing");
+    }
+    const held = await this.held();
+    const inUse = this.store
+      .sessions()
+      .some(
+        (row) =>
+          row.ideaId === ideaId &&
+          row.conversationId === conversationId &&
+          held.get(row.id)?.state === "running",
+      );
+    if (inUse) {
+      throw new Refused(
+        "A running Session is in this conversation. Close it, then carry on here.",
+      );
+    }
+    const stage = this.store.stage(idea.stageId);
+    const sessionId = await this.start(
+      {
+        ideaId,
+        stageId: stage.id,
+        folder: workspace.folder,
+        launch: effectiveLaunchOptions(
+          stage.launch,
+          this.store.overrides(workspace.id)[stage.id],
+        ),
+        prompt: CARRY_ON_PROMPT,
+      },
+      { conversationId, resume: true },
+    );
+    this.store.addSessionOpen(
+      { ideaId, sessionId, stageId: stage.id, carriedOn: false },
+      conversationId,
+    );
+    return sessionId;
+  }
+
+  /**
+   * Sends the Owner's message from the Compose field into Session `id`'s Claude Code, as if
+   * pasted into its terminal and Enter pressed (ticket 144). After any Prompt still owed to it,
+   * so they arrive in order.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.sendMessage(id, text);
+  }
+
+  /**
+   * Types a Compose field draft into Session `id`'s Claude Code input, unsent, as a Prompt is
+   * (ticket 144, ADR-0006): the Owner finishes it in the Terminal view.
+   */
+  async typeDraft(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.typePrompt(id, text);
+  }
+
+  /**
+   * Checks that `text` can go into Session `id` now, once its owed Prompts have gone in: its
+   * Claude Code runs and isn't Waiting.
+   */
+  private async intoRunning(id: string, text: string): Promise<void> {
+    if (text.trim() === "") throw new RangeError("A message needs text");
+    this.store.session(id); // throws if there is no such Session
+    const held = (await this.tmux.held()).get(id);
+    if (held?.state === "exited") {
+      throw new Refused(
+        "Claude Code has exited in this Session. Carry on to pick up the conversation where it left off.",
+      );
+    }
+    if (held?.state !== "running") {
+      throw new Refused(
+        "This Session has stopped. Carry on to pick up the conversation where it left off.",
+      );
+    }
+    // While Waiting, Claude Code shows a permission or question dialog rather than its input,
+    // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
+    if (held.attention === "waiting") {
+      throw new Refused(
+        "Claude Code is asking something. Answer it in the terminal first, then send again.",
+      );
+    }
+    await this.typing.get(id);
   }
 
   async stop(sessionId: string): Promise<void> {

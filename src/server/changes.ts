@@ -7,6 +7,7 @@ import type { HeldSession } from "./tmux.ts";
 
 export class Changes {
   private readonly listeners = new Set<() => void>();
+  private readonly transcriptListeners = new Set<(sessionId: string) => void>();
   private timer: NodeJS.Timeout | undefined;
   private lastPanes = "";
   private stopped = false;
@@ -20,9 +21,21 @@ export class Changes {
     for (const listener of this.listeners) listener();
   }
 
+  /** Hears of each change to a Session's Transcript that a Device reads (ticket 143). */
+  subscribeTranscripts(listener: (sessionId: string) => void): () => void {
+    this.transcriptListeners.add(listener);
+    return () => this.transcriptListeners.delete(listener);
+  }
+
+  /** Tells every Device reading Session `sessionId` that its Transcript changed. */
+  transcriptChanged(sessionId: string): void {
+    for (const listener of this.transcriptListeners) listener(sessionId);
+  }
+
   /**
    * Reads the Sessions tmux holds every `intervalMs` and announces a change when a Session
-   * starts, exits or closes, or starts or stops needing the Owner (#5).
+   * starts, exits or closes, starts or stops needing the Owner (#5), or its status line
+   * reports, or it stops on the rate limit (ticket 166).
    */
   watchSessions(
     held: () => Promise<ReadonlyMap<string, HeldSession>>,
@@ -39,8 +52,9 @@ export class Changes {
       }
       const panes = [...sessions]
         .map(
-          ([id, { state, attention, conversationNotFound }]) =>
-            `${id}:${state}:${attention}:${conversationNotFound}`,
+          ([id, { state, attention, conversationNotFound, context, plan, limitedAt }]) =>
+            // Readings carry whole seconds, so two in one second differ only in their numbers.
+            `${id}:${state}:${attention}:${conversationNotFound}:${JSON.stringify(context)}:${JSON.stringify(plan)}:${limitedAt}`,
         )
         .sort()
         .join(",");
@@ -57,5 +71,6 @@ export class Changes {
     this.stopped = true;
     clearInterval(this.timer);
     this.listeners.clear();
+    this.transcriptListeners.clear();
   }
 }

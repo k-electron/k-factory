@@ -12,6 +12,7 @@
 // Claude Code does when it needs the Owner (#5): `/ask` (a permission prompt), `/question`
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
+// `/grill-questions` ends its turn with questions in plain text, as a Grill does: no dialog.
 // `/bell` rings the terminal bell. `/fail` ends the program with exit code 1.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
 // Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
@@ -22,6 +23,16 @@
 // `/transcript SECTION` adds a made-up section instead of a turn (see SECTIONS), and `/clear`
 // starts a new conversation, as Claude Code's does. All of it is made up: no real names,
 // hosts, paths or logins.
+// Like Claude Code it runs the `statusLine` command in `--settings` (ticket 166) with its JSON
+// on stdin, pretty-printed as the docs show it: once the conversation starts, and after each
+// reply. Each reply adds 16,000 tokens of context, 10% of a made-up 160,000-token
+// auto-compact window in a 200,000-token one; before the first reply the percentages are
+// null. A `rate-limits.json` file in `$KF_TEST_LOG` is sent as `rate_limits` once a reply has
+// come. The last input is kept in `<pid>.statusline-input`, and what the command printed is
+// appended to `<pid>.statusline-output`. `/rate-limit` ends the turn on the rate limit: it
+// runs the `StopFailure` hooks with `error: "rate_limit"` instead of answering. A
+// `status-line-second` file in `$KF_TEST_LOG` holds the clock still for the status line: its
+// `date` prints the epoch second in it, so readings can land in the same second.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
@@ -44,6 +55,9 @@ writeFileSync(`${log}.noflicker`, process.env.CLAUDE_CODE_NO_FLICKER ?? "");
 let conversation = "";
 let resume = false;
 let settings = "{}";
+/** Tokens in context, as of the last reply. */
+let contextTokens = 0;
+let replies = 0;
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
   if (arg === "--resume") {
@@ -159,6 +173,11 @@ function send() {
     process.stdout.write("Do you want to proceed?\r\n");
     return;
   }
+  if (line === "/rate-limit") {
+    runHooks("StopFailure", { error: "rate_limit" });
+    process.stdout.write("API Error: made-up rate limit reached\r\n> ");
+    return;
+  }
   if (line === "/exit") {
     // Like Claude Code's /exit: the program ends, and its pane is left behind.
     process.stdout.write("fake claude exited\r\n");
@@ -169,9 +188,68 @@ function send() {
     process.stdout.write("fake claude failed\r\n");
     process.exit(1);
   }
-  record(assistantEntry(`Made-up reply to: ${line}`));
+  record(
+    assistantEntry(
+      line === "/grill-questions"
+        ? "Two made-up questions:\n\n1. Which made-up colour first?\n2. When should it ship?"
+        : `Made-up reply to: ${line}`,
+    ),
+  );
   runHooks("Stop", {});
+  replies++;
+  contextTokens += 16_000;
+  runStatusLine();
   process.stdout.write("> ");
+}
+
+/**
+ * Runs the `statusLine` command given in `--settings`, as Claude Code does, with its JSON on
+ * stdin, in this folder. Keeps the input, and appends what the command printed.
+ */
+function runStatusLine() {
+  const command = JSON.parse(settings).statusLine?.command;
+  if (!command) return;
+  const window = 200_000;
+  const compactWindow = 160_000;
+  const used = replies === 0 ? null : Math.round((contextTokens * 100) / compactWindow);
+  const rateLimits = join(dir, "rate-limits.json");
+  const status = {
+    session_id: conversation,
+    transcript_path: transcriptPath(),
+    cwd: process.cwd(),
+    model: { id: "made-up-model", display_name: "Made-up" },
+    workspace: { current_dir: process.cwd(), project_dir: process.cwd() },
+    version: "0.0.0-made-up",
+    context_window: {
+      total_input_tokens: contextTokens,
+      total_output_tokens: replies * 100,
+      context_window_size: window,
+      used_percentage: used,
+      remaining_percentage: used === null ? null : 100 - used,
+      current_usage:
+        replies === 0
+          ? null
+          : {
+              input_tokens: 1000,
+              output_tokens: 100,
+              cache_creation_input_tokens: 5000,
+              cache_read_input_tokens: contextTokens - 6000,
+            },
+    },
+    ...(replies > 0 && existsSync(rateLimits)
+      ? { rate_limits: JSON.parse(readFileSync(rateLimits, "utf8")) }
+      : {}),
+  };
+  const input = JSON.stringify(status, null, 2);
+  writeFileSync(`${log}.statusline-input`, input);
+  let printed;
+  try {
+    printed = execFileSync("/bin/sh", ["-c", command], { input, env: statusLineEnv() });
+  } catch (error) {
+    // A status line that fails shows what it printed, and Claude Code carries on.
+    printed = error.stdout ?? "";
+  }
+  appendFileSync(`${log}.statusline-output`, printed);
 }
 
 /** The transcript file of the conversation running now. */
@@ -309,13 +387,32 @@ const SECTIONS = {
 };
 
 /**
+ * The status line's environment: as this program's, with `date` printing the second in
+ * `status-line-second` when that file exists.
+ */
+function statusLineEnv() {
+  const second = join(dir, "status-line-second");
+  if (!existsSync(second)) return process.env;
+  const bin = join(dir, "still-clock");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(
+    join(bin, "date"),
+    `#!/bin/sh\nprintf '%s\\n' '${readFileSync(second, "utf8").trim()}'\n`,
+    { mode: 0o755 },
+  );
+  return { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+}
+
+/**
  * Runs the `event` hooks given in `--settings`, as Claude Code does: each group whose matcher
  * matches the tool, with the event's JSON on stdin.
  */
 function runHooks(event, payload) {
   const groups = JSON.parse(settings).hooks?.[event] ?? [];
+  // A tool's events match on its name; `StopFailure` matches on its error type.
+  const matched = payload.tool_name ?? payload.error ?? "";
   for (const { matcher, hooks } of groups) {
-    if (matcher && !new RegExp(`^(${matcher})$`).test(payload.tool_name ?? "")) continue;
+    if (matcher && !new RegExp(`^(${matcher})$`).test(matched)) continue;
     for (const { command } of hooks) {
       try {
         execFileSync("/bin/sh", ["-c", command], {
@@ -338,5 +435,6 @@ const hold = join(dir, "hold-ready");
 const ready = () => {
   if (existsSync(hold)) return setTimeout(ready, 50);
   runHooks("SessionStart", startPayload(resume ? "resume" : "startup"));
+  runStatusLine();
 };
 ready();
