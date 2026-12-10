@@ -55,13 +55,22 @@ export interface TerminalConnection {
 }
 
 /**
+ * What makes the Session take this terminal's size (#52, ADR 0023): sent only by a page the
+ * Owner can see, since tmux can't tell a hidden tab from one in view.
+ */
+const CLAIM: TerminalClientMessage = { type: "claim" };
+const RELEASE: TerminalClientMessage = { type: "release" };
+
+const isVisible = () => document.visibilityState !== "hidden";
+
+/**
  * Retries when the page becomes visible again, or the browser comes back online while the
  * page is visible: a hidden page is a sleeping phone, where a socket only drops again (k-bench
  * fixed the same in its reconnect).
  */
 function retryWhenAwake(retry: () => void): () => void {
   const retryIfVisible = () => {
-    if (document.visibilityState !== "hidden") retry();
+    if (isVisible()) retry();
   };
   document.addEventListener("visibilitychange", retryIfVisible);
   window.addEventListener("online", retryIfVisible);
@@ -138,9 +147,15 @@ export function connectTerminal(
     connection = keepConnected({
       open: () => {
         const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-        return new WebSocket(
+        const socket = new WebSocket(
           `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`,
         );
+        // Each socket, reconnects included, claims the Session's size only if the Owner can
+        // see the page as it opens. Ahead of what was typed meanwhile.
+        socket.addEventListener("open", () => {
+          if (isVisible()) socket.send(JSON.stringify(CLAIM));
+        });
+        return socket;
       },
       wake: retryWhenAwake,
       output: (data, replacesScreen) =>
@@ -174,6 +189,13 @@ export function connectTerminal(
     send(automatic ? { type: "input", data, automatic } : { type: "input", data }),
   );
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
+  // The page coming into view claims the Session's size, and going out of view lets go of it.
+  // Only on an open socket: a claim kept for a socket still opening could go out once the page
+  // is hidden again, and that socket claims as it opens anyway, if the page is visible then.
+  const claimWhenVisible = () => {
+    if (connection?.connected()) send(isVisible() ? CLAIM : RELEASE);
+  };
+  document.addEventListener("visibilitychange", claimWhenVisible);
 
   return {
     type: typeKey,
@@ -189,6 +211,7 @@ export function connectTerminal(
     focus: () => terminal.focus(),
     dispose() {
       disposed = true;
+      document.removeEventListener("visibilitychange", claimWhenVisible);
       connection?.close();
       typedLine?.dispose();
       stopShiftEnter();
