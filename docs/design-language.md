@@ -329,6 +329,23 @@ last one the Owner tapped. Before any, a phone opens the Reading view and a wide
 terminal. A Session that has just opened with its Prompt typed in and unsent opens in the
 terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 
+**Where it lives.** The Owner allowed it: "Feel free to reasonably leverage local storage on
+the browser for all this convenience features that need temporary storage."
+
+- State that is one device's own, for convenience, and can be lost without harm lives in the
+  browser's localStorage: Compose drafts per Session, the last view, a scroll place, a notice
+  dismissed on this device. Anything durable or shared between devices stays on the Host or
+  GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
+- Every key starts `k-factory.`, and every value is stored with the version of its format;
+  a new version still reads the old one, so nothing the Owner chose is lost to an update.
+- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; a Compose draft has its own,
+  `COMPOSE_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+- A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
+  the Session is gone, whatever page is open.
+- Never a secret: no token, password or key goes in browser storage.
+- All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read
+  before the app loads (ADR 0024).
+
 ### 3.10 Situational feedback and page notices (1, 17, 18)
 
 Feedback is one of two kinds, and each has a look of its own, so the Owner tells them apart at a

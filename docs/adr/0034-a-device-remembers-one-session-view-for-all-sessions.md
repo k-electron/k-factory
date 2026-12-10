@@ -21,3 +21,4 @@ Spec #140 gives every Session two views, the Reading view and the Terminal view 
 - Switching views in one Session changes what every other Session opens in on that Device, which is the point, and it is one tap back.
 - The typed-Prompt rule rides on the history entry, so a link to a Session (which carries no such entry) always opens the remembered view.
 - §3.9 lists the view as the one per-Device choice among the per-place ones, so it no longer contradicts itself.
+- The choice is stored as design language §3.9's rules for browser storage say: under a `k-factory.` key, with a version, and a choice stored before versions still reads.
