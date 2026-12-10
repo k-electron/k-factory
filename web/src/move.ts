@@ -1,5 +1,4 @@
 import { api, type Idea, type Stage } from "./api";
-import type { ConfirmFinish } from "./components/FinishConfirmation";
 import { DONE, IDEA_QUEUE, type RouteWords, routeWords, toStageId } from "./place";
 import { navigate } from "./route";
 
@@ -23,6 +22,15 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
   }
   return targets;
 }
+
+/**
+ * Finishes an Idea with `finish`, asking first whether its running Sessions should stop
+ * (#84). `finish` takes the answer.
+ */
+export type ConfirmFinish = (
+  idea: Idea,
+  finish: (stopSessions: boolean) => Promise<unknown>,
+) => Promise<void>;
 
 /** A Move an Idea offers as a button, ahead of the picker. */
 export interface MoveOffer extends RouteWords {
@@ -58,7 +66,7 @@ export function moveOffers(
     ...routeWords(stages, route),
     take: () =>
       route.toStageId === null
-        ? confirmFinish(idea, () => api.takeRoute(idea.id, route.id))
+        ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
         : api.takeRoute(idea.id, route.id).then(({ sessionId }) => landIn(sessionId)),
   }));
 }
@@ -79,7 +87,7 @@ export async function moveIdeaTo(
   confirmFinish: ConfirmFinish,
 ): Promise<void> {
   if (value === DONE) {
-    await confirmFinish(idea, () => api.finishIdea(idea.id));
+    await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
   landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId);

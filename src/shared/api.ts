@@ -61,6 +61,8 @@ export interface Session {
   launch: LaunchOptions;
   createdAt: number;
   state: SessionState;
+  /** Still open, running or exited, for an Idea that is Done (#84). */
+  finished: boolean;
 }
 
 /**

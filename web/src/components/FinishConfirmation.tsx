@@ -10,31 +10,30 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Session } from "../../../src/shared/api.ts";
-import { api, type Idea } from "../api";
+import type { Idea } from "../api";
+import type { ConfirmFinish } from "../move";
+import { ErrorAlert } from "./ErrorAlert";
 
-/**
- * Finishes an Idea by `finish`: at once when none of its Sessions runs, and otherwise once the
- * owner says whether its Sessions keep running (#84).
- */
-export type ConfirmFinish = (idea: Idea, finish: () => Promise<unknown>) => Promise<void>;
+const ConfirmFinishContext = createContext<ConfirmFinish | undefined>(undefined);
 
-const ConfirmFinishContext = createContext<ConfirmFinish>(async (_idea, finish) => {
-  await finish();
-});
-
-/** How the Moves under a FinishConfirmation finish an Idea. */
-export const useConfirmFinish = () => useContext(ConfirmFinishContext);
+/** How a Move under a FinishConfirmation finishes an Idea. */
+export function useConfirmFinish(): ConfirmFinish {
+  const confirm = useContext(ConfirmFinishContext);
+  if (!confirm) throw new Error("Finishing an Idea needs a FinishConfirmation around it");
+  return confirm;
+}
 
 interface Asking {
   idea: Idea;
-  finish: () => Promise<unknown>;
+  finish: (stopSessions: boolean) => Promise<unknown>;
   running: number;
 }
 
 /**
- * Asks before an Idea with running Sessions is finished (#79): Finish leaves them running,
- * marked Finished; Stop its Sessions stops them too. Either way Continue can carry on the
- * Idea's conversation later, as for any stopped Session.
+ * Asks before an Idea with running Sessions is finished (#84): Finish leaves its Sessions
+ * open, marked Finished; Stop its Sessions stops them, running or exited. Either way
+ * Continue can carry on the Idea's conversation later. An Idea with none running finishes
+ * at once.
  */
 export function FinishConfirmation({
   sessions,
@@ -44,21 +43,29 @@ export function FinishConfirmation({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState<Asking>();
-  const ofIdea = (idea: Idea) => sessions.filter((session) => session.ideaId === idea.id);
+  const [error, setError] = useState<string>();
 
   const confirm: ConfirmFinish = async (idea, finish) => {
-    const running = ofIdea(idea).filter((session) => session.state === "running").length;
+    const running = sessions.filter(
+      (session) => session.ideaId === idea.id && session.state === "running",
+    ).length;
     if (running === 0) {
-      await finish();
+      await finish(false);
       return;
     }
+    setError(undefined);
     setAsking({ idea, finish, running });
   };
 
-  const finishAndStop = async ({ idea, finish }: Asking) => {
-    await finish();
-    for (const session of ofIdea(idea)) {
-      if (session.state !== "stopped") await api.stopSession(session.id);
+  // The dialog stays open until the finish lands, and shows why when it doesn't.
+  const answer = (stopSessions: boolean) => async (event: { preventDefault(): void }) => {
+    event.preventDefault();
+    if (!asking) return;
+    try {
+      await asking.finish(stopSessions);
+      setAsking(undefined);
+    } catch (caught) {
+      setError((caught as Error).message);
     }
   };
 
@@ -80,17 +87,13 @@ export function FinishConfirmation({
                 Either way, Continue can carry on the conversation later.
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <ErrorAlert error={error} />
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                variant="outline"
-                onClick={() => void finishAndStop(asking)}
-              >
+              <AlertDialogAction variant="outline" onClick={answer(true)}>
                 Stop its Sessions
               </AlertDialogAction>
-              <AlertDialogAction onClick={() => void asking.finish()}>
-                Finish
-              </AlertDialogAction>
+              <AlertDialogAction onClick={answer(false)}>Finish</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         ) : null}

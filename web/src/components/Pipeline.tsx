@@ -61,6 +61,9 @@ export function Pipeline({
       .filter((session) => session.state === "running")
       .map((session) => session.ideaId),
   );
+  const finished = new Set(
+    state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
+  );
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
   const done = ideas
     .filter((idea) => idea.doneAt !== null)
@@ -71,6 +74,7 @@ export function Pipeline({
         idea={idea}
         stages={state.stages}
         running={running.has(idea.id)}
+        finished={finished.has(idea.id)}
         current={idea.id === currentIdeaId}
         onOpen={() => setOpenIdeaId(idea.id)}
       />
