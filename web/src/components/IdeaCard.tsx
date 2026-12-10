@@ -5,6 +5,7 @@ import {
   TerminalSquare,
   Trash2,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,16 +33,28 @@ export function IdeaCard({
   idea,
   stages,
   running,
+  current = false,
   onOpen,
 }: {
   idea: Idea;
   stages: Stage[];
   running: boolean;
+  /** Whether this is the Idea whose Session is open beside the Pipeline. */
+  current?: boolean;
   onOpen: () => void;
 }) {
   const offers = moveOffers(idea, stages);
+  const element = useRef<HTMLDivElement>(null);
+  // The current Idea is scrolled into sight, wherever it sits in the panel.
+  useEffect(() => {
+    if (current) element.current?.scrollIntoView({ block: "nearest" });
+  }, [current]);
   return (
-    <ButtonCard className="gap-1 py-3">
+    <ButtonCard
+      className="gap-1 py-3 aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
+      aria-current={current || undefined}
+      ref={element}
+    >
       <CardHeader className="px-3">
         <CardTitle className="text-sm leading-snug wrap-anywhere">
           <ButtonCardTrigger onClick={onOpen}>{idea.title}</ButtonCardTrigger>
