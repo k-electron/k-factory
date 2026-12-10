@@ -15,36 +15,52 @@ const PRIMER = {
   hover: "0.1s",
 };
 
+interface Seen {
+  slot: string;
+  state: string;
+  duration: string;
+  easing: string;
+  /** Where the panel's top edge was as it appeared. */
+  top: number;
+}
+
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
-  // Records each chip a script animates, and each Sheet's animation as it opens and closes.
+  // Records the first keyframe of each chip a script animates, and each Sheet and Dialog as it
+  // appears and as it opens or closes.
   await context.addInitScript(`
     window.__animated = [];
     const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      window.__animated.push(this.getAttribute("aria-label"));
-      return animate.apply(this, args);
+    Element.prototype.animate = function (keyframes, options) {
+      window.__animated.push({
+        label: this.getAttribute("aria-label"),
+        from: Array.isArray(keyframes) ? keyframes[0]?.transform ?? "" : "",
+      });
+      return animate.call(this, keyframes, options);
     };
-    window.__sheet = [];
+    const PANELS = ["sheet-content", "dialog-content"];
+    window.__panels = [];
     const note = (el) => {
+      const slot = el.getAttribute("data-slot");
+      if (!PANELS.includes(slot)) return;
       const style = getComputedStyle(el);
-      window.__sheet.push({
+      window.__panels.push({
+        slot,
         state: el.getAttribute("data-state"),
         duration: style.animationDuration,
         easing: style.animationTimingFunction,
+        top: el.getBoundingClientRect().top,
       });
     };
     new MutationObserver((records) => {
       for (const record of records) {
         if (record.type === "attributes") {
-          if (record.target.getAttribute("data-slot") === "sheet-content") note(record.target);
+          note(record.target);
           continue;
         }
         for (const node of record.addedNodes) {
-          if (!(node instanceof Element)) continue;
-          const sheets = [node, ...node.querySelectorAll("*")];
-          for (const el of sheets) if (el.getAttribute("data-slot") === "sheet-content") note(el);
+          if (node instanceof Element) [node, ...node.querySelectorAll("[data-slot]")].forEach(note);
         }
       }
     }).observe(document, {
@@ -69,52 +85,68 @@ async function board(page: Page) {
       title: "Faster sync",
     })
   ).body.id;
-  const stage = (name: string) =>
-    (h.state() as Promise<{ stages: { id: string; name: string }[] }>).then(
-      (state) => state.stages.find((s) => s.name === name)?.id,
-    );
+  const stage = async (name: string) =>
+    (await h.state()).stages.find((s: { name: string }) => s.name === name)?.id;
   await h.api("POST", `/api/ideas/${idea}/moves`, { to: await stage("Grill") });
   await page.goto(`${h.base}/w/${ws}`);
   const chip = page.getByRole("button", { name: "Faster sync", exact: true });
   await expect(chip).toBeVisible();
   return {
     chip,
-    move: async (to: string) =>
-      h.api("POST", `/api/ideas/${idea}/moves`, { to: await stage(to) }),
+    move: async (to: string) => {
+      await h.api("POST", `/api/ideas/${idea}/moves`, { to: await stage(to) });
+      await expect(
+        page
+          .getByRole("region", { name: to, exact: true })
+          .getByRole("button", { name: "Faster sync", exact: true }),
+      ).toBeVisible();
+    },
   };
 }
 
-const sheetLog = (page: Page) =>
-  page.evaluate<{ state: string; duration: string; easing: string }[]>("window.__sheet");
-const animated = (page: Page) => page.evaluate<string[]>("window.__animated");
+const panels = (page: Page, slot: string) =>
+  page.evaluate<Seen[]>(`window.__panels.filter((seen) => seen.slot === "${slot}")`);
+const animated = (page: Page) =>
+  page.evaluate<{ label: string; from: string }[]>("window.__animated");
+const transition = (page: Page, name: string) =>
+  page
+    .getByRole("button", { name, exact: true })
+    .evaluate((el) => getComputedStyle(el).transitionDuration);
 
 test("a Sheet opens and closes with Primer's timings, and controls use its hover timing", async ({
   page,
 }) => {
   const { chip } = await board(page);
-  expect(await chip.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
-    PRIMER.hover,
-  );
+  expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
 
   await chip.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  const log = await sheetLog(page);
-  expect(log.find((entry) => entry.state === "open")).toMatchObject(PRIMER.open);
-  expect(log.find((entry) => entry.state === "closed")).toMatchObject(PRIMER.close);
+  const seen = await panels(page, "sheet-content");
+  expect(seen.find((each) => each.state === "open")).toMatchObject(PRIMER.open);
+  expect(seen.find((each) => each.state === "closed")).toMatchObject(PRIMER.close);
 });
 
-test("a Move carries the chip to its new Stage", async ({ page }) => {
+test("a Dialog opens and closes with Primer's timings", async ({ page }) => {
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "New Workspace" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const seen = await panels(page, "dialog-content");
+  expect(seen.find((each) => each.state === "open")).toMatchObject(PRIMER.open);
+  expect(seen.find((each) => each.state === "closed")).toMatchObject(PRIMER.close);
+});
+
+test("a Move carries the chip down from Grill to Spec", async ({ page }) => {
   const { move } = await board(page);
   await move("Spec");
-  await expect(
-    page.getByRole("region", { name: "Spec", exact: true }).getByRole("button", {
-      name: "Faster sync",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect.poll(() => animated(page)).toContain("Faster sync");
+  await expect.poll(() => animated(page)).toHaveLength(1);
+  const [slide] = await animated(page);
+  expect(slide?.label).toBe("Faster sync");
+  // On the phone the line runs down the screen, so the chip starts above where it lands.
+  expect(slide?.from).toMatch(/^translate\(-?[\d.]+px, -[\d.]+px\)$/);
 });
 
 test("with reduced motion, a Sheet is open on its first frame and a Move is instant", async ({
@@ -122,22 +154,20 @@ test("with reduced motion, a Sheet is open on its first frame and a Move is inst
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { chip, move } = await board(page);
-  expect(await chip.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+  expect(await transition(page, "Faster sync")).toBe("0s");
 
   await chip.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect((await sheetLog(page)).find((entry) => entry.state === "open")?.duration).toBe(
-    "0s",
-  );
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  const first = (await panels(page, "sheet-content"))[0];
+  expect(first?.duration).toBe("0s");
+  const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
+  expect(first?.top).toBeCloseTo(settled, 0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(sheet).toBeHidden();
 
   await move("Spec");
-  await expect(
-    page.getByRole("region", { name: "Spec", exact: true }).getByRole("button", {
-      name: "Faster sync",
-      exact: true,
-    }),
-  ).toBeVisible();
+  // Long enough for a slide to have started, had there been one.
+  await page.waitForTimeout(500);
   expect(await animated(page)).toEqual([]);
 });

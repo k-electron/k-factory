@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useLayoutEffect } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * A Move carries an Idea's chip from its old Stage to the new one (ticket 127). A chip on another
@@ -9,7 +9,7 @@ import { type RefObject, useEffect, useLayoutEffect } from "react";
 
 /** How long a chip's last place is worth sliding from: one state update, not a later visit. */
 const FRESH_MS = 1000;
-/** A dragged chip is already where it was dropped, so it doesn't slide too. */
+/** A chip dropped this recently is already where it was dropped, so it doesn't slide too. */
 const DROPPED_MS = 3000;
 
 const lastPlace = new Map<string, { place: string; rect: DOMRect; at: number }>();
@@ -23,9 +23,15 @@ function openMotion(): { duration: number; easing: string } {
   };
 }
 
+/** Forgets what is too old to slide from, so the notes don't outlive the Moves they serve. */
+function forgetStale(now: number) {
+  for (const [id, was] of lastPlace) if (now - was.at >= FRESH_MS) lastPlace.delete(id);
+  for (const [id, at] of lastDragged) if (now - at >= DROPPED_MS) lastDragged.delete(id);
+}
+
 /**
- * Slides the chip in `element` from where Idea `ideaId` last was when its `place` (its Stage, or
- * Done) changes.
+ * Slides the chip in `element` from where Idea `ideaId` last was when its `place` (its Stop:
+ * the Idea queue, a Stage or Done, as the place picker names it) changes.
  */
 export function useMoveAnimation(
   element: RefObject<HTMLElement | null>,
@@ -33,15 +39,23 @@ export function useMoveAnimation(
   place: string,
   isDragging: boolean,
 ): void {
+  // Noted as a drag starts and again as it ends, so a long hold still counts as a drop.
+  const wasDragging = useRef(false);
   useEffect(() => {
-    if (isDragging) lastDragged.set(ideaId, Date.now());
+    if (isDragging || wasDragging.current) lastDragged.set(ideaId, Date.now());
+    wasDragging.current = isDragging;
+    // A chip can leave the board mid-drop, before its drag has ended.
+    return () => {
+      if (wasDragging.current) lastDragged.set(ideaId, Date.now());
+    };
   }, [ideaId, isDragging]);
 
   useLayoutEffect(() => {
     const chip = element.current;
     if (!chip) return;
-    const was = lastPlace.get(ideaId);
     const now = Date.now();
+    forgetStale(now);
+    const was = lastPlace.get(ideaId);
     const dropped = now - (lastDragged.get(ideaId) ?? 0) < DROPPED_MS;
     if (was && was.place !== place && now - was.at < FRESH_MS && !dropped) {
       const { duration, easing } = openMotion();
