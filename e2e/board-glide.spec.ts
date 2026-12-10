@@ -51,6 +51,13 @@ async function board(page: Page, isMobile: boolean) {
   return { ws, darkMode, line, chip };
 }
 
+/**
+ * What the board animates: its slides and fades. A control's own transitions (a pill's border,
+ * an input's focus ring) are ticket 187's to check.
+ */
+const glides = async (page: Page) =>
+  (await recorded(page)).filter((each) => each.kind !== "transition");
+
 const stop = (line: Locator, name: string) =>
   line.getByRole("region", { name, exact: true });
 const pill = (line: Locator, name: string) => stop(line, name).locator("[data-stop]");
@@ -131,8 +138,8 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
   isMobile,
 }) => {
   const { darkMode, line, chip } = await board(page, isMobile);
-  const was = await stop(line, "Grill").boundingBox();
-  if (!was) throw new Error("no Grill stop");
+  // Its slot at Grill: the Stop below moves up into the room it leaves, so only the slot counts.
+  const was = await centre(chip);
   // A slow answer from the Host, so the time before the Move lands can be seen.
   await page.route("**/api/ideas/*/moves", async (route) => {
     await new Promise((done) => setTimeout(done, 700));
@@ -152,17 +159,13 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
   expect(seen.filter((each) => each.visible).length).toBeGreaterThan(0);
   const atOldStop = seen.filter(
     (each) =>
-      each.visible &&
-      each.x >= was.x &&
-      each.x <= was.x + was.width &&
-      each.y >= was.y &&
-      each.y <= was.y + was.height,
+      each.visible && Math.abs(each.x - was.x) < 8 && Math.abs(each.y - was.y) < 8,
   );
   expect(atOldStop).toEqual([]);
   // Its neighbour slid up into the room it left, by transform.
   const slides = (await recorded(page)).filter((each) => each.kind === "script");
   expect(slides.map((each) => each.on)).toContain("Search");
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
+  expect(outsideTheRule(await glides(page))).toEqual([]);
 });
 
 test("a chip dropped where it can't go slides back to its Stop", async ({
@@ -187,7 +190,7 @@ test("a chip dropped where it can't go slides back to its Stop", async ({
   await expect
     .poll(async () => (await chip.boundingBox())?.y)
     .toBeCloseTo(home?.y ?? 0, 0);
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
+  expect(outsideTheRule(await glides(page))).toEqual([]);
 });
 
 test("a Route Move and a Move from another Device shift nothing", async ({
@@ -216,7 +219,7 @@ test("a Route Move and a Move from another Device shift nothing", async ({
     ).toBeVisible();
   });
   expect(moveShift).toBeLessThan(0.001);
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
+  expect(outsideTheRule(await glides(page))).toEqual([]);
 });
 
 test("a new Idea fades into the Idea queue and what is below slides down, shifting nothing", async ({
@@ -236,5 +239,47 @@ test("a new Idea fades into the Idea queue and what is below slides down, shifti
     kind: "script",
     properties: ["opacity"],
   });
-  expect(outsideTheRule(all)).toEqual([]);
+  expect(outsideTheRule(all.filter((each) => each.kind !== "transition"))).toEqual([]);
+});
+
+test("a Flow tab's line fades in where the last one was", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone shows one line at a time");
+  await board(page, isMobile);
+  const shift = await shiftDuring(page, async () => {
+    await page.getByRole("tab", { name: /Diagnose/ }).click();
+    await expect(page.getByRole("tabpanel")).toContainText("Diagnose");
+  });
+  expect(shift).toBeLessThan(0.001);
+  const fades = (await glides(page)).filter((each) => each.on === "tabs-content");
+  expect(fades.length).toBeGreaterThan(0);
+  for (const fade of fades) expect(fade.properties).toEqual(["opacity"]);
+});
+
+test("with reduced motion, a drop and a new Idea fade in place rather than slide", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { line, chip } = await board(page, isMobile);
+  const shift = await shiftDuring(page, async () => {
+    await dragAndDrop(page, isMobile, chip, pill(line, "Spec"));
+    await expect(
+      stop(line, "Spec").getByRole("button", { name: "Dark mode" }),
+    ).toBeVisible();
+    await page.getByRole("textbox", { name: "New Idea" }).fill("Offline mode");
+    await page.getByRole("button", { name: "Add Idea" }).click();
+    await expect(page.getByRole("button", { name: "Offline mode" })).toBeVisible();
+  });
+  expect(shift).toBeLessThan(0.001);
+  const all = await glides(page);
+  expect(all.map((each) => each.on)).toEqual(
+    expect.arrayContaining(["Dark mode", "Search", "Offline mode"]),
+  );
+  for (const each of all) {
+    expect({ on: each.on, properties: each.properties }).toEqual({
+      on: each.on,
+      properties: ["opacity"],
+    });
+    expect(each.durationMs).toBeGreaterThan(0);
+  }
 });
