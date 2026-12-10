@@ -821,6 +821,24 @@ describe("Sessions", () => {
     expect(resumed?.args[0]).toBe("--resume");
   });
 
+  test("every Session starts in focus view, fresh or resumed, set for that launch only (#156)", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    await h.send(sessionId, "hello");
+    await h.send(sessionId, "/exit");
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("exited"));
+    await moveTo(created.id, "Spec");
+    const launches = await launched(2);
+    expect(launches[1]?.args[0]).toBe("--resume");
+    for (const launch of launches) {
+      const args = launch?.args ?? [];
+      const settings = JSON.parse(args[args.indexOf("--settings") + 1] ?? "{}");
+      expect(settings.viewMode).toBe("focus");
+      // Focus view needs Claude Code's fullscreen renderer.
+      expect(launch?.noFlicker).toBe("1");
+    }
+  });
+
   test("continuing by hand carries on the running Session", async () => {
     const { idea: created, sessionId } = await ideaAt("Grill");
     await ready(sessionId);
