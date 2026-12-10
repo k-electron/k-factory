@@ -31,6 +31,12 @@ export interface Route {
   toStageId: string | null;
 }
 
+/** What Settings can change on a Route; `to` is a Stage id, or null for Done. */
+export interface RouteChange {
+  name?: string;
+  to?: string | null;
+}
+
 export interface Idea {
   id: string;
   workspaceId: string;

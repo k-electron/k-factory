@@ -14,6 +14,16 @@ export function toStageId(value: string): string | null {
   return value === IDEA_QUEUE ? null : value;
 }
 
+/** The picker value for where a Route goes: a Stage id, or DONE. */
+export function routeTargetValue(toStageId: string | null): string {
+  return toStageId ?? DONE;
+}
+
+/** Where a picker value sends a Route: a Stage id, or null for Done. */
+export function routeTargetOf(value: string): string | null {
+  return value === DONE ? null : value;
+}
+
 /** The picker value for where the Idea is now. */
 export function pickerValueOf(idea: Idea): string {
   if (idea.doneAt !== null) return DONE;

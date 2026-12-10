@@ -7,7 +7,14 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Idea, Move, Route, SessionOpen, Stage } from "../shared/api.ts";
+import type {
+  Idea,
+  Move,
+  Route,
+  RouteChange,
+  SessionOpen,
+  Stage,
+} from "../shared/api.ts";
 import {
   CLAUDE_CODE_DEFAULTS,
   LAUNCH_OPTION_NAMES,
@@ -486,7 +493,7 @@ export class Store {
   }
 
   /** Renames a Route or changes where it goes; it keeps its place among its Stage's Routes. */
-  updateRoute(id: string, change: { name?: string; to?: string | null }): void {
+  updateRoute(id: string, change: RouteChange): void {
     const route = this.route(id);
     if (change.to !== undefined) this.assertRouteTarget(route.stageId, change.to);
     this.db
