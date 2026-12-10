@@ -48,6 +48,10 @@ _Avoid_: conflict, merge conflict
 A piece of an **Idea**'s work: a sub-issue of its **Issue** that isn't a child **Idea**. The board shows an **Idea**'s **Tickets** in GitHub's order, ticked once closed, and locked while an open issue blocks one. They are closed on GitHub, not on the board.
 _Avoid_: task, subtask, to-do
 
+**Child Idea**:
+An **Idea** whose **Issue** is a sub-issue of another **Idea**'s: a decision on a wayfinder map, run on Decide, Prototype or Research. Its parent counts how many of its children are done. A child blocked by an open issue can't be Moved until that issue closes.
+_Avoid_: sub-idea, subtask, decision ticket
+
 **Pipeline**:
 The **Stages** an **Idea** moves through and the **Flows** drawn through them: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
 _Avoid_: board, workflow

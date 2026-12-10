@@ -51,6 +51,9 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE workspaces DROP COLUMN local_only;`,
   9: "ALTER TABLE ideas DROP COLUMN not_applied;",
   10: "ALTER TABLE ideas DROP COLUMN tickets;",
+  11: `ALTER TABLE ideas DROP COLUMN parent_id;
+      ALTER TABLE ideas DROP COLUMN children;
+      ALTER TABLE ideas DROP COLUMN waiting_on;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */

@@ -3,10 +3,12 @@
  * enters the Pipeline if adding it didn't (#86), show the new place on the Issue (#87), then
  * open or carry on its Session by the target Stage's Session policy.
  */
+
 import type { Idea, MoveResponse } from "../shared/api.ts";
+import { isLocked, waitingOnWords } from "../shared/waiting.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
-import type { Store } from "./store.ts";
+import { Conflict, type Store } from "./store.ts";
 
 /** How a Move to Done treats the Idea's Sessions: they keep running unless asked to stop. */
 export interface Finishing {
@@ -31,7 +33,7 @@ export class Moves {
    * the Flow the Idea goes along (#99).
    */
   async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
-    const before = this.store.idea(ideaId);
+    const before = this.unlocked(ideaId);
     this.store.moveIdea(ideaId, to, flowId);
     return this.arrive(ideaId, before);
   }
@@ -48,10 +50,23 @@ export class Moves {
     if (finishing.stopSessions && this.store.route(routeId).toStageId !== null) {
       throw new RangeError("Only a Route to Done can stop Sessions");
     }
-    const before = this.store.idea(ideaId);
+    const before = this.unlocked(ideaId);
     this.store.takeRoute(ideaId, routeId);
     await this.stopIfAsked(ideaId, finishing);
     return this.arrive(ideaId, before);
+  }
+
+  /**
+   * The Idea, unless an open issue blocks its Issue (#91): a child waiting on another decision
+   * can't be Moved until that one closes on GitHub.
+   */
+  private unlocked(ideaId: string): Idea {
+    const idea = this.store.idea(ideaId);
+    if (isLocked(idea))
+      throw new Conflict(
+        `${idea.title} waits on ${waitingOnWords(idea)}. It moves once that closes.`,
+      );
+    return idea;
   }
 
   /**
@@ -59,6 +74,7 @@ export class Moves {
    * unless `stopSessions` asks to stop them (#84).
    */
   async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
+    this.unlocked(ideaId);
     const idea = this.store.finishIdea(ideaId);
     void this.issues.place(ideaId);
     await this.stopIfAsked(ideaId, finishing);

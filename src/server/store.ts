@@ -8,8 +8,10 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
+  ChildCount,
   Flow,
   Idea,
+  IssueSummary,
   Move,
   NotApplied,
   Route,
@@ -199,6 +201,13 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- An Idea's tickets (#90), as last read from its Issue's sub-issues: a JSON list of Tickets.
   ALTER TABLE ideas ADD COLUMN tickets TEXT NOT NULL DEFAULT '[]';
+  `,
+  `
+  -- Child Ideas (#91): the Idea whose Issue this one's is a sub-issue of, how many of an Idea's
+  -- children are done as JSON, and the open issues blocking it as a JSON list.
+  ALTER TABLE ideas ADD COLUMN parent_id TEXT;
+  ALTER TABLE ideas ADD COLUMN children TEXT NOT NULL DEFAULT '{"done":0,"total":0}';
+  ALTER TABLE ideas ADD COLUMN waiting_on TEXT NOT NULL DEFAULT '[]';
   `,
 ];
 
@@ -909,6 +918,16 @@ export class Store {
     return toIdea(row);
   }
 
+  /** The Workspace's Idea whose Issue is #`number`, if one has it. */
+  ideaOfIssue(workspaceId: string, number: number): Idea | undefined {
+    const row = this.db
+      .prepare(`SELECT ${IDEA_COLUMNS} FROM ideas WHERE workspace_id = ? AND issue = ?`)
+      .get(workspaceId, `#${number}`) as
+      | Record<string, string | number | null>
+      | undefined;
+    return row ? toIdea(row) : undefined;
+  }
+
   createIdea(workspaceId: string, title: string, notes: string): Idea {
     this.workspace(workspaceId);
     const id = randomUUID();
@@ -1017,12 +1036,20 @@ export class Store {
       .run(JSON.stringify([...kept, ...edits]), id);
   }
 
-  /** Keeps the Idea's tickets as last read from GitHub. */
-  setTickets(id: string, tickets: Ticket[]): void {
+  /** Keeps the Idea's Tickets and how many of its children are done, as last read (#90, #91). */
+  setSubIssues(id: string, read: { tickets: Ticket[]; children: ChildCount }): void {
     this.idea(id);
     this.db
-      .prepare("UPDATE ideas SET tickets = ? WHERE id = ?")
-      .run(JSON.stringify(tickets), id);
+      .prepare("UPDATE ideas SET tickets = ?, children = ? WHERE id = ?")
+      .run(JSON.stringify(read.tickets), JSON.stringify(read.children), id);
+  }
+
+  /** Makes the Idea a child of `parentId`, waiting on the open issues that block it (#91). */
+  setChildOf(id: string, parentId: string | null, waitingOn: IssueSummary[]): void {
+    this.idea(id);
+    this.db
+      .prepare("UPDATE ideas SET parent_id = ?, waiting_on = ? WHERE id = ?")
+      .run(parentId, JSON.stringify(waitingOn), id);
   }
 
   /** Clears the Idea's notes about board changes that weren't applied. */
@@ -1185,6 +1212,9 @@ export class Store {
 
   deleteIdea(id: string): void {
     this.idea(id);
+    this.db
+      .prepare("UPDATE ideas SET parent_id = NULL, waiting_on = '[]' WHERE parent_id = ?")
+      .run(id);
     this.db.prepare("DELETE FROM ideas WHERE id = ?").run(id);
   }
 
@@ -1279,7 +1309,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -1356,6 +1386,9 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     unsynced: unsynced(row),
     notApplied: JSON.parse(row.not_applied as string) as NotApplied[],
     tickets: JSON.parse(row.tickets as string) as Ticket[],
+    parentId: (row.parent_id as string | null) ?? null,
+    children: JSON.parse(row.children as string) as ChildCount,
+    waitingOn: JSON.parse(row.waiting_on as string) as IssueSummary[],
     updatedAt: row.updated_at as number,
   };
 }
