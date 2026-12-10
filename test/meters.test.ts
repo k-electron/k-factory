@@ -59,6 +59,14 @@ function rateLimits(fiveHour: number, sevenDay: number, resetsAt: number): void 
 
 const inAnHour = () => Math.floor(Date.now() / 1000) + 3600;
 
+/** Holds the status line's clock at this second, so each reading from now on shares it. */
+function holdTheSecond(): void {
+  writeFileSync(
+    join(h.root, "claude-log", "status-line-second"),
+    String(Math.floor(Date.now() / 1000)),
+  );
+}
+
 test("before any reading, a Session's context is empty, not 0", async () => {
   const id = await openSession();
   // The status line has run once, before any reply: Claude Code sends null percentages.
@@ -144,6 +152,8 @@ test("plan usage is the newest reading across Sessions, and survives a restart a
     limited: null,
   });
 
+  // Readings carry the second they were taken; one in the same second is still newer.
+  holdTheSecond();
   rateLimits(40, 70, resetsAt);
   await reply(first, "first");
   await eventually(async () =>
@@ -152,8 +162,6 @@ test("plan usage is the newest reading across Sessions, and survives a restart a
       sevenDay: { usedPercentage: 70, resetsAt: (resetsAt + 86_400) * 1000 },
     }),
   );
-  // Readings carry the second they were taken: the next one must be newer.
-  await pause(1100);
   rateLimits(62, 80, resetsAt);
   await reply(second, "second");
   await eventually(async () =>
@@ -192,6 +200,29 @@ test("a rate-limit stop marks the plan limited until its reset time", async () =
   // It holds across a restart, until the reset.
   await h.restart();
   expect((await h.state()).plan.limited).toEqual({ until: resetsAt * 1000 });
+});
+
+test("a stop on the rate limit goes by the newest reading, even one in the same second", async () => {
+  const fiveHourResets = inAnHour();
+  const id = await openSession();
+  holdTheSecond();
+  rateLimits(100, 85, fiveHourResets);
+  await reply(id, "hello");
+  await eventually(async () =>
+    expect((await h.state()).plan.fiveHour?.usedPercentage).toBe(100),
+  );
+  // The week fills in the same second: it is the window the stop waits on now.
+  rateLimits(30, 100, fiveHourResets);
+  await reply(id, "again");
+  await eventually(async () =>
+    expect((await h.state()).plan.sevenDay?.usedPercentage).toBe(100),
+  );
+  await reply(id, "/rate-limit");
+  await eventually(async () =>
+    expect((await h.state()).plan.limited).toEqual({
+      until: (fiveHourResets + 86_400) * 1000,
+    }),
+  );
 });
 
 test("the plan is no longer limited once its reset time passes", async () => {
