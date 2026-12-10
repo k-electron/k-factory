@@ -33,7 +33,7 @@ A **Workspace**'s **Ideas** that are not on the **Pipeline** yet.
 _Avoid_: backlog, inbox, Queue
 
 **Issue**:
-The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. Changes made to it on GitHub reach the **Idea** too: its title, body, `stage:` label and closing. It later holds the **Idea**'s spec, with the work split into its sub-issues.
+The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. Changes made to it on GitHub reach the **Idea** too: its title, body, `stage:` label and closing. A change made on the board while GitHub can't be reached leaves the **Idea** **Not synced yet** until a sync writes it; where GitHub changed the same field meanwhile, GitHub's value is kept and the **Idea** says the board's edit wasn't applied. It later holds the **Idea**'s spec, with the work split into its sub-issues.
 _Avoid_: ticket, spec issue
 
 **Pipeline**:
