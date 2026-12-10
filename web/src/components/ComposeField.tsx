@@ -12,16 +12,24 @@ import { Callout } from "./Callout";
  * the phone's autocorrect, dictation and paste. Send pastes the message into the Session's
  * Claude Code and presses Enter, as typing it in the terminal would. Enter in the field is a
  * new line, so nothing goes before Send. The draft is kept on this Device until it is sent.
+ *
+ * While the Session is Waiting, Send is off: Claude Code shows a dialog rather than its input,
+ * and the paste and Enter could answer it unseen (spec 140 stories 25 and 26). The draft stays,
+ * and the line under the field says to answer in the terminal first. Answer in terminal is then
+ * the view's one default Button, so Send steps back (design language 3.4).
  */
 export function ComposeField({
   sessionId,
   off,
+  waiting,
   lineStarted,
   onSent,
 }: {
   sessionId: string;
   /** Claude Code isn't running in the Session, so there is nothing to send to. */
   off: boolean;
+  /** The Session is Waiting: its question is answered in the terminal first. */
+  waiting: boolean;
   /** The Owner typed into the terminal since its last Enter: that line joins the message. */
   lineStarted: boolean;
   onSent: () => void;
@@ -31,6 +39,7 @@ export function ComposeField({
   const sending = useAction();
 
   const send = async () => {
+    if (waiting) return;
     const text = draft;
     if (await sending.run(() => api.sendMessage(sessionId, text))) {
       setComposeDraft(sessionId, "");
@@ -42,7 +51,7 @@ export function ComposeField({
     <form
       aria-label="Compose field"
       data-compose-field
-      className="flex flex-col gap-1 border-t bg-background px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+      className="relative flex flex-col gap-1 border-t bg-background px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -71,14 +80,21 @@ export function ComposeField({
         <Callout error={sending.error}>
           <Button
             type="submit"
+            variant={waiting ? "outline" : "default"}
             className="min-h-11"
-            disabled={off || sending.busy || draft.trim() === ""}
+            disabled={off || waiting || sending.busy || draft.trim() === ""}
           >
             Send
           </Button>
         </Callout>
       </div>
-      {lineStarted && !off ? (
+      {waiting && !off ? (
+        // It lies over the conversation's foot rather than pushing the field up, so nothing
+        // shifts as Waiting starts and ends (design language 1.6, rule 3).
+        <p className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)">
+          Answer Claude Code in the terminal first.
+        </p>
+      ) : lineStarted && !off ? (
         <p className="text-muted-foreground text-sm">
           What you typed in the terminal will join this message.
         </p>
