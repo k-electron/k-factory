@@ -99,10 +99,11 @@ test("a snapshot reads the repo's idea Issues, and an unchanged repo answers fro
   });
 });
 
-test("a snapshot of a folder with no GitHub repo says why", async () => {
+test("a snapshot of a folder with no GitHub repo says why, and that there is no repo", async () => {
   writeFileSync(join(folder, "no-github"), "");
   expect(await github.readIdeaIssues(folder)).toEqual({
     error: expect.stringContaining("no git remotes found"),
+    noRepo: true,
   });
 });
 

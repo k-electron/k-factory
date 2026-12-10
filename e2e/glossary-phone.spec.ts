@@ -48,7 +48,7 @@ test("the screens use the glossary's words", async ({ page }) => {
   await expect(sheet.getByLabel("Issue", { exact: true })).toBeVisible();
   await expect(sheet.getByLabel("Issue", { exact: true })).toHaveAttribute(
     "placeholder",
-    "Opened when the Idea moves onto the Pipeline",
+    "Opened when the Idea is added",
   );
   await expect(sheet.getByLabel("Notes")).toHaveAttribute(
     "placeholder",

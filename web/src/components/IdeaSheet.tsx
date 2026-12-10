@@ -34,6 +34,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
+import { unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
@@ -220,7 +221,7 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
         <Input
           id="idea-issue"
-          placeholder="Opened when the Idea moves onto the Pipeline"
+          placeholder="Opened when the Idea is added"
           autoCapitalize="off"
           value={issue}
           onChange={(event) => setIssue(event.target.value)}
@@ -228,6 +229,9 @@ function IdeaFields({
         />
         {idea.issueError && (
           <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
+        )}
+        {idea.unknownStage && (
+          <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
         )}
       </Field>
     </FieldGroup>
