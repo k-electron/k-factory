@@ -16,20 +16,20 @@
  * reached GitHub is followed by a sync.
  */
 
-import type { Idea, Ticket } from "../shared/api.ts";
+import type { Idea } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
 import {
-  type ChildIssue,
   type GitHub,
   IDEA_LABEL,
   type IssueOutcome,
   type IssuePlace,
   type IssueRef,
   issueNumber,
+  type SubIssueRead,
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
-import { adopt, reconcile } from "./reconcile.ts";
+import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
 
@@ -160,9 +160,17 @@ export class IssueSync {
           );
           reconcile(this.store, workspaceId, kept);
         }
+        const now = this.openIdeas(workspaceId);
+        const parents = new Set(now.map((idea) => idea.parentId));
         const subIssueFailure = await this.readSubIssues([
-          ...this.openIdeas(workspaceId),
-          ...open.filter((idea) => (this.findIdea(idea.id)?.doneAt ?? null) !== null),
+          ...now,
+          ...this.store
+            .ideas()
+            .filter(
+              (idea) =>
+                idea.doneAt !== null &&
+                (parents.has(idea.id) || open.some((each) => each.id === idea.id)),
+            ),
         ]);
         this.pushUnsynced(workspaceId);
         this.store.setWorkspaceSync(
@@ -206,20 +214,23 @@ export class IssueSync {
         failed ??= {
           error: `Couldn't read the sub-issues of #${issue.number}: ${read.error}`,
         };
-      else if (this.findIdea(idea.id)) await this.takeSubIssues(idea, read);
+      else if (this.findIdea(idea.id)) {
+        const taken = await this.takeSubIssues(idea, read);
+        if (taken) failed ??= taken;
+      }
     }
     return failed;
   }
 
   /**
    * Keeps an Idea's Tickets and child count, and links its children (#91): a child Issue no
-   * Idea has yet becomes a new Idea while it is open, and one without the `idea` label gets it,
-   * so the Workspace's read of its Issues includes it from then on.
+   * Idea has yet becomes a new Idea while it is open, one first linked from the Idea queue
+   * starts on its decision's Flow, and one without the `idea` label gets it, so the Workspace's
+   * read of its Issues includes it from then on. A child no longer on the parent's map is a
+   * child no more. Says which child couldn't be labelled, if one couldn't.
    */
-  private async takeSubIssues(
-    parent: Idea,
-    read: { tickets: Ticket[]; children: ChildIssue[] },
-  ): Promise<void> {
+  private async takeSubIssues(parent: Idea, read: SubIssueRead): Promise<WriteOutcome> {
+    let failed: WriteOutcome;
     const done = read.children.filter((child) => child.state === "closed").length;
     this.store.setSubIssues(parent.id, {
       tickets: read.tickets,
@@ -235,10 +246,21 @@ export class IssueSync {
         );
       if (!known && child.state === "closed") continue;
       const id = known?.id ?? adopt(this.store, parent.workspaceId, child, child.flow);
+      if (known && known.parentId !== parent.id && !known.stageId && !known.doneAt)
+        startOnFlow(this.store, id, child, child.flow);
       this.store.setChildOf(id, parent.id, child.waitingOn);
-      if (!child.labels.includes(IDEA_LABEL.name))
-        await this.github.labelIdea({ folder, number: child.number });
+      if (!child.labels.includes(IDEA_LABEL.name)) {
+        const labelled = await this.github.labelIdea({ folder, number: child.number });
+        if (labelled)
+          failed ??= { error: `Couldn't label #${child.number} idea: ${labelled.error}` };
+      }
     }
+    const listed = new Set(read.children.map((child) => `#${child.number}`));
+    for (const idea of this.store.ideas()) {
+      if (idea.parentId === parent.id && !listed.has(idea.issue))
+        this.store.setChildOf(idea.id, null, []);
+    }
+    return failed;
   }
 
   /**
