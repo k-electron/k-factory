@@ -16,20 +16,25 @@ import {
   LAUNCH_OPTION_NAMES,
 } from "../../../src/shared/launch-options.ts";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
+import { Callout } from "./Callout";
 
 const INHERIT = "__inherit";
 
-type Props = { idPrefix: string } & (
+type Props = {
+  idPrefix: string;
+  /** Why the last change failed, shown at the option that was changed (ticket 205). */
+  failure?: { option: LaunchOption; error: string };
+} & (
   | {
       /** The global Launch options of a Stage: every option is set. */
       value: LaunchOptions;
-      onChange: (next: LaunchOptions) => void;
+      onChange: (next: LaunchOptions, changed: LaunchOption) => void;
       inherited?: undefined;
     }
   | {
       /** A Workspace's Overrides for a Stage: an unset option inherits the global value. */
       value: LaunchOverrides;
-      onChange: (next: LaunchOverrides) => void;
+      onChange: (next: LaunchOverrides, changed: LaunchOption) => void;
       inherited: LaunchOptions;
     }
 );
@@ -43,11 +48,11 @@ export function LaunchOptionFields(props: Props) {
   const { idPrefix, value } = props;
   const change = (option: LaunchOption, choice: string) => {
     if (props.inherited === undefined) {
-      props.onChange({ ...props.value, [option]: choice });
+      props.onChange({ ...props.value, [option]: choice }, option);
       return;
     }
     const { [option]: _, ...rest } = props.value;
-    props.onChange(choice === INHERIT ? rest : { ...rest, [option]: choice });
+    props.onChange(choice === INHERIT ? rest : { ...rest, [option]: choice }, option);
   };
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -60,9 +65,13 @@ export function LaunchOptionFields(props: Props) {
             value={value[option] ?? INHERIT}
             onValueChange={(choice) => change(option, choice)}
           >
-            <SelectTrigger id={`${idPrefix}-${option}`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
+            <Callout
+              error={props.failure?.option === option ? props.failure.error : undefined}
+            >
+              <SelectTrigger id={`${idPrefix}-${option}`} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+            </Callout>
             <SelectContent>
               {props.inherited !== undefined ? (
                 <SelectItem value={INHERIT}>

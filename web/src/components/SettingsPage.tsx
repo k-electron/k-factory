@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleAlert, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,12 +31,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
+import { useAction, useFailureAt } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { swapped } from "../order";
 import { navigate } from "../route";
 import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceCard } from "./AppearanceCard";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
@@ -96,7 +98,13 @@ function VersionCard() {
   }, []);
   return (
     <SettingsSection id="version" title="Version" className="grid gap-1 px-4 text-sm">
-      <ErrorAlert error={error} />
+      {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>Can't read the version: {error}</AlertDescription>
+        </Alert>
+      )}
       {version && (
         <>
           <p className="break-words font-mono text-xs">
@@ -113,16 +121,10 @@ function VersionCard() {
 
 function AddStageForm() {
   const [name, setName] = useState("");
-  const [error, setError] = useState<string>();
+  const adding = useAction();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setError(undefined);
-    try {
-      await api.addStage(name.trim());
-      setName("");
-    } catch (caught) {
-      setError((caught as Error).message);
-    }
+    if (await adding.run(() => api.addStage(name.trim()))) setName("");
   };
   return (
     <form onSubmit={submit} className="mx-auto mt-3 max-w-2xl">
@@ -130,12 +132,14 @@ function AddStageForm() {
         <Field>
           <FieldLabel htmlFor="new-stage">New Stage</FieldLabel>
           <div className="flex gap-2">
-            <Input
-              id="new-stage"
-              placeholder="Its name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
+            <Callout error={adding.error}>
+              <Input
+                id="new-stage"
+                placeholder="Its name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </Callout>
             <Button type="submit" disabled={name.trim() === ""}>
               <Plus /> Add Stage
             </Button>
@@ -145,7 +149,6 @@ function AddStageForm() {
             effort and advisor.
           </FieldDescription>
         </Field>
-        <ErrorAlert error={error} />
       </FieldGroup>
     </form>
   );
@@ -166,11 +169,8 @@ function StageCard({
   /** Moves the Stage one place down; undefined for the last Stage. */
   moveDown: (() => Promise<void>) | undefined;
 }) {
-  const [error, setError] = useState<string>();
-  const attempt = (work: Promise<unknown>) => {
-    setError(undefined);
-    work.catch((caught: Error) => setError(caught.message));
-  };
+  // Each control's failure shows at that control (ticket 205).
+  const saves = useFailureAt();
   const [name, setName] = useState(stage.name);
   const [prompt, setPrompt] = useState(stage.prompt);
   const [returnPrompt, setReturnPrompt] = useState(stage.returnPrompt);
@@ -211,37 +211,41 @@ function StageCard({
         </CardTitle>
         {/* Thumb-sized controls, with Remove set apart from the moves. */}
         <CardAction className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-10"
-            aria-label={`Move ${stage.name} up`}
-            disabled={!moveUp}
-            onClick={() => moveUp && attempt(moveUp())}
-          >
-            <ArrowUp />
-          </Button>
+          <Callout error={saves.failureAt("up")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-10"
+              aria-label={`Move ${stage.name} up`}
+              disabled={!moveUp}
+              onClick={() => moveUp && saves.attempt("up", moveUp())}
+            >
+              <ArrowUp />
+            </Button>
+          </Callout>
           <Button
             variant="ghost"
             size="icon"
             className="size-10"
             aria-label={`Move ${stage.name} down`}
             disabled={!moveDown}
-            onClick={() => moveDown && attempt(moveDown())}
+            onClick={() => moveDown && saves.attempt("down", moveDown())}
           >
             <ArrowDown />
           </Button>
           <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-3 size-10"
-                aria-label={`Remove ${stage.name}`}
-              >
-                <Trash2 />
-              </Button>
-            </AlertDialogTrigger>
+            <Callout error={saves.failureAt("remove")}>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="ml-3 size-10"
+                  aria-label={`Remove ${stage.name}`}
+                >
+                  <Trash2 />
+                </Button>
+              </AlertDialogTrigger>
+            </Callout>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Remove {stage.name}?</AlertDialogTitle>
@@ -253,7 +257,9 @@ function StageCard({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => attempt(api.deleteStage(stage.id))}>
+                <AlertDialogAction
+                  onClick={() => saves.attempt("remove", api.deleteStage(stage.id))}
+                >
                   Remove
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -263,7 +269,6 @@ function StageCard({
       </CardHeader>
       <CardContent className="px-4">
         <FieldGroup>
-          <ErrorAlert error={error} />
           <Field>
             <FieldLabel htmlFor={`stage-name-${stage.id}`}>Name</FieldLabel>
             <Input
@@ -298,19 +303,28 @@ function StageCard({
             value={launch}
             onChange={edit(setLaunch)}
           />
-          <Button
-            disabled={saved || name.trim() === ""}
-            onClick={() =>
-              attempt(
-                api.updateStage(stage.id, { name, prompt, returnPrompt, policy, launch }),
-              )
-            }
-          >
-            {saved ? "Saved" : "Save"}
-          </Button>
+          <Callout error={saves.failureAt("save")}>
+            <Button
+              disabled={saved || name.trim() === ""}
+              onClick={() =>
+                saves.attempt(
+                  "save",
+                  api.updateStage(stage.id, {
+                    name,
+                    prompt,
+                    returnPrompt,
+                    policy,
+                    launch,
+                  }),
+                )
+              }
+            >
+              {saved ? "Saved" : "Save"}
+            </Button>
+          </Callout>
           <FieldSeparator />
           {/* Routes save as they change, so they sit apart from the Save above. */}
-          <RoutesField stage={stage} stages={stages} attempt={attempt} />
+          <RoutesField stage={stage} stages={stages} saves={saves} />
         </FieldGroup>
       </CardContent>
     </Card>

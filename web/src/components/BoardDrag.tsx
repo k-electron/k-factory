@@ -13,7 +13,8 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { failureMessage } from "../action";
 import type { Idea, Stage } from "../api";
 import {
   type Drop,
@@ -28,7 +29,7 @@ import { stopUnder, toNextStop } from "../dragSensing";
 import type { BoardLine } from "../metro";
 import { type Land, takeDrop } from "../move";
 import { type RouteWords, spokenStop } from "../place";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout, type Measurable } from "./Callout";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { DraggedChip } from "./IdeaChip";
 
@@ -81,7 +82,11 @@ export function BoardDrag({
   const confirmFinish = useConfirmFinish();
   const [draggedId, setDraggedId] = useState<string>();
   const [over, setOver] = useState<DropTarget>();
-  const [error, setError] = useState<string>();
+  // The chip whose drop failed, and why: the Callout shows at that chip (ticket 205).
+  const [failed, setFailed] = useState<{ ideaId: string; error: string }>();
+  // One anchor per failed chip, since the Callout re-anchors whenever it gets a new one.
+  const failedId = failed?.ideaId;
+  const failedChip = useMemo(() => (failedId ? chipAt(failedId) : undefined), [failedId]);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
@@ -131,9 +136,9 @@ export function BoardDrag({
     const at = targetOf(target);
     const drop = idea && at ? dropAt(idea, at) : null;
     if (!idea || !drop) return;
-    setError(undefined);
+    setFailed(undefined);
     takeDrop(idea, drop, confirmFinish, land).catch((failure: unknown) =>
-      setError(failure instanceof Error ? failure.message : String(failure)),
+      setFailed({ ideaId: idea.id, error: failureMessage(failure) }),
     );
   };
 
@@ -153,7 +158,7 @@ export function BoardDrag({
         setOver(undefined);
       }}
     >
-      <ErrorAlert error={error} />
+      <Callout error={failed?.error} at={failedChip} />
       {children(reach)}
       <DragOverlay dropAnimation={null} modifiers={[aboveTheFinger]}>
         {dragged ? (
@@ -195,4 +200,14 @@ function announce(
 /** The stop a drop lands on, as MetroLine's stops carry it. */
 function targetOf(over: { data: { current?: unknown } } | null): DropTarget | undefined {
   return over?.data.current as DropTarget | undefined;
+}
+
+/** Where the chip of an Idea is now, measured each time the Callout places itself. */
+function chipAt(ideaId: string): Measurable {
+  return {
+    getBoundingClientRect: () =>
+      document
+        .querySelector(`[data-idea="${CSS.escape(ideaId)}"]`)
+        ?.getBoundingClientRect() ?? new DOMRect(),
+  };
 }

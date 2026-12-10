@@ -28,3 +28,19 @@ export function useAction() {
   const clear = useCallback(() => setError(undefined), []);
   return { busy, error, run, clear };
 }
+
+/**
+ * For a card whose controls each save on their own: runs one control's request and keeps which
+ * control the last failure belongs to, so it shows at that control (ticket 205). `failureAt`
+ * gives a control's failure, or nothing.
+ */
+export function useFailureAt() {
+  const [failure, setFailure] = useState<{ at: string; error: string }>();
+  const attempt = useCallback((at: string, work: Promise<unknown>) => {
+    setFailure(undefined);
+    work.catch((caught: unknown) => setFailure({ at, error: failureMessage(caught) }));
+  }, []);
+  const failureAt = (control: string) =>
+    failure?.at === control ? failure.error : undefined;
+  return { attempt, failureAt };
+}

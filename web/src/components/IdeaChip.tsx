@@ -90,6 +90,8 @@ export function IdeaChip({
       variant="outline"
       size="sm"
       aria-label={idea.title}
+      // Where a failed drop of it says why (ticket 205).
+      data-idea={idea.id}
       // Its place, then how to pick it up from the keyboard (#97).
       aria-describedby={[description && descriptionId, attributes["aria-describedby"]]
         .filter(Boolean)
