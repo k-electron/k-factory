@@ -67,13 +67,19 @@ export class TerminalSockets {
       pty.onExit(() => {
         if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
-      const endWaiting = oneAtATime(() => this.tmux.endWaiting(target.sessionId));
+      // Claude Code's pane, where the hooks mark Waiting, even once the Owner splits another.
+      const claudePane = this.tmux.firstPane(target.sessionId);
+      const endWaiting = oneAtATime(async () => {
+        const pane = await claudePane;
+        if (pane) await this.tmux.endWaiting(pane);
+      });
       ws.on("message", (raw: RawData) => {
         const message = decode(raw.toString());
         if (message?.type === "input") {
           pty.write(message.data);
-          // The Owner's own key ends Waiting: a denied tool fires no hook (#5).
-          endWaiting();
+          // The Owner's own key ends Waiting, since a denied tool fires no hook. Scrolling, and
+          // what the terminal answered by itself, aren't the Owner answering (#5).
+          if (!message.automatic && !isOnlyMouseReports(message.data)) endWaiting();
         } else if (message?.type === "resize") {
           pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
         }
@@ -86,6 +92,22 @@ export class TerminalSockets {
   closeAll(): void {
     for (const client of this.wss.clients) client.terminate();
   }
+}
+
+/**
+ * Whether `data` is nothing but mouse reports: what xterm.js sends for a click, a drag or the
+ * wheel once tmux asks for the mouse, as SGR (`ESC[<b;x;yM`) or legacy (`ESC[M` and three
+ * bytes, none of them ESC). From k-bench.
+ */
+function isOnlyMouseReports(data: string): boolean {
+  const [before, ...reports] = data.split("\x1b");
+  return (
+    before === "" &&
+    reports.length > 0 &&
+    reports.every(
+      (report) => /^\[<\d+;\d+;\d+[Mm]$/.test(report) || /^\[M.{3}$/su.test(report),
+    )
+  );
 }
 
 /**

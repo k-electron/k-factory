@@ -7,12 +7,17 @@ import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
 import type { SessionAttention, SessionState } from "../shared/api.ts";
-import { WAITING_OPTION } from "./claude-launch.ts";
 
 const execFileAsync = promisify(execFile);
 
 /** tmux session names are this prefix and the Session's id. */
 const PREFIX = "kf-";
+
+/**
+ * The tmux pane option a Session is Waiting by (#5, ADR 0020): set by Claude Code's hooks
+ * (`claude-launch.ts`) while it has stopped partway through a turn for the Owner.
+ */
+export const WAITING_OPTION = "@kf-waiting";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -203,19 +208,32 @@ export class TmuxDriver {
   }
 
   /**
-   * Ends Session `id`'s Waiting, when the Owner types into it: no hook fires when the Owner
-   * denies a tool (#5). One tmux call; a Session not Waiting is left as it is.
+   * The id of Session `id`'s first pane, where Claude Code runs, or undefined once it has gone.
+   * Any pane the Owner splits off comes after it.
    */
-  async endWaiting(id: string): Promise<void> {
+  async firstPane(id: string): Promise<string | undefined> {
     try {
-      await this.run([
-        "set-option",
-        "-p",
-        "-u",
+      const out = await this.run([
+        "list-panes",
+        "-s",
         "-t",
-        this.paneTarget(id),
-        WAITING_OPTION,
+        this.sessionTarget(id),
+        "-F",
+        "#{pane_id}",
       ]);
+      return out.split("\n")[0] || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Ends Waiting on `pane`, when the Owner types into its Session: no hook fires when the Owner
+   * denies a tool (#5). One tmux call; a pane not Waiting is left as it is.
+   */
+  async endWaiting(pane: string): Promise<void> {
+    try {
+      await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
     } catch {
       // The Session has gone.
     }

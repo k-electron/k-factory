@@ -1,19 +1,12 @@
 import { useDraggable } from "@dnd-kit/core";
-import {
-  BellRing,
-  CloudUpload,
-  CornerDownRight,
-  Lock,
-  MessageCircleQuestion,
-  TriangleAlert,
-} from "lucide-react";
+import { CloudUpload, CornerDownRight, Lock, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SessionAttention } from "../../../src/shared/api.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { Idea } from "../api";
-import { ATTENTION_WORDS } from "../attention";
+import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
@@ -199,14 +192,7 @@ function ChipFace({
         <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
       ) : null}
       {children}
-      {attention === "waiting" ? (
-        <MessageCircleQuestion
-          aria-hidden
-          className="size-3.5 shrink-0 text-status-attention"
-        />
-      ) : attention === "bell" ? (
-        <BellRing aria-hidden className="size-3.5 shrink-0 text-status-attention" />
-      ) : null}
+      {attention ? <AttentionIcon attention={attention} /> : null}
       {running || finished ? (
         // Filled while a Session runs; a ring once the Idea is Done and its Session is kept (#84).
         <span
@@ -253,4 +239,10 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
       ) : null}
     </>
   );
+}
+
+/** What the Idea's Session needs from the Owner, as an icon its description words (#5). */
+function AttentionIcon({ attention }: { attention: SessionAttention }) {
+  const Icon = ATTENTION_ICONS[attention];
+  return <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />;
 }
