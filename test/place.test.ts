@@ -37,7 +37,6 @@ test("a Move without a route name reads as where it went", () => {
 });
 
 describe("Routes on the board", () => {
-  const withRoutes = (s: Stage, routes: Stage["routes"]): Stage => ({ ...s, routes });
   const pipeline = [stage("g", "Grill"), stage("b", "Build"), stage("r", "Review")];
   const route = (name: string, toStageId: string | null) => ({
     id: name,
@@ -46,8 +45,7 @@ describe("Routes on the board", () => {
   });
 
   test("a Route to an earlier Stage is a back move; forward, skip and Finish are not", () => {
-    const review = withRoutes(pipeline[2] as Stage, []);
-    expect(isBackRoute(pipeline, review.id, route("Changes requested", "b"))).toBe(true);
+    expect(isBackRoute(pipeline, "r", route("Changes requested", "b"))).toBe(true);
     expect(isBackRoute(pipeline, "g", route("Skip", "r"))).toBe(false);
     expect(isBackRoute(pipeline, "g", route("", "b"))).toBe(false);
     expect(isBackRoute(pipeline, "r", route("", null))).toBe(false);
