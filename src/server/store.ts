@@ -174,6 +174,19 @@ Open the tickets as sub-issues of {{issue}}.'
   );
   ALTER TABLE ideas ADD COLUMN flow_id TEXT;
   `,
+  `
+  -- Reading GitHub back (#88). What the board last read from each Idea's Issue, so a sync can
+  -- tell a change made on GitHub from one the board made: NULL until it has read the Issue.
+  ALTER TABLE ideas ADD COLUMN read_title TEXT;
+  ALTER TABLE ideas ADD COLUMN read_body TEXT;
+  ALTER TABLE ideas ADD COLUMN read_stage TEXT;
+  ALTER TABLE ideas ADD COLUMN read_state TEXT;
+  ALTER TABLE ideas ADD COLUMN unknown_stage TEXT NOT NULL DEFAULT '';
+  ALTER TABLE moves ADD COLUMN not_planned INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE workspaces ADD COLUMN synced_at INTEGER;
+  ALTER TABLE workspaces ADD COLUMN sync_error TEXT NOT NULL DEFAULT '';
+  ALTER TABLE workspaces ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -187,6 +200,25 @@ export interface WorkspaceRow {
   id: string;
   name: string;
   folder: string;
+}
+
+/** How a Workspace's last read of GitHub went. */
+export interface WorkspaceSync {
+  /** When it last read GitHub, or null if it never has. */
+  syncedAt: number | null;
+  /** Why the last read failed; "" when it worked. */
+  syncError: string;
+  /** The folder has no GitHub repo, so the Workspace's state stays on this Mac. */
+  localOnly: boolean;
+}
+
+/** An Idea's Issue as the board last read it from GitHub. */
+export interface IssueRead {
+  title: string;
+  body: string;
+  /** Its one `stage:` label, or "" when it has none. */
+  stage: string;
+  state: "open" | "closed";
 }
 
 /** A route with the Stage it starts at. */
@@ -473,7 +505,14 @@ export class Store {
       "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
     );
     const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
-    for (const idea of this.ideas()) {
+    // The columns as they were at this migration, not today's IDEA_COLUMNS, which later
+    // migrations add to.
+    const ideas = this.db
+      .prepare(
+        "SELECT id, stage_id AS stageId, done_at AS doneAt FROM ideas ORDER BY position",
+      )
+      .all() as Array<{ id: string; stageId: string | null; doneAt: number | null }>;
+    for (const idea of ideas) {
       const stageId =
         idea.stageId ??
         (idea.doneAt === null
@@ -554,6 +593,40 @@ export class Store {
       .get(name, id);
     if (taken) throw new Conflict("That name is taken");
     this.db.prepare("UPDATE workspaces SET name = ? WHERE id = ?").run(name, id);
+  }
+
+  /** How the Workspace's last read of GitHub went. */
+  workspaceSync(id: string): WorkspaceSync {
+    const row = this.db
+      .prepare("SELECT synced_at, sync_error, local_only FROM workspaces WHERE id = ?")
+      .get(id) as
+      | { synced_at: number | null; sync_error: string; local_only: number }
+      | undefined;
+    if (!row) throw new NotFound("No such Workspace");
+    return {
+      syncedAt: row.synced_at ?? null,
+      syncError: row.sync_error,
+      localOnly: row.local_only === 1,
+    };
+  }
+
+  /** Records a read of GitHub: when it worked, or why it didn't, keeping the last good time. */
+  setWorkspaceSync(
+    id: string,
+    read: { at: number } | { error: string; localOnly: boolean },
+  ) {
+    this.workspace(id);
+    if ("at" in read) {
+      this.db
+        .prepare(
+          "UPDATE workspaces SET synced_at = ?, sync_error = '', local_only = 0 WHERE id = ?",
+        )
+        .run(read.at, id);
+    } else {
+      this.db
+        .prepare("UPDATE workspaces SET sync_error = ?, local_only = ? WHERE id = ?")
+        .run(read.error, read.localOnly ? 1 : 0, id);
+    }
   }
 
   deleteWorkspace(id: string): void {
@@ -873,6 +946,56 @@ export class Store {
       .run(issue, issueError, Date.now(), id);
   }
 
+  /** The Idea's Issue as the board last read it, or undefined before the first read. */
+  lastRead(id: string): IssueRead | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT read_title, read_body, read_stage, read_state FROM ideas WHERE id = ?",
+      )
+      .get(id) as Record<string, string | null> | undefined;
+    if (!row) throw new NotFound("No such Idea");
+    if (row.read_state === null || row.read_state === undefined) return undefined;
+    return {
+      title: row.read_title ?? "",
+      body: row.read_body ?? "",
+      stage: row.read_stage ?? "",
+      state: row.read_state === "closed" ? "closed" : "open",
+    };
+  }
+
+  /** Keeps the Idea's Issue as the board has just read it, or opened it. */
+  setLastRead(id: string, read: IssueRead): void {
+    this.idea(id);
+    this.db
+      .prepare(
+        "UPDATE ideas SET read_title = ?, read_body = ?, read_stage = ?, read_state = ? WHERE id = ?",
+      )
+      .run(read.title, read.body, read.stage, read.state, id);
+  }
+
+  /**
+   * Notes what the board just wrote to the Idea's Issue as read, so a sync doesn't take its
+   * own write for a change on GitHub. Before the first read there is nothing to note.
+   */
+  noteWritten(id: string, written: Partial<IssueRead>): void {
+    const last = this.lastRead(id);
+    if (last) this.setLastRead(id, { ...last, ...written });
+  }
+
+  /** Flags a `stage:` label on the Idea's Issue that names no Stage, or clears it with "". */
+  setUnknownStage(id: string, label: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET unknown_stage = ? WHERE id = ?").run(label, id);
+  }
+
+  /**
+   * Makes an Idea Done because its Issue was closed on GitHub, from a Stage or the Idea queue,
+   * noting in its History when it was closed as not planned.
+   */
+  closeIdea(id: string, notPlanned: boolean): Idea {
+    return this.finishAlong(id, "", { fromQueue: true, notPlanned });
+  }
+
   /**
    * Moves an Idea to a Stage, or back to the Idea queue with null, and records the Move in
    * its History. The Idea stays on its Flow while the Flow goes through the Stage, else joins
@@ -938,9 +1061,17 @@ export class Store {
     return this.idea(id);
   }
 
-  private finishAlong(id: string, routeName: string): Idea {
+  private finishAlong(
+    id: string,
+    routeName: string,
+    github: { fromQueue: boolean; notPlanned: boolean } = {
+      fromQueue: false,
+      notPlanned: false,
+    },
+  ): Idea {
     const idea = this.idea(id);
-    if (idea.stageId === null) {
+    if (github.fromQueue && idea.doneAt !== null) return idea;
+    if (idea.stageId === null && !github.fromQueue) {
       throw new Conflict("Only an Idea in the Pipeline can be finished");
     }
     const now = Date.now();
@@ -950,7 +1081,17 @@ export class Store {
           "UPDATE ideas SET stage_id = NULL, done_at = ?, updated_at = ? WHERE id = ?",
         )
         .run(now, now, id);
-      this.recordMove(id, { from: idea.stageId, to: null, toDone: true, routeName }, now);
+      this.recordMove(
+        id,
+        {
+          from: idea.stageId,
+          to: null,
+          toDone: true,
+          routeName,
+          notPlanned: github.notPlanned,
+        },
+        now,
+      );
     });
     return this.idea(id);
   }
@@ -963,6 +1104,7 @@ export class Store {
       fromDone?: boolean;
       toDone?: boolean;
       routeName: string;
+      notPlanned?: boolean;
     },
     at: number,
   ): void {
@@ -979,6 +1121,7 @@ export class Store {
         move.fromDone ? 1 : 0,
         move.toDone ? 1 : 0,
         move.routeName,
+        move.notPlanned ? 1 : 0,
       );
   }
 
@@ -1086,9 +1229,9 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, updated_at";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at";
 const MOVE_COLUMNS =
-  "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name";
+  "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
 const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
 const SESSION_COLUMNS =
@@ -1159,7 +1302,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     doneAt: (row.done_at as number | null) ?? null,
     stageId: (row.stage_id as string | null) ?? null,
     flowId: (row.flow_id as string | null) ?? null,
-    unknownStage: "",
+    unknownStage: row.unknown_stage as string,
     updatedAt: row.updated_at as number,
   };
 }
@@ -1174,7 +1317,7 @@ function toMove(row: Record<string, string | number | null>): Move {
     fromDone: row.from_done === 1,
     toDone: row.to_done === 1,
     routeName: row.route_name as string,
-    notPlanned: false,
+    notPlanned: row.not_planned === 1,
   };
 }
 
