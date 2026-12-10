@@ -61,15 +61,15 @@ export class GitHub {
 
   /**
    * Opens an Idea's Issue in the repo of `folder`, titled `title` with `body` and labelled
-   * `idea`, making the label first if the repo hasn't got it.
+   * `idea`, making the label first if the repo hasn't got it. A label that can't be made doesn't
+   * stop the Issue: it opens all the same.
    */
   async openIdeaIssue(
     folder: string,
     title: string,
     body: string,
   ): Promise<IssueOutcome> {
-    const unlabelled = await this.ensureIdeaLabel(folder);
-    if (unlabelled) return unlabelled;
+    await this.ensureIdeaLabel(folder);
     const response = await this.api(
       folder,
       "open the Issue",
@@ -92,12 +92,15 @@ export class GitHub {
       : { error: "GitHub sent back no Issue number" };
   }
 
-  /** Makes the `idea` label in `folder`'s repo once; one already there (422) is kept as it is. */
-  private async ensureIdeaLabel(folder: string): Promise<{ error: string } | undefined> {
-    if (this.labelled.has(folder)) return undefined;
+  /**
+   * Makes the `idea` label in `folder`'s repo once. One already there (422) is kept as it is;
+   * one that can't be made is tried again with the next Issue.
+   */
+  private async ensureIdeaLabel(folder: string): Promise<void> {
+    if (this.labelled.has(folder)) return;
     const response = await this.api(
       folder,
-      "open the Issue", // the label is part of opening it, as the Owner sees it
+      "make the idea label",
       "repos/{owner}/{repo}/labels",
       [
         "-X",
@@ -111,9 +114,7 @@ export class GitHub {
       ],
       [422],
     );
-    if ("error" in response) return response;
-    this.labelled.add(folder);
-    return undefined;
+    if (!("error" in response)) this.labelled.add(folder);
   }
 
   /**

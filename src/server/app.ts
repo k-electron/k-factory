@@ -228,7 +228,7 @@ export function createApp({
     const idea = store.createIdea(c.req.param("id"), title, (body.notes ?? "").trim());
     // The Issue opens behind the answer (#86): the Idea shows at once, and its Issue, or why
     // it has none, follows as a change.
-    void issues.open(idea.id);
+    issues.open(idea.id).catch((error) => console.error(error));
     return c.json(idea, 201);
   });
 

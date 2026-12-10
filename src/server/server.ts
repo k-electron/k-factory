@@ -38,8 +38,12 @@ export async function startServer(
   const tmux = new TmuxDriver(config.tmuxSocket);
   const sessions = new Sessions(store, tmux, config.claudeProgram);
   const changes = new Changes();
-  const issues = new IssueOpener(store, new GitHub(config.ghProgram), () =>
-    changes.notify(),
+  const requests = new InFlight();
+  const issues = new IssueOpener(
+    store,
+    new GitHub(config.ghProgram),
+    () => changes.notify(),
+    requests,
   );
   const moves = new Moves(store, sessions, issues);
   changes.watchSessions(tmux, options.sessionPollMs ?? 3000);
@@ -53,7 +57,6 @@ export async function startServer(
     changes,
     webDir: config.webDir,
   });
-  const requests = new InFlight();
 
   const server = serve({
     fetch: guard.wrapFetch(requests.wrap(app.fetch)),
@@ -91,7 +94,6 @@ export async function startServer(
         // gh, and an Idea just added may still be opening its Issue. The Store closes once
         // each has finished writing.
         await requests.settled(STOP_WAIT_MS);
-        await issues.settled(STOP_WAIT_MS);
         store.close();
       })();
       return stopping;
