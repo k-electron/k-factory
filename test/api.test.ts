@@ -9,6 +9,7 @@ import type {
   Stage,
   Workspace,
 } from "../src/shared/api.ts";
+import { readRepo } from "./fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
@@ -1147,11 +1148,10 @@ describe("Issues", () => {
     const created = await idea(ws.id, "Dark mode", "Follow the system");
     const moved = await move(created.id, (await stage("Grill")).id);
     expect(moved.body.idea).toMatchObject({ issue: "#41", issueError: "" });
-    expect(h.ghCalls()).toEqual([
-      {
-        args: ["issue", "create", "--title", "Dark mode", "--body", "Follow the system"],
-        cwd: h.project,
-      },
+    expect(h.ghCalls()).toHaveLength(1);
+    expect(h.ghCalls()[0]?.cwd).toBe(h.project);
+    expect(readRepo(h.project).issues).toMatchObject([
+      { number: 41, title: "Dark mode", body: "Follow the system", state: "open" },
     ]);
   });
 
