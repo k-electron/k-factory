@@ -43,6 +43,19 @@ const run = (
   });
 
 /** Records the demos into `results`, then writes one MP4 per demo, its name ending in `suffix`. */
+
+/** One encoding for every video: a phone plays it, and it starts before it has all loaded. */
+const ENCODE = [
+  "-c:v",
+  "libx264",
+  "-pix_fmt",
+  "yuv420p",
+  "-crf",
+  "26",
+  "-movflags",
+  "+faststart",
+];
+
 function record(env: NodeJS.ProcessEnv, suffix: string): string[] {
   rmSync(results, { recursive: true, force: true });
   run(
@@ -66,14 +79,7 @@ function record(env: NodeJS.ProcessEnv, suffix: string): string[] {
       video,
       "-vf",
       "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-      "-c:v",
-      "libx264",
-      "-pix_fmt",
-      "yuv420p",
-      "-crf",
-      "26",
-      "-movflags",
-      "+faststart",
+      ...ENCODE,
       mp4,
     ]);
     console.log(`wrote ${mp4}`);
@@ -135,14 +141,7 @@ for (const name of record(
     `[0:v]pad=iw+16:ih:0:0:color=black,${hold}[l];[1:v]${hold}[r];[l][r]hstack=inputs=2,pad=ceil(iw/2)*2:ceil(ih/2)*2`,
     "-t",
     String(longest),
-    "-c:v",
-    "libx264",
-    "-pix_fmt",
-    "yuv420p",
-    "-crf",
-    "26",
-    "-movflags",
-    "+faststart",
+    ...ENCODE,
     compare,
   ]);
   console.log(`wrote ${compare}`);

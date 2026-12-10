@@ -147,8 +147,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-open-duration: var(--motion-close-duration);
-    --motion-open-easing: ease-out;
-    --motion-close-easing: ease-in;
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
   /* The registry writes them per state, as data-[state=open]:animate-in. */
