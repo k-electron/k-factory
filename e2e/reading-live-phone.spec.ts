@@ -120,3 +120,32 @@ test("after /clear the view moves to the new conversation and follows it", async
   await expect(reply(page, "after the clear")).toBeInViewport();
   expect(await stillMarked(page)).toBe(true);
 });
+
+test("the Reading view follows its Transcript on the app's one changes stream", async ({
+  page,
+}) => {
+  // Counts the changes streams open at once: each holds a connection, and a browser allows
+  // a handful per host.
+  await page.addInitScript(() => {
+    const Native = window.EventSource;
+    const w = window as unknown as { kfStreams: number };
+    w.kfStreams = 0;
+    window.EventSource = class extends Native {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        w.kfStreams++;
+      }
+      close() {
+        if (this.readyState !== Native.CLOSED) w.kfStreams--;
+        super.close();
+      }
+    };
+  });
+  const streams = () =>
+    page.evaluate(() => (window as unknown as { kfStreams: number }).kfStreams);
+  const sessionId = await openGrillSession(h, page);
+  await openReading(page);
+  await send(page, sessionId, "live one");
+  await expect(reply(page, "live one")).toBeVisible();
+  expect(await streams()).toBe(1);
+});
