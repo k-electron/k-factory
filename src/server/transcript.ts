@@ -105,6 +105,11 @@ export type ReportedConversation = { conversation: string; transcript: string };
 /** A conversation id as Claude Code makes them. Anything else a hook reports is ignored. */
 const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Whether a hook reported a conversation id, rather than nothing or something else. */
+export function isConversationId(reported: string): boolean {
+  return CONVERSATION_ID.test(reported);
+}
+
 /**
  * The transcript file a Session's hook reported, or null unless it is an absolute path named
  * for the conversation it reported, `<conversation>.jsonl`, as k-bench checks. Claude Code
@@ -112,7 +117,7 @@ const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  */
 export function reportedTranscript(reported: ReportedConversation): string | null {
   const { conversation, transcript } = reported;
-  return CONVERSATION_ID.test(conversation) &&
+  return isConversationId(conversation) &&
     isAbsolute(transcript) &&
     basename(transcript) === `${conversation}.jsonl`
     ? transcript

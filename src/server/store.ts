@@ -1450,6 +1450,16 @@ export class Store {
     );
   }
 
+  /**
+   * Follows Session `id` onto the conversation its Claude Code reported, as after `/clear` or
+   * `/resume`, so carrying it on resumes that one (ADR 0026).
+   */
+  followConversation(id: string, conversationId: string): void {
+    this.db
+      .prepare("UPDATE sessions SET conversation_id = ? WHERE id = ?")
+      .run(conversationId, id);
+  }
+
   addSession(session: Omit<SessionRow, "createdAt">): SessionRow {
     const createdAt = Date.now();
     this.db
