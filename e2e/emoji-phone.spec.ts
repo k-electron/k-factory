@@ -57,17 +57,17 @@ test("cells are measured in the terminal's own font, even when it loads late", a
   page,
 }) => {
   // Holds the font back, as a slow phone network would.
-  await page.route(/jetbrains-mono-.*\.woff2?$/, async (route) => {
+  await page.route(/monaspace-neon-.*\.woff2?$/, async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
   const sessionId = await openGrillSession(h, page);
-  await expect(page.locator(".xterm-rows")).toHaveCSS("font-family", /JetBrains Mono/);
-  // tmux's pane is as wide as the terminal holds in JetBrains Mono, not the fallback font.
+  await expect(page.locator(".xterm-rows")).toHaveCSS("font-family", /Monaspace Neon/);
+  // tmux's pane is as wide as the terminal holds in Monaspace Neon, not the fallback font.
   const { cell, screen } = await page.locator(".xterm-screen").evaluate((element) => {
     const canvas = element.ownerDocument.createElement("canvas").getContext("2d");
     if (!canvas) throw new Error("no canvas");
-    canvas.font = '13px "JetBrains Mono"';
+    canvas.font = '13px "Monaspace Neon"';
     return { cell: canvas.measureText("W").width, screen: element.clientWidth };
   });
   const { cols } = await h.paneSize(sessionId);

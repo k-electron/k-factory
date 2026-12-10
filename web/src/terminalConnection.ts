@@ -6,8 +6,9 @@
 
 import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
-import { Terminal } from "@xterm/xterm";
+import { type ITheme, Terminal } from "@xterm/xterm";
 import { TERMINAL_PATH, type TerminalClientMessage } from "../../src/shared/api.ts";
+import { COLOR_SCHEME_CHANGED } from "./appearance.ts";
 import { type KeptConnection, keepConnected } from "./keepConnected.ts";
 import { type MirroredField, mirrorTypedLine } from "./mirroredField";
 import { touchScrolls } from "./touchScroll";
@@ -20,6 +21,40 @@ import { onTerminalInput } from "./xtermInput.ts";
  */
 function themeColour(token: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+}
+
+/** The 16 ANSI colours, by xterm.js's name and the `--terminal-` token that holds each. */
+const ANSI = [
+  ["black", "black"],
+  ["red", "red"],
+  ["green", "green"],
+  ["yellow", "yellow"],
+  ["blue", "blue"],
+  ["magenta", "magenta"],
+  ["cyan", "cyan"],
+  ["white", "white"],
+  ["brightBlack", "bright-black"],
+  ["brightRed", "bright-red"],
+  ["brightGreen", "bright-green"],
+  ["brightYellow", "bright-yellow"],
+  ["brightBlue", "bright-blue"],
+  ["brightMagenta", "bright-magenta"],
+  ["brightCyan", "bright-cyan"],
+  ["brightWhite", "bright-white"],
+] as const;
+
+/** Primer's terminal palette for the colour scheme shown now (ticket 125). */
+function palette(): ITheme {
+  return {
+    background: themeColour("--background"),
+    foreground: themeColour("--foreground"),
+    cursor: themeColour("--terminal-cursor"),
+    cursorAccent: themeColour("--terminal-cursor-accent"),
+    selectionBackground: themeColour("--terminal-selection-background"),
+    ...Object.fromEntries(
+      ANSI.map(([name, token]) => [name, themeColour(`--terminal-${token}`)]),
+    ),
+  };
 }
 
 /**
@@ -90,9 +125,9 @@ function retryWhenAwake(retry: () => void): () => void {
 const RESET_AND_HOLD_FRAMES = "\x1b[!p\x1b[?2026h";
 
 const FALLBACK_FONT = "ui-monospace, Menlo, monospace";
-const FONT = `"JetBrains Mono", ${FALLBACK_FONT}`;
+const FONT = `"Monaspace Neon", ${FALLBACK_FONT}`;
 const FONT_SIZE = 13;
-const FONT_PROBE = `${FONT_SIZE}px "JetBrains Mono"`;
+const FONT_PROBE = `${FONT_SIZE}px "Monaspace Neon"`;
 
 export interface TerminalEvents {
   /** The Session ended: there is nothing left to show. */
@@ -114,10 +149,7 @@ export function connectTerminal(
     fontSize: FONT_SIZE,
     cursorBlink: true,
     scrollback: 0, // tmux owns the history (ADR-0001).
-    theme: {
-      background: themeColour("--background"),
-      foreground: themeColour("--foreground"),
-    },
+    theme: palette(),
     allowProposedApi: true, // the grapheme addon registers a Unicode version
   });
   const fit = new FitAddon();
@@ -196,6 +228,11 @@ export function connectTerminal(
     if (connection?.connected()) send(isVisible() ? CLAIM : RELEASE);
   };
   document.addEventListener("visibilitychange", claimWhenVisible);
+  // The Device switching colour scheme swaps the palette in place: the screen and socket stay.
+  const repaint = () => {
+    terminal.options.theme = palette();
+  };
+  window.addEventListener(COLOR_SCHEME_CHANGED, repaint);
 
   return {
     type: typeKey,
@@ -212,6 +249,7 @@ export function connectTerminal(
     dispose() {
       disposed = true;
       document.removeEventListener("visibilitychange", claimWhenVisible);
+      window.removeEventListener(COLOR_SCHEME_CHANGED, repaint);
       connection?.close();
       typedLine?.dispose();
       stopShiftEnter();

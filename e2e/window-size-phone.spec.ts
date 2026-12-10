@@ -21,7 +21,7 @@ async function terminalSize(page: Page) {
   return page.locator(".xterm-screen").evaluate((screen) => {
     const canvas = screen.ownerDocument.createElement("canvas").getContext("2d");
     if (!canvas) throw new Error("no canvas");
-    canvas.font = '13px "JetBrains Mono"';
+    canvas.font = '13px "Monaspace Neon"';
     const rows = screen.parentElement?.querySelectorAll(".xterm-rows > div").length ?? 0;
     return { cols: Math.round(screen.clientWidth / canvas.measureText("W").width), rows };
   });
