@@ -45,7 +45,17 @@ export class TerminalSockets {
     target: { sessionId: string; cols: number; rows: number },
   ): void {
     this.wss.handleUpgrade(request, socket, head, async (ws) => {
+      // A reconnecting terminal sends what was typed while it was down the moment it opens
+      // (#51). Keep it until tmux has attached: it must find the Session first, and until
+      // tmux puts its pty in raw mode, the line discipline would turn ^U and Enter into
+      // line editing. tmux's first output says it has.
+      const early: RawData[] = [];
+      const keepEarly = (raw: RawData) => early.push(raw);
+      ws.on("message", keepEarly);
       const state = (await this.tmux.sessionStates()).get(target.sessionId);
+      // The Device went away while the Session was looked up: attaching now would leave a
+      // tmux client nobody closes.
+      if (ws.readyState !== ws.OPEN) return;
       if (state === undefined) {
         ws.close(TERMINAL_SESSION_ENDED, "Session ended");
         return;
@@ -61,19 +71,13 @@ export class TerminalSockets {
         rows: target.rows,
         env: { ...this.tmux.env(), TERM: "xterm-256color" } as Record<string, string>,
       });
-      pty.onData((data) => {
-        if (ws.readyState === ws.OPEN) ws.send(data);
-      });
-      pty.onExit(() => {
-        if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
-      });
       // Claude Code's pane, where the hooks mark Waiting, even once the Owner splits another.
       const claudePane = this.tmux.firstPane(target.sessionId);
       const endWaiting = oneAtATime(async () => {
         const pane = await claudePane;
         if (pane) await this.tmux.endWaiting(pane);
       });
-      ws.on("message", (raw: RawData) => {
+      const onMessage = (raw: RawData) => {
         const message = decode(raw.toString());
         if (message?.type === "input") {
           pty.write(message.data);
@@ -83,6 +87,19 @@ export class TerminalSockets {
         } else if (message?.type === "resize") {
           pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
         }
+      };
+      let attached = false;
+      pty.onData((data) => {
+        if (!attached) {
+          attached = true;
+          ws.off("message", keepEarly);
+          for (const raw of early.splice(0)) onMessage(raw);
+          ws.on("message", onMessage);
+        }
+        if (ws.readyState === ws.OPEN) ws.send(data);
+      });
+      pty.onExit(() => {
+        if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
       ws.on("close", () => pty.kill());
       ws.on("error", () => ws.terminate());

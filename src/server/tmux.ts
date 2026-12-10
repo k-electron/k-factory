@@ -44,6 +44,9 @@ const SERVER_OPTIONS: string[][] = [
   ["set-option", "-g", "history-limit", "50000"],
   ["set-option", "-g", "set-clipboard", "on"],
   ["set-option", "-g", "default-terminal", "tmux-256color"],
+  // `sync` wraps each full redraw in a synchronized update (DEC mode 2026), so a Device that
+  // connects again swaps its old screen for the new one in one frame (#51, from k-bench).
+  ["set-option", "-g", "terminal-features[100]", "xterm*:sync"],
   [
     "bind-key",
     "-T",
