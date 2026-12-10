@@ -1044,6 +1044,23 @@ export class Store {
       .run(JSON.stringify(read.tickets), JSON.stringify(read.children), id);
   }
 
+  /**
+   * Adds a child Idea under `parentId` at the start of `flowId` (#91), and counts it on the
+   * parent until the next read of the parent's sub-issues.
+   */
+  addChild(parentId: string, title: string, flowId: string): Idea {
+    const parent = this.idea(parentId);
+    const start = this.flowStart(flowId);
+    const child = this.createIdea(parent.workspaceId, title, "");
+    this.moveIdea(child.id, start, flowId);
+    this.setChildOf(child.id, parentId, []);
+    this.setSubIssues(parentId, {
+      tickets: parent.tickets,
+      children: { ...parent.children, total: parent.children.total + 1 },
+    });
+    return this.idea(child.id);
+  }
+
   /** Makes the Idea a child of `parentId`, waiting on the open issues that block it (#91). */
   setChildOf(id: string, parentId: string | null, waitingOn: IssueSummary[]): void {
     this.idea(id);

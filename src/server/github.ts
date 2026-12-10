@@ -14,6 +14,9 @@ const run = promisify(execFile);
 /** An Issue reference such as `#12`, or why none was opened. */
 export type IssueOutcome = { issue: string } | { error: string };
 
+/** An Issue just opened, or why none was; a child's says if it couldn't go under its parent. */
+export type OpenedIssue = { issue: string; notUnder?: string } | { error: string };
+
 /** An Idea's Issue: its number in the repo of the Workspace's folder. */
 export interface IssueRef {
   folder: string;
@@ -114,14 +117,18 @@ export class GitHub {
   /**
    * Opens an Idea's Issue in the repo of `folder`, titled `title` with `body` and labelled
    * `idea`, making the label first if the repo hasn't got it. A label that can't be made doesn't
-   * stop the Issue: it opens all the same.
+   * stop the Issue: it opens all the same. A child's Issue (#91) also gets its decision's label
+   * and goes under its parent's Issue as a sub-issue; if it can't, the Issue stays open and
+   * `notUnder` says why.
    */
   async openIdeaIssue(
     folder: string,
     title: string,
     body: string,
-  ): Promise<IssueOutcome> {
-    await this.ensureLabel(folder, IDEA_LABEL);
+    child?: { label: Label; parent: number },
+  ): Promise<OpenedIssue> {
+    const labels = child ? [IDEA_LABEL, child.label] : [IDEA_LABEL];
+    for (const label of labels) await this.ensureLabel(folder, label);
     const response = await this.api(
       folder,
       "open the Issue",
@@ -130,14 +137,21 @@ export class GitHub {
         "-X",
         "POST",
         ...fields({ title, body }),
-        ...fields({ "labels[]": IDEA_LABEL.name }),
+        ...labels.flatMap((label) => fields({ "labels[]": label.name })),
       ],
     );
     if ("error" in response) return response;
-    const number = (JSON.parse(response.body) as { number?: number }).number;
-    return number
-      ? { issue: `#${number}` }
-      : { error: "GitHub sent back no Issue number" };
+    const opened = JSON.parse(response.body) as { number?: number; id?: number };
+    if (!opened.number) return { error: "GitHub sent back no Issue number" };
+    const issue = `#${opened.number}`;
+    if (!child) return { issue };
+    const under = await this.api(
+      folder,
+      `put ${issue} under #${child.parent}`,
+      `repos/{owner}/{repo}/issues/${child.parent}/sub_issues`,
+      ["-X", "POST", "-F", `sub_issue_id=${opened.id}`],
+    );
+    return "error" in under ? { issue, notUnder: under.error } : { issue };
   }
 
   /** Sets the Issue's title and body, whichever are given. */
