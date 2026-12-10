@@ -30,6 +30,7 @@ import { ComposeField } from "./ComposeField";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
+import { WaitingNotice } from "./WaitingNotice";
 
 // Its Markdown renderer is the size of the rest of the app, so it loads on first use.
 const ReadingView = lazy(() =>
@@ -112,12 +113,15 @@ export function TerminalPage({
   // unsent, so the Owner finishes it there (ticket 144). A failure keeps the draft and says so
   // at the switch.
   const running = session?.state === "running";
+  // While Waiting, Claude Code shows a dialog, not its input, so the draft stays in the field
+  // rather than going into the dialog (ticket 145).
+  const waiting = session?.attention === "waiting";
   const carryingDraft = useAction();
   const switchView = (next: SessionView) => {
     setView(next);
     carryingDraft.clear();
     const draft = composeDraft(sessionId);
-    if (next !== "terminal" || !running || draft.trim() === "") return;
+    if (next !== "terminal" || !running || waiting || draft.trim() === "") return;
     void carryingDraft
       .run(() => api.carryDraft(sessionId, draft))
       .then((carried) => {
@@ -227,6 +231,7 @@ export function TerminalPage({
               <Suspense fallback={null}>
                 <ReadingView sessionId={sessionId} />
               </Suspense>
+              <WaitingNotice waiting={waiting} onAnswer={() => switchView("terminal")} />
             </div>
             <ComposeField
               sessionId={sessionId}

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
+import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -12,6 +13,7 @@ let h: Harness;
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
 });
 
 test.afterEach(async () => {
@@ -111,4 +113,44 @@ test("a draft stays in the Compose field when the Owner goes to answer, so it ca
   expect(h.launches()[0]?.pastes.length).toBe(pastes);
   await view(page, "Reading").click();
   await expect(message(page)).toHaveValue("half a thought");
+});
+
+/** The notice's own animations, recorded since the page loaded. */
+const noticeMotion = async (page: Page) =>
+  (await recorded(page)).filter((motion) => motion.on === "alert");
+
+test("the notice slides in and fades out, shifting nothing", async ({ page }) => {
+  const sessionId = await openReading(page);
+  const shift = await shiftDuring(page, async () => {
+    await h.send(sessionId, "/ask");
+    await expect(notice(page)).toBeVisible();
+  });
+  expect(shift).toBeLessThan(0.001);
+  await h.send(sessionId, "next");
+  await expect(notice(page)).toHaveCount(0);
+
+  const moved = await noticeMotion(page);
+  expect(outsideTheRule(moved)).toEqual([]);
+  expect(moved.map(({ properties, durationMs }) => ({ properties, durationMs }))).toEqual(
+    [
+      { properties: expect.arrayContaining(["opacity", "transform"]), durationMs: 300 },
+      { properties: ["opacity"], durationMs: 200 },
+    ],
+  );
+});
+
+test("under reduced motion the notice only fades, in and out", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const sessionId = await openReading(page);
+  await h.send(sessionId, "/ask");
+  await expect(notice(page)).toBeVisible();
+  await h.send(sessionId, "next");
+  await expect(notice(page)).toHaveCount(0);
+
+  const moved = await noticeMotion(page);
+  expect(moved).toHaveLength(2);
+  for (const { properties, durationMs } of moved) {
+    expect(properties).toEqual(["opacity"]);
+    expect(durationMs).toBeGreaterThan(0);
+  }
 });
