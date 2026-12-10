@@ -1,0 +1,119 @@
+import { resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
+import { openGrillSession } from "./session.ts";
+
+let h: Harness;
+
+test.beforeEach(async ({ context, page }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await page.addInitScript(FAKE_VIEWPORT);
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+/** Opens a Grill Session, focuses its terminal, clears the Prompt, and opens the "keyboard". */
+async function keyboardUp(page: Page): Promise<{ height: number; top: number }> {
+  await openGrillSession(h, page);
+  await page.locator(".xterm-screen").click();
+  await page.keyboard.press("Control+u");
+  const size = await page.evaluate<{ height: number }>(
+    `({ height: window.innerHeight })`,
+  );
+  const visible = { height: size.height - KEYBOARD, top: 40 };
+  await page.evaluate(
+    `window.__viewport({ height: ${visible.height}, offsetTop: ${visible.top} })`,
+  );
+  return visible;
+}
+
+const typingKeys = (page: Page) => page.getByRole("group", { name: "Typing keys" });
+
+test("with the keyboard up the page fits what is visible, with the typing keys above the keyboard", async ({
+  page,
+}) => {
+  const visible = await keyboardUp(page);
+  await expect(typingKeys(page)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Extra keys" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+
+  const keys = await typingKeys(page).boundingBox();
+  const screen = await page.locator(".xterm-screen").boundingBox();
+  if (!keys || !screen) throw new Error("not on screen");
+  // The keys sit at the bottom of the visible area, just above the keyboard.
+  expect(
+    Math.abs(keys.y + keys.height - (visible.top + visible.height)),
+  ).toBeLessThanOrEqual(1);
+  // The terminal fills the visible area above them, so the cursor line stays in sight.
+  expect(screen.y).toBeGreaterThanOrEqual(visible.top);
+  expect(screen.y + screen.height).toBeLessThanOrEqual(keys.y + 1);
+});
+
+test("closing the keyboard brings back the header and the extra keys", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  await expect(typingKeys(page)).toBeVisible();
+  await page.evaluate(`window.__viewport({ height: window.innerHeight, offsetTop: 0 })`);
+  await expect(typingKeys(page)).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Extra keys" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+});
+
+test("rotating the phone with the keyboard up keeps the keyboard-up layout", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  await expect(typingKeys(page)).toBeVisible();
+  await page.evaluate(`window.__viewport({ width: 860, height: 120, offsetTop: 0 })`);
+  await expect(typingKeys(page)).toBeVisible();
+  // Still above the keyboard: the row now ends at the bottom of the landscape visible area.
+  await expect
+    .poll(async () => {
+      const keys = await typingKeys(page).boundingBox();
+      return keys && Math.round(keys.y + keys.height);
+    })
+    .toBe(120);
+});
+
+test("a typing key keeps the terminal focused, so the keyboard stays up", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  await typingKeys(page).getByRole("button", { name: "Escape" }).click();
+  expect(
+    await page.evaluate<boolean>(
+      `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
+    ),
+  ).toBe(true);
+  await expect(typingKeys(page)).toBeVisible();
+});
+
+test("New line starts a new line in Claude Code's input without sending", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  await page.keyboard.type("one");
+  await typingKeys(page).getByRole("button", { name: "New line" }).click();
+  await page.keyboard.type("two");
+  await typingKeys(page).getByRole("button", { name: "Enter" }).click();
+  await eventually(async () =>
+    expect(h.launches()[0]?.input.trimEnd().endsWith("one\ntwo")).toBe(true),
+  );
+});
+
+test("Paste sends the clipboard as one bracketed paste", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await keyboardUp(page);
+  await page.evaluate(`navigator.clipboard.writeText("pasted\\nlines")`);
+  // The Move pasted the Prompt first; one tap adds exactly one paste.
+  const before = h.launches()[0]?.pastes.length ?? 0;
+  await typingKeys(page).getByRole("button", { name: "Paste" }).click();
+  await eventually(async () =>
+    expect(h.launches()[0]?.pastes.slice(before)).toEqual(["pasted\rlines"]),
+  );
+});
