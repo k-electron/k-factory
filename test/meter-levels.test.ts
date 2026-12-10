@@ -6,8 +6,13 @@ import {
   contextFill,
   contextValueText,
   fullerWindow,
+  limitedWords,
   meterLevel,
+  nextPlanChange,
   PLAN_LINES,
+  planAt,
+  planValueText,
+  planWords,
 } from "../web/src/meters.ts";
 
 /**
@@ -120,4 +125,68 @@ describe("the plan's fuller window", () => {
   test("is nothing before any reading", () => {
     expect(fullerWindow(plan(null, null))).toBeNull();
   });
+});
+
+/**
+ * Ticket 168: plan usage on Home, in Workspaces and in Settings. Its words, like context
+ * fill's, say what each line means, so colour is never the only carrier.
+ */
+describe("plan usage's words", () => {
+  const shown = (name: "5h" | "Week", usedPercentage: number) => ({
+    name,
+    window: { usedPercentage, resetsAt: 1 },
+  });
+
+  test("say nothing below 75%, then nearing the limit, then limit soon from 90%", () => {
+    expect(planWords(74)).toBeNull();
+    expect(planWords(75)).toBe("Nearing the limit");
+    expect(planWords(89)).toBe("Nearing the limit");
+    expect(planWords(90)).toBe("Limit soon");
+  });
+
+  test("say the window, its number and what it means to a screen reader", () => {
+    expect(planValueText(shown("5h", 62))).toBe("5-hour window 62% used");
+    expect(planValueText(shown("Week", 80))).toBe(
+      "Weekly window 80% used, nearing the limit",
+    );
+    expect(planValueText(shown("5h", 95.4))).toBe("5-hour window 95% used, limit soon");
+  });
+});
+
+describe("the plan as it stands now", () => {
+  const plan: PlanUsage = {
+    fiveHour: { usedPercentage: 100, resetsAt: 2_000 },
+    sevenDay: { usedPercentage: 40, resetsAt: 9_000 },
+    readAt: 1_000,
+    limited: { until: 2_000 },
+  };
+
+  test("keeps every window and the limit before their reset", () => {
+    expect(planAt(plan, 1_999)).toEqual(plan);
+  });
+
+  test("drops a window and the limit once their reset time passes", () => {
+    expect(planAt(plan, 2_000)).toEqual({
+      ...plan,
+      fiveHour: null,
+      limited: null,
+    });
+  });
+
+  test("stays limited with no reset known", () => {
+    expect(planAt({ ...plan, limited: { until: null } }, 5_000).limited).toEqual({
+      until: null,
+    });
+  });
+
+  test("changes next at the soonest reset still to come", () => {
+    expect(nextPlanChange(plan, 1_500)).toBe(2_000);
+    expect(nextPlanChange(plan, 2_000)).toBe(9_000);
+    expect(nextPlanChange(plan, 9_000)).toBeNull();
+  });
+});
+
+test("a limit says until when, or only that it is limited when no reading said", () => {
+  expect(limitedWords(null)).toBe("Limited");
+  expect(limitedWords(Date.now() + 3_600_000)).toMatch(/^Limited until \S/);
 });
