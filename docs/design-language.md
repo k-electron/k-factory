@@ -139,7 +139,9 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
-other control carries a word.
+other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
+its icon and number beside context fill, with its words in its accessible name and a tap away
+(3.2, ADR 0039).
 
 ## 2. Components: which one for which job
 
@@ -241,7 +243,8 @@ One page notice shows at a time; the most urgent wins and the rest wait. A faile
 Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
 model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
-Session's TopBar, beside context fill, it shows short, as its icon and number. The Limited
+Session's TopBar, beside context fill, it shows short, as its icon and number, the stated
+exception to 1.7's rule (ADR 0039). The Limited
 notice ("Limited until 14:20") is in the attention colour, since work waits rather than fails,
 and goes by itself once the reset time passes. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
