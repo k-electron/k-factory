@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   COLOUR_ROLES,
   MOTION_TOKENS,
+  motionProperties,
   SPECIMEN_SECTIONS,
 } from "../web/src/designLanguage.ts";
 import { offenders, sourceFiles, WEB } from "./sources.ts";
@@ -45,9 +46,10 @@ describe("the Design page copies no value", () => {
   it("writes no colour, duration, curve or length of its own", () => {
     const copied = {
       colour: offenders(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/, SPECIMEN),
-      duration: offenders(/\b\d+(?:\.\d+)?\s?m?s\b/, SPECIMEN),
+      duration: offenders(/(?<![\w-])\d+(?:\.\d+)?\s?m?s\b/, SPECIMEN),
       curve: offenders(/cubic-bezier\(/, SPECIMEN),
-      length: offenders(/\b\d+(?:\.\d+)?\s?(?:px|rem|em)\b/, SPECIMEN),
+      // A Tailwind step such as `gap-1` is a token; `13px` or `0.8rem` would be a value.
+      length: offenders(/(?<![\w-])\d+(?:\.\d+)?\s?(?:px|rem|em)\b/, SPECIMEN),
     };
     expect(copied).toEqual({ colour: [], duration: [], curve: [], length: [] });
   });
@@ -55,10 +57,7 @@ describe("the Design page copies no value", () => {
   it("names only tokens the app defines", () => {
     const named = [
       ...COLOUR_ROLES.flatMap((role) => role.tokens),
-      ...MOTION_TOKENS.flatMap((token) => [
-        `motion-${token}-duration`,
-        `motion-${token}-easing`,
-      ]),
+      ...MOTION_TOKENS.flatMap(motionProperties),
     ];
     expect(named.filter((token) => !DEFINED.has(token))).toEqual([]);
   });
