@@ -129,6 +129,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Waits on an Issue                | `Lock`                                             |
 | Not synced yet / Not applied     | `CloudUpload` / `TriangleAlert`                    |
 | GitHub read / trouble / local    | `CloudCheck` / `CloudAlert` / `HardDrive`          |
+| Host unreachable                 | `ServerOff`                                        |
 | Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
 | Carry on                         | `RotateCcw`                                        |
 | Recover / Save to a branch       | `LifeBuoy` / `GitBranch`                           |
@@ -228,7 +229,7 @@ line), and it follows shadcn's style and these tokens.
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
-| Host unreachable             | While it lasts                                                         | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                                                                                                      |
+| Host unreachable             | While it lasts, after a second's grace                                 | Notice, not dismissible; outranks every other notice                             | Alert (`role="status"`, attention) under the TopBar, with the data's age; with nothing loaded, Retry (ADR 0040)                                                 |
 | GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                         |
 | A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                              |
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                |
@@ -250,7 +251,8 @@ and goes by itself once the reset time passes. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
-pushing it down (1.6, rule 3). On the Session page this also keeps the terminal, and so the
+pushing it down (1.6, rule 3), and only fades as it goes. Host unreachable outranks every other
+notice, on every page: the page's own fades away under it and back once the Host answers. On the Session page this also keeps the terminal, and so the
 Session, the same size.
 
 ### 3.3 States (6)
