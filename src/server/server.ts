@@ -1,6 +1,7 @@
 /** Puts the server together: the store, tmux, the API, the terminal sockets and the guard. */
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { AccessGuard } from "./access-guard.ts";
 import { createApp } from "./app.ts";
@@ -14,6 +15,7 @@ import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
 import { TerminalSockets } from "./terminal.ts";
 import { TmuxDriver } from "./tmux.ts";
+import { readLastUpdate, runningCommit } from "./version.ts";
 
 export interface RunningServer {
   port: number;
@@ -49,6 +51,8 @@ export async function startServer(
   changes.watchSessions(tmux, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
+  // An update restarts the server, so the commit read at start stays true (#8).
+  const running = runningCommit(resolve(import.meta.dirname, "..", ".."));
   const app = createApp({
     store,
     sessions,
@@ -56,6 +60,7 @@ export async function startServer(
     issues,
     changes,
     webDir: config.webDir,
+    version: () => ({ running, lastUpdate: readLastUpdate(config.dataDir) }),
   });
 
   const server = serve({
