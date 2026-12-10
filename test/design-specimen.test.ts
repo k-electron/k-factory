@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  COLOUR_ROLES,
+  MOTION_TOKENS,
+  SPECIMEN_SECTIONS,
+} from "../web/src/designLanguage.ts";
+import { offenders, sourceFiles, WEB } from "./sources.ts";
+
+/**
+ * Ticket 201: the Design page in Settings shows the design language as the app renders it, from
+ * the app's own tokens and components. Nothing it shows is a value written into it: it names
+ * tokens and reads what they come to in the browser, so a change to a token shows there at once.
+ */
+const CSS = readFileSync(join(WEB, "index.css"), "utf8");
+const DOC = readFileSync(
+  join(import.meta.dirname, "..", "docs", "design-language.md"),
+  "utf8",
+);
+
+/** The specimen's own source: the page, its sections and what it names. */
+const SPECIMEN = sourceFiles(WEB, /^(Design.*\.tsx|designLanguage\.ts)$/);
+
+/** Every custom property index.css sets anywhere, without its leading dashes. */
+const DEFINED = new Set(
+  [...CSS.matchAll(/(?:^|[\s;{])--([\w-]+)\s*:/g)].map(([, name = ""]) => name),
+);
+
+/** The custom properties the light rule sets: every colour the app has, by name. */
+function lightTokens(): string[] {
+  const start = CSS.search(/\n:root[,\s][^{]*\{/);
+  const body = CSS.slice(start, CSS.indexOf("\n}", start + 1)).replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  return [...body.matchAll(/--([\w-]+):/g)].map(([, name = ""]) => name);
+}
+
+describe("the Design page copies no value", () => {
+  it("has a source to scan", () => {
+    expect(SPECIMEN.length).toBeGreaterThan(1);
+  });
+
+  it("writes no colour, duration, curve or length of its own", () => {
+    const copied = {
+      colour: offenders(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/, SPECIMEN),
+      duration: offenders(/\b\d+(?:\.\d+)?\s?m?s\b/, SPECIMEN),
+      curve: offenders(/cubic-bezier\(/, SPECIMEN),
+      length: offenders(/\b\d+(?:\.\d+)?\s?(?:px|rem|em)\b/, SPECIMEN),
+    };
+    expect(copied).toEqual({ colour: [], duration: [], curve: [], length: [] });
+  });
+
+  it("names only tokens the app defines", () => {
+    const named = [
+      ...COLOUR_ROLES.flatMap((role) => role.tokens),
+      ...MOTION_TOKENS.flatMap((token) => [
+        `motion-${token}-duration`,
+        `motion-${token}-easing`,
+      ]),
+    ];
+    expect(named.filter((token) => !DEFINED.has(token))).toEqual([]);
+  });
+
+  it("gives every colour the app defines a role, once", () => {
+    const roles = COLOUR_ROLES.flatMap((role) => role.tokens);
+    // The radius is a shape, and shadcn's sidebar tokens colour no component the app uses.
+    const colours = lightTokens().filter(
+      (token) => token !== "radius" && !token.startsWith("sidebar"),
+    );
+    expect([...roles].sort()).toEqual([...new Set(colours)].sort());
+  });
+});
+
+describe("the Design page follows the design language's numbers", () => {
+  it("has a section for each of the doc's, in order, under the doc's own names", () => {
+    const headings = [...DOC.matchAll(/^### (\d+\.\d+) (.+?)(?: \([\d, ]+\))?$/gm)].map(
+      ([, number, name]) => `${number} ${name}`,
+    );
+    expect(SPECIMEN_SECTIONS.map((s) => `${s.number} ${s.name}`)).toEqual(headings);
+  });
+});
