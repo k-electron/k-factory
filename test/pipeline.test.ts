@@ -101,6 +101,16 @@ test("every Stage that grills uses grill-with-docs, in every Flow", () => {
   for (const stage of grilling) expect(stage.prompt).toMatch(/^\/grill-with-docs/);
 });
 
+test("back on Grill, the grilling is told to read what came back on the Issue; other Stages type their Prompt again (#101)", () => {
+  const grill = defaultStage("Grill");
+  expect(grill.returnPrompt).toMatch(/^\/grill-with-docs\n/);
+  expect(grill.returnPrompt).toContain("{{issue}}");
+  expect(grill.returnPrompt).toContain("{{title}}");
+  expect(
+    DEFAULT_STAGES.filter((s) => (s.returnPrompt ?? "") !== "").map((s) => s.name),
+  ).toEqual(["Grill"]);
+});
+
 test("Decide grills one wayfinder decision and ends when it's made", () => {
   expect(defaultStage("Decide")).toMatchObject({ policy: "fresh" });
   expect(defaultStage("Decide").prompt).toContain("one decision");

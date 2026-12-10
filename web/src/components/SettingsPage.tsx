@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -144,6 +144,7 @@ function StageCard({
   };
   const [name, setName] = useState(stage.name);
   const [prompt, setPrompt] = useState(stage.prompt);
+  const [returnPrompt, setReturnPrompt] = useState(stage.returnPrompt);
   const [policy, setPolicy] = useState<SessionPolicy>(stage.policy);
   const [launch, setLaunch] = useState<LaunchOptions>(stage.launch);
   const [saved, setSaved] = useState(true);
@@ -152,13 +153,15 @@ function StageCard({
   const savedValues = JSON.stringify([
     stage.name,
     stage.prompt,
+    stage.returnPrompt,
     stage.policy,
     stage.launch,
   ]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the four
+  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the five
   useEffect(() => {
     setName(stage.name);
     setPrompt(stage.prompt);
+    setReturnPrompt(stage.returnPrompt);
     setPolicy(stage.policy);
     setLaunch(stage.launch);
     setSaved(true);
@@ -240,19 +243,27 @@ function StageCard({
               onChange={(event) => edit(setName)(event.target.value)}
             />
           </Field>
-          <Field>
-            <FieldLabel htmlFor={`stage-prompt-${stage.id}`}>Prompt</FieldLabel>
-            <Textarea
-              id={`stage-prompt-${stage.id}`}
-              rows={4}
-              className="font-mono text-xs"
-              value={prompt}
-              onChange={(event) => edit(setPrompt)(event.target.value)}
-            />
-          </Field>
+          <PromptField
+            id={`stage-prompt-${stage.id}`}
+            label="Prompt"
+            value={prompt}
+            onChange={edit(setPrompt)}
+          />
           <SessionPolicyField value={policy} onChange={edit(setPolicy)}>
             Continue carries on the Idea's last conversation, for Stages that build on it.
           </SessionPolicyField>
+          {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
+          {policy === "continue" && (
+            <PromptField
+              id={`stage-return-prompt-${stage.id}`}
+              label="Return Prompt"
+              value={returnPrompt}
+              onChange={edit(setReturnPrompt)}
+            >
+              Typed instead of the Prompt when an Idea comes back here in the same
+              conversation. Leave it empty to type the Prompt again.
+            </PromptField>
+          )}
           <LaunchOptionFields
             idPrefix={`stage-${stage.id}`}
             value={launch}
@@ -261,7 +272,9 @@ function StageCard({
           <Button
             disabled={saved || name.trim() === ""}
             onClick={() =>
-              attempt(api.updateStage(stage.id, { name, prompt, policy, launch }))
+              attempt(
+                api.updateStage(stage.id, { name, prompt, returnPrompt, policy, launch }),
+              )
             }
           >
             {saved ? "Saved" : "Save"}
@@ -272,5 +285,35 @@ function StageCard({
         </FieldGroup>
       </CardContent>
     </Card>
+  );
+}
+
+/** A Prompt template, in the monospace the terminal shows it in. */
+function PromptField({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  /** What the Prompt is for, when its label doesn't say. */
+  children?: ReactNode;
+}) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea
+        id={id}
+        rows={4}
+        className="font-mono text-xs"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {children && <FieldDescription>{children}</FieldDescription>}
+    </Field>
   );
 }

@@ -623,6 +623,60 @@ describe("Sessions", () => {
     expect(await moveTo(created.id, "Spec")).toBe(grilling);
   });
 
+  test("back on Grill from a Prototype, the carried-on grilling gets the Return Prompt, not the opening one (#101)", async () => {
+    const { idea: created, sessionId: grilling } = await ideaAt("Grill");
+    await ready(grilling);
+    await moveTo(created.id, "Prototype");
+    expect(await moveTo(created.id, "Grill")).toBe(grilling);
+    const pastes = await eventually(() => {
+      const got = h.launches()[0]?.pastes ?? [];
+      expect(got).toHaveLength(2);
+      return got;
+    });
+    expect(pastes[0]).toMatch(/^\/grill-with-docs\n\nGrill me on this idea/);
+    expect(pastes[1]).toMatch(/^\/grill-with-docs\n\nWe're back on this Idea/);
+  });
+
+  test("back on Grill after the grilling Session stopped, the resumed conversation gets the Return Prompt (#101 review)", async () => {
+    const { idea: created, sessionId: grilling } = await ideaAt("Grill");
+    await ready(grilling);
+    await moveTo(created.id, "Prototype");
+    await h.api("DELETE", `/api/sessions/${grilling}`);
+    await eventually(async () => expect(await stateOf(grilling)).toBe("stopped"));
+
+    const resumed = (await moveTo(created.id, "Grill")) as string;
+    expect(resumed).not.toBe(grilling);
+    await eventually(async () =>
+      expect(await h.screen(resumed)).toContain("We're back on this Idea"),
+    );
+  });
+
+  test("a Stage with no Return Prompt types its Prompt again on return (#101)", async () => {
+    const { idea: created, sessionId } = await ideaAt("Grill");
+    await ready(sessionId);
+    await moveTo(created.id, "Spec");
+    await moveTo(created.id, "Grill");
+    expect(await moveTo(created.id, "Spec")).toBe(sessionId);
+    const pastes = await eventually(() => {
+      const got = h.launches()[0]?.pastes ?? [];
+      expect(got).toHaveLength(4);
+      return got;
+    });
+    expect(pastes[3]).toMatch(/^\/to-spec\n/);
+  });
+
+  test("a Return Prompt is changed like any other, and must be text (#101)", async () => {
+    const spec = await stage("Spec");
+    const saved = await h.api("PATCH", `/api/stages/${spec.id}`, {
+      returnPrompt: "Back on the spec: read {{issue}}",
+    });
+    expect(saved.status).toBe(204);
+    expect((await stage("Spec")).returnPrompt).toBe("Back on the spec: read {{issue}}");
+    expect(
+      (await h.api("PATCH", `/api/stages/${spec.id}`, { returnPrompt: 3 })).status,
+    ).toBe(400);
+  });
+
   test("Continue goes by where a Session was last used on the Flow, not only where it opened (#99 review)", async () => {
     const shows = (sessionId: string, text: string) =>
       eventually(async () => expect(await h.screen(sessionId)).toContain(text));

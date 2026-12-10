@@ -26,6 +26,8 @@ export interface Stage {
   id: string;
   name: string;
   prompt: string;
+  /** Typed instead of `prompt` on a return to this Stage in the same conversation; "" for none. */
+  returnPrompt: string;
   policy: SessionPolicy;
   launch: LaunchOptions;
   /** The Moves this Stage offers first, in order. Moves stay free: any place can be picked. */
@@ -40,6 +42,11 @@ export interface Route {
   /** The Stage the route goes to, or null when it finishes the Idea. */
   toStageId: string | null;
 }
+
+/** What Settings can change on a Stage. */
+export type StageChange = Partial<
+  Pick<Stage, "name" | "prompt" | "returnPrompt" | "policy" | "launch">
+>;
 
 /** What Settings can change on a Route; `to` is a Stage id, or null for Done. */
 export interface RouteChange {

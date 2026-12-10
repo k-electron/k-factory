@@ -9,10 +9,10 @@ import type {
   Route,
   RouteChange,
   Stage,
+  StageChange,
   Workspace,
 } from "../../src/shared/api.ts";
-import type { LaunchOptions, LaunchOverrides } from "../../src/shared/launch-options.ts";
-import type { SessionPolicy } from "../../src/shared/pipeline.ts";
+import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
 
 export class ApiError extends Error {}
 
@@ -52,15 +52,8 @@ export const api = {
       `/api/workspaces/${workspaceId}/overrides/${stageId}`,
       overrides,
     ),
-  updateStage: (
-    id: string,
-    change: {
-      name?: string;
-      prompt?: string;
-      policy?: SessionPolicy;
-      launch?: LaunchOptions;
-    },
-  ) => request<void>("PATCH", `/api/stages/${id}`, change),
+  updateStage: (id: string, change: StageChange) =>
+    request<void>("PATCH", `/api/stages/${id}`, change),
   /** Adds a Stage at the end of the Pipeline. */
   addStage: (name: string) => request<Stage>("POST", "/api/stages", { name }),
   /** Puts the Stages in this order; it must name every Stage once. */
