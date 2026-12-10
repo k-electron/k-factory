@@ -42,8 +42,8 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
 
-  await expect(page.getByRole("region", { name: "Retro" })).toContainText(
-    "No Ideas here",
+  await expect(page.getByRole("region", { name: "Retro" })).not.toContainText(
+    "Dark mode",
   );
   const doneList = page.getByRole("button", { name: /Done/ });
   await expect(doneList).toContainText("1");

@@ -39,6 +39,7 @@ import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import { DeleteIdea } from "./DeleteIdea";
 import { ErrorAlert } from "./ErrorAlert";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
@@ -128,6 +129,8 @@ function IdeaDetails({
             />
           </>
         ) : null}
+        <Separator />
+        <DeleteIdea idea={idea} />
       </AppSheetBody>
     </>
   );

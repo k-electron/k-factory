@@ -46,8 +46,10 @@ test("Finish leaves the Idea's running Session running, marked Finished", async 
   await expect(history).toContainText("Finished");
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: /Done/ }).click();
-  const card = page.getByRole("listitem").filter({ hasText: "Dark mode" });
-  await expect(card).toContainText("Finished");
+  const chip = page
+    .getByRole("region", { name: "Done", exact: true })
+    .getByRole("button", { name: "Dark mode", exact: true });
+  await expect(chip).toHaveAccessibleDescription(/Finished/);
 
   await page.goto(`${h.base}/s/${sessionId}`);
   await expect(page.getByRole("banner")).toContainText("Finished");

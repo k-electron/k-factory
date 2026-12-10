@@ -46,7 +46,7 @@ async function openIdea(page: Page, stageName: string) {
     .click();
 }
 
-test("the Stages show top to bottom joined by arrows, with no sideways scroll", async ({
+test("the Idea's Flow shows top to bottom joined by the line, with no sideways scroll", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea("Spec");
@@ -55,18 +55,12 @@ test("the Stages show top to bottom joined by arrows, with no sideways scroll", 
   const names = [
     "Idea queue",
     "Grill",
-    "Chart",
-    "Wayfind",
-    "Prototype",
-    "Research",
-    "Decide",
     "Spec",
     "Tickets",
     "Build",
     "Review",
     "Retro",
-    "Triage",
-    "Diagnose",
+    "Done",
   ];
   let above = -1;
   for (const name of names) {
@@ -74,10 +68,12 @@ test("the Stages show top to bottom joined by arrows, with no sideways scroll", 
     expect(box?.y).toBeGreaterThan(above);
     above = box?.y ?? Number.POSITIVE_INFINITY;
   }
-  await expect(page.locator('[data-slot="pipeline-arrow"]')).toHaveCount(
-    names.length - 1,
+  // The main line joins each of the Flow's stops to the next, Done included (#95).
+  await expect(page.locator("[data-line-kind=main]")).toHaveCount(names.length - 2);
+  await expect(page.getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
-  await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Spec" })).toContainText("Dark mode");
   expect(await scrollsSideways(page)).toBe(false);
 });
@@ -109,15 +105,18 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
   await expect(page).toHaveURL(/\/s\//);
 });
 
-test("an Idea's menu offers its Stage's Routes first, then every place", async ({
+test("an Idea's sheet offers its Stage's Routes first, then every place", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea("Grill");
   await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await expect(page.getByRole("menuitem").first()).toHaveText("Move to Spec");
-  await page.getByRole("menuitem", { name: "Move to", exact: true }).click();
-  await expect(page.getByRole("menuitemradio")).toHaveText([
+  await openIdea(page, "Grill");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: /^Move to/ }).first()).toHaveText(
+    "Move to Spec",
+  );
+  await sheet.getByLabel("Stage").click();
+  await expect(page.getByRole("option")).toHaveText([
     "Idea queue",
     "Grill",
     "Chart",
@@ -134,20 +133,28 @@ test("an Idea's menu offers its Stage's Routes first, then every place", async (
     "Diagnose",
     "Done",
   ]);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await page.getByRole("menuitem").first().click();
-  await expect(page).toHaveURL(/\/s\//);
 });
 
 test("at Retro the first offer is Finish", async ({ page }) => {
   const wsId = await workspaceWithIdea("Retro");
   await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await expect(page.getByRole("menuitem").first()).toHaveText("Finish");
-  await page.keyboard.press("Escape");
   await openIdea(page, "Retro");
   await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
+});
+
+test("an Idea's sheet deletes it, once the Owner confirms", async ({ page }) => {
+  const wsId = await workspaceWithIdea("Grill");
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Grill");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete Idea" }).click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Dark mode");
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(async () => (await h.state()).ideas).toHaveLength(0);
+  await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toHaveCount(
+    0,
+  );
 });
