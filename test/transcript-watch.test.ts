@@ -26,6 +26,9 @@ function held(
         nudges,
         exit: null,
         conversationNotFound: false,
+        context: null,
+        plan: null,
+        limitedAt: null,
       },
     ],
   ]);

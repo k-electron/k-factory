@@ -1,0 +1,210 @@
+import { describe, expect, test } from "vitest";
+import type { ContextReading, PlanUsage, Session } from "../src/shared/api.ts";
+import { planAt } from "../src/shared/plan.ts";
+import {
+  CONTEXT_LINES,
+  contextByIdea,
+  contextFill,
+  contextValueText,
+  fullerWindow,
+  limitedWords,
+  meterLevel,
+  nextPlanChange,
+  PLAN_LINES,
+  planValueText,
+  planWords,
+  resetWords,
+} from "../web/src/meters.ts";
+
+/**
+ * Ticket 167: a meter's level comes from the lines it is given, so context fill and plan usage
+ * share one Meter. The Owner's lines, Dec 10: "For context 15% to amber and 25% to red", and
+ * "For usage 75, 90".
+ */
+describe("a meter's level", () => {
+  test("context fill is neutral below 15%, attention from 15%, danger from 25%", () => {
+    expect(meterLevel(0, CONTEXT_LINES)).toBe("neutral");
+    expect(meterLevel(14, CONTEXT_LINES)).toBe("neutral");
+    expect(meterLevel(15, CONTEXT_LINES)).toBe("attention");
+    expect(meterLevel(24, CONTEXT_LINES)).toBe("attention");
+    expect(meterLevel(25, CONTEXT_LINES)).toBe("danger");
+    expect(meterLevel(100, CONTEXT_LINES)).toBe("danger");
+  });
+
+  test("plan usage is neutral below 75%, attention from 75%, danger from 90%", () => {
+    expect(meterLevel(74, PLAN_LINES)).toBe("neutral");
+    expect(meterLevel(75, PLAN_LINES)).toBe("attention");
+    expect(meterLevel(89, PLAN_LINES)).toBe("attention");
+    expect(meterLevel(90, PLAN_LINES)).toBe("danger");
+  });
+});
+
+const reading = (
+  tokens: number,
+  windowSize: number,
+  usedPercentage = 0,
+): ContextReading => ({
+  tokens,
+  windowSize,
+  usedPercentage,
+  readAt: 0,
+});
+
+describe("context fill", () => {
+  test("is the tokens' share of the whole window, not Claude Code's auto-compact share", () => {
+    // 32,000 tokens of a 200,000-token window, which Claude Code calls 20% of its
+    // 160,000-token auto-compact window.
+    expect(contextFill(reading(32_000, 200_000, 20))).toBe(16);
+    expect(contextFill(reading(150_000, 1_000_000, 41))).toBe(15);
+  });
+
+  test("is a whole number", () => {
+    expect(contextFill(reading(29_100, 200_000))).toBe(15);
+  });
+
+  test("is no number before the first reading", () => {
+    expect(contextFill(null)).toBeNull();
+  });
+
+  test("says its number and what it means to a screen reader", () => {
+    expect(contextValueText(null)).toBe("No reading yet");
+    expect(contextValueText(8)).toBe("8% of the context window");
+    expect(contextValueText(16)).toBe("16% of the context window, filling up");
+    expect(contextValueText(32)).toBe("32% of the context window, start fresh soon");
+  });
+});
+
+const session = (
+  id: string,
+  ideaId: string,
+  state: Session["state"],
+  context: ContextReading | null,
+): Session => ({
+  id,
+  ideaId,
+  stageId: "s",
+  launch: { model: "opus", effort: "high", advisor: "off" },
+  createdAt: 0,
+  state,
+  finished: false,
+  attention: null,
+  ending: null,
+  conversationNotFound: false,
+  context,
+});
+
+test("an Idea's chip takes the fullest of its running Sessions", () => {
+  const byIdea = contextByIdea([
+    session("a", "one", "running", reading(16_000, 200_000)),
+    session("b", "one", "running", reading(48_000, 200_000)),
+    session("c", "two", "exited", reading(80_000, 200_000)),
+    session("d", "three", "running", null),
+  ]);
+  expect([...byIdea]).toEqual([["one", 24]]);
+});
+
+describe("the plan's fuller window", () => {
+  const plan = (fiveHour: number | null, sevenDay: number | null): PlanUsage => ({
+    fiveHour: fiveHour === null ? null : { usedPercentage: fiveHour, resetsAt: 1 },
+    sevenDay: sevenDay === null ? null : { usedPercentage: sevenDay, resetsAt: 2 },
+    readAt: 0,
+    limited: null,
+  });
+
+  test("shows as 5h or Week, whichever is fuller", () => {
+    expect(fullerWindow(plan(62, 40))).toEqual({
+      name: "5h",
+      window: { usedPercentage: 62, resetsAt: 1 },
+    });
+    expect(fullerWindow(plan(62, 80))).toEqual({
+      name: "Week",
+      window: { usedPercentage: 80, resetsAt: 2 },
+    });
+    expect(fullerWindow(plan(null, 30))?.name).toBe("Week");
+  });
+
+  test("is nothing before any reading", () => {
+    expect(fullerWindow(plan(null, null))).toBeNull();
+  });
+});
+
+/**
+ * Ticket 168: plan usage on Home, in Workspaces and in Settings. Its words, like context
+ * fill's, say what each line means, so colour is never the only carrier.
+ */
+describe("plan usage's words", () => {
+  const shown = (name: "5h" | "Week", usedPercentage: number) => ({
+    name,
+    window: { usedPercentage, resetsAt: 1 },
+  });
+
+  test("say nothing below 75%, then nearing the limit, then limit soon from 90%", () => {
+    expect(planWords(74)).toBeNull();
+    expect(planWords(75)).toBe("Nearing the limit");
+    expect(planWords(89)).toBe("Nearing the limit");
+    expect(planWords(90)).toBe("Limit soon");
+  });
+
+  test("say the window, its number and what it means to a screen reader", () => {
+    expect(planValueText(shown("5h", 62))).toBe("5-hour window 62% used");
+    expect(planValueText(shown("Week", 80))).toBe(
+      "Weekly window 80% used, nearing the limit",
+    );
+    expect(planValueText(shown("5h", 95.4))).toBe("5-hour window 95% used, limit soon");
+  });
+});
+
+describe("the plan as it stands now", () => {
+  const plan: PlanUsage = {
+    fiveHour: { usedPercentage: 100, resetsAt: 2_000 },
+    sevenDay: { usedPercentage: 40, resetsAt: 9_000 },
+    readAt: 1_000,
+    limited: { until: 2_000 },
+  };
+
+  test("keeps every window and the limit before their reset", () => {
+    expect(planAt(plan, 1_999)).toEqual(plan);
+  });
+
+  test("drops a window and the limit once their reset time passes", () => {
+    expect(planAt(plan, 2_000)).toEqual({
+      ...plan,
+      fiveHour: null,
+      limited: null,
+    });
+  });
+
+  test("stays limited with no reset known", () => {
+    expect(planAt({ ...plan, limited: { until: null } }, 5_000).limited).toEqual({
+      until: null,
+    });
+  });
+
+  test("changes next at the soonest reset still to come", () => {
+    expect(nextPlanChange(plan, 1_500)).toBe(2_000);
+    expect(nextPlanChange(plan, 2_000)).toBe(9_000);
+    expect(nextPlanChange(plan, 9_000)).toBeNull();
+  });
+});
+
+test("a limit says until when, or only that it is limited when no reading said", () => {
+  expect(limitedWords(null)).toBe("Limited");
+  expect(limitedWords(Date.now() + 3_600_000)).toMatch(/^Limited until \S/);
+});
+
+describe("reset times read as 24-hour clock times (design language 4)", () => {
+  // Thursday, Dec 10, in the test's own time zone.
+  const thursday = new Date(2026, 11, 10, 9, 0).getTime();
+  const at = (day: number, hour: number, minute: number) =>
+    new Date(2026, 11, day, hour, minute).getTime();
+
+  test("today, as the time alone", () => {
+    expect(resetWords(at(10, 14, 20), thursday)).toBe("Resets at 14:20");
+    expect(limitedWords(at(10, 14, 20), thursday)).toBe("Limited until 14:20");
+  });
+
+  test("on another day, with its weekday", () => {
+    expect(resetWords(at(11, 2, 5), thursday)).toBe("Resets Fri 02:05");
+    expect(limitedWords(at(14, 0, 30), thursday)).toBe("Limited until Mon 00:30");
+  });
+});

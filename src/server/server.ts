@@ -39,7 +39,12 @@ export async function startServer(
 ): Promise<RunningServer> {
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
-  const sessions = new Sessions(store, tmux, config.claudeProgram);
+  const sessions = new Sessions(
+    store,
+    tmux,
+    config.claudeProgram,
+    config.claudeConfigDir,
+  );
   sessions.typeOwedPrompts();
   const changes = new Changes();
   const requests = new InFlight();

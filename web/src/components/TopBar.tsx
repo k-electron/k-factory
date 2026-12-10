@@ -2,20 +2,26 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
-/** The bar at the top of every page: a back button where there is somewhere to go back to. */
+/**
+ * The bar at the top of every page: a back button where there is somewhere to go back to. A
+ * page `notice` floats just under it, over the content, so its arrival shifts nothing (design
+ * language 3.2).
+ */
 export function TopBar({
   title,
   subtitle,
   onBack,
   actions,
+  notice,
 }: {
   title: string;
   subtitle?: string;
   onBack?: () => void;
   actions?: ReactNode;
+  notice?: ReactNode;
 }) {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-2 pt-[env(safe-area-inset-top)]">
+    <header className="relative flex h-14 shrink-0 items-center gap-2 border-b px-2 pt-[env(safe-area-inset-top)]">
       {onBack ? (
         <Button variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
           <ArrowLeft />
@@ -32,6 +38,7 @@ export function TopBar({
         ) : null}
       </div>
       <div className="flex items-center gap-1">{actions}</div>
+      {notice}
     </header>
   );
 }

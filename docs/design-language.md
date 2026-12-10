@@ -139,7 +139,9 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
-other control carries a word.
+other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
+its icon and number beside context fill, with its words in its accessible name and a tap away
+(3.2, ADR 0039).
 
 ## 2. Components: which one for which job
 
@@ -162,17 +164,17 @@ line), and it follows shadcn's style and these tokens.
 
 ### 2.2 Status and feedback
 
-| Component          | Use when                                                                                          | Not when                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                      | Anything interactive; long text                                                       |
-| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited         | The result of a single action; ambient status. `role="status"` unless work is failing |
-| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10) | A lasting state; anything the Owner didn't just do                                    |
-| Meter (hand-built) | A level against a limit: context fill, plan usage                                                 | Progress of a task                                                                    |
-| Progress           | A task with a known end, longer than 10 s: an Update                                              | A level; an unknown wait                                                              |
-| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                    | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view          | A single control                                                                      |
-| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it               | An error or an outage (6)                                                             |
-| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                      |                                                                                       |
+| Component          | Use when                                                                                                                                                                                      | Not when                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                  | Anything interactive; long text                                                       |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                     | The result of a single action; ambient status. `role="status"` unless work is failing |
+| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                             | A lasting state; anything the Owner didn't just do                                    |
+| Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
+| Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                          | A level; an unknown wait                                                              |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view                                                                                                      | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                           | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                  |                                                                                       |
 
 ### 2.3 Choosing and acting
 
@@ -241,7 +243,11 @@ line), and it follows shadcn's style and these tokens.
 One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
 Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
-model. Ambient notices
+model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
+Session's TopBar, beside context fill, it shows short, as its icon and number, the stated
+exception to 1.7's rule (ADR 0039). The Limited
+notice ("Limited until 14:20") is in the attention colour, since work waits rather than fails,
+and goes by itself once the reset time passes. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
