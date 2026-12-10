@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -25,7 +25,7 @@ export interface FakeRepo {
   labels: Array<{ name: string; color: string; description: string }>;
 }
 
-// Also in test/fixtures/fake-gh.mjs, with the empty repo below: change both together.
+// Also in test/fixtures/fake-gh.mjs, with the empty repo below and the lock: change both together.
 export const REPO_FILE = ".fake-github.json";
 
 export function readRepo(folder: string): FakeRepo {
@@ -34,11 +34,63 @@ export function readRepo(folder: string): FakeRepo {
   return JSON.parse(readFileSync(file, "utf8")) as FakeRepo;
 }
 
-/** Changes the repo as someone on GitHub would. */
+/**
+ * Changes the repo as someone on GitHub would. It holds the fake's lock while it does, so a gh
+ * call running at the same time keeps its change too.
+ */
 export function editRepo(folder: string, change: (repo: FakeRepo) => void) {
-  const repo = readRepo(folder);
-  change(repo);
-  writeFileSync(join(folder, REPO_FILE), JSON.stringify(repo, null, 2));
+  const lock = join(folder, `${REPO_FILE}.lock`);
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+  try {
+    const repo = readRepo(folder);
+    change(repo);
+    writeFileSync(join(folder, REPO_FILE), JSON.stringify(repo, null, 2));
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+/** Opens an Issue on GitHub as someone would, labelled `idea` unless `labels` says otherwise. */
+export function addIssue(
+  folder: string,
+  issue: Partial<Omit<FakeIssue, "number">> & { title: string },
+): number {
+  let number = 0;
+  editRepo(folder, (repo) => {
+    number = repo.nextNumber++;
+    repo.issues.push({
+      body: "",
+      state: "open",
+      stateReason: null,
+      labels: ["idea"],
+      subIssues: [],
+      blockedBy: [],
+      ...issue,
+      number,
+    });
+  });
+  return number;
+}
+
+/** Changes Issue `number` as someone on GitHub would. */
+export function editIssue(
+  folder: string,
+  number: number,
+  change: (issue: FakeIssue) => void,
+) {
+  editRepo(folder, (repo) => {
+    const issue = repo.issues.find((each) => each.number === number);
+    if (!issue) throw new Error(`No Issue #${number}`);
+    change(issue);
+  });
 }
 
 /**
