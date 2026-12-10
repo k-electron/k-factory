@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { githubStatus } from "../web/src/githubStatus.ts";
+import { githubStatus, unknownStageWords } from "../web/src/githubStatus.ts";
 
 const MIN = 60_000;
 const now = 10_000 * MIN;
@@ -44,4 +44,13 @@ test("with no GitHub repo the Workspace says its state stays on your Mac", () =>
     text: "No GitHub repo: this Workspace's state stays on your Mac",
     kind: "local",
   });
+});
+
+test("an Issue with more than one stage label leaves its Idea where it is, and says why", () => {
+  expect(unknownStageWords("stage:polish")).toBe(
+    "Its Issue's label stage:polish names no Stage, so it waits in the Idea queue",
+  );
+  expect(unknownStageWords("stage:grill,stage:spec")).toBe(
+    "Its Issue has more than one stage: label (stage:grill, stage:spec), so the Idea stays where it is",
+  );
 });

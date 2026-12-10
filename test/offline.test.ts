@@ -167,3 +167,49 @@ test("an Idea flagged for an unknown stage label isn't pushed back to the queue"
   expect(issue()?.labels).toEqual(["idea", "stage:polish"]);
   expect((await h.state()).ideas[0]).toMatchObject({ unsynced: false });
 });
+
+test("a Move made offline from an Issue with two stage labels reaches GitHub", async () => {
+  const id = await added();
+  editIssue(h.project, 41, (each) => {
+    each.labels = ["idea", "stage:grill", "stage:spec"];
+  });
+  await sync();
+  offline();
+  await move(id, (await stage("Spec")).id);
+  await online();
+  await sync();
+  await eventually(() => expect(issue()?.labels).toEqual(["idea", "stage:spec"]));
+  await eventually(async () => expect((await ideaOf(id))?.unsynced).toBe(false));
+});
+
+test("a Finish made offline while GitHub closed the Issue too is no clash, and its label stays", async () => {
+  const id = await added();
+  await move(id, (await stage("Grill")).id);
+  await eventually(() => expect(issue()?.labels).toEqual(["idea", "stage:grill"]));
+  await sync();
+  offline();
+  await h.api("POST", `/api/ideas/${id}/finish`, {});
+  editIssue(h.project, 41, (each) => {
+    each.state = "closed";
+  });
+  await online();
+  await sync();
+  await pause(300);
+  expect(await ideaOf(id)).toMatchObject({ unsynced: false, conflicts: [] });
+  expect(issue()).toMatchObject({ state: "closed", labels: ["idea", "stage:grill"] });
+});
+
+test("a label added on GitHub to a Done Idea's closed Issue stays", async () => {
+  const id = await added();
+  await h.api("POST", `/api/ideas/${id}/finish`, {});
+  await eventually(() => expect(issue()?.state).toBe("closed"));
+  await sync();
+  editIssue(h.project, 41, (each) => {
+    each.labels = ["idea", "stage:polish"];
+  });
+  await sync();
+  await sync();
+  await pause(300);
+  expect(issue()?.labels).toEqual(["idea", "stage:polish"]);
+  expect(await ideaOf(id)).toMatchObject({ unsynced: false });
+});
