@@ -81,7 +81,7 @@ export class Sessions {
       ),
       prompt,
     };
-    const last = this.store.lastSession(ideaId);
+    const last = this.store.sessionToContinue(ideaId, idea.flowId);
     const recordOpen = (sessionId: string, carriedOn: boolean): string => {
       this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, carriedOn });
       return sessionId;
