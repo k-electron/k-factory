@@ -98,3 +98,25 @@ test("the panel follows an Idea that a Route takes onto another Flow", async ({
     "Dark mode",
   );
 });
+
+test("the panel opens on the line of the Idea whose Session is open", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
+  // Another Idea moves onto Wayfinder after this Session opened.
+  const { workspaces, stages } = await h.state();
+  const other = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaces[0]?.id}/ideas`,
+    { title: "Map" },
+  );
+  const chart = stages.find((s) => s.name === "Chart");
+  await h.api("POST", `/api/ideas/${other.body.id}/moves`, { to: chart?.id });
+  await page.reload();
+  await expect(panel(page).getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(panel(page).locator("[aria-current='true']")).toContainText("Dark mode");
+});
