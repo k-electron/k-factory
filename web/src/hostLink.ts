@@ -106,13 +106,10 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
       clearTimeout(silence);
       silence = setTimeout(lost, HOST_SILENCE_MS);
     };
-    const opened = options.open(
-      () => {
-        heard();
-        if (stream === opened) read(opened);
-      },
-      heard,
-    );
+    const opened = options.open(() => {
+      heard();
+      if (stream === opened) read(opened);
+    }, heard);
     stream = opened;
     heard();
     opened.onerror = () => {

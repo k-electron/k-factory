@@ -28,18 +28,35 @@ export function useHostNotice() {
 }
 
 /**
+ * Tells a screen reader that the Host can't be reached, once (design language 3.2): one status
+ * region, mounted with the app and empty, takes the words as the Host is lost, since a region
+ * added with its words already in it may never be read out. The age, which keeps changing,
+ * stays on the band.
+ */
+export function HostAnnouncement() {
+  const host = useContext(HostContext);
+  return (
+    <p role="status" className="sr-only">
+      {host.lost
+        ? `Can't reach the Host. ${host.readAt === null ? "Nothing has loaded yet." : "The page updates by itself once it answers."}`
+        : null}
+    </p>
+  );
+}
+
+/**
  * Floats under the TopBar over the content, so nothing shifts, slides in as it arrives and
- * fades once the Host answers. It can't be dismissed. A status, announced once: the age that
- * keeps changing is outside the live region. With nothing read yet it offers Retry.
+ * fades once the Host answers. It can't be dismissed. HostAnnouncement tells a screen reader,
+ * so the band isn't a live region. With nothing read yet it offers Retry.
  */
 function HostNotice({ host, leaving }: { host: HostView; leaving: boolean }) {
   const now = useNow(AGE_TICK_MS);
   return (
     <Alert
-      role="status"
+      role={undefined}
       data-state={leaving ? "closed" : "open"}
       className={cn(
-        "absolute inset-x-2 top-full z-30 mt-2 w-auto border-status-attention text-status-attention shadow-md duration-(--motion-open-duration) ease-(--motion-open-easing)",
+        "absolute inset-x-2 top-full z-30 mt-2 w-auto border-status-attention text-status-attention duration-(--motion-open-duration) ease-(--motion-open-easing)",
         leaving
           ? "fade-out-0 animate-out duration-(--motion-close-duration) ease-(--motion-close-easing)"
           : "fade-in-0 slide-in-from-top-2 animate-in",
@@ -51,14 +68,18 @@ function HostNotice({ host, leaving }: { host: HostView; leaving: boolean }) {
         {host.readAt === null ? (
           <>
             <p>Nothing has loaded yet. It loads by itself once the Host answers.</p>
-            <Button size="sm" className="mt-1" onClick={host.retry}>
+            <Button
+              size="sm"
+              className="mt-1 h-9 pointer-coarse:h-11"
+              onClick={host.retry}
+            >
               Retry
             </Button>
           </>
         ) : (
           <p>
-            Last read <span aria-live="off">{ago(host.readAt, now)}</span>. The page
-            updates by itself once the Host answers.
+            Last read {ago(host.readAt, now)}. The page updates by itself once the Host
+            answers.
           </p>
         )}
       </AlertDescription>
