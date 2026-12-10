@@ -315,6 +315,9 @@ Every list, page and panel specifies:
   Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where
   it is as a page lands above (1.6, rule 3), kept by the app, not the browser, which an iPhone
   doesn't do.
+- Such a list grows live at its end (the Reading view as Claude Code writes): each new item
+  fades in; at the end the view follows it, and anywhere else what the Owner is reading stays
+  put. It never pulls the Owner back down.
 
 ### 3.9 Continuity (15)
 
