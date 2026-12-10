@@ -1,10 +1,18 @@
 import { CircleCheck, CircleDashed, Lock } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Ticket } from "../../../src/shared/api.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
 import { ticketCount, ticketWords } from "../tickets";
+import { ListRow, ListRowTitle } from "./ListRow";
 
 /**
  * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
@@ -22,11 +30,11 @@ export function TicketList({ tickets }: { tickets: Ticket[] }) {
         </h3>
         <span className="text-muted-foreground text-xs">{count?.short}</span>
       </div>
-      <ul aria-label="Tickets" className="grid gap-1">
+      <ItemGroup aria-label="Tickets">
         {tickets.map((ticket) => (
           <TicketRow key={ticket.number} ticket={ticket} />
         ))}
-      </ul>
+      </ItemGroup>
     </section>
   );
 }
@@ -35,34 +43,38 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
   const waiting = !ticket.done && ticket.waitingOn.length > 0;
   const Icon = ticket.done ? CircleCheck : waiting ? Lock : CircleDashed;
   return (
-    <li aria-label={ticketWords(ticket)} className="flex items-start gap-2 text-sm">
-      <Icon
-        aria-hidden
-        className={cn(
-          "mt-0.5 size-4 shrink-0",
-          ticket.done ? "text-status-live" : "text-muted-foreground",
-        )}
-      />
-      <div className="min-w-0 flex-1 wrap-anywhere">
-        <p className={cn(ticket.done && "text-muted-foreground line-through")}>
+    <ListRow aria-label={ticketWords(ticket)}>
+      <ItemMedia className="translate-y-0.5 self-start">
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-4",
+            ticket.done ? "text-status-live" : "text-muted-foreground",
+          )}
+        />
+      </ItemMedia>
+      <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
+        <ListRowTitle className={cn(ticket.done && "text-muted-foreground line-through")}>
           {ticket.title}
-        </p>
+        </ListRowTitle>
         {waiting ? (
-          <p className="text-muted-foreground text-xs">
+          <ItemDescription className="line-clamp-none text-xs">
             Waits on {waitingOnWords(ticket)}
-          </p>
+          </ItemDescription>
         ) : null}
-      </div>
-      <Button asChild variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs">
-        <a
-          href={ticket.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`#${ticket.number} on GitHub`}
-        >
-          #{ticket.number}
-        </a>
-      </Button>
-    </li>
+      </ItemContent>
+      <ItemActions className="self-start">
+        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+          <a
+            href={ticket.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`#${ticket.number} on GitHub`}
+          >
+            #{ticket.number}
+          </a>
+        </Button>
+      </ItemActions>
+    </ListRow>
   );
 }
