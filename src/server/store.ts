@@ -209,6 +209,11 @@ Open the tickets as sub-issues of {{issue}}.'
   ALTER TABLE ideas ADD COLUMN children TEXT NOT NULL DEFAULT '{"done":0,"total":0}';
   ALTER TABLE ideas ADD COLUMN waiting_on TEXT NOT NULL DEFAULT '[]';
   `,
+  `
+  -- A decision added on the board whose Issue couldn't go under its parent's (#91): why, until
+  -- a later sync puts it there.
+  ALTER TABLE ideas ADD COLUMN link_error TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -1049,6 +1054,8 @@ export class Store {
    * parent until the next read of the parent's sub-issues.
    */
   addChild(parentId: string, title: string, flowId: string): Idea {
+    // Each step checks before it writes, and a Move keeps its own transaction, so a refusal
+    // (no such parent, a Flow with no Stages) comes before anything is written.
     const parent = this.idea(parentId);
     const start = this.flowStart(flowId);
     const child = this.createIdea(parent.workspaceId, title, "");
@@ -1059,6 +1066,12 @@ export class Store {
       children: { ...parent.children, total: parent.children.total + 1 },
     });
     return this.idea(child.id);
+  }
+
+  /** Why the child's Issue isn't under its parent's on GitHub yet, or "" once it is (#91). */
+  setLinkError(id: string, error: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET link_error = ? WHERE id = ?").run(error, id);
   }
 
   /** Makes the Idea a child of `parentId`, waiting on the open issues that block it (#91). */
@@ -1326,7 +1339,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -1406,6 +1419,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     parentId: (row.parent_id as string | null) ?? null,
     children: JSON.parse(row.children as string) as ChildCount,
     waitingOn: JSON.parse(row.waiting_on as string) as IssueSummary[],
+    linkError: row.link_error as string,
     updatedAt: row.updated_at as number,
   };
 }

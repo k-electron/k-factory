@@ -76,6 +76,8 @@ export interface Idea {
   children: ChildCount;
   /** The open issues this Idea's Issue is blocked by; it can't be Moved until they close. */
   waitingOn: IssueSummary[];
+  /** Why a decision added on the board isn't under its parent's Issue yet; "" once it is. */
+  linkError: string;
   updatedAt: number;
 }
 

@@ -17,9 +17,9 @@ Matt Pocock's `/wayfinder` charts a map for an effort too big for one session. I
 - The parent keeps how many of its children's Issues are closed, out of all of them on GitHub. The card shows "N of M children done". While any child is open, the sheet says how many are, and its Routes stay outlined. Nothing refuses them, because the Owner may move on anyway.
 - A child stops being one when it leaves its parent's sub-issues or its parent is deleted. A Done parent's sub-issues are still read while it has open children.
 - A child keeps the open issues it is blocked by, read from its own Issue. While it has any, a Move, a Route or Finish answers 409 and names them. Its chip shows a lock and can't be dragged. Its sheet says what it waits on and disables the Stage picker.
-- The Owner can add a decision to an Idea that has an Issue, from its sheet: a title and the Flow it runs on, Decide first. It starts that Flow under its parent, and its Issue opens labelled `idea` and the matching `wayfinder:` label, then goes under the parent's Issue as a sub-issue, as `/wayfinder` would file it. If it can't go under, the Issue stays and the Workspace says why.
+- The Owner can add a decision to an Idea that has an Issue, from its sheet: a title and the Flow it runs on, Decide first. It starts that Flow under its parent, and its Issue opens labelled `idea` and the matching `wayfinder:` label, then goes under the parent's Issue as a sub-issue, as `/wayfinder` would file it. If it can't go under, the Issue stays, the child keeps its parent and says why, and each sync tries again. A Done Idea takes no new decision.
 
 ## Consequences
 
 - A Flow is found by its name. Renaming Decide, Prototype or Research in Settings (#100) would stop decisions from landing on it.
-- Adding a child on the board, Decide's wayfinder bookkeeping, and a finished child's answer landing on its parent come later (#91's second slice and #98's open items).
+- Decide's wayfinder bookkeeping, and a finished child's answer landing on its parent, come later (#98's open items).
