@@ -64,7 +64,21 @@ export interface Idea {
   flowId: string | null;
   /** A `stage:` label on the Idea's Issue that names no Stage; "" when there is none. */
   unknownStage: string;
+  /** Whether the board has a change its Issue hasn't got yet, such as one made offline (#89). */
+  unsynced: boolean;
+  /** Board changes that weren't applied because GitHub changed the same field meanwhile. */
+  notApplied: NotApplied[];
   updatedAt: number;
+}
+
+/**
+ * A board change to an Idea that a sync didn't apply, because GitHub changed the same field
+ * first (#89, ADR 0014): its title, its notes (the Issue's body), or its place (Stage, Idea
+ * queue or Done). `board` is what the board had: the text, or the place's name.
+ */
+export interface NotApplied {
+  field: "title" | "notes" | "place";
+  board: string;
 }
 
 /** One of Matt Pocock's flows (#98): a coloured line through the shared Stages, in order. */

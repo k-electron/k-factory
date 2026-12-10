@@ -23,11 +23,11 @@ import {
   type IssuePlace,
   type IssueRef,
   issueNumber,
-  stageLabel,
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
 import { reconcile } from "./reconcile.ts";
+import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
@@ -78,16 +78,7 @@ export class IssueSync {
 
   /** Shows on the Idea's Issue where the Idea is now: its Stage, the Idea queue, or Done. */
   place(ideaId: string): Promise<void> {
-    return this.write(ideaId, async (issue, idea) => {
-      const place: IssuePlace = {
-        stage: idea.stageId ? stageLabel(this.store.stage(idea.stageId).name) : null,
-        done: idea.doneAt !== null,
-      };
-      return this.noted(idea.id, await this.github.placeIssue(issue, place), {
-        stage: place.stage?.name ?? "",
-        state: place.done ? "closed" : "open",
-      });
-    });
+    return this.write(ideaId, (issue, idea) => this.writePlace(issue, idea));
   }
 
   /** Shows a renamed Stage on the Issue of each Idea at it. */
@@ -165,6 +156,7 @@ export class IssueSync {
           );
           reconcile(this.store, workspaceId, kept);
         }
+        this.pushUnsynced(workspaceId);
         this.store.setWorkspaceSync(workspaceId, { at: Date.now() });
       }
     } catch (error) {
@@ -179,9 +171,42 @@ export class IssueSync {
   }
 
   /**
+   * Queues a catch-up for each Idea with a change its Issue hasn't got, such as one made while
+   * GitHub couldn't be reached (#89). Run it after a reconcile, so GitHub already won the
+   * fields it changed.
+   */
+  private pushUnsynced(workspaceId: string): void {
+    for (const idea of this.store.ideas()) {
+      if (idea.workspaceId === workspaceId && idea.unsynced) void this.catchUp(idea.id);
+    }
+  }
+
+  /** Writes each part the Issue hasn't got, as the Idea is when the write runs. */
+  private catchUp(ideaId: string): Promise<void> {
+    return this.write(ideaId, async (issue, idea) => {
+      const diff = this.store.unsyncedDiff(idea.id);
+      if (!diff) return undefined;
+      const board = this.store.boardIssueOf(idea.id);
+      const text: IssueText = {
+        ...(diff.title ? { title: board.title } : {}),
+        ...(diff.body ? { body: board.body } : {}),
+      };
+      if (diff.title || diff.body) {
+        const failed = this.noted(
+          idea.id,
+          await this.github.editIssueText(issue, text),
+          text,
+        );
+        if (failed) return failed;
+      }
+      return diff.place ? this.writePlace(issue, idea) : undefined;
+    });
+  }
+
+  /**
    * Queues a write to the Idea's Issue. The Idea is read when the write runs, so it writes what
-   * the Idea is by then, to the Issue it has by then. A write that fails is logged, and trying
-   * it again is #89's.
+   * the Idea is by then, to the Issue it has by then. A write that fails is logged, and the next
+   * sync tries it again (#89). A write that reached GitHub is followed by a sync.
    */
   private write(
     ideaId: string,
@@ -195,7 +220,7 @@ export class IssueSync {
       if (!issue) return;
       const failed = await send(issue, idea);
       if (failed) console.error(`Issue for Idea ${ideaId}: ${failed.error}`);
-      void this.sync(workspaceId);
+      else void this.sync(workspaceId);
     });
   }
 
@@ -212,6 +237,18 @@ export class IssueSync {
       });
     this.queue.set(workspaceId, queued);
     return this.inFlight.track(queued);
+  }
+
+  /** Sets the Issue's `stage:` label and state to where the Idea is, and notes it. */
+  private async writePlace(issue: IssueRef, idea: Idea): Promise<WriteOutcome> {
+    const place: IssuePlace = {
+      stage: idea.stageId ? stageLabel(this.store.stage(idea.stageId).name) : null,
+      done: idea.doneAt !== null,
+    };
+    return this.noted(idea.id, await this.github.placeIssue(issue, place), {
+      stage: place.stage?.name ?? "",
+      state: place.done ? "closed" : "open",
+    });
   }
 
   /** Notes a write that reached GitHub as read, and passes its outcome on. */

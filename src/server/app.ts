@@ -316,6 +316,11 @@ export function createApp({
     return c.body(null, 204);
   });
 
+  app.delete("/api/ideas/:id/not-applied", (c) => {
+    store.clearNotApplied(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
   // --- Sessions ---
 
   app.post("/api/ideas/:id/sessions", async (c) => {

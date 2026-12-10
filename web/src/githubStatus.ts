@@ -1,5 +1,5 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
-import type { WorkspaceSync } from "../../src/shared/api.ts";
+import type { NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
 
 export interface GithubStatus {
   text: string;
@@ -40,7 +40,49 @@ export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatu
   return { text: `Read GitHub ${ago(workspace.syncedAt, now)}`, kind: "read" };
 }
 
-/** Why an Idea waits in the queue when its Issue's `stage:` label names no Stage. */
-export function unknownStageWords(label: string): string {
-  return `Its Issue's label ${label} names no Stage, so it waits in the Idea queue`;
+/**
+ * Why the board doesn't follow its Issue's `stage:` labels: one that names no Stage, which
+ * waits in the Idea queue, or more than one, given joined by commas, which stays put.
+ */
+export function unknownStageWords(labels: string): string {
+  if (labels.includes(",")) {
+    return `Its Issue has more than one stage: label (${labels.split(",").join(", ")}), so the Idea stays where it is`;
+  }
+  return `Its Issue's label ${labels} names no Stage, so it waits in the Idea queue`;
+}
+
+/** An Idea with a change its Issue hasn't got yet (#89): briefly, on its chip. */
+export const NOT_SYNCED_CHIP = "Not synced yet";
+
+/** The same, in the Idea's sheet. */
+export const NOT_SYNCED_SHEET =
+  "Not synced yet: GitHub gets this change on the next sync";
+
+/** An Idea with a board change a sync didn't apply: briefly, on its chip. */
+export const NOT_APPLIED_CHIP = "A change wasn't applied";
+
+/** What GitHub did first, so the board's change wasn't applied, by field. */
+const OVERRULED: Record<NotApplied["field"], string> = {
+  title: "the Issue's title changed on GitHub first",
+  notes: "the Issue's body changed on GitHub first",
+  place: "the Issue moved on GitHub first",
+};
+
+/**
+ * Says which board change wasn't applied and why, and, for a title or notes edit, the
+ * board's text, which is otherwise gone.
+ */
+export function notAppliedWords(edit: NotApplied): { text: string; yours?: string } {
+  const why = OVERRULED[edit.field];
+  if (edit.field !== "place") {
+    return {
+      text: `Your ${edit.field} edit wasn't applied: ${why}`,
+      yours: edit.board,
+    };
+  }
+  const move =
+    edit.board === "Done"
+      ? "Finish"
+      : `Move to ${edit.board === "Idea queue" ? "the Idea queue" : edit.board}`;
+  return { text: `Your ${move} wasn't applied: ${why}` };
 }

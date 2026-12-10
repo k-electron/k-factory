@@ -33,8 +33,16 @@ A **Workspace**'s **Ideas** that are not on the **Pipeline** yet.
 _Avoid_: backlog, inbox, Queue
 
 **Issue**:
-The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. Changes made to it on GitHub reach the **Idea** too: its title, body, `stage:` label and closing. It later holds the **Idea**'s spec, with the work split into its sub-issues.
+The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. Changes made to it on GitHub reach the **Idea** too: its title, body, `stage:` label and closing. A change made on the board while GitHub can't be reached leaves the **Idea** **Not synced yet** until a sync writes it; where GitHub changed the same field meanwhile, GitHub's value is kept and the **Idea** says the board's edit wasn't applied. It later holds the **Idea**'s spec, with the work split into its sub-issues.
 _Avoid_: ticket, spec issue
+
+**Not synced yet**:
+An **Idea** with a change on the board that its **Issue** hasn't got, such as one made while GitHub couldn't be reached. The next sync writes it.
+_Avoid_: pending, dirty, offline changes
+
+**Not applied**:
+A board change to an **Idea** that a sync didn't make, because GitHub changed the same field first: its title, its notes, or its place. GitHub's value is kept; the **Idea** shows what the board had until the **Owner** dismisses it.
+_Avoid_: conflict, merge conflict
 
 **Pipeline**:
 The **Stages** an **Idea** moves through and the **Flows** drawn through them: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
