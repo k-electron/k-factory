@@ -35,7 +35,10 @@ test("a decision added from an Idea's sheet runs on its Flow, under its parent",
   const sheet = page.getByRole("dialog");
   const decisions = sheet.getByRole("group", { name: "Add a decision" });
   await decisions.getByRole("textbox", { name: "Decision" }).fill("How do others rank?");
+  // Decide comes first, as grilling is the decision wayfinder files most.
+  await expect(decisions.getByRole("combobox", { name: "Runs on" })).toHaveText("Decide");
   await decisions.getByRole("combobox", { name: "Runs on" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Decide", "Prototype", "Research"]);
   await page.getByRole("option", { name: "Research" }).click();
   await decisions.getByRole("button", { name: "Add decision" }).click();
   await expect(decisions.getByRole("textbox", { name: "Decision" })).toHaveValue("");
