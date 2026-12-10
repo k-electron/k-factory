@@ -77,3 +77,32 @@ test("removing a Stage that holds an Idea says which Idea", async ({ page }) => 
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(card.getByRole("alert")).toContainText("Dark mode (alpha)");
 });
+
+test("a Continue Stage's Prompt on return is edited in Settings; a Fresh Stage has none (#101)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings`);
+  const card = (name: string) =>
+    page
+      .getByRole("list", { name: "Stages" })
+      .getByRole("listitem")
+      .filter({
+        has: page.getByRole("heading", { name: new RegExp(`\\d+\\. ${name}$`) }),
+      });
+  const grill = card("Grill");
+  const onReturn = grill.getByLabel("Prompt on return");
+  await expect(onReturn).toHaveValue(/^\/grill-with-docs\n\nWe're back on this Idea/);
+
+  const prototype = card("Prototype");
+  await expect(prototype.getByLabel("Prompt on return")).toHaveCount(0);
+  await prototype.getByRole("tab", { name: "Continue" }).click();
+  await expect(prototype.getByLabel("Prompt on return")).toHaveValue("");
+
+  await onReturn.fill("Back again: read {{issue}}");
+  await grill.getByRole("button", { name: "Save" }).click();
+  await expect(grill.getByRole("button", { name: "Saved" })).toBeVisible();
+  await page.reload();
+  await expect(card("Grill").getByLabel("Prompt on return")).toHaveValue(
+    "Back again: read {{issue}}",
+  );
+});
