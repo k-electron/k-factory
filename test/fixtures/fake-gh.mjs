@@ -10,7 +10,8 @@
 //
 // Switches, as files in the folder: `no-github` fails as gh does with no GitHub remote;
 // `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word;
-// `gh-fail-page` fails any read of the page number it holds, like a dropped connection.
+// `gh-fail-page` fails any read of the page number it holds, like a dropped connection;
+// `gh-no-labels` refuses to make labels, like a token that can open issues but not labels.
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -104,6 +105,7 @@ const notFound = [404, { message: "Not Found" }];
 
 function labels() {
   if (method === "GET") return [200, repo.labels];
+  if (existsSync("gh-no-labels")) return [403, { message: "Resource not accessible" }];
   if (repo.labels.some((l) => l.name === fields.name))
     return [422, { message: "Validation Failed" }];
   const label = {

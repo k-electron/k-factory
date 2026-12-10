@@ -62,6 +62,14 @@ test("a label that is already there is no error", async () => {
   expect(readRepo(folder).labels).toMatchObject([{ name: "idea", color: "000000" }]);
 });
 
+test("a repo where the label can't be made still gets the Issue, and tries the label again", async () => {
+  writeFileSync(join(folder, "gh-no-labels"), "");
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  rmSync(join(folder, "gh-no-labels"));
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  expect(readRepo(folder).labels).toMatchObject([{ name: "idea" }]);
+});
+
 test("a snapshot reads the repo's idea Issues, and an unchanged repo answers from its ETag", async () => {
   editRepo(folder, (repo) => {
     repo.issues.push(

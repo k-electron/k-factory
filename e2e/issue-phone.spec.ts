@@ -55,3 +55,16 @@ test("with no GitHub repo the Idea says why it has no Issue", async ({ page }) =
   await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("");
   await expect(page.getByText("No Issue was opened: no git remotes found")).toBeVisible();
 });
+
+test("with no GitHub repo a newly added Idea says why it has no Issue", async ({
+  page,
+}) => {
+  writeFileSync(join(h.project, "no-github"), "");
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await expect(page.getByText("No Issue was opened: no git remotes found")).toBeVisible();
+});
