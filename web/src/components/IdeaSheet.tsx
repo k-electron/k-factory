@@ -2,7 +2,14 @@ import { ArrowRight, Play, Square, TerminalSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -33,6 +40,7 @@ import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
+import { MoveOfferLabel } from "./MoveOfferLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
@@ -141,7 +149,8 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
   return (
     <FieldGroup>
       {offers.length > 0 ? (
-        <fieldset aria-label="Routes" className="grid gap-2">
+        <FieldSet className="gap-2">
+          <FieldLegend className="sr-only">Routes</FieldLegend>
           {offers.map((offer, index) => (
             <Button
               key={offer.key}
@@ -150,11 +159,11 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
               className="w-full"
               onClick={() => void offer.take()}
             >
-              {offer.label} <ArrowRight />{" "}
-              {offer.target ? <span className="opacity-70">{offer.target}</span> : null}
+              <MoveOfferLabel offer={offer} />
+              {offer.targetLabel ? null : <ArrowRight />}
             </Button>
           ))}
-        </fieldset>
+        </FieldSet>
       ) : null}
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>

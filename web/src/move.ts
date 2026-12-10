@@ -27,10 +27,13 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
 export interface MoveOffer {
   key: string;
   label: string;
-  /** Where a named Route goes, shown beside its name; undefined when the label says it. */
-  target?: string;
+  /** Where a named Route goes, shown after its name; undefined when the label says it. */
+  targetLabel?: string;
   take: () => Promise<void>;
 }
+
+/** How a Move to a Stage reads when nothing else names it. */
+const moveToLabel = (stageName: string) => `Move to ${stageName}`;
 
 /**
  * The Moves an Idea offers first (#63): its Stage's Routes in order, or the first Stage from
@@ -45,25 +48,27 @@ export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
     return [
       {
         key: first.id,
-        label: `Move to ${first.name}`,
+        label: moveToLabel(first.name),
         take: () => moveIdeaTo(idea.id, first.id),
       },
     ];
   }
   const routes = stages.find((stage) => stage.id === idea.stageId)?.routes ?? [];
   return routes.map((route) => {
-    const target = placeLabel(stages, route.toStageId, route.toStageId === null);
-    const unnamed = route.toStageId === null ? "Finish" : `Move to ${target}`;
+    const finishes = route.toStageId === null;
+    const targetLabel = placeLabel(stages, route.toStageId, finishes);
     return {
       key: route.id,
-      label: route.name || unnamed,
-      target: route.name ? target : undefined,
-      take: async () => {
-        const { sessionId } = await api.takeRoute(idea.id, route.id);
-        if (sessionId) navigate({ page: "terminal", sessionId });
-      },
+      label: route.name || (finishes ? "Finish" : moveToLabel(targetLabel)),
+      targetLabel: route.name ? targetLabel : undefined,
+      take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
     };
   });
+}
+
+/** Goes to the terminal of the Session a Move opened or carried on, if it did. */
+function landIn(sessionId: string | null): void {
+  if (sessionId) navigate({ page: "terminal", sessionId });
 }
 
 /**
@@ -75,6 +80,5 @@ export async function moveIdeaTo(id: string, value: string): Promise<void> {
     await api.finishIdea(id);
     return;
   }
-  const { sessionId } = await api.moveIdea(id, toStageId(value));
-  if (sessionId) navigate({ page: "terminal", sessionId });
+  landIn((await api.moveIdea(id, toStageId(value))).sessionId);
 }
