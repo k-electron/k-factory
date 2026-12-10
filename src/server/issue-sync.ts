@@ -78,16 +78,7 @@ export class IssueSync {
 
   /** Shows on the Idea's Issue where the Idea is now: its Stage, the Idea queue, or Done. */
   place(ideaId: string): Promise<void> {
-    return this.write(ideaId, async (issue, idea) => {
-      const place: IssuePlace = {
-        stage: idea.stageId ? stageLabel(this.store.stage(idea.stageId).name) : null,
-        done: idea.doneAt !== null,
-      };
-      return this.noted(idea.id, await this.github.placeIssue(issue, place), {
-        stage: place.stage?.name ?? "",
-        state: place.done ? "closed" : "open",
-      });
-    });
+    return this.write(ideaId, (issue, idea) => this.writePlace(issue, idea));
   }
 
   /** Shows a renamed Stage on the Issue of each Idea at it. */
@@ -180,26 +171,36 @@ export class IssueSync {
   }
 
   /**
-   * Queues a write of each field the board has that GitHub hasn't got, such as one changed
-   * while GitHub couldn't be reached (#89). Run it after a reconcile, so GitHub already won
-   * the fields it changed. A place the board leaves alone, as `unsynced` says, isn't written.
+   * Queues a catch-up for each Idea with a change its Issue hasn't got, such as one made while
+   * GitHub couldn't be reached (#89). Run it after a reconcile, so GitHub already won the
+   * fields it changed.
    */
   private pushUnsynced(workspaceId: string): void {
     for (const idea of this.store.ideas()) {
-      if (idea.workspaceId !== workspaceId || !idea.unsynced) continue;
-      const last = this.store.lastRead(idea.id);
-      if (!last) continue;
+      if (idea.workspaceId === workspaceId && idea.unsynced) void this.catchUp(idea.id);
+    }
+  }
+
+  /** Writes each part the Issue hasn't got, as the Idea is when the write runs. */
+  private catchUp(ideaId: string): Promise<void> {
+    return this.write(ideaId, async (issue, idea) => {
+      const diff = this.store.unsyncedDiff(idea.id);
+      if (!diff) return undefined;
       const board = this.store.boardIssueOf(idea.id);
       const text: IssueText = {
-        ...(board.title !== last.title ? { title: board.title } : {}),
-        ...(board.body !== last.body ? { body: board.body } : {}),
+        ...(diff.title ? { title: board.title } : {}),
+        ...(diff.body ? { body: board.body } : {}),
       };
-      if (Object.keys(text).length > 0) void this.editText(idea.id, text);
-      const placeLeftAlone = idea.unknownStage !== "" || last.stage.includes(",");
-      if (!placeLeftAlone && (board.stage !== last.stage || board.state !== last.state)) {
-        void this.place(idea.id);
+      if (diff.title || diff.body) {
+        const failed = this.noted(
+          idea.id,
+          await this.github.editIssueText(issue, text),
+          text,
+        );
+        if (failed) return failed;
       }
-    }
+      return diff.place ? this.writePlace(issue, idea) : undefined;
+    });
   }
 
   /**
@@ -236,6 +237,18 @@ export class IssueSync {
       });
     this.queue.set(workspaceId, queued);
     return this.inFlight.track(queued);
+  }
+
+  /** Sets the Issue's `stage:` label and state to where the Idea is, and notes it. */
+  private async writePlace(issue: IssueRef, idea: Idea): Promise<WriteOutcome> {
+    const place: IssuePlace = {
+      stage: idea.stageId ? stageLabel(this.store.stage(idea.stageId).name) : null,
+      done: idea.doneAt !== null,
+    };
+    return this.noted(idea.id, await this.github.placeIssue(issue, place), {
+      stage: place.stage?.name ?? "",
+      state: place.done ? "closed" : "open",
+    });
   }
 
   /** Notes a write that reached GitHub as read, and passes its outcome on. */

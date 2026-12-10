@@ -201,6 +201,7 @@ test("a Finish made offline while GitHub closed the Issue too is no clash, and i
 
 test("a label added on GitHub to a Done Idea's closed Issue stays", async () => {
   const id = await added();
+  await move(id, (await stage("Grill")).id);
   await h.api("POST", `/api/ideas/${id}/finish`, {});
   await eventually(() => expect(issue()?.state).toBe("closed"));
   await sync();

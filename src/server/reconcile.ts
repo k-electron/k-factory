@@ -8,7 +8,7 @@
 import type { Idea, SyncConflict } from "../shared/api.ts";
 import type { GitHubIssue } from "./github.ts";
 import { STAGE_PREFIX, stageLabel } from "./stage-label.ts";
-import type { IssueRead, Store } from "./store.ts";
+import { type IssueRead, issueDiff, type Store } from "./store.ts";
 
 /**
  * Reconciles the Workspace's `idea` Issues into the store, and says whether anything on the
@@ -97,7 +97,8 @@ function apply(
   const idea = store.idea(ideaId);
   const board = store.boardIssueOf(ideaId);
   const conflicts: SyncConflict[] = [];
-  const clashes = (field: keyof IssueRead) =>
+  // The board changed the field too, to something GitHub doesn't have.
+  const clashes = (field: "title" | "body") =>
     board[field] !== last[field] && board[field] !== read[field];
   let changed = false;
   const text: { title?: string; notes?: string } = {};
@@ -115,13 +116,11 @@ function apply(
   }
   const placeMoved = read.state !== last.state || read.stage !== last.stage;
   if (placeMoved) {
-    const boardMoved =
-      idea.unknownStage === "" &&
-      !last.stage.includes(",") &&
-      (board.stage !== last.stage || board.state !== last.state);
-    const same = board.stage === read.stage && board.state === read.state;
-    if (boardMoved && !same)
+    const boardMoved = issueDiff(board, last, idea.unknownStage !== "").place;
+    const whereGitHubIs = !issueDiff(board, read, false).place;
+    if (boardMoved && !whereGitHubIs) {
       conflicts.push({ field: "place", board: placeName(idea, store) });
+    }
     if (read.state === "closed") {
       if (idea.doneAt === null) {
         store.closeIdea(ideaId, read.notPlanned);
@@ -145,7 +144,8 @@ function placeName(idea: Idea, store: Store): string {
 /**
  * Puts an Idea where its Issue's one `stage:` label says, or in the Idea queue with none. A
  * label that names no Stage sends the Idea to the Idea queue, flagged with the label; more than
- * one leaves it alone, as GitHub is changing it. Any Move clears the flag.
+ * one leaves it where it is, flagged with them all, as GitHub is changing it. Any Move clears
+ * the flag.
  */
 function place(
   store: Store,
@@ -153,7 +153,10 @@ function place(
   read: Read,
   stageOf: Map<string, string>,
 ): void {
-  if (read.stages.length > 1) return;
+  if (read.stages.length > 1) {
+    store.setUnknownStage(ideaId, read.stage);
+    return;
+  }
   const stageId = read.stage === "" ? null : stageOf.get(read.stage);
   store.moveIdea(ideaId, stageId ?? null);
   store.setUnknownStage(ideaId, stageId === undefined ? read.stage : "");
