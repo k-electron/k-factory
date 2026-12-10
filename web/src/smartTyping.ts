@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage";
 import { useIsPhone } from "./hooks";
 
 /**
@@ -8,61 +8,38 @@ import { useIsPhone } from "./hooks";
  * it reaches the Host.
  */
 
-const KEY = "k-factory.smart-typing";
-
 /** The Sessions Smart typing is off for, by Session id. */
-function load(): Set<string> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+const sessionsOff = deviceValue<ReadonlySet<string>>(
+  "k-factory.smart-typing",
+  (stored) => {
+    const value = parsedJson(stored);
     return new Set(
       Array.isArray(value) ? value.filter((id) => typeof id === "string") : [],
     );
-  } catch {
-    return new Set();
-  }
-}
-
-function save(sessionsOff: Set<string>): void {
-  try {
-    if (sessionsOff.size === 0) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify([...sessionsOff]));
-  } catch {
-    // Storage unavailable: the choice just doesn't survive a reload.
-  }
-}
-
-let sessionsOff = load();
-const listeners = new Set<() => void>();
-
-function setSessionsOff(next: Set<string>) {
-  sessionsOff = next;
-  save(sessionsOff);
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+  },
+  (value) => (value.size === 0 ? null : JSON.stringify([...value])),
+);
 
 /** Whether the Session has Smart typing on, as chosen (on unless switched off). */
 export function useSmartTypingChoice(sessionId: string): boolean {
-  return useSyncExternalStore(subscribe, () => !sessionsOff.has(sessionId));
+  return useDeviceValue(sessionsOff, (off) => !off.has(sessionId));
 }
 
 /** Switches Smart typing on or off for a Session. */
 export function setSmartTyping(sessionId: string, on: boolean): void {
-  if (sessionsOff.has(sessionId) === !on) return;
-  const next = new Set(sessionsOff);
+  const off = sessionsOff.get();
+  if (off.has(sessionId) === !on) return;
+  const next = new Set(off);
   if (on) next.delete(sessionId);
   else next.add(sessionId);
-  setSessionsOff(next);
+  sessionsOff.set(next);
 }
 
 /** Forgets the choice of every Session not in `existing`, so ended Sessions don't pile up. */
 export function forgetSmartTypingOfMissing(existing: Set<string>): void {
-  const kept = new Set([...sessionsOff].filter((id) => existing.has(id)));
-  if (kept.size !== sessionsOff.size) setSessionsOff(kept);
+  const off = sessionsOff.get();
+  const kept = new Set([...off].filter((id) => existing.has(id)));
+  if (kept.size !== off.size) sessionsOff.set(kept);
 }
 
 /** Smart typing is offered on an iPhone (iOS WebKit, whatever the browser), not an iPad or Android. */

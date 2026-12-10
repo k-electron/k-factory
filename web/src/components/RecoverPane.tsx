@@ -16,6 +16,7 @@ import type {
 import { useAction, useFailureAt } from "../action";
 import { ago } from "../ago";
 import { api, type Idea } from "../api";
+import { useSpinnerDue } from "../hooks";
 import { openWithPromptTyped } from "../sessionView";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
@@ -99,11 +100,7 @@ function RecoverRead({ ideaId, onRetry }: { ideaId: string; onRetry: () => void 
  * only after a second: a quick read shows nothing (design language 3.3).
  */
 function Reading() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const slow = useSpinnerDue(true);
   return (
     <div
       className={slow ? "grid gap-3" : "invisible grid gap-3"}
