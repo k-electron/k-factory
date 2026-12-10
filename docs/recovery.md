@@ -4,7 +4,7 @@ k-factory keeps your work in three places, and each survives on its own: your Wo
 (git), Claude Code's own saved conversations, and tmux, where every Session runs. This page goes
 from the gentlest fix to the last resort.
 
-## A Session stopped or exited
+## A Session is Stopped or Exited
 
 Its page says why and offers **Carry on**: a new Session at the same Stage, with the same model,
 effort and advisor, in the conversation it was in. `Carry on where you stopped. Check the
@@ -18,9 +18,9 @@ has had, newest first. **Carry on** opens any of them in a new Session at the Id
 to a new `rescue/<issue>-<time>` branch. Your working tree, staged changes and current branch
 stay exactly as they were.
 
-## The page itself is down
+## k-factory's page doesn't load
 
-On the Mac, in the k-factory clone (`~/Library/Application Support/k-factory/app`):
+On the Host, in the k-factory clone (`~/Library/Application Support/k-factory/app`):
 
 ```sh
 scripts/k-factory recover
@@ -31,8 +31,9 @@ changes nothing. For each Idea that has had a Session, it prints:
 
 - each conversation, newest first, as a command to paste in a terminal:
   `cd '<folder>' && claude --resume <conversation> --model <model> …`, with the Session's
-  model, effort and advisor. Nothing is typed in for you, and k-factory doesn't see the Session.
-- the command that saves the folder's unsaved work to a rescue branch, as Recover does:
+  Launch options (model, effort and advisor). Nothing is typed in for you, and k-factory doesn't see the Session.
+- the command that saves the folder's unsaved work to a rescue branch, as Recover does. It
+  names the clone in full, so it runs from any folder:
 
 ```sh
 scripts/k-factory recover save <idea id>
@@ -48,9 +49,9 @@ tmux -L k-factory ls
 tmux -L k-factory attach -t kf-<session id>
 ```
 
-Detach with `Ctrl-b d`; the Session keeps running. Don't kill it unless you mean to end it.
+Detach with `Ctrl-b d`; the Session keeps running. Leave it running unless you mean to close it.
 
 ## After a restart
 
-tmux doesn't survive a reboot, so every Session ends. k-factory doesn't relaunch them by itself:
-each one shows as stopped, with **Carry on** (ADR 0026).
+tmux doesn't survive a restart of the Host, so every Session stops. k-factory doesn't relaunch them by itself:
+each one shows as Stopped, with **Carry on** (ADR 0026).

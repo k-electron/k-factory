@@ -27,7 +27,7 @@ import {
   UPDATE_INTERVAL_SECONDS,
   UPDATE_LABEL,
 } from "./install-lib.ts";
-import { recoveryReport, rescueIdea } from "./recover-lib.ts";
+import { recoveryReport, rescueIdea, shellQuote } from "./recover-lib.ts";
 import {
   DEFAULT_HTTPS_PORT,
   findOwnEntries,
@@ -395,7 +395,8 @@ async function uninstall(argv: string[]): Promise<void> {
 async function recover(argv: string[]): Promise<void> {
   const [action, ideaId] = argv;
   if (action === undefined) {
-    process.stdout.write(recoveryReport(config.dataDir));
+    const cli = shellQuote(join(appDir, "scripts", "k-factory"));
+    process.stdout.write(recoveryReport(config.dataDir, cli));
     return;
   }
   if (action !== "save" || !ideaId) fail("usage: k-factory recover [save <idea id>]");
