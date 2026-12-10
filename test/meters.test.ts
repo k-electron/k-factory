@@ -205,3 +205,20 @@ test("the plan is no longer limited once its reset time passes", async () => {
   );
   await eventually(async () => expect((await h.state()).plan.limited).toBeNull(), 6000);
 });
+
+test("a kept plan window is gone once it resets, as Claude Code drops it", async () => {
+  const resetsAt = Math.floor(Date.now() / 1000) + 2;
+  const id = await openSession();
+  rateLimits(50, 60, resetsAt);
+  await reply(id, "hello");
+  await eventually(async () =>
+    expect((await h.state()).plan.fiveHour?.usedPercentage).toBe(50),
+  );
+  // With tmux gone, only the kept reading is left.
+  await h.restart({ reboot: true });
+  await eventually(async () => {
+    const { plan } = await h.state();
+    expect(plan.fiveHour).toBeNull();
+    expect(plan.sevenDay?.usedPercentage).toBe(60);
+  }, 6000);
+});
