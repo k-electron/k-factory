@@ -287,3 +287,32 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
   });
   reopened.close();
 });
+
+test("an edited Stage keeps its own routes and Launch options but gains the new Stages' routes and the new Prompt (#83 review)", () => {
+  const store = new Store(dir);
+  firstPipeline(store);
+  const byName = (name: string) => {
+    const found = store.stages().find((s) => s.name === name);
+    if (!found) throw new Error(`No ${name}`);
+    return found;
+  };
+  store.addRoute(byName("Grill").id, "Park it", null);
+  store.updateStage(byName("Review").id, {
+    launch: { model: "haiku", effort: "high", advisor: "off" },
+  });
+  store.close();
+  rewind(6); // before the AI-DLC defaults
+
+  const reopened = new Store(dir);
+  expect(routeShape(reopened).Grill).toEqual([
+    "→ Spec",
+    "Small fix: skip the spec → Build",
+    "Park it → Done",
+    "Needs a prototype → Prototype",
+    "Too big: chart a map → Wayfind",
+  ]);
+  const review = reopened.stages().find((s) => s.name === "Review");
+  expect(review).toMatchObject({ policy: "continue", launch: { model: "haiku" } });
+  expect(review?.prompt).not.toContain("/code-review");
+  reopened.close();
+});
