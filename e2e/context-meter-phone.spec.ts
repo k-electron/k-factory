@@ -28,6 +28,12 @@ async function reply(page: Page, sessionId: string, line: string): Promise<void>
   await expect(page.locator(".xterm-rows")).toContainText(`got: ${line}`);
 }
 
+/** Sends `line` while another page shows, and waits for its reply in the Session's pane. */
+async function replyUnseen(sessionId: string, line: string): Promise<void> {
+  await h.send(sessionId, line);
+  await expect.poll(() => h.screen(sessionId)).toContain(`got: ${line}`);
+}
+
 const contextMeter = (scope: Page | Locator) =>
   scope.getByRole("meter", { name: "Context fill" });
 
@@ -58,9 +64,9 @@ test("the Session page's meter reads — at first, then the context fill after e
     "aria-valuetext",
     "16% of the context window, filling up",
   );
-  expect(await fillColour(meter)).toBe(
-    await computedColour(page, "var(--status-attention)"),
-  );
+  await expect
+    .poll(() => fillColour(meter))
+    .toBe(await computedColour(page, "var(--status-attention)"));
 
   await reply(page, sessionId, "three");
   await reply(page, sessionId, "four");
@@ -68,7 +74,9 @@ test("the Session page's meter reads — at first, then the context fill after e
     "aria-valuetext",
     "32% of the context window, start fresh soon",
   );
-  expect(await fillColour(meter)).toBe(await computedColour(page, "var(--destructive)"));
+  await expect
+    .poll(() => fillColour(meter))
+    .toBe(await computedColour(page, "var(--destructive)"));
 
   // The Reading view keeps the same TopBar, meter and all.
   await page
@@ -132,13 +140,13 @@ test("the chip shows context fill only from 15%, with its words", async ({ page 
     .toBe(16_000);
   await expect(chip).not.toContainText("%");
 
-  await h.send(sessionId, "two");
+  await replyUnseen(sessionId, "two");
   await expect(chip).toContainText("16%");
   await expect(chip).toContainText("Filling up");
   await expect(chip).toHaveAccessibleDescription(/Context 16%, filling up/);
 
-  await h.send(sessionId, "three");
-  await h.send(sessionId, "four");
+  await replyUnseen(sessionId, "three");
+  await replyUnseen(sessionId, "four");
   await expect(chip).toContainText("32%");
   await expect(chip).toContainText("Start fresh soon");
 });
@@ -164,7 +172,9 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
   await expect(contextMeter(continuing)).toHaveAttribute("aria-valuenow", "16");
   await expect(
     sheet.getByRole("button", { name: "Move to Spec" }),
-  ).toHaveAccessibleDescription(/Continues the running Session, 16%/);
+  ).toHaveAccessibleDescription(
+    /Continues the running Session, 16% of the context window, filling up/,
+  );
   await expect(
     sheet.getByRole("button", { name: /Needs a prototype/ }),
   ).not.toHaveAccessibleDescription(/Continues/);
