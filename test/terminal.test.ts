@@ -157,6 +157,9 @@ test("keys that turn the Session to another terminal reach Claude Code at that t
     expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
   );
   const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  // tmux holds back a pane's resize that follows another closely; a person doesn't switch
+  // Devices that fast.
+  await pause(1000);
   let screen = "";
   laptop.socket.on("message", (data) => {
     screen += data.toString();

@@ -59,6 +59,7 @@ export interface TerminalConnection {
  * Owner can see, since tmux can't tell a hidden tab from one in view.
  */
 const CLAIM: TerminalClientMessage = { type: "claim" };
+const RELEASE: TerminalClientMessage = { type: "release" };
 
 const isVisible = () => document.visibilityState !== "hidden";
 
@@ -188,11 +189,11 @@ export function connectTerminal(
     send(automatic ? { type: "input", data, automatic } : { type: "input", data }),
   );
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
-  // The page coming back into view claims the Session's size. Only on an open socket: a claim
-  // kept for a socket still opening could go out once the page is hidden again, and that
-  // socket claims as it opens anyway, if the page is still visible then.
+  // The page coming into view claims the Session's size, and going out of view lets go of it.
+  // Only on an open socket: a claim kept for a socket still opening could go out once the page
+  // is hidden again, and that socket claims as it opens anyway, if the page is visible then.
   const claimWhenVisible = () => {
-    if (isVisible() && connection?.connected()) send(CLAIM);
+    if (connection?.connected()) send(isVisible() ? CLAIM : RELEASE);
   };
   document.addEventListener("visibilitychange", claimWhenVisible);
 
