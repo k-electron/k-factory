@@ -29,6 +29,8 @@ export interface Harness {
   root: string;
   /** A project folder that exists, for Workspaces. */
   project: string;
+  /** The Owner's own Claude Code settings folder, as `CLAUDE_CONFIG_DIR` would name it. */
+  claudeConfigDir: string;
   server: RunningServer;
   tmux: TmuxDriver;
   api<T = unknown>(
@@ -49,6 +51,10 @@ export interface Harness {
     input: string;
     /** Each bracketed paste it got, whole. */
     pastes: string[];
+    /** The JSON it last gave the status line command; "" before it ran one (ticket 166). */
+    statusLineInput: string;
+    /** What the status line command printed, every run together. */
+    statusLineOutput: string;
   }>;
   /** Clears Claude Code's input in a Session, types `line` and presses Enter. */
   send(sessionId: string, line: string): Promise<void>;
@@ -86,7 +92,9 @@ export async function startHarness(
   const root = mkdtempSync(join(tmpdir(), "kf-test-"));
   const project = join(root, "projects", "alpha");
   const log = join(root, "claude-log");
+  const claudeConfigDir = join(root, "claude-config");
   mkdirSync(project, { recursive: true });
+  mkdirSync(claudeConfigDir);
   mkdirSync(log);
   process.env.KF_TEST_LOG = log;
   const socket = `kf-test-${process.pid}-${counter++}`;
@@ -98,6 +106,7 @@ export async function startHarness(
         tmuxSocket: socket,
         allowedLogin: LOGIN,
         claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
+        claudeConfigDir,
         ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
         webDir: options.webDir ?? join(root, "no-web"),
       },
@@ -128,6 +137,7 @@ export async function startHarness(
     },
     root,
     project,
+    claudeConfigDir,
     get server() {
       return server;
     },
@@ -168,6 +178,8 @@ export async function startHarness(
               .split("\n")
               .filter(Boolean)
               .map((line) => JSON.parse(line) as string),
+            statusLineInput: read(".statusline-input"),
+            statusLineOutput: read(".statusline-output"),
           };
         });
     },
