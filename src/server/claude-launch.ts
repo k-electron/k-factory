@@ -9,6 +9,7 @@ import {
   EXIT_OPTION,
   FELL_BACK_OPTION,
   LIMITED_OPTION,
+  NUDGES_OPTION,
   SOURCE_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
@@ -127,6 +128,19 @@ const WAITING_EVENTS: {
 ];
 
 /**
+ * This hook nudges the server that a turn began or ended (ticket 143): it adds one to its
+ * pane's count, with tmux's own arithmetic, so the Reading view refetches even when the
+ * transcript file's change went unseen, as the file can trail the screen.
+ */
+const NUDGE_HOOK = silentHook(
+  "cat >/dev/null;",
+  `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" -F ${NUDGES_OPTION} '#{e|+:0#{${NUDGES_OPTION}},1}';`,
+);
+
+/** The events that nudge: a message sent, and a turn answered. */
+const NUDGE_EVENTS = ["UserPromptSubmit", "Stop"];
+
+/**
  * Marks its own pane with the second its turn stopped on the rate limit (ticket 166), which
  * k-factory reads as the plan being limited until the window resets. `StopFailure` matches on
  * the error type.
@@ -139,8 +153,9 @@ const RATE_LIMIT_HOOK = silentHook(
 type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
 
 /**
- * The hooks every launch passes: the ready hook, those that keep Waiting (#5), and the one that
- * notes a stop on the rate limit (ticket 166).
+ * The hooks every launch passes: the ready hook, those that keep Waiting (#5), those that
+ * nudge the Reading view (ticket 143), and the one that notes a stop on the rate limit
+ * (ticket 166).
  */
 function hooks(): Record<string, HookGroup[]> {
   const all: Record<string, HookGroup[]> = {
@@ -159,6 +174,12 @@ function hooks(): Record<string, HookGroup[]> {
       hooks: [{ type: "command", command: waitingHook(waiting, ignore) }],
     };
     all[event] = [...(all[event] ?? []), group];
+  }
+  for (const event of NUDGE_EVENTS) {
+    all[event] = [
+      ...(all[event] ?? []),
+      { hooks: [{ type: "command", command: NUDGE_HOOK }] },
+    ];
   }
   all.StopFailure = [
     ...(all.StopFailure ?? []),
