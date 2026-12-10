@@ -71,6 +71,13 @@ test("the default Pipeline follows Matt Pocock's full AI-DLC (#74)", () => {
   expect(defaultStage("Diagnose").prompt).toMatch(/^\/diagnosing-bugs\n/);
 });
 
+test("in the Grill Flow, Grill, Spec and Tickets carry on one conversation; building starts fresh", () => {
+  for (const name of ["Grill", "Spec", "Tickets"])
+    expect([name, defaultStage(name).policy]).toEqual([name, "continue"]);
+  expect(defaultStage("Build")).toMatchObject({ policy: "fresh" });
+  expect(defaultStage("Build").prompt).toMatch(/^\/implement-spec /);
+});
+
 test("every Stage that grills uses grill-with-docs, in every Flow", () => {
   const grilling = DEFAULT_STAGES.filter((s) =>
     /grill/i.test(s.prompt.split("\n")[0] ?? ""),
