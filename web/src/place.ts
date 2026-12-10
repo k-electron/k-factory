@@ -2,7 +2,7 @@
  * Where an Idea is: in the Idea queue, at a Stage, or Done. Pickers list all three side by
  * side, so the queue and Done each have a value that no Stage id can take.
  */
-import type { Idea, Move, Stage } from "../../src/shared/api.ts";
+import type { Idea, Move, Route, Stage } from "../../src/shared/api.ts";
 
 /** The value that stands for the Idea queue wherever a picker lists it beside the Stages. */
 export const IDEA_QUEUE = "__queue";
@@ -56,4 +56,31 @@ export function moveLabel(stages: Stage[], move: Move): string {
 /** How a Route without a name reads: "Finish" for one to Done, else "Move to" its Stage. */
 export function unnamedRouteLabel(stages: Stage[], toStageId: string | null): string {
   return toStageId === null ? "Finish" : `Move to ${placeLabel(stages, toStageId)}`;
+}
+
+/** How a Route reads: its name and, quieter, where it goes; or only where it goes when unnamed. */
+export interface RouteWords {
+  label: string;
+  /** Where a named Route goes; undefined when the label already says it. */
+  targetLabel?: string;
+}
+
+/** The words for a Route, the same on the board, the Idea's sheet and its card. */
+export function routeWords(stages: Stage[], route: Route): RouteWords {
+  if (!route.name) return { label: unnamedRouteLabel(stages, route.toStageId) };
+  return {
+    label: route.name,
+    targetLabel: placeLabel(stages, route.toStageId, route.toStageId === null),
+  };
+}
+
+/**
+ * Whether a Route from the Stage `fromStageId` goes back to an earlier Stage (#65), so the board
+ * can mark the loops. A skip forward and a Finish are not back moves.
+ */
+export function isBackRoute(stages: Stage[], fromStageId: string, route: Route): boolean {
+  if (route.toStageId === null) return false;
+  const from = stages.findIndex((stage) => stage.id === fromStageId);
+  const to = stages.findIndex((stage) => stage.id === route.toStageId);
+  return from !== -1 && to !== -1 && to < from;
 }
