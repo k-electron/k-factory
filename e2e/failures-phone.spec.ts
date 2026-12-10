@@ -1,10 +1,12 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { callout, expectCalloutAt } from "./callout.ts";
 
 /**
  * #170: a failed action says why beside its control, and keeps what the Owner typed
  * (docs/ux-principles.md, principle 8). Each failure is the server answering with an error.
+ * Ticket 205: the reason is a Callout pinned to that control, which leaves focus where it was.
  */
 let h: Harness;
 let workspaceId: string;
@@ -42,13 +44,15 @@ async function openIdea(page: Page, title = "Dark mode") {
   return page.getByRole("dialog");
 }
 
-test("a failed add keeps the Idea's title and says why", async ({ page }) => {
+test("a failed add keeps the Idea's title, its focus, and says why", async ({ page }) => {
   await failing(page, "POST", /\/api\/workspaces\/[^/]+\/ideas$/);
   await page.goto(`${h.base}/w/${workspaceId}`);
-  await page.getByLabel("New Idea").fill("Faster sync");
-  await page.getByRole("button", { name: "Add Idea" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
-  await expect(page.getByLabel("New Idea")).toHaveValue("Faster sync");
+  const field = page.getByLabel("New Idea");
+  await field.fill("Faster sync");
+  await field.press("Enter");
+  await expectCalloutAt(page, field, WHY);
+  await expect(field).toHaveValue("Faster sync");
+  await expect(field).toBeFocused();
 });
 
 test("a failed Move from the Stage picker says why in the sheet", async ({ page }) => {
@@ -56,7 +60,7 @@ test("a failed Move from the Stage picker says why in the sheet", async ({ page 
   await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
   await sheet.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Grill" }).click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, sheet.getByLabel("Stage"), WHY);
 });
 
 test("a failed title save keeps the new title and says why", async ({ page }) => {
@@ -64,8 +68,9 @@ test("a failed title save keeps the new title and says why", async ({ page }) =>
   await failing(page, "PATCH", /\/api\/ideas\/[^/]+$/);
   await sheet.getByLabel("Title").fill("Dark mode, everywhere");
   await sheet.getByLabel("Notes").click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, sheet.getByLabel("Title"), WHY);
   await expect(sheet.getByLabel("Title")).toHaveValue("Dark mode, everywhere");
+  await expect(sheet.getByLabel("Notes")).toBeFocused();
 });
 
 test("a failed Idea delete keeps its dialog open and says why", async ({ page }) => {
@@ -74,7 +79,7 @@ test("a failed Idea delete keeps its dialog open and says why", async ({ page })
   await sheet.getByRole("button", { name: "Delete Idea" }).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Delete" }).click();
-  await expect(dialog.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, dialog.getByRole("button", { name: "Delete" }), WHY);
 });
 
 test("a failed Workspace rename and delete say why", async ({ page }) => {
@@ -84,20 +89,24 @@ test("a failed Workspace rename and delete say why", async ({ page }) => {
   await failing(page, "PATCH", /\/api\/workspaces\/[^/]+$/);
   await sheet.getByLabel("Name").fill("Renamed");
   await sheet.getByLabel("Name").blur();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, sheet.getByLabel("Name"), WHY);
 
   await failing(page, "DELETE", /\/api\/workspaces\/[^/]+$/);
   await sheet.getByRole("button", { name: "Delete Workspace" }).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Delete Workspace" }).click();
-  await expect(dialog.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(
+    page,
+    dialog.getByRole("button", { name: "Delete Workspace" }),
+    WHY,
+  );
 });
 
 test("a failed Route says why in the sheet", async ({ page }) => {
   const sheet = await openIdea(page);
   await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
   await sheet.getByRole("button", { name: "Start Grill" }).click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, sheet.getByRole("button", { name: "Start Grill" }), WHY);
   await expect(page).not.toHaveURL(/\/s\//);
 });
 
@@ -106,13 +115,14 @@ test("each failed save says why under its own field, and keeps what was typed", 
 }) => {
   const sheet = await openIdea(page);
   await failing(page, "PATCH", /\/api\/ideas\/[^/]+$/);
-  const failures = sheet.getByRole("alert").filter({ hasText: WHY });
+  const failures = callout(page, WHY);
   await sheet.getByLabel("Notes").fill("Follow the phone");
   await sheet.getByLabel("Issue").click();
+  await expectCalloutAt(page, sheet.getByLabel("Notes"), WHY);
   await expect(failures).toHaveCount(1);
   await sheet.getByLabel("Issue").fill("owner/repo#7");
   await sheet.getByLabel("Title").click();
-  // The notes' failure stays while the Issue's shows under its own field.
+  // The notes' failure stays while the Issue's shows at its own field.
   await expect(failures).toHaveCount(2);
   await expect(sheet.getByLabel("Notes")).toHaveValue("Follow the phone");
   await expect(sheet.getByLabel("Issue")).toHaveValue("owner/repo#7");
@@ -130,8 +140,9 @@ test("a failed Close Session from the Idea's History says why", async ({ page })
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await failing(page, "DELETE", /\/api\/sessions\/[^/]+$/);
-  await sheet.getByRole("button", { name: /^(Stop|Close) Session$/ }).click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  const close = sheet.getByRole("button", { name: /^(Stop|Close) Session$/ });
+  await close.click();
+  await expectCalloutAt(page, close, WHY);
 });
 
 test("a failed Workspace override says why", async ({ page }) => {
@@ -141,7 +152,7 @@ test("a failed Workspace override says why", async ({ page }) => {
   await failing(page, "PUT", /\/api\/workspaces\/[^/]+\/overrides\/[^/]+$/);
   await sheet.getByLabel("Model").first().click();
   await page.getByRole("option").nth(1).click();
-  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(page, sheet.getByLabel("Model").first(), WHY);
 });
 
 test("a failed Close of an exited Session stays in its terminal and says why", async ({
@@ -168,6 +179,56 @@ test("a failed Close of an exited Session stays in its terminal and says why", a
 
   await failing(page, "DELETE", /\/api\/sessions\/[^/]+$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expectCalloutAt(
+    page,
+    page.getByRole("button", { name: "Close", exact: true }),
+    WHY,
+  );
   await expect(page).toHaveURL(/\/s\//);
+});
+
+test("a failed drag on the board says why at the chip", async ({ page }) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    {
+      title: "Dark mode",
+    },
+  );
+  const review = (await h.state()).stages.find((stage) => stage.name === "Review");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
+  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+  await chip.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator("[id^=DndLiveRegion]")).toContainText("Picked up Dark mode");
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expectCalloutAt(page, chip, WHY);
+});
+
+test("a failed new Stage keeps its name and says why at the field", async ({ page }) => {
+  await failing(page, "POST", /\/api\/stages$/);
+  await page.goto(`${h.base}/settings`);
+  const field = page.getByLabel("New Stage");
+  await field.fill("Deploy");
+  await field.press("Enter");
+  await expectCalloutAt(page, field, WHY);
+  await expect(field).toHaveValue("Deploy");
+});
+
+test("a failed new Workspace keeps its dialog and says why at Create", async ({
+  page,
+}) => {
+  await failing(page, "POST", /\/api\/workspaces$/);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "New Workspace" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Folder").fill(h.project);
+  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  await create.click();
+  await expectCalloutAt(page, create, WHY);
+  await expect(dialog.getByLabel("Folder")).toHaveValue(h.project);
 });
