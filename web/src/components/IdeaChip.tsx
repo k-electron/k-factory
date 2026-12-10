@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
-import { NOT_APPLIED, UNSYNCED, unknownStageWords } from "../githubStatus";
+import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
 import { FlowDot } from "./FlowDot";
@@ -49,8 +49,8 @@ export function IdeaChip({
     running && "Running",
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
-    idea.unsynced && UNSYNCED,
-    idea.conflicts.length > 0 && NOT_APPLIED,
+    idea.unsynced && NOT_SYNCED_CHIP,
+    idea.notApplied.length > 0 && NOT_APPLIED_CHIP,
   ]
     .filter(Boolean)
     .join(", ");
@@ -149,7 +149,7 @@ function ChipFace({
       {idea.unsynced ? (
         <CloudUpload aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : null}
-      {idea.unknownStage || idea.conflicts.length > 0 ? (
+      {idea.unknownStage || idea.notApplied.length > 0 ? (
         <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
       ) : null}
       {children}

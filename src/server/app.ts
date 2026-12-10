@@ -316,8 +316,8 @@ export function createApp({
     return c.body(null, 204);
   });
 
-  app.delete("/api/ideas/:id/conflicts", (c) => {
-    store.clearConflicts(c.req.param("id"));
+  app.delete("/api/ideas/:id/not-applied", (c) => {
+    store.clearNotApplied(c.req.param("id"));
     return c.body(null, 204);
   });
 

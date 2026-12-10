@@ -42,8 +42,8 @@ export const api = {
     request<void>("PATCH", `/api/workspaces/${id}`, { name }),
   deleteWorkspace: (id: string) => request<void>("DELETE", `/api/workspaces/${id}`),
   /** Clears an Idea's notes about board changes a sync didn't apply (#89). */
-  dismissConflicts: (ideaId: string) =>
-    request<void>("DELETE", `/api/ideas/${ideaId}/conflicts`),
+  dismissNotApplied: (ideaId: string) =>
+    request<void>("DELETE", `/api/ideas/${ideaId}/not-applied`),
   /** Reads the Workspace's Issues back from GitHub onto the board (#88). */
   syncWorkspace: (id: string) => request<void>("POST", `/api/workspaces/${id}/sync`),
   setOverrides: (workspaceId: string, stageId: string, overrides: LaunchOverrides) =>

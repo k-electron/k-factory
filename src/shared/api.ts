@@ -67,7 +67,7 @@ export interface Idea {
   /** Whether the board has a change its Issue hasn't got yet, such as one made offline (#89). */
   unsynced: boolean;
   /** Board changes that weren't applied because GitHub changed the same field meanwhile. */
-  conflicts: SyncConflict[];
+  notApplied: NotApplied[];
   updatedAt: number;
 }
 
@@ -76,7 +76,7 @@ export interface Idea {
  * first (#89, ADR 0014): its title, its notes (the Issue's body), or its place (Stage, Idea
  * queue or Done). `board` is what the board had: the text, or the place's name.
  */
-export interface SyncConflict {
+export interface NotApplied {
   field: "title" | "notes" | "place";
   board: string;
 }

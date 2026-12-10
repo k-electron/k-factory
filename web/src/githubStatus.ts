@@ -1,5 +1,5 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
-import type { SyncConflict, WorkspaceSync } from "../../src/shared/api.ts";
+import type { NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
 
 export interface GithubStatus {
   text: string;
@@ -52,16 +52,17 @@ export function unknownStageWords(labels: string): string {
 }
 
 /** An Idea with a change its Issue hasn't got yet (#89): briefly, on its chip. */
-export const UNSYNCED = "Not synced yet";
+export const NOT_SYNCED_CHIP = "Not synced yet";
 
 /** The same, in the Idea's sheet. */
-export const UNSYNCED_WORDS = "Not synced yet: GitHub gets this change on the next sync";
+export const NOT_SYNCED_SHEET =
+  "Not synced yet: GitHub gets this change on the next sync";
 
 /** An Idea with a board change a sync didn't apply: briefly, on its chip. */
-export const NOT_APPLIED = "A change wasn't applied";
+export const NOT_APPLIED_CHIP = "A change wasn't applied";
 
 /** What GitHub did first, so the board's change wasn't applied, by field. */
-const OVERRULED: Record<SyncConflict["field"], string> = {
+const OVERRULED: Record<NotApplied["field"], string> = {
   title: "the Issue's title changed on GitHub first",
   notes: "the Issue's body changed on GitHub first",
   place: "the Issue moved on GitHub first",
@@ -71,17 +72,17 @@ const OVERRULED: Record<SyncConflict["field"], string> = {
  * Says which board change wasn't applied and why, and, for a title or notes edit, the
  * board's text, which is otherwise gone.
  */
-export function conflictWords(conflict: SyncConflict): { text: string; yours?: string } {
-  const why = OVERRULED[conflict.field];
-  if (conflict.field !== "place") {
+export function notAppliedWords(edit: NotApplied): { text: string; yours?: string } {
+  const why = OVERRULED[edit.field];
+  if (edit.field !== "place") {
     return {
-      text: `Your ${conflict.field} edit wasn't applied: ${why}`,
-      yours: conflict.board,
+      text: `Your ${edit.field} edit wasn't applied: ${why}`,
+      yours: edit.board,
     };
   }
   const move =
-    conflict.board === "Done"
+    edit.board === "Done"
       ? "Finish"
-      : `Move to ${conflict.board === "Idea queue" ? "the Idea queue" : conflict.board}`;
+      : `Move to ${edit.board === "Idea queue" ? "the Idea queue" : edit.board}`;
   return { text: `Your ${move} wasn't applied: ${why}` };
 }

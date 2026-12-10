@@ -35,7 +35,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
-import { conflictWords, UNSYNCED_WORDS, unknownStageWords } from "../githubStatus";
+import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
@@ -234,9 +234,9 @@ function IdeaFields({
         {idea.unknownStage && (
           <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
         )}
-        {idea.unsynced && <FieldDescription>{UNSYNCED_WORDS}</FieldDescription>}
+        {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
       </Field>
-      {idea.conflicts.length > 0 ? <NotApplied idea={idea} /> : null}
+      {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
   );
 }
@@ -245,15 +245,15 @@ function IdeaFields({
  * The board changes a sync didn't apply because GitHub changed the same field first (#89), with
  * the board's text of an overruled edit, until the Owner dismisses them.
  */
-function NotApplied({ idea }: { idea: Idea }) {
+function NotAppliedNote({ idea }: { idea: Idea }) {
   return (
     <Alert variant="destructive">
       <TriangleAlert />
       <AlertDescription className="gap-2">
-        {idea.conflicts.map((conflict) => {
-          const { text, yours } = conflictWords(conflict);
+        {idea.notApplied.map((edit) => {
+          const { text, yours } = notAppliedWords(edit);
           return (
-            <div key={conflict.field} className="grid gap-1">
+            <div key={edit.field} className="grid gap-1">
               <p>{text}</p>
               {yours === undefined ? null : (
                 <p className="whitespace-pre-wrap text-muted-foreground">
@@ -267,7 +267,7 @@ function NotApplied({ idea }: { idea: Idea }) {
           variant="outline"
           size="sm"
           className="justify-self-start"
-          onClick={() => void api.dismissConflicts(idea.id)}
+          onClick={() => void api.dismissNotApplied(idea.id)}
         >
           Dismiss
         </Button>
