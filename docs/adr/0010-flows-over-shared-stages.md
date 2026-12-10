@@ -1,5 +1,7 @@
 # 10. Flows are lines over shared Stages, and a Move picks the Flow
 
+Amended by ADR 0017: an eighth Flow, Small, and Routes that share a name.
+
 Matt Pocock's process is not one line of Stages: it is a main flow (grill, spec, tickets, build, review, retro) with on-ramps that start elsewhere (wayfinder, triage, diagnosing a bug) and one-question detours (prototype, research, and deciding one question of a wayfinder map). The owner asked for "his flows ... as pipeline types", with each Idea showing which one it is going through (#98). So the Pipeline keeps one global set of Stages (ADR 0007), and a **Flow** is a named, coloured, ordered list of those Stages. Stages that several Flows share, like Build, Review and Retro, are interchanges.
 
 ## Decision (#99)

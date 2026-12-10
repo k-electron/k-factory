@@ -1,7 +1,14 @@
 import type { Flow } from "../../src/shared/api.ts";
 import { api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
-import { DONE, IDEA_QUEUE, type RouteWords, routeWords, toStageId } from "./place";
+import {
+  DONE,
+  IDEA_QUEUE,
+  type RouteWords,
+  routesOffered,
+  routeWords,
+  toStageId,
+} from "./place";
 import { navigate } from "./route";
 
 /** Where an Idea can be moved, as a picker lists it. */
@@ -41,7 +48,8 @@ export interface MoveOffer extends RouteWords {
 }
 
 /**
- * The Moves an Idea offers first (#63): its Stage's Routes in order, or from the Idea queue each
+ * The Moves an Idea offers first (#63): its Stage's Routes in order, of those sharing a name the
+ * one on its Flow (issue 100), or from the Idea queue each
  * Flow to start (#96), else the first Stage when there are no Flows. A Route without a name
  * reads as where it goes: "Move to Spec", "Finish". A Done Idea, or one at a Stage that no
  * longer exists, offers none.
@@ -72,8 +80,10 @@ export function moveOffers(
       },
     ];
   }
-  const routes = stages.find((stage) => stage.id === idea.stageId)?.routes ?? [];
-  return routes.map((route) => ({
+  const stage = stages.find((s) => s.id === idea.stageId);
+  if (!stage) return [];
+  const flowStageIds = flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? null;
+  return routesOffered(stage, flowStageIds).map((route) => ({
     key: route.id,
     ...routeWords(stages, route),
     take: () => takeRoute(idea, route, confirmFinish),

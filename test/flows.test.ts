@@ -33,6 +33,13 @@ const flowOf = (ideaId: string) => {
   return store.flows().find((f) => f.id === flowId)?.name ?? null;
 };
 const newIdea = () => store.createIdea(workspaceId, "Dark mode", "").id;
+const routeTo = (stageName: string, routeName: string, to: string) => {
+  const found = stage(stageName).routes.find(
+    (r) => r.name === routeName && r.toStageId === stage(to).id,
+  );
+  if (!found) throw new Error(`No route ${routeName} to ${to} on ${stageName}`);
+  return found;
+};
 const route = (stageName: string, routeName: string) => {
   const found = stage(stageName).routes.find((r) => r.name === routeName);
   if (!found) throw new Error(`No route ${routeName} on ${stageName}`);
@@ -45,8 +52,9 @@ test("a new install has Matt Pocock's Flows over shared Stages, in #98's order a
     store.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
   ).toEqual([
     ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Small", "sky", "Grill → Implement → Review → Retro"],
     ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
-    ["Triage", "amber", "Triage → Build → Review → Retro"],
+    ["Triage", "amber", "Triage → Implement → Review → Retro"],
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
@@ -57,6 +65,7 @@ test("a new install has Matt Pocock's Flows over shared Stages, in #98's order a
 test("a Move from the Idea queue onto a Stage puts the Idea on the first Flow with that Stage", () => {
   const cases: Array<[string, string]> = [
     ["Build", "Grill"],
+    ["Implement", "Small"],
     ["Chart", "Wayfinder"],
     ["Triage", "Triage"],
     ["Diagnose", "Diagnose"],
@@ -74,11 +83,42 @@ test("a Move from the Idea queue onto a Stage puts the Idea on the first Flow wi
 test("a Move to a Stage on the Idea's Flow keeps the Flow, even where another Flow has it first", () => {
   const id = newIdea();
   store.moveIdea(id, stage("Triage").id);
-  store.moveIdea(id, stage("Build").id);
+  store.moveIdea(id, stage("Implement").id);
   store.moveIdea(id, stage("Review").id);
   expect(flowOf(id)).toBe("Triage");
-  store.takeRoute(id, route("Review", "Changes requested").id);
+  store.takeRoute(id, routeTo("Review", "Changes requested", "Implement").id);
   expect(flowOf(id)).toBe("Triage");
+});
+
+test("small work runs /implement: a small Grill Idea and a small map go onto Small, a triaged Issue stays on Triage (#100)", () => {
+  const small = newIdea();
+  store.moveIdea(small, stage("Grill").id);
+  store.takeRoute(small, route("Grill", "Small: build it now").id);
+  expect([store.idea(small).stageId, flowOf(small)]).toEqual([
+    stage("Implement").id,
+    "Small",
+  ]);
+  store.takeRoute(small, route("Implement", "").id);
+  expect([store.idea(small).stageId, flowOf(small)]).toEqual([
+    stage("Review").id,
+    "Small",
+  ]);
+
+  const map = newIdea();
+  store.moveIdea(map, stage("Wayfind").id);
+  store.takeRoute(map, route("Wayfind", "Turned out small").id);
+  expect([store.idea(map).stageId, flowOf(map)]).toEqual([
+    stage("Implement").id,
+    "Small",
+  ]);
+
+  const triaged = newIdea();
+  store.moveIdea(triaged, stage("Triage").id);
+  store.takeRoute(triaged, route("Triage", "Ready for an agent").id);
+  expect([store.idea(triaged).stageId, flowOf(triaged)]).toEqual([
+    stage("Implement").id,
+    "Triage",
+  ]);
 });
 
 test("a Move off the Idea's Flow puts it on the first Flow with the new Stage", () => {
@@ -105,11 +145,11 @@ test("Routes carry an Idea between Flows: a map onto Wayfinder, a Prototype's an
 
 test("a Move can name the Flow, which must have the Stage", () => {
   const id = newIdea();
-  store.moveIdea(id, stage("Build").id, flow("Wayfinder").id);
+  store.moveIdea(id, stage("Review").id, flow("Wayfinder").id);
   expect(flowOf(id)).toBe("Wayfinder");
   // At a shared Stage, naming another Flow changes lines without a Move.
   const moves = store.moves().length;
-  store.moveIdea(id, stage("Build").id, flow("Triage").id);
+  store.moveIdea(id, stage("Review").id, flow("Triage").id);
   expect(flowOf(id)).toBe("Triage");
   expect(store.moves()).toHaveLength(moves);
   expect(() => store.moveIdea(id, stage("Spec").id, flow("Triage").id)).toThrow(Conflict);

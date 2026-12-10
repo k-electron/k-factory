@@ -42,6 +42,8 @@
   --status-live: oklch(0.75 0.16 150);
   /* Each Flow's line and dot (#95). */
   --flow-blue: oklch(0.65 0.17 255);
+  /* Small, the Grill line's path for small work (#100): a lighter, cooler blue. */
+  --flow-sky: oklch(0.82 0.1 225);
   --flow-purple: oklch(0.63 0.2 300);
   --flow-amber: oklch(0.78 0.15 75);
   --flow-red: oklch(0.65 0.2 25);
@@ -82,6 +84,7 @@
   --color-sidebar: var(--sidebar);
   --color-status-live: var(--status-live);
   --color-flow-blue: var(--flow-blue);
+  --color-flow-sky: var(--flow-sky);
   --color-flow-purple: var(--flow-purple);
   --color-flow-amber: var(--flow-amber);
   --color-flow-red: var(--flow-red);

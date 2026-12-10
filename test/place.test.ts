@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Move, Stage } from "../src/shared/api.ts";
-import { isBackRoute, moveLabel, routeWords } from "../web/src/place.ts";
+import { isBackRoute, moveLabel, routesOffered, routeWords } from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -69,5 +69,50 @@ describe("Routes on the board", () => {
       label: "Ship it",
       targetLabel: "Done",
     });
+  });
+});
+
+describe("the Routes an Idea is offered at its Stage (#100)", () => {
+  const route = (id: string, name: string, toStageId: string | null) => ({
+    id,
+    name,
+    toStageId,
+  });
+  const review = {
+    ...stage("r", "Review"),
+    routes: [
+      route("merged", "Merged", "retro"),
+      route("build", "Changes requested", "b"),
+      route("implement", "Changes requested", "i"),
+    ],
+  };
+  const ids = (routes: { id: string }[]) => routes.map((r) => r.id);
+
+  test("of Routes that share a name, the one whose target is on the Idea's line", () => {
+    expect(ids(routesOffered(review, ["g", "i", "r", "retro"]))).toEqual([
+      "merged",
+      "implement",
+    ]);
+    expect(ids(routesOffered(review, ["g", "s", "t", "b", "r", "retro"]))).toEqual([
+      "merged",
+      "build",
+    ]);
+  });
+
+  test("the first of them when none is on the line, or the Idea is on no line", () => {
+    expect(ids(routesOffered(review, ["d", "r", "retro"]))).toEqual(["merged", "build"]);
+    expect(ids(routesOffered(review, null))).toEqual(["merged", "build"]);
+  });
+
+  test("Routes with their own names, and unnamed ones, are all offered, on the line or off it", () => {
+    const grill = {
+      ...stage("g", "Grill"),
+      routes: [
+        route("spec", "", "s"),
+        route("map", "Too big: chart a map", "chart"),
+        route("prototype", "", "p"),
+      ],
+    };
+    expect(ids(routesOffered(grill, ["g", "s"]))).toEqual(["spec", "map", "prototype"]);
   });
 });

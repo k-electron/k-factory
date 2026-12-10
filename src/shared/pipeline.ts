@@ -202,13 +202,12 @@ export const AI_DLC_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = ne
 const AI_DLC_BY_NAME = new Map(AI_DLC_STAGES.map((s) => [s.name, s]));
 
 /**
- * The Stages a new install starts with: the AI-DLC Stages, with Wayfind now resolving one
- * ticket of a map, and the Stages Matt Pocock's other flows start at (#98): Chart draws a
- * wayfinder map, Triage sorts an Issue someone else opened, Research answers a question,
- * Decide settles one decision of a map.
- * Changing them later is done in Settings.
+ * The Stages Matt Pocock's flows (#99) brought every install onto: the AI-DLC Stages, with
+ * Wayfind now resolving one ticket of a map, and the Stages his other flows start at (#98):
+ * Chart draws a wayfinder map, Triage sorts an Issue someone else opened, Research answers a
+ * question, Decide settles one decision of a map. Frozen for migration 7 (ADR 0010).
  */
-export const DEFAULT_STAGES: readonly StageDefinition[] = [
+export const MATT_FLOWS_STAGES: readonly StageDefinition[] = [
   // Grill, Spec and Tickets are one conversation ("Keep steps 1–3 in one unbroken context
   // window", ask-matt); the first Move onto Grill has nothing to carry on, so starts it.
   { ...kept(AI_DLC_BY_NAME, "Grill"), policy: "continue" },
@@ -255,8 +254,8 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
   kept(AI_DLC_BY_NAME, "Diagnose"),
 ];
 
-/** The routes each default Stage starts with, by its name (#99). */
-export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+/** The routes of #99's Stages, by Stage name. Frozen like them. */
+export const MATT_FLOWS_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
   readonly RouteDefinition[]
 >([
@@ -298,6 +297,7 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
 /** The colours a Flow's line and its Ideas' dots can take, as the board names them. */
 export const FLOW_COLORS = [
   "blue",
+  "sky",
   "purple",
   "amber",
   "red",
@@ -314,15 +314,8 @@ export interface FlowDefinition {
   stages: readonly string[];
 }
 
-/**
- * Matt Pocock's flows (#98), each a line over the shared Stages. Grill is his main flow;
- * Wayfinder charts a map for an Idea too big to grill at once; Triage takes an Issue someone
- * else opened; Diagnose fixes a bug; Prototype and Research answer one question each, and
- * Decide grills one decision of a wayfinder map, which every grilling Stage does with
- * grill-with-docs. The
- * first Flow with a Stage is the one a Move onto it from elsewhere picks.
- */
-export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
+/** The Flows as #99 drew them. Frozen like its Stages. */
+export const MATT_FLOWS: readonly FlowDefinition[] = [
   {
     name: "Grill",
     color: "blue",
@@ -339,6 +332,87 @@ export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
   { name: "Research", color: "teal", stages: ["Research"] },
   { name: "Decide", color: "pink", stages: ["Decide"] },
 ];
+
+/**
+ * The Stage that builds work with no tickets (#100): a triaged Issue, a small grilled Idea, a
+ * map that turned out small. `/implement` where Build runs `/implement-spec` on the tickets;
+ * fresh, as the owner has every build start.
+ */
+const IMPLEMENT: StageDefinition = {
+  name: "Implement",
+  prompt: "/implement {{issue}}\n\nIdea: {{title}}",
+  policy: "fresh",
+  launch: BUILDER,
+};
+
+/**
+ * The Stages a new install starts with: #99's, with Implement after Build (#100).
+ * Changing them later is done in Settings.
+ */
+export const DEFAULT_STAGES: readonly StageDefinition[] = MATT_FLOWS_STAGES.flatMap(
+  (stage) => (stage.name === "Build" ? [stage, IMPLEMENT] : [stage]),
+);
+
+/** Replaces the targets of `stage`'s Routes named `names` with `to`. */
+/** The Routes that carried small work to Build in #99's defaults, and go to Implement now. */
+export const SMALL_WORK_ROUTES: readonly { stage: string; name: string }[] = [
+  { stage: "Grill", name: "Small: build it now" },
+  { stage: "Wayfind", name: "Turned out small" },
+  { stage: "Triage", name: "Ready for an agent" },
+];
+
+function sendToImplement(
+  routes: ReadonlyMap<string, readonly RouteDefinition[]>,
+  stage: string,
+): readonly RouteDefinition[] {
+  return kept(routes, stage).map((route) =>
+    SMALL_WORK_ROUTES.some((small) => small.stage === stage && small.name === route.name)
+      ? { ...route, to: "Implement" }
+      : route,
+  );
+}
+
+/**
+ * The routes each default Stage starts with, by its name: #99's, with small work sent to
+ * Implement (#100). Review's "Changes requested" goes back to Build or Implement, and the Idea
+ * is offered the one on its line.
+ */
+export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map([
+  ...MATT_FLOWS_ROUTES,
+  ["Grill", sendToImplement(MATT_FLOWS_ROUTES, "Grill")],
+  ["Wayfind", sendToImplement(MATT_FLOWS_ROUTES, "Wayfind")],
+  ["Implement", [{ name: "", to: "Review" }]],
+  [
+    "Review",
+    [
+      ...kept(MATT_FLOWS_ROUTES, "Review"),
+      { name: "Changes requested", to: "Implement" },
+    ],
+  ],
+  ["Triage", sendToImplement(MATT_FLOWS_ROUTES, "Triage")],
+]);
+
+/**
+ * Matt Pocock's flows (#98), each a line over the shared Stages. Grill is his main flow, and
+ * Small its path for work that isn't multi-session ("/implement right here", ask-matt);
+ * Wayfinder charts a map for an Idea too big to grill at once; Triage takes an Issue someone
+ * else opened, which /implement picks up; Diagnose fixes a bug; Prototype and Research answer
+ * one question each, and Decide grills one decision of a wayfinder map, which every grilling
+ * Stage does with grill-with-docs. The first Flow with a Stage is the one a Move onto it from
+ * elsewhere picks.
+ */
+export const DEFAULT_FLOWS: readonly FlowDefinition[] = MATT_FLOWS.flatMap((flow) => {
+  if (flow.name === "Grill")
+    return [
+      flow,
+      { name: "Small", color: "sky", stages: ["Grill", "Implement", "Review", "Retro"] },
+    ];
+  if (flow.name === "Triage")
+    return [
+      { ...flow, stages: flow.stages.map((s) => (s === "Build" ? "Implement" : s)) },
+    ];
+  return [flow];
+});
 
 /** What a Prompt template is filled with. */
 export interface PromptContext {

@@ -57,7 +57,7 @@ The **Stages** an **Idea** moves through and the **Flows** drawn through them: a
 _Avoid_: board, workflow
 
 **Flow**:
-One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
+One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Review → Retro. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
 _Avoid_: pipeline type, track, lane
 
 **Metro line**:
@@ -69,7 +69,7 @@ One place on a **Metro line**: the **Idea queue**, a **Stage**, or **Done**. It 
 _Avoid_: node, station, column
 
 **AI-DLC**:
-Matt Pocock's full development process, which the default **Flows** follow: Grill is the main **Flow**; Wayfinder, Triage and Diagnose start elsewhere and join it; Prototype, Research and Decide answer one question each.
+Matt Pocock's full development process, which the default **Flows** follow: Grill is the main **Flow**, and Small its path for work with no tickets; Wayfinder, Triage and Diagnose start elsewhere and join it; Prototype, Research and Decide answer one question each.
 _Avoid_: SDLC, workflow
 
 **Stage**:
@@ -81,7 +81,7 @@ Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along
 _Avoid_: transition
 
 **Route**:
-A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Changes requested" from Review to Build. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name. A route to an earlier **Stage** is a _back move_, and the board marks it with a back arrow.
+A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Changes requested" from Review to Build. Of routes that share a name, an **Idea** is offered the one on its **Flow**: "Changes requested" goes back to Build or to Implement, wherever the build ran. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name. A route to an earlier **Stage** is a _back move_, and the board marks it with a back arrow.
 _Avoid_: edge, transition
 
 **Done**:
