@@ -13,10 +13,14 @@ import {
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { useKeyboardUp } from "../useKeyboardUp";
+import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 
-/** A Session's terminal, full screen: the real Claude Code TUI, through tmux. */
+/**
+ * A Session's terminal: the real Claude Code TUI, through tmux. Full screen on a phone or a
+ * tablet in portrait; on a wide screen, the Workspace's Pipeline sits beside it (#59).
+ */
 export function TerminalPage({
   state,
   sessionId,
@@ -71,7 +75,7 @@ export function TerminalPage({
 
   const typeKey = (data: string) => connection?.type(data);
 
-  return (
+  const terminal = (
     <div
       // With the keyboard up the page fits what is visible above it, wherever iOS has
       // scrolled to, so the cursor line stays in sight.
@@ -123,5 +127,11 @@ export function TerminalPage({
         />
       )}
     </div>
+  );
+
+  return (
+    <WithPipelinePanel state={state} idea={idea}>
+      {terminal}
+    </WithPipelinePanel>
   );
 }
