@@ -83,7 +83,7 @@ test("at Grill the sheet offers the next Stage and the detours", async ({ page }
   await expect(routeButtons(page)).toHaveText([
     "Move to Spec",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Wayfind",
+    "Too big: chart a map → Chart",
     "Small: build it now → Build",
   ]);
 });

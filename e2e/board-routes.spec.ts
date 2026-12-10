@@ -33,7 +33,7 @@ test("each Stage lists its Routes, and a Route back to an earlier Stage is marke
   await expect(routesOn(page, "Grill")).toHaveText([
     "Move to Spec",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Wayfind",
+    "Too big: chart a map → Chart",
     "Small: build it now → Build",
   ]);
   await expect(routesOn(page, "Prototype")).toHaveText(["Back: Answered → Grill"]);

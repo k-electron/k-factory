@@ -1,6 +1,6 @@
 /** What the server and a Device say to each other over `/api`. */
 import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
-import type { SessionPolicy } from "./pipeline.ts";
+import type { FlowColor, SessionPolicy } from "./pipeline.ts";
 
 export interface Workspace {
   id: string;
@@ -50,7 +50,17 @@ export interface Idea {
   stageId: string | null;
   /** When the Owner finished the Idea, or null while it isn't Done. A Done Idea has no Stage. */
   doneAt: number | null;
+  /** The Flow the Idea is going through, or null in the Idea queue or on no Flow's Stage. */
+  flowId: string | null;
   updatedAt: number;
+}
+
+/** One of Matt Pocock's flows (#98): a coloured line through the shared Stages, in order. */
+export interface Flow {
+  id: string;
+  name: string;
+  color: FlowColor;
+  stageIds: string[];
 }
 
 /** A Claude Session opened for an Idea at a Stage. Running or Stopped comes from tmux. */
@@ -112,6 +122,8 @@ export interface MoveResponse {
 export interface AppState {
   workspaces: Workspace[];
   stages: Stage[];
+  /** Matt Pocock's flows over the Stages, in the order a Move picks among them. */
+  flows: Flow[];
   ideas: Idea[];
   sessions: Session[];
   /** Every Move, oldest first: with the Session opens, the Ideas' History. */
