@@ -12,13 +12,13 @@ All three landed on Build, which runs `/implement-spec`, a skill that expects ti
 
 ## Decision
 
-- **Implement Stage.** A new Implement Stage runs `/implement {{issue}}`. It is Fresh, with Build's Launch options. The owner said that implement and implement-spec start a fresh agent, though Matt implements in the grilling's own context.
+- **Implement Stage.** A new Implement Stage runs `/implement {{issue}}`. It is Fresh, with Build's Launch options. The Owner said that implement and implement-spec start a fresh agent, though Matt implements in the grilling's own context.
 - **Small Flow.** A new Flow, Small (sky), runs Grill → Implement → Review → Retro. It comes second, after Grill: it is the main flow's other path after grilling, and Grill is the interchange where the two part.
 - **Where small work goes.**
   - Grill's "Small: build it now" and Wayfind's "Turned out small" go to Implement. Neither line goes through Implement, so the first-Flow rule puts the Idea on Small.
   - Triage's line runs Triage → Implement → Review → Retro, and "Ready for an agent" goes to Implement, so a triaged Issue stays amber.
 - **Changes requested.** Review keeps "Changes requested" → Build and gains "Changes requested" → Implement.
-  - Of Routes that share a name, an Idea is offered the one whose target is on its line, or the first when none is.
+  - Of Routes that share a name, an Idea is offered the one whose target is on its **Flow**, or the first when none is.
   - The board already draws only the Routes on a line.
   - Unnamed Routes read as their targets, so each is always offered.
 - **Existing installs (ADR 0009's rule).**
@@ -40,3 +40,6 @@ All three landed on Build, which runs `/implement-spec`, a skill that expects ti
 
 - With eight lines, a 1280×800 desktop shows fewer lines without scrolling. Diagnose, now fifth, sits below the fold.
 - When the Owner renames one "Changes requested" Route, the other is the only Route with that name, so it is offered on every line.
+- An install that already had a Stage named Implement keeps it, Prompt and all, and the small-work Routes and the Small line use it.
+- Triage's line swaps Build for Implement even where the Owner renamed "Ready for an agent". That renamed Route still goes to Build, which the line no longer reaches, so taking it moves the Idea onto Grill's line.
+- Where the Owner deleted Build, Implement is still added and the Small line drawn, but no Route leads to it.

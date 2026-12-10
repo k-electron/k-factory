@@ -49,7 +49,7 @@ export interface MoveOffer extends RouteWords {
 
 /**
  * The Moves an Idea offers first (#63): its Stage's Routes in order, of those sharing a name the
- * one on its line (issue 100), or from the Idea queue each
+ * one on its Flow (issue 100), or from the Idea queue each
  * Flow to start (#96), else the first Stage when there are no Flows. A Route without a name
  * reads as where it goes: "Move to Spec", "Finish". A Done Idea, or one at a Stage that no
  * longer exists, offers none.
@@ -82,8 +82,8 @@ export function moveOffers(
   }
   const stage = stages.find((s) => s.id === idea.stageId);
   if (!stage) return [];
-  const line = flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? null;
-  return routesOffered(stage, line).map((route) => ({
+  const flowStageIds = flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? null;
+  return routesOffered(stage, flowStageIds).map((route) => ({
     key: route.id,
     ...routeWords(stages, route),
     take: () => takeRoute(idea, route, confirmFinish),
