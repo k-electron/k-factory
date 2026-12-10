@@ -8,7 +8,7 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,12 +53,14 @@ import {
 } from "../ending";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaTo, moveOffers, moveTargets } from "../move";
+import { contextFill, contextValueText } from "../meters";
+import { continuedSession, moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AddDecision } from "./AddDecision";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
+import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -150,7 +152,12 @@ function IdeaDetails({
         </SheetDescription>
       </SheetHeader>
       <AppSheetBody>
-        <IdeaFields idea={idea} stages={state.stages} flows={state.flows} />
+        <IdeaFields
+          idea={idea}
+          stages={state.stages}
+          flows={state.flows}
+          continuedAt={(stageId) => continuedSession(idea, stageId, state)}
+        />
         {idea.tickets.length > 0 ? (
           <>
             <Separator />
@@ -206,11 +213,15 @@ function IdeaFields({
   idea,
   stages,
   flows,
+  continuedAt,
 }: {
   idea: Idea;
   stages: AppState["stages"];
   flows: AppState["flows"];
+  /** The running Session a Move onto that Stage would carry on, if any (ticket 167). */
+  continuedAt: (stageId: string | null | undefined) => Session | undefined;
 }) {
+  const noteIds = useId();
   const [title, setTitle] = useState(idea.title);
   const [notes, setNotes] = useState(idea.notes);
   const [issue, setIssue] = useState(idea.issue);
@@ -254,19 +265,35 @@ function IdeaFields({
           <FieldLegend className="sr-only">Routes</FieldLegend>
           {offers.map((offer, index) => {
             const route = moving.at(offer.key);
+            // Carrying on a running Session, its context fill decides Continue or Fresh.
+            const continues = continuedAt(offer.toStageId);
+            const noteId = `${noteIds}-${offer.key}`;
             return (
-              <Callout key={offer.key} error={route.error}>
-                <Button
-                  size="lg"
-                  variant={index === 0 && !childrenOpen ? "default" : "outline"}
-                  className="w-full"
-                  disabled={moving.busy}
-                  onClick={() => route.attempt(offer.take())}
-                >
-                  <RouteLabel words={offer} />
-                  {offer.targetLabel ? null : <ArrowRight />}
-                </Button>
-              </Callout>
+              <Fragment key={offer.key}>
+                <Callout error={route.error}>
+                  <Button
+                    size="lg"
+                    variant={index === 0 && !childrenOpen ? "default" : "outline"}
+                    className="w-full"
+                    disabled={moving.busy}
+                    aria-describedby={continues ? noteId : undefined}
+                    onClick={() => route.attempt(offer.take())}
+                  >
+                    <RouteLabel words={offer} />
+                    {offer.targetLabel ? null : <ArrowRight />}
+                  </Button>
+                </Callout>
+                {continues ? (
+                  <p className="-mt-1 mb-1 flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
+                    <span aria-hidden>Continues the running Session</span>
+                    <span id={noteId} className="sr-only">
+                      Continues the running Session,{" "}
+                      {contextValueText(contextFill(continues.context))}
+                    </span>
+                    <ContextFill reading={continues.context} />
+                  </p>
+                ) : null}
+              </Fragment>
             );
           })}
         </FieldSet>
@@ -438,6 +465,9 @@ function OpenSession({
             : "Carries on the Idea's last conversation in a new Session."}{" "}
         The {stage.name} Prompt is typed into Claude Code's input for you to edit and
         send.
+        {last?.state === "running" ? (
+          <ContextFill reading={last.context} className="mt-1 flex" />
+        ) : null}
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
@@ -597,6 +627,9 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
+        {session && newest && state === "running" ? (
+          <ContextFill reading={session.context} />
+        ) : null}
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />
