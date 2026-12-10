@@ -31,6 +31,12 @@ const message = (page: Page) =>
   page
     .getByRole("form", { name: "Compose field" })
     .getByRole("textbox", { name: "Message" });
+const send = (page: Page) =>
+  page.getByRole("form", { name: "Compose field" }).getByRole("button", { name: "Send" });
+const answerFirst = (page: Page) =>
+  page
+    .getByRole("form", { name: "Compose field" })
+    .getByText("Answer Claude Code in the terminal first.");
 const terminal = (page: Page) => page.locator(".xterm-rows");
 
 /** Opens a Grill Session with one turn in its conversation, then its Reading view. */
@@ -115,6 +121,33 @@ test("a draft stays in the Compose field when the Owner goes to answer, so it ca
   expect(h.launches()[0]?.pastes.length).toBe(pastes);
   await view(page, "Reading").click();
   await expect(message(page)).toHaveValue("half a thought");
+});
+
+test("Send is off while Waiting, so a message can't answer the dialog, and comes back after", async ({
+  page,
+}) => {
+  const sessionId = await openReading(page);
+  await message(page).fill("half a thought");
+  await expect(send(page)).toBeEnabled();
+  await expect(answerFirst(page)).toHaveCount(0);
+
+  await h.send(sessionId, "/ask");
+  await expect(notice(page)).toBeVisible();
+  await expect(send(page)).toBeDisabled();
+  await expect(answerFirst(page)).toBeVisible();
+  // Answer in terminal is the one default Button while Waiting (design language 3.4).
+  await expect(answer(page)).toHaveAttribute("data-variant", "default");
+  await expect(send(page)).not.toHaveAttribute("data-variant", "default");
+  // The draft stays, and can still be changed.
+  await expect(message(page)).toHaveValue("half a thought");
+  await message(page).fill("a whole thought");
+
+  await h.send(sessionId, "next");
+  await expect.poll(attentionOf(sessionId)).toBeNull();
+  await expect(send(page)).toBeEnabled();
+  await expect(send(page)).toHaveAttribute("data-variant", "default");
+  await expect(answerFirst(page)).toHaveCount(0);
+  await expect(message(page)).toHaveValue("a whole thought");
 });
 
 /** The notice's own animations, recorded since the page loaded. */
