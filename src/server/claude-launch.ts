@@ -140,8 +140,8 @@ function hooks(): Record<string, HookGroup[]> {
 }
 
 /**
- * The `--settings` every launch passes: its hooks, which `--resume` doesn't keep, and focus
- * view, which the Owner wants in every Session (#156). Set here, it holds for this launch
+ * The `--settings` every launch passes: its hooks, which `--resume` doesn't keep, and Claude
+ * Code's focus view, which the Owner wants in every Session (#156, ADR 0027). Set here, it holds for this launch
  * only; typing `/focus` would save it for every Claude Code the Owner runs.
  */
 const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });

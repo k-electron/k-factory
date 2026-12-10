@@ -821,7 +821,7 @@ describe("Sessions", () => {
     expect(resumed?.args[0]).toBe("--resume");
   });
 
-  test("every Session starts in focus view, fresh or resumed, set for that launch only (#156)", async () => {
+  test("every Session starts in focus view, fresh or resumed, through the launch's own settings and environment (#156)", async () => {
     const { idea: created, sessionId } = await ideaAt("Grill");
     await ready(sessionId);
     await h.send(sessionId, "hello");
@@ -831,11 +831,11 @@ describe("Sessions", () => {
     const launches = await launched(2);
     expect(launches[1]?.args[0]).toBe("--resume");
     for (const launch of launches) {
-      const args = launch?.args ?? [];
+      const args = launch.args;
       const settings = JSON.parse(args[args.indexOf("--settings") + 1] ?? "{}");
       expect(settings.viewMode).toBe("focus");
       // Focus view needs Claude Code's fullscreen renderer.
-      expect(launch?.noFlicker).toBe("1");
+      expect(launch.noFlicker).toBe("1");
     }
   });
 
