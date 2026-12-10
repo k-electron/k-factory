@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { AppState, Idea, Workspace } from "../src/shared/api.ts";
 import { addIssue, editIssue, readRepo } from "./fixtures/fake-repo.ts";
@@ -161,4 +163,79 @@ test("a child blocked by an open issue can't be Moved until it closes", async ()
   expect((await ideaOfIssue(ranking))?.waitingOn).toEqual([]);
   const moved = await h.api("POST", `/api/ideas/${child?.id}/moves`, { to: null });
   expect(moved.status).toBe(200);
+});
+
+test("a sub-issue already labelled idea still lands on its decision's Flow", async () => {
+  const parent = await added();
+  const decide = sub({ title: "Which index?", labels: ["idea", "wayfinder:grilling"] });
+  await sync();
+  await sync();
+  const state = await h.state();
+  expect(await ideaOfIssue(decide)).toMatchObject({
+    parentId: parent,
+    stageId: stageNamed(state, "Decide"),
+    flowId: flowNamed(state, "Decide"),
+  });
+});
+
+test("a stage label places a wayfinder child on its decision's Flow", async () => {
+  await added();
+  const decide = sub({
+    title: "Which index?",
+    labels: ["wayfinder:grilling", "stage:decide"],
+  });
+  await sync();
+  expect((await ideaOfIssue(decide))?.flowId).toBe(flowNamed(await h.state(), "Decide"));
+});
+
+test("a child's lock lifts when its blocker closes, even after its parent is Done", async () => {
+  const parent = await added();
+  const index = sub({ title: "Which index?", labels: ["wayfinder:grilling"] });
+  const ranking = sub({
+    title: "How should results rank?",
+    labels: ["wayfinder:grilling"],
+    blockedBy: [index],
+  });
+  await sync();
+  await sync();
+  editIssue(h.project, 41, (issue) => {
+    issue.state = "closed";
+  });
+  await sync();
+  expect((await ideaOf(parent))?.doneAt).not.toBeNull();
+  expect((await ideaOfIssue(ranking))?.waitingOn).toHaveLength(1);
+  editIssue(h.project, index, (issue) => {
+    issue.state = "closed";
+  });
+  await sync();
+  expect((await ideaOfIssue(ranking))?.waitingOn).toEqual([]);
+});
+
+test("a child taken off its map, or whose parent is deleted, is a child no more", async () => {
+  const parent = await added();
+  const index = sub({ title: "Which index?", labels: ["wayfinder:grilling"] });
+  const ranking = sub({
+    title: "How should results rank?",
+    labels: ["wayfinder:grilling"],
+    blockedBy: [index],
+  });
+  await sync();
+  await sync();
+  editIssue(h.project, 41, (issue) => {
+    issue.subIssues = issue.subIssues.filter((number) => number !== index);
+  });
+  await sync();
+  expect((await ideaOfIssue(index))?.parentId).toBeNull();
+
+  await h.api("DELETE", `/api/ideas/${parent}`);
+  expect(await ideaOfIssue(ranking)).toMatchObject({ parentId: null, waitingOn: [] });
+});
+
+test("a child that can't be labelled idea says so on the Workspace", async () => {
+  await added();
+  const decide = sub({ title: "Which index?", labels: ["wayfinder:grilling"] });
+  writeFileSync(join(h.project, "gh-fail-path"), `issues/${decide}/labels`);
+  await sync();
+  const workspace = (await h.state()).workspaces.find((each) => each.id === ws.id);
+  expect(workspace?.syncError).toContain(`#${decide}`);
 });
