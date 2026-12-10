@@ -23,41 +23,84 @@ export interface UpdateSteps {
 
 const short = (commit: string) => commit.slice(0, 7);
 
+/** An outcome before its time is stamped. */
+type Outcome = UpdateRecord extends infer R
+  ? R extends unknown
+    ? Omit<R, "at">
+    : never
+  : never;
+type Failure = Omit<Extract<UpdateRecord, { outcome: "failed" }>, "at" | "outcome">;
+
+/** A failed run, thrown out of `run` and turned into its record by `runUpdate`. */
+class Failed extends Error {
+  readonly record: Failure;
+  constructor(record: Failure) {
+    super(record.reason);
+    this.record = record;
+  }
+}
+
+/** Runs `step`; when it throws, the run fails with `record`. */
+function attempt<T>(step: () => T, record: Failure): T {
+  try {
+    return step();
+  } catch {
+    throw new Failed(record);
+  }
+}
+
 /** Runs one update. It never throws: a failure is an outcome, with its reason. */
 export async function runUpdate(
   steps: UpdateSteps,
   now: () => number,
 ): Promise<UpdateRecord> {
-  const current = steps.head();
-  const from = short(current);
-  const failed = (reason: string, to?: string): UpdateRecord => ({
-    at: now(),
-    outcome: "failed",
-    from,
-    ...(to === undefined ? {} : { to }),
-    reason,
-  });
   try {
-    steps.fetch();
-  } catch {
-    return failed("GitHub could not be reached");
+    return { at: now(), ...(await run(steps)) };
+  } catch (error) {
+    const record: Failure =
+      error instanceof Failed ? error.record : { reason: String(error) };
+    return { at: now(), outcome: "failed", ...record };
   }
-  const next = steps.newest();
+}
+
+const UNREADABLE = "git could not read this checkout";
+
+async function run(steps: UpdateSteps): Promise<Outcome> {
+  const current = attempt(() => steps.head(), { reason: UNREADABLE });
+  const from = short(current);
+  const kept = { from, running: from };
+  attempt(() => steps.fetch(), { ...kept, reason: "GitHub could not be reached" });
+  const next = attempt(() => steps.newest(), { ...kept, reason: UNREADABLE });
   const to = short(next);
-  if (next === current) return { at: now(), outcome: "up-to-date", from };
-  if (steps.dirty())
-    return failed("this checkout has local changes, so it was not updated", to);
-  steps.fastForward();
+  if (next === current) return { outcome: "up-to-date", from };
+  if (attempt(() => steps.dirty(), { ...kept, reason: UNREADABLE }))
+    throw new Failed({
+      ...kept,
+      to,
+      reason: "this checkout has local changes, so it was not updated",
+    });
+  attempt(() => steps.fastForward(), {
+    ...kept,
+    to,
+    reason: "main could not be fast-forwarded onto this checkout, so it was not updated",
+  });
   try {
     steps.build();
   } catch {
-    steps.rollback(current);
-    return failed(
-      "the new version did not build or pass its tests, so it was not installed",
+    const failedBuild = "the new version did not build or pass its tests";
+    attempt(() => steps.rollback(current), {
+      from,
       to,
-    );
+      reason: `${failedBuild}, and going back to ${from} failed`,
+    });
+    throw new Failed({ ...kept, to, reason: failedBuild });
   }
-  if (!(await steps.restart()))
-    return failed("the server did not answer after the update", to);
-  return { at: now(), outcome: "updated", from, to };
+  const noAnswer = {
+    from,
+    to,
+    reason: `the server did not answer after moving to ${to}`,
+  };
+  const answered = await steps.restart().catch(() => false);
+  if (!answered) throw new Failed(noAnswer);
+  return { outcome: "updated", from, to };
 }

@@ -3,10 +3,19 @@ import type { RunningCommit, UpdateRecord } from "../../src/shared/api.ts";
 import { ago } from "./ago.ts";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const DAY_AND_YEAR = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
-export function runningWords(running: RunningCommit | null): string {
+/** The running commit; its year shows when it isn't this year's. */
+export function runningWords(running: RunningCommit | null, now: number): string {
   if (!running) return "Not a git checkout, so no commit to show";
-  return `${running.commit} · ${DAY.format(running.committedAt)} · ${running.subject}`;
+  const thisYear =
+    new Date(running.committedAt).getFullYear() === new Date(now).getFullYear();
+  const day = (thisYear ? DAY : DAY_AND_YEAR).format(running.committedAt);
+  return `${running.commit} · ${day} · ${running.subject}`;
 }
 
 export function lastUpdateWords(record: UpdateRecord | null, now: number): string {
@@ -18,6 +27,6 @@ export function lastUpdateWords(record: UpdateRecord | null, now: number): strin
     case "updated":
       return `Updated from ${record.from} to ${record.to}, ${when}`;
     case "failed":
-      return `Update failed ${when}: ${record.reason}. Still running ${record.from}`;
+      return `Update failed ${when}: ${record.reason}${record.running ? `. Still running ${record.running}` : ""}`;
   }
 }
