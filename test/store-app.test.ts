@@ -167,6 +167,8 @@ test("an install's Stages get the default routes where names match, else a route
     return found;
   };
   store.updateStage(byName("Build").id, { name: "Implement" });
+  store.updateStage(byName("Review").id, { name: "review" });
+  store.deleteStage(byName("Tickets").id);
   store.addStage("Polish");
   store.close();
   rewind(5); // before routes
@@ -183,10 +185,10 @@ test("an install's Stages get the default routes where names match, else a route
   );
   expect(shape).toEqual({
     Grill: ["→ Spec"],
-    Spec: ["→ Tickets", "Needs more grilling → Grill"],
-    Tickets: ["→ Implement"],
-    Implement: ["→ Review"],
-    Review: ["→ Done"],
+    // Its forward default is gone, so it goes to the next Stage; its step back stays.
+    Spec: ["→ Implement", "Needs more grilling → Grill"],
+    Implement: ["→ review"],
+    review: ["→ Done"], // names match ignoring case, as Stage names do
     Polish: ["→ Done"],
   });
   reopened.close();
