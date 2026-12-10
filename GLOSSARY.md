@@ -62,6 +62,7 @@ _Avoid_: archived, closed
 
 **Finished**:
 The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Stop its Sessions stops them (#84).
+_Avoid_: Done, for a **Session**
 
 **History**:
 The record of an **Idea**'s **Moves** and **Session opens**, in order.
@@ -106,7 +107,7 @@ _Avoid_: history, buffer
 
 **Exited**:
 A **Session** whose Claude Code has ended. Its pane stays, so its last words can be read, until the **Owner** closes it.
-_Avoid_: dead, crashed, finished
+_Avoid_: dead, crashed (and not Finished, which is about the **Idea**)
 
 **Stopped**:
 A **Session** that tmux no longer holds: the **Owner** ended or closed it, or the **Host** restarted. The **Idea** can open a new **Session**, and **Continue** carries on its conversation there.

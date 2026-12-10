@@ -87,7 +87,7 @@ export function TerminalPage({
           title={idea?.title ?? "Session"}
           subtitle={
             stage
-              ? [stage.name, session?.launch.model, idea?.doneAt != null && "Finished"]
+              ? [stage.name, session?.launch.model, session?.finished && "Finished"]
                   .filter(Boolean)
                   .join(" · ")
               : undefined

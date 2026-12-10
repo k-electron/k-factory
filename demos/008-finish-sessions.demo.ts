@@ -16,27 +16,42 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** Puts an Idea called `title` at Review, which opens its Session. */
-async function ideaAtReview(wsId: string, title: string) {
+/** Puts an Idea called `title` at Retro, which opens its Session. */
+async function ideaAtRetro(wsId: string, title: string) {
   const idea = await h.api<{ id: string }>("POST", `/api/workspaces/${wsId}/ideas`, {
     title,
   });
-  const review = (await h.state()).stages.find((s) => s.name === "Review");
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  const retro = (await h.state()).stages.find((s) => s.name === "Retro");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: retro?.id });
 }
 
 const sheet = (page: Page) => page.getByRole("dialog");
 const question = (page: Page) => page.getByRole("alertdialog");
 
-/** Opens the Idea at Review, takes its Finish Route, and shows the question. */
-async function finish(page: Page, title: string) {
+const sessionRow = (page: Page) =>
+  sheet(page)
+    .getByRole("region", { name: "History" })
+    .getByRole("listitem")
+    .filter({ hasText: "Session at" })
+    .last();
+
+/** Opens the Idea at Retro and finishes it, by its Finish Route or by picking Done. */
+async function finish(page: Page, title: string, by: "route" | "picker") {
   await tap(
     page
-      .getByRole("region", { name: "Review" })
+      .getByRole("region", { name: "Retro" })
       .getByRole("button", { name: title, exact: true }),
   );
-  await page.getByLabel("Stage").click();
-  await tap(page.getByRole("option", { name: "Done" }));
+  if (by === "route") {
+    await tap(
+      sheet(page).getByRole("group", { name: "Routes" }).getByRole("button", {
+        name: "Finish",
+      }),
+    );
+  } else {
+    await page.getByLabel("Stage").click();
+    await tap(page.getByRole("option", { name: "Done" }));
+  }
   await expect(question(page)).toBeVisible();
 }
 
@@ -44,8 +59,8 @@ test("Finishing an Idea whose Session still runs", async ({ page }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
-  await ideaAtReview(ws.body.id, "Dark mode");
-  await ideaAtReview(ws.body.id, "Offline drafts");
+  await ideaAtRetro(ws.body.id, "Dark mode");
+  await ideaAtRetro(ws.body.id, "Offline drafts");
   await page.goto(`${h.base}/w/${ws.body.id}`);
 
   await chapter(
@@ -54,27 +69,16 @@ test("Finishing an Idea whose Session still runs", async ({ page }) => {
     "When an Idea's Session still runs, Finish asks first",
   );
 
-  await finish(page, "Dark mode");
+  await finish(page, "Dark mode", "route");
   await spotlight(question(page), "Finish leaves the Session running, or stop it too");
   await tap(question(page).getByRole("button", { name: "Finish", exact: true }));
-  await spotlight(
-    sheet(page)
-      .getByRole("region", { name: "History" })
-      .getByRole("listitem")
-      .filter({ hasText: "Session at" })
-      .last(),
-    "Its Session keeps running, marked Finished",
-  );
+  await spotlight(sessionRow(page), "Its Session keeps running, marked Finished");
   await tap(sheet(page).getByRole("button", { name: "Close" }));
 
-  await finish(page, "Offline drafts");
+  await finish(page, "Offline drafts", "picker");
   await tap(question(page).getByRole("button", { name: "Stop its Sessions" }));
   await spotlight(
-    sheet(page)
-      .getByRole("region", { name: "History" })
-      .getByRole("listitem")
-      .filter({ hasText: "Session at" })
-      .last(),
+    sessionRow(page),
     "Stop its Sessions stops it; Continue can carry on its conversation later",
   );
   await tap(sheet(page).getByRole("button", { name: "Close" }));

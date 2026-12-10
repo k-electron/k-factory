@@ -10,7 +10,7 @@ There is one Pipeline, whose Stages are added, removed, renamed, reordered and e
 ## How Done works (#23)
 
 - An Idea is in the Idea queue, at a Stage, or Done. Done is `doneAt` on the Idea, with no Stage.
-- An Idea at any Stage can be finished (`POST /api/ideas/:id/finish`); until #62 only the last Stage could finish, see ADR 0009. Finishing is recorded as a Move ("Review → Done"), opens nothing and, like every Move, stops no Session. Since #84 the board asks first when the Idea's Sessions run, and "Stop its Sessions" stops them through the usual Session stop; the API itself still stops none.
+- An Idea at any Stage can be finished (`POST /api/ideas/:id/finish`); until #62 only the last Stage could finish, see ADR 0009. Finishing is recorded as a Move ("Review → Done"), opens nothing and, like every Move, stops no Session. Since #84 Finish (and a Route to Done) takes `stopSessions` to stop them too, the board asks which when the Idea's Sessions run, and a Session still open for a Done Idea carries `finished`.
 - A Done Idea comes back with an ordinary Move, recorded as "Done → …". It keeps its Issue.
 - Done Ideas show in a collapsed Done list under the Idea queue, newest first.
 - An install that had a Done Stage loses it: its Ideas become Done, each with a Move recorded from that Stage, and its Overrides go with it.

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { openGrillSession } from "./session.ts";
+import { answerFinish, openGrillSession } from "./session.ts";
 
 let h: Harness;
 
@@ -37,7 +37,7 @@ test("Finish leaves the Idea's running Session running, marked Finished", async 
   page,
 }) => {
   const sessionId = await finishFromBoard(page);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await answerFinish(page, "Finish");
 
   await expect.poll(doneAt).toEqual(expect.any(Number));
   expect(await sessionState(sessionId)).toBe("running");
@@ -57,16 +57,16 @@ test("Stop its Sessions finishes the Idea and stops them, and Continue carries o
   page,
 }) => {
   const sessionId = await finishFromBoard(page);
-  await page.getByRole("button", { name: "Stop its Sessions" }).click();
+  await answerFinish(page, "Stop its Sessions");
 
   await expect.poll(doneAt).toEqual(expect.any(Number));
   await expect.poll(() => sessionState(sessionId)).toBe("stopped");
 
-  // Spec carries on the Idea's conversation: its Move resumes the stopped Session's.
-  const { ideas, stages } = await h.state();
-  const spec = stages.find((stage) => stage.name === "Spec");
-  await h.api("POST", `/api/ideas/${ideas[0]?.id}/moves`, { to: spec?.id });
+  // Continue carries on the conversation: the Spec Stage's Move resumes it.
   const conversation = h.launches()[0]?.args[1];
+  await page.getByLabel("Stage").click();
+  await page.getByRole("option", { name: "Spec" }).click();
+  await expect(page).toHaveURL(/\/s\//);
   await expect
     .poll(() => h.launches().map((launch) => launch.args.slice(0, 2)))
     .toContainEqual(["--resume", conversation]);

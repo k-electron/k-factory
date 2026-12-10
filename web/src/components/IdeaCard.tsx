@@ -34,12 +34,15 @@ export function IdeaCard({
   idea,
   stages,
   running,
+  finished,
   current = false,
   onOpen,
 }: {
   idea: Idea;
   stages: Stage[];
   running: boolean;
+  /** Whether a Session of this Done Idea is still open (#84). */
+  finished: boolean;
   /** Whether this is the Idea whose Session is open beside the Pipeline. */
   current?: boolean;
   onOpen: () => void;
@@ -110,7 +113,7 @@ export function IdeaCard({
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>
-        {idea.issue || running ? (
+        {idea.issue || running || finished ? (
           <div className="flex flex-wrap gap-1 pt-1">
             {idea.issue ? <Badge variant="outline">{idea.issue}</Badge> : null}
             {running ? (
@@ -118,9 +121,7 @@ export function IdeaCard({
                 <TerminalSquare className="text-status-live" /> Running
               </Badge>
             ) : null}
-            {running && idea.doneAt !== null ? (
-              <Badge variant="outline">Finished</Badge>
-            ) : null}
+            {finished ? <Badge variant="outline">Finished</Badge> : null}
           </div>
         ) : null}
       </CardHeader>
