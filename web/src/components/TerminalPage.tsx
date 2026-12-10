@@ -150,6 +150,8 @@ export function TerminalPage({
     (exited && !ended) ||
     ending?.kind === "stopped" ||
     ended;
+  // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
+  const waitingNoticeShows = reading && waiting;
 
   const terminal = (
     <div
@@ -169,8 +171,14 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
-          // One notice at a time (design language 3.2): this Session's own end outranks it.
-          notice={sessionNoticeShows ? undefined : <LimitedNotice plan={state.plan} />}
+          // One notice at a time (design language 3.2): this Session's own end outranks it,
+          // and so does the Waiting notice, since Waiting needs the Owner and Limited goes by
+          // itself.
+          notice={
+            sessionNoticeShows || waitingNoticeShows ? undefined : (
+              <LimitedNotice plan={state.plan} />
+            )
+          }
           actions={
             <>
               <ContextMeter reading={session?.context ?? null} plan={state.plan} />

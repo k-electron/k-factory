@@ -240,8 +240,10 @@ line), and it follows shadcn's style and these tokens.
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                 |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
-One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
-Callout floats at its control and doesn't count against that. Context fill is the share of
+One page notice shows at a time; the most urgent wins and the rest wait. On the Session page,
+its own end (Exited, Stopped, a lost conversation) outranks Waiting's notice over the Reading
+view, which outranks Limited, since Waiting needs the Owner and Limited goes by itself. A
+failed action's Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
 model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
 Session's TopBar, beside context fill, it shows short, as its icon and number, the stated
