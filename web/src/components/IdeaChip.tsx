@@ -1,10 +1,12 @@
 import { useDraggable } from "@dnd-kit/core";
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
 import type { BoardLine } from "../metro";
+import type { RouteWords } from "../place";
 import { FlowDot } from "./FlowDot";
+import { RouteLabel } from "./RouteLabel";
 
 /** The chip's line: the Idea's Flow, or null in the Idea queue and at Done, which stay uncoloured. */
 type ChipFlow = Pick<BoardLine, "name" | "color"> | null;
@@ -78,16 +80,39 @@ export function IdeaChip({
   );
 }
 
-/** The chip as it rides under the finger or pointer while dragged. */
-export function DraggedChip({ idea, flow }: { idea: Idea; flow: ChipFlow }) {
+/**
+ * The chip as it rides under the finger or pointer while dragged, lifted off the line, saying
+ * what a drop where it is would do (#94).
+ */
+export function DraggedChip({
+  idea,
+  flow,
+  words,
+}: {
+  idea: Idea;
+  flow: ChipFlow;
+  /** What the drop would do; none over no stop that takes it. */
+  words: RouteWords | undefined;
+}) {
+  // Anchored at the bottom of the chip's own box, so it grows up, away from the finger.
   return (
-    <div
-      className={cn(
-        CHIP,
-        "flex items-center rounded-md border bg-background px-3 shadow-lg ring-2 ring-ring/50",
-      )}
-    >
-      <ChipFace idea={idea} flow={flow} running={false} finished={false} />
+    <div className="relative size-full">
+      <div className="absolute bottom-0 left-0 grid w-max max-w-64 justify-items-start gap-1">
+        {words ? (
+          <p className="rounded-md border bg-popover px-2 py-0.5 text-popover-foreground text-xs shadow-md">
+            <RouteLabel words={words} />
+          </p>
+        ) : null}
+        <div
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            CHIP,
+            "w-max max-w-64 rotate-2 scale-105 bg-popover shadow-lg ring-2 ring-ring/50 dark:bg-popover",
+          )}
+        >
+          <ChipFace idea={idea} flow={flow} running={false} finished={false} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -85,30 +85,41 @@ function takeRoute(
   idea: Idea,
   route: Route,
   confirmFinish: ConfirmFinish,
+  land: Land = landIn,
 ): Promise<void> {
   return route.toStageId === null
     ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
-    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => landIn(sessionId));
+    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => land(sessionId));
 }
 
-/** Makes the Move a drop on a Metro line's stop stands for (#96). */
+/**
+ * Makes the Move a drop on a stop stands for (#96), then hands `land` the Session it opened or
+ * carried on, if any: the board stays where it is, and a terminal beside it may switch (#94).
+ */
 export function takeDrop(
   idea: Idea,
   drop: Drop,
   confirmFinish: ConfirmFinish,
+  land: Land,
 ): Promise<void> {
-  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish);
-  if (drop.kind === "finish") return moveIdeaTo(idea, DONE, confirmFinish);
-  return moveIdeaTo(idea, drop.to, confirmFinish, drop.flowId ?? undefined);
+  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish, land);
+  if (drop.kind === "finish")
+    return confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
+  return api
+    .moveIdea(idea.id, drop.to, drop.flowId)
+    .then(({ sessionId }) => land(sessionId));
 }
 
+/** What to do with the Session a Move opened or carried on, or null when it opened none. */
+export type Land = (sessionId: string | null) => void;
+
 /** Goes to the terminal of the Session a Move opened or carried on, if it did. */
-function landIn(sessionId: string | null): void {
+export function landIn(sessionId: string | null): void {
   if (sessionId) navigate({ page: "terminal", sessionId });
 }
 
 /**
- * Moves the Idea to a picker's value, on `flowId` when given: finishes it for Done, asking first when its Sessions
+ * Moves the Idea to a picker's value: finishes it for Done, asking first when its Sessions
  * run; otherwise moves it and lands in the terminal of the Session the Move opened or carried
  * on, if it did.
  */
@@ -116,11 +127,10 @@ export async function moveIdeaTo(
   idea: Idea,
   value: string,
   confirmFinish: ConfirmFinish,
-  flowId?: string,
 ): Promise<void> {
   if (value === DONE) {
     await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
-  landIn((await api.moveIdea(idea.id, toStageId(value), flowId)).sessionId);
+  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId);
 }

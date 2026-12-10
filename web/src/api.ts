@@ -77,10 +77,13 @@ export const api = {
     request<Idea>("PATCH", `/api/ideas/${id}`, change),
   /**
    * Moves the Idea to a Stage, or back to the Idea queue with null. `flowId` names the Flow it
-   * goes through the Stage on; without it the Idea keeps its Flow where that goes through.
+   * goes through the Stage on; with null the Idea keeps its Flow where that goes through.
    */
-  moveIdea: (id: string, to: string | null, flowId?: string) =>
-    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to, flowId }),
+  moveIdea: (id: string, to: string | null, flowId: string | null = null) =>
+    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, {
+      to,
+      flowId: flowId ?? undefined,
+    }),
   /** Starts a Flow for the Idea, at the Flow's first Stage. */
   startFlow: (id: string, flowId: string) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { flowId }),
