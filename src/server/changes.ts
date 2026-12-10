@@ -38,7 +38,11 @@ export class Changes {
         throw error;
       }
       const panes = [...sessions]
-        .map(([id, { state, attention }]) => `${id}:${state}:${attention}`)
+        // A fallback's conversation reporting itself is news too: it was lost (#150).
+        .map(
+          ([id, { state, attention, fellBack, conversation }]) =>
+            `${id}:${state}:${attention}:${fellBack ? conversation : ""}`,
+        )
         .sort()
         .join(",");
       if (panes !== this.lastPanes) {
