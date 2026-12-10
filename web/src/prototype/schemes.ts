@@ -43,9 +43,12 @@ export function applyScheme(scheme: SchemeKey, mode: Mode) {
   html.classList.toggle("dark", mode === "dark");
   const value = `${scheme}-${mode}`;
   localStorage.setItem(STORE, value);
+  // Today's look leaves the address alone, so the app behaves as on main.
   const url = new URL(window.location.href);
-  url.searchParams.set("scheme", value);
-  window.history.replaceState(window.history.state, "", url);
+  if (scheme !== "today" || url.searchParams.has("scheme")) {
+    url.searchParams.set("scheme", value);
+    window.history.replaceState(window.history.state, "", url);
+  }
   const background = getComputedStyle(html).getPropertyValue("--background").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
   window.dispatchEvent(new Event("kf-scheme"));
