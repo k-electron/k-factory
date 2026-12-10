@@ -70,7 +70,7 @@ export interface Harness {
 let counter = 0;
 
 export async function startHarness(
-  options: { webDir?: string; ghProgram?: string } = {},
+  options: { webDir?: string; ghProgram?: string; sessionPollMs?: number } = {},
 ): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), "kf-test-"));
   const project = join(root, "projects", "alpha");
@@ -89,7 +89,7 @@ export async function startHarness(
       ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
       webDir: options.webDir ?? join(root, "no-web"),
     },
-    { sessionPollMs: 200 },
+    { sessionPollMs: options.sessionPollMs ?? 200 },
   );
   const base = `http://127.0.0.1:${server.port}`;
   const tmux = new TmuxDriver(socket);
