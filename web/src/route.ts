@@ -28,8 +28,9 @@ export function routePath(route: Route): string {
   }
 }
 
-export function navigate(route: Route): void {
-  window.history.pushState(null, "", routePath(route));
+/** Goes to `route`; `state` stays with its history entry, through a reload of it. */
+export function navigate(route: Route, state: object | null = null): void {
+  window.history.pushState(state, "", routePath(route));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 

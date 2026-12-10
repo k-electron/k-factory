@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt } from "./callout.ts";
+import { showTerminal } from "./session.ts";
 
 /**
  * #170: a failed action says why beside its control, and keeps what the Owner typed
@@ -169,7 +170,8 @@ test("a failed Close of an exited Session stays in its terminal and says why", a
     `/api/ideas/${idea.body.id}/moves`,
     { to: grill?.id },
   );
-  await page.goto(`${h.base}/s/${moved.body.sessionId}?view=terminal`);
+  await page.goto(`${h.base}/s/${moved.body.sessionId}`);
+  await showTerminal(page);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.press("Control+U");
