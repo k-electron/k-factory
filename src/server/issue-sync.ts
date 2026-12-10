@@ -21,17 +21,18 @@ import { isFolder } from "./folders.ts";
 import {
   type GitHub,
   IDEA_LABEL,
-  type IssueOutcome,
   type IssuePlace,
   type IssueRef,
   issueNumber,
+  type OpenedIssue,
   type SubIssueRead,
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
 import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
-import { stageLabel } from "./stage-label.ts";
+import { type Label, stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
+import { decisionLabel } from "./wayfinder.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
 export interface IssueText {
@@ -252,7 +253,8 @@ export class IssueSync {
     }
     const listed = new Set(read.children.map((child) => `#${child.number}`));
     for (const idea of this.store.ideas()) {
-      if (idea.parentId === parent.id && !listed.has(idea.issue))
+      // A child added on the board has no Issue until it opens under the parent's.
+      if (idea.parentId === parent.id && idea.issue !== "" && !listed.has(idea.issue))
         this.store.setChildOf(idea.id, null, []);
     }
     return failed;
@@ -372,12 +374,26 @@ export class IssueSync {
    * Opens the Idea's Issue, or keeps why it couldn't. An Issue the Owner typed in meanwhile
    * stays, and an Idea removed meanwhile is left gone.
    */
+  /** Where a child's Issue goes (#91): under its parent's, labelled for its decision. */
+  private childOf(idea: Idea): { label: Label; parent: number } | undefined {
+    const parent = idea.parentId ? this.findIdea(idea.parentId) : undefined;
+    const ref = parent && this.issueOf(parent);
+    const flow = this.store.flows().find((each) => each.id === idea.flowId);
+    const label = flow && decisionLabel(flow.name);
+    return ref && label ? { label, parent: ref.number } : undefined;
+  }
+
   private async openNow(ideaId: string): Promise<void> {
     const idea = this.withoutIssue(ideaId);
     if (!idea) return;
     const { folder } = this.store.workspace(idea.workspaceId);
-    const outcome: IssueOutcome = isFolder(folder)
-      ? await this.github.openIdeaIssue(folder, idea.title, idea.notes)
+    const outcome: OpenedIssue = isFolder(folder)
+      ? await this.github.openIdeaIssue(
+          folder,
+          idea.title,
+          idea.notes,
+          this.childOf(idea),
+        )
       : { error: FOLDER_MISSING };
     if (!this.findIdea(ideaId)) {
       // Deleted while its Issue opened: the Issue goes the way of a deleted Idea's.
@@ -386,7 +402,12 @@ export class IssueSync {
       return;
     }
     if (!this.withoutIssue(ideaId)) return;
-    this.store.setIssue(ideaId, outcome);
+    this.store.setIssue(ideaId, "issue" in outcome ? { issue: outcome.issue } : outcome);
+    if ("notUnder" in outcome && outcome.notUnder)
+      this.store.setWorkspaceSync(idea.workspaceId, {
+        error: outcome.notUnder,
+        localOnly: false,
+      });
     // What the Issue opened with is what a sync compares GitHub against at first.
     if ("issue" in outcome) {
       this.store.setLastRead(ideaId, {
