@@ -92,3 +92,61 @@ test("a failed Workspace rename and delete say why", async ({ page }) => {
   await dialog.getByRole("button", { name: "Delete Workspace" }).click();
   await expect(dialog.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
 });
+
+test("a failed Route says why in the sheet", async ({ page }) => {
+  const sheet = await openIdea(page);
+  await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
+  await sheet.getByRole("button", { name: "Start Grill" }).click();
+  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/s\//);
+});
+
+test("failed notes and Issue saves keep what was typed and say why", async ({ page }) => {
+  const sheet = await openIdea(page);
+  await failing(page, "PATCH", /\/api\/ideas\/[^/]+$/);
+  await sheet.getByLabel("Notes").fill("Follow the phone");
+  await sheet.getByLabel("Issue").click();
+  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expect(sheet.getByLabel("Notes")).toHaveValue("Follow the phone");
+  await sheet.getByLabel("Issue").fill("owner/repo#7");
+  await sheet.getByLabel("Title").click();
+  await expect(sheet.getByLabel("Issue")).toHaveValue("owner/repo#7");
+});
+
+test("a failed Workspace override says why", async ({ page }) => {
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Workspace settings" }).click();
+  const sheet = page.getByRole("dialog");
+  await failing(page, "PUT", /\/api\/workspaces\/[^/]+\/overrides\/[^/]+$/);
+  await sheet.getByLabel("Model").first().click();
+  await page.getByRole("option").nth(1).click();
+  await expect(sheet.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+});
+
+test("a failed Close of an exited Session stays in its terminal and says why", async ({
+  page,
+}) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    { title: "Dark mode" },
+  );
+  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+  const moved = await h.api<{ sessionId: string }>(
+    "POST",
+    `/api/ideas/${idea.body.id}/moves`,
+    { to: grill?.id },
+  );
+  await page.goto(`${h.base}/s/${moved.body.sessionId}?view=terminal`);
+  await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
+  await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.press("Control+U");
+  await page.keyboard.type("/exit");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Claude Code has exited")).toBeVisible();
+
+  await failing(page, "DELETE", /\/api\/sessions\/[^/]+$/);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: WHY })).toBeVisible();
+  await expect(page).toHaveURL(/\/s\//);
+});
