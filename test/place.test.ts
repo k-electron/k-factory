@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Move, Stage } from "../src/shared/api.ts";
-import { moveLabel } from "../web/src/place.ts";
+import { isBackRoute, moveLabel, routeWords } from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -34,4 +34,33 @@ test("a Move without a route name reads as where it went", () => {
   expect(moveLabel(stages, move({ toStageId: null, toDone: true }))).toBe(
     "Review → Done",
   );
+});
+
+describe("Routes on the board", () => {
+  const pipeline = [stage("g", "Grill"), stage("b", "Build"), stage("r", "Review")];
+  const route = (name: string, toStageId: string | null) => ({
+    id: name,
+    name,
+    toStageId,
+  });
+
+  test("a Route to an earlier Stage is a back move; forward, skip and Finish are not", () => {
+    expect(isBackRoute(pipeline, "r", route("Changes requested", "b"))).toBe(true);
+    expect(isBackRoute(pipeline, "g", route("Skip", "r"))).toBe(false);
+    expect(isBackRoute(pipeline, "g", route("", "b"))).toBe(false);
+    expect(isBackRoute(pipeline, "r", route("", null))).toBe(false);
+  });
+
+  test("a Route reads as its name and target, or as where it goes when unnamed", () => {
+    expect(routeWords(pipeline, route("Changes requested", "b"))).toEqual({
+      label: "Changes requested",
+      targetLabel: "Build",
+    });
+    expect(routeWords(pipeline, route("", "b"))).toEqual({ label: "Move to Build" });
+    expect(routeWords(pipeline, route("", null))).toEqual({ label: "Finish" });
+    expect(routeWords(pipeline, route("Ship it", null))).toEqual({
+      label: "Ship it",
+      targetLabel: "Done",
+    });
+  });
 });
