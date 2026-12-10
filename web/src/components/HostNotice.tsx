@@ -1,37 +1,20 @@
 import { ServerOff } from "lucide-react";
-import { createContext, useContext, useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useContext, useEffect, useState } from "react";
+import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { ago } from "../ago";
 import type { HostView } from "../api";
-import { usePresence } from "./presence";
+import { HostContext } from "./hostContext";
+import { PageNotice } from "./PageNotice";
 
 /** How often the data's age is worked out again while the notice shows; ages count minutes. */
 const AGE_TICK_MS = 15_000;
-
-/** Whether the Host can be reached, for every page's TopBar (ticket 171). */
-export const HostContext = createContext<HostView>({
-  lost: false,
-  readAt: null,
-  retry: () => {},
-});
-
-/**
- * The Host unreachable notice while it lasts (design language 3.2): what's shown stays, marked
- * with its age. It outranks every other page notice, so the TopBar draws it in their place.
- */
-export function useHostNotice() {
-  const host = useContext(HostContext);
-  const { shown, leaving } = usePresence(host.lost ? host : null);
-  return shown ? <HostNotice host={shown} leaving={leaving} /> : null;
-}
 
 /**
  * Tells a screen reader that the Host can't be reached, once (design language 3.2): one status
  * region, mounted with the app and empty, takes the words as the Host is lost, since a region
  * added with its words already in it may never be read out. The age, which keeps changing,
- * stays on the band.
+ * stays on the notice.
  */
 export function HostAnnouncement() {
   const host = useContext(HostContext);
@@ -45,23 +28,24 @@ export function HostAnnouncement() {
 }
 
 /**
- * Floats under the TopBar over the content, so nothing shifts, slides in as it arrives and
- * fades once the Host answers. It can't be dismissed. HostAnnouncement tells a screen reader,
- * so the band isn't a live region. With nothing read yet it offers Retry.
+ * The Host unreachable notice while it lasts (design language 3.2): what's shown stays, marked
+ * with its age, and it goes once the Host answers. It can't be dismissed, and it outranks every
+ * other page notice. HostAnnouncement tells a screen reader, so the notice isn't a live region.
+ * With nothing read yet it offers Retry.
  */
-function HostNotice({ host, leaving }: { host: HostView; leaving: boolean }) {
+export function HostNotice() {
+  const host = useContext(HostContext);
+  return (
+    <PageNotice about={host.lost ? host : null} isHostNotice>
+      {(shown) => <HostWords host={shown} />}
+    </PageNotice>
+  );
+}
+
+function HostWords({ host }: { host: HostView }) {
   const now = useNow(AGE_TICK_MS);
   return (
-    <Alert
-      role={undefined}
-      data-state={leaving ? "closed" : "open"}
-      className={cn(
-        "absolute inset-x-2 top-full z-30 mt-2 w-auto border-status-attention text-status-attention duration-(--motion-open-duration) ease-(--motion-open-easing)",
-        leaving
-          ? "fade-out-0 animate-out duration-(--motion-close-duration) ease-(--motion-close-easing)"
-          : "fade-in-0 slide-in-from-top-2 animate-in",
-      )}
-    >
+    <>
       <ServerOff />
       <AlertTitle>Can't reach the Host</AlertTitle>
       <AlertDescription>
@@ -83,7 +67,7 @@ function HostNotice({ host, leaving }: { host: HostView; leaving: boolean }) {
           </p>
         )}
       </AlertDescription>
-    </Alert>
+    </>
   );
 }
 

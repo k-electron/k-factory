@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { hostNotice as notice, firstWorkspace as workspace } from "../e2e/host.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { chapter, installOverlay, spotlight, tap, webDir } from "./lib.ts";
 
@@ -27,10 +28,6 @@ test.beforeEach(async ({ context, page }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-const notice = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Can't reach the Host" });
-const workspace = (page: Page) => page.getByText("alpha", { exact: true });
 
 test("Losing the Host", async ({ page }) => {
   await page.clock.install();
