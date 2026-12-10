@@ -306,3 +306,38 @@ export interface VersionInfo {
   /** Null before any update has run on this Host. */
   lastUpdate: UpdateRecord | null;
 }
+
+/** One conversation an Idea had, as Recover lists it (#152). */
+export interface RecoveredConversation {
+  conversationId: string;
+  /** The Session it ran in. */
+  sessionId: string;
+  /** The name of the Stage it ran at, or "" when that Stage has been removed. */
+  stage: string;
+  model: string;
+  /** When it last started or was resumed in a Session. */
+  seenAt: number;
+  /** Whether Claude Code's transcript of it is still on disk; unknown when none was reported. */
+  transcript: "on-disk" | "missing" | "unknown";
+}
+
+/** A file in the Workspace folder that git hasn't got as it is now. */
+export interface ChangedFile {
+  path: string;
+  status: "modified" | "new" | "deleted";
+}
+
+/** The Workspace folder's uncommitted changes, or why they couldn't be read. */
+export type UnsavedWork = { files: ChangedFile[] } | { error: string };
+
+/** What Recover shows for an Idea (#152). */
+export interface RecoverView {
+  /** Newest first. */
+  conversations: RecoveredConversation[];
+  changes: UnsavedWork;
+}
+
+/** Where Recover saved the unsaved work (#152). */
+export interface SavedToBranch {
+  branch: string;
+}

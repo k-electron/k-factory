@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  LifeBuoy,
   Lock,
   Play,
   RotateCcw,
@@ -61,6 +62,7 @@ import { Callout } from "./Callout";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TicketList } from "./TicketList";
@@ -84,13 +86,16 @@ export function IdeaSheet({
   return (
     <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
-        {idea ? <IdeaDetails state={state} workspace={workspace} idea={idea} /> : null}
+        {idea ? (
+          <IdeaPanes key={idea.id} state={state} workspace={workspace} idea={idea} />
+        ) : null}
       </AppSheetContent>
     </Sheet>
   );
 }
 
-function IdeaDetails({
+/** The Idea's details, or Recover in their place: sheets are never stacked (design language). */
+function IdeaPanes({
   state,
   workspace,
   idea,
@@ -98,6 +103,30 @@ function IdeaDetails({
   state: AppState;
   workspace: Workspace;
   idea: Idea;
+}) {
+  const [recovering, setRecovering] = useState(false);
+  return recovering ? (
+    <RecoverPane idea={idea} onBack={() => setRecovering(false)} />
+  ) : (
+    <IdeaDetails
+      state={state}
+      workspace={workspace}
+      idea={idea}
+      onRecover={() => setRecovering(true)}
+    />
+  );
+}
+
+function IdeaDetails({
+  state,
+  workspace,
+  idea,
+  onRecover,
+}: {
+  state: AppState;
+  workspace: Workspace;
+  idea: Idea;
+  onRecover: () => void;
 }) {
   const stage = state.stages.find((s) => s.id === idea.stageId);
   const sessions = state.sessions
@@ -162,7 +191,12 @@ function IdeaDetails({
           </>
         ) : null}
         <Separator />
-        <DeleteIdea idea={idea} />
+        <div className="grid gap-2">
+          <Button variant="outline" className="w-full" onClick={onRecover}>
+            <LifeBuoy /> Recover
+          </Button>
+          <DeleteIdea idea={idea} />
+        </div>
       </AppSheetBody>
     </>
   );
