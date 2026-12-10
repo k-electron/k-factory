@@ -95,6 +95,8 @@ export function createApp({
       sessions: await sessions.list(),
       moves: store.moves(),
       sessionOpens: store.sessionOpens(),
+      // After the Sessions, whose read keeps the newest plan reading.
+      plan: store.planUsage(Date.now()),
     };
     return c.json(state);
   });
