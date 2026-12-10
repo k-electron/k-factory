@@ -228,6 +228,22 @@ Open the tickets as sub-issues of {{issue}}.'
   -- default is set by upgradeToReturnPrompts.
   ALTER TABLE stages ADD COLUMN return_prompt TEXT NOT NULL DEFAULT '';
   `,
+  `
+  -- A Session's conversations (#148, ADR 0026): every one its Claude Code reported, as after
+  -- /clear or /resume, kept for Recover. sessions.conversation_id is the latest. Each Session
+  -- open records the conversation it was in, so a Return Prompt follows that conversation.
+  CREATE TABLE session_conversations (
+    session_id      TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    conversation_id TEXT NOT NULL,
+    seen_at         INTEGER NOT NULL,
+    PRIMARY KEY (session_id, conversation_id)
+  );
+  INSERT INTO session_conversations (session_id, conversation_id, seen_at)
+    SELECT id, conversation_id, created_at FROM sessions;
+  ALTER TABLE session_opens ADD COLUMN conversation_id TEXT NOT NULL DEFAULT '';
+  UPDATE session_opens SET conversation_id =
+    COALESCE((SELECT conversation_id FROM sessions WHERE sessions.id = session_opens.session_id), '');
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -1443,11 +1459,49 @@ export class Store {
     return (
       this.db
         .prepare(
-          `SELECT 1 FROM session_opens JOIN sessions ON sessions.id = session_opens.session_id
-           WHERE sessions.conversation_id = ? AND session_opens.stage_id = ? LIMIT 1`,
+          `SELECT 1 FROM session_opens WHERE conversation_id = ? AND stage_id = ? LIMIT 1`,
         )
         .get(conversationId, stageId) !== undefined
     );
+  }
+
+  /** The conversation Session `id` is in now, or undefined when there is no such Session. */
+  conversationOf(id: string): string | undefined {
+    const row = this.db
+      .prepare("SELECT conversation_id FROM sessions WHERE id = ?")
+      .get(id) as { conversation_id: string } | undefined;
+    return row?.conversation_id;
+  }
+
+  /**
+   * Follows Session `id` onto the conversation its Claude Code reported, as after `/clear` or
+   * `/resume`, so carrying it on carries on that one; the ones before it are kept (ADR 0026).
+   */
+  followConversation(id: string, conversationId: string): void {
+    this.transaction(() => {
+      this.db
+        .prepare("UPDATE sessions SET conversation_id = ? WHERE id = ?")
+        .run(conversationId, id);
+      this.noteConversation(id, conversationId);
+    });
+  }
+
+  /** Every conversation Session `id` has been in, oldest first (ADR 0026). */
+  conversationsOf(id: string): string[] {
+    const rows = this.db
+      .prepare(
+        "SELECT conversation_id FROM session_conversations WHERE session_id = ? ORDER BY seen_at, rowid",
+      )
+      .all(id) as Array<{ conversation_id: string }>;
+    return rows.map((row) => row.conversation_id);
+  }
+
+  private noteConversation(id: string, conversationId: string): void {
+    this.db
+      .prepare(
+        "INSERT OR IGNORE INTO session_conversations (session_id, conversation_id, seen_at) VALUES (?, ?, ?)",
+      )
+      .run(id, conversationId, Date.now());
   }
 
   addSession(session: Omit<SessionRow, "createdAt">): SessionRow {
@@ -1466,11 +1520,18 @@ export class Store {
         session.launch.advisor,
         createdAt,
       );
+    this.noteConversation(session.id, session.conversationId);
     return { ...session, createdAt };
   }
 
-  /** Records that a Session was opened for an Idea at a Stage, or carried on there. */
-  addSessionOpen(open: Omit<SessionOpen, "id" | "createdAt">): void {
+  /**
+   * Records that a Session was opened for an Idea at a Stage, or carried on there, in
+   * conversation `conversationId`.
+   */
+  addSessionOpen(
+    open: Omit<SessionOpen, "id" | "createdAt">,
+    conversationId: string,
+  ): void {
     this.db
       .prepare(
         `INSERT INTO session_opens (${SESSION_OPEN_COLUMNS}) VALUES (${placeholders(SESSION_OPEN_COLUMNS)})`,
@@ -1482,6 +1543,7 @@ export class Store {
         open.stageId,
         open.carriedOn ? 1 : 0,
         Date.now(),
+        conversationId,
       );
   }
 
@@ -1503,7 +1565,8 @@ const IDEA_COLUMNS =
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
-const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
+const SESSION_OPEN_COLUMNS =
+  "id, idea_id, session_id, stage_id, carried_on, created_at, conversation_id";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
 

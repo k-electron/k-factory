@@ -18,6 +18,8 @@ The Owner said Sessions may be reused across Stages, with `/clear` and model swi
 
 ## Consequences
 
-- The Session's stored conversation id can differ from its launch id; the History's Stage check (Return Prompts, ADR 0018) follows the stored one.
+- The Session's stored conversation id can differ from its launch id. Every conversation a Session reports is kept, for Recover, and the latest is the one Carry on resumes.
+- Each Session open records the conversation it was in, so the History's Stage check (Return Prompts, ADR 0018) asks whether that conversation was at the Stage, not whether the Session was. A conversation started by `/clear` gets the Stage's own Prompt.
+- The reported conversation is read every few seconds and again before a Move or a stop. A `/clear` in the last few seconds before tmux dies can be missed; the conversation it started was empty, so resuming the one before loses nothing.
 - The launcher's fallback from `--resume` to `--session-id` stays, so a Session always starts, and the hook's `source` reveals when it fell back.
 - A rescue branch is only ever added, never moved or deleted, so saving needs no confirmation.
