@@ -44,6 +44,8 @@ function shiftEnterStartsNewLine(element: HTMLElement, newLine: () => void): () 
 export interface TerminalConnection {
   /** Sends a key that isn't text, as if typed; it ends the line Smart typing mirrors. */
   type(data: string): void;
+  /** Pastes `text` as xterm.js does, bracketed when Claude Code asked; it ends the typed line. */
+  paste(text: string): void;
   /** Turns Smart typing (ADR 0008) on or off: the hidden field keeps the typed line or not. */
   smartTyping(on: boolean): void;
   fit(): void;
@@ -51,14 +53,22 @@ export interface TerminalConnection {
   dispose(): void;
 }
 
+const FALLBACK_FONT = "ui-monospace, Menlo, monospace";
+const FONT = `"JetBrains Mono", ${FALLBACK_FONT}`;
+const FONT_SIZE = 13;
+const FONT_PROBE = `${FONT_SIZE}px "JetBrains Mono"`;
+
 export function connectTerminal(
   element: HTMLElement,
   sessionId: string,
   onEnded: () => void,
 ): TerminalConnection {
+  // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
+  // it opens, and cells measured with the fallback would leave too many rows for the font.
+  const fontLoaded = document.fonts.check(FONT_PROBE);
   const terminal = new Terminal({
-    fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
-    fontSize: 13,
+    fontFamily: fontLoaded ? FONT : FALLBACK_FONT,
+    fontSize: FONT_SIZE,
     cursorBlink: true,
     scrollback: 0, // tmux owns the history (ADR-0001).
     theme: {
@@ -100,7 +110,19 @@ export function connectTerminal(
       retry = window.setTimeout(connect, 1000);
     };
   };
-  connect();
+  // Connect once the font is in and the size is final: tmux starts at the size the socket
+  // asks for, and a resize sent while the socket is still connecting is lost.
+  if (fontLoaded) connect();
+  else
+    void document.fonts
+      .load(FONT_PROBE)
+      .catch(() => undefined)
+      .then(() => {
+        if (disposed) return;
+        terminal.options.fontFamily = FONT;
+        fit.fit();
+        connect();
+      });
 
   function typeKey(data: string) {
     terminal.input(data, true);
@@ -112,6 +134,10 @@ export function connectTerminal(
 
   return {
     type: typeKey,
+    paste(text) {
+      terminal.paste(text);
+      typedLine?.clear();
+    },
     smartTyping(on) {
       typedLine?.dispose();
       typedLine = on ? mirrorTypedLine(terminal) : undefined;
