@@ -143,9 +143,8 @@ test("a drop in the panel switches the terminal beside it to the Session the Mov
   });
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
   await page.mouse.up();
-  await expect
-    .poll(async () => (await h.state()).moves.at(-1)?.routeName)
-    .toBe("Small: build it now");
+  const buildId = (await h.state()).stages.find((s) => s.name === "Build")?.id;
+  await expect.poll(async () => (await h.state()).moves.at(-1)?.toStageId).toBe(buildId);
   await expect(page).not.toHaveURL(before);
   await expect(page).toHaveURL(/\/s\//);
   await expect(panel(page)).toBeVisible();

@@ -127,6 +127,7 @@ test("an Idea's sheet offers its Stage's Routes first, then every place", async 
     "Spec",
     "Tickets",
     "Build",
+    "Implement",
     "Review",
     "Retro",
     "Triage",
