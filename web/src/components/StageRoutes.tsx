@@ -2,7 +2,7 @@ import { CornerUpLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Stage } from "../api";
 import { isBackRoute, routeWords } from "../place";
-import { MoveOfferLabel } from "./MoveOfferLabel";
+import { RouteLabel } from "./RouteLabel";
 
 /**
  * A Stage's Routes on the board (#65), in order, so the Pipeline reads as a graph: a Route back
@@ -28,7 +28,7 @@ export function StageRoutes({ stage, stages }: { stage: Stage; stages: Stage[] }
                 </>
               ) : null}
               <span>
-                <MoveOfferLabel offer={routeWords(stages, route)} />
+                <RouteLabel words={routeWords(stages, route)} />
               </span>
             </Badge>
           </li>

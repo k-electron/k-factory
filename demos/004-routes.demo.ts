@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { chapter, installOverlay, spotlight, tap, typeInto } from "./lib.ts";
 
-/** #61: Routes make the Pipeline a graph: a skip, a back move, an early finish, and Settings. */
+/** #61-#65: Routes make the Pipeline a graph: a skip, a back move, an early finish, and Settings. */
 let h: Harness;
 
 test.beforeEach(async ({ context, page }) => {
@@ -106,11 +106,7 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
     column(page, "Spec").getByRole("button", { name: "Offline drafts" }),
   ).toHaveCount(0);
 
-  await chapter(
-    page,
-    "Settings",
-    "Name a Route, pick where it goes, reorder or remove it",
-  );
+  await chapter(page, "Settings", "Add a Route, name it and pick where it goes");
   await page.goto(`${h.base}/settings`);
   const tickets = page
     .getByRole("list", { name: "Stages" })
@@ -129,5 +125,9 @@ test("Routes: skips, loops and early finishes", async ({ page }) => {
   );
 
   await page.goto(`${h.base}/w/${wsId}`);
+  await expect(routesOn(page, "Tickets").getByRole("listitem")).toHaveText([
+    "Move to Build",
+    "Back: Spec has gaps → Spec",
+  ]);
   await spotlight(routesOn(page, "Tickets"), "The board shows it, marked as a back move");
 });

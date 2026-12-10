@@ -49,7 +49,7 @@ Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along
 _Avoid_: transition
 
 **Route**:
-A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Changes requested" from Review to Build. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name.
+A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Changes requested" from Review to Build. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name. A route to an earlier **Stage** is a _back move_, and the board marks it with a back arrow.
 _Avoid_: edge, transition
 
 **Done**:
