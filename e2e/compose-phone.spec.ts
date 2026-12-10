@@ -1,0 +1,163 @@
+import { resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
+import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
+import { openGrillSession } from "./session.ts";
+
+/**
+ * Ticket 144: the Compose field under the Reading view sends a message into the Session's own
+ * Claude Code, and a draft left in it goes to the terminal's input, unsent, on a switch.
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context, page }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await page.addInitScript(FAKE_VIEWPORT);
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+const view = (page: Page, name: "Reading" | "Terminal") =>
+  page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
+const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
+const message = (page: Page) => compose(page).getByRole("textbox", { name: "Message" });
+const send = (page: Page) => compose(page).getByRole("button", { name: "Send" });
+const terminal = (page: Page) => page.locator(".xterm-rows");
+
+/** The lines the stand-in Claude Code was sent, Enter by Enter. */
+const sentLines = () => (h.launches()[0]?.input ?? "").split("\n").slice(0, -1);
+
+/**
+ * Opens a Grill Session with its input emptied (the Grill Prompt is sent away first), then its
+ * Reading view.
+ */
+async function openReading(page: Page): Promise<string> {
+  const sessionId = await openGrillSession(h, page);
+  await h.send(sessionId, "first");
+  await expect(terminal(page)).toContainText("got: first");
+  await view(page, "Reading").click();
+  await expect(reading(page)).toBeVisible();
+  return sessionId;
+}
+
+test("Send pastes the message into Claude Code and presses Enter, then the field clears", async ({
+  page,
+}) => {
+  await openReading(page);
+  await expect(compose(page)).toBeVisible();
+  await message(page).fill("hello from the web");
+  await send(page).click();
+
+  await expect(message(page)).toHaveValue("");
+  await eventually(() => expect(sentLines()).toEqual(["first", "hello from the web"]));
+  expect(h.launches()[0]?.pastes.at(-1)).toBe("hello from the web");
+  // It is the Owner's message in the conversation. Switching away and back reads the latest
+  // page.
+  await expect(terminal(page)).toContainText("got: hello from the web");
+  await view(page, "Terminal").click();
+  await view(page, "Reading").click();
+  await expect(
+    reading(page).getByText("Made-up reply to: hello from the web"),
+  ).toBeVisible();
+});
+
+test("Enter in the field starts a new line and sends nothing", async ({ page }) => {
+  await openReading(page);
+  await message(page).click();
+  await page.keyboard.type("one");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("two");
+  await expect(message(page)).toHaveValue("one\ntwo");
+  await pause(300);
+  expect(sentLines()).toEqual(["first"]);
+
+  await send(page).click();
+  await expect(message(page)).toHaveValue("");
+  await eventually(() => expect(h.launches()[0]?.pastes.at(-1)).toBe("one\ntwo"));
+});
+
+test("a failed send keeps the message and says why at Send", async ({ page }) => {
+  await openReading(page);
+  await page.route("**/api/sessions/*/messages", (route) => route.abort());
+  await message(page).fill("keep me");
+  await send(page).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(message(page)).toHaveValue("keep me");
+  expect(sentLines()).toEqual(["first"]);
+});
+
+test("switching to the Terminal view carries the draft into Claude Code's input, unsent", async ({
+  page,
+}) => {
+  await openReading(page);
+  await message(page).fill("finish this\nin the terminal");
+  await view(page, "Terminal").click();
+
+  await expect(terminal(page)).toContainText("in the terminal");
+  await pause(300);
+  expect(sentLines()).toEqual(["first"]);
+  expect(h.launches()[0]?.pastes.at(-1)).toBe("finish this\nin the terminal");
+
+  await view(page, "Reading").click();
+  await expect(message(page)).toHaveValue("");
+  // The carried draft is in the terminal's input now, so it would join the next message.
+  await expect(compose(page)).toContainText("will join this message");
+  // One Claude Code all along.
+  expect(h.launches()).toHaveLength(1);
+});
+
+test("a line typed in the terminal is noted under the field until a message is sent", async ({
+  page,
+}) => {
+  await openReading(page);
+  await expect(compose(page)).not.toContainText("will join this message");
+
+  await view(page, "Terminal").click();
+  await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.type("half typed");
+  await expect(terminal(page)).toContainText("half typed");
+  await view(page, "Reading").click();
+  await expect(compose(page)).toContainText("will join this message");
+
+  await message(page).fill(" and the rest");
+  await send(page).click();
+  await eventually(() =>
+    expect(sentLines()).toEqual(["first", "half typed and the rest"]),
+  );
+  await expect(compose(page)).not.toContainText("will join this message");
+});
+
+test("a draft outlives a reload", async ({ page }) => {
+  await openReading(page);
+  await message(page).fill("not lost");
+  await page.reload();
+  await view(page, "Reading").click();
+  await expect(message(page)).toHaveValue("not lost");
+});
+
+test("an Exited Session's Compose field is off", async ({ page }) => {
+  const sessionId = await openReading(page);
+  await h.send(sessionId, "/exit");
+  await expect(page.getByText("Claude Code has exited")).toBeVisible();
+  await expect(message(page)).toBeDisabled();
+  await expect(send(page)).toBeDisabled();
+});
+
+test("with the keyboard up the page fits above it, with the field in view", async ({
+  page,
+}) => {
+  await openReading(page);
+  await message(page).focus();
+  const height = await page.evaluate<number>("window.innerHeight");
+  await page.evaluate(
+    `window.__viewport({ height: ${height - KEYBOARD}, offsetTop: 0 })`,
+  );
+  const box = await compose(page).boundingBox();
+  expect(box).not.toBeNull();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height - KEYBOARD + 1);
+  await expect(reading(page)).toBeVisible();
+});
