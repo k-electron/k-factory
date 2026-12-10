@@ -4,10 +4,12 @@ Matt Pocock's process is not one line of Stages: it is a main flow (grill, spec,
 
 ## Decision (#99)
 
-- Six default Flows, in this order: Grill (blue), Wayfinder (purple), Triage (amber), Diagnose (red), Prototype (green), Research (teal). Chart, Triage and Research are new Stages; Wayfind now resolves one ticket of the map that Chart draws.
+- Seven default Flows, in this order: Grill (blue), Wayfinder (purple), Triage (amber), Diagnose (red), Prototype (green), Research (teal), Decide (pink). Chart, Triage, Research and Decide are new Stages; Wayfind now resolves one ticket of the map that Chart draws.
 - An Idea carries the Flow it is on; the Idea queue is on none, and Done keeps the last one.
 - A Move to a Stage keeps the Idea's Flow while that Flow goes through the Stage, else puts it on the first Flow, in order, that does. A Route that leaves a Flow ("Too big: chart a map", "Needs a prototype", "Answered") therefore changes Flow without Routes knowing about Flows.
 - A Move may name the Flow (`flowId`), which must go through the Stage; naming a Flow alone goes to its first Stage.
+- Continue carries on the Idea's newest Session opened at a Stage of its Flow, so a detour is left behind: back on Grill from a Prototype, the grilling carries on ("reference it from the original idea thread", ask-matt). Off any Flow, it carries on the newest Session, as before.
+- Every grilling Stage (Grill, Decide) runs `/grill-with-docs`, and Grill, Spec and Tickets carry on one conversation while Build starts fresh, as the owner set them. Decide is a seventh Flow (pink): the decision sub-Ideas a wayfinder map spawns run on it, or on Prototype or Research.
 - A Stage added in Settings is on no Flow until Flows can be edited; removing a Stage takes it off its Flows. An Idea at such a Stage is on no Flow, rather than on a Flow whose line doesn't reach it.
 - Existing installs: the new Stages arrive with their Routes; an unedited Wayfind Prompt moves to its new default (ADR 0009's rule for Prompts); Grill's "Too big: chart a map" goes to Chart while it still goes to Wayfind; and each Idea joins the first Flow with its Stage (none for a Stage no Flow goes through). Flows find the Stages by name, so a renamed default Stage is left off its Flow.
 
