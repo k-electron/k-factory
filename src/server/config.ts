@@ -14,6 +14,11 @@ export interface InstanceConfig {
   allowedLogin: string;
   /** The program a Claude Session runs. Tests point it at a stand-in. */
   claudeProgram: string;
+  /**
+   * The Owner's own Claude Code settings folder, `CLAUDE_CONFIG_DIR` or `~/.claude`, where their
+   * status line is (ticket 166). Tests point it at a folder of their own.
+   */
+  claudeConfigDir: string;
   /** The GitHub CLI, which opens Ideas' Issues. Tests point it at a stand-in. */
   ghProgram: string;
   /** The built front end, served at `/` when it exists. */
@@ -37,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InstanceConfig
     tmuxSocket: env.K_FACTORY_TMUX_SOCKET ?? preset.tmuxSocket,
     allowedLogin: env.K_FACTORY_ALLOWED_LOGIN ?? "",
     claudeProgram: env.K_FACTORY_CLAUDE ?? "claude",
+    claudeConfigDir: env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"),
     ghProgram: env.K_FACTORY_GH ?? "gh",
     webDir: env.K_FACTORY_WEB_DIR ?? resolve("dist", "web"),
   };

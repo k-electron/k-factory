@@ -1,5 +1,6 @@
-import type { Flow } from "../../src/shared/api.ts";
-import { api, type Idea, type Route, type Stage } from "./api";
+import type { Flow, Session } from "../../src/shared/api.ts";
+import { openToContinue } from "../../src/shared/pipeline.ts";
+import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
 import {
   DONE,
@@ -44,6 +45,8 @@ export type ConfirmFinish = (
 /** A Move an Idea offers as a button, ahead of the picker. */
 export interface MoveOffer extends RouteWords {
   key: string;
+  /** The Stage a Route goes to; undefined for an offer that isn't a Route. */
+  toStageId?: string | null;
   take: () => Promise<void>;
 }
 
@@ -85,9 +88,37 @@ export function moveOffers(
   const flowStageIds = flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? null;
   return routesOffered(stage, flowStageIds).map((route) => ({
     key: route.id,
+    toStageId: route.toStageId,
     ...routeWords(stages, route),
     take: () => takeRoute(idea, route, confirmFinish),
   }));
+}
+
+/**
+ * The running Session a Move onto `stageId` would type into (ticket 167), so its context fill
+ * can show beside the Move: one whose Stage carries on, picked as the server picks it
+ * (ADR 0006). Undefined when the Move starts afresh or the Session isn't running.
+ */
+export function continuedSession(
+  idea: Idea,
+  stageId: string | null | undefined,
+  state: Pick<AppState, "stages" | "flows" | "sessions" | "sessionOpens">,
+): Session | undefined {
+  const stage = state.stages.find((each) => each.id === stageId);
+  if (stage?.policy !== "continue") return undefined;
+  const open = openToContinue(
+    state.sessionOpens,
+    idea.id,
+    flowStageIds(idea, state.flows),
+  );
+  const session = state.sessions.find((each) => each.id === open?.sessionId);
+  return session?.state === "running" ? session : undefined;
+}
+
+/** The Stages of the Idea's Flow, none when that Flow is gone, or null when it has none. */
+function flowStageIds(idea: Idea, flows: readonly Flow[]): string[] | null {
+  if (idea.flowId === null) return null;
+  return flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? [];
 }
 
 /** Takes one of the Idea's Stage's Routes: a Route to Done asks first when Sessions run. */

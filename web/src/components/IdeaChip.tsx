@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { CloudUpload, CornerDownRight, Lock, TriangleAlert } from "lucide-react";
+import { CloudUpload, CornerDownRight, Gauge, Lock, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,11 +9,13 @@ import type { Idea } from "../api";
 import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
+import { CONTEXT_LINES, contextWords } from "../meters";
 import type { BoardLine } from "../metro";
 import { useMoveAnimation } from "../moveAnimation";
 import { pickerValueOf, type RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
+import { LEVEL_TEXT, levelOf } from "./Meter";
 import { RouteLabel } from "./RouteLabel";
 
 /** The chip's line: the Idea's Flow, or null in the Idea queue and at Done, which stay uncoloured. */
@@ -36,6 +38,7 @@ export function IdeaChip({
   running,
   finished,
   attention = null,
+  context = null,
   current = false,
   parentTitle,
   onOpen,
@@ -49,6 +52,8 @@ export function IdeaChip({
   finished: boolean;
   /** What its Sessions need from the Owner (#5). */
   attention?: SessionAttention | null;
+  /** The fullest context fill of its running Sessions, in percent (ticket 167). */
+  context?: number | null;
   /** Whether this is the Idea whose Session is open beside the line. */
   current?: boolean;
   onOpen: () => void;
@@ -67,6 +72,7 @@ export function IdeaChip({
     parentTitle && `Child of ${parentTitle}`,
     locked && `Waits on ${waitingOnWords(idea)}`,
     attention && ATTENTION_WORDS[attention],
+    contextChipWords(context),
     running && "Running",
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
@@ -112,6 +118,7 @@ export function IdeaChip({
         running={running}
         finished={finished}
         attention={attention}
+        context={context}
         parentTitle={parentTitle}
       >
         {description ? (
@@ -167,6 +174,7 @@ function ChipFace({
   running,
   finished,
   attention = null,
+  context = null,
   parentTitle,
   children,
 }: {
@@ -175,6 +183,7 @@ function ChipFace({
   running: boolean;
   finished: boolean;
   attention?: SessionAttention | null;
+  context?: number | null;
   parentTitle?: string;
   children?: ReactNode;
 }) {
@@ -185,6 +194,7 @@ function ChipFace({
         {idea.title}
         <TicketCount idea={idea} />
         <ChildLines idea={idea} parentTitle={parentTitle} />
+        <ContextLine context={context} />
       </span>
       {isLocked(idea) ? (
         <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -242,6 +252,33 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
         </span>
       ) : null}
     </>
+  );
+}
+
+/** The chip's words for context fill: only from its first line, 15% (ticket 167). */
+function contextChipWords(context: number | null): string | null {
+  const words = contextWords(context);
+  return words ? `Context ${context}%, ${words.toLowerCase()}` : null;
+}
+
+/**
+ * Under the title, once a running Session's context passes its first line (ticket 167): the
+ * fill and what it asks, in its level's colour; said in the description.
+ */
+function ContextLine({ context }: { context: number | null }) {
+  const words = contextWords(context);
+  if (!words) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex items-center gap-1 text-xs",
+        LEVEL_TEXT[levelOf(context, CONTEXT_LINES)],
+      )}
+    >
+      <Gauge className="size-3 shrink-0" />
+      {context}% · {words}
+    </span>
   );
 }
 

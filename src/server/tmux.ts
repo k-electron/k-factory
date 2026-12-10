@@ -7,11 +7,13 @@ import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
 import type {
+  ContextReading,
   ExitStatus,
   SessionAttention,
   SessionState,
   TerminalSize,
 } from "../shared/api.ts";
+import { type PlanReading, readStatus } from "./meters.ts";
 import type { ReportedConversation } from "./transcript.ts";
 
 const execFileAsync = promisify(execFile);
@@ -48,6 +50,14 @@ export const TRANSCRIPT_OPTION = "@kf-transcript";
  * the transcript file's change went unseen.
  */
 export const NUDGES_OPTION = "@kf-nudges";
+/**
+ * The pane options the status line sets (ticket 166): Claude Code's status line JSON, on one
+ * line, and the second it was read.
+ */
+export const STATUS_OPTION = "@kf-status";
+export const STATUS_AT_OPTION = "@kf-status-at";
+/** The pane option the `StopFailure` hook sets to the second a turn stopped on the rate limit. */
+export const LIMITED_OPTION = "@kf-limited-at";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -131,6 +141,12 @@ export interface HeldSession {
   conversationNotFound: boolean;
   /** How many times its hooks have nudged that a turn began or ended (ticket 143). */
   nudges: number;
+  /** Its context fill, as its status line last reported it; null before (ticket 166). */
+  context: ContextReading | null;
+  /** The plan's windows, as its status line last reported them; null when it had none. */
+  plan: PlanReading | null;
+  /** When it last stopped on the rate limit, in ms since the epoch; null if it never has. */
+  limitedAt: number | null;
 }
 
 export class TmuxDriver {
@@ -247,8 +263,9 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        // The transcript comes last: a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${TRANSCRIPT_OPTION}}`,
+        // The status JSON comes last, after a tab, since it holds spaces of its own; the
+        // transcript comes last before the tab, since a path may hold spaces.
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -256,6 +273,9 @@ export class TmuxDriver {
     const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
+      const tab = line.indexOf("\t");
+      const fields = (tab === -1 ? line : line.slice(0, tab)).split(" ");
+      const statusJson = tab === -1 ? "" : line.slice(tab + 1);
       const [
         name,
         dead,
@@ -268,8 +288,10 @@ export class TmuxDriver {
         fellBack,
         source,
         nudges,
+        limited,
+        statusAt = "",
         ...transcript
-      ] = line.split(" ");
+      ] = fields;
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
       if (held.has(id)) continue;
@@ -280,6 +302,7 @@ export class TmuxDriver {
       // The resume failed and the fallback's conversation started afresh. A resume that ran,
       // then failed, reported "resume", and its fallback never started (#150).
       const conversationNotFound = fellBack === "1" && source === "startup";
+      const limitedAt = numberOrNull(limited);
       held.set(id, {
         state,
         attention,
@@ -288,6 +311,8 @@ export class TmuxDriver {
         exit,
         conversationNotFound,
         nudges: Number(nudges) || 0,
+        ...readStatus(statusJson, statusAt),
+        limitedAt: limitedAt === null ? null : limitedAt * 1000,
       });
     }
     return held;
