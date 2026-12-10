@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
+import { shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -124,11 +125,16 @@ test("a line typed in the terminal is noted under the field until a message is s
   await expect(compose(page)).toContainText("will join this message");
 
   await message(page).fill(" and the rest");
-  await send(page).click();
+  // The note goes as the message does, and moves nothing as it goes (design language 1.6,
+  // rule 3).
+  const shift = await shiftDuring(page, async () => {
+    await send(page).click();
+    await expect(compose(page)).not.toContainText("will join this message");
+  });
+  expect(shift).toBeLessThan(0.001);
   await eventually(() =>
     expect(sentLines()).toEqual(["first", "half typed and the rest"]),
   );
-  await expect(compose(page)).not.toContainText("will join this message");
 });
 
 test("a draft outlives a reload", async ({ page }) => {
