@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { GitHub } from "../src/server/github.ts";
+import { GitHub, issueNumber, stageLabel } from "../src/server/github.ts";
 import { editRepo, ghCalls, readRepo } from "./fixtures/fake-repo.ts";
 
 /**
@@ -142,3 +142,16 @@ const blank = {
   subIssues: [] as number[],
   blockedBy: [] as number[],
 };
+
+test("a Stage's label is its name in lower case, its words joined by hyphens", () => {
+  expect(stageLabel("Write the spec").name).toBe("stage:write-the-spec");
+  expect(stageLabel("  Café & Co. ").name).toBe("stage:café-co");
+  expect(stageLabel("???").name).toBe("stage:???");
+});
+
+test("an Issue's number is read from a reference such as #12, and nothing else", () => {
+  expect(issueNumber("#12")).toBe(12);
+  expect(issueNumber(" #7 ")).toBe(7);
+  expect(issueNumber("12")).toBeUndefined();
+  expect(issueNumber("https://github.com/example/project/issues/12")).toBeUndefined();
+});
