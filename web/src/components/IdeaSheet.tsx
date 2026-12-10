@@ -39,6 +39,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
+import { useAction } from "../action";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
@@ -184,9 +185,15 @@ function IdeaFields({
   useEffect(() => setNotes(idea.notes), [idea.notes]);
   useEffect(() => setIssue(idea.issue), [idea.issue]);
 
-  const save = (change: { title?: string; notes?: string; issue?: string }) => {
-    void api.updateIdea(idea.id, change);
-  };
+  // A failed save or Move says why under its own field, and keeps what was typed (ticket 170).
+  const moving = useAction();
+  const savingTitle = useAction();
+  const savingNotes = useAction();
+  const savingIssue = useAction();
+  const save = (
+    saving: ReturnType<typeof useAction>,
+    change: { title?: string; notes?: string; issue?: string },
+  ) => void saving.run(() => api.updateIdea(idea.id, change));
 
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
@@ -215,7 +222,8 @@ function IdeaFields({
               size="lg"
               variant={index === 0 && !childrenOpen ? "default" : "outline"}
               className="w-full"
-              onClick={() => void offer.take()}
+              disabled={moving.busy}
+              onClick={() => void moving.run(offer.take)}
             >
               <RouteLabel words={offer} />
               {offer.targetLabel ? null : <ArrowRight />}
@@ -227,8 +235,10 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          disabled={locked}
-          onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
+          disabled={locked || moving.busy}
+          onValueChange={(value) =>
+            void moving.run(() => moveIdeaTo(idea, value, confirmFinish))
+          }
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -241,6 +251,7 @@ function IdeaFields({
             ))}
           </SelectContent>
         </Select>
+        <ErrorAlert error={moving.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-title">Title</FieldLabel>
@@ -248,8 +259,11 @@ function IdeaFields({
           id="idea-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          onBlur={() => title.trim() && title !== idea.title && save({ title })}
+          onBlur={() =>
+            title.trim() && title !== idea.title && save(savingTitle, { title })
+          }
         />
+        <ErrorAlert error={savingTitle.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-notes">Notes</FieldLabel>
@@ -259,8 +273,9 @@ function IdeaFields({
           placeholder="Anything Claude should know"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          onBlur={() => notes !== idea.notes && save({ notes })}
+          onBlur={() => notes !== idea.notes && save(savingNotes, { notes })}
         />
+        <ErrorAlert error={savingNotes.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
@@ -270,8 +285,9 @@ function IdeaFields({
           autoCapitalize="off"
           value={issue}
           onChange={(event) => setIssue(event.target.value)}
-          onBlur={() => issue !== idea.issue && save({ issue })}
+          onBlur={() => issue !== idea.issue && save(savingIssue, { issue })}
         />
+        <ErrorAlert error={savingIssue.error} />
         {idea.issueError && (
           <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
         )}
@@ -295,6 +311,7 @@ function IdeaFields({
  * the board's text of an overruled edit, until the Owner dismisses them.
  */
 function NotAppliedNote({ idea }: { idea: Idea }) {
+  const dismissing = useAction();
   return (
     <Alert variant="destructive">
       <TriangleAlert />
@@ -316,10 +333,12 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           variant="outline"
           size="sm"
           className="justify-self-start"
-          onClick={() => void api.dismissNotApplied(idea.id)}
+          disabled={dismissing.busy}
+          onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
         >
           Dismiss
         </Button>
+        <ErrorAlert error={dismissing.error} />
       </AlertDescription>
     </Alert>
   );
@@ -506,6 +525,7 @@ function SessionItem({
 }) {
   const state = session?.state ?? "stopped";
   const carrying = useCarryOn(session?.id ?? "");
+  const stopping = useAction();
   const why =
     newest && session?.ending && canCarryOn(session.ending)
       ? endingWords(session.ending)
@@ -537,6 +557,7 @@ function SessionItem({
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
         <ErrorAlert error={carrying.error} />
+        <ErrorAlert error={stopping.error} />
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />
@@ -559,7 +580,8 @@ function SessionItem({
               size="icon"
               className="size-8"
               aria-label={state === "running" ? "Stop Session" : "Close Session"}
-              onClick={() => void api.stopSession(session.id)}
+              disabled={stopping.busy}
+              onClick={() => void stopping.run(() => api.stopSession(session.id))}
             >
               <Square />
             </Button>

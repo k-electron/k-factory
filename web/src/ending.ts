@@ -1,5 +1,5 @@
-import { useState } from "react";
 import type { Session, SessionEnding } from "../../src/shared/api.ts";
+import { useAction } from "./action";
 import { api } from "./api";
 import { navigate } from "./route";
 
@@ -42,19 +42,11 @@ export const sessionLabel = (session: Session | undefined): string =>
  * reason it could not (ticket 149).
  */
 export function useCarryOn(sessionId: string) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const carryOn = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const { busy, error, run } = useAction();
+  const carryOn = () =>
+    run(async () => {
       const carried = await api.carryOn(sessionId);
       navigate({ page: "terminal", sessionId: carried.sessionId });
-    } catch (caught) {
-      setError((caught as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return { carryOn, busy, error };
 }

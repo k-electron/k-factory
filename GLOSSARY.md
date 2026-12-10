@@ -195,3 +195,23 @@ _Avoid_: relaunch, restart, retry
 
 **Instance**:
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
+
+**Recover**:
+Rescuing an **Idea**'s work when **Carry on** can't: choosing one of its past conversations, and first saving its working tree to a `rescue/` branch (#147).
+_Avoid_: restore, repair
+
+**Host unreachable**:
+The **Device** can't reach k-factory on the **Host**. The page keeps showing what it last had, with its age.
+_Avoid_: offline, down, disconnected (that is **Reconnecting**, for a terminal)
+
+**Context fill**:
+How much of a **Session**'s model window its conversation takes, as a share of the whole window.
+_Avoid_: context usage, tokens left
+
+**Plan usage**:
+How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows.
+_Avoid_: quota, credits, cost
+
+**Limited**:
+A **Session** stopped by the plan's rate limit, until the time it resets.
+_Avoid_: throttled, blocked
