@@ -918,6 +918,16 @@ export class Store {
     return toIdea(row);
   }
 
+  /** The Workspace's Idea whose Issue is #`number`, if one has it. */
+  ideaOfIssue(workspaceId: string, number: number): Idea | undefined {
+    const row = this.db
+      .prepare(`SELECT ${IDEA_COLUMNS} FROM ideas WHERE workspace_id = ? AND issue = ?`)
+      .get(workspaceId, `#${number}`) as
+      | Record<string, string | number | null>
+      | undefined;
+    return row ? toIdea(row) : undefined;
+  }
+
   createIdea(workspaceId: string, title: string, notes: string): Idea {
     this.workspace(workspaceId);
     const id = randomUUID();

@@ -49,7 +49,7 @@ A piece of an **Idea**'s work: a sub-issue of its **Issue** that isn't a child *
 _Avoid_: task, subtask, to-do
 
 **Child Idea**:
-An **Idea** whose **Issue** is a sub-issue of another **Idea**'s: a decision on a wayfinder map, run on **Decide**, Prototype or Research. Its parent counts how many of its children are done. A child blocked by an open issue can't be Moved until that issue closes.
+An **Idea** whose **Issue** is a sub-issue of another **Idea**'s: a decision on a wayfinder map, run on Decide, Prototype or Research. Its parent counts how many of its children are done. A child blocked by an open issue can't be Moved until that issue closes.
 _Avoid_: sub-idea, subtask, decision ticket
 
 **Pipeline**:

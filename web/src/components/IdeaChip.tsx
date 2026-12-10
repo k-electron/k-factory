@@ -3,12 +3,13 @@ import { CloudUpload, CornerDownRight, Lock, TriangleAlert } from "lucide-react"
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { Idea } from "../api";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
-import { ticketCount, waitingOnWords } from "../tickets";
+import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { RouteLabel } from "./RouteLabel";
 
@@ -48,7 +49,7 @@ export function IdeaChip({
 }) {
   const element = useRef<HTMLButtonElement | null>(null);
   const descriptionId = useId();
-  const locked = idea.waitingOn.length > 0;
+  const locked = isLocked(idea);
   // A child waiting on another decision can't be Moved, so it can't be picked up either (#91).
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: idea.id,
@@ -172,7 +173,7 @@ function ChipFace({
         <TicketCount idea={idea} />
         <ChildLines idea={idea} parentTitle={parentTitle} />
       </span>
-      {idea.waitingOn.length > 0 ? (
+      {isLocked(idea) ? (
         <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : null}
       {idea.unsynced ? (
