@@ -31,5 +31,7 @@ test("a Move along a named route reads with the route's name", () => {
 
 test("a Move without a route name reads as where it went", () => {
   expect(moveLabel(stages, move({}))).toBe("Review → Build");
-  expect(moveLabel(stages, move({ toStageId: null, toDone: true }))).toBe("Review → Done");
+  expect(moveLabel(stages, move({ toStageId: null, toDone: true }))).toBe(
+    "Review → Done",
+  );
 });
