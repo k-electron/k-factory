@@ -18,7 +18,7 @@ interface Key {
   data: string;
 }
 
-const KEY = {
+const KEYS = {
   escape: { name: "Escape", label: "Esc", data: "\x1b" },
   tab: { name: "Tab", label: "Tab", data: "\t" },
   shiftTab: { name: "Shift-Tab", label: "⇧Tab", data: "\x1b[Z" },
@@ -34,46 +34,55 @@ const KEY = {
 
 /** With the keyboard down: everything a phone keyboard lacks. */
 const EXTRA_KEYS: Key[] = [
-  KEY.escape,
-  KEY.tab,
-  KEY.shiftTab,
-  KEY.controlC,
-  KEY.left,
-  KEY.up,
-  KEY.down,
-  KEY.right,
-  KEY.enter,
+  KEYS.escape,
+  KEYS.tab,
+  KEYS.shiftTab,
+  KEYS.controlC,
+  KEYS.left,
+  KEYS.up,
+  KEYS.down,
+  KEYS.right,
+  KEYS.enter,
 ];
 
 /** With the keyboard up: the few that fit one row above it. */
 const TYPING_KEYS: Key[] = [
-  KEY.escape,
-  KEY.tab,
-  KEY.newLine,
-  KEY.enter,
-  KEY.left,
-  KEY.up,
-  KEY.down,
-  KEY.right,
+  KEYS.escape,
+  KEYS.tab,
+  KEYS.newLine,
+  KEYS.enter,
+  KEYS.left,
+  KEYS.up,
+  KEYS.down,
+  KEYS.right,
 ];
 
 /** Pressing a key must not take focus from the terminal, or the on-screen keyboard closes. */
 const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
-const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t bg-background p-1";
-const KEY_CLASS = "min-w-9 flex-1";
+const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t p-1";
+const KEY_BUTTON_CLASS = "min-w-10 flex-1";
 
-function KeyButton({ keyDef, onKey }: { keyDef: Key; onKey: (data: string) => void }) {
+/** One key of a row: pressing it leaves the terminal focused. */
+function KeyButton({
+  name,
+  label,
+  onPress,
+}: {
+  name: string;
+  label: ReactNode;
+  onPress: () => void;
+}) {
   return (
     <Button
       variant="secondary"
       size="sm"
-      aria-label={keyDef.name}
-      className={KEY_CLASS}
+      aria-label={name}
+      className={KEY_BUTTON_CLASS}
       onPointerDown={keepFocus}
-      onClick={() => onKey(keyDef.data)}
+      onClick={onPress}
     >
-      {keyDef.label}
+      {label}
     </Button>
   );
 }
@@ -95,14 +104,19 @@ export function ExtraKeys({
   smartTyping?: { on: boolean; set: (on: boolean) => void };
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> brings form styling; this only names the keys
+    // biome-ignore lint/a11y/useSemanticElements: shadcn ButtonGroup joins its buttons into one bar, and these keys stay apart to be easy to hit; a <fieldset> brings form styling
     <div
       role="group"
       aria-label="Extra keys"
       className={`${ROW} pb-[calc(env(safe-area-inset-bottom)+0.25rem)]`}
     >
       {EXTRA_KEYS.map((key) => (
-        <KeyButton key={key.name} keyDef={key} onKey={onKey} />
+        <KeyButton
+          key={key.name}
+          name={key.name}
+          label={key.label}
+          onPress={() => onKey(key.data)}
+        />
       ))}
       {smartTyping ? (
         <Toggle
@@ -110,7 +124,7 @@ export function ExtraKeys({
           size="sm"
           aria-label="Smart typing"
           pressed={smartTyping.on}
-          className={`${KEY_CLASS} data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground`}
+          className={`${KEY_BUTTON_CLASS} data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground`}
           onPointerDown={keepFocus}
           onPressedChange={smartTyping.set}
         >
@@ -144,22 +158,18 @@ export function TypingKeys({
     if (text) onPaste(text);
   };
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> brings form styling; this only names the keys
+    // biome-ignore lint/a11y/useSemanticElements: shadcn ButtonGroup joins its buttons into one bar, and these keys stay apart to be easy to hit; a <fieldset> brings form styling
     <div role="group" aria-label="Typing keys" className={ROW}>
       {TYPING_KEYS.map((key) => (
-        <KeyButton key={key.name} keyDef={key} onKey={onKey} />
+        <KeyButton
+          key={key.name}
+          name={key.name}
+          label={key.label}
+          onPress={() => onKey(key.data)}
+        />
       ))}
       {canReadClipboard() ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label="Paste"
-          className={KEY_CLASS}
-          onPointerDown={keepFocus}
-          onClick={() => void paste()}
-        >
-          <ClipboardPaste />
-        </Button>
+        <KeyButton name="Paste" label={<ClipboardPaste />} onPress={() => void paste()} />
       ) : null}
     </div>
   );

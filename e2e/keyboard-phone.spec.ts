@@ -1,30 +1,8 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
 import { openGrillSession } from "./session.ts";
-
-/**
- * A stand-in for the visual viewport, which shrinks when a phone's on-screen keyboard opens.
- * Chromium has no on-screen keyboard, so the tests shrink it themselves with `__viewport`.
- */
-const FAKE_VIEWPORT = `(() => {
-  const viewport = new EventTarget();
-  // Until a test sets a size, the visible page is the whole page. Read late: at this point
-  // the page's mobile viewport is not applied yet.
-  const whole = { width: () => window.innerWidth, height: () => window.innerHeight, offsetTop: () => 0 };
-  let size = {};
-  for (const key of ["width", "height", "offsetTop"]) {
-    Object.defineProperty(viewport, key, { get: () => size[key] ?? whole[key]() });
-  }
-  Object.defineProperty(window, "visualViewport", { get: () => viewport });
-  window.__viewport = (next) => {
-    size = { ...size, ...next };
-    viewport.dispatchEvent(new Event("resize"));
-  };
-})()`;
-
-/** How far a phone's on-screen keyboard shrinks the visible page. */
-const KEYBOARD = 300;
 
 let h: Harness;
 
@@ -92,8 +70,14 @@ test("rotating the phone with the keyboard up keeps the keyboard-up layout", asy
   await keyboardUp(page);
   await expect(typingKeys(page)).toBeVisible();
   await page.evaluate(`window.__viewport({ width: 860, height: 120, offsetTop: 0 })`);
-  await page.waitForTimeout(200);
   await expect(typingKeys(page)).toBeVisible();
+  // Still above the keyboard: the row now ends at the bottom of the landscape visible area.
+  await expect
+    .poll(async () => {
+      const keys = await typingKeys(page).boundingBox();
+      return keys && Math.round(keys.y + keys.height);
+    })
+    .toBe(120);
 });
 
 test("a typing key keeps the terminal focused, so the keyboard stays up", async ({
@@ -126,9 +110,10 @@ test("Paste sends the clipboard as one bracketed paste", async ({ context, page 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await keyboardUp(page);
   await page.evaluate(`navigator.clipboard.writeText("pasted\\nlines")`);
+  // The Move pasted the Prompt first; one tap adds exactly one paste.
+  const before = h.launches()[0]?.pastes.length ?? 0;
   await typingKeys(page).getByRole("button", { name: "Paste" }).click();
   await eventually(async () =>
-    // The Move pasted the Prompt first; Paste is the next one.
-    expect(h.launches()[0]?.pastes.at(-1)).toBe("pasted\rlines"),
+    expect(h.launches()[0]?.pastes.slice(before)).toEqual(["pasted\rlines"]),
   );
 });
