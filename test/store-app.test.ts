@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/server/app.ts";
 import { Changes } from "../src/server/changes.ts";
-import type { IssueOpener } from "../src/server/issue-opener.ts";
+import type { IssueSync } from "../src/server/issue-sync.ts";
 import type { Moves } from "../src/server/moves.ts";
 import type { Sessions } from "../src/server/sessions.ts";
 import { Store } from "../src/server/store.ts";
@@ -153,7 +153,7 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
     store,
     sessions: {} as Sessions,
     moves: failing,
-    issues: {} as IssueOpener,
+    issues: {} as IssueSync,
     changes,
   });
   const second = store.stages()[1];

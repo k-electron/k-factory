@@ -1,10 +1,10 @@
 /**
  * A Move as one operation (#20): change the Idea's place and record it, open its Issue when it
- * enters the Pipeline if adding it didn't (#86), then open or carry on its Session by the target
- * Stage's Session policy.
+ * enters the Pipeline if adding it didn't (#86), show the new place on the Issue (#87), then
+ * open or carry on its Session by the target Stage's Session policy.
  */
 import type { Idea, MoveResponse } from "../shared/api.ts";
-import type { IssueOpener } from "./issue-opener.ts";
+import type { IssueSync } from "./issue-sync.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
 import type { Store } from "./store.ts";
 
@@ -16,9 +16,9 @@ export interface Finishing {
 export class Moves {
   private readonly store: Store;
   private readonly sessions: Sessions;
-  private readonly issues: IssueOpener;
+  private readonly issues: IssueSync;
 
-  constructor(store: Store, sessions: Sessions, issues: IssueOpener) {
+  constructor(store: Store, sessions: Sessions, issues: IssueSync) {
     this.store = store;
     this.sessions = sessions;
     this.issues = issues;
@@ -59,9 +59,10 @@ export class Moves {
    * unless `stopSessions` asks to stop them (#84).
    */
   async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
-    const idea = this.store.finishIdea(ideaId);
+    this.store.finishIdea(ideaId);
+    await this.issues.place(ideaId);
     await this.stopIfAsked(ideaId, finishing);
-    return idea;
+    return this.store.idea(ideaId);
   }
 
   private async stopIfAsked(ideaId: string, { stopSessions }: Finishing): Promise<void> {
@@ -70,8 +71,8 @@ export class Moves {
 
   /**
    * Opens what an Idea that just moved from `from` needs where it is now: its Issue when it
-   * entered the Pipeline, then its Session by the Stage's policy. A Move that left the
-   * Pipeline, or stayed put, opens nothing.
+   * entered the Pipeline, and its new place on that Issue, then its Session by the Stage's
+   * policy. A Move that left the Pipeline opens no Session, and one that stayed put does nothing.
    */
   private async arrive(ideaId: string, from: string | null): Promise<MoveResponse> {
     const to = this.store.idea(ideaId).stageId;
@@ -79,8 +80,10 @@ export class Moves {
       idea: this.store.idea(ideaId),
       sessionId,
     });
-    if (to === null || from === to) return moved(null);
+    if (from === to) return moved(null);
     if (from === null) await this.issues.open(ideaId);
+    await this.issues.place(ideaId);
+    if (to === null) return moved(null);
     try {
       return moved(await this.sessions.openAt(ideaId, this.store.stage(to).policy));
     } catch (error) {
