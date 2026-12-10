@@ -1,12 +1,15 @@
 import {
+  type Announcements,
   DndContext,
   type DragEndEvent,
   DragOverlay,
   type DragStartEvent,
+  KeyboardCode,
+  KeyboardSensor,
   type Modifier,
   MouseSensor,
-  pointerWithin,
   TouchSensor,
+  type UniqueIdentifier,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -15,13 +18,16 @@ import type { Idea, Stage } from "../api";
 import {
   type Drop,
   type DropTarget,
+  dragAnnouncements,
   dropOn,
   dropOnQueue,
   dropWords,
   type Reach,
 } from "../drag";
+import { stopUnder, toNextStop } from "../dragSensing";
 import type { BoardLine } from "../metro";
 import { type Land, takeDrop } from "../move";
+import { type RouteWords, spokenStop } from "../place";
 import { ErrorAlert } from "./ErrorAlert";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { DraggedChip } from "./IdeaChip";
@@ -79,6 +85,15 @@ export function BoardDrag({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
+    // Space picks a chip up, so Enter still opens its sheet; Tab, like Escape, puts it back.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: toNextStop,
+      keyboardCodes: {
+        start: [KeyboardCode.Space],
+        cancel: [KeyboardCode.Esc, KeyboardCode.Tab],
+        end: [KeyboardCode.Space, KeyboardCode.Enter],
+      },
+    }),
   );
   const dragged = ideas.find((idea) => idea.id === draggedId);
   const dropAt = (idea: Idea, target: DropTarget): Drop | null => {
@@ -90,16 +105,18 @@ export function BoardDrag({
     if (!dragged) return "idle";
     return dropAt(dragged, target) ? "reachable" : "out";
   };
-  const overDrop = dragged && over ? dropAt(dragged, over) : null;
-  const words =
-    dragged && over && overDrop
-      ? dropWords(
-          overDrop,
-          dragged,
-          stages,
-          over.lineKey === null ? null : (lines.get(over.lineKey) ?? null),
-        )
-      : undefined;
+  /** What a drop of `idea` on `target` would do, in words; none where it can't go. */
+  const wordsAt = (
+    idea: Idea,
+    target: DropTarget | undefined,
+  ): RouteWords | undefined => {
+    const drop = target && dropAt(idea, target);
+    if (!target || !drop) return undefined;
+    const line = target.lineKey === null ? null : (lines.get(target.lineKey) ?? null);
+    return dropWords(drop, idea, stages, line);
+  };
+  const words = dragged && wordsAt(dragged, over);
+  const announcements = announce(ideas, stages, wordsAt);
 
   const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
     setDraggedId(String(active.id));
@@ -111,7 +128,7 @@ export function BoardDrag({
     const idea = dragged;
     setDraggedId(undefined);
     setOver(undefined);
-    const at = target?.data.current as DropTarget | undefined;
+    const at = targetOf(target);
     const drop = idea && at ? dropAt(idea, at) : null;
     if (!idea || !drop) return;
     setError(undefined);
@@ -123,11 +140,13 @@ export function BoardDrag({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={stopUnder}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: { draggable: dragAnnouncements.howTo },
+      }}
       onDragStart={onDragStart}
-      onDragOver={({ over: target }) =>
-        setOver(target?.data.current as DropTarget | undefined)
-      }
+      onDragOver={({ over: target }) => setOver(targetOf(target))}
       onDragEnd={onDragEnd}
       onDragCancel={() => {
         setDraggedId(undefined);
@@ -143,4 +162,37 @@ export function BoardDrag({
       </DragOverlay>
     </DndContext>
   );
+}
+
+/** The live region's words for each step of a drag, by keyboard or pointer (#97). */
+function announce(
+  ideas: Idea[],
+  stages: Stage[],
+  wordsAt: (idea: Idea, target: DropTarget | undefined) => RouteWords | undefined,
+): Announcements {
+  const ideaOf = (id: UniqueIdentifier) => ideas.find((idea) => idea.id === String(id));
+  const titleOf = (id: UniqueIdentifier) => ideaOf(id)?.title ?? "The Idea";
+  const wordsFor = (id: UniqueIdentifier, target: DropTarget | undefined) => {
+    const idea = ideaOf(id);
+    return idea && wordsAt(idea, target);
+  };
+  return {
+    onDragStart: ({ active }) => dragAnnouncements.pickedUp(titleOf(active.id)),
+    onDragOver: ({ active, over }) => {
+      const target = targetOf(over);
+      return dragAnnouncements.over(
+        titleOf(active.id),
+        target && spokenStop(stages, target.stop),
+        wordsFor(active.id, target),
+      );
+    },
+    onDragEnd: ({ active, over }) =>
+      dragAnnouncements.dropped(titleOf(active.id), wordsFor(active.id, targetOf(over))),
+    onDragCancel: ({ active }) => dragAnnouncements.putBack(titleOf(active.id)),
+  };
+}
+
+/** The stop a drop lands on, as MetroLine's stops carry it. */
+function targetOf(over: { data: { current?: unknown } } | null): DropTarget | undefined {
+  return over?.data.current as DropTarget | undefined;
 }

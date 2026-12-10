@@ -46,6 +46,13 @@ export function placeLabel(
   return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
 }
 
+/** A stop read aloud while a chip is dragged (#97): a Stage's name, Done, or the Idea queue. */
+export function spokenStop(stages: Stage[], stop: string): string {
+  if (stop === DONE) return "Done";
+  if (stop === IDEA_QUEUE) return "the Idea queue";
+  return placeLabel(stages, stop);
+}
+
 /** A Move as the History shows it: "Review → Build", with the route's name when it had one. */
 export function moveLabel(stages: Stage[], move: Move): string {
   const from = placeLabel(stages, move.fromStageId, move.fromDone);
