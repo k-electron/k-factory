@@ -145,6 +145,34 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     return c.body(null, 204);
   });
 
+  app.post("/api/stages/:id/routes", async (c) => {
+    const { name, to } = await c.req.json<{ name?: unknown; to?: unknown }>();
+    if (to !== null && typeof to !== "string") {
+      throw new RangeError("A route goes to a Stage id, or null for Done");
+    }
+    return c.json(store.addRoute(c.req.param("id"), routeName(name), to), 201);
+  });
+
+  app.put("/api/stages/:id/routes/order", async (c) => {
+    const { ids } = await c.req.json<{ ids?: unknown }>();
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+      throw new RangeError("The order is a list of route ids");
+    }
+    store.reorderRoutes(c.req.param("id"), ids);
+    return c.body(null, 204);
+  });
+
+  app.patch("/api/routes/:id", async (c) => {
+    const { name } = await c.req.json<{ name?: unknown }>();
+    store.renameRoute(c.req.param("id"), routeName(name));
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/routes/:id", (c) => {
+    store.deleteRoute(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
   app.delete("/api/stages/:id", (c) => {
     store.deleteStage(c.req.param("id"));
     return c.body(null, 204);
@@ -211,8 +239,15 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     );
   });
 
+  // A Move names where it goes, or the route of the Idea's Stage it takes (#62).
   app.post("/api/ideas/:id/moves", async (c) => {
-    const { to } = await c.req.json<{ to?: unknown }>();
+    const { to, route } = await c.req.json<{ to?: unknown; route?: unknown }>();
+    if (route !== undefined) {
+      if (to !== undefined)
+        throw new RangeError("A Move names a Stage or a route, not both");
+      if (typeof route !== "string") throw new RangeError("A route is named by its id");
+      return c.json(await moves.take(c.req.param("id"), route));
+    }
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
@@ -257,6 +292,12 @@ function expandFolder(input: string | undefined): string {
 }
 
 /** A Stage's name from a request: required, trimmed. */
+/** A route's name, trimmed. It may be empty: the route is then named by where it goes. */
+function routeName(name: unknown): string {
+  if (typeof name !== "string") throw new RangeError("A route's name is text");
+  return name.trim();
+}
+
 function stageName(name: unknown): string {
   if (typeof name !== "string" || name.trim() === "") {
     throw new RangeError("A name is required");

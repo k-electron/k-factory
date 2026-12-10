@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Idea, Move, SessionOpen, Stage } from "../shared/api.ts";
+import type { Idea, Move, Route, SessionOpen, Stage } from "../shared/api.ts";
 import {
   CLAUDE_CODE_DEFAULTS,
   LAUNCH_OPTION_NAMES,
@@ -15,6 +15,7 @@ import {
   type LaunchOverrides,
 } from "../shared/launch-options.ts";
 import {
+  DEFAULT_ROUTES,
   DEFAULT_STAGES,
   type SessionPolicy,
   type StageDefinition,
@@ -124,12 +125,33 @@ Open the tickets as sub-issues of {{issue}}.'
   UPDATE ideas SET stage_id = NULL WHERE done_at IS NOT NULL;
   DELETE FROM stages WHERE name = 'Done';
   `,
+  `
+  -- Each Stage's routes, in order (#62). A route dies with its Stage and with the Stage it goes
+  -- to; to_stage_id NULL finishes the Idea. A Move keeps the route's name as it was.
+  CREATE TABLE routes (
+    id          TEXT PRIMARY KEY,
+    stage_id    TEXT NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    to_stage_id TEXT REFERENCES stages(id) ON DELETE CASCADE,
+    position    INTEGER NOT NULL
+  );
+  CREATE INDEX routes_stage ON routes(stage_id);
+  ALTER TABLE moves ADD COLUMN route_name TEXT NOT NULL DEFAULT '';
+  `,
 ];
+
+/** The migration that adds routes; every install, new or old, gets its default routes then. */
+const ROUTES_MIGRATION = 5;
 
 export interface WorkspaceRow {
   id: string;
   name: string;
   folder: string;
+}
+
+/** A route with the Stage it starts at. */
+export interface RouteRow extends Route {
+  stageId: string;
 }
 
 export interface SessionRow {
@@ -168,13 +190,14 @@ export class Store {
         if (index === 0) {
           for (const stage of DEFAULT_STAGES) this.insertStage(stage);
         }
+        if (index === ROUTES_MIGRATION) this.insertDefaultRoutes();
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
   }
 
-  /** Writes a Stage, as given, at the end of the Pipeline. No checks. */
-  private insertStage(stage: StageDefinition): Stage {
+  /** Writes a Stage, as given, at the end of the Pipeline, and returns its id. No checks. */
+  private insertStage(stage: StageDefinition): string {
     const id = randomUUID();
     const next = this.db
       .prepare("SELECT COALESCE(MAX(position) + 1, 0) AS p FROM stages")
@@ -193,7 +216,45 @@ export class Store {
         stage.launch.effort,
         stage.launch.advisor,
       );
-    return this.stage(id);
+    return id;
+  }
+
+  /**
+   * Gives each Stage its default routes, keeping those whose target Stage exists (#61). A Stage
+   * left with none goes to the next Stage, and the last Stage can always finish.
+   */
+  private insertDefaultRoutes(): void {
+    const stages = this.stages();
+    const idOf = new Map(stages.map((stage) => [stage.name, stage.id]));
+    stages.forEach((stage, index) => {
+      const routes: Array<{ name: string; to: string | null }> = [];
+      for (const route of DEFAULT_ROUTES.get(stage.name) ?? []) {
+        const to = route.to === null ? null : idOf.get(route.to);
+        if (to !== undefined) routes.push({ name: route.name, to });
+      }
+      const next = stages[index + 1];
+      if (next && routes.length === 0) routes.push({ name: "", to: next.id });
+      if (!next && !routes.some((route) => route.to === null)) {
+        routes.push({ name: "", to: null });
+      }
+      for (const route of routes) this.insertRoute(stage.id, route.name, route.to);
+    });
+  }
+
+  /** Writes a route at the end of its Stage's routes. No checks. */
+  private insertRoute(stageId: string, name: string, to: string | null): Route {
+    const id = randomUUID();
+    const next = this.db
+      .prepare(
+        "SELECT COALESCE(MAX(position) + 1, 0) AS p FROM routes WHERE stage_id = ?",
+      )
+      .get(stageId) as { p: number };
+    this.db
+      .prepare(
+        "INSERT INTO routes (id, stage_id, name, to_stage_id, position) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(id, stageId, name, to, next.p);
+    return this.route(id);
   }
 
   private transaction<T>(work: () => T): T {
@@ -298,7 +359,13 @@ export class Store {
     const rows = this.db
       .prepare(`SELECT ${STAGE_COLUMNS} FROM stages ORDER BY position`)
       .all() as Array<Record<string, string>>;
-    return rows.map(toStage);
+    const routes = this.routeRows();
+    return rows.map((row) =>
+      toStage(
+        row,
+        routes.filter((route) => route.stageId === row.id),
+      ),
+    );
   }
 
   stage(id: string): Stage {
@@ -306,7 +373,7 @@ export class Store {
       .prepare(`SELECT ${STAGE_COLUMNS} FROM stages WHERE id = ?`)
       .get(id) as Record<string, string> | undefined;
     if (!row) throw new NotFound("No such Stage");
-    return toStage(row);
+    return toStage(row, this.routeRows(id));
   }
 
   /**
@@ -315,12 +382,14 @@ export class Store {
    */
   addStage(name: string): Stage {
     this.assertStageNameFree(name);
-    return this.insertStage({
-      name,
-      prompt: "",
-      policy: "fresh",
-      launch: CLAUDE_CODE_DEFAULTS,
-    });
+    return this.stage(
+      this.insertStage({
+        name,
+        prompt: "",
+        policy: "fresh",
+        launch: CLAUDE_CODE_DEFAULTS,
+      }),
+    );
   }
 
   updateStage(
@@ -352,15 +421,8 @@ export class Store {
 
   /** Puts the Stages in this order. `ids` must name every Stage exactly once. */
   reorderStages(ids: readonly string[]): void {
-    const current = new Set(this.stages().map((s) => s.id));
-    const named = new Set(ids);
-    if (
-      named.size !== ids.length ||
-      named.size !== current.size ||
-      ids.some((id) => !current.has(id))
-    ) {
-      throw new RangeError("The order must name every Stage exactly once");
-    }
+    const current = this.stages().map((s) => s.id);
+    assertSameIds(current, ids, "The order must name every Stage exactly once");
     this.transaction(() => {
       const update = this.db.prepare("UPDATE stages SET position = ? WHERE id = ?");
       ids.forEach((id, position) => {
@@ -385,6 +447,66 @@ export class Store {
       throw new Conflict(`${stage.name} holds ${names}. Move them first.`);
     }
     this.db.prepare("DELETE FROM stages WHERE id = ?").run(id);
+  }
+
+  // --- Routes ---
+
+  /** Every route, or one Stage's, in order. */
+  private routeRows(stageId?: string): RouteRow[] {
+    const rows = (
+      stageId === undefined
+        ? this.db.prepare(`SELECT ${ROUTE_COLUMNS} FROM routes ORDER BY position`).all()
+        : this.db
+            .prepare(
+              `SELECT ${ROUTE_COLUMNS} FROM routes WHERE stage_id = ? ORDER BY position`,
+            )
+            .all(stageId)
+    ) as Array<Record<string, string | null>>;
+    return rows.map(toRouteRow);
+  }
+
+  route(id: string): RouteRow {
+    const row = this.db
+      .prepare(`SELECT ${ROUTE_COLUMNS} FROM routes WHERE id = ?`)
+      .get(id) as Record<string, string | null> | undefined;
+    if (!row) throw new NotFound("No such route");
+    return toRouteRow(row);
+  }
+
+  /** Adds a route at the end of a Stage's routes, to another Stage or, with null, to Done. */
+  addRoute(stageId: string, name: string, to: string | null): Route {
+    this.stage(stageId);
+    if (to === stageId) throw new RangeError("A route goes to another Stage");
+    if (to !== null && !this.stages().some((stage) => stage.id === to)) {
+      throw new RangeError("There is no such Stage to route to");
+    }
+    return this.insertRoute(stageId, name, to);
+  }
+
+  renameRoute(id: string, name: string): void {
+    this.route(id);
+    this.db.prepare("UPDATE routes SET name = ? WHERE id = ?").run(name, id);
+  }
+
+  /** Puts a Stage's routes in this order. `ids` must name each of its routes exactly once. */
+  reorderRoutes(stageId: string, ids: readonly string[]): void {
+    const current = this.stage(stageId).routes.map((route) => route.id);
+    assertSameIds(
+      current,
+      ids,
+      "The order must name every route of the Stage exactly once",
+    );
+    this.transaction(() => {
+      const update = this.db.prepare("UPDATE routes SET position = ? WHERE id = ?");
+      ids.forEach((id, position) => {
+        update.run(position, id);
+      });
+    });
+  }
+
+  deleteRoute(id: string): void {
+    this.route(id);
+    this.db.prepare("DELETE FROM routes WHERE id = ?").run(id);
   }
 
   /** Refuses a Stage name another Stage has, ignoring case. */
@@ -457,6 +579,30 @@ export class Store {
    * its History. A Move to where the Idea already is changes and records nothing.
    */
   moveIdea(id: string, to: string | null): Idea {
+    return this.moveAlong(id, to, "");
+  }
+
+  /** Finishes an Idea at any Stage: it leaves the Pipeline and is Done. */
+  finishIdea(id: string): Idea {
+    return this.finishAlong(id, "");
+  }
+
+  /**
+   * Moves an Idea along a route of its Stage, to the route's Stage or to Done, recording the
+   * route's name. A route of another Stage is refused.
+   */
+  takeRoute(ideaId: string, routeId: string): Idea {
+    const idea = this.idea(ideaId);
+    const route = this.route(routeId);
+    if (idea.stageId !== route.stageId) {
+      throw new Conflict("That route doesn't start at the Idea's Stage");
+    }
+    return route.toStageId === null
+      ? this.finishAlong(ideaId, route.name)
+      : this.moveAlong(ideaId, route.toStageId, route.name);
+  }
+
+  private moveAlong(id: string, to: string | null, routeName: string): Idea {
     const idea = this.idea(id);
     if (to !== null) this.stage(to);
     const wasDone = idea.doneAt !== null;
@@ -468,17 +614,15 @@ export class Store {
           "UPDATE ideas SET stage_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
         )
         .run(to, now, id);
-      this.recordMove(id, { from: idea.stageId, to, fromDone: wasDone }, now);
+      this.recordMove(id, { from: idea.stageId, to, fromDone: wasDone, routeName }, now);
     });
     return this.idea(id);
   }
 
-  /** Finishes an Idea at the last Stage: it leaves the Pipeline and is Done. */
-  finishIdea(id: string): Idea {
+  private finishAlong(id: string, routeName: string): Idea {
     const idea = this.idea(id);
-    const last = this.stages().at(-1);
-    if (idea.stageId === null || idea.stageId !== last?.id) {
-      throw new Conflict("Only an Idea at the last Stage can be finished");
+    if (idea.stageId === null) {
+      throw new Conflict("Only an Idea in the Pipeline can be finished");
     }
     const now = Date.now();
     this.transaction(() => {
@@ -487,7 +631,7 @@ export class Store {
           "UPDATE ideas SET stage_id = NULL, done_at = ?, updated_at = ? WHERE id = ?",
         )
         .run(now, now, id);
-      this.recordMove(id, { from: idea.stageId, to: null, toDone: true }, now);
+      this.recordMove(id, { from: idea.stageId, to: null, toDone: true, routeName }, now);
     });
     return this.idea(id);
   }
@@ -499,6 +643,7 @@ export class Store {
       to: string | null;
       fromDone?: boolean;
       toDone?: boolean;
+      routeName: string;
     },
     at: number,
   ): void {
@@ -514,6 +659,7 @@ export class Store {
         at,
         move.fromDone ? 1 : 0,
         move.toDone ? 1 : 0,
+        move.routeName,
       );
   }
 
@@ -607,7 +753,8 @@ const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
   "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, updated_at";
 const MOVE_COLUMNS =
-  "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done";
+  "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name";
+const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
 const SESSION_OPEN_COLUMNS = "id, idea_id, session_id, stage_id, carried_on, created_at";
 const SESSION_COLUMNS =
   "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
@@ -629,13 +776,40 @@ function launchFromRow(row: Record<string, unknown>): LaunchOptions {
   };
 }
 
-function toStage(row: Record<string, string>): Stage {
+/** Throws `message` unless `ids` names each of `current` exactly once. */
+function assertSameIds(
+  current: readonly string[],
+  ids: readonly string[],
+  message: string,
+) {
+  const known = new Set(current);
+  const named = new Set(ids);
+  if (
+    named.size !== ids.length ||
+    named.size !== known.size ||
+    ids.some((id) => !known.has(id))
+  ) {
+    throw new RangeError(message);
+  }
+}
+
+function toStage(row: Record<string, string>, routes: readonly RouteRow[]): Stage {
   return {
     id: row.id as string,
     name: row.name as string,
     prompt: row.prompt as string,
     policy: row.policy as SessionPolicy,
     launch: launchFromRow(row),
+    routes: routes.map(({ id, name, toStageId }) => ({ id, name, toStageId })),
+  };
+}
+
+function toRouteRow(row: Record<string, string | null>): RouteRow {
+  return {
+    id: row.id as string,
+    stageId: row.stage_id as string,
+    name: row.name as string,
+    toStageId: row.to_stage_id ?? null,
   };
 }
 
@@ -662,6 +836,7 @@ function toMove(row: Record<string, string | number | null>): Move {
     createdAt: row.created_at as number,
     fromDone: row.from_done === 1,
     toDone: row.to_done === 1,
+    routeName: row.route_name as string,
   };
 }
 

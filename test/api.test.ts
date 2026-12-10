@@ -753,7 +753,9 @@ describe("Done", () => {
     const created = await idea(ws.id);
     const queued = await finish(created.id);
     expect(queued.status).toBe(409);
-    expect(queued.body).toEqual({ error: "Only an Idea in the Pipeline can be finished" });
+    expect(queued.body).toEqual({
+      error: "Only an Idea in the Pipeline can be finished",
+    });
     await move(created.id, (await stage("Grill")).id);
     const finished = await finish(created.id);
     expect(finished.status).toBe(200);
@@ -874,7 +876,10 @@ describe("Routes", () => {
     await move(created.id, review.id);
     await launched(1);
 
-    const taken = await take(created.id, (await routeOf("Review", "Changes requested")).id);
+    const taken = await take(
+      created.id,
+      (await routeOf("Review", "Changes requested")).id,
+    );
     expect(taken.status).toBe(200);
     expect(taken.body.idea.stageId).toBe((await stage("Build")).id);
     expect(taken.body.sessionId).toEqual(expect.any(String)); // Build opens a fresh Session
@@ -890,7 +895,10 @@ describe("Routes", () => {
     const created = await idea(ws.id);
     const grill = await stage("Grill");
     await move(created.id, grill.id);
-    const refused = await take(created.id, (await routeOf("Review", "Changes requested")).id);
+    const refused = await take(
+      created.id,
+      (await routeOf("Review", "Changes requested")).id,
+    );
     expect(refused.status).toBe(409);
     expect((await h.state()).ideas[0]?.stageId).toBe(grill.id);
     expect((await take(created.id, "no-such-route")).status).toBe(404);

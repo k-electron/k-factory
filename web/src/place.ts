@@ -2,7 +2,7 @@
  * Where an Idea is: in the Idea queue, at a Stage, or Done. Pickers list all three side by
  * side, so the queue and Done each have a value that no Stage id can take.
  */
-import type { Idea, Stage } from "./api";
+import type { Idea, Move, Stage } from "../../src/shared/api.ts";
 
 /** The value that stands for the Idea queue wherever a picker lists it beside the Stages. */
 export const IDEA_QUEUE = "__queue";
@@ -34,4 +34,11 @@ export function placeLabel(
   if (done) return "Done";
   if (stageId === null) return "Idea queue";
   return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
+}
+
+/** A Move as the History shows it: "Review → Build", with the route's name when it had one. */
+export function moveLabel(stages: Stage[], move: Move): string {
+  const from = placeLabel(stages, move.fromStageId, move.fromDone);
+  const to = placeLabel(stages, move.toStageId, move.toDone);
+  return move.routeName ? `${from} → ${to}: ${move.routeName}` : `${from} → ${to}`;
 }
