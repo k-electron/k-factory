@@ -20,16 +20,17 @@ const ALLOWED = new Set([
   "text-decoration-color",
   "fill",
   "stroke",
-  "box-shadow",
 ]);
 
-export interface Moved {
+export interface Motion {
   /** What started it: a CSS transition, a CSS animation, or a script's `animate`. */
   kind: "transition" | "animation" | "script";
   /** The element's aria-label or `data-slot`, for a readable failure. */
   on: string;
   properties: string[];
   durationMs: number;
+  /** For a script's animation, the transform its first frame starts from. */
+  from?: string;
 }
 
 /**
@@ -42,14 +43,17 @@ export async function recordMotion(context: BrowserContext) {
     window.__moved = [];
     const name = (el) =>
       (el && el.getAttribute && (el.getAttribute("aria-label") || el.getAttribute("data-slot"))) || el?.tagName || "";
-    const still = (key, frames) =>
+    const unchangedFilter = (key, frames) =>
       key === "filter" && frames.every((frame) => !frame.filter || /^(none|blur\\(0(px)?\\))$/.test(String(frame.filter)));
-    const keys = (frames) =>
+    const propertiesOf = (frames) =>
       [...new Set(frames.flatMap((frame) => Object.keys(frame)))]
         .filter((key) => !["offset", "easing", "composite", "computedOffset"].includes(key))
-        .filter((key) => !still(key, frames))
+        .filter((key) => !unchangedFilter(key, frames))
         .map((key) => key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()));
-    const ms = (value) => (typeof value === "number" ? value : 0);
+    const durationOf = (animation) => {
+      const duration = animation.effect.getComputedTiming().duration;
+      return typeof duration === "number" ? duration : 0;
+    };
     addEventListener("transitionrun", (event) => {
       window.__moved.push({ kind: "transition", on: name(event.target), properties: [event.propertyName],
         durationMs: parseFloat(getComputedStyle(event.target).transitionDuration) * 1000 });
@@ -58,28 +62,28 @@ export async function recordMotion(context: BrowserContext) {
       for (const animation of event.target.getAnimations()) {
         if (animation.animationName !== event.animationName) continue;
         window.__moved.push({ kind: "animation", on: name(event.target),
-          properties: keys(animation.effect.getKeyframes()),
-          durationMs: ms(animation.effect.getComputedTiming().duration) });
+          properties: propertiesOf(animation.effect.getKeyframes()),
+          durationMs: durationOf(animation) });
       }
     }, true);
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
-      window.__moved.push({ kind: "script", on: name(this),
-        properties: keys(animation.effect.getKeyframes()),
-        durationMs: ms(animation.effect.getComputedTiming().duration) });
+      const keyframes = animation.effect.getKeyframes();
+      window.__moved.push({ kind: "script", on: name(this), properties: propertiesOf(keyframes),
+        durationMs: durationOf(animation), from: keyframes[0]?.transform ?? "" });
       return animation;
     };
   `);
 }
 
-/** Everything that has moved since the page loaded. */
-export function moved(page: Page): Promise<Moved[]> {
+/** Every animation recorded since the page loaded. */
+export function recorded(page: Page): Promise<Motion[]> {
   return page.evaluate("window.__moved");
 }
 
 /** Each recorded animation that changed a property outside rule 1, for a readable failure. */
-export function outsideTheRule(all: Moved[]): string[] {
+export function outsideTheRule(all: Motion[]): string[] {
   return all.flatMap((each) =>
     each.properties
       .filter((property) => !ALLOWED.has(property))
