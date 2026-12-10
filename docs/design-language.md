@@ -97,25 +97,25 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
 | Carry on                         | `RotateCcw`                                        |
 | Terminal view / Reading view     | `SquareTerminal` / `BookOpen`                      |
-| Start Session / Stop             | `Play` / `Square`                                  |
+| Start Session / Close Session    | `Play` / `Square`                                  |
 | Settings / Workspace settings    | `Settings` / `SlidersHorizontal`                   |
 | Context fill / Plan usage        | `Gauge` / `ChartNoAxesColumn`                      |
 | Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
-An icon alone is allowed only for Up, Close, Add, Settings and More; every other control carries
-a word.
+An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
+other control carries a word.
 
 ## 2. Components: which one for which job
 
 Pick by the job (2), then check the phone note. A hand-built component is allowed only where no
-shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar), and it
-follows shadcn's style and these tokens.
+shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar, the status
+line), and it follows shadcn's style and these tokens.
 
 ### 2.1 Places: where content opens
 
 | Component                       | Use when                                                                                                   | Not when                                                | Phone                                                                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Page                            | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                          | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                   |
+| Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                          | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                   |
 | Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor      | A short question, or something new being created        | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
 | Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                      | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up                                                                                            |
 | AlertDialog                     | A choice that can't be undone, or must be made before going on                                             | Anything undoable (9)                                   | Names the item and the consequence                                                                                            |
@@ -176,31 +176,34 @@ follows shadcn's style and these tokens.
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree and history doesn't grow. The phone's
   Back always undoes the last step.
-- **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its meter
-  and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
+- **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
+  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
   sits one level down, never off the phone (4).
 
 ### 3.2 Status and notices (17, 18, 24)
 
-| Information               | Lifetime                        | Attention                                                                        | Carried by                                                                        |
-| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Session Waiting or Bell   | Until answered or seen          | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title    |
-| Session running           | While it runs                   | Ambient                                                                          | Live dot on the chip                                                              |
-| Session Exited or Stopped | Until carried on or closed      | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                 |
-| Terminal reconnecting     | Seconds                         | Ambient                                                                          | Badge with a Spinner                                                              |
-| Host unreachable          | While it lasts                  | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                       |
-| GitHub read status        | While it lasts                  | Ambient; attention on trouble                                                    | Status line under the TopBar                                                      |
-| A failed action           | Until the next try or a dismiss | Notice beside the control                                                        | ErrorAlert, input kept                                                            |
-| An action that worked     | None                            | None                                                                             | The result itself                                                                 |
-| An irreversible choice    | A moment                        | Blocking                                                                         | AlertDialog naming the item                                                       |
-| Context fill, per Session | Each turn                       | Ambient; attention from 15%, danger from 25%                                     | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15% |
-| Plan usage, account-wide  | Each turn                       | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; Settings                                 |
-| A failed Update           | Until the next good one         | Notice on Home                                                                   | Alert                                                                             |
-| Moves, Sessions, endings  | For good                        | On request                                                                       | History in the Idea sheet                                                         |
+| Information               | Lifetime                        | Attention                                                                        | Carried by                                                                                                                                                       |
+| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session Waiting or Bell   | Until answered or seen          | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title                                                                                   |
+| Session running           | While it runs                   | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
+| Session Exited or Stopped | Until carried on or closed      | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
+| Terminal reconnecting     | Seconds                         | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
+| Host unreachable          | While it lasts                  | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                                                                                                      |
+| GitHub read status        | While it lasts                  | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                         |
+| A failed action           | Until the next try or a dismiss | Notice beside the control                                                        | ErrorAlert, input kept                                                                                                                                           |
+| An action that worked     | None                            | None                                                                             | The result itself                                                                                                                                                |
+| An irreversible choice    | A moment                        | Blocking                                                                         | AlertDialog naming the item                                                                                                                                      |
+| Context fill, per Session | Each turn                       | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh |
+| Plan usage, account-wide  | Each turn                       | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                |
+| A failed Update           | Until the next good one         | Notice on Home                                                                   | Alert                                                                                                                                                            |
+| Moves, Sessions, endings  | For good                        | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
-One notice shows in a place at a time; the most urgent wins and the rest wait. Ambient notices
+One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
+ErrorAlert sits beside its control and doesn't count against that. Context fill is the share of
+the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
+model. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
 
 ### 3.3 States (6)
@@ -214,7 +217,8 @@ Every list, page and panel specifies:
 - **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
   Host say so beside them.
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
-- **Finished:** the result and what comes next (a Finished Session offers its Idea's next Move).
+- **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
+  offers a Move back).
 
 ### 3.4 Actions, confirmation and undo (9, 21)
 
@@ -251,12 +255,12 @@ Every list, page and panel specifies:
 
 ### 3.7 Agent transparency (3, 7)
 
-| Question           | Answered by                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| What is it doing?  | The chip's state, the Session's TopBar and its live view                                      |
-| What does it need? | Waiting or Bell, and its question at the top of the Reading view                              |
-| What did it do?    | The latest reply on the Idea sheet, the Reading view, History, Tickets, the branch and PR     |
-| How do I step in?  | Stop, Carry on, a Move back and Recover: on the Session page and the Idea sheet's Session row |
+| Question           | Answered by                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| What is it doing?  | The chip's state, the Session's TopBar and its live view                                               |
+| What does it need? | Waiting or Bell, and its question at the top of the Reading view                                       |
+| What did it do?    | The latest reply on the Idea sheet, the Reading view, History, Tickets, the branch and PR              |
+| How do I step in?  | Close Session, Carry on, a Move back and Recover: on the Session page and the Idea sheet's Session row |
 
 ### 3.8 Collections
 

@@ -23,15 +23,15 @@ the domain deeply and use k-factory every day.
 
 **Their jobs**, most frequent first:
 
-| Job       | What it means                                 | How often           | Cost of getting it wrong           |
-| --------- | --------------------------------------------- | ------------------- | ---------------------------------- |
-| Check     | Does anything need me? Is the work moving?    | Many times a day    | High: a stalled agent waits unseen |
-| Answer    | Reply to a Session that is Waiting            | Many times a day    | High: the agent sits idle          |
-| Review    | See what an agent did, and whether it is good | Several times a day | High: bad work moves on            |
-| Steer     | Move an Idea to its next Stage, or start one  | Daily               | Medium: a Move back undoes it      |
-| Capture   | Add an Idea before it is forgotten            | Daily               | Medium: the thought is lost        |
-| Intervene | Stop, redirect, Carry on or rescue work       | Now and then        | Very high: work can be lost        |
-| Configure | Tune Stages, Prompts, Routes and defaults     | Rarely, at a desk   | Medium                             |
+| Job       | What it means                                             | How often           | Cost of getting it wrong           |
+| --------- | --------------------------------------------------------- | ------------------- | ---------------------------------- |
+| Check     | Does anything need me? Is the work moving?                | Many times a day    | High: a stalled agent waits unseen |
+| Answer    | Reply to a Session that is Waiting                        | Many times a day    | High: the agent sits idle          |
+| Review    | See what an agent did, and whether it is good             | Several times a day | High: bad work moves on            |
+| Steer     | Move an Idea to its next Stage, or start one              | Daily               | Medium: a Move back undoes it      |
+| Capture   | Add an Idea before it is forgotten                        | Daily               | Medium: the thought is lost        |
+| Intervene | Close a Session, redirect it, Carry on or rescue its work | Now and then        | Very high: work can be lost        |
+| Configure | Tune Stages, Prompts, Routes and defaults                 | Rarely, at a desk   | Medium                             |
 
 1. **Design for the visit.** A visit is short, interrupted and one-handed. Every screen answers
    "does anything need me?" before anything else, and the most frequent jobs (check, answer,
@@ -53,7 +53,7 @@ the domain deeply and use k-factory every day.
 6. **Every state is designed.** First run, empty, loading, partly loaded, offline, failed,
    Waiting and finished each have their own content and a next step. A feature isn't done until
    each of its states is.
-7. **The Owner can always intervene.** Wherever work is shown, stopping it, redirecting it,
+7. **The Owner can always intervene.** Wherever work is shown, closing its Session, redirecting it,
    carrying it on and rescuing it are within reach. A failure hands control back with a next
    step, never a dead end.
 8. **Nothing the Owner typed is lost.** Not on a failed request, a reload, a dropped connection
@@ -63,8 +63,8 @@ the domain deeply and use k-factory every day.
 
 ## Structure: how the parts fit together
 
-10. **One model, everywhere.** Workspace → Idea → Flow → Stage → Session is the Owner's model of
-    the work. Screens follow that hierarchy, and `GLOSSARY.md` is the UI's vocabulary: one name
+10. **One model, everywhere.** A Workspace holds Ideas; an Idea moves through the Stages of a
+    Flow; a Stage it reaches can open a Session for it. Screens follow that model, and `GLOSSARY.md` is the UI's vocabulary: one name
     and one icon per thing.
 11. **Every place has an address.** Pages, sheets, tabs and views live in the URL. Back always
     undoes the last step of navigation, and any place can be linked, bookmarked or opened on
@@ -81,18 +81,19 @@ the domain deeply and use k-factory every day.
 
 ## Skeleton: how a screen is arranged
 
-16. **You are here.** Every page names where the Owner is (Workspace, Idea, Stage, Session) and
-    offers one way up. The page title says the same.
+16. **You are here.** Every page names where the Owner is (the Workspace, and the Idea, its Stage
+    and Session where there is one) and offers one way up. The page title says the same.
 17. **Status sits on the thing, and rolls up.** Whatever a Session needs shows on its chip, then
     on its Flow tab, its Workspace card, Home and the page title, so nothing has to be opened to
     find it.
 18. **Interruption matches urgency.** Four levels: ambient (always on and quiet), glanceable (an
     icon or a count on the thing), a notice (in the page until resolved or dismissed) and
-    blocking (only for a choice that must be made now or can't be undone). At most one notice
-    shows in a place at a time.
+    blocking (only for a choice that must be made now or can't be undone). At most one page
+    notice shows at a time; a failed action's error sits beside its control instead. Outside
+    the app, nothing reaches the Owner yet (an open question: Web Push over Tailscale).
 19. **Designed for the thumb.** Frequent actions sit in the lower and middle of the screen.
-    Controls are 44 px, never under 24 px, with the whole row as the target and space between
-    targets.
+    On a touch screen controls are 44 px (36 px with a mouse), never under 24 px, with the whole
+    row as the target and space between targets.
 20. **Direct manipulation, with a visible tap.** Dragging is the primary way to Move, and it
     shows what the drop will do before it happens. Every gesture also has a visible control, and
     no gesture is the only way to do something.
@@ -107,8 +108,10 @@ the domain deeply and use k-factory every day.
 
 ## Surface: how it looks and reads
 
-24. **Calm by default.** Neutral while all is well. Colour carries meaning only, appears only
-    when a value crosses a line, and always comes with words or an icon.
+24. **Calm by default.** Neutral while all is well. Colour carries meaning only. Status colour
+    appears only when something needs the Owner or a value crosses a line; quiet marks (the live
+    dot, a Flow's colour) always sit beside a name or a shape, so colour is never the only
+    carrier.
 25. **Group by space before boxes.** Proximity groups first, then a shared region. The same job
     looks the same everywhere, and size and weight follow importance.
 26. **One identity.** Primer's colours and density, Geist for the interface, Monaspace Neon for
