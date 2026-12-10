@@ -63,15 +63,15 @@ export function ContextMeter({
 
 /** The account's plan usage under the Session's own numbers; nothing before any reading. */
 function PlanSection({ plan }: { plan: PlanUsage }) {
-  const now = usePlanNow(plan);
-  if (now.fiveHour === null && now.sevenDay === null) return null;
+  const current = usePlanNow(plan);
+  if (current.fiveHour === null && current.sevenDay === null) return null;
   return (
     <>
       <Separator />
       <p className="flex items-center gap-1.5 font-medium">
         <ChartNoAxesColumn aria-hidden className="size-4" /> Plan usage
       </p>
-      <PlanUsageDetail plan={now} />
+      <PlanUsageDetail plan={current} />
     </>
   );
 }

@@ -177,14 +177,18 @@ export interface UsageWindow {
   resetsAt: number;
 }
 
+/** The plan's two usage windows (ticket 166); either is null when there is none to show. */
+export interface PlanWindows {
+  fiveHour: UsageWindow | null;
+  sevenDay: UsageWindow | null;
+}
+
 /**
  * The plan's usage, account-wide (ticket 166): the newest reading from any Session's status
  * line, kept so it outlives that Session. A window is null when the newest reading had none, or
  * once it has reset since.
  */
-export interface PlanUsage {
-  fiveHour: UsageWindow | null;
-  sevenDay: UsageWindow | null;
+export interface PlanUsage extends PlanWindows {
   /** When the newest reading was taken, in ms since the epoch; null before any. */
   readAt: number | null;
   /**
