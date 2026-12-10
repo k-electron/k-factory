@@ -9,6 +9,7 @@ import { Changes } from "../src/server/changes.ts";
 import type { Moves } from "../src/server/moves.ts";
 import type { Sessions } from "../src/server/sessions.ts";
 import { Store } from "../src/server/store.ts";
+import { FIRST_ROUTES, FIRST_STAGES } from "../src/shared/pipeline.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -25,7 +26,44 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE moves DROP COLUMN to_done;`,
   5: `DROP TABLE routes;
       ALTER TABLE moves DROP COLUMN route_name;`,
+  // Data only: firstPipeline() puts the Stages back as the first install had them.
+  6: "",
 };
+
+/** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
+function firstPipeline(store: Store) {
+  const first = new Map(FIRST_STAGES.map((s) => [s.name, s]));
+  for (const stage of store.stages()) {
+    const definition = first.get(stage.name);
+    if (!definition) {
+      store.deleteStage(stage.id);
+      continue;
+    }
+    const { name: _, ...rest } = definition;
+    store.updateStage(stage.id, rest);
+  }
+  const stages = store.stages();
+  const idOf = (name: string | null) =>
+    name === null ? null : (stages.find((s) => s.name === name)?.id ?? null);
+  for (const stage of stages) {
+    for (const route of stage.routes) store.deleteRoute(route.id);
+    for (const route of FIRST_ROUTES.get(stage.name) ?? [])
+      store.addRoute(stage.id, route.name, idOf(route.to));
+  }
+}
+
+/** Each Stage's routes, as "name → target" lines. */
+function routeShape(store: Store) {
+  const stages = store.stages();
+  const place = (id: string | null) =>
+    id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "?");
+  return Object.fromEntries(
+    stages.map((s) => [
+      s.name,
+      s.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId)),
+    ]),
+  );
+}
 
 /** Takes the closed database back to how it stood after `version` migrations. */
 function rewind(version: number) {
@@ -161,6 +199,7 @@ test("an install's Done Stage goes, and the Ideas at it become Done with the Mov
 
 test("an install's Stages get the default routes where names match, else a route to the next Stage, and the last can finish", () => {
   const store = new Store(dir);
+  firstPipeline(store);
   const byName = (name: string) => {
     const found = store.stages().find((s) => s.name === name);
     if (!found) throw new Error(`No ${name}`);
@@ -183,13 +222,65 @@ test("an install's Stages get the default routes where names match, else a route
       s.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId)),
     ]),
   );
-  expect(shape).toEqual({
+  // The routes migration ran on the first install's Stages; the AI-DLC Stages added after it
+  // have their own test.
+  expect(shape).toMatchObject({
     Grill: ["→ Spec"],
     // Its forward default is gone, so it goes to the next Stage; its step back stays.
     Spec: ["→ Implement", "Needs more grilling → Grill"],
     Implement: ["→ review"],
     review: ["→ Done"], // names match ignoring case, as Stage names do
     Polish: ["→ Done"],
+  });
+  reopened.close();
+});
+
+test("an install from before the AI-DLC Pipeline gains its new Stages and Routes, and keeps what the owner edited (#83)", () => {
+  const store = new Store(dir);
+  firstPipeline(store);
+  const byName = (name: string) => {
+    const found = store.stages().find((s) => s.name === name);
+    if (!found) throw new Error(`No ${name}`);
+    return found;
+  };
+  store.updateStage(byName("Tickets").id, { name: "Slices" });
+  store.updateStage(byName("Spec").id, { prompt: "/to-spec my way" });
+  store.addRoute(byName("Build").id, "Hotfix", null);
+  store.close();
+  rewind(6); // before the AI-DLC defaults
+
+  const reopened = new Store(dir);
+  expect(reopened.stages().map((s) => s.name)).toEqual([
+    "Grill",
+    "Wayfind",
+    "Prototype",
+    "Spec",
+    "Slices", // renamed by the owner: no Tickets Stage comes back
+    "Build",
+    "Review",
+    "Retro",
+    "Diagnose",
+  ]);
+  const stage = (name: string) => reopened.stages().find((s) => s.name === name);
+  expect(stage("Spec")?.prompt).toBe("/to-spec my way");
+  expect(stage("Review")).toMatchObject({ policy: "continue" });
+  expect(stage("Review")?.prompt).not.toContain("/code-review");
+  expect(routeShape(reopened)).toEqual({
+    // Grill and Review kept the first defaults, so they get the new ones.
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Wayfind",
+      "Small: build it now → Build",
+    ],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+    Prototype: ["Answered → Grill"],
+    Spec: ["→ Slices", "Needs more grilling → Grill"],
+    Slices: ["→ Build"],
+    Build: ["→ Review", "Hotfix → Done"], // edited by the owner: kept
+    Review: ["Merged → Retro", "Changes requested → Build"],
+    Retro: ["→ Done"],
+    Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
   });
   reopened.close();
 });

@@ -181,11 +181,29 @@ describe("the Pipeline", () => {
     const { stages } = await h.state();
     expect(stages.map((s) => s.name)).toEqual([
       "Grill",
+      "Wayfind",
+      "Prototype",
       "Spec",
       "Tickets",
       "Build",
       "Review",
+      "Retro",
+      "Diagnose",
     ]);
+    // Exactly the default Routes: no extra way forward is made up for a Stage whose Routes
+    // all go back, like Prototype's.
+    const place = (id: string | null) =>
+      id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "?");
+    const routesOf = (name: string) =>
+      stages
+        .find((s) => s.name === name)
+        ?.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId));
+    expect(routesOf("Prototype")).toEqual(["Answered → Grill"]);
+    expect(routesOf("Diagnose")).toEqual([
+      "Fixed → Review",
+      "Needs a bigger change → Grill",
+    ]);
+    expect(routesOf("Review")).toEqual(["Merged → Retro", "Changes requested → Build"]);
     expect(stages[0]).toMatchObject({
       policy: "fresh",
       launch: { model: "opus", effort: "high" },
