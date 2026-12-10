@@ -40,7 +40,7 @@ import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
-import { MoveOfferLabel } from "./MoveOfferLabel";
+import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
@@ -159,7 +159,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
               className="w-full"
               onClick={() => void offer.take()}
             >
-              <MoveOfferLabel offer={offer} />
+              <RouteLabel words={offer} />
               {offer.targetLabel ? null : <ArrowRight />}
             </Button>
           ))}

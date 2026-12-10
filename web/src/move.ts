@@ -1,5 +1,5 @@
 import { api, type Idea, type Stage } from "./api";
-import { DONE, IDEA_QUEUE, placeLabel, toStageId, unnamedRouteLabel } from "./place";
+import { DONE, IDEA_QUEUE, type RouteWords, routeWords, toStageId } from "./place";
 import { navigate } from "./route";
 
 /** Where an Idea can be moved, as a picker lists it. */
@@ -24,11 +24,8 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
 }
 
 /** A Move an Idea offers as a button, ahead of the picker. */
-export interface MoveOffer {
+export interface MoveOffer extends RouteWords {
   key: string;
-  label: string;
-  /** Where a named Route goes, shown after its name; undefined when the label says it. */
-  targetLabel?: string;
   take: () => Promise<void>;
 }
 
@@ -51,16 +48,11 @@ export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
     ];
   }
   const routes = stages.find((stage) => stage.id === idea.stageId)?.routes ?? [];
-  return routes.map((route) => {
-    return {
-      key: route.id,
-      label: route.name || unnamedRouteLabel(stages, route.toStageId),
-      targetLabel: route.name
-        ? placeLabel(stages, route.toStageId, route.toStageId === null)
-        : undefined,
-      take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
-    };
-  });
+  return routes.map((route) => ({
+    key: route.id,
+    ...routeWords(stages, route),
+    take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
+  }));
 }
 
 /** Goes to the terminal of the Session a Move opened or carried on, if it did. */

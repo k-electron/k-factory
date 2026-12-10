@@ -9,19 +9,22 @@ import {
 } from "@/components/ui/collapsible";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import type { AppState, Idea, Workspace } from "../api";
+import type { AppState, Idea, Stage, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { navigate } from "../route";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaSheet } from "./IdeaSheet";
+import { StageRoutes } from "./StageRoutes";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
 
 interface Column {
   id: string;
   name: string;
+  /** The Stage the column shows; undefined for the Idea queue. */
+  stage?: Stage;
   ideas: Idea[];
 }
 
@@ -51,6 +54,7 @@ export function WorkspacePage({
     ...state.stages.map((stage) => ({
       id: stage.id,
       name: stage.name,
+      stage,
       ideas: ideas.filter((idea) => idea.stageId === stage.id),
     })),
   ];
@@ -84,6 +88,7 @@ export function WorkspacePage({
         {col.name}
         <Badge variant="secondary">{col.ideas.length}</Badge>
       </h2>
+      {col.stage ? <StageRoutes stage={col.stage} stages={state.stages} /> : null}
       {col.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
       <ul className="grid gap-2">{col.ideas.map(card)}</ul>
       {col.ideas.length === 0 && col.id !== IDEA_QUEUE ? (
