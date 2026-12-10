@@ -1,5 +1,8 @@
 #!/bin/sh
 # The full local suite, browser tests included, before a push (PRINCIPLES.md 6). Enable with: git config core.hooksPath .githooks
 set -eu
+# A push from a worktree runs this with GIT_DIR set, and the suite's own git commands would act
+# on this repository instead of their temporary folders. Run them as from a shell.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 . "$(dirname "$0")/../scripts/env.sh"
 pnpm check:all

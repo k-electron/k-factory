@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RunningCommit, UpdateRecord } from "../shared/api.ts";
+import { gitEnv } from "./git-env.ts";
 
 const RECORD = "last-update.json";
 
@@ -33,7 +34,7 @@ export function runningCommit(appDir: string): RunningCommit | null {
         cwd: appDir,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
-        env: gitAt(),
+        env: gitEnv(),
       },
     )
       .trim()
@@ -42,12 +43,4 @@ export function runningCommit(appDir: string): RunningCommit | null {
   } catch {
     return null;
   }
-}
-
-/** This process's environment, less what points git at another repository than its folder. */
-function gitAt(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"])
-    delete env[name];
-  return env;
 }
