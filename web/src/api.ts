@@ -1,5 +1,5 @@
 /** A Device's side of `/api`: requests, and the live state every page shows. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   AppState,
   Idea,
@@ -17,12 +17,19 @@ import type {
 } from "../../src/shared/api.ts";
 import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
 import { type TranscriptPage, transcriptPath } from "../../src/shared/transcript.ts";
+import { type HostLink, type HostStatus, keepHostLink } from "./hostLink.ts";
 
 export class ApiError extends Error {}
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(path, {
     method,
+    signal,
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -135,24 +142,78 @@ export const api = {
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
 
 /**
- * The state, kept current: fetched once, then again whenever the server says it changed,
- * whichever Device changed it.
+ * How long a read of the state may take before it counts as failed: past 10 s the Owner is told
+ * what is happening (principle 21). A behaviour timing, not a motion token.
  */
-export function useAppState(): { state: AppState | undefined; refresh: () => void } {
+const READ_TIMEOUT_MS = 10_000;
+
+/**
+ * How long the Host must stay unreachable before the page says so, so a blip as a phone wakes
+ * doesn't flash a notice. A behaviour timing, not a motion token.
+ */
+export const HOST_GRACE_MS = 1000;
+
+/** What a page shows about reaching the Host (ticket 171, design language §3.2). */
+export interface HostView {
+  /** The Host has been unreachable for longer than a blip. */
+  lost: boolean;
+  /** When the state shown was read, or null before anything was. */
+  readAt: number | null;
+  /** Tries the Host again now. */
+  retry(): void;
+}
+
+/**
+ * The state, kept current: read once, then again whenever the server says it changed, whichever
+ * Device changed it, along with whether the Host can be reached and how old the state is.
+ */
+export function useAppState(): { state: AppState | undefined; host: HostView } {
   const [state, setState] = useState<AppState>();
-  const refresh = useCallback(() => {
-    request<AppState>("GET", "/api/state").then(setState, () => {});
-  }, []);
+  const [status, setStatus] = useState<HostStatus>({ reachable: true, readAt: null });
+  const link = useRef<HostLink>(undefined);
   useEffect(() => {
-    const events = new EventSource("/api/events");
-    events.addEventListener("changed", refresh);
-    // A page coming back from the background may have missed changes.
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      events.close();
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [refresh]);
-  return { state, refresh };
+    const host = keepHostLink({
+      open: (changed) => {
+        const events = new EventSource("/api/events");
+        events.addEventListener("changed", changed);
+        return events;
+      },
+      read: () =>
+        request<AppState>(
+          "GET",
+          "/api/state",
+          undefined,
+          AbortSignal.timeout(READ_TIMEOUT_MS),
+        ).then(setState),
+      wake: (wake) => {
+        const ifVisible = () => document.visibilityState !== "hidden" && wake();
+        document.addEventListener("visibilitychange", ifVisible);
+        window.addEventListener("online", ifVisible);
+        return () => {
+          document.removeEventListener("visibilitychange", ifVisible);
+          window.removeEventListener("online", ifVisible);
+        };
+      },
+      status: setStatus,
+    });
+    link.current = host;
+    return () => host.close();
+  }, []);
+  const lost = useLasting(!status.reachable, HOST_GRACE_MS);
+  const retry = useCallback(() => link.current?.retry(), []);
+  return { state, host: { lost, readAt: status.readAt, retry } };
+}
+
+/** Whether `on` has held for `ms`; false again as soon as it doesn't. */
+function useLasting(on: boolean, ms: number): boolean {
+  const [lasted, setLasted] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setLasted(false);
+      return;
+    }
+    const timer = setTimeout(() => setLasted(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && lasted;
 }

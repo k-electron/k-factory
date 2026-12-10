@@ -1,0 +1,121 @@
+/**
+ * Whether a Device can reach k-factory on the Host (ticket 171, design language §3.2). The
+ * state is read whenever the event stream says it changed; a read that fails or a stream that
+ * drops makes the Host unreachable, and the time of the last good read says how old the page's
+ * data is. The stream is opened again with the terminal's backoff, and at once on a wake or a
+ * Retry; the server announces a change to every new stream, so the state is read again as it
+ * opens. No DOM and no React, so it is unit-tested.
+ */
+import { retryDelay } from "./keepConnected.ts";
+
+export interface HostStatus {
+  /** False while a state read fails or the event stream is down. */
+  reachable: boolean;
+  /** When the state shown was read, or null before the first good read. */
+  readAt: number | null;
+}
+
+/** The part of an EventSource this uses: the browser's fits, and so does a test's fake. */
+export interface HostStream {
+  onopen: ((event: never) => void) | null;
+  onerror: ((event: never) => void) | null;
+  close(): void;
+}
+
+export interface HostLinkOptions {
+  /** Opens the event stream, calling `changed` for each change it announces. */
+  open(changed: () => void): HostStream;
+  /** Reads the state and shows it; rejects when it can't. */
+  read(): Promise<void>;
+  /**
+   * Subscribes `wake` to what says the page may have missed something (it became visible, or the
+   * network came back); returns how to unsubscribe.
+   */
+  wake?(wake: () => void): () => void;
+  /** Told each time the status changes. */
+  status(status: HostStatus): void;
+}
+
+export interface HostLink {
+  /** Opens the stream again now, reading the state as it opens. */
+  retry(): void;
+  /** Stops for good. */
+  close(): void;
+}
+
+export function keepHostLink(options: HostLinkOptions): HostLink {
+  let stream: HostStream | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let attempts = 0;
+  let stopped = false;
+  let latestRead = 0;
+  let status: HostStatus = { reachable: true, readAt: null };
+
+  const report = (next: HostStatus) => {
+    if (next.reachable === status.reachable && next.readAt === status.readAt) return;
+    status = next;
+    options.status(status);
+  };
+
+  /** The stream or a read failed: unreachable until a read works, trying again after a wait. */
+  const lost = () => {
+    if (stopped) return;
+    stream?.close();
+    stream = undefined;
+    report({ ...status, reachable: false });
+    if (timer !== undefined) return;
+    timer = setTimeout(connect, retryDelay(attempts));
+    attempts += 1;
+  };
+
+  const read = (from: HostStream) => {
+    const id = ++latestRead;
+    options.read().then(
+      () => {
+        if (stopped || id !== latestRead) return;
+        attempts = 0;
+        report({ reachable: stream === from, readAt: Date.now() });
+      },
+      () => {
+        if (stopped || id !== latestRead || stream !== from) return;
+        lost();
+      },
+    );
+  };
+
+  function connect() {
+    clearTimeout(timer);
+    timer = undefined;
+    stream?.close();
+    const opened = options.open(() => {
+      if (stream === opened) read(opened);
+    });
+    stream = opened;
+    opened.onerror = () => {
+      if (stream === opened) lost();
+    };
+  }
+
+  // A wake tries again at once while a retry waits. A stream already opening or open is left
+  // to finish, and the state read again, since a page coming back may have missed changes.
+  const unsubscribeWake = options.wake?.(() => {
+    if (stopped) return;
+    if (timer !== undefined) connect();
+    else if (stream) read(stream);
+  });
+
+  connect();
+
+  return {
+    retry() {
+      if (!stopped) connect();
+    },
+    close() {
+      stopped = true;
+      clearTimeout(timer);
+      timer = undefined;
+      unsubscribeWake?.();
+      stream?.close();
+    },
+  };
+}
