@@ -57,6 +57,8 @@ test("with the keyboard alone an Idea goes from Review to Retro by its Merged Ro
   expect((await darkMode()).stageId).toBe(retro?.id);
   await expect(liveRegion(page)).toContainText("Dark mode: Merged, to Retro.");
   expect(page.url()).toMatch(/\/w\/[^/]+$/);
+  // The Space that drops it opens no sheet.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("the live region reads what each drop would do as the arrows go stop to stop", async ({
@@ -65,6 +67,7 @@ test("the live region reads what each drop would do as the arrows go stop to sto
   await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
   await chip(page).focus();
   await page.keyboard.press("Space");
+  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
   await page.keyboard.press("ArrowUp");
   await expect(liveRegion(page)).toContainText(
     "Dark mode over Build: Changes requested, to Build.",
@@ -82,6 +85,7 @@ test("Escape puts the chip back with nothing recorded", async ({ page }) => {
   const at = (await darkMode()).stageId;
   await chip(page).focus();
   await page.keyboard.press("Space");
+  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
   await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toContainText("over Retro");
   await page.keyboard.press("Escape");
