@@ -40,7 +40,7 @@ export function setSmartTyping(sessionId: string, on: boolean): void {
 }
 
 /** Forgets the choice of every Session not in `existing`, so ended Sessions don't pile up. */
-export function forgetSmartTypingOfMissing(existing: Set<string>): void {
+export function forgetSmartTypingOfMissing(existing: ReadonlySet<string>): void {
   const off = sessionsOff.get();
   const kept = new Set([...off].filter((id) => existing.has(id)));
   if (kept.size !== off.size) sessionsOff.set(kept);
