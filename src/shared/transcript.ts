@@ -61,7 +61,9 @@ export interface TranscriptTurn {
 /**
  * One page of a Transcript, or why there is none:
  * - `ok`: the turns, oldest first, and `before`, an opaque cursor for the page before them,
- *   null at the conversation's start. A conversation with no messages yet, whose file Claude
+ *   null at the conversation's start. `since` is an opaque cursor that asks for these turns
+ *   again with every turn written after them, which is how the Reading view follows the
+ *   conversation live (ticket 143). A conversation with no messages yet, whose file Claude
  *   Code hasn't written, has no turns.
  * - `restart`: Claude Code hasn't reported the conversation's file, as one started before
  *   k-factory followed transcripts never does; a restart reports it.
@@ -69,11 +71,16 @@ export interface TranscriptTurn {
  * - `changed`: the cursor no longer reaches into the conversation's file; reopen it.
  */
 export type TranscriptPage =
-  | { status: "ok"; turns: TranscriptTurn[]; before: string | null }
+  | { status: "ok"; turns: TranscriptTurn[]; before: string | null; since: string }
   | { status: "restart" | "unreadable" | "changed" };
 
 /** The path that asks for a Session's Transcript: its latest page, or the page `before`. */
 export function transcriptPath(sessionId: string, before?: string): string {
   const path = `/api/sessions/${encodeURIComponent(sessionId)}/transcript`;
   return before === undefined ? path : `${path}?before=${encodeURIComponent(before)}`;
+}
+
+/** The path that asks for a Session's turns from a `since` cursor to the latest (ticket 143). */
+export function transcriptSincePath(sessionId: string, since: string): string {
+  return `/api/sessions/${encodeURIComponent(sessionId)}/transcript?since=${encodeURIComponent(since)}`;
 }

@@ -32,6 +32,7 @@ import { rescueBranch, saveToBranch, transcriptState, unsavedWork } from "./reco
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
+import type { TranscriptWatches } from "./transcript-watch.ts";
 import { decisionLabel } from "./wayfinder.ts";
 
 export interface AppDeps {
@@ -43,6 +44,8 @@ export interface AppDeps {
   webDir?: string;
   /** What the Host runs and how its last update went (#8). */
   version: () => VersionInfo;
+  /** Follows a Session's Transcript while a Device reads it (ticket 143). */
+  transcripts?: TranscriptWatches;
 }
 
 export function createApp({
@@ -53,6 +56,7 @@ export function createApp({
   changes,
   webDir,
   version,
+  transcripts,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -100,22 +104,50 @@ export function createApp({
     return c.json(state);
   });
 
+  // `changed` when the state may have changed. A Device reading a Session's Transcript opens
+  // it with `?transcript=<Session id>`, and also hears `transcript` each time that Transcript
+  // changes; the Transcript is followed while it reads (ticket 143). Each opens with one of
+  // each, so a Device that reconnects catches up.
   app.get("/api/events", (c) =>
     streamSSE(c, async (stream) => {
+      const reading = c.req.query("transcript");
+      const due = new Set<"changed" | "transcript">(["changed"]);
       let wake: () => void = () => {};
-      const unsubscribe = changes.subscribe(() => wake());
-      stream.onAbort(() => unsubscribe());
-      await stream.writeSSE({ event: "changed", data: "" });
-      while (!stream.aborted) {
-        const changed = await new Promise<boolean>((resolve) => {
-          wake = () => resolve(true);
-          setTimeout(() => resolve(false), 25_000);
-        });
-        // A comment every 25 s keeps proxies from closing a quiet stream.
-        if (changed) await stream.writeSSE({ event: "changed", data: "" });
-        else await stream.write(": keep-alive\n\n");
+      const tell = (event: "changed" | "transcript") => {
+        due.add(event);
+        wake();
+      };
+      const ends = [changes.subscribe(() => tell("changed"))];
+      if (reading) {
+        due.add("transcript");
+        ends.push(
+          changes.subscribeTranscripts((id) => id === reading && tell("transcript")),
+        );
+        if (transcripts) ends.push(transcripts.follow(reading));
       }
-      unsubscribe();
+      const end = () => {
+        for (const stop of ends.splice(0)) stop();
+      };
+      stream.onAbort(end);
+      while (!stream.aborted) {
+        if (due.size === 0) {
+          let timer: NodeJS.Timeout | undefined;
+          const told = await new Promise<boolean>((resolve) => {
+            wake = () => resolve(true);
+            timer = setTimeout(() => resolve(false), 25_000);
+          });
+          clearTimeout(timer);
+          wake = () => {};
+          // A comment every 25 s keeps proxies from closing a quiet stream.
+          if (!told) await stream.write(": keep-alive\n\n");
+          continue;
+        }
+        for (const event of [...due]) {
+          due.delete(event);
+          await stream.writeSSE({ event, data: "" });
+        }
+      }
+      end();
     }),
   );
 
@@ -372,7 +404,10 @@ export function createApp({
   });
 
   app.get("/api/sessions/:id/transcript", async (c) => {
-    const page = await sessions.transcript(c.req.param("id"), c.req.query("before"));
+    const page = await sessions.transcript(c.req.param("id"), {
+      before: c.req.query("before"),
+      since: c.req.query("since"),
+    });
     if (!page) throw new NotFound("No such Session");
     return c.json(page);
   });

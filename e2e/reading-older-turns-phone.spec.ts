@@ -48,7 +48,9 @@ test("scrolling up pages back to the first turn, keeping the turn being read in 
 }) => {
   const asked: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.endsWith("/transcript"))
+    const url = new URL(request.url());
+    // Pages only: following the conversation live asks for the turns `since` (ticket 143).
+    if (url.pathname.endsWith("/transcript") && !url.searchParams.has("since"))
       asked.push(request.url());
   });
   await readLongConversation(page);
