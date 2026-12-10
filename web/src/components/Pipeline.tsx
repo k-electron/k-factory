@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
+import { attentionByIdea } from "../attention";
 import type { DropTarget, Reach } from "../drag";
 import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
 import { landIn } from "../move";
@@ -75,6 +76,7 @@ export function Pipeline({
   const finished = new Set(
     state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
   );
+  const attention = attentionByIdea(state.sessions);
   const flowOf = new Map(lines.map((line) => [line.id, line]));
   const chipFlow = (idea: Idea) =>
     isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null);
@@ -85,6 +87,7 @@ export function Pipeline({
       flow={chipFlow(idea)}
       running={running.has(idea.id)}
       finished={finished.has(idea.id)}
+      attention={attention.get(idea.id) ?? null}
       current={idea.id === currentIdeaId}
       parentTitle={ideas.find((each) => each.id === idea.parentId)?.title}
       onOpen={() => setOpenIdeaId(idea.id)}

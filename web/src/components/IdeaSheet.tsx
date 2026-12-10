@@ -43,6 +43,7 @@ import {
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
+import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
@@ -483,6 +484,14 @@ function SessionItem({
       <Badge variant={state === "stopped" ? "outline" : "secondary"}>
         {SESSION_STATE_LABELS[state]}
       </Badge>
+      {session?.attention && newest ? (
+        <Badge
+          variant="outline"
+          className="border-status-attention text-status-attention"
+        >
+          {ATTENTION_WORDS[session.attention]}
+        </Badge>
+      ) : null}
       {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
       <span className="min-w-0 flex-1 truncate">
         Session at {placeLabel(stages, open.stageId)}

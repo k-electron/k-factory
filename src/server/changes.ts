@@ -21,12 +21,12 @@ export class Changes {
 
   /**
    * Polls tmux every `intervalMs` and announces a change when a Session starts, exits or
-   * closes.
+   * closes, or starts or stops needing the Owner (#5).
    */
   watchSessions(tmux: TmuxDriver, intervalMs: number): void {
     const poll = async () => {
-      const panes = [...(await tmux.sessionStates())]
-        .map(([id, state]) => `${id}:${state}`)
+      const panes = [...(await tmux.held())]
+        .map(([id, { state, attention }]) => `${id}:${state}:${attention}`)
         .sort()
         .join(",");
       if (panes !== this.lastPanes) {
