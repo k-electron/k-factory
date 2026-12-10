@@ -373,11 +373,11 @@ export class Store {
     previous: readonly StageDefinition[],
     upgraded: readonly StageDefinition[],
   ): void {
-    const first = new Map(previous.map((s) => [stageKey(s.name), s]));
-    const next = new Map(upgraded.map((s) => [stageKey(s.name), s]));
+    const before = new Map(previous.map((s) => [stageKey(s.name), s]));
+    const after = new Map(upgraded.map((s) => [stageKey(s.name), s]));
     for (const stage of this.stages()) {
-      const was = first.get(stageKey(stage.name));
-      const now = next.get(stageKey(stage.name));
+      const was = before.get(stageKey(stage.name));
+      const now = after.get(stageKey(stage.name));
       if (!was || !now) continue;
       this.updateStage(stage.id, {
         prompt: stage.prompt === was.prompt ? now.prompt : stage.prompt,
@@ -396,12 +396,12 @@ export class Store {
     previous: readonly StageDefinition[],
     upgraded: readonly StageDefinition[],
   ): Set<string> {
-    const firstNames = new Set(previous.map((s) => stageKey(s.name)));
+    const previousNames = new Set(previous.map((s) => stageKey(s.name)));
     const order = this.stages().map((s) => ({ id: s.id, key: stageKey(s.name) }));
     const added = new Set<string>();
     upgraded.forEach((definition, index) => {
       const key = stageKey(definition.name);
-      if (firstNames.has(key) || order.some((s) => s.key === key)) return;
+      if (previousNames.has(key) || order.some((s) => s.key === key)) return;
       const id = this.insertStage(definition);
       added.add(id);
       const before = upgraded
@@ -421,7 +421,7 @@ export class Store {
   /**
    * Brings the Pipeline onto Matt Pocock's flows (#99), keeping the Owner's work as the
    * AI-DLC upgrade did: the new Stages come with their routes, an unedited Wayfind Prompt
-   * resolves one ticket, the map route goes to Chart where it still goes to Wayfind, the
+   * resolves one ticket, Grill's map route goes to Chart where it still goes to Wayfind, the
    * Flows are drawn through the Stages that exist, and each Idea joins a Flow by its Stage.
    */
   private upgradeToFlows(): void {
@@ -433,12 +433,15 @@ export class Store {
       for (const route of resolveRoutes(DEFAULT_ROUTES, stage.name, idOf))
         this.insertRoute(stage.id, route.name, route.toStageId);
     }
-    const chart = idOf.get(stageKey("Chart"));
-    const wayfind = idOf.get(stageKey("Wayfind"));
-    if (chart !== undefined && wayfind !== undefined) {
+    const [grill, chart, wayfind] = ["Grill", "Chart", "Wayfind"].map((name) =>
+      idOf.get(stageKey(name)),
+    );
+    if (grill !== undefined && chart !== undefined && wayfind !== undefined) {
       this.db
-        .prepare("UPDATE routes SET to_stage_id = ? WHERE name = ? AND to_stage_id = ?")
-        .run(chart, "Too big: chart a map", wayfind);
+        .prepare(
+          "UPDATE routes SET to_stage_id = ? WHERE stage_id = ? AND name = ? AND to_stage_id = ?",
+        )
+        .run(chart, grill, "Too big: chart a map", wayfind);
     }
     this.insertDefaultFlows(idOf);
     this.placeIdeasOnFlows();
@@ -449,7 +452,7 @@ export class Store {
     const insertFlow = this.db.prepare(
       "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
     );
-    const insertStop = this.db.prepare(
+    const insertFlowStage = this.db.prepare(
       "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
     );
     let position = 0;
@@ -459,7 +462,7 @@ export class Store {
       const id = randomUUID();
       insertFlow.run(id, flow.name, flow.color, position++);
       stageIds.forEach((stageId, at) => {
-        insertStop.run(id, stageId, at);
+        insertFlowStage.run(id, stageId, at);
       });
     }
   }
@@ -623,14 +626,14 @@ export class Store {
     const rows = this.db
       .prepare("SELECT id, name, color FROM flows ORDER BY position")
       .all() as Array<{ id: string; name: string; color: string }>;
-    const stops = this.db
+    const flowStages = this.db
       .prepare("SELECT flow_id, stage_id FROM flow_stages ORDER BY position")
       .all() as Array<{ flow_id: string; stage_id: string }>;
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
       color: row.color as Flow["color"],
-      stageIds: stops.filter((s) => s.flow_id === row.id).map((s) => s.stage_id),
+      stageIds: flowStages.filter((s) => s.flow_id === row.id).map((s) => s.stage_id),
     }));
   }
 
@@ -638,6 +641,14 @@ export class Store {
     const found = this.flows().find((f) => f.id === id);
     if (!found) throw new NotFound("No such Flow");
     return found;
+  }
+
+  /** The Stage a Flow starts at, where picking the Flow puts an Idea. */
+  flowStart(id: string): string {
+    const flow = this.flow(id);
+    const first = flow.stageIds[0];
+    if (first === undefined) throw new Conflict(`${flow.name} has no Stages`);
+    return first;
   }
 
   /**

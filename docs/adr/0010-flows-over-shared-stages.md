@@ -8,8 +8,12 @@ Matt Pocock's process is not one line of Stages: it is a main flow (grill, spec,
 - An Idea carries the Flow it is on; the Idea queue is on none, and Done keeps the last one.
 - A Move to a Stage keeps the Idea's Flow while that Flow goes through the Stage, else puts it on the first Flow, in order, that does. A Route that leaves a Flow ("Too big: chart a map", "Needs a prototype", "Answered") therefore changes Flow without Routes knowing about Flows.
 - A Move may name the Flow (`flowId`), which must go through the Stage; naming a Flow alone goes to its first Stage.
-- A Stage added in Settings is on no Flow until Flows can be edited; removing a Stage takes it off its Flows.
-- Existing installs: the new Stages arrive with their Routes, unedited parts move to the new defaults (ADR 0009's rule), and each Idea joins the first Flow with its Stage.
+- A Stage added in Settings is on no Flow until Flows can be edited; removing a Stage takes it off its Flows. An Idea at such a Stage is on no Flow, rather than on a Flow whose line doesn't reach it.
+- Existing installs: the new Stages arrive with their Routes; an unedited Wayfind Prompt moves to its new default (ADR 0009's rule for Prompts); Grill's "Too big: chart a map" goes to Chart while it still goes to Wayfind; and each Idea joins the first Flow with its Stage (none for a Stage no Flow goes through). Flows find the Stages by name, so a renamed default Stage is left off its Flow.
+
+## Why the Pipeline stays
+
+#98 first had Flows replace the Pipeline. They don't: the Stages, their Settings, Workspace Overrides and Done all stay as ADR 0007 has them, and "Pipeline" now names the Stages with the Flows drawn through them. This ADR amends 0007 rather than replacing it.
 
 ## Considered Options
 
