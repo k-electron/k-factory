@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type {
   ChangedFile,
   RecoveredConversation,
-  RecoverView as RecoverRead,
+  RecoverView,
   UnsavedWork,
 } from "../../../src/shared/api.ts";
 import { failureMessage, useAction, useFailureAt } from "../action";
@@ -22,12 +22,12 @@ import { ListRow, ListRowTitle } from "./ListRow";
 
 /**
  * Recover, in the Idea's sheet in place of its details (ticket 152, ADR 0026): every
- * conversation the Idea had, any of which resumes in a new Session at its Stage, and the
+ * conversation the Idea had, any of which it carries on in, in a new Session at its Stage, and the
  * Workspace folder's unsaved work, which Save to a branch keeps on a rescue branch without
  * touching the folder.
  */
-export function RecoverView({ idea, onBack }: { idea: Idea; onBack: () => void }) {
-  const [read, setRead] = useState<RecoverRead | { error: string } | undefined>();
+export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }) {
+  const [read, setRead] = useState<RecoverView | { error: string } | undefined>();
   useEffect(() => {
     let current = true;
     api
@@ -93,7 +93,7 @@ function Conversations({
   conversations: RecoveredConversation[];
   ideaId: string;
 }) {
-  const resuming = useFailureAt();
+  const carrying = useFailureAt();
   return (
     <section className="grid gap-2" aria-label="Conversations">
       <h2 className="font-medium">Conversations</h2>
@@ -104,12 +104,12 @@ function Conversations({
       ) : (
         <>
           <p className="text-muted-foreground text-sm">
-            Newest first. Resume opens a new Session at the Idea's Stage, in that
+            Newest first. Carry on opens a new Session at the Idea's Stage, in that
             conversation.
           </p>
           <ItemGroup>
             {conversations.map((conversation) => {
-              const resume = resuming.at(conversation.conversationId);
+              const carryOn = carrying.at(conversation.conversationId);
               const missing = TRANSCRIPT_WORDS[conversation.transcript];
               return (
                 <ListRow key={conversation.conversationId}>
@@ -136,15 +136,15 @@ function Conversations({
                     </span>
                   </ItemContent>
                   <ItemActions>
-                    <Callout error={resume.error}>
+                    <Callout error={carryOn.error}>
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={resuming.busy}
+                        disabled={carrying.busy}
                         onClick={() =>
-                          void resume.attempt(
+                          void carryOn.attempt(
                             api
-                              .resumeConversation(ideaId, conversation.conversationId)
+                              .carryOnIn(ideaId, conversation.conversationId)
                               .then((opened) =>
                                 navigate({
                                   page: "terminal",
@@ -154,7 +154,7 @@ function Conversations({
                           )
                         }
                       >
-                        Resume
+                        Carry on
                       </Button>
                     </Callout>
                   </ItemActions>

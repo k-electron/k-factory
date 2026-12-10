@@ -62,7 +62,7 @@ import { Callout } from "./Callout";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { ListRow, ListRowTitle } from "./ListRow";
-import { RecoverView } from "./RecoverView";
+import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TicketList } from "./TicketList";
@@ -106,7 +106,7 @@ function IdeaPanes({
 }) {
   const [recovering, setRecovering] = useState(false);
   return recovering ? (
-    <RecoverView idea={idea} onBack={() => setRecovering(false)} />
+    <RecoverPane idea={idea} onBack={() => setRecovering(false)} />
   ) : (
     <IdeaDetails
       state={state}

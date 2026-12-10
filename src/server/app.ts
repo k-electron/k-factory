@@ -397,12 +397,12 @@ export function createApp({
     } satisfies RecoverView);
   });
 
-  app.post("/api/ideas/:id/recover/resume", async (c) => {
+  app.post("/api/ideas/:id/recover/carry-on", async (c) => {
     const { conversationId } = (await c.req.json()) as { conversationId?: unknown };
     if (typeof conversationId !== "string") {
       throw new RangeError("conversationId must be a string");
     }
-    const sessionId = await sessions.resume(c.req.param("id"), conversationId);
+    const sessionId = await sessions.carryOnIn(c.req.param("id"), conversationId);
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
   });
 

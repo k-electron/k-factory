@@ -361,18 +361,20 @@ export class Sessions {
   }
 
   /**
-   * Resumes `conversationId`, one the Idea had, in a new Session at the Idea's Stage with that
+   * Carries on in `conversationId`, one the Idea had, in a new Session at the Idea's Stage with that
    * Stage's Launch options, and types the Carry on Prompt in (#152). Refused while a running
    * Session is in that conversation, as Claude Code would refuse it. Returns the new Session.
    */
-  async resume(ideaId: string, conversationId: string): Promise<string> {
+  async carryOnIn(ideaId: string, conversationId: string): Promise<string> {
     const idea = this.store.idea(ideaId);
     const had = this.store
       .conversationsOfIdea(ideaId)
       .some((each) => each.conversationId === conversationId);
     if (!had) throw new NotFound("This Idea never had that conversation");
     if (idea.stageId === null) {
-      throw new Refused("Move the Idea onto the Pipeline before resuming a conversation");
+      throw new Refused(
+        "Move the Idea onto the Pipeline, then carry on in one of its conversations",
+      );
     }
     const workspace = this.store.workspace(idea.workspaceId);
     if (!isFolder(workspace.folder)) {
@@ -389,7 +391,7 @@ export class Sessions {
       );
     if (inUse) {
       throw new Refused(
-        "A running Session is in this conversation. Close it, then resume.",
+        "A running Session is in this conversation. Close it, then carry on here.",
       );
     }
     const stage = this.store.stage(idea.stageId);
