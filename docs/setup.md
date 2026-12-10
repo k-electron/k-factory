@@ -50,7 +50,8 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
 
 - **Updates** happen by themselves every hour. To update now:
   `~/Library/Application\ Support/k-factory/app/scripts/k-factory update`.
-  A new version that fails to build or test is not installed; the log says why.
+  A new version that fails to build or test is not installed. Settings shows the running
+  commit and how the last update went, with the reason if it failed.
 - **Status**: `scripts/k-factory status` in the clone.
 - **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
 - **Remove**: `scripts/k-factory uninstall --purge`, then delete the clone. That ends any
