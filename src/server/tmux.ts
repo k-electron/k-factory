@@ -7,6 +7,7 @@ import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
 import type { SessionAttention, SessionState, TerminalSize } from "../shared/api.ts";
+import type { ReportedConversation } from "./transcript.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -18,6 +19,12 @@ const PREFIX = "kf-";
  * (`claude-launch.ts`) while it has stopped partway through a turn for the Owner.
  */
 export const WAITING_OPTION = "@kf-waiting";
+/**
+ * The pane options a Session's `SessionStart` hook sets: the conversation its Claude Code is
+ * on, and that conversation's transcript file, empty when Claude Code named none (#141).
+ */
+export const CONVERSATION_OPTION = "@kf-conversation";
+export const TRANSCRIPT_OPTION = "@kf-transcript";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -275,6 +282,26 @@ export class TmuxDriver {
       await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
     } catch {
       // The Session has gone.
+    }
+  }
+
+  /**
+   * The conversation and transcript file Session `id`'s Claude Code last reported, as its hook
+   * set them on its first pane, unchecked; undefined once the Session has gone.
+   */
+  async reported(id: string): Promise<ReportedConversation | undefined> {
+    try {
+      const out = await this.run([
+        "display-message",
+        "-p",
+        "-t",
+        this.paneTarget(id),
+        `#{${CONVERSATION_OPTION}}\t#{${TRANSCRIPT_OPTION}}`,
+      ]);
+      const [conversation = "", transcript = ""] = out.replace(/\n$/, "").split("\t");
+      return { conversation, transcript };
+    } catch {
+      return undefined;
     }
   }
 
