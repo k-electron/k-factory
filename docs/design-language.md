@@ -102,12 +102,15 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
    drag's return all animate. A dropped item never reappears where it came from.
 8. **Reduced motion fades.** Under `prefers-reduced-motion`, slides, scales and FLIPs become a
-   cross-fade at `close`. Nothing goes to zero, because a cut is a jump. Motion is never the only
-   sign that something changed.
+   cross-fade at `close`, on Primer's curves. Nothing goes to zero, because a cut is a jump. What
+   changes in place keeps the `hover` timing: a control's colour, a Switch's thumb, a chevron
+   turning. Nothing crosses the screen. A Spinner pulses instead of spinning. Motion is never the
+   only sign that something changed.
 9. **Loading leads into content.** Its space is kept from the start. A Skeleton the size of the
    content shows after 1 s (3.3), and the content fades in at `open`.
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
-    Owner never waits for an animation to finish.
+    Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
+    records the longest block and fails past 100 ms; a real phone is held to 50.
 
 Checked by: a source scan that bans the properties and classes above; e2e that measures layout
 shift around each action (under 0.001), records which properties animate, checks that every

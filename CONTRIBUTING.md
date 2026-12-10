@@ -25,6 +25,9 @@ Host dependencies for development: tmux and git, plus ffmpeg for `pnpm demo` onl
 - `pnpm format`: Biome, writing fixes.
 - `pnpm demo [file]`: records each feature demo in `demos/` as a phone-sized MP4 in
   `demos/out`. Not part of `check:all`.
+- `pnpm demo --before <ref> [file]`: also records the same demo against the web app built at
+  `<ref>` and plays the two side by side, labelled Before and After, in `NNN-name-compare.mp4`.
+  A ticket that fixes how something looks or moves records its demo this way against `main`.
 
 ## Tests
 
