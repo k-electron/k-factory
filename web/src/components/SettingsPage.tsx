@@ -144,6 +144,7 @@ function StageCard({
   };
   const [name, setName] = useState(stage.name);
   const [prompt, setPrompt] = useState(stage.prompt);
+  const [returnPrompt, setReturnPrompt] = useState(stage.returnPrompt);
   const [policy, setPolicy] = useState<SessionPolicy>(stage.policy);
   const [launch, setLaunch] = useState<LaunchOptions>(stage.launch);
   const [saved, setSaved] = useState(true);
@@ -152,13 +153,15 @@ function StageCard({
   const savedValues = JSON.stringify([
     stage.name,
     stage.prompt,
+    stage.returnPrompt,
     stage.policy,
     stage.launch,
   ]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the four
+  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the five
   useEffect(() => {
     setName(stage.name);
     setPrompt(stage.prompt);
+    setReturnPrompt(stage.returnPrompt);
     setPolicy(stage.policy);
     setLaunch(stage.launch);
     setSaved(true);
@@ -253,6 +256,25 @@ function StageCard({
           <SessionPolicyField value={policy} onChange={edit(setPolicy)}>
             Continue carries on the Idea's last conversation, for Stages that build on it.
           </SessionPolicyField>
+          {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
+          {policy === "continue" && (
+            <Field>
+              <FieldLabel htmlFor={`stage-return-prompt-${stage.id}`}>
+                Return Prompt
+              </FieldLabel>
+              <Textarea
+                id={`stage-return-prompt-${stage.id}`}
+                rows={4}
+                className="font-mono text-xs"
+                value={returnPrompt}
+                onChange={(event) => edit(setReturnPrompt)(event.target.value)}
+              />
+              <FieldDescription>
+                Typed instead of the Prompt when an Idea comes back here in the same
+                conversation. Leave it empty to type the Prompt again.
+              </FieldDescription>
+            </Field>
+          )}
           <LaunchOptionFields
             idPrefix={`stage-${stage.id}`}
             value={launch}
@@ -261,7 +283,9 @@ function StageCard({
           <Button
             disabled={saved || name.trim() === ""}
             onClick={() =>
-              attempt(api.updateStage(stage.id, { name, prompt, policy, launch }))
+              attempt(
+                api.updateStage(stage.id, { name, prompt, returnPrompt, policy, launch }),
+              )
             }
           >
             {saved ? "Saved" : "Save"}

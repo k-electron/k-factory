@@ -129,7 +129,7 @@ test("changing a Route keeps an unsaved edit to its Stage", async ({ page }) => 
     .getByRole("list", { name: "Stages" })
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: /Spec$/ }) });
-  const prompt = spec.getByRole("textbox", { name: "Prompt" });
+  const prompt = spec.getByRole("textbox", { name: "Prompt", exact: true });
   await prompt.fill("Half-typed prompt");
   await routesOf(page, "Spec")
     .nth(1)
