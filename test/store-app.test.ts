@@ -71,6 +71,7 @@ const UNDO_MIGRATION: Record<number, string> = {
   15: `DROP TABLE session_conversations;
       ALTER TABLE session_opens DROP COLUMN conversation_id;`,
   16: "ALTER TABLE sessions DROP COLUMN closed_at;",
+  17: "ALTER TABLE sessions DROP COLUMN conversation_lost_at;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */

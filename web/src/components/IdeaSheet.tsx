@@ -42,7 +42,13 @@ import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
-import { canCarryOn, endingWords, sessionLabel, useCarryOn } from "../ending";
+import {
+  canCarryOn,
+  endingWords,
+  LOST_CONVERSATION_WORDS,
+  sessionLabel,
+  useCarryOn,
+} from "../ending";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
@@ -420,6 +426,9 @@ function History({
     .sort((a, b) => a.at - b.at || Number("open" in a) - Number("open" in b));
   // Opens arrive oldest first, so the last one seen for each Session is its newest.
   const newestOpen = new Map(opens.map((open) => [open.sessionId, open.id]));
+  const firstOpen = new Map(
+    [...opens].reverse().map((open) => [open.sessionId, open.id]),
+  );
   return (
     <section className="grid gap-2" aria-label="History">
       <h2 className="font-medium">History</h2>
@@ -442,6 +451,7 @@ function History({
               open={event.open}
               session={sessions.find((s) => s.id === event.open.sessionId)}
               newest={newestOpen.get(event.open.sessionId) === event.open.id}
+              first={firstOpen.get(event.open.sessionId) === event.open.id}
               stages={stages}
             />
           ),
@@ -483,12 +493,15 @@ function SessionItem({
   open,
   session,
   newest,
+  first,
   stages,
 }: {
   open: SessionOpen;
   session: Session | undefined;
   /** Whether this is the Session's newest open, the one row that carries its controls. */
   newest: boolean;
+  /** Whether this is the open that started the Session, which says how it started. */
+  first: boolean;
   stages: AppState["stages"];
 }) {
   const state = session?.state ?? "stopped";
@@ -519,6 +532,9 @@ function SessionItem({
             {session ? ` · ${session.launch.model}` : ""}
           </span>
         </ListRowTitle>
+        {first && session?.conversationLost ? (
+          <p className="text-muted-foreground text-sm">{LOST_CONVERSATION_WORDS}</p>
+        ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
         <ErrorAlert error={carrying.error} />
       </ItemContent>

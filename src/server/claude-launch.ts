@@ -6,6 +6,7 @@ import {
 import {
   CONVERSATION_OPTION,
   EXIT_OPTION,
+  FELL_BACK_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
 } from "./tmux.ts";
@@ -167,7 +168,9 @@ const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });
  * run one conversation twice: `--session-id` fails on an id that already has a conversation.
  * When a resumed Claude Code fails for another reason, its message stays in the pane above
  * the second one. A resume ended by a signal is not retried, so its signal stays the
- * Session's ending (#149). It runs under `/bin/sh`, the system's POSIX shell, as k-bench does.
+ * Session's ending (#149). A fallback sets the pane's @kf-fell-back option, and once the
+ * new conversation reports itself, the Session says its conversation couldn't be found
+ * (#150). It runs under `/bin/sh`, the system's POSIX shell, as k-bench does.
  *
  * Claude Code runs as the script's child, not in its place, so the script can put its exit
  * status in the pane's @kf-exit option once it ends (#149). The script then ends with
@@ -193,6 +196,7 @@ if [ "$resume" = 1 ]; then
   status=$?
   # Ended by a signal is not "nothing to resume": that status stands.
   if [ "$status" -eq 0 ] || [ "$status" -gt 128 ]; then exit "$status"; fi
+  tmux set-option -p -t "$TMUX_PANE" ${FELL_BACK_OPTION} 1 >/dev/null 2>&1
 fi
 run_claude --session-id "$conversation" "$@"
 `;

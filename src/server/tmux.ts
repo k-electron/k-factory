@@ -34,6 +34,11 @@ export const CONVERSATION_OPTION = "@kf-conversation";
  * tmux's own `pane_dead_status` can stay empty while Claude Code's process waits to be reaped.
  */
 export const EXIT_OPTION = "@kf-exit";
+/**
+ * The pane option the launcher sets when a resume failed and it started the conversation
+ * afresh instead (#150).
+ */
+export const FELL_BACK_OPTION = "@kf-fell-back";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
@@ -112,6 +117,8 @@ export interface HeldSession {
   conversation: string;
   /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
   exit: ExitStatus | null;
+  /** The launcher's resume failed, so it started the conversation afresh (#150). */
+  fellBack: boolean;
 }
 
 export class TmuxDriver {
@@ -228,7 +235,7 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -236,8 +243,17 @@ export class TmuxDriver {
     const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
-      const [name, dead, waiting, bell, conversation = "", status, signal, recorded] =
-        line.split(" ");
+      const [
+        name,
+        dead,
+        waiting,
+        bell,
+        conversation = "",
+        status,
+        signal,
+        recorded,
+        fellBack,
+      ] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
       if (held.has(id)) continue;
@@ -245,7 +261,7 @@ export class TmuxDriver {
       const attention =
         state === "exited" ? null : waiting ? "waiting" : bell ? "bell" : null;
       const exit = state === "exited" ? exitOf(recorded, status, signal) : null;
-      held.set(id, { state, attention, conversation, exit });
+      held.set(id, { state, attention, conversation, exit, fellBack: fellBack === "1" });
     }
     return held;
   }
