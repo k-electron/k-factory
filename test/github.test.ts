@@ -32,16 +32,42 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("opening an Issue puts it in the folder's repo and names it by number", async () => {
-  expect(await github.openIssue(folder, "Dark mode", "Follow the system")).toEqual({
+test("opening an Idea's Issue puts it in the folder's repo and names it by number", async () => {
+  expect(await github.openIdeaIssue(folder, "Dark mode", "Follow the system")).toEqual({
     issue: "#41",
   });
-  expect(await github.openIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
   expect(readRepo(folder).issues).toMatchObject([
     { number: 41, title: "Dark mode", body: "Follow the system", state: "open" },
     { number: 42, title: "Search", body: "", state: "open" },
   ]);
   expect(ghCalls(root).every((call) => call.args[0] === "api")).toBe(true);
+});
+
+test("an Idea's Issue is labelled idea, and the label is made once per folder", async () => {
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  const repo = readRepo(folder);
+  expect(repo.issues.map((issue) => issue.labels)).toEqual([["idea"], ["idea"]]);
+  expect(repo.labels).toMatchObject([{ name: "idea" }]);
+  const labelPosts = ghCalls(root).filter((call) => call.args[1]?.endsWith("/labels"));
+  expect(labelPosts).toHaveLength(1);
+});
+
+test("a label that is already there is no error", async () => {
+  editRepo(folder, (repo) => {
+    repo.labels.push({ name: "idea", color: "000000", description: "Mine" });
+  });
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  expect(readRepo(folder).labels).toMatchObject([{ name: "idea", color: "000000" }]);
+});
+
+test("a repo where the label can't be made still gets the Issue, and tries the label again", async () => {
+  writeFileSync(join(folder, "gh-no-labels"), "");
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  rmSync(join(folder, "gh-no-labels"));
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  expect(readRepo(folder).labels).toMatchObject([{ name: "idea" }]);
 });
 
 test("a snapshot reads the repo's idea Issues, and an unchanged repo answers from its ETag", async () => {

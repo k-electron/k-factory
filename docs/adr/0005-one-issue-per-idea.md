@@ -1,5 +1,7 @@
 # 5. Each Idea has one Issue, opened when it enters the Pipeline
 
+Superseded in part by ADR 0011: the Issue now opens when the Idea is added.
+
 When an Idea moves onto the Pipeline, k-factory opens a GitHub Issue for it in the Workspace's repo; that one Issue is filled into every Stage's Prompt, `/to-spec` writes the spec into it and `/to-tickets` hangs its tickets off it as sub-issues. The owner asked for the matching Issue to be loaded in advance at every Stage, and an Issue opened up front is known for certain.
 
 ## Considered Options
