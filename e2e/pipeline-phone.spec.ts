@@ -152,8 +152,9 @@ test("an Idea's sheet deletes it, once the Owner confirms", async ({ page }) => 
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Dark mode");
   await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(async () => (await h.state()).ideas).toHaveLength(0);
   await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toHaveCount(
     0,
   );
-  expect((await h.state()).ideas).toHaveLength(0);
 });
