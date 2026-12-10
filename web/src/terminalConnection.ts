@@ -1,16 +1,14 @@
 /**
  * A Device's end of a terminal socket: xterm.js shows what tmux sends, and keystrokes and
- * size changes go back. It reconnects after a dropped connection while the Session runs.
+ * size changes go back. It reconnects after a dropped connection while the Session runs,
+ * keeping what was typed meanwhile (`keepConnected.ts`, #51).
  */
 
 import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import { Terminal } from "@xterm/xterm";
-import {
-  TERMINAL_PATH,
-  TERMINAL_SESSION_ENDED,
-  type TerminalClientMessage,
-} from "../../src/shared/api.ts";
+import { TERMINAL_PATH, type TerminalClientMessage } from "../../src/shared/api.ts";
+import { type KeptConnection, keepConnected } from "./keepConnected.ts";
 import { type MirroredField, mirrorTypedLine } from "./mirroredField";
 import { touchScrolls } from "./touchScroll";
 import { wheelReports } from "./wheelReports";
@@ -56,15 +54,48 @@ export interface TerminalConnection {
   dispose(): void;
 }
 
+/**
+ * Retries when the page becomes visible again, or the browser comes back online while the
+ * page is visible: a hidden page is a sleeping phone, where a socket only drops again (k-bench
+ * fixed the same in its reconnect).
+ */
+function retryWhenAwake(retry: () => void): () => void {
+  const retryIfVisible = () => {
+    if (document.visibilityState !== "hidden") retry();
+  };
+  document.addEventListener("visibilitychange", retryIfVisible);
+  window.addEventListener("online", retryIfVisible);
+  return () => {
+    document.removeEventListener("visibilitychange", retryIfVisible);
+    window.removeEventListener("online", retryIfVisible);
+  };
+}
+
+/**
+ * A soft reset (DECSTR), then the start of a synchronized update (DEC mode 2026): what goes
+ * before tmux's redraw when a new socket replaces the screen an earlier one drew. xterm.js
+ * keeps the old screen until tmux ends its redraw's own synchronized update (its `sync`
+ * terminal feature, `src/server/tmux.ts`), then draws the new one whole, in one frame (#51,
+ * from k-bench). Not a full reset (RIS), which empties the drawn screen at once.
+ */
+const RESET_AND_HOLD_FRAMES = "\x1b[!p\x1b[?2026h";
+
 const FALLBACK_FONT = "ui-monospace, Menlo, monospace";
 const FONT = `"JetBrains Mono", ${FALLBACK_FONT}`;
 const FONT_SIZE = 13;
 const FONT_PROBE = `${FONT_SIZE}px "JetBrains Mono"`;
 
+export interface TerminalEvents {
+  /** The Session ended: there is nothing left to show. */
+  onEnded(): void;
+  /** True while the socket is down and retries go on; false once one is open again. */
+  onReconnecting(on: boolean): void;
+}
+
 export function connectTerminal(
   element: HTMLElement,
   sessionId: string,
-  onEnded: () => void,
+  { onEnded, onReconnecting }: TerminalEvents,
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
@@ -95,30 +126,32 @@ export function connectTerminal(
   // Sent as typed, a line feed: Claude Code's new line, where Enter sends a carriage return.
   const stopShiftEnter = shiftEnterStartsNewLine(element, () => typeKey("\n"));
 
-  let socket: WebSocket | undefined;
+  let connection: KeptConnection | undefined;
   let disposed = false;
-  let retry: number | undefined;
 
-  const send = (message: TerminalClientMessage) => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-  };
+  const send = (message: TerminalClientMessage) =>
+    connection?.send(JSON.stringify(message));
 
+  // Connects once the font is in and the size is final: tmux starts at the size the socket
+  // asks for. Each retry opens at the terminal's size then.
   const connect = () => {
-    const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-    const url = `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`;
-    socket = new WebSocket(url);
-    socket.onmessage = (event) => terminal.write(event.data as string);
-    socket.onclose = (event) => {
-      if (disposed) return;
-      if (event.code === TERMINAL_SESSION_ENDED) {
-        onEnded();
-        return;
-      }
-      retry = window.setTimeout(connect, 1000);
-    };
+    connection = keepConnected({
+      open: () => {
+        const scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        return new WebSocket(
+          `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`,
+        );
+      },
+      wake: retryWhenAwake,
+      output: (data, replacesScreen) =>
+        terminal.write(replacesScreen ? RESET_AND_HOLD_FRAMES + data : data),
+      reconnecting: (on) => {
+        onReconnecting(on);
+        typedLine?.clear(); // the keyboard starts a fresh line as the socket drops, and as it returns
+      },
+      ended: onEnded,
+    });
   };
-  // Connect once the font is in and the size is final: tmux starts at the size the socket
-  // asks for, and a resize sent while the socket is still connecting is lost.
   if (fontLoaded) connect();
   else
     void document.fonts
@@ -156,12 +189,11 @@ export function connectTerminal(
     focus: () => terminal.focus(),
     dispose() {
       disposed = true;
-      window.clearTimeout(retry);
+      connection?.close();
       typedLine?.dispose();
       stopShiftEnter();
       stopTouchScroll();
       reports.dispose();
-      socket?.close();
       terminal.dispose();
     },
   };
