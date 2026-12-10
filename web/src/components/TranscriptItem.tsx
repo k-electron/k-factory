@@ -1,0 +1,128 @@
+import { ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import type {
+  TranscriptItem,
+  TranscriptToolInput,
+  TranscriptToolItem,
+} from "../../../src/shared/transcript.ts";
+import { Markdown } from "./Markdown";
+
+/** A block folded to one line, which a tap opens and folds again. */
+function Folded({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  return (
+    <Collapsible className="rounded-md border text-xs">
+      <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-1 px-2 text-left text-muted-foreground hover:text-foreground [&[data-state=open]>svg]:rotate-90">
+        <ChevronRight className="size-3.5 shrink-0 transition-transform" aria-hidden />
+        <span className="truncate">{summary}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="flex flex-col gap-2 px-2 pb-2">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** Text shown as it is, in the code font, wrapped. */
+function Code({ children }: { children: string }) {
+  return (
+    <pre className="whitespace-pre-wrap break-words rounded bg-muted p-2 font-mono text-xs">
+      {children}
+    </pre>
+  );
+}
+
+/** An entry as it was in the file: indented when it is JSON, else as it was. */
+function rawText(json: string): string {
+  try {
+    return JSON.stringify(JSON.parse(json), null, 2);
+  } catch {
+    return json;
+  }
+}
+
+function ToolInput({ input }: { input: TranscriptToolInput }) {
+  switch (input.form) {
+    case "command":
+      return <Code>{input.command}</Code>;
+    case "edit":
+      return (
+        <>
+          <p className="font-mono">{input.path}</p>
+          {input.before ? <Code>{input.before}</Code> : null}
+          <Code>{input.after}</Code>
+        </>
+      );
+    case "json":
+      return <Code>{input.json}</Code>;
+  }
+}
+
+function Tool({ item }: { item: TranscriptToolItem }) {
+  const { result } = item;
+  return (
+    <>
+      <ToolInput input={item.input} />
+      {result ? (
+        <>
+          <p className={result.isError ? "text-destructive" : "text-muted-foreground"}>
+            {result.isError ? "Failed" : "Result"}
+          </p>
+          <Code>{result.text}</Code>
+          {result.truncated ? (
+            <p className="text-muted-foreground">Cut here: the result is longer.</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-muted-foreground">No result yet</p>
+      )}
+    </>
+  );
+}
+
+/**
+ * One item of a turn: the Owner's message and Claude's replies in full; thinking, tool calls
+ * and anything unrecognised folded to one line (ticket 141).
+ */
+export function TranscriptItemView({ item }: { item: TranscriptItem }) {
+  switch (item.kind) {
+    case "prompt":
+      return (
+        <Markdown
+          text={item.text}
+          className="max-w-[85%] self-end rounded-lg bg-muted px-3 py-2"
+        />
+      );
+    case "reply":
+      return <Markdown text={item.text} />;
+    case "thinking":
+      return (
+        <Folded summary="Thinking">
+          <p className="whitespace-pre-wrap break-words">{item.text}</p>
+        </Folded>
+      );
+    case "tool":
+      return (
+        <Folded
+          summary={
+            <>
+              <span className="font-medium text-foreground">{item.name}</span>{" "}
+              <span className="font-mono">{item.summary}</span>
+            </>
+          }
+        >
+          <Tool item={item} />
+        </Folded>
+      );
+    case "raw":
+      return (
+        <Folded summary="Unrecognised entry">
+          <Code>{rawText(item.json)}</Code>
+        </Folded>
+      );
+  }
+}

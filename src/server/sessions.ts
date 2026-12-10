@@ -10,10 +10,12 @@ import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
 import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pipeline.ts";
+import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
 import type { TmuxDriver } from "./tmux.ts";
+import { readTranscriptPage, reportedTranscript } from "./transcript.ts";
 
 export class Refused extends Error {}
 
@@ -35,6 +37,17 @@ export class Sessions {
     this.store = store;
     this.tmux = tmux;
     this.claudeProgram = claudeProgram;
+  }
+
+  /**
+   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, or
+   * the one `before` a cursor. Undefined when tmux doesn't hold the Session.
+   */
+  async transcript(id: string, before?: string): Promise<TranscriptPage | undefined> {
+    const reported = await this.tmux.reported(id);
+    if (!reported) return undefined;
+    const path = reportedTranscript(reported);
+    return path === null ? { status: "restart" } : readTranscriptPage(path, before);
   }
 
   async list(): Promise<Session[]> {
