@@ -204,7 +204,8 @@ const AI_DLC_BY_NAME = new Map(AI_DLC_STAGES.map((s) => [s.name, s]));
 /**
  * The Stages a new install starts with: the AI-DLC Stages, with Wayfind now resolving one
  * ticket of a map, and the Stages Matt Pocock's other flows start at (#98): Chart draws a
- * wayfinder map, Triage sorts an Issue someone else opened, Research answers a question.
+ * wayfinder map, Triage sorts an Issue someone else opened, Research answers a question,
+ * Decide settles one decision of a map.
  * Changing them later is done in Settings.
  */
 export const DEFAULT_STAGES: readonly StageDefinition[] = [
@@ -228,6 +229,13 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
     name: "Research",
     prompt:
       "/research\n\nQuestion: {{title}} {{issue}}\n\n{{notes}}\n\nLink the findings from {{issue}}.",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Decide",
+    prompt:
+      "/grill-with-docs\n\nGrill me on one decision from the map until it's made, then write the decision and why to {{issue}}.\n\nDecision: {{title}}\n\n{{notes}}",
     policy: "fresh",
     launch: OPUS_HIGH,
   },
@@ -269,6 +277,7 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
   ["Wayfind", kept(AI_DLC_ROUTES, "Wayfind")],
   ["Prototype", kept(AI_DLC_ROUTES, "Prototype")],
   ["Research", [{ name: "", to: null }]],
+  ["Decide", [{ name: "Decided", to: null }]],
   ["Spec", kept(AI_DLC_ROUTES, "Spec")],
   ["Tickets", kept(AI_DLC_ROUTES, "Tickets")],
   ["Build", kept(AI_DLC_ROUTES, "Build")],
@@ -285,7 +294,15 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
 ]);
 
 /** The colours a Flow's line and its Ideas' dots can take, as the board names them. */
-export const FLOW_COLORS = ["blue", "purple", "amber", "red", "green", "teal"] as const;
+export const FLOW_COLORS = [
+  "blue",
+  "purple",
+  "amber",
+  "red",
+  "green",
+  "teal",
+  "pink",
+] as const;
 export type FlowColor = (typeof FLOW_COLORS)[number];
 
 /** A Flow as defined: its name, colour and Stages in order, by name. */
@@ -298,7 +315,9 @@ export interface FlowDefinition {
 /**
  * Matt Pocock's flows (#98), each a line over the shared Stages. Grill is his main flow;
  * Wayfinder charts a map for an Idea too big to grill at once; Triage takes an Issue someone
- * else opened; Diagnose fixes a bug; Prototype and Research answer one question each. The
+ * else opened; Diagnose fixes a bug; Prototype and Research answer one question each, and
+ * Decide grills one decision of a wayfinder map, which every grilling Stage does with
+ * grill-with-docs. The
  * first Flow with a Stage is the one a Move onto it from elsewhere picks.
  */
 export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
@@ -316,6 +335,7 @@ export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
   { name: "Diagnose", color: "red", stages: ["Diagnose", "Review", "Retro"] },
   { name: "Prototype", color: "green", stages: ["Prototype"] },
   { name: "Research", color: "teal", stages: ["Research"] },
+  { name: "Decide", color: "pink", stages: ["Decide"] },
 ];
 
 /** What a Prompt template is filled with. */
