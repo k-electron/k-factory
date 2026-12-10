@@ -36,6 +36,10 @@ import {
   DEFAULT_STAGES,
   FIRST_ROUTES,
   FIRST_STAGES,
+  type FlowDefinition,
+  MATT_FLOWS,
+  MATT_FLOWS_ROUTES,
+  MATT_FLOWS_STAGES,
   type RouteDefinition,
   type SessionPolicy,
   type StageDefinition,
@@ -214,6 +218,9 @@ Open the tickets as sub-issues of {{issue}}.'
   -- a later sync puts it there.
   ALTER TABLE ideas ADD COLUMN link_error TEXT NOT NULL DEFAULT '';
   `,
+  `
+  -- The Implement Stage and the Small Flow (#100): data only, done by upgradeToImplement.
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -222,6 +229,8 @@ const ROUTES_MIGRATION = 5;
 const AI_DLC_MIGRATION = 6;
 /** The migration that brings every install onto Matt Pocock's flows (#99). */
 const FLOWS_MIGRATION = 7;
+/** The migration that adds Implement for work with no tickets (#100). */
+const IMPLEMENT_MIGRATION = 13;
 
 export interface WorkspaceRow {
   id: string;
@@ -310,6 +319,7 @@ export class Store {
         if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
         if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
         if (index === FLOWS_MIGRATION) this.upgradeToFlows();
+        if (index === IMPLEMENT_MIGRATION) this.upgradeToImplement();
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
@@ -474,14 +484,10 @@ export class Store {
    * Flows are drawn through the Stages that exist, and each Idea joins a Flow by its Stage.
    */
   private upgradeToFlows(): void {
-    this.upgradeStages(AI_DLC_STAGES, DEFAULT_STAGES);
-    const added = this.addNewStages(AI_DLC_STAGES, DEFAULT_STAGES);
+    this.upgradeStages(AI_DLC_STAGES, MATT_FLOWS_STAGES);
+    const added = this.addNewStages(AI_DLC_STAGES, MATT_FLOWS_STAGES);
     const idOf = this.stageIdsByKey();
-    for (const stage of this.stages()) {
-      if (!added.has(stage.id)) continue;
-      for (const route of resolveRoutes(DEFAULT_ROUTES, stage.name, idOf))
-        this.insertRoute(stage.id, route.name, route.toStageId);
-    }
+    this.insertDefaultRoutes(MATT_FLOWS_ROUTES, added, idOf);
     const [grill, chart, wayfind] = ["Grill", "Chart", "Wayfind"].map((name) =>
       idOf.get(stageKey(name)),
     );
@@ -492,12 +498,126 @@ export class Store {
         )
         .run(chart, grill, "Too big: chart a map", wayfind);
     }
-    this.insertDefaultFlows(idOf);
+    this.insertDefaultFlows(MATT_FLOWS, idOf);
     this.placeIdeasOnFlows();
   }
 
-  /** Writes the default Flows through the Stages that exist; a Flow with none is left out. */
-  private insertDefaultFlows(idOf: ReadonlyMap<string, string>): void {
+  /** Gives each of the `added` Stages its routes from `defaults`. */
+  private insertDefaultRoutes(
+    defaults: ReadonlyMap<string, readonly RouteDefinition[]>,
+    added: ReadonlySet<string>,
+    idOf: ReadonlyMap<string, string>,
+  ): void {
+    for (const stage of this.stages()) {
+      if (!added.has(stage.id)) continue;
+      for (const route of resolveRoutes(defaults, stage.name, idOf))
+        this.insertRoute(stage.id, route.name, route.toStageId);
+    }
+  }
+
+  /**
+   * Adds Implement for work with no tickets (#100), keeping the Owner's work as the Flows
+   * upgrade did: Implement comes after Build with its route; small work's routes go to it
+   * where they still go to Build by their default names, and Review gains a way back to it
+   * where its "Changes requested" still goes to Build; Small is drawn after Grill, Triage's
+   * line runs through Implement, and an Idea left at a Stage its line no longer reaches joins
+   * the first line that does.
+   */
+  private upgradeToImplement(): void {
+    this.upgradeStages(MATT_FLOWS_STAGES, DEFAULT_STAGES);
+    const added = this.addNewStages(MATT_FLOWS_STAGES, DEFAULT_STAGES);
+    const idOf = this.stageIdsByKey();
+    this.insertDefaultRoutes(DEFAULT_ROUTES, added, idOf);
+    const [build, implement, review] = ["Build", "Implement", "Review"].map((name) =>
+      idOf.get(stageKey(name)),
+    );
+    if (build === undefined || implement === undefined) return;
+    const retarget = this.db.prepare(
+      "UPDATE routes SET to_stage_id = ? WHERE stage_id = ? AND name = ? AND to_stage_id = ?",
+    );
+    for (const [stage, name] of [
+      ["Grill", "Small: build it now"],
+      ["Wayfind", "Turned out small"],
+      ["Triage", "Ready for an agent"],
+    ] as const) {
+      const from = idOf.get(stageKey(stage));
+      if (from !== undefined) retarget.run(implement, from, name, build);
+    }
+    const back = this.stages()
+      .find((stage) => stage.id === review)
+      ?.routes.filter((route) => route.name === "Changes requested");
+    if (
+      review !== undefined &&
+      back?.some((route) => route.toStageId === build) &&
+      !back.some((route) => route.toStageId === implement)
+    )
+      this.insertRoute(review, "Changes requested", implement);
+    this.redrawFlows(idOf);
+  }
+
+  /**
+   * Draws #100's Flows over #99's: the Flows #99 drew take today's Stages, and today's new
+   * Flows are added in their places. Flows can't be edited yet, so nothing of the Owner's is
+   * lost. Ideas on a line that no longer reaches their Stage, or Done Stage, join the first
+   * line that does.
+   */
+  private redrawFlows(idOf: ReadonlyMap<string, string>): void {
+    const existing = new Map(this.flows().map((flow) => [flow.name, flow.id]));
+    const insertFlow = this.db.prepare(
+      "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
+    );
+    const placeFlow = this.db.prepare("UPDATE flows SET position = ? WHERE id = ?");
+    const clearStages = this.db.prepare("DELETE FROM flow_stages WHERE flow_id = ?");
+    const insertFlowStage = this.db.prepare(
+      "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
+    );
+    DEFAULT_FLOWS.forEach((flow, position) => {
+      const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
+      let id = existing.get(flow.name);
+      if (id === undefined) {
+        if (stageIds.length === 0) return;
+        id = randomUUID();
+        insertFlow.run(id, flow.name, flow.color, position);
+      } else placeFlow.run(position, id);
+      clearStages.run(id);
+      stageIds.forEach((stageId, at) => {
+        insertFlowStage.run(id, stageId, at);
+      });
+    });
+    const reaches = new Set(
+      this.flows().flatMap((flow) =>
+        flow.stageIds.map((stageId) => `${flow.id} ${stageId}`),
+      ),
+    );
+    const lastStage = this.db.prepare(
+      "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+    );
+    const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
+    const ideas = this.db
+      .prepare(
+        "SELECT id, stage_id AS stageId, done_at AS doneAt, flow_id AS flowId FROM ideas WHERE flow_id IS NOT NULL",
+      )
+      .all() as Array<{
+      id: string;
+      stageId: string | null;
+      doneAt: number | null;
+      flowId: string;
+    }>;
+    for (const idea of ideas) {
+      const stageId =
+        idea.stageId ??
+        (lastStage.get(idea.id) as { stage: string | null } | undefined)?.stage ??
+        null;
+      if (stageId === null || reaches.has(`${idea.flowId} ${stageId}`)) continue;
+      place.run(this.flowFor(stageId, null), idea.id);
+    }
+  }
+
+  /** Writes `flows` through the Stages that exist; a Flow with none is left out. */
+  private insertDefaultFlows(
+    flows: readonly FlowDefinition[],
+    idOf: ReadonlyMap<string, string>,
+  ): void {
     const insertFlow = this.db.prepare(
       "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
     );
@@ -505,7 +625,7 @@ export class Store {
       "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
     );
     let position = 0;
-    for (const flow of DEFAULT_FLOWS) {
+    for (const flow of flows) {
       const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
       if (stageIds.length === 0) continue;
       const id = randomUUID();

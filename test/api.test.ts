@@ -197,6 +197,7 @@ describe("the Pipeline", () => {
       "Spec",
       "Tickets",
       "Build",
+      "Implement",
       "Review",
       "Retro",
       "Triage",
@@ -204,6 +205,7 @@ describe("the Pipeline", () => {
     ]);
     expect(flows.map((f) => f.name)).toEqual([
       "Grill",
+      "Small",
       "Wayfinder",
       "Triage",
       "Diagnose",
@@ -381,9 +383,9 @@ describe("Flows", () => {
     const ws = await workspace();
     const fix = await idea(ws.id, "Typo");
     const triage = await flow("Triage");
-    const build = await stage("Build");
+    const implement = await stage("Implement");
     const moved = await h.api<MoveResponse>("POST", `/api/ideas/${fix.id}/moves`, {
-      to: build.id,
+      to: implement.id,
       flowId: triage.id,
     });
     expect(moved.body.idea.flowId).toBe(triage.id);
@@ -1117,19 +1119,24 @@ describe("Routes", () => {
         "→ Spec",
         "Needs a prototype → Prototype",
         "Too big: chart a map → Chart",
-        "Small: build it now → Build",
+        "Small: build it now → Implement",
       ],
       Chart: ["→ Wayfind", "No fog: grill it → Grill"],
-      Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+      Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
       Prototype: ["Answered → Grill"],
       Research: ["→ Done"],
       Decide: ["Decided → Done"],
       Spec: ["→ Tickets", "Needs more grilling → Grill"],
       Tickets: ["→ Build"],
       Build: ["→ Review"],
-      Review: ["Merged → Retro", "Changes requested → Build"],
+      Implement: ["→ Review"],
+      Review: [
+        "Merged → Retro",
+        "Changes requested → Build",
+        "Changes requested → Implement",
+      ],
       Retro: ["→ Done"],
-      Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+      Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
       Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
     });
   });

@@ -97,6 +97,8 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
+  // Diagnose is the fifth line; a taller window keeps it on screen without scrolling mid-drag.
+  await page.setViewportSize({ width: 1280, height: 1000 });
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
   const line = page.getByRole("region", { name: "Diagnose line" });
