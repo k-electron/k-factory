@@ -5,6 +5,7 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { Ticket } from "../shared/api.ts";
 import { type Label, STAGE_PREFIX } from "./stage-label.ts";
 
 const run = promisify(execFile);
@@ -78,10 +79,15 @@ export function issueNumber(reference: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
+/** An Idea's Tickets as read from GitHub, or why they couldn't be. */
+export type IdeaTickets = { tickets: Ticket[] } | GhError;
+
 export class GitHub {
   private readonly ghProgram: string;
   /** The ETag of the last full read's first page, by folder. */
   private readonly etags = new Map<string, string>();
+  /** The last answer to each GET that is read again with its ETag, by folder and path. */
+  private readonly answers = new Map<string, { etag: string; body: string }>();
   /** Labels each folder's repo already has, by folder. */
   private readonly labelled = new Map<string, Set<string>>();
 
@@ -200,17 +206,17 @@ export class GitHub {
     this.labelled.set(folder, made);
   }
 
+  /** Forgets the last read of `folder`, so the next one reads every page again. */
+  forgetRead(folder: string): void {
+    this.etags.delete(folder);
+  }
+
   /**
    * Reads every Issue labelled `idea` in `folder`'s repo, open or closed. They come most recently
    * updated first, so an edit, a label change or a new Issue shows on the first page, and that
    * page's ETag tells whether anything changed: GitHub answers an unchanged repo with 304, which
    * costs no rate limit. The ETag is kept only once every page has been read.
    */
-  /** Forgets the last read of `folder`, so the next one reads every page again. */
-  forgetRead(folder: string): void {
-    this.etags.delete(folder);
-  }
-
   async readIdeaIssues(folder: string): Promise<IdeaIssues> {
     const issues: GitHubIssue[] = [];
     let etag: string | undefined;
@@ -236,6 +242,89 @@ export class GitHub {
     if (etag) this.etags.set(folder, etag);
     else this.etags.delete(folder);
     return { issues };
+  }
+
+  /**
+   * Reads an Idea's Tickets (#90): the sub-issues of its Issue that aren't labelled `idea`, in
+   * GitHub's order. For each open one, the open issues it is blocked by are read from that issue
+   * itself, as the sub-issues list doesn't carry them. Each read sends the ETag of its last
+   * answer, so an unchanged one costs no rate limit.
+   */
+  async readTickets({ folder, number }: IssueRef): Promise<IdeaTickets> {
+    const subIssues = await this.readAll(
+      folder,
+      "read the Tickets",
+      `repos/{owner}/{repo}/issues/${number}/sub_issues`,
+    );
+    if ("error" in subIssues) return subIssues;
+    const tickets: Ticket[] = [];
+    for (const issue of subIssues.items) {
+      if (issueLabels(issue).includes(IDEA_LABEL.name)) continue;
+      const done = issue.state === "closed";
+      let waitingOn: Ticket["waitingOn"] = [];
+      if (!done) {
+        const blockers = await this.readAll(
+          folder,
+          "read what blocks a Ticket",
+          `repos/{owner}/{repo}/issues/${issue.number}/dependencies/blocked_by`,
+        );
+        if ("error" in blockers) return blockers;
+        waitingOn = blockers.items
+          .filter((blocker) => blocker.state === "open")
+          .map(({ number, title }) => ({ number, title }));
+      }
+      tickets.push({
+        number: issue.number,
+        title: issue.title,
+        done,
+        url: issue.html_url,
+        waitingOn,
+      });
+    }
+    return { tickets };
+  }
+
+  /** Every page of a list of issues, each read with the ETag of its last answer. */
+  private async readAll(
+    folder: string,
+    doing: string,
+    path: string,
+  ): Promise<{ items: RestIssue[] } | GhError> {
+    const items: RestIssue[] = [];
+    for (let page = 1; ; page++) {
+      const read = await this.cachedGet(
+        folder,
+        doing,
+        `${path}?per_page=${PAGE}&page=${page}`,
+      );
+      if ("error" in read) return read;
+      const pageItems = JSON.parse(read.body) as RestIssue[];
+      items.push(...pageItems);
+      if (pageItems.length < PAGE) return { items };
+    }
+  }
+
+  /** A GET that sends the ETag of its last answer, and on 304 gives that answer again. */
+  private async cachedGet(
+    folder: string,
+    doing: string,
+    path: string,
+  ): Promise<{ body: string } | GhError> {
+    const key = `${folder}\n${path}`;
+    const known = this.answers.get(key);
+    const response = await this.api(
+      folder,
+      doing,
+      path,
+      known ? ["-H", `If-None-Match: ${known.etag}`] : [],
+      [304],
+    );
+    if ("error" in response) return response;
+    if (response.status === 304 && known) return { body: known.body };
+    const etag = response.headers.get("etag");
+    if (etag) this.answers.set(key, { etag, body: response.body });
+    else this.answers.delete(key);
+    return { body: response.body };
   }
 
   /**
@@ -285,6 +374,7 @@ interface RestIssue {
   state: "open" | "closed";
   state_reason: string | null;
   labels: Array<{ name: string } | string>;
+  html_url: string;
   pull_request?: unknown;
 }
 
@@ -295,8 +385,13 @@ function fromRest(issue: RestIssue): GitHubIssue {
     body: issue.body ?? "",
     state: issue.state,
     stateReason: issue.state_reason,
-    labels: issue.labels.map((label) => (typeof label === "string" ? label : label.name)),
+    labels: issueLabels(issue),
   };
+}
+
+/** An issue's label names, which GitHub sends as objects or, now and then, as names. */
+function issueLabels(issue: RestIssue): string[] {
+  return issue.labels.map((label) => (typeof label === "string" ? label : label.name));
 }
 
 /** A write's outcome from gh's response: nothing on success, else its error. */

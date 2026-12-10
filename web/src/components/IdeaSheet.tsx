@@ -46,6 +46,7 @@ import { ErrorAlert } from "./ErrorAlert";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { TicketList } from "./TicketList";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -104,6 +105,12 @@ function IdeaDetails({
       </SheetHeader>
       <AppSheetBody>
         <IdeaFields idea={idea} stages={state.stages} flows={state.flows} />
+        {idea.tickets.length > 0 ? (
+          <>
+            <Separator />
+            <TicketList tickets={idea.tickets} />
+          </>
+        ) : null}
         <Separator />
         {stage ? (
           <OpenSession
