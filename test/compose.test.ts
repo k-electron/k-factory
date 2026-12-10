@@ -84,6 +84,8 @@ describe("sending a message from the Compose field", () => {
     const sent = await sendMessage(sessionId, { text: "too late" });
     expect(sent.status).toBe(409);
     expect(sent.body.error).toMatch(/exited/i);
+    // It says what to do next (design language 4).
+    expect(sent.body.error).toMatch(/Carry on/);
   });
 
   test("is refused while the Session is Waiting, saying to answer in the terminal, and sends nothing", async () => {
@@ -109,6 +111,7 @@ describe("sending a message from the Compose field", () => {
     const sent = await sendMessage(sessionId, { text: "too late" });
     expect(sent.status).toBe(409);
     expect(sent.body.error).toMatch(/stopped/i);
+    expect(sent.body.error).toMatch(/Carry on/);
   });
 
   test("needs text, and a Session that exists", async () => {
