@@ -7,6 +7,12 @@
 // Like Claude Code, it saves a conversation only once a line is sent: `--resume` fails with
 // exit 1 when nothing was saved, and `--session-id` fails with exit 1 on an id that was.
 // `/print N` prints N numbered lines, `line-001-end` on, for scrollback to scroll through.
+// Like Claude Code it runs the hooks in `--settings` for each event: `UserPromptSubmit` as a
+// line is sent and `Stop` once it is answered. These lines stop partway through the turn, as
+// Claude Code does when it needs the Owner (#5): `/ask` (a permission prompt), `/question`
+// (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
+// then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
+// `/bell` rings the terminal bell.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -71,6 +77,7 @@ function send() {
   input = "";
   writeFileSync(saved, "");
   appendFileSync(`${log}.input`, `${line}\n`);
+  runHooks("UserPromptSubmit", { prompt: line });
   process.stdout.write(`\r\ngot: ${line.replaceAll("\n", "\r\n")}\r\n`);
   const print = line.match(/^\/print (\d+)$/);
   if (print) {
@@ -79,25 +86,49 @@ function send() {
       process.stdout.write(`line-${String(n).padStart(3, "0")}-end\r\n`);
     }
   }
+  if (line === "/bell") process.stdout.write("\x07");
+  const stopsForTheOwner = {
+    "/ask": () => runHooks("PermissionRequest", { tool_name: "Bash" }),
+    "/question": () => runHooks("PreToolUse", { tool_name: "AskUserQuestion" }),
+    "/plan": () => runHooks("PreToolUse", { tool_name: "ExitPlanMode" }),
+    "/agent-asks": () => {
+      runHooks("PermissionRequest", { tool_name: "Bash", agent_id: "agent-1" });
+      runHooks("PostToolUse", { tool_name: "Read", agent_id: "agent-2" });
+    },
+    "/ask-then-compact": () => {
+      runHooks("PermissionRequest", { tool_name: "Bash" });
+      runHooks("SessionStart", { source: "compact" });
+    },
+  }[line];
+  if (stopsForTheOwner) {
+    stopsForTheOwner();
+    process.stdout.write("Do you want to proceed?\r\n");
+    return;
+  }
   if (line === "/exit") {
     // Like Claude Code's /exit: the program ends, and its pane is left behind.
     process.stdout.write("fake claude exited\r\n");
     process.exit(0);
   }
+  runHooks("Stop", {});
   process.stdout.write("> ");
 }
 
-const hold = join(dir, "hold-ready");
-const ready = () => {
-  if (existsSync(hold)) return setTimeout(ready, 50);
-  const groups = JSON.parse(settings).hooks?.SessionStart ?? [];
-  for (const { hooks } of groups) {
+/**
+ * Runs the `event` hooks given in `--settings`, as Claude Code does: each group whose matcher
+ * matches the tool, with the event's JSON on stdin.
+ */
+function runHooks(event, payload) {
+  const groups = JSON.parse(settings).hooks?.[event] ?? [];
+  for (const { matcher, hooks } of groups) {
+    if (matcher && !new RegExp(`^(${matcher})$`).test(payload.tool_name ?? "")) continue;
     for (const { command } of hooks) {
       try {
         execFileSync("/bin/sh", ["-c", command], {
           input: JSON.stringify({
             session_id: conversation,
-            source: resume ? "resume" : "startup",
+            hook_event_name: event,
+            ...payload,
           }),
         });
       } catch (error) {
@@ -107,5 +138,11 @@ const ready = () => {
       }
     }
   }
+}
+
+const hold = join(dir, "hold-ready");
+const ready = () => {
+  if (existsSync(hold)) return setTimeout(ready, 50);
+  runHooks("SessionStart", { source: resume ? "resume" : "startup" });
 };
 ready();
