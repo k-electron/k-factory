@@ -1,6 +1,6 @@
 # 7. One global Pipeline; Workspaces override only Launch options; Done is not a Stage
 
-There is one Pipeline, whose Stages are added, removed, renamed, reordered and edited in Settings; a Workspace can override any Launch option of any Stage and nothing else, and a finished Idea is Done, off the Pipeline. The owner wants the Stages editable "on the global level", per-Workspace Stages "maybe eventually", and the defaults to follow Matt Pocock's process: Grill, Spec, Tickets, Build, Review.
+There is one Pipeline, whose Stages are added, removed, renamed, reordered and edited in Settings; a Workspace can override any Launch option of any Stage and nothing else, and a finished Idea is Done, off the Pipeline. The owner wants the Stages editable "on the global level", per-Workspace Stages "maybe eventually", and the defaults to follow Matt Pocock's process: Grill, Spec, Tickets, Build, Review. (Since #83 the defaults follow his full AI-DLC, nine Stages; see ADR 0009.)
 
 ## Considered Options
 

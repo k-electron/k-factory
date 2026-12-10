@@ -97,7 +97,7 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   );
   await expect(await offersAt(page, wsId, "Review")).toHaveText([
     "Needs work → Spec",
-    "Finish",
+    "Merged → Retro",
   ]);
 });
 
@@ -111,10 +111,12 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
   await grill.getByRole("combobox", { name: "New Route goes to" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await grill.getByRole("button", { name: "Add Route" }).click();
-  await expect(routesOf(page, "Grill")).toHaveCount(3);
+  await expect(routesOf(page, "Grill")).toHaveCount(5);
   await expect(await offersAt(page, wsId, "Grill")).toHaveText([
     "Move to Spec",
-    "Small fix: skip the spec → Build",
+    "Needs a prototype → Prototype",
+    "Too big: chart a map → Wayfind",
+    "Small: build it now → Build",
     "Finish",
   ]);
 });

@@ -13,7 +13,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("from the last Stage the Idea is finished, and shows in the collapsed Done list with its History", async ({
+test("from Retro the Idea is finished, and shows in the collapsed Done list with its History", async ({
   page,
 }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
@@ -27,12 +27,12 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
     },
   );
   const { stages } = await h.state();
-  const review = stages.at(-1);
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  const retro = stages.find((s) => s.name === "Retro");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: retro?.id });
 
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page
-    .getByRole("region", { name: "Review" })
+    .getByRole("region", { name: "Retro" })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
   await page.getByLabel("Stage").click();
@@ -40,7 +40,7 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
 
-  await expect(page.getByRole("region", { name: "Review" })).toContainText(
+  await expect(page.getByRole("region", { name: "Retro" })).toContainText(
     "No Ideas here",
   );
   const doneList = page.getByRole("button", { name: /Done/ });
@@ -52,7 +52,7 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
     page.getByRole("region", { name: "History" }).getByRole("listitem").first(),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "History" })).toContainText(
-    /Review\s*→\s*Done/,
+    /Retro\s*→\s*Done/,
   );
 });
 
