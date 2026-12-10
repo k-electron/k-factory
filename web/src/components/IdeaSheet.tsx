@@ -28,7 +28,7 @@ import {
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaTo, moveTargets, nextMove } from "../move";
+import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
@@ -137,18 +137,24 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     void api.updateIdea(idea.id, change);
   };
 
-  const next = nextMove(idea, stages);
+  const offers = moveOffers(idea, stages);
   return (
     <FieldGroup>
-      {next ? (
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => void moveIdeaTo(idea.id, next.value)}
-        >
-          {next.label}
-          <ArrowRight />
-        </Button>
+      {offers.length > 0 ? (
+        <fieldset aria-label="Routes" className="grid gap-2">
+          {offers.map((offer, index) => (
+            <Button
+              key={offer.key}
+              size="lg"
+              variant={index === 0 ? "default" : "outline"}
+              className="w-full"
+              onClick={() => void offer.take()}
+            >
+              {offer.label} <ArrowRight />{" "}
+              {offer.target ? <span className="opacity-70">{offer.target}</span> : null}
+            </Button>
+          ))}
+        </fieldset>
       ) : null}
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
