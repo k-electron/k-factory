@@ -161,17 +161,17 @@ line), and it follows shadcn's style and these tokens.
 
 ### 2.2 Status and feedback
 
-| Component          | Use when                                                                                  | Not when                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state              | Anything interactive; long text                                                       |
-| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited | The result of a single action; ambient status. `role="status"` unless work is failing |
-| ErrorAlert         | A failed action, beside its control, until the next try or a dismiss                      | A lasting state                                                                       |
-| Meter (hand-built) | A level against a limit: context fill, plan usage                                         | Progress of a task                                                                    |
-| Progress           | A task with a known end, longer than 10 s: an Update                                      | A level; an unknown wait                                                              |
-| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button            | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view  | A single control                                                                      |
-| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it       | An error or an outage (6)                                                             |
-| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)              |                                                                                       |
+| Component          | Use when                                                                                          | Not when                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                      | Anything interactive; long text                                                       |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited         | The result of a single action; ambient status. `role="status"` unless work is failing |
+| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10) | A lasting state; anything the Owner didn't just do                                    |
+| Meter (hand-built) | A level against a limit: context fill, plan usage                                                 | Progress of a task                                                                    |
+| Progress           | A task with a known end, longer than 10 s: an Update                                              | A level; an unknown wait                                                              |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                    | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view          | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it               | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                      |                                                                                       |
 
 ### 2.3 Choosing and acting
 
@@ -227,7 +227,7 @@ line), and it follows shadcn's style and these tokens.
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
 | Host unreachable             | While it lasts                                                         | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                                                                                                      |
 | GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                         |
-| A failed action              | Until the next try or a dismiss                                        | Notice beside the control                                                        | ErrorAlert, input kept                                                                                                                                           |
+| A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                              |
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                |
 | An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                      |
 | Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh |
@@ -237,7 +237,7 @@ line), and it follows shadcn's style and these tokens.
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
 One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
-ErrorAlert sits beside its control and doesn't count against that. Context fill is the share of
+Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
 model. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
@@ -264,7 +264,7 @@ Every list, page and panel specifies:
 
 - One default Button per view: the action the view is for.
 - An undoable action happens at once and shows its result. Optimistic only where the result can
-  be rolled back on failure, and the rollback shows an ErrorAlert.
+  be rolled back on failure, and the rollback shows a Callout (3.10).
 - A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and
   labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
   request lands and shows a failure inside it.
@@ -273,8 +273,8 @@ Every list, page and panel specifies:
 ### 3.5 Forms and saving (8, 21)
 
 - Editing an existing thing saves on its own: text on blur or Enter, choices on change. No Save
-  buttons, so every edit behaves the same. A failure keeps the text and shows the error under the
-  field.
+  buttons, so every edit behaves the same. A failure keeps the text and shows a Callout on the
+  field (3.10).
 - Creating a new thing is a Dialog or an inline form with one default Button; it clears only
   once the thing exists.
 - A text field that is being typed into is a draft: the device keeps it until it is saved or
@@ -313,6 +313,29 @@ Every list, page and panel specifies:
 
 Each device remembers, per place: the Flow tab, the Reading or Terminal view, what is folded,
 and drafts. The URL carries the rest, so a link opens the same place on any device.
+
+### 3.10 Situational feedback and page notices (1, 17, 18)
+
+Feedback is one of two kinds, and each has a look of its own, so the Owner tells them apart at a
+glance.
+
+- **Situational feedback** is about one action the Owner just took: a failed Move, save, Close or
+  delete. It is a **Callout**: shadcn's Popover, opened by the app and anchored to the control it is
+  about, with a pointer to it. It is drawn in the destructive tint, with a `CircleAlert` icon and
+  an × labelled "Dismiss", raised at the popover's elevation (1.5). It floats over the page and
+  pushes nothing. It opens below its control, or above it when there is no room. It never takes
+  focus, so typing goes on, and its text is a `role="alert"` live region. It goes away when the
+  Owner retries and it works, edits the field it is about, or presses × or Escape. A tap elsewhere
+  leaves it, so the reason stays while the Owner reaches for the keyboard. What was typed stays
+  (8). Where no single control was used, as with a drag on the board, it anchors to the thing
+  that moved.
+- **Page notices** are about a state that lasts: Host unreachable, Missing, Exited or Stopped, a
+  failed Update, an offer to set something up. Each is a flat Alert band under the TopBar (3.2),
+  with no pointer and no ×, except where the row says it can be dismissed.
+
+Motion: a Callout enters at `open`, rising a few pixels from its control as it fades in, and leaves
+at `close` with a fade; under reduced motion it only fades (1.6). A page notice that arrives after
+the page has drawn slides in over the content (3.2).
 
 ## 4. Voice and tone (28)
 
