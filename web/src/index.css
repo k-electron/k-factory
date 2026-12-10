@@ -241,7 +241,8 @@
 
 /*
  * Markdown in the Reading view (ticket 141): Claude's replies and the Owner's messages, in
- * Primer's type scale, with code in the terminal's font.
+ * Primer's type scale, with code in the terminal's font. The one place k-factory styles HTML
+ * it didn't build: sanitised Markdown can't hold components (ADR 0025).
  */
 @layer components {
   .markdown {

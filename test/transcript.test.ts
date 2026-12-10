@@ -2,7 +2,11 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Idea, Workspace } from "../src/shared/api.ts";
-import type { TranscriptItem, TranscriptPage } from "../src/shared/transcript.ts";
+import {
+  type TranscriptItem,
+  type TranscriptPage,
+  transcriptPath,
+} from "../src/shared/transcript.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
 /**
@@ -34,17 +38,14 @@ async function openSession(): Promise<string> {
   return sessionId;
 }
 
-async function transcript(sessionId: string): Promise<TranscriptPage> {
-  const response = await h.api<TranscriptPage>(
-    "GET",
-    `/api/sessions/${sessionId}/transcript`,
-  );
+async function transcript(sessionId: string, before?: string): Promise<TranscriptPage> {
+  const response = await h.api<TranscriptPage>("GET", transcriptPath(sessionId, before));
   expect(response.status).toBe(200);
   return response.body;
 }
 
-/** The latest page's turns, once the transcript holds `last` (a reply's text). */
-async function turnsEndingWith(sessionId: string, last: string) {
+/** The latest page's turns, once the transcript holds `last`, a reply's text or a matcher. */
+async function turnsEndingWith(sessionId: string, last: unknown) {
   return eventually(async () => {
     const page = await transcript(sessionId);
     if (page.status !== "ok") throw new Error(`answered ${page.status}`);
@@ -57,6 +58,21 @@ const ofKind = <K extends TranscriptItem["kind"]>(items: TranscriptItem[], kind:
   items.filter(
     (item): item is Extract<TranscriptItem, { kind: K }> => item.kind === kind,
   );
+
+/** A page's prompts, in order. */
+const promptsOf = (page: TranscriptPage) =>
+  page.status === "ok"
+    ? ofKind(
+        page.turns.flatMap((t) => t.items),
+        "prompt",
+      ).map((p) => p.text)
+    : [];
+
+/** The cursor to the page before `page`, once there is one. */
+function cursorOf(page: TranscriptPage): string {
+  if (page.status !== "ok" || page.before === null) throw new Error("no page before");
+  return page.before;
+}
 
 describe("a Session's Transcript", () => {
   test("holds the Owner's messages and Claude's replies, latest last", async () => {
@@ -171,5 +187,46 @@ describe("a Session's Transcript", () => {
   test("of a Session the Host doesn't hold, is not found", async () => {
     const response = await h.api("GET", "/api/sessions/nope/transcript");
     expect(response.status).toBe(404);
+  });
+
+  test("joins its pages with no turn lost or repeated, back to the first, which has no cursor", async () => {
+    const sessionId = await openSession();
+    await h.send(sessionId, "/transcript many");
+    await turnsEndingWith(sessionId, expect.stringContaining("Made-up answer 45:"));
+
+    const pages: string[][] = [];
+    let page = await transcript(sessionId);
+    pages.unshift(promptsOf(page));
+    while (page.status === "ok" && page.before !== null) {
+      page = await transcript(sessionId, page.before);
+      pages.unshift(promptsOf(page));
+    }
+    expect(pages.length).toBeGreaterThanOrEqual(3);
+    expect(pages.flat()).toEqual(
+      Array.from({ length: 45 }, (_, n) => `made-up question ${n + 1}`),
+    );
+  });
+
+  test("answers changed for a cursor its file no longer reaches: after /clear, or once it shrank", async () => {
+    const sessionId = await openSession();
+    await h.send(sessionId, "/transcript many");
+    await turnsEndingWith(sessionId, expect.stringContaining("Made-up answer 45:"));
+    const old = cursorOf(await transcript(sessionId));
+
+    // A new conversation that starts as the old one did: only the cursor tells them apart.
+    await h.send(sessionId, "/clear");
+    await h.send(sessionId, "/transcript many");
+    await h.send(sessionId, "a message in the new conversation");
+    await turnsEndingWith(
+      sessionId,
+      "Made-up reply to: a message in the new conversation",
+    );
+    expect(await transcript(sessionId, old)).toEqual({ status: "changed" });
+
+    const current = cursorOf(await transcript(sessionId));
+    await h.send(sessionId, "/shrink-transcript");
+    await eventually(async () =>
+      expect(await transcript(sessionId, current)).toEqual({ status: "changed" }),
+    );
   });
 });

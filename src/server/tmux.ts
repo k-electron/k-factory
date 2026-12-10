@@ -7,6 +7,7 @@ import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
 import type { SessionAttention, SessionState, TerminalSize } from "../shared/api.ts";
+import type { ReportedConversation } from "./transcript.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -288,9 +289,7 @@ export class TmuxDriver {
    * The conversation and transcript file Session `id`'s Claude Code last reported, as its hook
    * set them on its first pane, unchecked; undefined once the Session has gone.
    */
-  async reported(
-    id: string,
-  ): Promise<{ conversation: string; transcript: string } | undefined> {
+  async reported(id: string): Promise<ReportedConversation | undefined> {
     try {
       const out = await this.run([
         "display-message",

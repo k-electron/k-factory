@@ -9,6 +9,7 @@ The Owner asked for a way to read a Session as a page, with the TUI one tap away
 - The Transcript is paged backwards from its end and turned into turns by the entry rules ported from k-bench. Entries it doesn't know, and lines that aren't JSON, are kept and shown folded as "Unrecognised entry", never dropped.
 - Markdown is rendered by markdown-it with raw HTML off, then cleaned by DOMPurify. Only `http` and `https` links keep their target, and they open in a new tab.
 - The Reading view and the Terminal view are two views of one Session and one Claude Code. Switching sends nothing, and the terminal keeps its connection underneath.
+- What the Owner writes in the Compose field is pasted into that same tmux pane, as typing in the Terminal view is (#144). Nothing reaches Claude Code another way.
 
 ## Considered Options
 
