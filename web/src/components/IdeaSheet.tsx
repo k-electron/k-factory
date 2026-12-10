@@ -2,7 +2,14 @@ import { ArrowRight, Play, Square, TerminalSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,11 +35,12 @@ import {
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
-import { moveIdeaTo, moveTargets, nextMove } from "../move";
+import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
+import { MoveOfferLabel } from "./MoveOfferLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
@@ -137,18 +145,25 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     void api.updateIdea(idea.id, change);
   };
 
-  const next = nextMove(idea, stages);
+  const offers = moveOffers(idea, stages);
   return (
     <FieldGroup>
-      {next ? (
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => void moveIdeaTo(idea.id, next.value)}
-        >
-          {next.label}
-          <ArrowRight />
-        </Button>
+      {offers.length > 0 ? (
+        <FieldSet className="gap-2">
+          <FieldLegend className="sr-only">Routes</FieldLegend>
+          {offers.map((offer, index) => (
+            <Button
+              key={offer.key}
+              size="lg"
+              variant={index === 0 ? "default" : "outline"}
+              className="w-full"
+              onClick={() => void offer.take()}
+            >
+              <MoveOfferLabel offer={offer} />
+              {offer.targetLabel ? null : <ArrowRight />}
+            </Button>
+          ))}
+        </FieldSet>
       ) : null}
       <Field>
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>

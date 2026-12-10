@@ -1,5 +1,5 @@
 import { api, type Idea, type Stage } from "./api";
-import { DONE, IDEA_QUEUE, toStageId } from "./place";
+import { DONE, IDEA_QUEUE, placeLabel, toStageId } from "./place";
 import { navigate } from "./route";
 
 /** Where an Idea can be moved, as a picker lists it. */
@@ -23,18 +23,52 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
   return targets;
 }
 
+/** A Move an Idea offers as a button, ahead of the picker. */
+export interface MoveOffer {
+  key: string;
+  label: string;
+  /** Where a named Route goes, shown after its name; undefined when the label says it. */
+  targetLabel?: string;
+  take: () => Promise<void>;
+}
+
+/** How a Move to a Stage reads when nothing else names it. */
+const moveToLabel = (stageName: string) => `Move to ${stageName}`;
+
 /**
- * The Move offered first: the next Stage, the first Stage from the Idea queue, or Finish at the
- * last Stage. A Done Idea, or one at a Stage that no longer exists, has none.
+ * The Moves an Idea offers first (#63): its Stage's Routes in order, or the first Stage from
+ * the Idea queue. A Route without a name reads as where it goes: "Move to Spec", "Finish". A
+ * Done Idea, or one at a Stage that no longer exists, offers none.
  */
-export function nextMove(idea: Idea, stages: Stage[]): MoveTarget | undefined {
-  if (idea.doneAt !== null) return undefined;
-  const to = (stage: Stage | undefined) =>
-    stage ? { value: stage.id, label: `Move to ${stage.name}` } : undefined;
-  if (idea.stageId === null) return to(stages[0]);
-  const stageIndex = stages.findIndex((s) => s.id === idea.stageId);
-  if (stageIndex === -1) return undefined;
-  return to(stages[stageIndex + 1]) ?? { value: DONE, label: "Finish" };
+export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
+  if (idea.doneAt !== null) return [];
+  if (idea.stageId === null) {
+    const first = stages[0];
+    if (!first) return [];
+    return [
+      {
+        key: first.id,
+        label: moveToLabel(first.name),
+        take: () => moveIdeaTo(idea.id, first.id),
+      },
+    ];
+  }
+  const routes = stages.find((stage) => stage.id === idea.stageId)?.routes ?? [];
+  return routes.map((route) => {
+    const finishes = route.toStageId === null;
+    const targetLabel = placeLabel(stages, route.toStageId, finishes);
+    return {
+      key: route.id,
+      label: route.name || (finishes ? "Finish" : moveToLabel(targetLabel)),
+      targetLabel: route.name ? targetLabel : undefined,
+      take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
+    };
+  });
+}
+
+/** Goes to the terminal of the Session a Move opened or carried on, if it did. */
+function landIn(sessionId: string | null): void {
+  if (sessionId) navigate({ page: "terminal", sessionId });
 }
 
 /**
@@ -46,6 +80,5 @@ export async function moveIdeaTo(id: string, value: string): Promise<void> {
     await api.finishIdea(id);
     return;
   }
-  const { sessionId } = await api.moveIdea(id, toStageId(value));
-  if (sessionId) navigate({ page: "terminal", sessionId });
+  landIn((await api.moveIdea(id, toStageId(value))).sessionId);
 }
