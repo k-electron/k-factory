@@ -22,7 +22,11 @@ const breaches = (files: string[]) => ({
 
 describe("a failed action is a Callout", () => {
   it("no web source shows a failure in the page's flow", () => {
-    expect(breaches(sourceFiles(WEB, /\.tsx$/))).toEqual({
+    // The Callout itself is the one place a failure's words stand alone.
+    const files = sourceFiles(WEB, /\.tsx$/).filter(
+      (file) => !file.endsWith("Callout.tsx"),
+    );
+    expect(breaches(files)).toEqual({
       errorAlert: [],
       bareError: [],
     });

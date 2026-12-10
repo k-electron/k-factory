@@ -205,6 +205,7 @@ test("a failed drag on the board says why at the chip", async ({ page }) => {
   await expect(page.locator("[id^=DndLiveRegion]")).toContainText("Picked up Dark mode");
   await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
   await page.keyboard.press("ArrowDown");
+  await expect(page.locator("[id^=DndLiveRegion]")).toContainText("over Retro");
   await page.keyboard.press("Space");
   await expectCalloutAt(page, chip, WHY);
 });
@@ -224,7 +225,8 @@ test("a failed new Workspace keeps its dialog and says why at Create", async ({
 }) => {
   await failing(page, "POST", /\/api\/workspaces$/);
   await page.goto(h.base);
-  await page.getByRole("button", { name: "New Workspace" }).first().click();
+  // With a Workspace already there, Home's button for a new one says just "Workspace".
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Folder").fill(h.project);
   const create = dialog.getByRole("button", { name: "Create Workspace" });

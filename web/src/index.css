@@ -184,8 +184,8 @@
 }
 
 /*
- * shadcn's Sheet, Dialog, Alert Dialog, Select and menus, and their overlays, take that motion.
- * Unlayered, so it wins over the registry's own duration classes without editing its files.
+ * shadcn's Sheet, Dialog, Alert Dialog, Select, menus and Popover, and their overlays, take that
+ * motion. Unlayered, so it wins over the registry's own duration classes without editing its files.
  */
 :is(
   [data-slot="sheet-content"],
@@ -196,7 +196,8 @@
   [data-slot="alert-dialog-overlay"],
   [data-slot="select-content"],
   [data-slot="dropdown-menu-content"],
-  [data-slot="dropdown-menu-sub-content"]
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"]
 ) {
   &[data-state="open"] {
     animation-duration: var(--motion-open-duration);
@@ -206,6 +207,11 @@
     animation-duration: var(--motion-close-duration);
     animation-timing-function: var(--motion-close-easing);
   }
+}
+
+/* A Callout rises from its control as it opens and only fades as it goes (design language 3.10). */
+[data-callout][data-state="closed"] {
+  animation-name: motion-fade-out;
 }
 
 @theme inline {

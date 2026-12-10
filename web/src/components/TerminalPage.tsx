@@ -19,7 +19,7 @@ import {
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { useKeyboardUp } from "../useKeyboardUp";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -102,9 +102,11 @@ export function TerminalPage({
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
-    <Button size="sm" onClick={() => void carrying.carryOn()} disabled={carrying.busy}>
-      <RotateCcw /> Carry on
-    </Button>
+    <Callout error={carrying.error}>
+      <Button size="sm" onClick={() => void carrying.carryOn()} disabled={carrying.busy}>
+        <RotateCcw /> Carry on
+      </Button>
+    </Callout>
   );
 
   const terminal = (
@@ -151,23 +153,20 @@ export function TerminalPage({
             {ending ? endingWords(ending) : null} Its last words stay below until you
             close it.
             {carryOnButton}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={closing.busy}
-              onClick={async () => {
-                if (await closing.run(() => api.stopSession(sessionId))) back();
-              }}
-            >
-              Close
-            </Button>
+            <Callout error={closing.error}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={closing.busy}
+                onClick={async () => {
+                  if (await closing.run(() => api.stopSession(sessionId))) back();
+                }}
+              >
+                Close
+              </Button>
+            </Callout>
           </AlertDescription>
         </Alert>
-      ) : null}
-      {exited && !ended && closing.error ? (
-        <div className="m-2">
-          <ErrorAlert error={closing.error} />
-        </div>
       ) : null}
       {ending?.kind === "stopped" ? (
         <Alert className="m-2 w-auto">
@@ -182,11 +181,6 @@ export function TerminalPage({
           <AlertTitle>This Session has ended</AlertTitle>
           <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
         </Alert>
-      ) : null}
-      {carrying.error ? (
-        <div className="m-2">
-          <ErrorAlert error={carrying.error} />
-        </div>
       ) : null}
       <div className="relative min-h-0 flex-1 bg-background p-1">
         {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While

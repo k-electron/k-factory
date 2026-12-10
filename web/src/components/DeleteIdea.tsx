@@ -13,11 +13,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAction } from "../action";
 import { api, type Idea } from "../api";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 
 /**
  * Deletes an Idea from its sheet, once the Owner confirms: it can't be undone. The dialog stays
- * open until the delete lands, so a failure shows inside it (ticket 170).
+ * open until the delete lands, so a failure shows at its Delete (tickets 170, 205).
  */
 export function DeleteIdea({ idea }: { idea: Idea }) {
   const deleting = useAction();
@@ -35,19 +35,20 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
             The Idea and its History go. This can't be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ErrorAlert error={deleting.error} />
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleting.busy}
-            onClick={(event) => {
-              event.preventDefault();
-              void deleting.run(() => api.deleteIdea(idea.id));
-            }}
-          >
-            Delete
-          </AlertDialogAction>
+          <Callout error={deleting.error}>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting.busy}
+              onClick={(event) => {
+                event.preventDefault();
+                void deleting.run(() => api.deleteIdea(idea.id));
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </Callout>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

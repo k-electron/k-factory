@@ -78,7 +78,12 @@ test("showing and dismissing a Callout shifts nothing and moves only transform a
   const motion = (await recorded(page)).slice(before);
   const own = motion.filter((each) => each.on === "popover-content");
   expect(own.length).toBeGreaterThanOrEqual(2);
-  expect(outsideTheRule(motion)).toEqual([]);
+  // Moving focus from Title to Notes, which saves the Title, fades their focus rings: that is
+  // the test's own step, not the Callout's.
+  const focusRings = (each: (typeof motion)[number]) =>
+    (each.on === "input" || each.on === "textarea") &&
+    each.properties.every((property) => property === "box-shadow");
+  expect(outsideTheRule(motion.filter((each) => !focusRings(each)))).toEqual([]);
   // It leaves with a fade.
   expect(own.at(-1)?.properties).toEqual(["opacity"]);
 });

@@ -29,11 +29,21 @@ export async function placeAgainst(
  * and that it didn't take focus from where the Owner was.
  */
 export async function expectCalloutAt(page: Page, control: Locator, text: string) {
-  const shown = callout(page, text);
-  await expect(shown).toBeVisible();
+  // An earlier Callout with the same words can still be open at another control, so this takes
+  // the one placed against `control`.
+  let at = -1;
+  await expect
+    .poll(async () => {
+      const each = await callout(page, text).all();
+      for (const [index, one] of each.entries())
+        if ((await one.isVisible()) && (await placeAgainst(one, control)) !== "apart")
+          at = index;
+      return at;
+    })
+    .toBeGreaterThanOrEqual(0);
+  const shown = callout(page, text).nth(at);
   await expect(shown.getByRole("alert")).toHaveText(text);
   await expect(shown.getByRole("button", { name: "Dismiss" })).toBeVisible();
-  await expect.poll(() => placeAgainst(shown, control)).not.toBe("apart");
   expect(await shown.evaluate((node) => node.contains(document.activeElement))).toBe(
     false,
   );
