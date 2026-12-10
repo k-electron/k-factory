@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import type { ChangedFile, RecoveredConversation, UnsavedWork } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
+import { gitEnv } from "./git-env.ts";
+import { issueNumber } from "./github.ts";
 import { Refused } from "./sessions.ts";
 
 /**
@@ -19,15 +21,6 @@ const run = promisify(execFile);
 export function transcriptState(path: string): RecoveredConversation["transcript"] {
   if (path === "") return "unknown";
   return existsSync(path) ? "on-disk" : "missing";
-}
-
-/** This process's environment, less what would point git at a repository other than `cwd`. */
-function gitEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env = { ...process.env, ...extra };
-  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) {
-    if (!(name in extra)) delete env[name];
-  }
-  return env;
 }
 
 async function git(
@@ -60,14 +53,27 @@ export async function unsavedWork(folder: string): Promise<UnsavedWork> {
   if (!isFolder(folder)) return { error: FOLDER_MISSING };
   if (!(await isCheckout(folder))) return { error: NOT_A_CHECKOUT };
   try {
-    return { files: parseStatus(await statusOf(folder)) };
-  } catch (error) {
-    return { error: `Couldn't read the folder's changes: ${messageOf(error)}` };
+    return { files: await changesIn(folder) };
+  } catch {
+    return { error: "Couldn't read the folder's changes" };
   }
 }
 
-function statusOf(folder: string): Promise<string> {
-  return git(folder, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
+/** The folder's changes, paths relative to it; in a repo's subfolder, that subfolder's only. */
+async function changesIn(folder: string): Promise<ChangedFile[]> {
+  const prefix = (await git(folder, ["rev-parse", "--show-prefix"])).trim();
+  const out = await git(folder, [
+    "status",
+    "--porcelain=v1",
+    "-z",
+    "--untracked-files=all",
+    "--",
+    ".",
+  ]);
+  return parseStatus(out).map((file) => ({
+    ...file,
+    path: file.path.startsWith(prefix) ? file.path.slice(prefix.length) : file.path,
+  }));
 }
 
 /**
@@ -89,15 +95,15 @@ function parseStatus(out: string): ChangedFile[] {
 }
 
 function kindOf(code: string): ChangedFile["status"] {
+  if (code.includes("D")) return "deleted"; // `AD`: a new file, deleted again
   if (code === "??" || code[0] === "A" || code[0] === "R" || code[0] === "C")
     return "new";
-  if (code.includes("D")) return "deleted";
   return "modified";
 }
 
 /** `rescue/<issue>-<UTC yyyymmdd-hhmmss>`, or `rescue/idea-…` for an Idea without an Issue. */
 export function rescueBranch(issue: string, at: Date): string {
-  const number = /^#(\d+)$/.exec(issue.trim())?.[1] ?? "idea";
+  const number = issueNumber(issue) ?? "idea";
   const stamp = at
     .toISOString()
     .replace(/\.\d+Z$/, "")
@@ -115,7 +121,7 @@ export function rescueBranch(issue: string, at: Date): string {
 export async function saveToBranch(folder: string, branch: string): Promise<string> {
   if (!isFolder(folder)) throw new Refused(FOLDER_MISSING);
   if (!(await isCheckout(folder))) throw new Refused(NOT_A_CHECKOUT);
-  if (parseStatus(await statusOf(folder)).length === 0) {
+  if ((await changesIn(folder)).length === 0) {
     throw new Refused("Nothing to save: the folder has no uncommitted changes");
   }
   const head = await headCommit(folder);
@@ -138,12 +144,31 @@ export async function saveToBranch(folder: string, branch: string): Promise<stri
         await identity(folder),
       )
     ).trim();
-    // An empty old value: the branch must not exist yet.
-    await git(folder, ["update-ref", `refs/heads/${branch}`, commit, ""]);
-    return branch;
+    return await newBranch(folder, branch, commit);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/**
+ * Points a new branch at `commit`: `branch`, or `branch-2`, `branch-3`… when a save in the same
+ * second took it. An empty old value makes update-ref refuse a branch that exists.
+ */
+async function newBranch(
+  folder: string,
+  branch: string,
+  commit: string,
+): Promise<string> {
+  for (let n = 1; n <= 20; n++) {
+    const name = n === 1 ? branch : `${branch}-${n}`;
+    try {
+      await git(folder, ["update-ref", `refs/heads/${name}`, commit, ""]);
+      return name;
+    } catch {
+      // taken; try the next
+    }
+  }
+  throw new Refused("Couldn't name a rescue branch: try again in a moment");
 }
 
 async function headCommit(folder: string): Promise<string | undefined> {
@@ -173,9 +198,4 @@ async function identity(folder: string): Promise<NodeJS.ProcessEnv> {
       GIT_COMMITTER_EMAIL: email,
     };
   }
-}
-
-function messageOf(error: unknown): string {
-  const stderr = (error as { stderr?: string }).stderr?.trim();
-  return stderr || (error instanceof Error ? error.message : String(error));
 }
