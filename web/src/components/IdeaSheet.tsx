@@ -6,7 +6,7 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,13 +19,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemTitle,
-} from "@/components/ui/item";
+import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import {
   Select,
   SelectContent,
@@ -62,6 +56,7 @@ import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { DeleteIdea } from "./DeleteIdea";
 import { ErrorAlert } from "./ErrorAlert";
 import { useConfirmFinish } from "./FinishConfirmation";
+import { ListRow, ListRowTitle } from "./ListRow";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TicketList } from "./TicketList";
@@ -440,16 +435,16 @@ function History({
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (
-            <HistoryRow key={event.move.id}>
+            <ListRow key={event.move.id}>
               <ItemContent className="min-w-0">
-                <ItemTitle className="block w-auto truncate font-normal">
+                <ListRowTitle className="block truncate">
                   {moveLabel(stages, event.move)}
-                </ItemTitle>
+                </ListRowTitle>
               </ItemContent>
               <ItemActions>
                 <When at={event.at} />
               </ItemActions>
-            </HistoryRow>
+            </ListRow>
           ) : (
             <SessionItem
               key={event.open.id}
@@ -462,15 +457,6 @@ function History({
         )}
       </ItemGroup>
     </section>
-  );
-}
-
-/** One row of the History: a shadcn Item that reads as a list item. */
-function HistoryRow({ children }: { children: ReactNode }) {
-  return (
-    <Item role="listitem" size="sm" className="flex-nowrap gap-2 px-0 py-1">
-      {children}
-    </Item>
   );
 }
 
@@ -500,27 +486,29 @@ function SessionItem({
 }) {
   const state = session?.state ?? "stopped";
   return (
-    <HistoryRow>
-      <ItemContent className="min-w-0 flex-row items-center gap-2">
-        <Badge variant={state === "stopped" ? "outline" : "secondary"}>
-          {SESSION_STATE_LABELS[state]}
-        </Badge>
-        {session?.attention && newest ? (
-          <Badge
-            variant="outline"
-            className="border-status-attention text-status-attention"
-          >
-            {ATTENTION_WORDS[session.attention]}
+    <ListRow>
+      <ItemContent className="min-w-0">
+        <ListRowTitle>
+          <Badge variant={state === "stopped" ? "outline" : "secondary"}>
+            {SESSION_STATE_LABELS[state]}
           </Badge>
-        ) : null}
-        {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
-        <ItemTitle className="block w-auto min-w-0 flex-1 truncate font-normal">
-          Session at {placeLabel(stages, open.stageId)}
-          {open.carriedOn ? ", carried on" : ""}
-          {session ? ` · ${session.launch.model}` : ""}
-        </ItemTitle>
+          {session?.attention && newest ? (
+            <Badge
+              variant="outline"
+              className="border-status-attention text-status-attention"
+            >
+              {ATTENTION_WORDS[session.attention]}
+            </Badge>
+          ) : null}
+          {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
+          <span className="min-w-0 truncate">
+            Session at {placeLabel(stages, open.stageId)}
+            {open.carriedOn ? ", carried on" : ""}
+            {session ? ` · ${session.launch.model}` : ""}
+          </span>
+        </ListRowTitle>
       </ItemContent>
-      <ItemActions className="gap-1">
+      <ItemActions>
         <When at={open.createdAt} />
         {session && newest && state !== "stopped" ? (
           <>
@@ -545,6 +533,6 @@ function SessionItem({
           </>
         ) : null}
       </ItemActions>
-    </HistoryRow>
+    </ListRow>
   );
 }
