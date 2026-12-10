@@ -28,8 +28,12 @@ async function openSession(): Promise<string> {
   return moved.body.sessionId;
 }
 
-function connect(sessionId: string, headers: Record<string, string>) {
-  const url = `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30`;
+function connect(
+  sessionId: string,
+  headers: Record<string, string>,
+  size = { cols: 100, rows: 30 },
+) {
+  const url = `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=${size.cols}&rows=${size.rows}`;
   return new WebSocket(url, { headers });
 }
 
@@ -77,6 +81,111 @@ test("a socket that closes while the server finds its Session leaves no tmux cli
   await new Promise((resolve) => socket.once("close", resolve));
   await pause(500);
   expect(await h.clients()).toBe(0);
+});
+
+/** Opens a terminal on the Session at `size` and resolves once tmux has drawn it. */
+async function attached(sessionId: string, size: { cols: number; rows: number }) {
+  const socket = connect(
+    sessionId,
+    { "tailscale-user-login": LOGIN, origin: h.base },
+    size,
+  );
+  await new Promise((resolve) => socket.once("message", resolve));
+  const send = (message: object) => socket.send(JSON.stringify(message));
+  return { socket, send };
+}
+
+test("only the terminal that claims a Session sizes it; another one's size is ignored (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const phone = await attached(sessionId, { cols: 100, rows: 30 });
+  phone.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+
+  // A hidden laptop tab attaches and resizes without claiming: the phone keeps its size.
+  const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  laptop.send({ type: "resize", cols: 50, rows: 15 });
+  await pause(500);
+  expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 });
+
+  // The holder's own resizes still apply.
+  phone.send({ type: "resize", cols: 90, rows: 28 });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 90, rows: 28 }),
+  );
+
+  // The laptop tab becomes visible and claims, at its own size.
+  laptop.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 50, rows: 15 }),
+  );
+
+  // Typing on the phone claims it back; a terminal leaving doesn't resize.
+  phone.send({ type: "input", data: "x" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 90, rows: 28 }),
+  );
+  phone.socket.close();
+  await pause(500);
+  expect(await h.paneSize(sessionId)).toEqual({ cols: 90, rows: 28 });
+  laptop.socket.close();
+});
+
+test("a page that's hidden lets go: its resizes no longer size the Session (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const laptop = await attached(sessionId, { cols: 100, rows: 30 });
+  laptop.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+  laptop.send({ type: "release" });
+  laptop.send({ type: "resize", cols: 50, rows: 15 });
+  await pause(500);
+  expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 });
+  laptop.socket.close();
+});
+
+test("keys that turn the Session to another terminal reach Claude Code at that terminal's size (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const phone = await attached(sessionId, { cols: 100, rows: 30 });
+  phone.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+  const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  // tmux holds back a pane's resize that follows another closely; a person doesn't switch
+  // Devices that fast.
+  await pause(1000);
+  let screen = "";
+  laptop.socket.on("message", (data) => {
+    screen += data.toString();
+  });
+  laptop.send({ type: "input", data: "\x15/size\r" });
+  await eventually(() => expect(screen).toMatch(/size: \d+x\d+/));
+  expect(screen).toContain("size: 60x20");
+  phone.socket.close();
+  laptop.socket.close();
+});
+
+test("what a terminal sends by itself doesn't claim the Session (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const phone = await attached(sessionId, { cols: 100, rows: 30 });
+  phone.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+  const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  laptop.send({ type: "input", data: "\x1b[?1;2c", automatic: true });
+  laptop.send({ type: "input", data: "\x1b[<65;10;5M" });
+  await pause(500);
+  expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 });
+  phone.socket.close();
+  laptop.socket.close();
 });
 
 /** The HTTP status an upgrade was refused with, or undefined if it opened. */

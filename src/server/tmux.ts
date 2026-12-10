@@ -6,7 +6,7 @@
 import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
-import type { SessionAttention, SessionState } from "../shared/api.ts";
+import type { SessionAttention, SessionState, TerminalSize } from "../shared/api.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -146,27 +146,42 @@ export class TmuxDriver {
     program: string,
     args: readonly string[],
   ): Promise<void> {
-    await this.run(...SERVER_OPTIONS, [
-      "new-session",
-      "-d",
-      "-s",
-      PREFIX + id,
-      "-c",
-      folder,
-      "-x",
-      "120",
-      "-y",
-      "40",
-      "--",
-      ownerShell(),
-      "-l",
-      "-c",
-      'cd -- "$1" && shift && exec "$@"',
-      "k-factory",
-      folder,
-      program,
-      ...args,
-    ]);
+    await this.run(
+      ...SERVER_OPTIONS,
+      [
+        "new-session",
+        "-d",
+        "-s",
+        PREFIX + id,
+        "-c",
+        folder,
+        "-x",
+        "120",
+        "-y",
+        "40",
+        "--",
+        ownerShell(),
+        "-l",
+        "-c",
+        'cd -- "$1" && shift && exec "$@"',
+        "k-factory",
+        folder,
+        program,
+        ...args,
+      ],
+      [
+        // k-factory sizes each Session's window itself, from the terminal the Owner last turned
+        // to (`resizeWindow`, ADR 0023): tmux can't tell a hidden tab from one the Owner sees.
+        // Set on the window, not globally: tmux 3.4's server exits on `new-session -d` while the
+        // global value is manual.
+        "set-option",
+        "-w",
+        "-t",
+        this.paneTarget(id),
+        "window-size",
+        "manual",
+      ],
+    );
   }
 
   /**
@@ -227,6 +242,27 @@ export class TmuxDriver {
       return out.split("\n")[0] || undefined;
     } catch {
       return undefined;
+    }
+  }
+
+  /**
+   * Sets the Session's window to `cols` by `rows`. Windows are sized manually (ADR 0023), so
+   * this is the only thing that changes one: a tmux client attaching, resizing or leaving
+   * never does.
+   */
+  async resizeWindow(id: string, size: TerminalSize): Promise<void> {
+    try {
+      await this.run([
+        "resize-window",
+        "-t",
+        this.paneTarget(id),
+        "-x",
+        String(size.cols),
+        "-y",
+        String(size.rows),
+      ]);
+    } catch {
+      // The Session has gone.
     }
   }
 

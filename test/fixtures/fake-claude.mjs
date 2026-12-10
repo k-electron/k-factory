@@ -87,6 +87,12 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  // The pane's size as the line is read, asked of the terminal itself rather than waiting
+  // for the resize signal (#52).
+  if (line === "/size") {
+    const [cols, rows] = process.stdout.getWindowSize();
+    process.stdout.write(`size: ${cols}x${rows}\r\n`);
+  }
   if (line === "/emoji") {
     // A joined emoji and a plain one, each followed by a marker, then a second marker two
     // columns in: tmux gives each emoji 2 columns, so each pair of markers lines up (#50).

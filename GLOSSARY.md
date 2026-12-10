@@ -148,6 +148,10 @@ _Avoid_: blocked, needs input
 A **Session**'s program rang the terminal bell while no **Device** was viewing it. Viewing that **Session** clears it (#5). The code calls **Waiting** and **Bell** together a Session's attention; Waiting outranks a Bell.
 _Avoid_: notification, alert
 
+**Holder**:
+The terminal a **Session** takes its size from: the last one the **Owner** turned to, by viewing it on a visible page or typing into it. A hidden page lets go, and the **Session** keeps its size until the next claim (ADR 0023).
+_Avoid_: active client, owner of the window
+
 **Reconnecting**:
 A terminal whose connection to its **Session** dropped, as a phone's does when it sleeps, and is being retried. What the **Owner** types meanwhile is kept and sent once it is back (ADR 0022).
 _Avoid_: offline, disconnected
