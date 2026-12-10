@@ -1,45 +1,100 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { offenders, sourceFiles, WEB } from "./sources.ts";
 
 /**
- * Ticket 187: only transform and opacity move, and reduced motion fades rather than cutting
- * (design language §1.6, ADR 0029). Scans all of the web's source, shadcn's files included.
+ * Ticket 187: only transform and opacity move, colour may change, and reduced motion fades
+ * rather than cutting (design language §1.6, ADR 0029). Scans all of the web's source,
+ * shadcn's files included.
  */
-const WEB = join(import.meta.dirname, "..", "web", "src");
+const LAYOUT = "width|height|top|left|right|bottom|margin|padding|inset";
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
-  });
-}
+/** Each check, as a pattern for one line of a script or style sheet. */
+const BANNED = {
+  /** Tailwind's `transition` and `transition-all` both move box-shadow, filter and more. */
+  wholeTransition: /["'`\s]transition(?:-all)?["'`\s]/,
+  layoutTransitionClass: new RegExp(`transition-\\[[^\\]]*\\b(?:${LAYOUT})\\b`),
+  wholeOrLayoutTransitionRule: new RegExp(
+    `transition(?:-property)?\\s*:[^;]*\\b(?:all|${LAYOUT})\\b`,
+  ),
+} as const;
 
-/** Each line of the web's source that matches `pattern`, as "file:line". */
-function offenders(pattern: RegExp, files = sourceFiles(WEB)): string[] {
+const scripts = (files: string[]) => files.filter((file) => /\.tsx?$/.test(file));
+const sheets = (files: string[]) => files.filter((file) => file.endsWith(".css"));
+
+/** Each @keyframes rule in `files` that moves a layout property, by name. */
+function layoutKeyframes(files: string[]): string[] {
   return files.flatMap((file) =>
-    readFileSync(file, "utf8")
-      .split("\n")
-      .flatMap((line, index) =>
-        pattern.test(line) ? [`${relative(WEB, file)}:${index + 1}`] : [],
-      ),
+    [...readFileSync(file, "utf8").matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?)\n\}/g)]
+      .filter(([, , body]) => new RegExp(`\\b(?:${LAYOUT})\\s*:`).test(body ?? ""))
+      .map(([, name]) => name ?? ""),
   );
 }
 
-const LAYOUT = "width|height|top|left|right|bottom|margin|padding|inset";
+/** Each line, in a script that calls `animate`, that writes a layout property into a frame. */
+function layoutScriptFrames(files: string[]): string[] {
+  const animating = scripts(files).filter((file) =>
+    readFileSync(file, "utf8").includes(".animate("),
+  );
+  return offenders(new RegExp(`\\b(?:${LAYOUT})\\s*:\\s*["'\`\\d]`), animating);
+}
+
+/** Every check over `files`, named, so a failure says which rule and where. */
+function breaches(files: string[]) {
+  return {
+    wholeTransition: offenders(BANNED.wholeTransition, scripts(files)),
+    layoutTransitionClass: offenders(BANNED.layoutTransitionClass, files),
+    wholeOrLayoutTransitionRule: offenders(
+      BANNED.wholeOrLayoutTransitionRule,
+      sheets(files),
+    ),
+    layoutKeyframes: layoutKeyframes(sheets(files)),
+    layoutScriptFrames: layoutScriptFrames(files),
+  };
+}
+
+const NONE = {
+  wholeTransition: [],
+  layoutTransitionClass: [],
+  wholeOrLayoutTransitionRule: [],
+  layoutKeyframes: [],
+  layoutScriptFrames: [],
+};
 
 describe("only transform, opacity and colour move", () => {
-  it("nothing transitions all its properties", () => {
-    expect(offenders(/\btransition-all\b|transition:\s*all\b/)).toEqual([]);
+  it("nothing in the web's source moves another property", () => {
+    expect(breaches(sourceFiles(WEB, /\.(tsx?|css)$/))).toEqual(NONE);
   });
 
-  it("no transition names a layout property", () => {
-    expect(offenders(new RegExp(`transition-\\[[^\\]]*\\b(?:${LAYOUT})\\b`))).toEqual([]);
-  });
-
-  it("no script animates a layout property", () => {
-    expect(offenders(new RegExp(`\\.animate\\(.*\\b(?:${LAYOUT}):`))).toEqual([]);
+  it("each check catches what it bans", () => {
+    const dir = mkdtempSync(join(tmpdir(), "motion-scan-"));
+    const plant = (name: string, text: string) => {
+      writeFileSync(join(dir, name), text);
+      return join(dir, name);
+    };
+    const found = breaches([
+      plant("a.tsx", `const a = "flex transition-all";\nconst b = "p-2 transition ";`),
+      plant("b.tsx", `const c = "transition-[height,opacity]";`),
+      plant(
+        "c.ts",
+        `const frames = [\n  { height: "0px" },\n  { height: "40px" },\n];\nel.animate(frames, 200);`,
+      ),
+      plant(
+        "d.css",
+        `.a {\n  transition: all 1s;\n}\n.b {\n  transition-property: width;\n}\n@keyframes grow {\n  from {\n    max-height: 0;\n  }\n}\n`,
+      ),
+    ]);
+    expect(
+      Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length])),
+    ).toEqual({
+      wholeTransition: 2,
+      layoutTransitionClass: 1,
+      wholeOrLayoutTransitionRule: 2,
+      layoutKeyframes: 1,
+      layoutScriptFrames: 2,
+    });
   });
 });
 
@@ -52,5 +107,17 @@ describe("reduced motion fades", () => {
       const body = block.slice(0, block.indexOf("\n}\n"));
       expect(body).not.toMatch(/duration:\s*0m?s/);
     }
+    expect(
+      offenders(
+        /motion-reduce:(?:duration-0|animate-none|transition-none)/,
+        sourceFiles(WEB, /\.tsx?$/),
+      ),
+    ).toEqual([]);
+  });
+
+  it("reduced motion keeps Primer's easing", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    const block = css.split("@media (prefers-reduced-motion: reduce)")[1] ?? "";
+    expect(block.slice(0, block.indexOf("\n}\n"))).not.toMatch(/-easing:/);
   });
 });

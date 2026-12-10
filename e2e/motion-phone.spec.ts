@@ -3,8 +3,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import {
   longestBlockDuring,
-  moved,
   outsideTheRule,
+  recorded,
   recordMotion,
   shiftDuring,
 } from "./motion.ts";
@@ -36,18 +36,8 @@ test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await recordMotion(context);
-  // Records the first keyframe of each chip a script animates, and each Sheet and Dialog as it
-  // appears and as it opens or closes.
+  // Records each Sheet and Dialog as it appears and as it opens or closes.
   await context.addInitScript(`
-    window.__animated = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (keyframes, options) {
-      window.__animated.push({
-        label: this.getAttribute("aria-label"),
-        from: Array.isArray(keyframes) ? keyframes[0]?.transform ?? "" : "",
-      });
-      return animate.call(this, keyframes, options);
-    };
     const PANELS = ["sheet-content", "dialog-content"];
     window.__panels = [];
     const note = (el) => {
@@ -115,8 +105,8 @@ async function board(page: Page) {
 
 const panels = (page: Page, slot: string) =>
   page.evaluate<Seen[]>(`window.__panels.filter((seen) => seen.slot === "${slot}")`);
-const animated = (page: Page) =>
-  page.evaluate<{ label: string; from: string }[]>("window.__animated");
+const scripted = async (page: Page) =>
+  (await recorded(page)).filter((each) => each.kind === "script");
 const transition = (page: Page, name: string) =>
   page
     .getByRole("button", { name, exact: true })
@@ -148,14 +138,17 @@ test("a Dialog opens and closes with Primer's timings", async ({ page }) => {
   expect(seen.find((each) => each.state === "closed")).toMatchObject(PRIMER.close);
 });
 
-test("a Move carries the chip down from Grill to Spec", async ({ page }) => {
+test("a Move carries the chip down from Grill to Spec, moving only its transform", async ({
+  page,
+}) => {
   const { move } = await board(page);
   await move("Spec");
-  await expect.poll(() => animated(page)).toHaveLength(1);
-  const [slide] = await animated(page);
-  expect(slide?.label).toBe("Faster sync");
+  await expect.poll(() => scripted(page)).toHaveLength(1);
+  const [slide] = await scripted(page);
+  expect(slide?.on).toBe("Faster sync");
   // On the phone the line runs down the screen, so the chip starts above where it lands.
   expect(slide?.from).toMatch(/^translate\(-?[\d.]+px, -[\d.]+px\)$/);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
 test("opening and closing a Sheet moves only transform, opacity and colour, and shifts nothing", async ({
@@ -175,8 +168,8 @@ test("opening and closing a Sheet moves only transform, opacity and colour, and 
     .info()
     .annotations.push({ type: "longest block (ms)", description: String(blocked) });
   expect(blocked).toBeLessThan(100);
-  expect(await moved(page)).not.toEqual([]);
-  expect(outsideTheRule(await moved(page))).toEqual([]);
+  expect(await recorded(page)).not.toEqual([]);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
 test("with reduced motion, a Sheet fades in place and a Move fades rather than slides", async ({
@@ -199,12 +192,14 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
 
   await move("Spec");
   const fade = async () =>
-    (await moved(page)).find(
-      (each) => each.kind === "script" && each.on === "Faster sync",
-    );
+    (await scripted(page)).find((each) => each.on === "Faster sync");
   await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
 
-  const animations = (await moved(page)).filter((each) => each.kind !== "transition");
+  const all = await recorded(page);
+  // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
+  for (const each of all.filter((one) => one.kind === "transition"))
+    expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
+  const animations = all.filter((each) => each.kind !== "transition");
   expect(animations).not.toEqual([]);
   for (const each of animations) {
     expect({ on: each.on, properties: each.properties }).toEqual({
