@@ -139,8 +139,12 @@ function hooks(): Record<string, HookGroup[]> {
   return all;
 }
 
-/** The `--settings` every launch passes, for its hooks. `--resume` doesn't keep them. */
-const SETTINGS = JSON.stringify({ hooks: hooks() });
+/**
+ * The `--settings` every launch passes: its hooks, which `--resume` doesn't keep, and Claude
+ * Code's focus view, which the Owner wants in every Session (#156, ADR 0027). Set here, it holds for this launch
+ * only; typing `/focus` would save it for every Claude Code the Owner runs.
+ */
+const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });
 
 /**
  * The script a Session's pane runs to start Claude Code, as in k-bench. Arguments, never script
@@ -148,7 +152,8 @@ const SETTINGS = JSON.stringify({ hooks: hooks() });
  * the ready channel, the program, then its flags. There is no Prompt argument: Claude Code
  * would send it at once, so the Prompt is typed in once Claude Code is ready (ADR-0006).
  *
- * Advisor off sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (see disablesAdvisor).
+ * Advisor off sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (see disablesAdvisor). Every launch
+ * sets `CLAUDE_CODE_NO_FLICKER=1`: focus view needs Claude Code's fullscreen renderer (#156).
  *
  * A resume tries `--resume <id>` first. Claude Code saves a conversation only after its first
  * message, so with nothing to resume that fails, and the script starts the conversation with
@@ -163,6 +168,7 @@ advisor_off=$1
 resume=$2
 conversation=$3
 export KF_READY_CHANNEL="$4"
+export CLAUDE_CODE_NO_FLICKER=1
 program=$5
 shift 5
 [ "$advisor_off" = 1 ] && export CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1

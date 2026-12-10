@@ -38,7 +38,8 @@ const log = join(dir, String(process.pid));
 const args = process.argv.slice(2);
 writeFileSync(`${log}.cwd`, `${process.cwd()}\n`);
 writeFileSync(`${log}.args`, args.map((arg) => `${arg}\0`).join(""));
-writeFileSync(`${log}.env`, process.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL ?? "");
+writeFileSync(`${log}.advisor`, process.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL ?? "");
+writeFileSync(`${log}.noflicker`, process.env.CLAUDE_CODE_NO_FLICKER ?? "");
 
 let conversation = "";
 let resume = false;

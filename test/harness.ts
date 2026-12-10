@@ -42,6 +42,8 @@ export interface Harness {
     args: string[];
     cwd: string;
     advisorDisabled: string;
+    /** CLAUDE_CODE_NO_FLICKER as the program saw it; "" when unset. */
+    noFlicker: string;
     input: string;
     /** Each bracketed paste it got, whole. */
     pastes: string[];
@@ -139,7 +141,8 @@ export async function startHarness(
             args: read(".args").split("\0").slice(0, -1),
             cwd: read(".cwd").trim(),
             /** CLAUDE_CODE_DISABLE_ADVISOR_TOOL as the program saw it; "" when unset. */
-            advisorDisabled: read(".env"),
+            advisorDisabled: read(".advisor"),
+            noFlicker: read(".noflicker"),
             input: read(".input"),
             pastes: read(".pastes")
               .split("\n")
