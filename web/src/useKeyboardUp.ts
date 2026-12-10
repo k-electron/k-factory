@@ -23,7 +23,7 @@ function visible() {
  * Whether keyboard focus is where the Owner types into a Session: a terminal (xterm.js types
  * through a hidden textarea) or the Compose field under the Reading view (ticket 144).
  */
-function terminalFocused(): boolean {
+function typingIntoSession(): boolean {
   return document.activeElement?.closest(".xterm, [data-compose-field]") != null;
 }
 
@@ -46,13 +46,14 @@ export function useKeyboardUp(enabled: boolean): AboveKeyboard | undefined {
 
     const update = () => {
       const now = visible();
-      const focused = terminalFocused();
-      // The size the page has without a keyboard: followed while no terminal is focused
-      // (so it is the size from just before the keyboard opens), and across rotations.
+      const focused = typingIntoSession();
+      // The size the page has without a keyboard: followed while the Owner isn't typing into
+      // the Session (so it is the size from just before the keyboard opens), and across
+      // rotations.
       if (!focused) baseline = now;
       else if (now.width !== baseline.width) {
         // A rotation. The page's size without a keyboard is unknown now, so if the keyboard
-        // was up it stays up (until the terminal loses focus or the page grows again).
+        // was up it stays up (until typing loses focus or the page grows again).
         baseline = wasUp ? { ...now, height: now.height + KEYBOARD_MIN_DROP } : now;
       } else if (now.height > baseline.height)
         baseline = { ...baseline, height: now.height };
