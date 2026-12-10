@@ -100,3 +100,38 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
     "Finish",
   ]);
 });
+
+test("a Route to Done with no name offers Finish", async ({ page }) => {
+  const wsId = await workspaceWithIdeaAt("Grill");
+  await page.goto(`${h.base}/settings`);
+  const grill = page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: /Grill$/ }) });
+  await grill.getByRole("combobox", { name: "New Route goes to" }).click();
+  await page.getByRole("option", { name: "Done" }).click();
+  await grill.getByRole("button", { name: "Add Route" }).click();
+  await expect(routesOf(page, "Grill")).toHaveCount(3);
+  await expect(await offersAt(page, wsId, "Grill")).toHaveText([
+    "Move to Spec",
+    "Small fix: skip the spec → Build",
+    "Finish",
+  ]);
+});
+
+test("changing a Route keeps an unsaved edit to its Stage", async ({ page }) => {
+  await page.goto(`${h.base}/settings`);
+  const spec = page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: /Spec$/ }) });
+  const prompt = spec.getByRole("textbox", { name: "Prompt" });
+  await prompt.fill("Half-typed prompt");
+  await routesOf(page, "Spec")
+    .nth(1)
+    .getByRole("button", { name: "Remove Route Needs more grilling" })
+    .click();
+  await expect(routesOf(page, "Spec")).toHaveCount(1);
+  await expect(prompt).toHaveValue("Half-typed prompt");
+  await expect(spec.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+});
