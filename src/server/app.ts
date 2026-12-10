@@ -11,6 +11,7 @@ import type {
   OpenSessionResponse,
   RouteChange,
   StageChange,
+  VersionInfo,
   Workspace,
 } from "../shared/api.ts";
 import {
@@ -36,6 +37,8 @@ export interface AppDeps {
   issues: IssueSync;
   changes: Changes;
   webDir?: string;
+  /** What the Host runs and how its last update went (#8). */
+  version: () => VersionInfo;
 }
 
 export function createApp({
@@ -45,6 +48,7 @@ export function createApp({
   issues,
   changes,
   webDir,
+  version,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -69,6 +73,8 @@ export function createApp({
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+
+  app.get("/api/version", (c) => c.json(version()));
 
   app.get("/api/state", async (c) => {
     const state: AppState = {

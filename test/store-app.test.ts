@@ -188,6 +188,7 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
     moves: failing,
     issues: {} as IssueSync,
     changes,
+    version: () => ({ running: null, lastUpdate: null }),
   });
   const second = store.stages()[1];
   const response = await app.request(`/api/ideas/${idea.id}/moves`, {
