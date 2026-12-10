@@ -1,0 +1,106 @@
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { expectCalloutAt } from "./callout.ts";
+import { openGrillSession } from "./session.ts";
+
+/**
+ * #152: Recover, from the Idea sheet, lists the Idea's conversations to resume and saves the
+ * Workspace folder's unsaved work to a rescue branch.
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+const git = (...args: string[]) =>
+  execFileSync("git", args, { cwd: h.project, encoding: "utf8" });
+
+/** The Workspace folder as a git checkout with one commit and one unsaved change. */
+function checkoutWithAChange(): void {
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Test Owner");
+  git("config", "user.email", "owner@example.invalid");
+  // The stand-in GitHub keeps its Issues in the folder.
+  writeFileSync(join(h.project, ".gitignore"), ".fake-github.json*\n");
+  writeFileSync(join(h.project, "notes.md"), "first\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "Start");
+  writeFileSync(join(h.project, "notes.md"), "first\nsecond\n");
+}
+
+/** The Grill Session's Idea, its Session stopped, with its sheet open at Recover. */
+async function recovering(page: Page) {
+  const sessionId = await openGrillSession(h, page);
+  await h.api("DELETE", `/api/sessions/${sessionId}`);
+  await page.goBack();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Recover" }).click();
+  await expect(sheet.getByRole("heading", { name: "Recover" })).toBeVisible();
+  return { sheet, sessionId };
+}
+
+test("Recover resumes one of the Idea's conversations in a new Session", async ({
+  page,
+}) => {
+  const { sheet, sessionId } = await recovering(page);
+  const conversations = sheet.getByRole("region", { name: "Conversations" });
+  const row = conversations.getByRole("listitem").first();
+  await expect(row).toContainText("Grill");
+  await expect(row).toContainText("opus");
+
+  await row.getByRole("button", { name: "Resume" }).click();
+  await expect(page).toHaveURL(/\/s\//);
+  expect(new URL(page.url()).pathname).not.toContain(sessionId);
+  await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped");
+});
+
+test("Recover saves the unsaved work to a branch and names it", async ({ page }) => {
+  checkoutWithAChange();
+  const { sheet } = await recovering(page);
+  const work = sheet.getByRole("region", { name: "Unsaved work" });
+  await expect(work).toContainText("notes.md");
+
+  await work.getByRole("button", { name: "Save to a branch" }).click();
+  await expect(work.getByRole("status")).toContainText(/rescue\/\d+-\d{8}-\d{6}/);
+  expect(git("branch", "--list", "rescue/*")).toMatch(/rescue\//);
+  expect(git("status", "--porcelain")).toContain("notes.md"); // still unsaved here
+});
+
+test("a folder that isn't a git checkout has nothing to save, and Back returns to the Idea", async ({
+  page,
+}) => {
+  const { sheet } = await recovering(page);
+  const work = sheet.getByRole("region", { name: "Unsaved work" });
+  await expect(work).toContainText("isn't a git checkout");
+  await expect(work.getByRole("button", { name: "Save to a branch" })).toHaveCount(0);
+
+  await sheet.getByRole("button", { name: "Back to the Idea" }).click();
+  await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
+});
+
+test("a failed resume says why at its Resume", async ({ page }) => {
+  const { sheet } = await recovering(page);
+  await page.route(/\/recover\/resume$/, (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "A running Session is in this conversation" }),
+    }),
+  );
+  const resume = sheet
+    .getByRole("region", { name: "Conversations" })
+    .getByRole("button", { name: "Resume" })
+    .first();
+  await resume.click();
+  await expectCalloutAt(page, resume, "A running Session is in this conversation");
+});
