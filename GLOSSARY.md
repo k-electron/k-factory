@@ -37,11 +37,15 @@ The issue in the **Workspace**'s repo that belongs to an **Idea**, opened when t
 _Avoid_: ticket, spec issue
 
 **Pipeline**:
-The ordered **Stages** an **Idea** moves through: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
+The **Stages** an **Idea** moves through and the **Flows** drawn through them: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
 _Avoid_: board, workflow
 
+**Flow**:
+One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
+_Avoid_: pipeline type, track, lane
+
 **AI-DLC**:
-Matt Pocock's full development flow, which the default **Pipeline** follows: Grill, with Wayfind and Prototype as detours, then Spec, Tickets, Build, Review and Retro, and Diagnose for a bug.
+Matt Pocock's full development process, which the default **Flows** follow: Grill is the main **Flow**; Wayfinder, Triage and Diagnose start elsewhere and join it; Prototype, Research and Decide answer one question each.
 _Avoid_: SDLC, workflow
 
 **Stage**:
@@ -83,7 +87,7 @@ A **Session policy**: a new Claude Code conversation, in a new **Session**.
 _Avoid_: new agent
 
 **Continue**:
-A **Session policy**: the **Idea**'s last conversation, in its running **Session** or resumed in a new one.
+A **Session policy**: the **Idea**'s last conversation on its **Flow**, in its running **Session** or resumed in a new one. A detour onto another **Flow** isn't carried on.
 _Avoid_: resume
 
 **Launch options**:

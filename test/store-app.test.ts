@@ -9,7 +9,14 @@ import { Changes } from "../src/server/changes.ts";
 import type { Moves } from "../src/server/moves.ts";
 import type { Sessions } from "../src/server/sessions.ts";
 import { Store } from "../src/server/store.ts";
-import { FIRST_ROUTES, FIRST_STAGES } from "../src/shared/pipeline.ts";
+import {
+  AI_DLC_ROUTES,
+  AI_DLC_STAGES,
+  FIRST_ROUTES,
+  FIRST_STAGES,
+  type RouteDefinition,
+  type StageDefinition,
+} from "../src/shared/pipeline.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -28,11 +35,29 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE moves DROP COLUMN route_name;`,
   // Data only: firstPipeline() puts the Stages back as the first install had them.
   6: "",
+  // aiDlcPipeline() puts the Stages back as the AI-DLC upgrade left them.
+  7: `DROP TABLE flow_stages;
+      DROP TABLE flows;
+      ALTER TABLE ideas DROP COLUMN flow_id;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
 function firstPipeline(store: Store) {
-  const first = new Map(FIRST_STAGES.map((s) => [s.name, s]));
+  pipelineAs(store, FIRST_STAGES, FIRST_ROUTES);
+}
+
+/** Puts the Pipeline back as an install before Flows (#99) had it. */
+function aiDlcPipeline(store: Store) {
+  pipelineAs(store, AI_DLC_STAGES, AI_DLC_ROUTES);
+}
+
+/** Leaves only the Stages `definitions` names, as they define them, with `routes`. */
+function pipelineAs(
+  store: Store,
+  definitions: readonly StageDefinition[],
+  routes: ReadonlyMap<string, readonly RouteDefinition[]>,
+) {
+  const first = new Map(definitions.map((s) => [s.name, s]));
   for (const stage of store.stages()) {
     const definition = first.get(stage.name);
     if (!definition) {
@@ -47,7 +72,7 @@ function firstPipeline(store: Store) {
     name === null ? null : (stages.find((s) => s.name === name)?.id ?? null);
   for (const stage of stages) {
     for (const route of stage.routes) store.deleteRoute(route.id);
-    for (const route of FIRST_ROUTES.get(stage.name) ?? [])
+    for (const route of routes.get(stage.name) ?? [])
       store.addRoute(stage.id, route.name, idOf(route.to));
   }
 }
@@ -228,8 +253,9 @@ test("an install's Stages get the default routes where names match, else a route
   // The routes migration ran on the first install's Stages; the AI-DLC Stages added after it
   // have their own test.
   expect(shape).toMatchObject({
-    // Then the AI-DLC upgrade adds its routes to the Stages it adds (#83).
-    Grill: ["→ Spec", "Needs a prototype → Prototype", "Too big: chart a map → Wayfind"],
+    // Then the AI-DLC upgrade adds its routes to the Stages it adds (#83), and Flows (#99)
+    // send the map to Chart.
+    Grill: ["→ Spec", "Needs a prototype → Prototype", "Too big: chart a map → Chart"],
     // Its forward default is gone, so it goes to the next Stage; its step back stays.
     Spec: ["→ Implement", "Needs more grilling → Grill"],
     Implement: ["→ review"],
@@ -256,13 +282,17 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
   const reopened = new Store(dir);
   expect(reopened.stages().map((s) => s.name)).toEqual([
     "Grill",
+    "Chart", // Flows (#99) add Chart, Research and Triage after the AI-DLC upgrade
     "Wayfind",
     "Prototype",
+    "Research",
+    "Decide",
     "Spec",
     "Slices", // renamed by the owner: no Tickets Stage comes back
     "Build",
     "Review",
     "Retro",
+    "Triage",
     "Diagnose",
   ]);
   const stage = (name: string) => reopened.stages().find((s) => s.name === name);
@@ -274,16 +304,20 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
     Grill: [
       "→ Spec",
       "Needs a prototype → Prototype",
-      "Too big: chart a map → Wayfind",
+      "Too big: chart a map → Chart",
       "Small: build it now → Build",
     ],
+    Chart: ["→ Wayfind", "No fog: grill it → Grill"],
     Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
     Prototype: ["Answered → Grill"],
+    Research: ["→ Done"],
+    Decide: ["Decided → Done"],
     Spec: ["→ Slices", "Needs more grilling → Grill"],
     Slices: ["→ Build"],
     Build: ["→ Review", "Hotfix → Done"], // edited by the owner: kept
     Review: ["Merged → Retro", "Changes requested → Build"],
     Retro: ["→ Done"],
+    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
     Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
   });
   reopened.close();
@@ -310,10 +344,98 @@ test("an edited Stage keeps its own routes and Launch options but gains the new 
     "Small fix: skip the spec → Build",
     "Park it → Done",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Wayfind",
+    "Too big: chart a map → Chart", // then Flows (#99) send the map to Chart
   ]);
   const review = reopened.stages().find((s) => s.name === "Review");
   expect(review).toMatchObject({ policy: "continue", launch: { model: "haiku" } });
   expect(review?.prompt).not.toContain("/code-review");
+  reopened.close();
+});
+
+/** A Stage of `store` by name. */
+function stageNamed(store: Store, name: string) {
+  const found = store.stages().find((s) => s.name === name);
+  if (!found) throw new Error(`No ${name}`);
+  return found;
+}
+
+test("an install from before Flows gains Matt Pocock's Flows and their Stages, and its Ideas join a Flow by their Stage (#99)", () => {
+  const store = new Store(dir);
+  aiDlcPipeline(store);
+  const ws = store.createWorkspace("alpha", dir);
+  const at = (title: string, stage: string) => {
+    const idea = store.createIdea(ws.id, title, "");
+    store.moveIdea(idea.id, stageNamed(store, stage).id);
+    return idea;
+  };
+  const charting = at("Rewrite", "Wayfind");
+  const prototyping = at("New board", "Prototype");
+  const bug = at("Crash", "Diagnose");
+  const building = at("Dark mode", "Build");
+  const shipped = at("Search", "Wayfind");
+  store.finishIdea(shipped.id);
+  const queued = store.createIdea(ws.id, "Later", "");
+  store.updateStage(stageNamed(store, "Spec").id, { prompt: "/to-spec my way" });
+  store.close();
+  rewind(7); // before Flows
+
+  const reopened = new Store(dir);
+  const stages = reopened.stages();
+  const nameOf = (id: string) => stages.find((s) => s.id === id)?.name ?? "?";
+  expect(
+    reopened.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
+  ).toEqual([
+    ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
+    ["Triage", "amber", "Triage → Build → Review → Retro"],
+    ["Diagnose", "red", "Diagnose → Review → Retro"],
+    ["Prototype", "green", "Prototype"],
+    ["Research", "teal", "Research"],
+    ["Decide", "pink", "Decide"],
+  ]);
+  const flowOf = (id: string) => {
+    const flowId = reopened.idea(id).flowId;
+    return reopened.flows().find((f) => f.id === flowId)?.name ?? null;
+  };
+  expect(flowOf(charting.id)).toBe("Wayfinder");
+  expect(flowOf(prototyping.id)).toBe("Prototype");
+  expect(flowOf(bug.id)).toBe("Diagnose");
+  expect(flowOf(building.id)).toBe("Grill");
+  expect(flowOf(shipped.id)).toBe("Wayfinder"); // by the Stage it finished at
+  expect(flowOf(queued.id)).toBeNull();
+  // Nothing else about the Ideas changes.
+  expect(reopened.idea(charting.id).stageId).toBe(stageNamed(reopened, "Wayfind").id);
+  expect(reopened.idea(shipped.id).doneAt).not.toBeNull();
+  expect(routeShape(reopened)).toMatchObject({
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Chart",
+      "Small: build it now → Build",
+    ],
+    Chart: ["→ Wayfind", "No fog: grill it → Grill"],
+    Research: ["→ Done"],
+    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+  });
+  expect(stageNamed(reopened, "Spec").prompt).toBe("/to-spec my way");
+  expect(stageNamed(reopened, "Wayfind").prompt).toContain("next ticket");
+  expect(stageNamed(reopened, "Grill").policy).toBe("continue");
+  reopened.close();
+});
+
+test("an edited Wayfind Prompt and a map route the Owner sent elsewhere stay as they are (#99)", () => {
+  const store = new Store(dir);
+  aiDlcPipeline(store);
+  store.updateStage(stageNamed(store, "Wayfind").id, { prompt: "/wayfinder my way" });
+  const grill = stageNamed(store, "Grill");
+  const map = grill.routes.find((r) => r.name === "Too big: chart a map");
+  if (!map) throw new Error("No map route");
+  store.updateRoute(map.id, { to: stageNamed(store, "Prototype").id });
+  store.close();
+  rewind(7);
+
+  const reopened = new Store(dir);
+  expect(stageNamed(reopened, "Wayfind").prompt).toBe("/wayfinder my way");
+  expect(routeShape(reopened).Grill).toContain("Too big: chart a map → Prototype");
   reopened.close();
 });

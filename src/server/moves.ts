@@ -29,11 +29,12 @@ export class Moves {
   /**
    * Moves an Idea to a Stage, or to the Idea queue with null. A Move to the queue, or to the
    * Stage the Idea is in, opens nothing. A Move never stops a Session. When the Workspace's
-   * folder is missing the Idea still moves, without an Issue or a Session.
+   * folder is missing the Idea still moves, without an Issue or a Session. `flowId` names
+   * the Flow the Idea goes along (#99).
    */
-  async move(ideaId: string, to: string | null): Promise<MoveResponse> {
+  async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
     const from = this.store.idea(ideaId).stageId;
-    this.store.moveIdea(ideaId, to);
+    this.store.moveIdea(ideaId, to, flowId);
     return this.arrive(ideaId, from);
   }
 
