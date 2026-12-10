@@ -7,7 +7,7 @@
  * Claude Code's input once it is ready, and never sent (ADR-0006).
  */
 import { randomUUID } from "node:crypto";
-import type { OpenSessionRequest, Session } from "../shared/api.ts";
+import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
 import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pipeline.ts";
 import type { TranscriptPage } from "../shared/transcript.ts";
@@ -22,6 +22,10 @@ import {
 } from "./transcript.ts";
 
 export class Refused extends Error {}
+
+/** What Carry on types into a Session it starts, unsent (#149, ADR 0026). */
+export const CARRY_ON_PROMPT =
+  "Carry on where you stopped. Check the working tree first.";
 
 /** The Workspace's folder is gone, so no Session can open in it. */
 export class FolderMissing extends Refused {}
@@ -89,16 +93,16 @@ export class Sessions {
         .filter((idea) => idea.doneAt !== null)
         .map((idea) => idea.id),
     );
+    const closed = this.store.closedSessions();
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
-      const { state, attention } = held.get(row.id) ?? {
-        state: "stopped",
-        attention: null,
-      };
+      const tmux = held.get(row.id);
+      const state = tmux?.state ?? "stopped";
       return {
         ...row,
         state,
-        attention,
+        attention: tmux?.attention ?? null,
         finished: state !== "stopped" && done.has(row.ideaId),
+        ending: endingOf(tmux, closed.has(row.id)),
       };
     });
   }
@@ -235,7 +239,54 @@ export class Sessions {
   private async end(id: string): Promise<void> {
     await this.held();
     await this.tmux.killSession(id);
+    this.store.closeSession(id);
     this.typing.delete(id);
+  }
+
+  /**
+   * Carries on Session `id` once it has stopped running (#149, ADR 0026): a new Session at the
+   * same Stage, with the same Launch options and folder, resumes the conversation it last
+   * reported, whatever the Stage's policy now says, and the Carry on Prompt is typed in. The
+   * stopped one is closed, so it is carried on once. Returns the new Session's id.
+   */
+  async carryOn(id: string): Promise<string> {
+    const held = await this.held();
+    if (held.get(id)?.state === "running") {
+      throw new Refused("This Session is still running");
+    }
+    const row = this.store.session(id);
+    const idea = this.store.idea(row.ideaId);
+    const workspace = this.store.workspace(idea.workspaceId);
+    if (!isFolder(workspace.folder)) {
+      throw new FolderMissing("The Workspace's folder is missing");
+    }
+    this.store.stage(row.stageId); // throws if the Stage has gone since
+    // Closing it first is the claim: a second Carry on, from another Device, is refused.
+    if (!this.store.closeSession(id)) {
+      throw new Refused("This Session was closed or carried on already");
+    }
+    let sessionId: string;
+    try {
+      sessionId = await this.start(
+        {
+          ideaId: row.ideaId,
+          stageId: row.stageId,
+          folder: workspace.folder,
+          launch: row.launch,
+          prompt: CARRY_ON_PROMPT,
+        },
+        { conversationId: row.conversationId, resume: true },
+      );
+    } catch (error) {
+      this.store.reopenSession(id); // nothing started: it can still be carried on
+      throw error;
+    }
+    await this.end(id); // its dead pane, if tmux still holds one
+    this.store.addSessionOpen(
+      { ideaId: row.ideaId, sessionId, stageId: row.stageId, carriedOn: false },
+      row.conversationId,
+    );
+    return sessionId;
   }
 
   async stop(sessionId: string): Promise<void> {
@@ -272,4 +323,11 @@ function validate(request: OpenSessionRequest): void {
   }
   if (!isSessionPolicy(request.policy))
     throw new RangeError("policy must be fresh or continue");
+}
+
+/** Why a Session is no longer running, from what tmux holds and whether it was closed (#149). */
+function endingOf(held: HeldSession | undefined, closed: boolean): SessionEnding | null {
+  if (held?.state === "running") return null;
+  if (held?.exit) return { kind: "exited", ...held.exit };
+  return closed ? { kind: "closed" } : { kind: "stopped" };
 }

@@ -39,6 +39,8 @@ export interface Harness {
   state(): Promise<AppState>;
   /** Every launch of the stand-in `claude`: its arguments, folder and typed lines. */
   launches(): Array<{
+    /** The stand-in's process id, to kill it as a crash would. */
+    pid: number;
     args: string[];
     cwd: string;
     advisorDisabled: string;
@@ -66,6 +68,11 @@ export interface Harness {
   holdReady(): () => void;
   /** Makes the fake gh wait until the returned release is called, like a slow network. */
   holdGh(): () => void;
+  /**
+   * Stops k-factory and starts it again over the same database and tmux socket. With
+   * `reboot`, the tmux server goes too, as when the Host restarts.
+   */
+  restart(options?: { reboot?: boolean }): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -81,19 +88,21 @@ export async function startHarness(
   mkdirSync(log);
   process.env.KF_TEST_LOG = log;
   const socket = `kf-test-${process.pid}-${counter++}`;
-  const server = await startServer(
-    {
-      port: 0,
-      dataDir: join(root, "data"),
-      tmuxSocket: socket,
-      allowedLogin: LOGIN,
-      claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
-      ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
-      webDir: options.webDir ?? join(root, "no-web"),
-    },
-    { sessionPollMs: options.sessionPollMs ?? 200 },
-  );
-  const base = `http://127.0.0.1:${server.port}`;
+  const boot = () =>
+    startServer(
+      {
+        port: 0,
+        dataDir: join(root, "data"),
+        tmuxSocket: socket,
+        allowedLogin: LOGIN,
+        claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
+        ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
+        webDir: options.webDir ?? join(root, "no-web"),
+      },
+      { sessionPollMs: options.sessionPollMs ?? 200 },
+    );
+  let server = await boot();
+  let base = `http://127.0.0.1:${server.port}`;
   const tmux = new TmuxDriver(socket);
 
   const api: Harness["api"] = async (method, path, body) => {
@@ -112,10 +121,14 @@ export async function startHarness(
   };
 
   return {
-    base,
+    get base() {
+      return base;
+    },
     root,
     project,
-    server,
+    get server() {
+      return server;
+    },
     tmux,
     api,
     async state() {
@@ -138,6 +151,7 @@ export async function startHarness(
             }
           };
           return {
+            pid: Number(pid),
             args: read(".args").split("\0").slice(0, -1),
             cwd: read(".cwd").trim(),
             /** CLAUDE_CODE_DISABLE_ADVISOR_TOOL as the program saw it; "" when unset. */
@@ -233,6 +247,12 @@ export async function startHarness(
       const hold = join(log, "hold-ready");
       writeFileSync(hold, "");
       return () => rmSync(hold, { force: true });
+    },
+    async restart({ reboot = false } = {}) {
+      await server.stop();
+      if (reboot) await tmux.killServer();
+      server = await boot();
+      base = `http://127.0.0.1:${server.port}`;
     },
     async close() {
       await server.stop();

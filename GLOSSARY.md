@@ -177,12 +177,20 @@ A terminal whose connection to its **Session** dropped, as a phone's does when i
 _Avoid_: offline, disconnected
 
 **Exited**:
-A **Session** whose Claude Code has ended. Its pane stays, so its last words can be read, until the **Owner** closes it.
+A **Session** whose Claude Code has ended. Its page gives the exit code, or the signal that ended it. Its pane stays, so its last words can be read, until the **Owner** closes it or **Carries on**.
 _Avoid_: dead, crashed (and not Finished, which is about the **Idea**)
 
 **Stopped**:
-A **Session** that tmux no longer holds: the **Owner** ended or closed it, or the **Host** restarted. The **Idea** can open a new **Session**, and **Continue** carries on its conversation there.
-_Avoid_: killed
+A **Session** that tmux no longer holds because tmux or the **Host** went away, with nobody closing it. It can **Carry on**.
+_Avoid_: killed, lost
+
+**Closed**:
+A **Session** that was ended on purpose: the **Owner** stopped or closed it, or **Carry on** replaced it. The **Idea** can open a new **Session**, and **Continue** carries on its conversation there.
+_Avoid_: archived (and not **Done**, which is about the **Idea**)
+
+**Carry on**:
+Opening a new **Session** where an **Exited** or **Stopped** one left off: the same **Stage**, Launch options and folder, resuming the conversation it reported last, whatever the **Stage**'s policy says now, with `Carry on where you stopped. Check the working tree first.` typed in and not sent. The old **Session** is **Closed**, so it carries on once (ADR 0026).
+_Avoid_: relaunch, restart, retry
 
 **Instance**:
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.

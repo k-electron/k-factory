@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Lock,
   Play,
+  RotateCcw,
   Square,
   TerminalSquare,
   TriangleAlert,
@@ -30,12 +31,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import type {
-  Move,
-  Session,
-  SessionOpen,
-  SessionState,
-} from "../../../src/shared/api.ts";
+import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
   LAUNCH_OPTION_NAMES,
@@ -46,6 +42,7 @@ import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
+import { canCarryOn, endingWords, sessionLabel, useCarryOn } from "../ending";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
@@ -403,12 +400,6 @@ function LaunchSummary({ launch }: { launch: LaunchOptions }) {
   );
 }
 
-const SESSION_STATE_LABELS: Record<SessionState, string> = {
-  running: "Running",
-  exited: "Exited",
-  stopped: "Stopped",
-};
-
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 function History({
   moves,
@@ -471,6 +462,22 @@ function When({ at }: { at: number }) {
   );
 }
 
+/** Carry on, on a stopped Session's row: a new Session where it left off, opened (ticket 149). */
+function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-8"
+      aria-label="Carry on"
+      disabled={carrying.busy}
+      onClick={() => void carrying.carryOn()}
+    >
+      <RotateCcw />
+    </Button>
+  );
+}
+
 /** A Session open in the History, with the Session's state and the controls it still has. */
 function SessionItem({
   open,
@@ -485,12 +492,17 @@ function SessionItem({
   stages: AppState["stages"];
 }) {
   const state = session?.state ?? "stopped";
+  const carrying = useCarryOn(session?.id ?? "");
+  const why =
+    newest && session?.ending && canCarryOn(session.ending)
+      ? endingWords(session.ending)
+      : "";
   return (
     <ListRow>
       <ItemContent className="min-w-0">
         <ListRowTitle>
           <Badge variant={state === "stopped" ? "outline" : "secondary"}>
-            {SESSION_STATE_LABELS[state]}
+            {sessionLabel(session)}
           </Badge>
           {session?.attention && newest ? (
             <Badge
@@ -507,9 +519,14 @@ function SessionItem({
             {session ? ` · ${session.launch.model}` : ""}
           </span>
         </ListRowTitle>
+        {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
+        <ErrorAlert error={carrying.error} />
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />
+        {session && newest && canCarryOn(session.ending) ? (
+          <CarryOnButton carrying={carrying} />
+        ) : null}
         {session && newest && state !== "stopped" ? (
           <>
             <Button
