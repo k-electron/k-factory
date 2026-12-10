@@ -27,6 +27,9 @@ test("a Session whose tmux went away says why and carries on in one tap (#149)",
   await expect(page).not.toHaveURL(new RegExp(stopped));
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
+  // The new Session's page starts afresh: nothing of the stopped one's is left on it.
+  await expect(page.getByText("This Session stopped")).toBeHidden();
+  await expect(page.getByText("This Session has ended")).toBeHidden();
 });
 
 test("a Stopped Session's row in the Idea's History carries on too, and the old row reads Closed (#149)", async ({
