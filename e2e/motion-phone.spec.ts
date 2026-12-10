@@ -27,18 +27,32 @@ test.beforeEach(async ({ context }) => {
       return animate.apply(this, args);
     };
     window.__sheet = [];
+    const note = (el) => {
+      const style = getComputedStyle(el);
+      window.__sheet.push({
+        state: el.getAttribute("data-state"),
+        duration: style.animationDuration,
+        easing: style.animationTimingFunction,
+      });
+    };
     new MutationObserver((records) => {
       for (const record of records) {
-        const el = record.target;
-        if (!(el instanceof Element) || el.getAttribute("data-slot") !== "sheet-content") continue;
-        const style = getComputedStyle(el);
-        window.__sheet.push({
-          state: el.getAttribute("data-state"),
-          duration: style.animationDuration,
-          easing: style.animationTimingFunction,
-        });
+        if (record.type === "attributes") {
+          if (record.target.getAttribute("data-slot") === "sheet-content") note(record.target);
+          continue;
+        }
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          const sheets = [node, ...node.querySelectorAll("*")];
+          for (const el of sheets) if (el.getAttribute("data-slot") === "sheet-content") note(el);
+        }
       }
-    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-state"], childList: true });
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    });
   `);
 });
 

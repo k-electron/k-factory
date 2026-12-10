@@ -127,8 +127,56 @@
   --terminal-bright-white: #ffffff; /* color-ansi-white-bright */
 }
 
+/*
+ * Primer's motion (#127, base.motion): what opens eases in over 300 ms, what closes eases out over
+ * 200 ms, and a control answers a hover in 100 ms. Reduced motion makes all of it instant.
+ */
+:root {
+  --motion-open-duration: 300ms;
+  --motion-open-easing: cubic-bezier(0.3, 0.8, 0.6, 1);
+  --motion-close-duration: 200ms;
+  --motion-close-easing: cubic-bezier(0.7, 0.1, 0.75, 0.9);
+  --motion-hover-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-open-duration: 0ms;
+    --motion-close-duration: 0ms;
+    --motion-hover-duration: 0ms;
+  }
+}
+
+/*
+ * shadcn's Sheet, Dialog and Alert Dialog, and their overlays, take that motion. Unlayered, so it wins over the
+ * registry's own duration classes without editing its files.
+ */
+:is(
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="alert-dialog-overlay"]
+)[data-state="open"] {
+  animation-duration: var(--motion-open-duration);
+  animation-timing-function: var(--motion-open-easing);
+}
+:is(
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="alert-dialog-overlay"]
+)[data-state="closed"] {
+  animation-duration: var(--motion-close-duration);
+  animation-timing-function: var(--motion-close-easing);
+}
+
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --default-transition-duration: var(--motion-hover-duration);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
