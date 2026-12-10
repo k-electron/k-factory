@@ -39,6 +39,7 @@ import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceCard } from "./AppearanceCard";
 import { Callout } from "./Callout";
 import { LaunchOptionFields } from "./LaunchOptionFields";
+import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { SettingsSection } from "./SettingsSection";
@@ -82,10 +83,32 @@ export function SettingsPage({ state }: { state: AppState }) {
           ))}
         </ol>
         <AddStageForm />
+        <PlanUsageSection plan={state.plan} />
         <AppearanceCard />
         <VersionCard />
       </main>
     </div>
+  );
+}
+
+/**
+ * The plan's usage, account-wide (ticket 168): both windows with their reset times, and how
+ * old the reading is. Before any reading, or on a plan with no limits, it says why it is empty.
+ */
+function PlanUsageSection({ plan }: { plan: AppState["plan"] }) {
+  const now = usePlanNow(plan);
+  const empty = now.fiveHour === null && now.sevenDay === null && now.limited === null;
+  return (
+    <SettingsSection id="plan-usage" title="Plan usage" className="px-4 text-sm">
+      {empty ? (
+        <p className="text-muted-foreground">
+          No usage to show. It shows once a Session has replied, on a plan with usage
+          limits.
+        </p>
+      ) : (
+        <PlanUsageDetail plan={now} />
+      )}
+    </SettingsSection>
   );
 }
 

@@ -82,6 +82,8 @@ export function MeterPopover({
   value,
   lines,
   valueText,
+  unit,
+  compact = false,
   children,
 }: {
   icon: LucideIcon;
@@ -91,6 +93,13 @@ export function MeterPopover({
   lines: MeterLines;
   /** The number and what it means, for a screen reader. */
   valueText: string;
+  /** What the number is of, shown before it where the meter could mean more than one: "5h". */
+  unit?: string;
+  /**
+   * Its icon and number only, where a TopBar is short of room: the Meter is still there for a
+   * screen reader, and the detail a tap away.
+   */
+  compact?: boolean;
   /** The detail the Popover shows. */
   children: React.ReactNode;
 }) {
@@ -99,17 +108,23 @@ export function MeterPopover({
     <Popover>
       <div className="relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11">
         <Icon aria-hidden className={cn("size-4 shrink-0", LEVEL_TEXT[level])} />
-        <Meter
-          value={value}
-          lines={lines}
-          aria-label={label}
-          aria-valuetext={valueText}
-          className="w-8"
-        />
+        <span className={compact ? "sr-only" : "contents"}>
+          <Meter
+            value={value}
+            lines={lines}
+            aria-label={label}
+            aria-valuetext={valueText}
+            className="w-8"
+          />
+        </span>
         <span
           aria-hidden
-          className={cn("min-w-7 text-right text-xs tabular-nums", LEVEL_TEXT[level])}
+          className={cn(
+            "min-w-7 whitespace-nowrap text-right text-xs tabular-nums",
+            LEVEL_TEXT[level],
+          )}
         >
+          {unit && !compact ? `${unit} ` : ""}
           {meterNumber(value)}
         </span>
         <PopoverTrigger asChild>
