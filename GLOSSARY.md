@@ -102,6 +102,10 @@ One time a **Session** was opened for an **Idea** at a **Stage**, by a **Move** 
 The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the **Owner** to send or edit.
 _Avoid_: command, message
 
+**Return Prompt**:
+The **Prompt** a **Continue** **Stage** types instead when an **Idea** comes back to it in a conversation that has already been there. Empty, the **Stage** types its **Prompt** again. Grill's points the grilling at what a detour left on the **Idea**'s Issue.
+_Avoid_: resume prompt, follow-up prompt
+
 **Session policy**:
 Whether a **Stage** starts a **Fresh** conversation or **Continues** the **Idea**'s last one.
 _Avoid_: mode
