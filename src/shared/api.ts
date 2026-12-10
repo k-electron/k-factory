@@ -43,6 +43,11 @@ export interface Route {
   toStageId: string | null;
 }
 
+/** What Settings can change on a Stage. */
+export type StageChange = Partial<
+  Pick<Stage, "name" | "prompt" | "returnPrompt" | "policy" | "launch">
+>;
+
 /** What Settings can change on a Route; `to` is a Stage id, or null for Done. */
 export interface RouteChange {
   name?: string;

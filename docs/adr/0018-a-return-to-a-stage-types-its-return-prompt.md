@@ -1,5 +1,7 @@
 # 18. A return to a Stage types its Return Prompt
 
+Amends ADR 0006: a Continue open types the Stage's Prompt, or its Return Prompt on a return.
+
 Since #99, Continue carries an Idea's grilling Session across a detour. When a Prototype answers, the Idea goes back to Grill in the same conversation. But Grill typed its opening Prompt again, and that Prompt has no `{{issue}}`, so nothing pointed the grilling at the verdict `/prototype` had written to the Issue. Matt Pocock's `/ask-matt` bridges the prototype detour with `/handoff` "in both directions" and has you "reference it from the original idea thread". (#101)
 
 ## Decision
@@ -10,7 +12,7 @@ Since #99, Continue carries an Idea's grilling Session across a detour. When a P
 - Settings shows it under the Session policy, and only while the Stage is Continue, since a Fresh Stage never comes back into the same conversation.
 - The Issue stands in for `/handoff`'s file. Every detour already leaves its answer there: Prototype writes its verdict to it, Research links from it, Chart and Wayfind write the map there, and Spec writes the spec into it.
 
-## Considered options
+## Considered Options
 
 - **A Prompt on each Route back to Grill.** Rejected: there are five such Routes with nearly the same text, and a Move by the picker or a drag with no Route would still get the opening Prompt.
 - **A `{{from}}` placeholder naming the Stage the Idea left.** Rejected for now: the Issue is the same place whatever the detour, so the Prompt doesn't need it.
@@ -20,4 +22,7 @@ Since #99, Continue carries an Idea's grilling Session across a detour. When a P
 
 - Migration 14 adds the column. Stages are read with `SELECT *`, and the column is written only when a change gives it, so the upgrades that run before migration 14 still work.
 - Coming back to Spec after Grill types `/to-spec` again, as before, since Spec has no Return Prompt.
+- Reopening Grill by hand, with no detour between, also counts as a return, so it types the Return Prompt. That suits a grilling resumed after a break, when the Issue may have changed.
+- An Idea whose Issue never opened fills `{{issue}}` with nothing, so the Return Prompt names no Issue. Every Idea's Issue opens when it is added (ADR 0011), so this only happens when that failed, and the board already says so.
+- A Grill Stage the Owner renamed gets no default Return Prompt from migration 14.
 - A Prompt the Owner left unsent in Claude Code's input is still there when the Return Prompt is typed after it, as with any Prompt typed into a running Session (ADR 0006).

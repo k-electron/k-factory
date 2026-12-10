@@ -637,6 +637,20 @@ describe("Sessions", () => {
     expect(pastes[1]).toMatch(/^\/grill-with-docs\n\nWe're back on this Idea/);
   });
 
+  test("back on Grill after the grilling Session stopped, the resumed conversation gets the Return Prompt (#101 review)", async () => {
+    const { idea: created, sessionId: grilling } = await ideaAt("Grill");
+    await ready(grilling);
+    await moveTo(created.id, "Prototype");
+    await h.api("DELETE", `/api/sessions/${grilling}`);
+    await eventually(async () => expect(await stateOf(grilling)).toBe("stopped"));
+
+    const resumed = (await moveTo(created.id, "Grill")) as string;
+    expect(resumed).not.toBe(grilling);
+    await eventually(async () =>
+      expect(await h.screen(resumed)).toContain("We're back on this Idea"),
+    );
+  });
+
   test("a Stage with no Return Prompt types its Prompt again on return (#101)", async () => {
     const { idea: created, sessionId } = await ideaAt("Grill");
     await ready(sessionId);

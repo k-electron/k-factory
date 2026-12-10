@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -243,37 +243,26 @@ function StageCard({
               onChange={(event) => edit(setName)(event.target.value)}
             />
           </Field>
-          <Field>
-            <FieldLabel htmlFor={`stage-prompt-${stage.id}`}>Prompt</FieldLabel>
-            <Textarea
-              id={`stage-prompt-${stage.id}`}
-              rows={4}
-              className="font-mono text-xs"
-              value={prompt}
-              onChange={(event) => edit(setPrompt)(event.target.value)}
-            />
-          </Field>
+          <PromptField
+            id={`stage-prompt-${stage.id}`}
+            label="Prompt"
+            value={prompt}
+            onChange={edit(setPrompt)}
+          />
           <SessionPolicyField value={policy} onChange={edit(setPolicy)}>
             Continue carries on the Idea's last conversation, for Stages that build on it.
           </SessionPolicyField>
           {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
           {policy === "continue" && (
-            <Field>
-              <FieldLabel htmlFor={`stage-return-prompt-${stage.id}`}>
-                Return Prompt
-              </FieldLabel>
-              <Textarea
-                id={`stage-return-prompt-${stage.id}`}
-                rows={4}
-                className="font-mono text-xs"
-                value={returnPrompt}
-                onChange={(event) => edit(setReturnPrompt)(event.target.value)}
-              />
-              <FieldDescription>
-                Typed instead of the Prompt when an Idea comes back here in the same
-                conversation. Leave it empty to type the Prompt again.
-              </FieldDescription>
-            </Field>
+            <PromptField
+              id={`stage-return-prompt-${stage.id}`}
+              label="Return Prompt"
+              value={returnPrompt}
+              onChange={edit(setReturnPrompt)}
+            >
+              Typed instead of the Prompt when an Idea comes back here in the same
+              conversation. Leave it empty to type the Prompt again.
+            </PromptField>
           )}
           <LaunchOptionFields
             idPrefix={`stage-${stage.id}`}
@@ -296,5 +285,35 @@ function StageCard({
         </FieldGroup>
       </CardContent>
     </Card>
+  );
+}
+
+/** A Prompt template, in the monospace the terminal shows it in. */
+function PromptField({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  /** What the Prompt is for, when its label doesn't say. */
+  children?: ReactNode;
+}) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea
+        id={id}
+        rows={4}
+        className="font-mono text-xs"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {children && <FieldDescription>{children}</FieldDescription>}
+    </Field>
   );
 }

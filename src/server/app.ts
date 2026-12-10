@@ -10,6 +10,7 @@ import type {
   OpenSessionRequest,
   OpenSessionResponse,
   RouteChange,
+  StageChange,
   Workspace,
 } from "../shared/api.ts";
 import {
@@ -211,7 +212,7 @@ export function createApp({
       launch?: Partial<Record<keyof LaunchOptions, unknown>>;
     }>();
     const stage = store.stage(c.req.param("id"));
-    const change: Parameters<Store["updateStage"]>[1] = {};
+    const change: StageChange = {};
     if (body.name !== undefined) change.name = stageName(body.name);
     if (body.prompt !== undefined) {
       if (typeof body.prompt !== "string") throw new RangeError("Bad prompt");
