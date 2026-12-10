@@ -59,7 +59,9 @@ test("the notice shows while the Session is Waiting, over the conversation, and 
   await expect(notice(page)).toBeVisible();
   await expect(answer(page)).toBeVisible();
   // It lies over the top of the conversation and pushes nothing down (design language 3.2).
-  expect(await turn.boundingBox()).toEqual(before);
+  // Only where the turn starts counts: "/ask" now lands below as a turn of its own (ticket
+  // 143), which gives this one its bottom border.
+  expect((await turn.boundingBox())?.y).toBe(before?.y);
   // It never switches by itself.
   await pause(500);
   await expect(view(page, "Reading")).toBeChecked();
