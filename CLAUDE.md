@@ -13,3 +13,7 @@ The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-hu
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### UX
+
+Every step that touches the UI follows `docs/ux-principles.md` and `docs/design-language.md`: the grill settles intent first, the spec has a UX section, tickets name their UX checks, and review blocks on a violation. See `docs/agents/ux.md` (ADR 0030).
