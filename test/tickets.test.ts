@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { addIssue, editIssue } from "./fixtures/fake-repo.ts";
@@ -106,11 +108,57 @@ test("a ticket blocked by an open issue waits on it, until it closes", async () 
   editIssue(h.project, tokens, (each) => {
     each.state = "closed";
   });
+  const before = h.ghCalls().length;
   await sync();
   expect((await ideaOf(id))?.tickets).toMatchObject([
     { number: tokens, done: true },
     { number: theme, waitingOn: [] },
   ]);
+  // What blocks a ticket is read from that ticket, and only while it is open.
+  const paths = h
+    .ghCalls()
+    .slice(before)
+    .map((call) => call.args[1] ?? "");
+  expect(
+    paths.some((path) => path.includes(`issues/${theme}/dependencies/blocked_by`)),
+  ).toBe(true);
+  expect(paths.some((path) => path.includes(`issues/${tokens}/dependencies`))).toBe(
+    false,
+  );
+});
+
+test("an Idea finished on GitHub as its last ticket closes shows every ticket done", async () => {
+  const id = await added();
+  const tokens = ticket("Write colour tokens");
+  await sync();
+  editIssue(h.project, tokens, (each) => {
+    each.state = "closed";
+  });
+  editIssue(h.project, 41, (parent) => {
+    parent.state = "closed";
+    parent.stateReason = "completed";
+  });
+  await sync();
+  const idea = await ideaOf(id);
+  expect(idea?.doneAt).not.toBeNull();
+  expect(idea?.tickets).toMatchObject([{ number: tokens, done: true }]);
+});
+
+test("a failed tickets read names the Idea's Issue, and other Ideas' tickets are still read", async () => {
+  await added();
+  const { body } = await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
+    title: "Search",
+  });
+  await eventually(async () => expect((await ideaOf(body.id))?.issue).toBe("#42"));
+  const filters = addIssue(h.project, { title: "Add filters", labels: [] });
+  editIssue(h.project, 42, (parent) => {
+    parent.subIssues.push(filters);
+  });
+  writeFileSync(join(h.project, "gh-fail-path"), "issues/41/sub_issues");
+  await sync();
+  const state = await h.state();
+  expect(state.workspaces.find((each) => each.id === ws.id)?.syncError).toMatch(/#41/);
+  expect((await ideaOf(body.id))?.tickets).toMatchObject([{ number: filters }]);
 });
 
 test("a sync with nothing changed reads the tickets again at no cost to the rate limit", async () => {
