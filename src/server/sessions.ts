@@ -458,9 +458,16 @@ export class Sessions {
     if (text.trim() === "") throw new RangeError("A message needs text");
     this.store.session(id); // throws if there is no such Session
     const held = (await this.tmux.held()).get(id);
-    if (held?.state === "exited")
-      throw new Refused("Claude Code has exited in this Session");
-    if (held?.state !== "running") throw new Refused("This Session has stopped");
+    if (held?.state === "exited") {
+      throw new Refused(
+        "Claude Code has exited in this Session. Carry on to pick up the conversation where it left off.",
+      );
+    }
+    if (held?.state !== "running") {
+      throw new Refused(
+        "This Session has stopped. Carry on to pick up the conversation where it left off.",
+      );
+    }
     // While Waiting, Claude Code shows a permission or question dialog rather than its input,
     // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
     if (held.attention === "waiting") {
