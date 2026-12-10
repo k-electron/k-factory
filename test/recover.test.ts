@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Idea, RecoverView, Workspace } from "../src/shared/api.ts";
@@ -26,9 +26,8 @@ async function stageId(name: string): Promise<string> {
 }
 
 /** A new Idea moved to Grill, with its Grill Session ready. */
-async function grilling(): Promise<{ idea: Idea; sessionId: string }> {
-  const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
-    .body;
+async function grilling(folder = h.project): Promise<{ idea: Idea; sessionId: string }> {
+  const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder })).body;
   const idea = (
     await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "Faster sync" })
   ).body;
@@ -143,6 +142,24 @@ describe("Recover lists an Idea's conversations (#152)", () => {
     expect(refused.body.error).toContain("running");
   });
 
+  test("a resumed conversation is listed once", async () => {
+    const { idea, sessionId } = await grilling();
+    await say(sessionId, "first thoughts");
+    const first = await reported(sessionId);
+    await pause(500);
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    const resumed = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/ideas/${idea.id}/recover/resume`,
+      { conversationId: first.conversation },
+    );
+    await reported(resumed.body.sessionId);
+    await pause(500);
+
+    const listed = (await recover(idea.id)).conversations.map((c) => c.conversationId);
+    expect(listed).toEqual([first.conversation]);
+  });
+
   test("won't resume a conversation the Idea never had", async () => {
     const { idea } = await grilling();
     const refused = await h.api("POST", `/api/ideas/${idea.id}/recover/resume`, {
@@ -232,5 +249,108 @@ describe("Recover saves the unsaved work to a branch (#152)", () => {
     expect((await recover(idea.id)).changes).toEqual({
       error: expect.stringContaining("isn't a git checkout"),
     });
+  });
+});
+
+describe("Recover saves only what the Workspace folder holds (#152)", () => {
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" });
+
+  function repo(at: string, commit = true): void {
+    git(at, "init", "-q", "-b", "main");
+    git(at, "config", "user.name", "Test Owner");
+    git(at, "config", "user.email", "owner@example.invalid");
+    writeFileSync(join(at, ".gitignore"), ".fake-github.json*\n");
+    if (!commit) return;
+    writeFileSync(join(at, "notes.md"), "first\n");
+    git(at, "add", ".");
+    git(at, "commit", "-q", "-m", "Start");
+  }
+
+  test("a Workspace in a repo's subfolder lists and saves that subfolder's changes only", async () => {
+    repo(h.project);
+    const app = join(h.project, "app");
+    mkdirSync(app);
+    writeFileSync(join(app, "main.ts"), "one\n");
+    git(h.project, "add", ".");
+    git(h.project, "commit", "-q", "-m", "App");
+    writeFileSync(join(h.project, "notes.md"), "changed outside\n");
+    writeFileSync(join(app, "main.ts"), "two\n");
+    const { idea } = await grilling(app);
+
+    expect((await recover(idea.id)).changes).toEqual({
+      files: [{ path: "main.ts", status: "modified" }],
+    });
+    const saved = await h.api<{ branch: string }>(
+      "POST",
+      `/api/ideas/${idea.id}/recover/save`,
+    );
+    expect(saved.status).toBe(200);
+    expect(git(h.project, "show", `${saved.body.branch}:app/main.ts`)).toBe("two\n");
+    expect(git(h.project, "show", `${saved.body.branch}:notes.md`)).toBe("first\n");
+  });
+
+  test("a deleted file, and a new file deleted again, read as deleted", async () => {
+    repo(h.project);
+    const { idea } = await grilling();
+    rmSync(join(h.project, "notes.md"));
+    writeFileSync(join(h.project, "draft.md"), "gone soon\n");
+    git(h.project, "add", "draft.md");
+    rmSync(join(h.project, "draft.md"));
+
+    expect((await recover(idea.id)).changes).toEqual({
+      files: [
+        { path: "draft.md", status: "deleted" },
+        { path: "notes.md", status: "deleted" },
+      ],
+    });
+    const saved = await h.api<{ branch: string }>(
+      "POST",
+      `/api/ideas/${idea.id}/recover/save`,
+    );
+    expect(git(h.project, "ls-tree", "--name-only", saved.body.branch)).not.toContain(
+      "notes.md",
+    );
+  });
+
+  test("a repo with no commit yet still saves, as the branch's first commit", async () => {
+    repo(h.project, false);
+    const { idea } = await grilling();
+    writeFileSync(join(h.project, "plan.md"), "a plan\n");
+
+    const saved = await h.api<{ branch: string }>(
+      "POST",
+      `/api/ideas/${idea.id}/recover/save`,
+    );
+    expect(saved.status).toBe(200);
+    expect(git(h.project, "show", `${saved.body.branch}:plan.md`)).toBe("a plan\n");
+    expect(git(h.project, "rev-list", "--count", saved.body.branch).trim()).toBe("1");
+  });
+
+  test("a second save in the same second gets its own branch", async () => {
+    repo(h.project);
+    const { idea } = await grilling();
+    writeFileSync(join(h.project, "notes.md"), "second\n");
+    await eventually(async () =>
+      expect((await h.state()).ideas.find((each) => each.id === idea.id)?.issue).toBe(
+        "#41",
+      ),
+    );
+    // Every name a save in the next few seconds could take, already taken.
+    const now = Date.now();
+    const taken = [0, 1, 2, 3].map(
+      (s) =>
+        `rescue/41-${new Date(now + s * 1000).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-")}`,
+    );
+    for (const name of taken) git(h.project, "branch", name);
+
+    const saved = await h.api<{ branch: string }>(
+      "POST",
+      `/api/ideas/${idea.id}/recover/save`,
+    );
+    expect(saved.status).toBe(200);
+    expect(taken).not.toContain(saved.body.branch);
+    expect(saved.body.branch).toMatch(/^rescue\/41-\d{8}-\d{6}-\d+$/);
+    expect(git(h.project, "show", `${saved.body.branch}:notes.md`)).toBe("second\n");
   });
 });
