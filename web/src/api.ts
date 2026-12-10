@@ -108,6 +108,12 @@ export const api = {
   openSession: (ideaId: string, body: OpenSessionRequest) =>
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),
   stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
+  /**
+   * Opens a new Session where a stopped one left off: same Stage, Launch options and folder,
+   * resuming its conversation (#149).
+   */
+  carryOn: (id: string) =>
+    request<{ sessionId: string }>("POST", `/api/sessions/${id}/carry-on`),
   /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
   transcript: (id: string, before?: string) =>
     request<TranscriptPage>("GET", transcriptPath(id, before)),

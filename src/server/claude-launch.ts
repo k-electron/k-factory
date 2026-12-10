@@ -3,7 +3,12 @@ import {
   type LaunchOptions,
   launchFlags,
 } from "../shared/launch-options.ts";
-import { CONVERSATION_OPTION, TRANSCRIPT_OPTION, WAITING_OPTION } from "./tmux.ts";
+import {
+  CONVERSATION_OPTION,
+  EXIT_OPTION,
+  TRANSCRIPT_OPTION,
+  WAITING_OPTION,
+} from "./tmux.ts";
 
 /** Which Claude conversation a Session runs, and whether it carries on a saved one. */
 export interface Conversation {
@@ -162,6 +167,10 @@ const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });
  * run one conversation twice: `--session-id` fails on an id that already has a conversation.
  * When a resumed Claude Code fails for another reason, its message stays in the pane above
  * the second one. It runs under `/bin/sh`, the system's POSIX shell, as k-bench does.
+ *
+ * Claude Code runs as the script's child, not in its place, so the script can put its exit
+ * status in the pane's @kf-exit option once it ends (#149). The script then ends with
+ * the same status, so tmux sees it too.
  */
 const LAUNCHER = `
 advisor_off=$1
@@ -172,10 +181,16 @@ export CLAUDE_CODE_NO_FLICKER=1
 program=$5
 shift 5
 [ "$advisor_off" = 1 ] && export CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1
+ran() {
+  "$program" "$@"
+  status=$?
+  tmux set-option -p -t "$TMUX_PANE" ${EXIT_OPTION} "$status" >/dev/null 2>&1
+  return "$status"
+}
 if [ "$resume" = 1 ]; then
-  "$program" --resume "$conversation" "$@" && exit 0
+  ran --resume "$conversation" "$@" && exit 0
 fi
-exec "$program" --session-id "$conversation" "$@"
+ran --session-id "$conversation" "$@"
 `;
 
 /** The command that starts Claude Code for a Session: a program and its arguments. */

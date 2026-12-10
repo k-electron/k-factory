@@ -24,6 +24,11 @@ export const WAITING_OPTION = "@kf-waiting";
  * on, and that conversation's transcript file, empty when Claude Code named none (#141).
  */
 export const CONVERSATION_OPTION = "@kf-conversation";
+/**
+ * The pane option the launcher puts Claude Code's exit status in, as the shell saw it (#149).
+ * tmux's own `pane_dead_status` can stay empty while Claude Code's process waits to be reaped.
+ */
+export const EXIT_OPTION = "@kf-exit";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
@@ -100,6 +105,8 @@ export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
   conversation: string;
+  /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
+  exit: { code: number | null; signal: number | null } | null;
 }
 
 export class TmuxDriver {
@@ -216,7 +223,7 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -224,14 +231,16 @@ export class TmuxDriver {
     const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
-      const [name, dead, waiting, bell, conversation = ""] = line.split(" ");
+      const [name, dead, waiting, bell, conversation = "", status, signal, recorded] =
+        line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
       if (held.has(id)) continue;
       const state = dead === "1" ? "exited" : "running";
       const attention =
         state === "exited" ? null : waiting ? "waiting" : bell ? "bell" : null;
-      held.set(id, { state, attention, conversation });
+      const exit = state === "exited" ? exitOf(recorded, status, signal) : null;
+      held.set(id, { state, attention, conversation, exit });
     }
     return held;
   }
@@ -412,4 +421,23 @@ export class TmuxDriver {
       // No server.
     }
   }
+}
+
+/**
+ * How Claude Code ended: the status the launcher recorded, else tmux's. A shell reports a
+ * signal as 128 plus its number, so a status above 128 is read as that signal.
+ */
+function exitOf(
+  recorded: string | undefined,
+  status: string | undefined,
+  signal: string | undefined,
+): { code: number | null; signal: number | null } {
+  const code = numberOrNull(recorded) ?? numberOrNull(status);
+  if (code === null) return { code: null, signal: numberOrNull(signal) };
+  return code > 128 ? { code: null, signal: code - 128 } : { code, signal: null };
+}
+
+/** A number tmux printed, or null for the empty string it prints when there is none. */
+function numberOrNull(text: string | undefined): number | null {
+  return text ? Number(text) : null;
 }
