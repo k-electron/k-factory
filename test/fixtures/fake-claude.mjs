@@ -87,6 +87,14 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  if (line === "/emoji") {
+    // A joined emoji and a plain one, each followed by a marker, then a second marker two
+    // columns in: tmux gives each emoji 2 columns, so each pair of markers lines up (#50).
+    process.stdout.write(
+      "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}family-mark\r\n  family-next\r\n",
+    );
+    process.stdout.write("\u{1F642}smile-mark\r\n  smile-next\r\n");
+  }
   const stopsForTheOwner = {
     "/ask": () => runHooks("PermissionRequest", { tool_name: "Bash" }),
     "/question": () => runHooks("PreToolUse", { tool_name: "AskUserQuestion" }),
