@@ -2,7 +2,17 @@
 import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
 import type { FlowColor, SessionPolicy } from "./pipeline.ts";
 
-export interface Workspace {
+/** How a Workspace's last read of its Issues from GitHub went (#88). */
+export interface WorkspaceSync {
+  /** When k-factory last read the Workspace's Issues from GitHub, or null if it never has. */
+  syncedAt: number | null;
+  /** Why the last read of GitHub failed; "" when it worked. */
+  syncError: string;
+  /** The folder has no GitHub repo, so the Workspace's state stays on the Host. */
+  localOnly: boolean;
+}
+
+export interface Workspace extends WorkspaceSync {
   id: string;
   name: string;
   folder: string;
@@ -10,12 +20,6 @@ export interface Workspace {
   missing: boolean;
   /** Launch option overrides by Stage id. A Stage with none takes the global values. */
   overrides: Record<string, LaunchOverrides>;
-  /** When k-factory last read the Workspace's Issues from GitHub, or null if it never has. */
-  syncedAt: number | null;
-  /** Why the last read of GitHub failed; "" when it worked. */
-  syncError: string;
-  /** The folder has no GitHub repo, so the Workspace's state stays on this Mac. */
-  localOnly: boolean;
 }
 
 export interface Stage {

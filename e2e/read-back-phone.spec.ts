@@ -73,7 +73,7 @@ test("an Issue whose stage label names no Stage waits in the queue, flagged", as
   ).toBeVisible();
 });
 
-test("with no GitHub repo the Workspace says its state stays on this Mac", async ({
+test("with no GitHub repo the Workspace says its state stays on your Mac", async ({
   page,
 }) => {
   writeFileSync(join(h.project, "no-github"), "");
@@ -91,4 +91,34 @@ test("a failed read says why on the board", async ({ page }) => {
   await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
     "Couldn't read GitHub: gh couldn't read the Issues and gave no reason",
   );
+});
+
+test("a stage label and closing on GitHub move the Idea on the phone board", async ({
+  page,
+}) => {
+  const id = await workspace();
+  const number = addIssue(h.project, { title: "Offline mode" });
+  await page.goto(`${h.base}/w/${id}`);
+  await expect(
+    page.getByRole("button", { name: "Offline mode", exact: true }),
+  ).toBeVisible();
+  editIssue(h.project, number, (issue) => {
+    issue.labels = ["idea", "stage:spec"];
+  });
+  await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+  await expect(
+    page
+      .getByRole("region", { name: "Spec" })
+      .getByRole("button", { name: "Offline mode", exact: true }),
+  ).toBeVisible();
+  editIssue(h.project, number, (issue) => {
+    issue.state = "closed";
+    issue.stateReason = "not_planned";
+  });
+  await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+  await expect(
+    page
+      .getByRole("region", { name: "Spec" })
+      .getByRole("button", { name: "Offline mode", exact: true }),
+  ).toHaveCount(0);
 });

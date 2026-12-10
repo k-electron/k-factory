@@ -88,6 +88,8 @@ export function stageLabel(stageName: string): Label {
 export interface IssuePlace {
   stage: Label | null;
   done: boolean;
+  /** Closes it as not planned rather than completed, as for a deleted Idea. */
+  notPlanned?: boolean;
 }
 
 /** An Issue's number, from a reference such as `#12`; undefined for anything else. */
@@ -190,7 +192,11 @@ export class GitHub {
       await this.api(folder, "move the Issue", path, [
         "-X",
         "PATCH",
-        ...fields(place.done ? { state, state_reason: "completed" } : { state }),
+        ...fields(
+          place.done
+            ? { state, state_reason: place.notPlanned ? "not_planned" : "completed" }
+            : { state },
+        ),
       ]),
     );
   }
@@ -220,6 +226,11 @@ export class GitHub {
    * page's ETag tells whether anything changed: GitHub answers an unchanged repo with 304, which
    * costs no rate limit. The ETag is kept only once every page has been read.
    */
+  /** Forgets the last read of `folder`, so the next one reads every page again. */
+  forgetRead(folder: string): void {
+    this.etags.delete(folder);
+  }
+
   async readIdeaIssues(folder: string): Promise<IdeaIssues> {
     const issues: GitHubIssue[] = [];
     let etag: string | undefined;

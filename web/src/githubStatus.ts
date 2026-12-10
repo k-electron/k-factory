@@ -1,10 +1,10 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
-import type { Workspace } from "../../src/shared/api.ts";
+import type { WorkspaceSync } from "../../src/shared/api.ts";
 
 export interface GithubStatus {
   text: string;
-  /** Whether the last read failed, so the line reads as a warning. */
-  trouble: boolean;
+  /** What the line reports: a read, a failed one, or a Workspace with no GitHub repo. */
+  kind: "read" | "trouble" | "local";
 }
 
 const MINUTE = 60_000;
@@ -20,24 +20,24 @@ function ago(at: number, now: number): string {
   return `${Math.floor(age / DAY)} days ago`;
 }
 
-export function githubStatus(
-  workspace: Pick<Workspace, "syncedAt" | "syncError" | "localOnly">,
-  now: number,
-): GithubStatus {
+export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatus {
   if (workspace.localOnly) {
     return {
-      text: "No GitHub repo: this Workspace's state stays on this Mac",
-      trouble: false,
+      text: "No GitHub repo: this Workspace's state stays on your Mac",
+      kind: "local",
     };
   }
   if (workspace.syncError) {
     const last =
       workspace.syncedAt === null ? "" : `. Last read ${ago(workspace.syncedAt, now)}`;
-    return { text: `Couldn't read GitHub: ${workspace.syncError}${last}`, trouble: true };
+    return {
+      text: `Couldn't read GitHub: ${workspace.syncError}${last}`,
+      kind: "trouble",
+    };
   }
   if (workspace.syncedAt === null)
-    return { text: "Not read from GitHub yet", trouble: false };
-  return { text: `Read GitHub ${ago(workspace.syncedAt, now)}`, trouble: false };
+    return { text: "Not read from GitHub yet", kind: "read" };
+  return { text: `Read GitHub ${ago(workspace.syncedAt, now)}`, kind: "read" };
 }
 
 /** Why an Idea waits in the queue when its Issue's `stage:` label names no Stage. */
