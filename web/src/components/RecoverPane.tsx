@@ -16,7 +16,8 @@ import type {
 import { useAction, useFailureAt } from "../action";
 import { ago } from "../ago";
 import { api, type Idea } from "../api";
-import { navigate } from "../route";
+import { useSpinnerDue } from "../hooks";
+import { openWithPromptTyped } from "../sessionView";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -99,11 +100,7 @@ function RecoverRead({ ideaId, onRetry }: { ideaId: string; onRetry: () => void 
  * only after a second: a quick read shows nothing (design language 3.3).
  */
 function Reading() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const slow = useSpinnerDue(true);
   return (
     <div
       className={slow ? "grid gap-3" : "invisible grid gap-3"}
@@ -187,12 +184,7 @@ function Conversations({
                           void carryOn.attempt(
                             api
                               .carryOnIn(ideaId, conversation.conversationId)
-                              .then((opened) =>
-                                navigate({
-                                  page: "terminal",
-                                  sessionId: opened.sessionId,
-                                }),
-                              ),
+                              .then((opened) => openWithPromptTyped(opened.sessionId)),
                           )
                         }
                       >

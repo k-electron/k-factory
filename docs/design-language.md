@@ -202,6 +202,7 @@ line), and it follows shadcn's style and these tokens.
 | ScrollArea             | Sideways overflow: Metro lines on a wide screen                                 | Vertical page scroll, which the page does                 |
 | Table                  | Not used: it doesn't fit a phone                                                |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line | Other text entry: only here does the place stand as label |
 
 ## 3. Patterns
 
@@ -224,7 +225,7 @@ line), and it follows shadcn's style and these tokens.
 
 | Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title                                                                                   |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title; for Waiting, an Alert over the Reading view with Answer in terminal              |
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
@@ -239,8 +240,10 @@ line), and it follows shadcn's style and these tokens.
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                 |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
-One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
-Callout floats at its control and doesn't count against that. Context fill is the share of
+One page notice shows at a time; the most urgent wins and the rest wait. On the Session page,
+its own end (Exited, Stopped, a lost conversation) outranks Waiting's notice over the Reading
+view, which outranks Limited, since Waiting needs the Owner and Limited goes by itself. A
+failed action's Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
 model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
 Session's TopBar, beside context fill, it shows short, as its icon and number, the stated
@@ -315,11 +318,41 @@ Every list, page and panel specifies:
 - Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
 - A Workspace card shows what needs the Owner first, then its counts.
 - A create action sits under its list, in the thumb's reach (19).
+- A long list read back from its end (the Reading view's turns) loads its older part a page at
+  a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
+  Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where
+  it is as a page lands above (1.6, rule 3), kept by the app, not the browser, which an iPhone
+  doesn't do.
+- Such a list grows live at its end (the Reading view as Claude Code writes): each new item
+  fades in; at the end the view follows it, and anywhere else what the Owner is reading stays
+  put. It never pulls the Owner back down.
 
 ### 3.9 Continuity (15)
 
-Each device remembers, per place: the Flow tab, the Reading or Terminal view, what is folded,
-and drafts. The URL carries the rest, so a link opens the same place on any device.
+Each device remembers, per place: the Flow tab, what is folded, and drafts. The URL carries the
+rest, so a link opens the same place on any device.
+
+The Reading or Terminal view is the exception: one choice for all of a device's Sessions, the
+last one the Owner tapped. Before any, a phone opens the Reading view and a wider screen the
+terminal. A Session that has just opened with its Prompt typed in and unsent opens in the
+terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
+
+**Where it lives.** The Owner allowed it: "Feel free to reasonably leverage local storage on
+the browser for all this convenience features that need temporary storage."
+
+- State that is one device's own, for convenience, and can be lost without harm lives in the
+  browser's localStorage: Compose drafts per Session, the last view, a scroll place, a notice
+  dismissed on this device. Anything durable or shared between devices stays on the Host or
+  GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
+- Every key starts `k-factory.`, and every value is stored with the version of its format;
+  a new version still reads the old one, so nothing the Owner chose is lost to an update.
+- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; a Compose draft has its own,
+  `COMPOSE_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+- A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
+  the Session is gone, whatever page is open.
+- Never a secret: no token, password or key goes in browser storage.
+- All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read
+  before the app loads (ADR 0024).
 
 ### 3.10 Situational feedback and page notices (1, 17, 18)
 
