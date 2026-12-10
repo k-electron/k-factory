@@ -1,8 +1,8 @@
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { AppState, Idea, Workspace } from "../src/shared/api.ts";
-import { readRepo } from "./fixtures/fake-repo.ts";
+import { editIssue, readRepo } from "./fixtures/fake-repo.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
 /**
@@ -114,4 +114,42 @@ test("an Idea without an Issue can't take a decision yet", async () => {
   );
   expect(status).toBe(409);
   expect(body.error).toContain("Draft has no Issue");
+});
+
+test("a decision that can't go under its parent's Issue says so, and goes under on a later sync", async () => {
+  const id = await parent();
+  writeFileSync(join(h.project, "gh-fail-path"), "POST issues/41/sub_issues");
+  const { body } = await h.api<Idea>("POST", `/api/ideas/${id}/children`, {
+    title: "Which index?",
+    flowId: flow(await h.state(), "Decide").id,
+  });
+  await eventually(async () =>
+    expect((await ideaOf(body.id))?.linkError).toContain("#41"),
+  );
+  await sync();
+  expect(await ideaOf(body.id)).toMatchObject({
+    issue: "#42",
+    parentId: id,
+    linkError: expect.stringContaining("#41"),
+  });
+
+  rmSync(join(h.project, "gh-fail-path"));
+  await sync();
+  expect(issue(41)?.subIssues).toEqual([42]);
+  expect(await ideaOf(body.id)).toMatchObject({ parentId: id, linkError: "" });
+  expect((await ideaOf(id))?.children).toEqual({ done: 0, total: 1 });
+});
+
+test("a Done Idea can't take a decision", async () => {
+  const id = await parent();
+  editIssue(h.project, 41, (each) => {
+    each.state = "closed";
+  });
+  await sync();
+  expect((await ideaOf(id))?.doneAt).not.toBeNull();
+  const { status } = await h.api("POST", `/api/ideas/${id}/children`, {
+    title: "Which index?",
+    flowId: flow(await h.state(), "Decide").id,
+  });
+  expect(status).toBe(409);
 });
