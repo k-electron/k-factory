@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { Route, Stage } from "../src/shared/api.ts";
-import { arcLevels, metroGraph } from "../web/src/metro.ts";
-import { DONE, IDEA_QUEUE } from "../web/src/place.ts";
+import type { Flow, Idea, Move, Route, Stage } from "../src/shared/api.ts";
+import { arcLevels, boardLines, lineToOpen, metroGraph } from "../web/src/metro.ts";
+import { DONE } from "../web/src/place.ts";
 
 const route = (stageId: string, toStageId: string | null, name = ""): Route => ({
   id: `${stageId}-${toStageId}`,
@@ -17,10 +17,9 @@ const stage = (id: string, routes: Route[] = []): Stage => ({
   routes,
 });
 
-test("the stops are the Idea queue, every Stage in order, then Done", () => {
+test("the stops are the line's Stages in order, then Done", () => {
   const { stops } = metroGraph([stage("a"), stage("b")]);
   expect(stops).toEqual([
-    { id: IDEA_QUEUE, name: "Idea queue" },
     { id: "a", name: "A" },
     { id: "b", name: "B" },
     { id: DONE, name: "Done" },
@@ -34,7 +33,6 @@ test("the main line joins neighbouring stops, named by a Route between them", ()
     stage("c", [route("c", null, "Ship")]),
   ]);
   expect(lines.filter((line) => line.kind === "main")).toEqual([
-    { from: IDEA_QUEUE, to: "a", name: "", kind: "main" },
     { from: "a", to: "b", name: "Ready", kind: "main" },
     { from: "b", to: "c", name: "", kind: "main" },
     { from: "c", to: DONE, name: "Ship", kind: "main" },
@@ -75,4 +73,49 @@ test("arcs that overlap along the line get separate levels, the shortest lowest"
   expect(
     graph.lines.filter((line) => line.kind === "main").map((line) => levels.get(line)),
   ).toEqual(Array(graph.stops.length - 1).fill(undefined));
+});
+
+test("a Route to a Stage off the line is a transfer, and isn't drawn", () => {
+  const { lines } = metroGraph([
+    stage("a", [route("a", "elsewhere", "Too big"), route("a", "b", "")]),
+    stage("b"),
+  ]);
+  expect(lines.map((line) => line.name)).not.toContain("Too big");
+});
+
+const flow = (id: string, stageIds: string[]): Flow => ({
+  id,
+  name: id.toUpperCase(),
+  color: "blue",
+  stageIds,
+});
+
+test("the board draws a line per Flow, and one for the Stages on no Flow", () => {
+  const stages = [stage("a"), stage("b"), stage("c"), stage("x")];
+  const lines = boardLines(stages, [flow("one", ["a", "b"]), flow("two", ["c", "a"])]);
+  expect(lines.map((line) => [line.id, line.stages.map((s) => s.id)])).toEqual([
+    ["one", ["a", "b"]],
+    ["two", ["c", "a"]],
+    [null, ["x"]],
+  ]);
+  expect(lines[2]?.name).toBe("No Flow");
+});
+
+test("with every Stage on a Flow, there's no line for none", () => {
+  const lines = boardLines([stage("a")], [flow("one", ["a"])]);
+  expect(lines.map((line) => line.id)).toEqual(["one"]);
+});
+
+const idea = (id: string, flowId: string | null): Idea =>
+  ({ id, flowId }) as unknown as Idea;
+const move = (ideaId: string, at: number): Move =>
+  ({ id: `${ideaId}-${at}`, ideaId, createdAt: at }) as unknown as Move;
+
+test("the board opens on the line of the Idea that moved last", () => {
+  const ideas = [idea("i", "one"), idea("j", "two"), idea("k", null)];
+  expect(lineToOpen(ideas, [move("i", 1), move("j", 2)], ["one", "two"])).toBe("two");
+  expect(lineToOpen(ideas, [move("j", 1), move("i", 2), move("k", 3)], ["one", "two"])).toBe(
+    "one",
+  );
+  expect(lineToOpen(ideas, [], ["one", "two"])).toBe("one");
 });

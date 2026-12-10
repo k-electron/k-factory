@@ -14,7 +14,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("on a wide screen the stops run left to right and the arcs carry Route names", async ({
+test("on a wide screen each Flow is a row of its own, left to right, in its colour", async ({
   page,
   isMobile,
 }) => {
@@ -23,11 +23,26 @@ test("on a wide screen the stops run left to right and the arcs carry Route name
     folder: h.project,
   });
   await page.goto(`${h.base}/w/${ws.body.id}`);
-  const queue = await page.getByRole("region", { name: "Idea queue" }).boundingBox();
-  const grill = await page.getByRole("region", { name: "Grill" }).boundingBox();
-  expect(grill?.x ?? 0).toBeGreaterThan(queue?.x ?? 0);
-  expect(Math.abs((grill?.y ?? 0) - (queue?.y ?? 0))).toBeLessThan(40);
+  const { flows } = await h.state();
+  let above = -1;
+  for (const flow of flows) {
+    const row = page.getByRole("region", { name: `${flow.name} line` });
+    await expect(row).toHaveAttribute("data-flow-color", flow.color);
+    const box = await row.boundingBox();
+    expect(box?.y ?? 0, flow.name).toBeGreaterThan(above);
+    above = box?.y ?? 0;
+  }
+  const grillLine = page.getByRole("region", { name: "Grill line" });
+  const grill = await grillLine.getByRole("region", { name: "Grill" }).boundingBox();
+  const spec = await grillLine.getByRole("region", { name: "Spec" }).boundingBox();
+  expect(spec?.x ?? 0).toBeGreaterThan(grill?.x ?? 0);
+  expect(Math.abs((spec?.y ?? 0) - (grill?.y ?? 0))).toBeLessThan(40);
+  await expect(page.getByRole("tablist", { name: "Flows" })).toHaveCount(0);
   await expect(
-    page.locator("svg [data-line-name]").filter({ hasText: "Merged" }),
+    grillLine.locator("svg [data-line-name]").filter({ hasText: "Merged" }),
   ).toBeAttached();
+  // Spec is on Wayfinder too: the same Stage, a stop on each line that holds it.
+  await expect(
+    page.getByRole("region", { name: "Wayfinder line" }).getByRole("region", { name: "Spec" }),
+  ).toBeVisible();
 });

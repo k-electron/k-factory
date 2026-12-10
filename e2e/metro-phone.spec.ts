@@ -39,11 +39,17 @@ async function board(page: Page): Promise<void> {
 const stop = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true });
 
-test("the stops run top to bottom, from the Idea queue through every Stage to Done", async ({
+test("a phone shows one Flow's line, its Stages top to bottom under the Idea queue", async ({
   page,
 }) => {
   await board(page);
-  const names = ["Idea queue", ...(await h.state()).stages.map((s) => s.name), "Done"];
+  const { stages, flows } = await h.state();
+  const grill = flows.find((flow) => flow.name === "Grill");
+  const names = [
+    "Idea queue",
+    ...(grill?.stageIds ?? []).map((id) => stages.find((s) => s.id === id)?.name ?? ""),
+    "Done",
+  ];
   let above = -1;
   for (const name of names) {
     const box = await stop(page, name).boundingBox();
@@ -52,6 +58,48 @@ test("the stops run top to bottom, from the Idea queue through every Stage to Do
     above = box?.y ?? 0;
   }
   await expect(stop(page, "Review")).toContainText("1");
+  await expect(stop(page, "Chart")).toHaveCount(0);
+});
+
+test("the line picker names each Flow with its count, and switches lines", async ({
+  page,
+}) => {
+  await board(page);
+  const picker = page.getByRole("tablist", { name: "Flows" });
+  await expect(picker.getByRole("tab")).toHaveText([
+    /Grill\s*2/,
+    /Wayfinder\s*0/,
+    /Triage\s*0/,
+    /Diagnose\s*0/,
+    /Prototype\s*0/,
+    /Research\s*0/,
+    /Decide\s*0/,
+  ]);
+  await expect(picker.getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await picker.getByRole("tab", { name: /Wayfinder/ }).click();
+  await expect(stop(page, "Chart")).toBeVisible();
+  await expect(stop(page, "Grill")).toHaveCount(0);
+  await expect(stop(page, "Idea queue")).toBeVisible();
+});
+
+test("an Idea's chip names its Flow, and the line follows it onto another Flow", async ({
+  page,
+}) => {
+  await board(page);
+  const chip = stop(page, "Grill").getByRole("button", { name: /Search/ });
+  await expect(chip).toHaveAccessibleDescription(/Grill/);
+  await chip.click();
+  await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  await expect(
+    page.getByRole("tablist", { name: "Flows" }).getByRole("tab", { name: /Wayfinder/ }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(
+    stop(page, "Chart").getByRole("button", { name: /Search/ }),
+  ).toHaveAccessibleDescription(/Wayfinder/);
 });
 
 test("the whole line fits one phone screen, with no sideways scroll", async ({
@@ -79,18 +127,23 @@ test("an Idea is a chip by its stop, with no menu, and tapping it opens its shee
   await expect(page.getByRole("dialog")).toContainText("Review stage");
 });
 
-test("the line draws skips and back Routes as arcs, the back ones dashed", async ({
+test("the line draws skips and back Routes within its Flow as arcs, the back ones dashed", async ({
   page,
 }) => {
   await board(page);
-  const { stages } = await h.state();
-  const index = new Map(stages.map((s, i) => [s.id, i]));
-  const back = stages.flatMap((s) =>
-    s.routes.filter(
-      (r) =>
-        r.toStageId !== null && (index.get(r.toStageId) ?? 0) < (index.get(s.id) ?? 0),
-    ),
-  );
+  const { stages, flows } = await h.state();
+  const grill = flows.find((flow) => flow.name === "Grill")?.stageIds ?? [];
+  const index = new Map(grill.map((id, i) => [id, i]));
+  const back = stages
+    .filter((s) => index.has(s.id))
+    .flatMap((s) =>
+      s.routes.filter(
+        (r) =>
+          r.toStageId !== null &&
+          index.has(r.toStageId) &&
+          (index.get(r.toStageId) ?? 0) < (index.get(s.id) ?? 0),
+      ),
+    );
   const lines = page.locator("[data-line-kind=back]");
   await expect(lines).toHaveCount(back.length);
   for (const line of await lines.all()) {
