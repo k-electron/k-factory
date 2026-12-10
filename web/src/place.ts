@@ -57,7 +57,8 @@ export function spokenStop(stages: Stage[], stop: string): string {
 export function moveLabel(stages: Stage[], move: Move): string {
   const from = placeLabel(stages, move.fromStageId, move.fromDone);
   const to = placeLabel(stages, move.toStageId, move.toDone);
-  return move.routeName ? `${from} → ${to}: ${move.routeName}` : `${from} → ${to}`;
+  const why = move.notPlanned ? "Not planned" : move.routeName;
+  return why ? `${from} → ${to}: ${why}` : `${from} → ${to}`;
 }
 
 /** How a Route without a name reads: "Finish" for one to Done, else "Move to" its Stage. */

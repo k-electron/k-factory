@@ -40,6 +40,15 @@ const UNDO_MIGRATION: Record<number, string> = {
   7: `DROP TABLE flow_stages;
       DROP TABLE flows;
       ALTER TABLE ideas DROP COLUMN flow_id;`,
+  8: `ALTER TABLE ideas DROP COLUMN read_title;
+      ALTER TABLE ideas DROP COLUMN read_body;
+      ALTER TABLE ideas DROP COLUMN read_stage;
+      ALTER TABLE ideas DROP COLUMN read_state;
+      ALTER TABLE ideas DROP COLUMN unknown_stage;
+      ALTER TABLE moves DROP COLUMN not_planned;
+      ALTER TABLE workspaces DROP COLUMN synced_at;
+      ALTER TABLE workspaces DROP COLUMN sync_error;
+      ALTER TABLE workspaces DROP COLUMN local_only;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */

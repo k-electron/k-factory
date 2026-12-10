@@ -75,9 +75,7 @@ export function createApp({
           ...row,
           missing: !isFolder(row.folder),
           overrides: store.overrides(row.id),
-          syncedAt: null,
-          syncError: "",
-          localOnly: false,
+          ...store.workspaceSync(row.id),
         }),
       ),
       stages: store.stages(),
@@ -133,6 +131,14 @@ export function createApp({
     const ideas = store.ideas().filter((idea) => idea.workspaceId === id);
     await sessions.endForIdeas(new Set(ideas.map((idea) => idea.id)));
     store.deleteWorkspace(id);
+    return c.body(null, 204);
+  });
+
+  // A Device asks when it opens a Workspace and about once a minute while it shows it (#88).
+  app.post("/api/workspaces/:id/sync", async (c) => {
+    const id = c.req.param("id");
+    store.workspace(id);
+    await issues.sync(id);
     return c.body(null, 204);
   });
 
