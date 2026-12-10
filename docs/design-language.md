@@ -199,6 +199,7 @@ line), and it follows shadcn's style and these tokens.
 | ScrollArea             | Sideways overflow: Metro lines on a wide screen                                 | Vertical page scroll, which the page does                 |
 | Table                  | Not used: it doesn't fit a phone                                                |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line | Other text entry: only here does the place stand as label |
 
 ## 3. Patterns
 
