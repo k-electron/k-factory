@@ -20,12 +20,11 @@ function tokens(selector: string): Map<string, string> {
     /\/\*[\s\S]*?\*\//g,
     "",
   );
-  return new Map(
-    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((match) => [
-      match[1],
-      match[2].trim(),
-    ]),
-  );
+  const set = new Map<string, string>();
+  for (const [, name = "", raw = ""] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+    set.set(name, raw.trim());
+  }
+  return set;
 }
 
 const LIGHT = tokens(":root");
@@ -39,24 +38,24 @@ const SCHEMES = {
 function value(scheme: Map<string, string>, name: string): string {
   const raw = scheme.get(name);
   if (raw === undefined) throw new Error(`${name} is not set`);
-  const reference = /^var\((--[\w-]+)\)$/.exec(raw);
-  return reference ? value(scheme, reference[1]) : raw;
+  const reference = /^var\((--[\w-]+)\)$/.exec(raw)?.[1];
+  return reference ? value(scheme, reference) : raw;
 }
 
 type Rgb = [number, number, number];
 
 /** A colour as linear-light sRGB, each channel 0 to 1 (clipped to sRGB's gamut). */
 function linear(colour: string): Rgb {
-  const hex = /^#([0-9a-f]{6})$/i.exec(colour);
+  const hex = /^#([0-9a-f]{6})$/i.exec(colour)?.[1];
   if (hex) {
     return [0, 2, 4].map((at) => {
-      const c = Number.parseInt(hex[1].slice(at, at + 2), 16) / 255;
+      const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     }) as Rgb;
   }
   const oklch = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
   if (!oklch) throw new Error(`can't read the colour ${colour}`);
-  const [L, C, h] = oklch.slice(1).map(Number);
+  const [L = 0, C = 0, h = 0] = oklch.slice(1).map(Number);
   const a = C * Math.cos((h * Math.PI) / 180);
   const b = C * Math.sin((h * Math.PI) / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -77,8 +76,8 @@ function luminance(colour: string): number {
 
 /** WCAG's contrast ratio between two colours. */
 function contrast(one: string, other: string): number {
-  const [light, dark] = [luminance(one), luminance(other)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
+  const [a, b] = [luminance(one), luminance(other)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
