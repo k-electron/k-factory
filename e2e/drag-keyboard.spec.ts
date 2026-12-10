@@ -1,0 +1,100 @@
+import { resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+
+/**
+ * #97: an Idea chip is dragged without a pointer. Space picks it up, the arrow keys go between
+ * the stops it can reach, Space drops it and Escape puts it back, and a live region says what
+ * each drop would do. Enter still opens the Idea's sheet.
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+/** A Workspace with "Dark mode" at Review on the Grill line. */
+async function workspaceAtReview() {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    { title: "Dark mode" },
+  );
+  const review = (await h.state()).stages.find((s) => s.name === "Review");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  return ws.body.id;
+}
+
+async function darkMode() {
+  const idea = (await h.state()).ideas.find((i) => i.title === "Dark mode");
+  if (!idea) throw new Error("no Dark mode");
+  return idea;
+}
+
+const chip = (page: Page) => page.getByRole("button", { name: "Dark mode", exact: true });
+const liveRegion = (page: Page) => page.locator("[id^=DndLiveRegion]");
+
+test("with the keyboard alone an Idea goes from Review to Retro by its Merged Route", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await chip(page).focus();
+  await page.keyboard.press("Space");
+  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
+  await page.keyboard.press("ArrowDown");
+  await expect(liveRegion(page)).toContainText("Dark mode over Retro: Merged, to Retro.");
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await h.state()).moves.at(-1)?.routeName).toBe("Merged");
+  const retro = (await h.state()).stages.find((s) => s.name === "Retro");
+  expect((await darkMode()).stageId).toBe(retro?.id);
+  await expect(liveRegion(page)).toContainText("Dark mode: Merged, to Retro.");
+  expect(page.url()).toMatch(/\/w\/[^/]+$/);
+});
+
+test("the live region reads what each drop would do as the arrows go stop to stop", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await chip(page).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowUp");
+  await expect(liveRegion(page)).toContainText(
+    "Dark mode over Build: Changes requested, to Build.",
+  );
+  await page.keyboard.press("ArrowUp");
+  await expect(liveRegion(page)).toContainText(
+    "Dark mode over Tickets: Move to Tickets.",
+  );
+  await page.keyboard.press("Escape");
+});
+
+test("Escape puts the chip back with nothing recorded", async ({ page }) => {
+  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  const before = (await h.state()).moves.length;
+  const at = (await darkMode()).stageId;
+  await chip(page).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await expect(liveRegion(page)).toContainText("over Retro");
+  await page.keyboard.press("Escape");
+  await expect(liveRegion(page)).toContainText("Dark mode put back. Nothing moved.");
+  await page.waitForTimeout(300);
+  expect((await h.state()).moves).toHaveLength(before);
+  expect((await darkMode()).stageId).toBe(at);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Enter on a chip still opens its sheet", async ({ page }) => {
+  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await chip(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

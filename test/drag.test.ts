@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Idea, Route, Stage } from "../src/shared/api.ts";
-import { dropOn, dropOnQueue, dropWords } from "../web/src/drag.ts";
+import { dragNews, dropOn, dropOnQueue, dropWords, nextStop } from "../web/src/drag.ts";
 import type { BoardLine } from "../web/src/metro.ts";
 import { DONE } from "../web/src/place.ts";
 
@@ -137,4 +137,43 @@ test("the chip in the air says what a drop does", () => {
   expect(back && dropWords(back, atReview, grill.stages, null)).toEqual({
     label: "Back to the Idea queue",
   });
+});
+
+/** #97: a chip held from the keyboard goes stop to stop with the arrow keys, announced. */
+const spots = [
+  { id: "spec", x: 100, y: 100 },
+  { id: "build", x: 100, y: 200 },
+  { id: "retro", x: 100, y: 400 },
+  { id: "other-line", x: 400, y: 210 },
+];
+
+test("an arrow key goes to the nearest stop that way, the one most straight ahead", () => {
+  const atReview = { x: 100, y: 300 };
+  expect(nextStop(atReview, spots, "down")?.id).toBe("retro");
+  expect(nextStop(atReview, spots, "up")?.id).toBe("build");
+  expect(nextStop(atReview, spots, "right")?.id).toBe("other-line");
+  expect(nextStop(atReview, spots, "left")).toBeUndefined();
+  expect(nextStop({ x: 100, y: 400 }, spots, "down")).toBeUndefined();
+});
+
+test("the live region says, in the domain's words, what is held and what a drop does", () => {
+  expect(dragNews.pickedUp("Dark mode")).toBe(
+    "Picked up Dark mode. The arrow keys go between the stops it can reach, Space drops it, Escape puts it back.",
+  );
+  expect(
+    dragNews.over("Dark mode", "Retro", { label: "Merged", targetLabel: "Retro" }),
+  ).toBe("Dark mode over Retro: Merged, to Retro.");
+  expect(dragNews.over("Dark mode", "Spec", { label: "Move to Spec" })).toBe(
+    "Dark mode over Spec: Move to Spec.",
+  );
+  expect(dragNews.over("Dark mode", undefined, undefined)).toBe(
+    "Dark mode is over no stop it can go to.",
+  );
+  expect(dragNews.dropped("Dark mode", { label: "Merged", targetLabel: "Retro" })).toBe(
+    "Dark mode: Merged, to Retro.",
+  );
+  expect(dragNews.dropped("Dark mode", undefined)).toBe(
+    "Dark mode put back. Nothing moved.",
+  );
+  expect(dragNews.putBack("Dark mode")).toBe("Dark mode put back. Nothing moved.");
 });
