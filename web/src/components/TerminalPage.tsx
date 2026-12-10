@@ -112,7 +112,7 @@ export function TerminalPage({
     </Callout>
   );
 
-  const otherNotice =
+  const sessionNoticeShows =
     (session?.conversationNotFound && !lostSeen) ||
     (exited && !ended) ||
     ending?.kind === "stopped" ||
@@ -137,7 +137,7 @@ export function TerminalPage({
           }
           onBack={back}
           // One notice at a time (design language 3.2): this Session's own end outranks it.
-          notice={otherNotice ? undefined : <LimitedNotice plan={state.plan} />}
+          notice={sessionNoticeShows ? undefined : <LimitedNotice plan={state.plan} />}
           actions={
             <>
               <ContextMeter reading={session?.context ?? null} plan={state.plan} />

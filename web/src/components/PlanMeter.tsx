@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PopoverHeader, PopoverTitle } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import type { PlanUsage, UsageWindow } from "../../../src/shared/api.ts";
+import type { PlanUsage } from "../../../src/shared/api.ts";
 import { planAt } from "../../../src/shared/plan.ts";
 import { ago } from "../ago";
 import {
@@ -61,8 +61,8 @@ export function PlanMeter({
   /** Its icon and number only, beside another meter in a crowded TopBar. */
   compact?: boolean;
 }) {
-  const now = usePlanNow(plan);
-  const shown = fullerWindow(now);
+  const current = usePlanNow(plan);
+  const shown = fullerWindow(current);
   if (!shown) return null;
   const value = Math.round(shown.window.usedPercentage);
   if (value < from) return null;
@@ -79,7 +79,7 @@ export function PlanMeter({
       <PopoverHeader>
         <PopoverTitle>Plan usage</PopoverTitle>
       </PopoverHeader>
-      <PlanUsageDetail plan={now} />
+      <PlanUsageDetail plan={current} />
     </MeterPopover>
   );
 }
@@ -92,7 +92,7 @@ export function PlanUsageDetail({ plan }: { plan: PlanUsage }) {
   const windows: ShownWindow[] = [
     plan.fiveHour && { name: "5h" as const, window: plan.fiveHour },
     plan.sevenDay && { name: "Week" as const, window: plan.sevenDay },
-  ].filter((shown): shown is { name: "5h" | "Week"; window: UsageWindow } => !!shown);
+  ].filter((shown): shown is ShownWindow => !!shown);
   return (
     <div className="grid gap-3">
       {windows.map((shown) => (

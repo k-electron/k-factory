@@ -3,12 +3,10 @@
  * windows. The JSON is Claude Code's, as documented; anything missing, null or not a number
  * reads as no reading, never as 0.
  */
-import type { ContextReading, UsageWindow } from "../shared/api.ts";
+import type { ContextReading, PlanWindows, UsageWindow } from "../shared/api.ts";
 
 /** The plan's windows as one Session's status line last reported them. */
-export interface PlanReading {
-  fiveHour: UsageWindow | null;
-  sevenDay: UsageWindow | null;
+export interface PlanReading extends PlanWindows {
   /** When it was read, in ms since the epoch. */
   readAt: number;
 }
@@ -64,13 +62,15 @@ function planOf(
   limits: Record<string, unknown> | undefined,
   readAt: number,
 ): PlanReading | null {
-  const fiveHour = windowOf(object(limits?.five_hour));
-  const sevenDay = windowOf(object(limits?.seven_day));
+  const fiveHour = windowOfStatusJson(object(limits?.five_hour));
+  const sevenDay = windowOfStatusJson(object(limits?.seven_day));
   return fiveHour || sevenDay ? { fiveHour, sevenDay, readAt } : null;
 }
 
-/** A usage window; `resets_at` comes in epoch seconds. */
-function windowOf(window: Record<string, unknown> | undefined): UsageWindow | null {
+/** A usage window from the status line's JSON, where `resets_at` comes in epoch seconds. */
+function windowOfStatusJson(
+  window: Record<string, unknown> | undefined,
+): UsageWindow | null {
   const usedPercentage = number(window?.used_percentage);
   const resetsAt = number(window?.resets_at);
   if (usedPercentage === null || resetsAt === null) return null;
