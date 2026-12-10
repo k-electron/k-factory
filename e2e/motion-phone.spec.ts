@@ -207,7 +207,10 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
   const animations = (await moved(page)).filter((each) => each.kind !== "transition");
   expect(animations).not.toEqual([]);
   for (const each of animations) {
-    expect(each.properties).toEqual(["opacity"]);
+    expect({ on: each.on, properties: each.properties }).toEqual({
+      on: each.on,
+      properties: ["opacity"],
+    });
     expect(each.durationMs).toBeGreaterThan(0);
   }
 });
