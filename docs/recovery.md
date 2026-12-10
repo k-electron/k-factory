@@ -1,0 +1,56 @@
+# When something goes wrong
+
+k-factory keeps your work in three places, and each survives on its own: your Workspace folders
+(git), Claude Code's own saved conversations, and tmux, where every Session runs. This page goes
+from the gentlest fix to the last resort.
+
+## A Session stopped or exited
+
+Its page says why and offers **Carry on**: a new Session at the same Stage, with the same model,
+effort and advisor, in the conversation it was in. `Carry on where you stopped. Check the
+working tree first.` is typed in for you to send or edit.
+
+## Carry on can't help
+
+Open the Idea, then **Recover** at the foot of its sheet. It lists every conversation the Idea
+has had, newest first. **Carry on** opens any of them in a new Session at the Idea's Stage.
+**Save to a branch** commits all of the Workspace folder's uncommitted work, new files included,
+to a new `rescue/<issue>-<time>` branch. Your working tree, staged changes and current branch
+stay exactly as they were.
+
+## The page itself is down
+
+On the Mac, in the k-factory clone (`~/Library/Application Support/k-factory/app`):
+
+```sh
+scripts/k-factory recover
+```
+
+It reads k-factory's database directly, so it works with the server stopped, and printing
+changes nothing. For each Idea that has had a Session, it prints:
+
+- each conversation, newest first, as a command to paste in a terminal:
+  `cd '<folder>' && claude --resume <conversation> --model <model> …`, with the Session's
+  model, effort and advisor. Nothing is typed in for you, and k-factory doesn't see the Session.
+- the command that saves the folder's unsaved work to a rescue branch, as Recover does:
+
+```sh
+scripts/k-factory recover save <idea id>
+```
+
+## Sessions still running in tmux
+
+The Sessions live on k-factory's own tmux socket, so they outlive the server. To see them and
+type into one directly:
+
+```sh
+tmux -L k-factory ls
+tmux -L k-factory attach -t kf-<session id>
+```
+
+Detach with `Ctrl-b d`; the Session keeps running. Don't kill it unless you mean to end it.
+
+## After a restart
+
+tmux doesn't survive a reboot, so every Session ends. k-factory doesn't relaunch them by itself:
+each one shows as stopped, with **Carry on** (ADR 0026).

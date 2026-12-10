@@ -54,6 +54,8 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
   commit and how the last update went, with the reason if it failed.
 - **Status**: `scripts/k-factory status` in the clone.
 - **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
+- **Recovery**: when a Session is lost or the page is down, see
+  [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
 - **Remove**: `scripts/k-factory uninstall --purge`, then delete the clone. That ends any
   running Sessions and removes everything k-factory added. Without `--purge`, your Workspaces
   and Ideas are kept.

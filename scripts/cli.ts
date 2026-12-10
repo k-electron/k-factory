@@ -4,6 +4,7 @@
 //   k-factory update  []
 //   k-factory status
 //   k-factory uninstall [--purge]
+//   k-factory recover [save <idea id>]
 //
 // The checkout this runs from is the installed app (docs/setup.md): `install` builds it in
 // place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
@@ -26,6 +27,7 @@ import {
   UPDATE_INTERVAL_SECONDS,
   UPDATE_LABEL,
 } from "./install-lib.ts";
+import { recoveryReport, rescueIdea } from "./recover-lib.ts";
 import {
   DEFAULT_HTTPS_PORT,
   findOwnEntries,
@@ -387,6 +389,24 @@ async function uninstall(argv: string[]): Promise<void> {
   }
 }
 
+// --- recover ---
+
+/** Works with the server down: it reads the database (#153, docs/recovery.md). */
+async function recover(argv: string[]): Promise<void> {
+  const [action, ideaId] = argv;
+  if (action === undefined) {
+    process.stdout.write(recoveryReport(config.dataDir));
+    return;
+  }
+  if (action !== "save" || !ideaId) fail("usage: k-factory recover [save <idea id>]");
+  try {
+    const branch = await rescueIdea(config.dataDir, ideaId);
+    console.log(`Saved to ${branch}. The folder is as it was.`);
+  } catch (error) {
+    fail((error as Error).message);
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 switch (command) {
   case "install":
@@ -401,6 +421,9 @@ switch (command) {
   case "uninstall":
     await uninstall(rest);
     break;
+  case "recover":
+    await recover(rest);
+    break;
   default:
-    fail("usage: k-factory install | update | status | uninstall");
+    fail("usage: k-factory install | update | status | uninstall | recover");
 }
