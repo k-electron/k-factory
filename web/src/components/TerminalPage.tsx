@@ -8,6 +8,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
+import {
+  composeDraft,
+  forgetComposeDraftsOfMissing,
+  setComposeDraft,
+} from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
@@ -18,8 +23,10 @@ import {
   useSmartTypingOffered,
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
+import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
+import { ComposeField } from "./ComposeField";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -55,6 +62,9 @@ export function TerminalPage({
   // Reading view, so switching back draws at once.
   const [view, setView] = useState<SessionView>("terminal");
   const reading = view === "reading";
+  // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
+  // joins the next message the Compose field sends, so the Reading view says so.
+  const [lineStarted, setLineStarted] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -74,6 +84,7 @@ export function TerminalPage({
     const conn = connectTerminal(element, sessionId, {
       onEnded: () => setEnded(true),
       onReconnecting: setReconnecting,
+      onTyped: (data) => setLineStarted((started) => lineStartedAfter(started, data)),
     });
     setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
@@ -90,10 +101,32 @@ export function TerminalPage({
   // counts only once it has this Session in it.
   useEffect(() => {
     if (!state.sessions.some((s) => s.id === sessionId)) return;
-    forgetSmartTypingOfMissing(new Set(state.sessions.map((s) => s.id)));
+    const present = new Set(state.sessions.map((s) => s.id));
+    forgetSmartTypingOfMissing(present);
+    forgetComposeDraftsOfMissing(present);
   }, [state.sessions, sessionId]);
 
   const typeKey = (data: string) => connection?.type(data);
+
+  // Switching to the Terminal view carries the Compose field's draft into Claude Code's input,
+  // unsent, so the Owner finishes it there (ticket 144). A failure keeps the draft and says so
+  // at the switch.
+  const running = session?.state === "running";
+  const carryingDraft = useAction();
+  const switchView = (next: SessionView) => {
+    setView(next);
+    carryingDraft.clear();
+    const draft = composeDraft(sessionId);
+    if (next !== "terminal" || !running || draft.trim() === "") return;
+    void carryingDraft
+      .run(() => api.carryDraft(sessionId, draft))
+      .then((carried) => {
+        if (!carried) return;
+        // Unless it was changed meanwhile, the draft is in the terminal now.
+        if (composeDraft(sessionId) === draft) setComposeDraft(sessionId, "");
+        setLineStarted(true);
+      });
+  };
 
   const ending = session?.ending ?? null;
   const carrying = useCarryOn(sessionId);
@@ -127,7 +160,9 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
-          actions={<ViewSwitch view={view} onChange={setView} />}
+          actions={
+            <ViewSwitch view={view} onChange={switchView} error={carryingDraft.error} />
+          }
         />
       )}
       {session?.conversationNotFound && !lostSeen ? (
@@ -187,9 +222,19 @@ export function TerminalPage({
             the Reading view covers it, it takes no keys and no taps (inert). */}
         <div ref={container} className="h-full w-full touch-none" inert={reading} />
         {reading ? (
-          <Suspense fallback={null}>
-            <ReadingView sessionId={sessionId} />
-          </Suspense>
+          <div className="absolute inset-0 flex flex-col">
+            <div className="relative min-h-0 flex-1">
+              <Suspense fallback={null}>
+                <ReadingView sessionId={sessionId} />
+              </Suspense>
+            </div>
+            <ComposeField
+              sessionId={sessionId}
+              off={!running}
+              lineStarted={lineStarted}
+              onSent={() => setLineStarted(false)}
+            />
+          </div>
         ) : null}
         {reconnecting ? (
           // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51).
@@ -226,34 +271,45 @@ type SessionView = "reading" | "terminal";
 const isSessionView = (value: string): value is SessionView =>
   value === "reading" || value === "terminal";
 
-/** The switch between a Session's Reading view and its terminal (ticket 141). */
+/**
+ * The switch between a Session's Reading view and its terminal (ticket 141). `error` says why
+ * the Compose field's draft didn't go into the terminal on the last switch (ticket 144).
+ */
 function ViewSwitch({
   view,
   onChange,
+  error,
 }: {
   view: SessionView;
   onChange: (view: SessionView) => void;
+  error: string | undefined;
 }) {
   return (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
-      aria-label="View"
-      value={view}
-      // Radix sends "" when the chosen item is pressed again: the view stays.
-      onValueChange={(value) => isSessionView(value) && onChange(value)}
-    >
-      <ToggleGroupItem value="reading" aria-label="Reading" className="min-h-9 min-w-11">
-        <BookOpen />
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        value="terminal"
-        aria-label="Terminal"
-        className="min-h-9 min-w-11"
+    <Callout error={error}>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-label="View"
+        value={view}
+        // Radix sends "" when the chosen item is pressed again: the view stays.
+        onValueChange={(value) => isSessionView(value) && onChange(value)}
       >
-        <SquareTerminal />
-      </ToggleGroupItem>
-    </ToggleGroup>
+        <ToggleGroupItem
+          value="reading"
+          aria-label="Reading"
+          className="min-h-9 min-w-11"
+        >
+          <BookOpen />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="terminal"
+          aria-label="Terminal"
+          className="min-h-9 min-w-11"
+        >
+          <SquareTerminal />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </Callout>
   );
 }
