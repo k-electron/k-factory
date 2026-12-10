@@ -15,10 +15,10 @@ import { IdeaCard } from "./IdeaCard";
 import { IdeaSheet } from "./IdeaSheet";
 import { StageRoutes } from "./StageRoutes";
 
-interface Column {
+interface Lane {
   id: string;
   name: string;
-  /** The Stage the column shows; undefined for the Idea queue. */
+  /** The Stage the lane shows; undefined for the Idea queue. */
   stage?: Stage;
   ideas: Idea[];
 }
@@ -27,7 +27,7 @@ interface Column {
  * A Workspace's Idea queue and the Pipeline's Stages, each with its Routes and Ideas; tapping an
  * Idea opens its sheet. `vertical` stacks them top to bottom, joined by arrows, as a state
  * machine (a phone's board, and the panel beside a wide screen's terminal); otherwise they are
- * columns side by side. `currentIdeaId` marks the Idea whose Session is open beside it.
+ * lanes side by side. `currentIdeaId` marks the Idea whose Session is open beside it.
  */
 export function Pipeline({
   state,
@@ -42,7 +42,7 @@ export function Pipeline({
 }) {
   const [openIdeaId, setOpenIdeaId] = useState<string>();
   const ideas = state.ideas.filter((idea) => idea.workspaceId === workspace.id);
-  const columns: Column[] = [
+  const lanes: Lane[] = [
     {
       id: IDEA_QUEUE,
       name: "Idea queue",
@@ -76,20 +76,20 @@ export function Pipeline({
     </li>
   );
 
-  const renderColumn = (col: Column) => (
+  const renderLane = (lane: Lane) => (
     <section
-      key={col.id}
-      aria-label={col.name}
+      key={lane.id}
+      aria-label={lane.name}
       className="flex min-h-0 flex-col gap-2 rounded-xl bg-muted/30 p-2 md:w-72 md:shrink-0"
     >
       <h2 className="flex items-center gap-2 px-1 font-medium text-sm">
-        {col.name}
-        <Badge variant="secondary">{col.ideas.length}</Badge>
+        {lane.name}
+        <Badge variant="secondary">{lane.ideas.length}</Badge>
       </h2>
-      {col.stage ? <StageRoutes stage={col.stage} stages={state.stages} /> : null}
-      {col.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
-      <ul className="grid gap-2">{col.ideas.map(card)}</ul>
-      {col.ideas.length === 0 && col.id !== IDEA_QUEUE ? (
+      {lane.stage ? <StageRoutes stage={lane.stage} stages={state.stages} /> : null}
+      {lane.id === IDEA_QUEUE ? <AddIdeaForm workspaceId={workspace.id} /> : null}
+      <ul className="grid gap-2">{lane.ideas.map(card)}</ul>
+      {lane.ideas.length === 0 && lane.id !== IDEA_QUEUE ? (
         <Empty className="flex-none border p-3 md:p-6">
           <EmptyHeader>
             <EmptyTitle className="font-normal text-muted-foreground text-xs">
@@ -98,7 +98,7 @@ export function Pipeline({
           </EmptyHeader>
         </Empty>
       ) : null}
-      {col.id === IDEA_QUEUE && done.length > 0 ? (
+      {lane.id === IDEA_QUEUE && done.length > 0 ? (
         <Collapsible className="grid gap-2 pt-2">
           <CollapsibleTrigger asChild>
             <Button variant="ghost" className="group h-10 w-full justify-start">
@@ -118,14 +118,14 @@ export function Pipeline({
   return (
     <>
       {vertical ? (
-        columns.map((col, index) => (
-          <Fragment key={col.id}>
+        lanes.map((lane, index) => (
+          <Fragment key={lane.id}>
             {index > 0 ? <PipelineArrow /> : null}
-            {renderColumn(col)}
+            {renderLane(lane)}
           </Fragment>
         ))
       ) : (
-        <div className="flex h-full items-start gap-3">{columns.map(renderColumn)}</div>
+        <div className="flex h-full items-start gap-3">{lanes.map(renderLane)}</div>
       )}
       <IdeaSheet
         state={state}
@@ -137,7 +137,7 @@ export function Pipeline({
   );
 }
 
-/** The arrow between two Stages on a phone: the one hand-rolled piece, in shadcn's muted style. */
+/** The arrow between two lanes when they stack: the one hand-rolled piece, in shadcn's muted style. */
 function PipelineArrow() {
   return (
     <div
