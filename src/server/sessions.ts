@@ -38,7 +38,7 @@ export class Sessions {
   }
 
   async list(): Promise<Session[]> {
-    const states = await this.tmux.sessionStates();
+    const held = await this.tmux.held();
     const done = new Set(
       this.store
         .ideas()
@@ -46,8 +46,16 @@ export class Sessions {
         .map((idea) => idea.id),
     );
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
-      const state = states.get(row.id) ?? "stopped";
-      return { ...row, state, finished: state !== "stopped" && done.has(row.ideaId) };
+      const { state, attention } = held.get(row.id) ?? {
+        state: "stopped",
+        attention: null,
+      };
+      return {
+        ...row,
+        state,
+        attention,
+        finished: state !== "stopped" && done.has(row.ideaId),
+      };
     });
   }
 

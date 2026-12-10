@@ -6,12 +6,21 @@
 import { execFile } from "node:child_process";
 import { userInfo } from "node:os";
 import { promisify } from "node:util";
-import type { SessionState } from "../shared/api.ts";
+import type { SessionAttention, SessionState } from "../shared/api.ts";
 
 const execFileAsync = promisify(execFile);
 
 /** tmux session names are this prefix and the Session's id. */
 const PREFIX = "kf-";
+
+/**
+ * The tmux pane option a Session is Waiting by (#5, ADR 0020): set by Claude Code's hooks
+ * (`claude-launch.ts`) while it has stopped partway through a turn for the Owner.
+ */
+export const WAITING_OPTION = "@kf-waiting";
+
+/** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
+const BELL_OPTION = "@kf-bell";
 
 /** Binds a wheel key in a copy-mode table to scroll one line, where tmux's default does five. */
 function oneLineWheelBinding(table: string, key: string, command: string): string[] {
@@ -50,6 +59,19 @@ const SERVER_OPTIONS: string[][] = [
     oneLineWheelBinding(table, "WheelUpPane", "scroll-up"),
     oneLineWheelBinding(table, "WheelDownPane", "scroll-down"),
   ]),
+  // The Bell, as in k-bench: viewing a Session is a tmux client attached to it, which is what
+  // a terminal on a Device is. tmux runs both hooks in its one thread, so no bell slips between
+  // deciding and acting: a bell is kept only while no client is attached to the Session that
+  // rang, and a client attaching clears it.
+  ["set-option", "-wg", "monitor-bell", "on"],
+  ["set-option", "-g", "bell-action", "any"],
+  [
+    "set-hook",
+    "-g",
+    "alert-bell",
+    `if-shell -F "#{==:#{session_attached},0}" { set-option ${BELL_OPTION} 1 }`,
+  ],
+  ["set-hook", "-g", "client-attached", `set-option -u ${BELL_OPTION}`],
 ];
 
 /** The owner's login shell, which every Session runs its program under for the full PATH. */
@@ -59,6 +81,12 @@ export function ownerShell(): string {
 
 /** The states of a Session that tmux still holds. */
 export type HeldSessionState = Exclude<SessionState, "stopped">;
+
+/** A Session tmux holds: its state, and what it needs from the Owner (#5). */
+export interface HeldSession {
+  state: HeldSessionState;
+  attention: SessionAttention | null;
+}
 
 export class TmuxDriver {
   readonly socket: string;
@@ -144,21 +172,71 @@ export class TmuxDriver {
    * in a Session's first pane; any pane the Owner splits off beside it doesn't count.
    */
   async sessionStates(): Promise<Map<string, HeldSessionState>> {
+    return new Map([...(await this.held())].map(([id, { state }]) => [id, state]));
+  }
+
+  /**
+   * Every Session tmux holds, by id, with its state and what it needs from the Owner: Waiting
+   * while its pane is marked so, else a Bell while its session holds one. An Exited Session
+   * needs nothing: its Claude Code has ended.
+   */
+  async held(): Promise<Map<string, HeldSession>> {
     let out: string;
     try {
-      out = await this.run(["list-panes", "-a", "-F", "#{session_name} #{pane_dead}"]);
+      out = await this.run([
+        "list-panes",
+        "-a",
+        "-F",
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}}`,
+      ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
     }
-    const states = new Map<string, HeldSessionState>();
+    const held = new Map<string, HeldSession>();
     // list-panes -a lists each session's panes in order, so its first line is the first pane.
     for (const line of out.split("\n")) {
-      const [name, dead] = line.split(" ");
+      const [name, dead, waiting, bell] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
-      if (!states.has(id)) states.set(id, dead === "1" ? "exited" : "running");
+      if (held.has(id)) continue;
+      const state = dead === "1" ? "exited" : "running";
+      const attention =
+        state === "exited" ? null : waiting ? "waiting" : bell ? "bell" : null;
+      held.set(id, { state, attention });
     }
-    return states;
+    return held;
+  }
+
+  /**
+   * The id of Session `id`'s first pane, where Claude Code runs, or undefined once it has gone.
+   * Any pane the Owner splits off comes after it.
+   */
+  async firstPane(id: string): Promise<string | undefined> {
+    try {
+      const out = await this.run([
+        "list-panes",
+        "-s",
+        "-t",
+        this.sessionTarget(id),
+        "-F",
+        "#{pane_id}",
+      ]);
+      return out.split("\n")[0] || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Ends Waiting on `pane`, when the Owner types into its Session: no hook fires when the Owner
+   * denies a tool (#5). One tmux call; a pane not Waiting is left as it is.
+   */
+  async endWaiting(pane: string): Promise<void> {
+    try {
+      await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
+    } catch {
+      // The Session has gone.
+    }
   }
 
   async isRunning(id: string): Promise<boolean> {
