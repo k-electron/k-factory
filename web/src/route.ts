@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 export type Route =
   | { page: "home" }
   | { page: "settings" }
+  /** Settings → Design: the design language as the app renders it (ticket 201). */
+  | { page: "design" }
   | { page: "workspace"; workspaceId: string }
   | { page: "terminal"; sessionId: string };
 
@@ -11,7 +13,8 @@ export function parseRoute(pathname: string): Route {
   const [, kind, id] = pathname.split("/");
   if (kind === "w" && id) return { page: "workspace", workspaceId: id };
   if (kind === "s" && id) return { page: "terminal", sessionId: id };
-  if (kind === "settings") return { page: "settings" };
+  if (kind === "settings")
+    return id === "design" ? { page: "design" } : { page: "settings" };
   return { page: "home" };
 }
 
@@ -21,6 +24,8 @@ export function routePath(route: Route): string {
       return "/";
     case "settings":
       return "/settings";
+    case "design":
+      return "/settings/design";
     case "workspace":
       return `/w/${route.workspaceId}`;
     case "terminal":

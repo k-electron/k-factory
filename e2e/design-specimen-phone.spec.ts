@@ -63,6 +63,13 @@ test("the Design page opens from Settings with every section, and Back returns",
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
 });
 
+test("the Design page opened by its address goes Up to Settings", async ({ page }) => {
+  await page.goto(`${h.base}/settings/design`);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+});
+
 test("Light and Dark change the Design page only, its Dialogs included", async ({
   page,
 }) => {

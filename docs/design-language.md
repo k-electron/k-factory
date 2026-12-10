@@ -210,7 +210,8 @@ line), and it follows shadcn's style and these tokens.
 
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
   sheet over its board, `/w/:id/i/:idea/recover` its Recover pane; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
-  or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor. Opening a
+  or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
+  page, which shows this language as the app draws it, by these section numbers (ticket 201). Opening a
   sheet, tab or view adds a history entry.
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree and history doesn't grow. The phone's

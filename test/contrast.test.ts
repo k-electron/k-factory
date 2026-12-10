@@ -27,7 +27,7 @@ function tokens(selector: string): Map<string, string> {
   return set;
 }
 
-const LIGHT = tokens(":root");
+const LIGHT = tokens(":root,\n.light");
 const DARK = tokens(".dark");
 const SCHEMES = {
   light: LIGHT,
