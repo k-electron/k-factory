@@ -143,3 +143,17 @@ test("at Retro the first offer is Finish", async ({ page }) => {
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
+
+test("an Idea's sheet deletes it, once the Owner confirms", async ({ page }) => {
+  const wsId = await workspaceWithIdea("Grill");
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Grill");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete Idea" }).click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Dark mode");
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toHaveCount(
+    0,
+  );
+  expect((await h.state()).ideas).toHaveLength(0);
+});
