@@ -19,8 +19,15 @@ const move = (change: Partial<Move>): Move => ({
   fromDone: false,
   toDone: false,
   routeName: "",
+  notPlanned: false,
   createdAt: 0,
   ...change,
+});
+
+test("a Move to Done from an Issue closed as not planned says so", () => {
+  expect(
+    moveLabel(stages, move({ toStageId: null, toDone: true, notPlanned: true })),
+  ).toBe("Review → Done: Not planned");
 });
 
 test("a Move along a named route reads with the route's name", () => {

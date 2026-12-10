@@ -41,6 +41,8 @@ export const api = {
   renameWorkspace: (id: string, name: string) =>
     request<void>("PATCH", `/api/workspaces/${id}`, { name }),
   deleteWorkspace: (id: string) => request<void>("DELETE", `/api/workspaces/${id}`),
+  /** Reads the Workspace's Issues back from GitHub onto the board (#88). */
+  syncWorkspace: (id: string) => request<void>("POST", `/api/workspaces/${id}/sync`),
   setOverrides: (workspaceId: string, stageId: string, overrides: LaunchOverrides) =>
     request<void>(
       "PUT",

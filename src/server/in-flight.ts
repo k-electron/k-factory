@@ -19,13 +19,22 @@ export class InFlight {
     return work;
   }
 
-  /** Resolves once every call running now has finished, or after `deadlineMs` regardless. */
+  /**
+   * Resolves once nothing is running, counting work that running work starts meanwhile, or
+   * after `deadlineMs` regardless.
+   */
   async settled(deadlineMs: number): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
+    let late = false;
     const deadline = new Promise<void>((done) => {
-      timer = setTimeout(done, deadlineMs);
+      timer = setTimeout(() => {
+        late = true;
+        done();
+      }, deadlineMs);
     });
-    await Promise.race([Promise.allSettled([...this.running]), deadline]);
+    while (this.running.size > 0 && !late) {
+      await Promise.race([Promise.allSettled([...this.running]), deadline]);
+    }
     clearTimeout(timer);
   }
 }

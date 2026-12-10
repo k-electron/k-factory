@@ -2,7 +2,17 @@
 import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
 import type { FlowColor, SessionPolicy } from "./pipeline.ts";
 
-export interface Workspace {
+/** How a Workspace's last read of its Issues from GitHub went (#88). */
+export interface WorkspaceSync {
+  /** When k-factory last read the Workspace's Issues from GitHub, or null if it never has. */
+  syncedAt: number | null;
+  /** Why the last read of GitHub failed; "" when it worked. */
+  syncError: string;
+  /** The folder has no GitHub repo, so the Workspace's state stays on the Host. */
+  localOnly: boolean;
+}
+
+export interface Workspace extends WorkspaceSync {
   id: string;
   name: string;
   folder: string;
@@ -52,6 +62,8 @@ export interface Idea {
   doneAt: number | null;
   /** The Flow the Idea is going through, or null in the Idea queue or on no Flow's Stage. */
   flowId: string | null;
+  /** A `stage:` label on the Idea's Issue that names no Stage; "" when there is none. */
+  unknownStage: string;
   updatedAt: number;
 }
 
@@ -96,6 +108,8 @@ export interface Move {
   toDone: boolean;
   /** The name of the route the Move took, as it was then; "" when it took none or an unnamed one. */
   routeName: string;
+  /** This Move finished the Idea because its Issue was closed as not planned on GitHub. */
+  notPlanned: boolean;
   createdAt: number;
 }
 

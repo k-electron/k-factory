@@ -1,0 +1,129 @@
+/**
+ * Brings what GitHub says about a Workspace's Ideas into the store (#88, ADR 0013). GitHub wins
+ * each field it changed since the board last read it; a field GitHub still has as last read
+ * keeps the board's value, so a board change GitHub hasn't got yet isn't undone. A Move that
+ * comes from GitHub opens no Session.
+ */
+import { type GitHubIssue, STAGE_PREFIX, stageLabel } from "./github.ts";
+import type { IssueRead, Store } from "./store.ts";
+
+/**
+ * Reconciles the Workspace's `idea` Issues into the store, and says whether anything on the
+ * board changed. An open Issue no Idea has becomes a new Idea; a closed one is left alone.
+ */
+export function reconcile(
+  store: Store,
+  workspaceId: string,
+  issues: GitHubIssue[],
+): boolean {
+  const ideas = store.ideas().filter((idea) => idea.workspaceId === workspaceId);
+  const byIssue = new Map(ideas.map((idea) => [idea.issue, idea.id]));
+  const stageOf = new Map(
+    store.stages().map((stage) => [stageLabel(stage.name).name, stage.id]),
+  );
+  let changed = false;
+  for (const issue of issues) {
+    const read = readOf(issue);
+    const ideaId = byIssue.get(`#${issue.number}`);
+    if (ideaId === undefined) {
+      if (read.state === "open") {
+        arrive(store, workspaceId, issue, read, stageOf);
+        changed = true;
+      }
+      continue;
+    }
+    const last = store.lastRead(ideaId);
+    if (last) changed = apply(store, ideaId, last, read, stageOf) || changed;
+    store.setLastRead(ideaId, keep(read));
+  }
+  return changed;
+}
+
+/** What the board read from an Issue: what it keeps, its `stage:` labels and how it closed. */
+type Read = IssueRead & { stages: string[]; notPlanned: boolean };
+
+/** The parts of an Issue the board follows. Its stage is "" with no `stage:` label. */
+function readOf(issue: GitHubIssue): Read {
+  const stages = issue.labels.filter((label) => label.startsWith(STAGE_PREFIX));
+  return {
+    title: issue.title,
+    body: issue.body,
+    stage:
+      stages.length === 1
+        ? (stages[0] ?? "")
+        : stages.length === 0
+          ? ""
+          : stages.join(","),
+    stages,
+    state: issue.state,
+    notPlanned: issue.stateReason === "not_planned",
+  };
+}
+
+/** What the store keeps of a read. */
+function keep({ title, body, stage, state }: Read): IssueRead {
+  return { title, body, stage, state };
+}
+
+/** A new Idea for an open Issue: at its Stage's label, or in the Idea queue. */
+function arrive(
+  store: Store,
+  workspaceId: string,
+  issue: GitHubIssue,
+  read: Read,
+  stageOf: Map<string, string>,
+): void {
+  const { id } = store.createIdea(workspaceId, issue.title, issue.body);
+  store.setIssue(id, { issue: `#${issue.number}` });
+  place(store, id, read, stageOf);
+  store.setLastRead(id, keep(read));
+}
+
+/** Applies each field GitHub changed since `last`; says whether any did. */
+function apply(
+  store: Store,
+  ideaId: string,
+  last: IssueRead,
+  read: Read,
+  stageOf: Map<string, string>,
+): boolean {
+  let changed = false;
+  if (read.title !== last.title || read.body !== last.body) {
+    store.updateIdea(ideaId, {
+      ...(read.title !== last.title ? { title: read.title } : {}),
+      ...(read.body !== last.body ? { notes: read.body } : {}),
+    });
+    changed = true;
+  }
+  const done = store.idea(ideaId).doneAt !== null;
+  if (read.state !== last.state) {
+    if (read.state === "closed" && !done) {
+      store.closeIdea(ideaId, read.notPlanned);
+      changed = true;
+    } else if (read.state === "open" && done) {
+      place(store, ideaId, read, stageOf);
+      changed = true;
+    }
+  } else if (read.state === "open" && read.stage !== last.stage && !done) {
+    place(store, ideaId, read, stageOf);
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Puts an Idea where its Issue's one `stage:` label says, or in the Idea queue with none. A
+ * label that names no Stage sends the Idea to the Idea queue, flagged with the label; more than
+ * one leaves it alone, as GitHub is changing it. Any Move clears the flag.
+ */
+function place(
+  store: Store,
+  ideaId: string,
+  read: Read,
+  stageOf: Map<string, string>,
+): void {
+  if (read.stages.length > 1) return;
+  const stageId = read.stage === "" ? null : stageOf.get(read.stage);
+  store.moveIdea(ideaId, stageId ?? null);
+  store.setUnknownStage(ideaId, stageId === undefined ? read.stage : "");
+}

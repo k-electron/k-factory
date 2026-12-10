@@ -37,10 +37,16 @@ export interface GitHubIssue {
  * A read of the Issues labelled `idea` in a repo: all of them, `unchanged` when GitHub says
  * nothing changed since the last full read of that folder, or why they couldn't be read.
  */
-export type IdeaIssues =
-  | { issues: GitHubIssue[] }
-  | { unchanged: true }
-  | { error: string };
+export type IdeaIssues = { issues: GitHubIssue[] } | { unchanged: true } | GhError;
+
+/** Why gh couldn't do something; `noRepo` when the folder has no GitHub repo to do it in. */
+export interface GhError {
+  error: string;
+  noRepo?: true;
+}
+
+/** What gh prints when the folder has no GitHub repo: no remote, or none on GitHub, or no git. */
+const NO_REPO = /no git remotes found|none of the git remotes|not a git repository/i;
 
 /** What `gh api --include` printed: the HTTP status, the headers and the body. */
 interface GhResponse {
@@ -62,7 +68,7 @@ const IDEA_LABEL: Label = {
   color: "1d76db",
   description: "An Idea in k-factory",
 };
-const STAGE_PREFIX = "stage:";
+export const STAGE_PREFIX = "stage:";
 const PAGE = 100;
 
 /** The `stage:<slug>` label for a Stage: its name in lower case, words joined by hyphens. */
@@ -82,6 +88,8 @@ export function stageLabel(stageName: string): Label {
 export interface IssuePlace {
   stage: Label | null;
   done: boolean;
+  /** Closes it as not planned rather than completed, as for a deleted Idea. */
+  notPlanned?: boolean;
 }
 
 /** An Issue's number, from a reference such as `#12`; undefined for anything else. */
@@ -184,7 +192,11 @@ export class GitHub {
       await this.api(folder, "move the Issue", path, [
         "-X",
         "PATCH",
-        ...fields(place.done ? { state, state_reason: "completed" } : { state }),
+        ...fields(
+          place.done
+            ? { state, state_reason: place.notPlanned ? "not_planned" : "completed" }
+            : { state },
+        ),
       ]),
     );
   }
@@ -214,6 +226,11 @@ export class GitHub {
    * page's ETag tells whether anything changed: GitHub answers an unchanged repo with 304, which
    * costs no rate limit. The ETag is kept only once every page has been read.
    */
+  /** Forgets the last read of `folder`, so the next one reads every page again. */
+  forgetRead(folder: string): void {
+    this.etags.delete(folder);
+  }
+
   async readIdeaIssues(folder: string): Promise<IdeaIssues> {
     const issues: GitHubIssue[] = [];
     let etag: string | undefined;
@@ -252,7 +269,7 @@ export class GitHub {
     path: string,
     options: string[],
     accept: number[] = [],
-  ): Promise<GhResponse | { error: string }> {
+  ): Promise<GhResponse | GhError> {
     let stdout: string;
     try {
       ({ stdout } = await run(this.ghProgram, ["api", path, "--include", ...options], {
@@ -271,7 +288,10 @@ export class GitHub {
       if (response && accept.includes(response.status)) return response;
       // Never the error's message: it repeats the command, notes and all.
       const line = (error.stderr ?? "").split("\n").find((l) => l.trim() !== "");
-      return { error: line?.trim() ?? `gh couldn't ${doing} and gave no reason` };
+      if (!line) return { error: `gh couldn't ${doing} and gave no reason` };
+      return NO_REPO.test(line)
+        ? { error: line.trim(), noRepo: true }
+        : { error: line.trim() };
     }
     return parseIncluded(stdout) ?? { error: "gh printed no answer from GitHub" };
   }
