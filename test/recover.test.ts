@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { gitEnv } from "../src/server/git-env.ts";
 import type { Idea, RecoverView, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
@@ -171,7 +172,7 @@ describe("Recover lists an Idea's conversations (#152)", () => {
 
 describe("Recover saves the unsaved work to a branch (#152)", () => {
   const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: h.project, encoding: "utf8" });
+    execFileSync("git", args, { cwd: h.project, encoding: "utf8", env: gitEnv() });
 
   /** The Workspace folder as a git checkout with one commit. */
   function checkout(): void {
@@ -254,7 +255,7 @@ describe("Recover saves the unsaved work to a branch (#152)", () => {
 
 describe("Recover saves only what the Workspace folder holds (#152)", () => {
   const git = (cwd: string, ...args: string[]) =>
-    execFileSync("git", args, { cwd, encoding: "utf8" });
+    execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnv() });
 
   function repo(at: string, commit = true): void {
     git(at, "init", "-q", "-b", "main");

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { gitEnv } from "../src/server/git-env.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { openGrillSession } from "./session.ts";
@@ -22,7 +23,7 @@ test.afterEach(async () => {
 });
 
 const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: h.project, encoding: "utf8" });
+  execFileSync("git", args, { cwd: h.project, encoding: "utf8", env: gitEnv() });
 
 /** The Workspace folder as a git checkout with one commit and one unsaved change. */
 function checkoutWithAChange(): void {
