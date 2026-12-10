@@ -105,7 +105,8 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   expect((await darkMode()).stageId).toBe(diagnose.stageIds[0]);
-  await page.goto(`${h.base}/w/${wsId}`);
+  // The drop opens the Stage's Session, but the page stays on the board (#94).
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
   await expect(
     line.getByRole("region", { name: "Diagnose", exact: true }).getByRole("button", {
       name: "Dark mode",
@@ -143,8 +144,29 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   await expect(pill(grill, "Spec")).toHaveAttribute("data-reachable", "");
   await expect(pill(grill, "Review")).not.toHaveAttribute("data-reachable");
   await expect(pill(wayfinder, "Build")).not.toHaveAttribute("data-reachable");
+  // The others dim, and the chip in the air says what the drop does.
+  await expect(pill(grill, "Review")).toHaveAttribute("data-dimmed", "");
+  await expect(pill(grill, "Build")).not.toHaveAttribute("data-dimmed");
+  await expect(
+    page.getByText("Changes requested → Build", { exact: true }),
+  ).toBeVisible();
   await drop();
+  await expect(pill(grill, "Review")).not.toHaveAttribute("data-dimmed");
   await expect(pill(grill, "Spec")).not.toHaveAttribute("data-reachable");
+});
+
+test("dropping a chip on the Idea queue takes it back off the Pipeline", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "by mouse on a wide screen");
+  const wsId = await workspaceWithIdea("Review");
+  await page.goto(`${h.base}/w/${wsId}`);
+  const queue = page.getByRole("region", { name: "Idea queue", exact: true });
+  const { drop } = await mouseDrag(page, chip(page), queue.locator("[data-stop]"));
+  await drop();
+  await expect.poll(async () => (await darkMode()).stageId).toBeNull();
+  await expect(queue.getByRole("button", { name: "Dark mode" })).toBeVisible();
 });
 
 test("a long press on a phone picks a chip up and drops it on the line's stop", async ({
@@ -159,6 +181,12 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   await touchDrag(page, chip(page), pill(line, "Diagnose"), 600);
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
+  await expect(
+    line
+      .getByRole("region", { name: "Diagnose", exact: true })
+      .getByRole("button", { name: "Dark mode" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
 });
 
 test("a quick swipe over a chip on a phone moves nothing, and a short tap opens its sheet", async ({
