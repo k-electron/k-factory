@@ -557,6 +557,27 @@ test("an install from before Implement gains it, sends small work there and draw
   reopened.close();
 });
 
+test("an install whose Owner deleted Build still draws the Small line and runs Triage through Implement (#100)", () => {
+  const store = new Store(dir);
+  mattFlowsPipeline(store);
+  store.deleteStage(stageNamed(store, "Build").id);
+  store.close();
+  rewind(13);
+
+  const reopened = new Store(dir);
+  const stages = reopened.stages();
+  const nameOf = (id: string) => stages.find((s) => s.id === id)?.name ?? "?";
+  expect(
+    Object.fromEntries(
+      reopened.flows().map((f) => [f.name, f.stageIds.map(nameOf).join(" → ")]),
+    ),
+  ).toMatchObject({
+    Small: "Grill → Implement → Review → Retro",
+    Triage: "Triage → Implement → Review → Retro",
+  });
+  reopened.close();
+});
+
 test("small-work Routes the Owner edited stay as they are, and Review without its Build Route gains none (#100)", () => {
   const store = new Store(dir);
   mattFlowsPipeline(store);
