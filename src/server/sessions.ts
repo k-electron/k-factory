@@ -40,6 +40,10 @@ export class Sessions {
    * A Session started before a restart has no entry and counts as ready.
    */
   private readonly typing = new Map<string, Promise<void>>();
+  /** Set once k-factory stops: nothing more is typed, as when its process ends. */
+  private closed = false;
+  /** The checks that release a ready wait once its Session stops running. */
+  private readonly watches = new Set<ReturnType<typeof setInterval>>();
   /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
   private following: Promise<unknown> = Promise.resolve();
 
@@ -217,12 +221,14 @@ export class Sessions {
     const watch = setInterval(async () => {
       if (!(await this.tmux.isRunning(id))) await this.tmux.release(id);
     }, 1000);
+    this.watches.add(watch);
     try {
       await this.tmux.whenReady(id);
     } catch {
       // The tmux server is gone.
     } finally {
       clearInterval(watch);
+      this.watches.delete(watch);
     }
   }
 
@@ -230,12 +236,20 @@ export class Sessions {
   private type(id: string, prompt: string): void {
     const typed = (this.typing.get(id) ?? Promise.resolve()).then(async () => {
       try {
+        if (this.closed) return;
         if (await this.tmux.isRunning(id)) await this.tmux.typePrompt(id, prompt);
       } catch {
         // The Session ended; there is nothing to type into.
       }
     });
     this.typing.set(id, typed);
+  }
+
+  /** Stops typing for good, as k-factory's process ending would: called when it stops. */
+  close(): void {
+    this.closed = true;
+    for (const watch of this.watches) clearInterval(watch);
+    this.watches.clear();
   }
 
   /** Ends Session `id`'s tmux session, keeping its last conversation, and forgets its Prompts. */

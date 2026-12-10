@@ -412,3 +412,64 @@ describe("a lost conversation is never replaced silently (#150)", () => {
     expect((await sessionOf(sessionId)).conversationNotFound).toBe(false);
   });
 });
+
+describe("a k-factory restart types the Prompts it still owed (#151)", () => {
+  /** A new Idea moved to Grill, whose Claude Code has started but not reported it is ready. */
+  async function grillingNotReady(): Promise<{ sessionId: string; release: () => void }> {
+    const release = h.holdReady();
+    const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
+      .body;
+    const idea = (
+      await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
+        title: "Faster sync",
+      })
+    ).body;
+    const sessionId = await moveTo(idea.id, "Grill");
+    await eventually(async () =>
+      expect(await h.screen(sessionId)).toContain("fake claude ready"),
+    );
+    return { sessionId, release };
+  }
+
+  test("a restart before Claude Code is ready: the Session stays running and its Prompt is typed once, unsent", async () => {
+    const { sessionId, release } = await grillingNotReady();
+    await h.restart();
+    expect(await stateOf(sessionId)).toBe("running");
+
+    release();
+    await eventually(() =>
+      expect(h.launches()[0]?.pastes).toEqual([
+        expect.stringMatching(/^\/grill-with-docs\n/),
+      ]),
+    );
+    await pause(800);
+    expect(h.launches()[0]?.pastes).toHaveLength(1);
+    expect(h.launches()[0]?.input).toBe("");
+  });
+
+  test("a restart with the Session stopped drops its Prompt, and a later Session never gets it", async () => {
+    const { sessionId, release } = await grillingNotReady();
+    await h.restart({ reboot: true });
+    await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
+    release();
+
+    await carryOn(sessionId);
+    // Nothing was saved to resume, so the Carry on's resume falls back to a new conversation.
+    const resumed = await eventually(() => {
+      const launch = h.launches().at(-1);
+      expect(h.launches()).toHaveLength(3);
+      expect(launch?.pastes).toHaveLength(1);
+      return launch;
+    });
+    await pause(800);
+    expect(resumed?.pastes).toEqual([CARRY_ON]);
+  });
+
+  test("a restart after the Prompt was typed types nothing again", async () => {
+    await grilling();
+    await pause(300);
+    await h.restart();
+    await pause(1200);
+    expect(h.launches()[0]?.pastes).toHaveLength(1);
+  });
+});
