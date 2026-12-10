@@ -203,7 +203,7 @@ _Avoid_: relaunch, restart, retry
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
 
 **Recover**:
-Rescuing an **Idea**'s work when **Carry on** can't: choosing one of its past conversations, and first saving its working tree to a `rescue/` branch (#147).
+Rescuing an **Idea**'s work when **Carry on** can't, from its sheet: carrying on in any of its past conversations, in a new **Session** at its **Stage**, and saving the Workspace folder's uncommitted work to a `rescue/` branch without touching the folder. Either can come first (#147, #152).
 _Avoid_: restore, repair
 
 **Host unreachable**:
