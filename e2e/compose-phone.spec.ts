@@ -177,6 +177,21 @@ test("a draft outlives a reload", async ({ page }) => {
   await expect(message(page)).toHaveValue("not lost");
 });
 
+test("a draft is cleared from the Device once its Session is gone, wherever the page is", async ({
+  page,
+}) => {
+  const sessionId = await openReading(page);
+  await message(page).fill("about to go");
+  const kept = () =>
+    page.evaluate(() => localStorage.getItem("k-factory.compose-drafts"));
+  await expect.poll(kept).toContain("about to go");
+
+  await page.goto(h.base);
+  const session = (await h.state()).sessions.find((s) => s.id === sessionId);
+  await h.api("DELETE", `/api/ideas/${session?.ideaId}`);
+  await expect.poll(kept).toBeNull();
+});
+
 test("an Exited Session's Compose field is off", async ({ page }) => {
   const sessionId = await openReading(page);
   await h.send(sessionId, "/exit");
