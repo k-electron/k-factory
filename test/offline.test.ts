@@ -58,7 +58,7 @@ const move = (id: string, to: string | null) =>
 
 test("an Idea on GitHub as the board has it is synced", async () => {
   const id = await added();
-  expect(await ideaOf(id)).toMatchObject({ unsynced: false, conflicts: [] });
+  expect(await ideaOf(id)).toMatchObject({ unsynced: false, notApplied: [] });
 });
 
 test("a Move, an edit and a Finish made offline show Not synced yet, and reach GitHub once it is back", async () => {
@@ -105,7 +105,7 @@ test("a body changed on GitHub survives an offline notes edit, and the Idea says
   expect(await ideaOf(id)).toMatchObject({
     notes: "## Spec\nWritten by the agent",
     unsynced: false,
-    conflicts: [{ field: "notes", board: "Use the OS setting" }],
+    notApplied: [{ field: "notes", board: "Use the OS setting" }],
   });
   expect(issue()?.body).toBe("## Spec\nWritten by the agent");
 });
@@ -140,7 +140,7 @@ test("a Move made offline that GitHub moved elsewhere meanwhile isn't applied, a
   await pause(300);
   expect(await ideaOf(id)).toMatchObject({
     stageId: (await stage("Spec")).id,
-    conflicts: [{ field: "place", board: "Grill" }],
+    notApplied: [{ field: "place", board: "Grill" }],
   });
   expect(issue()?.labels).toEqual(["idea", "stage:spec"]);
 });
@@ -154,9 +154,9 @@ test("dismissing the note clears it", async () => {
   });
   await online();
   await sync();
-  await eventually(async () => expect((await ideaOf(id))?.conflicts).toHaveLength(1));
-  expect((await h.api("DELETE", `/api/ideas/${id}/conflicts`)).status).toBe(204);
-  expect((await ideaOf(id))?.conflicts).toEqual([]);
+  await eventually(async () => expect((await ideaOf(id))?.notApplied).toHaveLength(1));
+  expect((await h.api("DELETE", `/api/ideas/${id}/not-applied`)).status).toBe(204);
+  expect((await ideaOf(id))?.notApplied).toEqual([]);
 });
 
 test("an Idea flagged for an unknown stage label isn't pushed back to the queue", async () => {
@@ -195,7 +195,7 @@ test("a Finish made offline while GitHub closed the Issue too is no clash, and i
   await online();
   await sync();
   await pause(300);
-  expect(await ideaOf(id)).toMatchObject({ unsynced: false, conflicts: [] });
+  expect(await ideaOf(id)).toMatchObject({ unsynced: false, notApplied: [] });
   expect(issue()).toMatchObject({ state: "closed", labels: ["idea", "stage:grill"] });
 });
 

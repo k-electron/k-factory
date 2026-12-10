@@ -11,11 +11,11 @@ import type {
   Flow,
   Idea,
   Move,
+  NotApplied,
   Route,
   RouteChange,
   SessionOpen,
   Stage,
-  SyncConflict,
   WorkspaceSync,
 } from "../shared/api.ts";
 import {
@@ -192,8 +192,8 @@ Open the tickets as sub-issues of {{issue}}.'
   `,
   `
   -- Offline changes (#89). Board changes a sync didn't apply, because GitHub changed the same
-  -- field first, as a JSON list of SyncConflicts.
-  ALTER TABLE ideas ADD COLUMN sync_conflicts TEXT NOT NULL DEFAULT '[]';
+  -- field first, as a JSON list of NotApplieds.
+  ALTER TABLE ideas ADD COLUMN not_applied TEXT NOT NULL DEFAULT '[]';
   `,
 ];
 
@@ -1002,20 +1002,20 @@ export class Store {
   }
 
   /** Notes board changes a sync didn't apply, each replacing any earlier one for its field. */
-  addConflicts(id: string, conflicts: SyncConflict[]): void {
-    if (conflicts.length === 0) return;
-    const kept = this.idea(id).conflicts.filter(
-      (old) => !conflicts.some((added) => added.field === old.field),
+  addNotApplied(id: string, edits: NotApplied[]): void {
+    if (edits.length === 0) return;
+    const kept = this.idea(id).notApplied.filter(
+      (old) => !edits.some((added) => added.field === old.field),
     );
     this.db
-      .prepare("UPDATE ideas SET sync_conflicts = ? WHERE id = ?")
-      .run(JSON.stringify([...kept, ...conflicts]), id);
+      .prepare("UPDATE ideas SET not_applied = ? WHERE id = ?")
+      .run(JSON.stringify([...kept, ...edits]), id);
   }
 
   /** Clears the Idea's notes about board changes that weren't applied. */
-  clearConflicts(id: string): void {
+  clearNotApplied(id: string): void {
     this.idea(id);
-    this.db.prepare("UPDATE ideas SET sync_conflicts = '[]' WHERE id = ?").run(id);
+    this.db.prepare("UPDATE ideas SET not_applied = '[]' WHERE id = ?").run(id);
   }
 
   /** Flags a `stage:` label on the Idea's Issue that names no Stage, or clears it with "". */
@@ -1266,7 +1266,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, sync_conflicts, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -1341,7 +1341,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     flowId: (row.flow_id as string | null) ?? null,
     unknownStage: row.unknown_stage as string,
     unsynced: unsynced(row),
-    conflicts: JSON.parse(row.sync_conflicts as string) as SyncConflict[],
+    notApplied: JSON.parse(row.not_applied as string) as NotApplied[],
     updatedAt: row.updated_at as number,
   };
 }
