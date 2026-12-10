@@ -1,13 +1,14 @@
 import { useDraggable } from "@dnd-kit/core";
-import { CloudUpload, TriangleAlert } from "lucide-react";
+import { CloudUpload, CornerDownRight, Lock, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
+import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
-import { ticketCount } from "../tickets";
+import { ticketCount, waitingOnWords } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { RouteLabel } from "./RouteLabel";
 
@@ -31,10 +32,13 @@ export function IdeaChip({
   running,
   finished,
   current = false,
+  parentTitle,
   onOpen,
 }: {
   idea: Idea;
   flow: ChipFlow;
+  /** The title of the Idea this one is a child of (#91). */
+  parentTitle?: string;
   running: boolean;
   /** Whether a Session of this Done Idea is still open (#84). */
   finished: boolean;
@@ -44,15 +48,23 @@ export function IdeaChip({
 }) {
   const element = useRef<HTMLButtonElement | null>(null);
   const descriptionId = useId();
-  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: idea.id });
+  const locked = idea.waitingOn.length > 0;
+  // A child waiting on another decision can't be Moved, so it can't be picked up either (#91).
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
+    id: idea.id,
+    disabled: locked,
+  });
   const description = [
     flow?.name,
+    parentTitle && `Child of ${parentTitle}`,
+    locked && `Waits on ${waitingOnWords(idea)}`,
     running && "Running",
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
     idea.unsynced && NOT_SYNCED_CHIP,
     idea.notApplied.length > 0 && NOT_APPLIED_CHIP,
     ticketCount(idea.tickets)?.long,
+    childCountWords(idea.children),
   ]
     .filter(Boolean)
     .join(", ");
@@ -83,7 +95,13 @@ export function IdeaChip({
         isDragging && "opacity-40",
       )}
     >
-      <ChipFace idea={idea} flow={flow} running={running} finished={finished}>
+      <ChipFace
+        idea={idea}
+        flow={flow}
+        running={running}
+        finished={finished}
+        parentTitle={parentTitle}
+      >
         {description ? (
           <span id={descriptionId} className="sr-only">
             {description}
@@ -136,12 +154,14 @@ function ChipFace({
   flow,
   running,
   finished,
+  parentTitle,
   children,
 }: {
   idea: Idea;
   flow: ChipFlow;
   running: boolean;
   finished: boolean;
+  parentTitle?: string;
   children?: ReactNode;
 }) {
   return (
@@ -150,7 +170,11 @@ function ChipFace({
       <span className="min-w-0 flex-1">
         {idea.title}
         <TicketCount idea={idea} />
+        <ChildLines idea={idea} parentTitle={parentTitle} />
       </span>
+      {idea.waitingOn.length > 0 ? (
+        <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      ) : null}
       {idea.unsynced ? (
         <CloudUpload aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : null}
@@ -177,5 +201,31 @@ function TicketCount({ idea }: { idea: Idea }) {
     <span aria-hidden className="block text-muted-foreground text-xs">
       {count.short}
     </span>
+  );
+}
+
+/**
+ * Under the title (#91): how many of its children are done, and the parent a child belongs to.
+ * Both are said in the description.
+ */
+function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string }) {
+  const count = childCountWords(idea.children);
+  return (
+    <>
+      {count ? (
+        <span aria-hidden className="block text-muted-foreground text-xs">
+          {count}
+        </span>
+      ) : null}
+      {parentTitle ? (
+        <span
+          aria-hidden
+          className="flex items-center gap-1 text-muted-foreground text-xs"
+        >
+          <CornerDownRight className="size-3 shrink-0" />
+          {parentTitle}
+        </span>
+      ) : null}
+    </>
   );
 }
