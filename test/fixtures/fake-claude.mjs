@@ -79,6 +79,40 @@ function send() {
       process.stdout.write(`line-${String(n).padStart(3, "0")}-end\r\n`);
     }
   }
+  if (line === "/sample") {
+    // PROTOTYPE (#78): a screen in the shape of Claude Code's, to judge each theme's terminal
+    // colours: the 16 ANSI colours, box drawing, bold and dim, and Claude's own truecolour.
+    const e = (code, text) => `\x1b[${code}m${text}\x1b[0m`;
+    process.stdout.write("\x1b[2J\x1b[H");
+    const rows = [
+      e("38;2;215;119;87", "╭──────────────────────────────────╮"),
+      `${e("38;2;215;119;87", "│")} ${e("38;2;215;119;87", "✻")} ${e(1, "Welcome to Claude Code")}         ${e("38;2;215;119;87", "│")}`,
+      e("38;2;215;119;87", "╰──────────────────────────────────╯"),
+      "",
+      `${e(32, "⏺")} ${e(1, "Read")}(GLOSSARY.md)`,
+      `  ${e(90, "⎿  Read 84 lines")}`,
+      `${e(32, "⏺")} ${e(1, "Update")}(web/src/index.css)`,
+      `  ${e(90, "⎿  1 addition and 1 removal")}`,
+      `   ${e(31, "12 - --background: oklch(0.2 0 0);")}`,
+      `   ${e(32, "12 + --background: var(--base);")}`,
+      `${e(32, "⏺")} ${e(1, "Bash")}(pnpm check:all)`,
+      `  ${e(90, "⎿")}  ${e(92, "✓")} 255 passed  ${e(33, "⚠")} ${e(33, "1 warning")}  ${e(91, "✗ 0 failed")}`,
+      "",
+      `${e(36, "?")} ${e(1, "Which theme should k-factory use?")}`,
+      `  ${e(35, "❯ 1. Primer")}`,
+      `    2. Catppuccin   ${e(2, "(dim)")}`,
+      `    3. Rosé Pine    ${e(34, "blue")} ${e(94, "bright blue")}`,
+      `    4. Flexoki      ${e(96, "bright cyan")} ${e(95, "magenta")}`,
+      "",
+      ["30", "31", "32", "33", "34", "35", "36", "37"]
+        .map((c) => e(`${c};7`, " ██ "))
+        .join(""),
+      ["90", "91", "92", "93", "94", "95", "96", "97"]
+        .map((c) => e(`${c};7`, " ██ "))
+        .join(""),
+    ];
+    process.stdout.write(`${rows.join("\r\n")}\r\n`);
+  }
   if (line === "/exit") {
     // Like Claude Code's /exit: the program ends, and its pane is left behind.
     process.stdout.write("fake claude exited\r\n");

@@ -1,0 +1,146 @@
+/*
+ * PROTOTYPE (#78), throwaway: four theme candidates from the theme research (#77), each light
+ * and dark, switched by `data-scheme` on <html>. No data-scheme is today's look. Lives only on
+ * the prototype/theme-78 branch.
+ */
+@import "./schemes.generated.css";
+@import "@fontsource-variable/mona-sans";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+
+@font-face {
+  font-family: "JetBrains Mono Full";
+  src: url("/fonts/prototype/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono Full";
+  src: url("/fonts/prototype/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Monaspace Neon";
+  src: url("/fonts/prototype/MonaspaceNeon-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Monaspace Neon";
+  src: url("/fonts/prototype/MonaspaceNeon-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* The tokens each candidate block leaves out follow the ones it sets. */
+html[data-scheme] {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  color-scheme: light;
+}
+html[data-scheme].dark {
+  color-scheme: dark;
+}
+
+html[data-scheme="primer"] {
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  --proto-open: 300ms;
+  --proto-open-ease: cubic-bezier(0.3, 0.8, 0.6, 1);
+  --proto-close: 200ms;
+  --proto-close-ease: cubic-bezier(0.7, 0.1, 0.75, 0.9);
+  --proto-hover: 100ms;
+}
+html[data-scheme="catppuccin"] {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --proto-open: 350ms;
+  --proto-open-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --proto-close: 200ms;
+  --proto-close-ease: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --proto-hover: 150ms;
+}
+html[data-scheme="rose-pine"] {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --proto-open: 200ms;
+  --proto-open-ease: cubic-bezier(0, 0, 0.2, 1);
+  --proto-close: 150ms;
+  --proto-close-ease: cubic-bezier(0.4, 0, 1, 1);
+  --proto-hover: 150ms;
+}
+html[data-scheme="flexoki"] {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --proto-open: 200ms;
+  --proto-open-ease: cubic-bezier(0, 0, 0.2, 1);
+  --proto-close: 180ms;
+  --proto-close-ease: cubic-bezier(0.4, 0, 1, 1);
+  --proto-hover: 120ms;
+}
+
+/* Sheets: each candidate's own open and close. */
+html[data-scheme] [data-slot="sheet-content"][data-state="open"],
+html[data-scheme] [data-slot="sheet-overlay"][data-state="open"] {
+  --tw-duration: var(--proto-open) !important;
+  --tw-ease: var(--proto-open-ease) !important;
+  animation-duration: var(--proto-open) !important;
+  animation-timing-function: var(--proto-open-ease) !important;
+}
+html[data-scheme] [data-slot="sheet-content"][data-state="closed"],
+html[data-scheme] [data-slot="sheet-overlay"][data-state="closed"] {
+  animation-duration: var(--proto-close) !important;
+  animation-timing-function: var(--proto-close-ease) !important;
+}
+/* Rosé Pine: a fade with a short rise, not a full slide. */
+html[data-scheme="rose-pine"] [data-slot="sheet-content"] {
+  --tw-enter-translate-y: 8px !important;
+  --tw-exit-translate-y: 8px !important;
+  --tw-enter-opacity: 0 !important;
+  --tw-exit-opacity: 0 !important;
+}
+/* Flexoki: the overlay is ink, not black. */
+html[data-scheme="flexoki"] [data-slot="sheet-overlay"] {
+  background: color-mix(in oklch, var(--foreground) 35%, transparent);
+}
+
+/* Buttons and cards: hover and press timing; Catppuccin lifts a card a little on press. */
+html[data-scheme] button {
+  transition-duration: var(--proto-hover);
+}
+html[data-scheme="catppuccin"] [data-slot="card"],
+html[data-scheme="catppuccin"] [data-slot="button"] {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-scheme="catppuccin"] [data-slot="button"]:active {
+  transform: translateY(-1px);
+}
+
+/* Reduced motion: keep the fades, drop the movement (MDN's dissolve, WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  html[data-scheme] * {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* The scheme switcher is not part of any design. */
+.proto-switcher {
+  font-family: system-ui, sans-serif;
+}

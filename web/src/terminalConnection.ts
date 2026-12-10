@@ -10,16 +10,9 @@ import {
   type TerminalClientMessage,
 } from "../../src/shared/api.ts";
 import { type MirroredField, mirrorTypedLine } from "./mirroredField";
+import { terminalLook } from "./prototype/schemes";
 import { touchScrolls } from "./touchScroll";
 import { wheelReports } from "./wheelReports";
-
-/**
- * A colour token from the theme in `index.css`, as written there. xterm.js can't read a CSS
- * variable, but it takes any colour a canvas does, oklch included.
- */
-function themeColour(token: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-}
 
 /**
  * Shift+Enter, with no other modifier, starts a new line in Claude Code's input: it calls
@@ -54,9 +47,7 @@ export interface TerminalConnection {
 }
 
 const FALLBACK_FONT = "ui-monospace, Menlo, monospace";
-const FONT = `"JetBrains Mono", ${FALLBACK_FONT}`;
 const FONT_SIZE = 13;
-const FONT_PROBE = `${FONT_SIZE}px "JetBrains Mono"`;
 
 export function connectTerminal(
   element: HTMLElement,
@@ -65,16 +56,14 @@ export function connectTerminal(
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
-  const fontLoaded = document.fonts.check(FONT_PROBE);
+  const look = terminalLook();
+  const fontLoaded = document.fonts.check(look.probe);
   const terminal = new Terminal({
-    fontFamily: fontLoaded ? FONT : FALLBACK_FONT,
+    fontFamily: fontLoaded ? look.family : FALLBACK_FONT,
     fontSize: FONT_SIZE,
     cursorBlink: true,
     scrollback: 0, // tmux owns the history (ADR-0001).
-    theme: {
-      background: themeColour("--background"),
-      foreground: themeColour("--foreground"),
-    },
+    theme: look.theme,
     allowProposedApi: true,
   });
   const fit = new FitAddon();
@@ -115,11 +104,11 @@ export function connectTerminal(
   if (fontLoaded) connect();
   else
     void document.fonts
-      .load(FONT_PROBE)
+      .load(look.probe)
       .catch(() => undefined)
       .then(() => {
         if (disposed) return;
-        terminal.options.fontFamily = FONT;
+        terminal.options.fontFamily = look.family;
         fit.fit();
         connect();
       });
@@ -128,6 +117,21 @@ export function connectTerminal(
     terminal.input(data, true);
     typedLine?.clear();
   }
+
+  // PROTOTYPE (#78): a theme switch restyles the open terminal.
+  const restyle = () => {
+    const next = terminalLook();
+    terminal.options.theme = next.theme;
+    void document.fonts
+      .load(next.probe)
+      .catch(() => undefined)
+      .then(() => {
+        if (disposed) return;
+        terminal.options.fontFamily = next.family;
+        fit.fit();
+      });
+  };
+  window.addEventListener("kf-scheme", restyle);
 
   terminal.onData((data) => send({ type: "input", data }));
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
@@ -146,6 +150,7 @@ export function connectTerminal(
     focus: () => terminal.focus(),
     dispose() {
       disposed = true;
+      window.removeEventListener("kf-scheme", restyle);
       window.clearTimeout(retry);
       typedLine?.dispose();
       stopShiftEnter();
