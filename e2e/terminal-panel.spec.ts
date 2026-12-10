@@ -21,9 +21,9 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
   for (const width of [1280, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await openGrillSession(h, page);
     await expect(panel(page)).toBeVisible();
     await expect(
       panel(page).getByRole("list", { name: "Review Routes" }).getByRole("listitem"),
