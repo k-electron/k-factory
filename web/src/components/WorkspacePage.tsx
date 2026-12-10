@@ -8,6 +8,7 @@ import { navigate } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
 import { Pipeline } from "./Pipeline";
+import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
 
@@ -32,15 +33,19 @@ export function WorkspacePage({
         title={workspace.name}
         subtitle={workspace.missing ? `Missing: ${workspace.folder}` : workspace.folder}
         onBack={() => navigate({ page: "home" })}
+        notice={<LimitedNotice plan={state.plan} />}
         actions={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Workspace settings"
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Settings2 />
-          </Button>
+          <>
+            <PlanMeter plan={state.plan} />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Workspace settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <Settings2 />
+            </Button>
+          </>
         }
       />
       <GithubStatusLine workspace={workspace} />

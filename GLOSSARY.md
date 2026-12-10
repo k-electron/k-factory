@@ -211,12 +211,12 @@ The **Device** can't reach k-factory on the **Host**. The page keeps showing wha
 _Avoid_: offline, down, disconnected (that is **Reconnecting**, for a terminal)
 
 **Context fill**:
-How much of a **Session**'s model window its conversation takes, as a share of the whole window.
+How much of a **Session**'s model window its conversation takes, as a share of the whole window: the tokens its Claude Code's status line last reported over the window's size, the same for every model. Empty until the first reading, never 0 (#166, #167).
 _Avoid_: context usage, tokens left
 
 **Plan usage**:
-How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows.
-_Avoid_: quota, credits, cost
+How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows, from the newest reading of any **Session**, kept after that **Session** ends (#166).
+_Avoid_: quota, credits, cost, spend
 
 **Limited**:
 A **Session** stopped by the plan's rate limit, until the time it resets.
