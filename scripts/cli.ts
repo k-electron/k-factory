@@ -312,11 +312,12 @@ async function update(): Promise<void> {
       },
       Date.now,
     );
+    // Written while the lock is still held, so a later run's outcome can't be overwritten.
+    recordUpdate(config.dataDir, record);
   } finally {
     // Freed before any exit: a lock left behind would stop every later update.
     rmSync(lock, { recursive: true, force: true });
   }
-  recordUpdate(config.dataDir, record);
   const stamp = new Date(record.at).toISOString();
   if (record.outcome === "failed") fail(`${stamp} update failed: ${record.reason}`);
   console.log(

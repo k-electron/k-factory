@@ -87,8 +87,9 @@ export function SettingsPage({ state }: { state: AppState }) {
 /** The commit the Host runs and how its hourly update last went (#8). */
 function VersionCard() {
   const [version, setVersion] = useState<VersionInfo>();
+  const [error, setError] = useState<string>();
   useEffect(() => {
-    api.version().then(setVersion, () => undefined);
+    api.version().then(setVersion, (caught) => setError((caught as Error).message));
   }, []);
   return (
     <Card
@@ -102,10 +103,11 @@ function VersionCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-1 px-4 text-sm">
+        <ErrorAlert error={error} />
         {version && (
           <>
             <p className="break-words font-mono text-xs">
-              {runningWords(version.running)}
+              {runningWords(version.running, Date.now())}
             </p>
             <p className="text-muted-foreground">
               {lastUpdateWords(version.lastUpdate, Date.now())}

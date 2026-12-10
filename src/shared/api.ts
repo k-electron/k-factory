@@ -233,19 +233,22 @@ export interface RunningCommit {
 
 /**
  * How the hourly update's last run ended (#8, ADR 0019): it moved to the newest main, found
- * it already there, or failed and kept what it had.
+ * it already there, or failed. Commits are short hashes; `at` is when the run ended, in ms.
  */
-export interface UpdateRecord {
-  /** When the run ended, in ms. */
-  at: number;
-  outcome: "updated" | "up-to-date" | "failed";
-  /** The commit the Host had when the run started. */
-  from: string;
-  /** The newest main it moved to, or tried to; absent when it couldn't tell. */
-  to?: string;
-  /** Why a failed run failed. */
-  reason?: string;
-}
+export type UpdateRecord =
+  | { at: number; outcome: "up-to-date"; from: string }
+  | { at: number; outcome: "updated"; from: string; to: string }
+  | {
+      at: number;
+      outcome: "failed";
+      reason: string;
+      /** The commit the Host had when the run started; absent when git couldn't say. */
+      from?: string;
+      /** The newest main it tried to move to; absent when it couldn't tell. */
+      to?: string;
+      /** The commit the Host still runs after the failure; absent when that isn't known. */
+      running?: string;
+    };
 
 /** `GET /api/version`. */
 export interface VersionInfo {
