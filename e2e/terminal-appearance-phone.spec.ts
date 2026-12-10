@@ -72,3 +72,16 @@ test("the terminal swaps Primer's palette in place when the Device switches", as
   expect(sockets.length).toBe(socketsBefore);
   expect(await h.clients()).toBe(clientsBefore);
 });
+
+test("the terminal's font is preloaded from the Host, with its licence beside it", async ({
+  page,
+}) => {
+  await page.goto(h.base);
+  const href = await page
+    .locator('link[rel="preload"][as="font"][href*="MonaspaceNeon-Regular"]')
+    .getAttribute("href");
+  expect(href).toMatch(/^\/assets\/MonaspaceNeon-Regular-.+\.woff2$/);
+  expect((await page.request.get(`${h.base}${href}`)).status()).toBe(200);
+  const licence = await page.request.get(`${h.base}/licences/monaspace-OFL.txt`);
+  expect(await licence.text()).toContain("SIL OPEN FONT LICENSE");
+});
