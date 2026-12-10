@@ -1,7 +1,12 @@
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { HOST_SILENCE_MS } from "../web/src/hostLink.ts";
+import {
+  hostAnnouncement,
+  hostNotice as notice,
+  firstWorkspace as workspace,
+} from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { silentLink } from "./network.ts";
 
@@ -24,9 +29,13 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const notice = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Can't reach the Host" });
-const workspace = (page: Page) => page.getByText("alpha", { exact: true });
+/** Marks every status region the page has now, to tell later whether one was there before. */
+const markStatuses = (page: Page) =>
+  page.getByRole("status").evaluateAll((all) => {
+    for (const el of all) (el as unknown as { before: boolean }).before = true;
+  });
+const wasThereBefore = (region: Locator) =>
+  region.evaluate((el) => (el as unknown as { before?: boolean }).before === true);
 
 test("stopping the Host shows the notice with the data's age, and its return clears it", async ({
   page,
@@ -34,6 +43,7 @@ test("stopping the Host shows the notice with the data's age, and its return cle
   await page.clock.install();
   await page.goto(`${h.base}/`);
   await expect(workspace(page)).toBeVisible();
+  await markStatuses(page);
 
   let start = async () => {};
   const arriving = await shiftDuring(page, async () => {
@@ -46,19 +56,22 @@ test("stopping the Host shows the notice with the data's age, and its return cle
   await expect(workspace(page)).toBeVisible();
   // It can't be dismissed.
   await expect(notice(page).getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+  // A flat band, like every Alert (design language 1.5): no shadow.
+  expect(await notice(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe(
+    "none",
+  );
 
-  // The age keeps up, without announcing the notice again: one status, the same element, and
-  // the age that changes is outside the live region.
-  await notice(page).evaluate((el) => {
-    (el as unknown as { first: boolean }).first = true;
-  });
+  // A screen reader hears it once: a status region that was there, empty, before the Host
+  // was lost now says so, while the band itself isn't a live region.
+  await expect(hostAnnouncement(page)).toHaveCount(1);
+  expect(await wasThereBefore(hostAnnouncement(page))).toBe(true);
+  expect(await notice(page).getAttribute("role")).toBeNull();
+
+  // The age keeps up on the band, and isn't announced.
   await page.clock.fastForward("02:00");
   await expect(notice(page)).toContainText("Last read 2 min ago");
   await expect(notice(page)).toHaveCount(1);
-  expect(
-    await notice(page).evaluate((el) => (el as unknown as { first?: boolean }).first),
-  ).toBe(true);
-  await expect(notice(page).locator("[aria-live=off]")).toHaveText("2 min ago");
+  await expect(hostAnnouncement(page)).not.toContainText("ago");
 
   const leaving = await shiftDuring(page, async () => {
     await start();
@@ -68,6 +81,8 @@ test("stopping the Host shows the notice with the data's age, and its return cle
   await expect(workspace(page)).toBeVisible();
 
   const own = (await recorded(page)).filter((each) => each.on === "alert");
+  // Once the Host answers, the announcement empties again, ready for the next time.
+  await expect(hostAnnouncement(page)).toHaveCount(0);
   expect(outsideTheRule(own)).toEqual([]);
   // It leaves with a fade.
   expect(own.at(-1)?.properties).toEqual(["opacity"]);
@@ -79,7 +94,11 @@ test("a failed first load offers Retry, and Retry loads", async ({ page }) => {
   await page.goto(`${h.base}/`);
   await expect(notice(page)).toBeVisible();
   await expect(notice(page)).toContainText("Nothing has loaded yet");
+  await expect(hostAnnouncement(page)).toHaveCount(1);
   await expect(workspace(page)).toBeHidden();
+  // A thumb's target on a phone (design language 1.4).
+  const retry = notice(page).getByRole("button", { name: "Retry" });
+  expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
   // Long enough that the next try by itself is seconds away, so only Retry can load it soon.
   await page.waitForTimeout(4000);
