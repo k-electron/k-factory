@@ -52,6 +52,22 @@ describe("the running commit", () => {
   test("is none outside a git checkout", () => {
     expect(runningCommit(mkdtempSync(join(tmpdir(), "kf-version-")))).toBeNull();
   });
+
+  test("is the folder's own even when git was pointed elsewhere, as in a git hook", () => {
+    const root = resolve(import.meta.dirname, "..");
+    const gitDir = execFileSync("git", ["rev-parse", "--absolute-git-dir"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    const saved = process.env.GIT_DIR;
+    process.env.GIT_DIR = gitDir;
+    try {
+      expect(runningCommit(mkdtempSync(join(tmpdir(), "kf-version-")))).toBeNull();
+    } finally {
+      if (saved === undefined) delete process.env.GIT_DIR;
+      else process.env.GIT_DIR = saved;
+    }
+  });
 });
 
 describe("the Version card's words", () => {

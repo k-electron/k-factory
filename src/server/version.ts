@@ -29,7 +29,12 @@ export function runningCommit(appDir: string): RunningCommit | null {
     const [commit = "", time = "", ...subject] = execFileSync(
       "git",
       ["log", "-1", "--abbrev=7", "--format=%h%n%ct%n%s"],
-      { cwd: appDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      {
+        cwd: appDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        env: gitAt(),
+      },
     )
       .trim()
       .split("\n");
@@ -37,4 +42,12 @@ export function runningCommit(appDir: string): RunningCommit | null {
   } catch {
     return null;
   }
+}
+
+/** This process's environment, less what points git at another repository than its folder. */
+function gitAt(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"])
+    delete env[name];
+  return env;
 }

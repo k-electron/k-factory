@@ -244,14 +244,25 @@ export class IssueSync {
    * Idea has yet becomes a new Idea while it is open, one first linked from the Idea queue
    * starts on its decision's Flow, and one without the `idea` label gets it, so the Workspace's
    * read of its Issues includes it from then on. A child no longer on the parent's map is a
-   * child no more. Says which child couldn't be labelled, if one couldn't.
+   * child no more, unless it is still going under it; those count too (ticket 159). Says which
+   * child couldn't be labelled, if one couldn't.
    */
   private async takeSubIssues(parent: Idea, read: SubIssueRead): Promise<WriteOutcome> {
     let failed: WriteOutcome;
-    const done = read.children.filter((child) => child.state === "closed").length;
+    const listed = new Set(read.children.map((child) => `#${child.number}`));
+    const unlisted = () =>
+      this.store
+        .ideas()
+        .filter((idea) => idea.parentId === parent.id && !listed.has(idea.issue));
+    // A decision added on the board isn't under the parent's Issue until its own opens there, so
+    // GitHub's list leaves it out until then and the count adds it (ticket 159).
+    const onTheirWay = unlisted().filter(goingUnder);
+    const done =
+      read.children.filter((child) => child.state === "closed").length +
+      onTheirWay.filter((child) => child.doneAt !== null).length;
     this.store.setSubIssues(parent.id, {
       tickets: read.tickets,
-      children: { done, total: read.children.length },
+      children: { done, total: read.children.length + onTheirWay.length },
     });
     const { folder } = this.store.workspace(parent.workspaceId);
     for (const child of read.children) {
@@ -267,12 +278,9 @@ export class IssueSync {
           failed ??= { error: `Couldn't label #${child.number} idea: ${labelled.error}` };
       }
     }
-    const listed = new Set(read.children.map((child) => `#${child.number}`));
-    for (const idea of this.store.ideas()) {
-      // A decision added on the board isn't under the parent's Issue until its own opens there.
-      const pending = idea.issue === "" || idea.linkError !== "";
-      if (idea.parentId === parent.id && !pending && !listed.has(idea.issue))
-        this.store.setChildOf(idea.id, null, []);
+    // Read again: a child may have gone while a label was being written.
+    for (const idea of unlisted()) {
+      if (!goingUnder(idea)) this.store.setChildOf(idea.id, null, []);
     }
     return failed;
   }
@@ -437,4 +445,12 @@ export class IssueSync {
     }
     this.changed();
   }
+}
+
+/**
+ * Whether a child added on the board is still on its way under its parent's Issue: its own
+ * hasn't opened, or hasn't gone under yet (ticket 91).
+ */
+function goingUnder(child: Idea): boolean {
+  return child.issue === "" || child.linkError !== "";
 }

@@ -140,6 +140,38 @@ test("a decision that can't go under its parent's Issue says so, and goes under 
   expect((await ideaOf(id))?.children).toEqual({ done: 0, total: 1 });
 });
 
+test("a sync before a decision's Issue is under its parent keeps the parent's count", async () => {
+  const id = await parent();
+  writeFileSync(join(h.project, "gh-fail-path"), "POST issues/41/sub_issues");
+  const { body } = await h.api<Idea>("POST", `/api/ideas/${id}/children`, {
+    title: "Which index?",
+    flowId: flow(await h.state(), "Decide").id,
+  });
+  await eventually(async () =>
+    expect((await ideaOf(body.id))?.linkError).toContain("#41"),
+  );
+  // GitHub lists no children under #41 yet, but the board knows of one on its way there.
+  await sync();
+  expect((await ideaOf(id))?.children).toEqual({ done: 0, total: 1 });
+});
+
+test("a sync while a decision's Issue can't open still counts it, done or not", async () => {
+  const id = await parent();
+  writeFileSync(join(h.project, "gh-fail-path"), "POST issues");
+  const { body } = await h.api<Idea>("POST", `/api/ideas/${id}/children`, {
+    title: "Which index?",
+    flowId: flow(await h.state(), "Decide").id,
+  });
+  await eventually(async () => expect((await ideaOf(body.id))?.issueError).not.toBe(""));
+  await sync();
+  expect((await ideaOf(id))?.children).toEqual({ done: 0, total: 1 });
+
+  const done = await h.api("POST", `/api/ideas/${body.id}/finish`);
+  expect(done.status).toBe(200);
+  await sync();
+  expect((await ideaOf(id))?.children).toEqual({ done: 1, total: 1 });
+});
+
 test("a Done Idea can't take a decision", async () => {
   const id = await parent();
   editIssue(h.project, 41, (each) => {
