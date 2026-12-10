@@ -26,7 +26,7 @@ const ALLOWED = new Set([
 export interface Moved {
   /** What started it: a CSS transition, a CSS animation, or a script's `animate`. */
   kind: "transition" | "animation" | "script";
-  /** The element's `data-slot` or aria-label, for a readable failure. */
+  /** The element's aria-label or `data-slot`, for a readable failure. */
   on: string;
   properties: string[];
   durationMs: number;
@@ -41,7 +41,7 @@ export async function recordMotion(context: BrowserContext) {
   await context.addInitScript(`
     window.__moved = [];
     const name = (el) =>
-      (el && el.getAttribute && (el.getAttribute("data-slot") || el.getAttribute("aria-label"))) || el?.tagName || "";
+      (el && el.getAttribute && (el.getAttribute("aria-label") || el.getAttribute("data-slot"))) || el?.tagName || "";
     const still = (key, frames) =>
       key === "filter" && frames.every((frame) => !frame.filter || /^(none|blur\\(0(px)?\\))$/.test(String(frame.filter)));
     const keys = (frames) =>

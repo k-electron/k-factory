@@ -63,13 +63,11 @@ export function useMoveAnimation(
       const dx = was.rect.left - rect.left;
       const dy = was.rect.top - rect.top;
       if (duration > 0 && (dx !== 0 || dy !== 0)) {
-        chip.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-          {
-            duration,
-            easing,
-          },
-        );
+        // With reduced motion the chip fades in where it lands rather than sliding there.
+        const frames = matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }];
+        chip.animate(frames, { duration, easing });
       }
     }
     lastPlace.delete(ideaId);

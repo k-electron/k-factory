@@ -130,7 +130,11 @@
 /*
  * Primer's motion (#127, base.motion): what opens eases in over 300 ms, what closes eases out over
  * 200 ms, and a control changes state (a hover, a toggle) in 100 ms, which is Tailwind's default
- * transition below. Reduced motion stops all of it, the registry's own animations included.
+ * transition below.
+ *
+ * Reduced motion fades (ticket 187, ADR 0029): nothing slides, scales or rotates, and what would
+ * have moved cross-fades at the close timing instead of cutting, since a cut is a jump. A
+ * control's colour still changes at the hover timing.
  */
 :root {
   --motion-open-duration: 300ms;
@@ -142,24 +146,48 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-open-duration: 0ms;
-    --motion-close-duration: 0ms;
-    --motion-hover-duration: 0ms;
+    --motion-open-duration: var(--motion-close-duration);
+    --motion-open-easing: ease-out;
+    --motion-close-easing: ease-in;
   }
-  /* Anything else that moves, such as a utility's duration class, stops too. */
-  *,
-  ::before,
-  ::after {
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to win over every duration class. */
-    animation-duration: 0s !important;
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to win over every duration class. */
-    transition-duration: 0s !important;
+  /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
+  /* The registry writes them per state, as data-[state=open]:animate-in. */
+  [class*="animate-in"]:not([data-state="closed"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
+    animation-name: motion-fade-in !important;
+  }
+  [class*="animate-out"][data-state="closed"] {
+    /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
+    animation-name: motion-fade-out !important;
+  }
+  /* A Spinner pulses rather than spins. */
+  .animate-spin {
+    /* biome-ignore lint/complexity/noImportantStyles: has to win over the spin utility. */
+    animation-name: motion-pulse !important;
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
   }
 }
 
 /*
- * shadcn's Sheet, Dialog and Alert Dialog, and their overlays, take that motion. Unlayered, so it
- * wins over the registry's own duration classes without editing its files.
+ * shadcn's Sheet, Dialog, Alert Dialog, Select and menus, and their overlays, take that motion.
+ * Unlayered, so it wins over the registry's own duration classes without editing its files.
  */
 :is(
   [data-slot="sheet-content"],
@@ -167,7 +195,10 @@
   [data-slot="dialog-content"],
   [data-slot="dialog-overlay"],
   [data-slot="alert-dialog-content"],
-  [data-slot="alert-dialog-overlay"]
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"]
 ) {
   &[data-state="open"] {
     animation-duration: var(--motion-open-duration);
