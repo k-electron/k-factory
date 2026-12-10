@@ -10,6 +10,7 @@ import type {
   RouteChange,
   Stage,
   StageChange,
+  VersionInfo,
   Workspace,
 } from "../../src/shared/api.ts";
 import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
@@ -36,6 +37,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
+  /** The commit the Host runs and how its last update went (#8). */
+  version: () => request<VersionInfo>("GET", "/api/version"),
   createWorkspace: (folder: string, name: string) =>
     request<Workspace>("POST", "/api/workspaces", { folder, name }),
   renameWorkspace: (id: string, name: string) =>
@@ -106,7 +109,7 @@ export const api = {
   stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
 };
 
-export type { AppState, Idea, Route, Stage, Workspace };
+export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
 
 /**
  * The state, kept current: fetched once, then again whenever the server says it changed,

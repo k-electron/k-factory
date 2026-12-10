@@ -30,9 +30,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
-import { type AppState, api, type Stage } from "../api";
+import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { swapped } from "../order";
 import { navigate } from "../route";
+import { lastUpdateWords, runningWords } from "../version";
 import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
@@ -77,8 +78,42 @@ export function SettingsPage({ state }: { state: AppState }) {
           ))}
         </ol>
         <AddStageForm />
+        <VersionCard />
       </main>
     </div>
+  );
+}
+
+/** The commit the Host runs and how its hourly update last went (#8). */
+function VersionCard() {
+  const [version, setVersion] = useState<VersionInfo>();
+  useEffect(() => {
+    api.version().then(setVersion, () => undefined);
+  }, []);
+  return (
+    <Card
+      className="mx-auto mt-6 max-w-2xl gap-2 py-4"
+      role="region"
+      aria-labelledby="version"
+    >
+      <CardHeader className="px-4">
+        <CardTitle id="version" role="heading" aria-level={2} className="text-sm">
+          Version
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-1 px-4 text-sm">
+        {version && (
+          <>
+            <p className="break-words font-mono text-xs">
+              {runningWords(version.running)}
+            </p>
+            <p className="text-muted-foreground">
+              {lastUpdateWords(version.lastUpdate, Date.now())}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -221,3 +221,36 @@ export const TERMINAL_SESSION_ENDED = 4000;
 export type TerminalClientMessage =
   | { type: "input"; data: string }
   | { type: "resize"; cols: number; rows: number };
+
+/** The commit a Host runs (#8): read from its checkout when the server starts. */
+export interface RunningCommit {
+  /** The short hash, seven characters. */
+  commit: string;
+  /** When it was committed, in ms. */
+  committedAt: number;
+  subject: string;
+}
+
+/**
+ * How the hourly update's last run ended (#8, ADR 0019): it moved to the newest main, found
+ * it already there, or failed and kept what it had.
+ */
+export interface UpdateRecord {
+  /** When the run ended, in ms. */
+  at: number;
+  outcome: "updated" | "up-to-date" | "failed";
+  /** The commit the Host had when the run started. */
+  from: string;
+  /** The newest main it moved to, or tried to; absent when it couldn't tell. */
+  to?: string;
+  /** Why a failed run failed. */
+  reason?: string;
+}
+
+/** `GET /api/version`. */
+export interface VersionInfo {
+  /** Null when the server doesn't run from a git checkout. */
+  running: RunningCommit | null;
+  /** Null before any update has run on this Host. */
+  lastUpdate: UpdateRecord | null;
+}
