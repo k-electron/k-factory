@@ -41,6 +41,7 @@ import {
   type LaunchOptions,
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
+import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { stillOpenWords } from "../children";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
@@ -48,7 +49,6 @@ import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
-import { waitingOnWords } from "../tickets";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { DeleteIdea } from "./DeleteIdea";
 import { ErrorAlert } from "./ErrorAlert";
@@ -178,7 +178,7 @@ function IdeaFields({
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
-  const locked = idea.waitingOn.length > 0;
+  const locked = isLocked(idea);
   const offers = locked ? [] : moveOffers(idea, stages, flows, confirmFinish);
   const childrenOpen = stillOpenWords(idea.children);
   return (

@@ -2,6 +2,8 @@
 
 The Tickets stage splits an Idea's spec into tickets, which Matt's to-tickets skill files as sub-issues of the Idea's Issue, with blocked-by links between them. The board should show them as a checklist (#90, model in #74: "tasks on the idea") without becoming a second place to manage them.
 
+Amended by ADR 0016: a wayfinder decision's sub-issue is a child Idea, not a Ticket.
+
 ## Considered Options
 
 - **Parse a task list out of the Issue's body.** Dropped: to-tickets files real issues, and agents close those, not checkboxes in a body.

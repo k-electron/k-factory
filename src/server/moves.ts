@@ -3,7 +3,9 @@
  * enters the Pipeline if adding it didn't (#86), show the new place on the Issue (#87), then
  * open or carry on its Session by the target Stage's Session policy.
  */
+
 import type { Idea, MoveResponse } from "../shared/api.ts";
+import { isLocked, waitingOnWords } from "../shared/waiting.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
 import { Conflict, type Store } from "./store.ts";
@@ -60,14 +62,10 @@ export class Moves {
    */
   private unlocked(ideaId: string): Idea {
     const idea = this.store.idea(ideaId);
-    if (idea.waitingOn.length > 0) {
-      const blockers = idea.waitingOn
-        .map((issue) => `#${issue.number} ${issue.title}`)
-        .join(" and ");
+    if (isLocked(idea))
       throw new Conflict(
-        `${idea.title} waits on ${blockers}. It moves once that closes.`,
+        `${idea.title} waits on ${waitingOnWords(idea)}. It moves once that closes.`,
       );
-    }
     return idea;
   }
 

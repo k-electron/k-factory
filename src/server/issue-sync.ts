@@ -191,7 +191,7 @@ export class IssueSync {
     this.changed();
   }
 
-  /** The Workspace's Ideas that aren't Done, whose Tickets a sync reads (#90). */
+  /** The Workspace's Ideas that aren't Done, whose sub-issues a sync reads (#90, #91). */
   private openIdeas(workspaceId: string): Idea[] {
     return this.store
       .ideas()
@@ -238,12 +238,7 @@ export class IssueSync {
     });
     const { folder } = this.store.workspace(parent.workspaceId);
     for (const child of read.children) {
-      const known = this.store
-        .ideas()
-        .find(
-          (idea) =>
-            idea.workspaceId === parent.workspaceId && idea.issue === `#${child.number}`,
-        );
+      const known = this.store.ideaOfIssue(parent.workspaceId, child.number);
       if (!known && child.state === "closed") continue;
       const id = known?.id ?? adopt(this.store, parent.workspaceId, child, child.flow);
       if (known && known.parentId !== parent.id && !known.stageId && !known.doneAt)
