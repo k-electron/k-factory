@@ -14,12 +14,14 @@ import type {
   IssueSummary,
   Move,
   NotApplied,
+  PlanUsage,
   Route,
   RouteChange,
   SessionOpen,
   Stage,
   StageChange,
   Ticket,
+  UsageWindow,
   WorkspaceSync,
 } from "../shared/api.ts";
 import {
@@ -46,7 +48,9 @@ import {
   SMALL_WORK_ROUTES,
   type StageDefinition,
 } from "../shared/pipeline.ts";
+import { planAt } from "../shared/plan.ts";
 import type { IssueOutcome } from "./github.ts";
+import type { PlanReading } from "./meters.ts";
 import { stageLabel } from "./stage-label.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
@@ -265,6 +269,22 @@ Open the tickets as sub-issues of {{issue}}.'
   -- The transcript file each conversation's hook reported, so Recover can say whether it is
   -- still on disk (#152). "" when none was reported.
   ALTER TABLE session_conversations ADD COLUMN transcript TEXT NOT NULL DEFAULT '';
+  `,
+  `
+  -- The plan's usage (ticket 166): the newest reading of its windows from any Session's status
+  -- line, so it outlives that Session, and the last stop on the rate limit with the reset it
+  -- waits for. One row. Times in ms since the epoch.
+  CREATE TABLE plan_usage (
+    id                  INTEGER PRIMARY KEY CHECK (id = 1),
+    five_hour_percent   REAL,
+    five_hour_resets_at INTEGER,
+    seven_day_percent   REAL,
+    seven_day_resets_at INTEGER,
+    read_at             INTEGER,
+    limited_at          INTEGER,
+    limited_until       INTEGER
+  );
+  INSERT INTO plan_usage (id) VALUES (1);
   `,
 ];
 
@@ -1469,31 +1489,6 @@ export class Store {
     return toSession(row);
   }
 
-  /**
-   * The Session Continue carries on for an Idea on `flowId`: the one it last used at a Stage
-   * of that Flow, opened or carried on there (#99), so a detour onto another Flow is left
-   * behind. With no Flow, the one it last used anywhere.
-   */
-  sessionToContinue(ideaId: string, flowId: string | null): SessionRow | undefined {
-    const onFlow =
-      flowId === null
-        ? ""
-        : "AND session_opens.stage_id IN (SELECT stage_id FROM flow_stages WHERE flow_id = ?)";
-    const row = this.db
-      .prepare(
-        `SELECT ${SESSION_COLUMNS.split(", ")
-          .map((c) => `sessions.${c}`)
-          .join(
-            ", ",
-          )} FROM session_opens JOIN sessions ON sessions.id = session_opens.session_id
-         WHERE session_opens.idea_id = ? ${onFlow}
-         ORDER BY session_opens.created_at DESC, session_opens.rowid DESC LIMIT 1`,
-      )
-      .get(...(flowId === null ? [ideaId] : [ideaId, flowId])) as
-      | Record<string, string | number>
-      | undefined;
-    return row ? toSession(row) : undefined;
-  }
   /** Whether a Session of `conversationId` was opened or carried on at Stage `stageId`. */
   conversationWasAt(conversationId: string, stageId: string): boolean {
     return (
@@ -1707,6 +1702,65 @@ export class Store {
       );
   }
 
+  /**
+   * Keeps `reading` as the plan's usage unless the one kept is newer (ticket 166): the limits
+   * are the account's, so the newest reading from any Session stands. Readings carry whole
+   * seconds, so one from the same second replaces the kept one; readings are recorded oldest
+   * first.
+   */
+  recordPlanReading(reading: PlanReading): void {
+    this.db
+      .prepare(
+        `UPDATE plan_usage SET five_hour_percent = ?, five_hour_resets_at = ?,
+          seven_day_percent = ?, seven_day_resets_at = ?, read_at = ?
+         WHERE id = 1 AND (read_at IS NULL OR read_at <= ?)`,
+      )
+      .run(
+        reading.fiveHour?.usedPercentage ?? null,
+        reading.fiveHour?.resetsAt ?? null,
+        reading.sevenDay?.usedPercentage ?? null,
+        reading.sevenDay?.resetsAt ?? null,
+        reading.readAt,
+        reading.readAt,
+      );
+  }
+
+  /**
+   * Notes a Session's stop on the rate limit at `at`, when it is newer than the last one: the
+   * plan is limited until the fullest window in the reading kept then resets, or, with no
+   * window to go by, until a newer reading comes.
+   */
+  recordRateLimitStop(at: number): void {
+    const kept = this.planRow();
+    if (kept.limited_at !== null && kept.limited_at >= at) return;
+    const windows = [windowOfRow(kept, "five_hour"), windowOfRow(kept, "seven_day")]
+      .filter((window): window is UsageWindow => window !== null && window.resetsAt > at)
+      .sort((a, b) => b.usedPercentage - a.usedPercentage || b.resetsAt - a.resetsAt);
+    this.db
+      .prepare("UPDATE plan_usage SET limited_at = ?, limited_until = ? WHERE id = 1")
+      .run(at, windows[0]?.resetsAt ?? null);
+  }
+
+  /** The plan's usage as of `now` (ticket 166), by the rule the app redraws by. */
+  planUsage(now: number): PlanUsage {
+    const row = this.planRow();
+    return planAt(
+      {
+        fiveHour: windowOfRow(row, "five_hour"),
+        sevenDay: windowOfRow(row, "seven_day"),
+        readAt: row.read_at,
+        limited: limitOfRow(row),
+      },
+      now,
+    );
+  }
+
+  private planRow(): PlanRow {
+    return this.db
+      .prepare("SELECT * FROM plan_usage WHERE id = 1")
+      .get() as unknown as PlanRow;
+  }
+
   /** Every Session open, oldest first. */
   sessionOpens(): SessionOpen[] {
     const rows = this.db
@@ -1716,6 +1770,35 @@ export class Store {
       .all() as Array<Record<string, string | number>>;
     return rows.map(toSessionOpen);
   }
+}
+
+/** The plan's one row (ticket 166). */
+interface PlanRow {
+  five_hour_percent: number | null;
+  five_hour_resets_at: number | null;
+  seven_day_percent: number | null;
+  seven_day_resets_at: number | null;
+  read_at: number | null;
+  limited_at: number | null;
+  limited_until: number | null;
+}
+
+function windowOfRow(row: PlanRow, name: "five_hour" | "seven_day"): UsageWindow | null {
+  const usedPercentage = row[`${name}_percent`];
+  const resetsAt = row[`${name}_resets_at`];
+  return usedPercentage === null || resetsAt === null
+    ? null
+    : { usedPercentage, resetsAt };
+}
+
+/**
+ * The limit a stop on the rate limit left: until its reset; with no reset known, until a
+ * reading taken after the stop. Whether a known reset has passed is `planAt`'s to say.
+ */
+function limitOfRow(row: PlanRow): PlanUsage["limited"] {
+  if (row.limited_at === null) return null;
+  if (row.limited_until !== null) return { until: row.limited_until };
+  return row.read_at !== null && row.read_at > row.limited_at ? null : { until: null };
 }
 
 /** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
