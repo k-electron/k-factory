@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
 import {
   AI_DLC_ROUTES,
@@ -257,4 +257,28 @@ test("the default Spec and Tickets Prompts work in the Idea's Issue", () => {
   expect(prompt("Spec")).toContain("Write the spec into {{issue}}");
   expect(prompt("Tickets")).toMatch(/^\/to-tickets \{\{issue\}\}\n/);
   expect(prompt("Tickets")).toContain("sub-issues of {{issue}}");
+});
+
+describe("the owner's models for the default Stages", () => {
+  const stage = (name: string) => {
+    const found = DEFAULT_STAGES.find((each) => each.name === name);
+    if (!found) throw new Error(`no ${name} Stage`);
+    return found;
+  };
+
+  it("implements and implement-specs run in a fresh Sonnet Session with an Opus advisor", () => {
+    for (const name of ["Build", "Implement"]) {
+      expect(stage(name).policy, name).toBe("fresh");
+      expect(stage(name).launch, name).toMatchObject({
+        model: "sonnet",
+        advisor: "opus",
+      });
+    }
+  });
+
+  it("grills and wayfinders run in Opus Sessions", () => {
+    for (const name of ["Grill", "Decide", "Chart", "Wayfind"]) {
+      expect(stage(name).launch.model, name).toBe("opus");
+    }
+  });
 });
