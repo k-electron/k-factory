@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { showTerminal } from "./session.ts";
 
 let h: Harness;
 
@@ -35,6 +36,7 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
   const sessionId = moved.body.sessionId;
 
   await page.goto(`${h.base}/s/${sessionId}`);
+  await showTerminal(page);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.press("Control+U"); // clears the Grill Prompt from Claude Code's input

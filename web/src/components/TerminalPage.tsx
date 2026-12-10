@@ -8,24 +8,34 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
+import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { PLAN_LINES } from "../meters";
 import { navigate } from "../route";
 import {
-  forgetSmartTypingOfMissing,
+  chooseView,
+  isSessionView,
+  onPromptTyped,
+  openingView,
+  type SessionView,
+} from "../sessionView";
+import {
   setSmartTyping,
   useSmartTypingChoice,
   useSmartTypingOffered,
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
+import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
+import { ComposeField } from "./ComposeField";
 import { ContextMeter } from "./ContextMeter";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
+import { WaitingNotice } from "./WaitingNotice";
 
 // Its Markdown renderer is the size of the rest of the app, so it loads on first use.
 const ReadingView = lazy(() =>
@@ -54,10 +64,16 @@ export function TerminalPage({
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
   const [reconnecting, setReconnecting] = useState(false);
-  // Which view of the Session shows (ticket 141). The terminal stays connected under the
-  // Reading view, so switching back draws at once.
-  const [view, setView] = useState<SessionView>("terminal");
+  // Which view of the Session shows (ticket 141): the one last chosen on this Device, or the
+  // terminal where a Prompt was just typed in (ticket 146). The terminal stays connected under
+  // the Reading view, so switching back draws at once.
+  const [view, setView] = useState<SessionView>(() => openingView(phone));
+  // A Move beside this page that types a Prompt into this same Session shows the terminal.
+  useEffect(() => onPromptTyped(() => setView("terminal")), []);
   const reading = view === "reading";
+  // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
+  // joins the next message the Compose field sends, so the Reading view says so.
+  const [lineStarted, setLineStarted] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -77,6 +93,7 @@ export function TerminalPage({
     const conn = connectTerminal(element, sessionId, {
       onEnded: () => setEnded(true),
       onReconnecting: setReconnecting,
+      onTyped: (data) => setLineStarted((started) => lineStartedAfter(started, data)),
     });
     setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
@@ -89,14 +106,30 @@ export function TerminalPage({
 
   useEffect(() => connection?.smartTyping(smartTyping), [connection, smartTyping]);
 
-  // Smart typing choices of Sessions that have gone are dropped from this Device. The list
-  // counts only once it has this Session in it.
-  useEffect(() => {
-    if (!state.sessions.some((s) => s.id === sessionId)) return;
-    forgetSmartTypingOfMissing(new Set(state.sessions.map((s) => s.id)));
-  }, [state.sessions, sessionId]);
-
   const typeKey = (data: string) => connection?.type(data);
+
+  // Switching to the Terminal view carries the Compose field's draft into Claude Code's input,
+  // unsent, so the Owner finishes it there (ticket 144). A failure keeps the draft and says so
+  // at the switch.
+  const running = session?.state === "running";
+  // While Waiting, Claude Code shows a dialog, not its input, so the draft stays in the field
+  // rather than going into the dialog (ticket 145).
+  const waiting = session?.attention === "waiting";
+  const carryingDraft = useAction();
+  const switchView = (next: SessionView) => {
+    setView(next);
+    carryingDraft.clear();
+    const draft = composeDraft(sessionId);
+    if (next !== "terminal" || !running || waiting || draft.trim() === "") return;
+    void carryingDraft
+      .run(() => api.carryDraft(sessionId, draft))
+      .then((carried) => {
+        if (!carried) return;
+        // Unless it was changed meanwhile, the draft is in the terminal now.
+        if (composeDraft(sessionId) === draft) setComposeDraft(sessionId, "");
+        setLineStarted(true);
+      });
+  };
 
   const ending = session?.ending ?? null;
   const carrying = useCarryOn(sessionId);
@@ -117,6 +150,8 @@ export function TerminalPage({
     (exited && !ended) ||
     ending?.kind === "stopped" ||
     ended;
+  // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
+  const waitingNoticeShows = reading && waiting;
 
   const terminal = (
     <div
@@ -136,15 +171,28 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
-          // One notice at a time (design language 3.2): this Session's own end outranks it.
-          notice={sessionNoticeShows ? undefined : <LimitedNotice plan={state.plan} />}
+          // One notice at a time (design language 3.2): this Session's own end outranks it,
+          // and so does the Waiting notice, since Waiting needs the Owner and Limited goes by
+          // itself.
+          notice={
+            sessionNoticeShows || waitingNoticeShows ? undefined : (
+              <LimitedNotice plan={state.plan} />
+            )
+          }
           actions={
             <>
               <ContextMeter reading={session?.context ?? null} plan={state.plan} />
               {/* The plan's own meter joins once it passes its first line, short, so the
                   Idea's name keeps its room (ticket 168). */}
               <PlanMeter plan={state.plan} from={PLAN_LINES.attention} compact />
-              <ViewSwitch view={view} onChange={setView} />
+              <ViewSwitch
+                view={view}
+                onChange={(next) => {
+                  chooseView(next);
+                  switchView(next);
+                }}
+                error={carryingDraft.error}
+              />
             </>
           }
         />
@@ -206,9 +254,21 @@ export function TerminalPage({
             the Reading view covers it, it takes no keys and no taps (inert). */}
         <div ref={container} className="h-full w-full touch-none" inert={reading} />
         {reading ? (
-          <Suspense fallback={null}>
-            <ReadingView sessionId={sessionId} />
-          </Suspense>
+          <div className="absolute inset-0 flex flex-col">
+            <div className="relative min-h-0 flex-1">
+              <Suspense fallback={null}>
+                <ReadingView sessionId={sessionId} />
+              </Suspense>
+              <WaitingNotice waiting={waiting} onAnswer={() => switchView("terminal")} />
+            </div>
+            <ComposeField
+              sessionId={sessionId}
+              off={!running}
+              waiting={waiting}
+              lineStarted={lineStarted}
+              onSent={() => setLineStarted(false)}
+            />
+          </div>
         ) : null}
         {reconnecting ? (
           // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51).
@@ -240,39 +300,45 @@ export function TerminalPage({
   );
 }
 
-type SessionView = "reading" | "terminal";
-
-const isSessionView = (value: string): value is SessionView =>
-  value === "reading" || value === "terminal";
-
-/** The switch between a Session's Reading view and its terminal (ticket 141). */
+/**
+ * The switch between a Session's Reading view and its terminal (ticket 141). `error` says why
+ * the Compose field's draft didn't go into the terminal on the last switch (ticket 144).
+ */
 function ViewSwitch({
   view,
   onChange,
+  error,
 }: {
   view: SessionView;
   onChange: (view: SessionView) => void;
+  error: string | undefined;
 }) {
   return (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
-      aria-label="View"
-      value={view}
-      // Radix sends "" when the chosen item is pressed again: the view stays.
-      onValueChange={(value) => isSessionView(value) && onChange(value)}
-    >
-      <ToggleGroupItem value="reading" aria-label="Reading" className="min-h-9 min-w-11">
-        <BookOpen />
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        value="terminal"
-        aria-label="Terminal"
-        className="min-h-9 min-w-11"
+    <Callout error={error}>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-label="View"
+        value={view}
+        // Radix sends "" when the chosen item is pressed again: the view stays.
+        onValueChange={(value) => isSessionView(value) && onChange(value)}
       >
-        <SquareTerminal />
-      </ToggleGroupItem>
-    </ToggleGroup>
+        <ToggleGroupItem
+          value="reading"
+          aria-label="Reading"
+          className="min-h-9 min-w-11"
+        >
+          <BookOpen />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="terminal"
+          aria-label="Terminal"
+          className="min-h-9 min-w-11"
+        >
+          <SquareTerminal />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </Callout>
   );
 }

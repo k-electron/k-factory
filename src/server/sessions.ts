@@ -26,6 +26,7 @@ import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
   readTranscriptPage,
+  readTranscriptSince,
   reportedTranscript,
 } from "./transcript.ts";
 
@@ -74,14 +75,29 @@ export class Sessions {
   }
 
   /**
-   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, or
-   * the one `before` a cursor. Undefined when tmux doesn't hold the Session.
+   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, the
+   * one `before` a cursor, or the turns `since` one (ticket 143). Undefined when tmux doesn't
+   * hold the Session.
    */
-  async transcript(id: string, before?: string): Promise<TranscriptPage | undefined> {
+  async transcript(
+    id: string,
+    at: { before?: string; since?: string } = {},
+  ): Promise<TranscriptPage | undefined> {
+    const path = await this.transcriptFile(id);
+    if (path === undefined) return undefined;
+    if (path === null) return { status: "restart" };
+    return at.since === undefined
+      ? readTranscriptPage(path, at.before)
+      : readTranscriptSince(path, at.since);
+  }
+
+  /**
+   * The transcript file Session `id`'s Claude Code last reported, once checked: null when it
+   * reported none fit to read, undefined when tmux doesn't hold the Session.
+   */
+  async transcriptFile(id: string): Promise<string | null | undefined> {
     const reported = await this.tmux.reported(id);
-    if (!reported) return undefined;
-    const path = reportedTranscript(reported);
-    return path === null ? { status: "restart" } : readTranscriptPage(path, before);
+    return reported && reportedTranscript(reported);
   }
 
   /**
@@ -467,6 +483,53 @@ export class Sessions {
       conversationId,
     );
     return sessionId;
+  }
+
+  /**
+   * Sends the Owner's message from the Compose field into Session `id`'s Claude Code, as if
+   * pasted into its terminal and Enter pressed (ticket 144). After any Prompt still owed to it,
+   * so they arrive in order.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.sendMessage(id, text);
+  }
+
+  /**
+   * Types a Compose field draft into Session `id`'s Claude Code input, unsent, as a Prompt is
+   * (ticket 144, ADR-0006): the Owner finishes it in the Terminal view.
+   */
+  async typeDraft(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.typePrompt(id, text);
+  }
+
+  /**
+   * Checks that `text` can go into Session `id` now, once its owed Prompts have gone in: its
+   * Claude Code runs and isn't Waiting.
+   */
+  private async intoRunning(id: string, text: string): Promise<void> {
+    if (text.trim() === "") throw new RangeError("A message needs text");
+    this.store.session(id); // throws if there is no such Session
+    const held = (await this.tmux.held()).get(id);
+    if (held?.state === "exited") {
+      throw new Refused(
+        "Claude Code has exited in this Session. Carry on to pick up the conversation where it left off.",
+      );
+    }
+    if (held?.state !== "running") {
+      throw new Refused(
+        "This Session has stopped. Carry on to pick up the conversation where it left off.",
+      );
+    }
+    // While Waiting, Claude Code shows a permission or question dialog rather than its input,
+    // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
+    if (held.attention === "waiting") {
+      throw new Refused(
+        "Claude Code is asking something. Answer it in the terminal first, then send again.",
+      );
+    }
+    await this.typing.get(id);
   }
 
   async stop(sessionId: string): Promise<void> {
