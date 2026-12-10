@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
-import { flowDot } from "../flowColor";
 import type { BoardLine } from "../metro";
+import { FlowDot } from "./FlowDot";
 
 /**
  * One Idea on the Metro line (#95): a dot in its Flow's colour, its title, and a dot while its
@@ -20,7 +19,7 @@ export function IdeaChip({
   onOpen,
 }: {
   idea: Idea;
-  /** The line the Idea is on; null in the Idea queue. */
+  /** The line the Idea is on; null in the Idea queue and at Done, which stay uncoloured. */
   flow: Pick<BoardLine, "name" | "color"> | null;
   running: boolean;
   /** Whether a Session of this Done Idea is still open (#84). */
@@ -30,8 +29,8 @@ export function IdeaChip({
   onOpen: () => void;
 }) {
   const element = useRef<HTMLButtonElement>(null);
-  const status = useId();
-  const said = [flow?.name, running && "Running", finished && "Finished"]
+  const descriptionId = useId();
+  const description = [flow?.name, running && "Running", finished && "Finished"]
     .filter(Boolean)
     .join(", ");
   // The current Idea is scrolled into sight, wherever it sits on the line.
@@ -44,21 +43,16 @@ export function IdeaChip({
       variant="outline"
       size="sm"
       aria-label={idea.title}
-      aria-describedby={said ? status : undefined}
+      aria-describedby={description ? descriptionId : undefined}
       aria-current={current || undefined}
       onClick={onOpen}
       className="h-auto min-h-8 w-full justify-start gap-1.5 whitespace-normal py-1 text-left font-normal text-xs leading-snug wrap-anywhere aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
     >
-      {flow ? (
-        <span
-          aria-hidden
-          className={cn("size-2 shrink-0 rounded-full", flowDot(flow.color))}
-        />
-      ) : null}
+      {flow ? <FlowDot color={flow.color} /> : null}
       <span className="min-w-0 flex-1">{idea.title}</span>
-      {said ? (
-        <span id={status} className="sr-only">
-          {said}
+      {description ? (
+        <span id={descriptionId} className="sr-only">
+          {description}
         </span>
       ) : null}
       {running || finished ? (

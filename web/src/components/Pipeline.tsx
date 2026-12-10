@@ -1,16 +1,15 @@
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
-import { flowDot } from "../flowColor";
-import { type BoardLine, boardLines, lineToOpen } from "../metro";
-import { DONE, IDEA_QUEUE, isQueued } from "../place";
+import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
+import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { FinishConfirmation } from "./FinishConfirmation";
+import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
-import { MetroLine, Stop } from "./MetroLine";
+import { MetroLine, Stop, StopCount } from "./MetroLine";
 
 /** The Tabs value for the line of Stages on no Flow, which has no id. */
 const NO_FLOW = "__none";
@@ -19,8 +18,9 @@ const NO_FLOW = "__none";
  * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
  * each Idea as a chip at its stop on its own Flow's line. Tapping a chip opens the Idea's sheet.
  * `vertical` runs the lines top to bottom and shows one at a time, picked by name (a phone's
- * board, and the panel beside a wide screen's terminal), opening on the line of the Idea that
- * moved last; otherwise every line is a row, left to right. `currentIdeaId` marks the Idea whose Session is open beside it.
+ * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
+ * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
+ * left to right. `currentIdeaId` marks the Idea whose Session is open beside it.
  */
 export function Pipeline({
   state,
@@ -41,25 +41,27 @@ export function Pipeline({
     ideas.some((idea) => idea.flowId === null && !isQueued(idea)),
   );
   const tabOf = (line: BoardLine) => line.id ?? NO_FLOW;
+  // The current Idea's Flow, while it's on one: its line is the one to show.
+  const currentFlow =
+    ideas.find((idea) => idea.id === currentIdeaId)?.flowId ?? undefined;
   const [shown, setShown] = useState(
     () =>
+      currentFlow ??
       lineToOpen(
         ideas,
         state.moves,
         lines.map((line) => line.id),
-      ) ?? NO_FLOW,
+      ) ??
+      NO_FLOW,
   );
+  // The panel stays beside the terminal as the current Idea moves onto another Flow.
+  useEffect(() => {
+    if (currentFlow) setShown(currentFlow);
+  }, [currentFlow]);
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
 
-  const onLine = (line: BoardLine) => ideas.filter((idea) => idea.flowId === line.id);
-  const at = (line: BoardLine, stop: string): Idea[] => {
-    const here = onLine(line);
-    if (stop === DONE)
-      return here
-        .filter((idea) => idea.doneAt !== null)
-        .sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
-    return here.filter((idea) => idea.stageId === stop && idea.doneAt === null);
-  };
+  const activeOn = (line: BoardLine) =>
+    ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
   const queued = ideas.filter(isQueued);
   const running = new Set(
     state.sessions
@@ -75,7 +77,7 @@ export function Pipeline({
       key={idea.id}
       idea={idea}
       flow={
-        idea.flowId === null && isQueued(idea) ? null : (flowOf.get(idea.flowId) ?? null)
+        isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null)
       }
       running={running.has(idea.id)}
       finished={finished.has(idea.id)}
@@ -83,21 +85,18 @@ export function Pipeline({
       onOpen={() => setOpenIdeaId(idea.id)}
     />
   );
-  const metro = (line: BoardLine) => (
+  const metroLine = (line: BoardLine) => (
     <MetroLine
       stages={line.stages}
       color={line.color}
       axis={vertical ? "column" : "row"}
-      count={(stop) => at(line, stop).length}
-      content={(stop) => at(line, stop).map(chip)}
+      count={(stop) => ideasAt(ideas, line, stop).length}
+      content={(stop) => ideasAt(ideas, line, stop).map(chip)}
     />
   );
-  const name = (line: BoardLine) => (
+  const lineName = (line: BoardLine) => (
     <>
-      <span
-        aria-hidden
-        className={cn("size-2 shrink-0 rounded-full", flowDot(line.color))}
-      />
+      <FlowDot color={line.color} />
       {line.name}
     </>
   );
@@ -128,10 +127,8 @@ export function Pipeline({
                   value={tabOf(line)}
                   className="flex-none gap-1.5"
                 >
-                  {name(line)}
-                  <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px]">
-                    {onLine(line).filter((idea) => idea.doneAt === null).length}
-                  </Badge>
+                  {lineName(line)}
+                  <StopCount count={activeOn(line)} />
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -141,7 +138,7 @@ export function Pipeline({
                 value={tabOf(line)}
                 data-flow-color={line.color ?? undefined}
               >
-                {metro(line)}
+                {metroLine(line)}
               </TabsContent>
             ))}
           </Tabs>
@@ -154,9 +151,9 @@ export function Pipeline({
               className="grid gap-1"
             >
               <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
-                {name(line)}
+                {lineName(line)}
               </h3>
-              <div className="overflow-x-auto">{metro(line)}</div>
+              <div className="overflow-x-auto">{metroLine(line)}</div>
             </section>
           ))
         )}
