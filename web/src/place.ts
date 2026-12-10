@@ -42,3 +42,8 @@ export function moveLabel(stages: Stage[], move: Move): string {
   const to = placeLabel(stages, move.toStageId, move.toDone);
   return move.routeName ? `${from} → ${to}: ${move.routeName}` : `${from} → ${to}`;
 }
+
+/** How a Route without a name reads: "Finish" for one to Done, else "Move to" its Stage. */
+export function unnamedRouteLabel(stages: Stage[], toStageId: string | null): string {
+  return toStageId === null ? "Finish" : `Move to ${placeLabel(stages, toStageId)}`;
+}

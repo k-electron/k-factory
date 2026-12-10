@@ -478,19 +478,32 @@ export class Store {
     return toRouteRow(row);
   }
 
-  /** Adds a route at the end of a Stage's routes, to another Stage or, with null, to Done. */
+  /** Adds a Route at the end of a Stage's Routes, to another Stage or, with null, to Done. */
   addRoute(stageId: string, name: string, to: string | null): Route {
     this.stage(stageId);
+    this.assertRouteTarget(stageId, to);
+    return this.insertRoute(stageId, name, to);
+  }
+
+  /** Renames a Route or changes where it goes; it keeps its place among its Stage's Routes. */
+  updateRoute(id: string, change: { name?: string; to?: string | null }): void {
+    const route = this.route(id);
+    if (change.to !== undefined) this.assertRouteTarget(route.stageId, change.to);
+    this.db
+      .prepare("UPDATE routes SET name = ?, to_stage_id = ? WHERE id = ?")
+      .run(
+        change.name ?? route.name,
+        change.to === undefined ? route.toStageId : change.to,
+        id,
+      );
+  }
+
+  /** Refuses a Route from `stageId` to itself or to a Stage that doesn't exist. */
+  private assertRouteTarget(stageId: string, to: string | null): void {
     if (to === stageId) throw new RangeError("A Route goes to another Stage");
     if (to !== null && !this.stages().some((stage) => stage.id === to)) {
       throw new RangeError("There is no such Stage for the Route to go to");
     }
-    return this.insertRoute(stageId, name, to);
-  }
-
-  renameRoute(id: string, name: string): void {
-    this.route(id);
-    this.db.prepare("UPDATE routes SET name = ? WHERE id = ?").run(name, id);
   }
 
   /** Puts a Stage's routes in this order. `ids` must name each of its routes exactly once. */

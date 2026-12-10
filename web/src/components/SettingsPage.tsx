@@ -28,6 +28,7 @@ import { type AppState, api, type Stage } from "../api";
 import { navigate } from "../route";
 import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
+import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TopBar } from "./TopBar";
 
@@ -60,6 +61,7 @@ export function SettingsPage({ state }: { state: AppState }) {
             <li key={stage.id}>
               <StageCard
                 stage={stage}
+                stages={state.stages}
                 index={index}
                 moveUp={mover(index, -1)}
                 moveDown={mover(index, 1)}
@@ -128,11 +130,13 @@ function AddStageForm() {
 
 function StageCard({
   stage,
+  stages,
   index,
   moveUp,
   moveDown,
 }: {
   stage: Stage;
+  stages: Stage[];
   index: number;
   /** Moves the Stage one place up; undefined for the first Stage. */
   moveUp: (() => Promise<void>) | undefined;
@@ -259,6 +263,7 @@ function StageCard({
           >
             {saved ? "Saved" : "Save"}
           </Button>
+          <RoutesField stage={stage} stages={stages} attempt={attempt} />
         </FieldGroup>
       </CardContent>
     </Card>
