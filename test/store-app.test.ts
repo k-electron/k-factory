@@ -286,6 +286,7 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
     "Wayfind",
     "Prototype",
     "Research",
+    "Decide",
     "Spec",
     "Slices", // renamed by the owner: no Tickets Stage comes back
     "Build",
@@ -310,6 +311,7 @@ test("an install from before the AI-DLC Pipeline gains its new Stages and Routes
     Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
     Prototype: ["Answered → Grill"],
     Research: ["→ Done"],
+    Decide: ["Decided → Done"],
     Spec: ["→ Slices", "Needs more grilling → Grill"],
     Slices: ["→ Build"],
     Build: ["→ Review", "Hotfix → Done"], // edited by the owner: kept
@@ -389,6 +391,7 @@ test("an install from before Flows gains Matt Pocock's Flows and their Stages, a
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
+    ["Decide", "pink", "Decide"],
   ]);
   const flowOf = (id: string) => {
     const flowId = reopened.idea(id).flowId;

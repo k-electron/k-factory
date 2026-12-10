@@ -39,7 +39,7 @@ const route = (stageName: string, routeName: string) => {
   return found;
 };
 
-test("a new install has Matt Pocock's six Flows over shared Stages, in #98's order and colours", () => {
+test("a new install has Matt Pocock's Flows over shared Stages, in #98's order and colours", () => {
   const nameOf = (id: string) => store.stages().find((s) => s.id === id)?.name;
   expect(
     store.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
@@ -50,6 +50,7 @@ test("a new install has Matt Pocock's six Flows over shared Stages, in #98's ord
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
+    ["Decide", "pink", "Decide"],
   ]);
 });
 
@@ -61,6 +62,7 @@ test("a Move from the Idea queue onto a Stage puts the Idea on the first Flow wi
     ["Diagnose", "Diagnose"],
     ["Prototype", "Prototype"],
     ["Research", "Research"],
+    ["Decide", "Decide"],
   ];
   for (const [stageName, flowName] of cases) {
     const id = newIdea();

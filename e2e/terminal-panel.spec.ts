@@ -32,6 +32,7 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
       /^Wayfind/,
       /^Prototype/,
       /^Research/,
+      /^Decide/,
       /^Spec/,
       /^Tickets/,
       /^Build/,

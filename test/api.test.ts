@@ -192,6 +192,7 @@ describe("the Pipeline", () => {
       "Wayfind",
       "Prototype",
       "Research",
+      "Decide",
       "Spec",
       "Tickets",
       "Build",
@@ -207,6 +208,7 @@ describe("the Pipeline", () => {
       "Diagnose",
       "Prototype",
       "Research",
+      "Decide",
     ]);
     expect(stages[0]).toMatchObject({
       policy: "fresh",
@@ -965,6 +967,7 @@ describe("Routes", () => {
       Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
       Prototype: ["Answered → Grill"],
       Research: ["→ Done"],
+      Decide: ["Decided → Done"],
       Spec: ["→ Tickets", "Needs more grilling → Grill"],
       Tickets: ["→ Build"],
       Build: ["→ Review"],
