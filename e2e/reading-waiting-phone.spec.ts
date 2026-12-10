@@ -68,6 +68,11 @@ test("the notice shows while the Session is Waiting, over the conversation, and 
   // Only where the turn starts counts: "/ask" now lands below as a turn of its own (ticket
   // 143), which gives this one its bottom border.
   expect((await turn.boundingBox())?.y).toBe(before?.y);
+  // A page notice is a flat Alert band: no shadow, which is for what floats (design language
+  // 1.5 and 3.10).
+  expect(await notice(page).evaluate((alert) => getComputedStyle(alert).boxShadow)).toBe(
+    "none",
+  );
   // It never switches by itself.
   await pause(500);
   await expect(view(page, "Reading")).toBeChecked();
