@@ -32,11 +32,11 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("opening an Issue puts it in the folder's repo and names it by number", async () => {
-  expect(await github.openIssue(folder, "Dark mode", "Follow the system")).toEqual({
+test("opening an Idea's Issue puts it in the folder's repo and names it by number", async () => {
+  expect(await github.openIdeaIssue(folder, "Dark mode", "Follow the system")).toEqual({
     issue: "#41",
   });
-  expect(await github.openIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
   expect(readRepo(folder).issues).toMatchObject([
     { number: 41, title: "Dark mode", body: "Follow the system", state: "open" },
     { number: 42, title: "Search", body: "", state: "open" },

@@ -32,6 +32,18 @@ async function moveToGrill(page: Page) {
     .click();
 }
 
+test("adding an Idea gives it its Issue while it waits in the Idea queue", async ({
+  page,
+}) => {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("#41");
+});
+
 test("entering the Pipeline gives the Idea its Issue", async ({ page }) => {
   await moveToGrill(page);
   await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("#41");
