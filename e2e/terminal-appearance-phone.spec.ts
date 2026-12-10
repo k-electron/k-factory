@@ -26,7 +26,7 @@ const PRIMER = {
 };
 
 /** What the terminal shows: its background, the colour of the red text, and its font. */
-function drawn(page: Page) {
+function terminalLook(page: Page) {
   return page.evaluate<{
     background: string;
     red: string;
@@ -54,7 +54,7 @@ test("the terminal swaps Primer's palette in place when the Device switches", as
   await h.send(sessionId, "/red");
   await expect(page.locator(".xterm-rows")).toContainText("red-mark");
 
-  expect(await drawn(page)).toEqual({
+  expect(await terminalLook(page)).toEqual({
     ...PRIMER.light,
     font: expect.stringMatching(/^"?Monaspace Neon/),
     size: "13px",
@@ -64,9 +64,9 @@ test("the terminal swaps Primer's palette in place when the Device switches", as
 
   await page.emulateMedia({ colorScheme: "dark" });
   await expect
-    .poll(async () => (await drawn(page)).background)
+    .poll(async () => (await terminalLook(page)).background)
     .toBe(PRIMER.dark.background);
-  expect((await drawn(page)).red).toBe(PRIMER.dark.red);
+  expect((await terminalLook(page)).red).toBe(PRIMER.dark.red);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await expect(page.locator(".xterm-rows")).toContainText("red-mark");
   expect(sockets.length).toBe(socketsBefore);

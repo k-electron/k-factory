@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
+import { TERMINAL_FONT, terminalCells } from "./terminalFont.ts";
 
 /** #50: emoji take the cells tmux gives them, so the text after them lines up. */
 let h: Harness;
@@ -57,19 +58,17 @@ test("cells are measured in the terminal's own font, even when it loads late", a
   page,
 }) => {
   // Holds the font back, as a slow phone network would.
-  await page.route(/monaspace-neon-.*\.woff2?$/, async (route) => {
+  await page.route(TERMINAL_FONT.file, async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
   const sessionId = await openGrillSession(h, page);
-  await expect(page.locator(".xterm-rows")).toHaveCSS("font-family", /Monaspace Neon/);
+  await expect(page.locator(".xterm-rows")).toHaveCSS(
+    "font-family",
+    TERMINAL_FONT.family,
+  );
   // tmux's pane is as wide as the terminal holds in Monaspace Neon, not the fallback font.
-  const { cell, screen } = await page.locator(".xterm-screen").evaluate((element) => {
-    const canvas = element.ownerDocument.createElement("canvas").getContext("2d");
-    if (!canvas) throw new Error("no canvas");
-    canvas.font = '13px "Monaspace Neon"';
-    return { cell: canvas.measureText("W").width, screen: element.clientWidth };
-  });
+  const { cell, screen } = await terminalCells(page);
   const { cols } = await h.paneSize(sessionId);
   expect(cols * cell).toBeCloseTo(screen, -1);
   expect(screen - cols * cell).toBeLessThan(cell);

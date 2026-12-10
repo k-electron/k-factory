@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { showThePage } from "./network.ts";
 import { openGrillSession } from "./session.ts";
+import { terminalCells } from "./terminalFont.ts";
 
 /** #52: only a page the Owner can see sizes a Session, so a hidden tab can't shrink the phone. */
 let h: Harness;
@@ -18,13 +19,8 @@ test.afterEach(async () => {
 
 /** The terminal's columns and rows on `page`, as its cells measure them. */
 async function terminalSize(page: Page) {
-  return page.locator(".xterm-screen").evaluate((screen) => {
-    const canvas = screen.ownerDocument.createElement("canvas").getContext("2d");
-    if (!canvas) throw new Error("no canvas");
-    canvas.font = '13px "Monaspace Neon"';
-    const rows = screen.parentElement?.querySelectorAll(".xterm-rows > div").length ?? 0;
-    return { cols: Math.round(screen.clientWidth / canvas.measureText("W").width), rows };
-  });
+  const { cell, screen, rows } = await terminalCells(page);
+  return { cols: Math.round(screen / cell), rows };
 }
 
 test("a hidden page doesn't size the Session, and a page that becomes visible claims it", async ({
