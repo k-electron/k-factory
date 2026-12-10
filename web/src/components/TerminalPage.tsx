@@ -17,6 +17,13 @@ import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
+  chooseView,
+  isSessionView,
+  onPromptTyped,
+  openingView,
+  type SessionView,
+} from "../sessionView";
+import {
   forgetSmartTypingOfMissing,
   setSmartTyping,
   useSmartTypingChoice,
@@ -59,9 +66,12 @@ export function TerminalPage({
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
   const [reconnecting, setReconnecting] = useState(false);
-  // Which view of the Session shows (ticket 141). The terminal stays connected under the
-  // Reading view, so switching back draws at once.
-  const [view, setView] = useState<SessionView>("terminal");
+  // Which view of the Session shows (ticket 141): the one last chosen on this Device, or the
+  // terminal where a Prompt was just typed in (ticket 146). The terminal stays connected under
+  // the Reading view, so switching back draws at once.
+  const [view, setView] = useState<SessionView>(() => openingView(phone));
+  // A Move beside this page that types a Prompt into this same Session shows the terminal.
+  useEffect(() => onPromptTyped(() => setView("terminal")), []);
   const reading = view === "reading";
   // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
   // joins the next message the Compose field sends, so the Reading view says so.
@@ -165,7 +175,14 @@ export function TerminalPage({
           }
           onBack={back}
           actions={
-            <ViewSwitch view={view} onChange={switchView} error={carryingDraft.error} />
+            <ViewSwitch
+              view={view}
+              onChange={(next) => {
+                chooseView(next);
+                switchView(next);
+              }}
+              error={carryingDraft.error}
+            />
           }
         />
       )}
@@ -270,11 +287,6 @@ export function TerminalPage({
     </WithPipelinePanel>
   );
 }
-
-type SessionView = "reading" | "terminal";
-
-const isSessionView = (value: string): value is SessionView =>
-  value === "reading" || value === "terminal";
 
 /**
  * The switch between a Session's Reading view and its terminal (ticket 141). `error` says why
