@@ -117,6 +117,18 @@ const SERVER_OPTIONS: string[][] = [
   ["set-hook", "-g", "client-attached", `set-option -u ${BELL_OPTION}`],
 ];
 
+/**
+ * How long a new Session waits for a killed tmux server to finish going. It goes as soon as its
+ * clients have left, which takes moments even on a loaded machine.
+ */
+const EXITING_SERVER_WAIT_MS = 5000;
+
+/** Whether tmux failed because its server was going as the command reached it. */
+function fromExitingServer(error: unknown): boolean {
+  const stderr = String((error as { stderr?: unknown }).stderr ?? "");
+  return /server exited unexpectedly|lost server/.test(stderr);
+}
+
 /** The owner's login shell, which every Session runs its program under for the full PATH. */
 export function ownerShell(): string {
   return process.env.SHELL || userInfo().shell || "/bin/zsh";
@@ -197,8 +209,29 @@ export class TmuxDriver {
    * Starts Session `id` in `folder`, running `program` with `args` under the owner's login
    * shell, so it gets their PATH even though launchd provides a bare environment. The folder
    * and arguments are passed as arguments, never spliced into the script.
+   *
+   * A tmux server that was killed goes only once its last client has left, such as a wait for
+   * a Session to be ready. Until then it lists no Sessions but turns a new one away, so the
+   * Session is started again once that server has gone, rather than failing (ticket 207).
    */
   async createSession(
+    id: string,
+    folder: string,
+    program: string,
+    args: readonly string[],
+  ): Promise<void> {
+    const deadline = Date.now() + EXITING_SERVER_WAIT_MS;
+    for (;;) {
+      try {
+        return await this.startSession(id, folder, program, args);
+      } catch (error) {
+        if (!fromExitingServer(error) || Date.now() > deadline) throw error;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    }
+  }
+
+  private async startSession(
     id: string,
     folder: string,
     program: string,
