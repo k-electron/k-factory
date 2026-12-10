@@ -83,3 +83,78 @@ export function fullerWindow(plan: PlanUsage): ShownWindow | null {
   }
   return fiveHour ? { name: "5h", window: fiveHour } : null;
 }
+
+/** What plan usage at each level asks of the Owner (ticket 168); nothing while it is low. */
+export const PLAN_WORDS: Record<MeterLevel, string | null> = {
+  neutral: null,
+  attention: "Nearing the limit",
+  danger: "Limit soon",
+};
+
+/** Plan usage's level words at whole-percent `used`, or null below its first line. */
+export function planWords(used: number): string | null {
+  return PLAN_WORDS[meterLevel(used, PLAN_LINES)];
+}
+
+/** A window's name in full, for a screen reader: "5-hour window", "Weekly window". */
+const WINDOW_NAMES: Record<ShownWindow["name"], string> = {
+  "5h": "5-hour window",
+  Week: "Weekly window",
+};
+
+/** What a screen reader hears for one of the plan's windows: its use, and what it means. */
+export function planValueText({ name, window }: ShownWindow): string {
+  const used = Math.round(window.usedPercentage);
+  const words = planWords(used);
+  return `${WINDOW_NAMES[name]} ${used}% used${words ? `, ${words.toLowerCase()}` : ""}`;
+}
+
+/**
+ * The plan as it stands at `now` (ticket 168): a window whose reset has passed is gone, as
+ * Claude Code drops it, and so is a limit whose reset has passed. The server says the same
+ * when it is next asked; this keeps a page that is left open from showing either past its time.
+ */
+export function planAt(plan: PlanUsage, now: number): PlanUsage {
+  const current = (window: UsageWindow | null) =>
+    window !== null && window.resetsAt > now ? window : null;
+  const limited =
+    plan.limited && (plan.limited.until === null || plan.limited.until > now)
+      ? plan.limited
+      : null;
+  return {
+    ...plan,
+    fiveHour: current(plan.fiveHour),
+    sevenDay: current(plan.sevenDay),
+    limited,
+  };
+}
+
+/** When the plan as shown next changes by itself: the soonest reset after `now`, or null. */
+export function nextPlanChange(plan: PlanUsage, now: number): number | null {
+  const times = [plan.fiveHour?.resetsAt, plan.sevenDay?.resetsAt, plan.limited?.until]
+    .filter((at): at is number => typeof at === "number" && at > now)
+    .sort((a, b) => a - b);
+  return times[0] ?? null;
+}
+
+/** A reset as a clock time, with its day when that isn't today (design language 4). */
+export function clockTime(at: number): string {
+  const when = new Date(at);
+  const time = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return when.toDateString() === new Date().toDateString()
+    ? time
+    : `${when.toLocaleDateString([], { weekday: "short" })} ${time}`;
+}
+
+/** The Limited notice's title: until when, or only that it is, when no reading said. */
+export function limitedWords(until: number | null): string {
+  return until === null ? "Limited" : `Limited until ${clockTime(until)}`;
+}
+
+/** When a window resets, in words: "Resets at 14:20", or "Resets Fri 14:20" on another day. */
+export function resetWords(at: number): string {
+  const time = clockTime(at);
+  return new Date(at).toDateString() === new Date().toDateString()
+    ? `Resets at ${time}`
+    : `Resets ${time}`;
+}

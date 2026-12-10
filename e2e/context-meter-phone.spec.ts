@@ -122,7 +122,10 @@ test("a tap on the meter opens its detail: tokens, the window, the reading's age
   await expect(detail).toContainText("Read just now");
   await expect(detail).toContainText("Plan usage");
   await expect(detail).toContainText("5h 62%");
-  await expect(detail.getByRole("meter", { name: "Plan usage" })).toHaveAttribute(
+  // Both of the plan's windows show here too (ticket 168).
+  await expect(detail).toContainText("Week 40%");
+  await expect(detail.getByRole("meter", { name: "Plan usage" })).toHaveCount(2);
+  await expect(detail.getByRole("meter", { name: "Plan usage" }).first()).toHaveAttribute(
     "aria-valuenow",
     "62",
   );
