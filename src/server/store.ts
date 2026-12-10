@@ -253,6 +253,14 @@ Open the tickets as sub-issues of {{issue}}.'
   -- When a Session's resume found no conversation and a new one started in its place (#150).
   ALTER TABLE sessions ADD COLUMN conversation_not_found_at INTEGER;
   `,
+  `
+  -- Prompts waiting for a Session's Claude Code to be ready, so a restart still types them (#151).
+  CREATE TABLE owed_prompts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    text TEXT NOT NULL
+  );
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -327,6 +335,13 @@ function resolveRoutes(
 
 export class NotFound extends Error {}
 export class Conflict extends Error {}
+
+/** A Prompt still to be typed into a Session, kept across a restart (#151). */
+export interface OwedPrompt {
+  id: number;
+  sessionId: string;
+  text: string;
+}
 
 export class Store {
   private readonly db: DatabaseSync;
@@ -1509,6 +1524,31 @@ export class Store {
   /** Undoes closeSession, for a Carry on whose new Session did not start (#149). */
   reopenSession(id: string): void {
     this.db.prepare("UPDATE sessions SET closed_at = NULL WHERE id = ?").run(id);
+  }
+
+  /** Stores a Prompt still to be typed into Session `sessionId` (#151). Returns its id. */
+  owePrompt(sessionId: string, text: string): number {
+    const { lastInsertRowid } = this.db
+      .prepare("INSERT INTO owed_prompts (session_id, text) VALUES (?, ?)")
+      .run(sessionId, text);
+    return Number(lastInsertRowid);
+  }
+
+  /** Forgets owed Prompt `id`: typed, or its Session stopped first. */
+  forgetOwedPrompt(id: number): void {
+    this.db.prepare("DELETE FROM owed_prompts WHERE id = ?").run(id);
+  }
+
+  /** Forgets every Prompt owed to Session `sessionId`. */
+  forgetOwedPrompts(sessionId: string): void {
+    this.db.prepare("DELETE FROM owed_prompts WHERE session_id = ?").run(sessionId);
+  }
+
+  /** Every Prompt still owed, oldest first. */
+  owedPrompts(): OwedPrompt[] {
+    return this.db
+      .prepare("SELECT id, session_id AS sessionId, text FROM owed_prompts ORDER BY id")
+      .all() as unknown as OwedPrompt[];
   }
 
   /** Records that Session `id`'s resume found no conversation, so a new one started (#150). */
