@@ -1,10 +1,8 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useSpinnerDue } from "../hooks";
 import type { TranscriptPages } from "../transcriptPages";
-
-/** How long a page may take before its Spinner shows (design language 3.3). */
-const SPINNER_AFTER_MS = 1000;
 
 /**
  * The place above a Reading view's turns where older ones arrive (ticket 142), shown until
@@ -38,13 +36,7 @@ export function OlderTurns({
     return () => observer.disconnect();
   }, [root, onLoad]);
 
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    setSlow(false);
-    if (earlier !== "loading") return;
-    const timer = setTimeout(() => setSlow(true), SPINNER_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [earlier]);
+  const slow = useSpinnerDue(earlier === "loading");
 
   return (
     <div

@@ -1,3 +1,4 @@
+import { deviceValue } from "./deviceStorage";
 import { navigate } from "./route";
 
 /**
@@ -12,7 +13,12 @@ export type SessionView = "reading" | "terminal";
 export const isSessionView = (value: unknown): value is SessionView =>
   value === "reading" || value === "terminal";
 
-const KEY = "k-factory.session-view";
+/** The view the Owner last chose on this Device, or null before any. */
+const chosenView = deviceValue<SessionView | null>(
+  "k-factory.session-view",
+  (stored) => (isSessionView(stored) ? stored : null),
+  (value) => value,
+);
 
 /**
  * Marks the history entry of a Session just opened with its Prompt typed in. In the entry, not
@@ -25,15 +31,6 @@ function promptTypedHere(): boolean {
   return typeof state === "object" && state !== null && "promptTyped" in state;
 }
 
-function chosenView(): SessionView | null {
-  try {
-    const stored = localStorage.getItem(KEY);
-    return isSessionView(stored) ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Goes to a Session that a Move, an open or a Carry on has just typed a Prompt into. */
 export function openWithPromptTyped(sessionId: string): void {
   navigate({ page: "terminal", sessionId }, PROMPT_TYPED);
@@ -42,7 +39,7 @@ export function openWithPromptTyped(sessionId: string): void {
 /** The view a Session's page opens in, on a phone-sized page or a wider one. */
 export function openingView(phone: boolean): SessionView {
   if (promptTypedHere()) return "terminal";
-  return chosenView() ?? (phone ? "reading" : "terminal");
+  return chosenView.get() ?? (phone ? "reading" : "terminal");
 }
 
 /**
@@ -50,11 +47,7 @@ export function openingView(phone: boolean): SessionView {
  * terminal for its Prompt: the Owner has chosen since.
  */
 export function chooseView(view: SessionView): void {
-  try {
-    localStorage.setItem(KEY, view);
-  } catch {
-    // Storage unavailable: the choice just doesn't survive a reload.
-  }
+  chosenView.set(view);
   if (promptTypedHere()) window.history.replaceState(null, "", window.location.href);
 }
 
