@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type HostStatus, type HostStream, keepHostLink } from "../web/src/hostLink.ts";
+import { HEARTBEAT_MS } from "../src/shared/api.ts";
+import {
+  HOST_SILENCE_MS,
+  type HostStatus,
+  type HostStream,
+  keepHostLink,
+} from "../web/src/hostLink.ts";
 
 /**
  * Ticket 171: a Device knows whether it can reach the Host. A state read that fails or an event
  * stream that drops makes the Host unreachable, keeping when the state shown was read; the
- * stream comes back by itself, with backoff, at once on a wake or a Retry.
+ * stream comes back by itself, with backoff, at once on a wake or a Retry. A stream that stays
+ * open but falls silent, missing its heartbeats, counts as dropped (ADR 0040).
  */
 
 class FakeStream implements HostStream {
@@ -12,8 +19,10 @@ class FakeStream implements HostStream {
   onerror: (() => void) | null = null;
   closed = false;
   readonly changed: () => void;
-  constructor(changed: () => void) {
+  readonly heard: () => void;
+  constructor(changed: () => void, heard: () => void) {
     this.changed = changed;
+    this.heard = heard;
   }
   close() {
     this.closed = true;
@@ -26,6 +35,10 @@ class FakeStream implements HostStream {
   drops() {
     this.onerror?.();
   }
+  /** Says the Host is still there, as the server does at a fixed interval. */
+  beats() {
+    this.heard?.();
+  }
 }
 
 let streams: FakeStream[];
@@ -37,8 +50,8 @@ const last = () => statuses.at(-1);
 
 function link() {
   return keepHostLink({
-    open: (changed) => {
-      const stream = new FakeStream(changed);
+    open: (changed, heard) => {
+      const stream = new FakeStream(changed, heard);
       streams.push(stream);
       return stream;
     },
@@ -93,7 +106,10 @@ test("a dropped stream makes the Host unreachable until a read works again", asy
   link();
   latest().opens();
   await reads[0]?.ok();
-  vi.advanceTimersByTime(60_000);
+  for (let beat = 0; beat < 12; beat++) {
+    vi.advanceTimersByTime(HEARTBEAT_MS);
+    latest().beats();
+  }
   latest().drops();
   expect(last()).toEqual({ reachable: false, readAt: 1_000_000 });
   expect(streams[0]?.closed).toBe(true);
@@ -111,7 +127,10 @@ test("a dropped stream makes the Host unreachable until a read works again", asy
   latest().opens();
   expect(last()?.reachable).toBe(false);
   await reads[1]?.ok();
-  expect(last()).toEqual({ reachable: true, readAt: 1_061_500 });
+  expect(last()).toEqual({
+    reachable: true,
+    readAt: 1_000_000 + 12 * HEARTBEAT_MS + 1500,
+  });
 });
 
 test("a failed read makes the Host unreachable and opens the stream again", async () => {
@@ -164,4 +183,36 @@ test("closing stops for good", () => {
   vi.advanceTimersByTime(10_000);
   expect(streams).toHaveLength(1);
   expect(wake).toBeUndefined();
+});
+
+test("a stream that stays open but falls silent counts as losing the Host", async () => {
+  link();
+  latest().opens();
+  await reads[0]?.ok();
+  // Heartbeats keep it: however long, the Host is there.
+  for (let beat = 0; beat < 10; beat++) {
+    vi.advanceTimersByTime(HEARTBEAT_MS);
+    latest().beats();
+  }
+  expect(last()).toEqual({ reachable: true, readAt: 1_000_000 });
+  expect(streams).toHaveLength(1);
+  // Silence for a few heartbeats' time, and the stream counts as dropped.
+  expect(HOST_SILENCE_MS).toBeGreaterThanOrEqual(2 * HEARTBEAT_MS);
+  vi.advanceTimersByTime(HOST_SILENCE_MS - 1);
+  expect(last()?.reachable).toBe(true);
+  vi.advanceTimersByTime(1);
+  expect(last()).toEqual({ reachable: false, readAt: 1_000_000 });
+  expect(streams[0]?.closed).toBe(true);
+  vi.advanceTimersByTime(500);
+  expect(streams).toHaveLength(2);
+  latest().opens();
+  await reads[1]?.ok();
+  expect(last()?.reachable).toBe(true);
+});
+
+test("a stream that never opens counts as losing the Host too", () => {
+  link();
+  vi.advanceTimersByTime(HOST_SILENCE_MS);
+  expect(last()?.reachable).toBe(false);
+  expect(streams[0]?.closed).toBe(true);
 });

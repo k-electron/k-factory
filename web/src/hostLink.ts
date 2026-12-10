@@ -6,7 +6,14 @@
  * Retry; the server announces a change to every new stream, so the state is read again as it
  * opens. No DOM and no React, so it is unit-tested.
  */
+import { HEARTBEAT_MS } from "../../src/shared/api.ts";
 import { retryDelay } from "./keepConnected.ts";
+
+/**
+ * How long the stream may say nothing, heartbeats included, before it counts as dropped: a few
+ * heartbeats' time, so one late beat doesn't lose the Host (ADR 0040).
+ */
+export const HOST_SILENCE_MS = 3 * HEARTBEAT_MS;
 
 export interface HostStatus {
   /** False while a state read fails or the event stream is down. */

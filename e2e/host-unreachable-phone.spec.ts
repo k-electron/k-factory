@@ -1,12 +1,15 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { HOST_SILENCE_MS } from "../web/src/hostLink.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
+import { silentLink } from "./network.ts";
 
 /**
  * Ticket 171: losing the Host is a page notice under the TopBar, "Can't reach the Host", with
  * how old the page's data is (design language §3.2). It can't be dismissed and goes once the
- * Host is back. A first load that fails offers Retry instead of a Spinner that never ends.
+ * Host is back. A first load that fails offers Retry instead of a Spinner that never ends. A
+ * stream that stays open but falls silent counts as losing the Host too (ADR 0040).
  */
 let h: Harness;
 
@@ -84,4 +87,32 @@ test("a failed first load offers Retry, and Retry loads", async ({ page }) => {
   await notice(page).getByRole("button", { name: "Retry" }).click();
   await expect(workspace(page)).toBeVisible({ timeout: 1500 });
   await expect(notice(page)).toBeHidden();
+});
+
+test("a network that goes silent under an open stream counts as losing the Host", async ({
+  page,
+}) => {
+  const link = await silentLink(h.server.port);
+  try {
+    await page.clock.install();
+    await page.goto(`${link.base}/`);
+    await expect(workspace(page)).toBeVisible();
+
+    // Nothing closes and nothing errors: only the heartbeats stop.
+    link.silence();
+    await page.clock.fastForward(HOST_SILENCE_MS);
+    await expect(async () => {
+      await page.clock.fastForward(500);
+      await expect(notice(page)).toBeVisible({ timeout: 200 });
+    }).toPass();
+    await expect(workspace(page)).toBeVisible();
+
+    link.restore();
+    await expect(async () => {
+      await page.clock.fastForward(1000);
+      await expect(notice(page)).toBeHidden({ timeout: 200 });
+    }).toPass({ timeout: 15_000 });
+  } finally {
+    await link.close();
+  }
 });
