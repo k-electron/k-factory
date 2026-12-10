@@ -17,7 +17,11 @@ import type {
   Workspace,
 } from "../../src/shared/api.ts";
 import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
-import { type TranscriptPage, transcriptPath } from "../../src/shared/transcript.ts";
+import {
+  type TranscriptPage,
+  transcriptPath,
+  transcriptSincePath,
+} from "../../src/shared/transcript.ts";
 
 export class ApiError extends Error {}
 
@@ -142,7 +146,26 @@ export const api = {
   /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
   transcript: (id: string, before?: string) =>
     request<TranscriptPage>("GET", transcriptPath(id, before)),
+  /**
+   * A Session's turns from a `since` cursor a page answered to the latest: that page's turns
+   * as they are now, and any after them (ticket 143).
+   */
+  transcriptSince: (id: string, since: string) =>
+    request<TranscriptPage>("GET", transcriptSincePath(id, since)),
 };
+
+/**
+ * Hears of each change to Session `sessionId`'s Transcript, through the changes stream, which
+ * follows it while this Device reads it (ticket 143). Called once as the stream opens, and
+ * again as it reopens, so nothing missed meanwhile stays missed. Returns a stop.
+ */
+export function onTranscriptChange(sessionId: string, onChange: () => void): () => void {
+  const events = new EventSource(
+    `/api/events?transcript=${encodeURIComponent(sessionId)}`,
+  );
+  events.addEventListener("transcript", onChange);
+  return () => events.close();
+}
 
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
 

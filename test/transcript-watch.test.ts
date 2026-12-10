@@ -67,6 +67,8 @@ describe("following a Session's Transcript", () => {
     const { watches, announced, fires } = start();
     watches.follow("s1");
     await eventually(() => expect(fires.has(fileOf(CONVERSATION))).toBe(true));
+    await pause(100);
+    announced.length = 0;
     const fire = fires.get(fileOf(CONVERSATION));
     fire?.();
     fire?.();

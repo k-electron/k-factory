@@ -19,6 +19,7 @@ import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
   readTranscriptPage,
+  readTranscriptSince,
   reportedTranscript,
 } from "./transcript.ts";
 
@@ -57,14 +58,29 @@ export class Sessions {
   }
 
   /**
-   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, or
-   * the one `before` a cursor. Undefined when tmux doesn't hold the Session.
+   * A page of the Transcript of the conversation Session `id` runs now (#141): the latest, the
+   * one `before` a cursor, or the turns `since` one (ticket 143). Undefined when tmux doesn't
+   * hold the Session.
    */
-  async transcript(id: string, before?: string): Promise<TranscriptPage | undefined> {
+  async transcript(
+    id: string,
+    at: { before?: string; since?: string } = {},
+  ): Promise<TranscriptPage | undefined> {
+    const path = await this.transcriptFile(id);
+    if (path === undefined) return undefined;
+    if (path === null) return { status: "restart" };
+    return at.since === undefined
+      ? readTranscriptPage(path, at.before)
+      : readTranscriptSince(path, at.since);
+  }
+
+  /**
+   * The transcript file Session `id`'s Claude Code last reported, once checked: null when it
+   * reported none fit to read, undefined when tmux doesn't hold the Session.
+   */
+  async transcriptFile(id: string): Promise<string | null | undefined> {
     const reported = await this.tmux.reported(id);
-    if (!reported) return undefined;
-    const path = reportedTranscript(reported);
-    return path === null ? { status: "restart" } : readTranscriptPage(path, before);
+    return reported && reportedTranscript(reported);
   }
 
   /**
