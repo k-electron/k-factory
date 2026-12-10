@@ -44,6 +44,14 @@ _Avoid_: board, workflow
 One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
 _Avoid_: pipeline type, track, lane
 
+**Metro line**:
+How the board draws a **Flow**: its **Stages** as stops in order, then **Done**, in the **Flow**'s colour. A **Route** back or past a stop is drawn as an arc; a **Route** to another **Flow** is a transfer, offered in an **Idea**'s sheet and not drawn. Ideas on no **Flow** sit on an uncoloured "No Flow" line.
+_Avoid_: lane, swimlane, graph
+
+**Stop**:
+One place on a **Metro line**: the **Idea queue**, a **Stage**, or **Done**. It shows the **Ideas** there.
+_Avoid_: node, station, column
+
 **AI-DLC**:
 Matt Pocock's full development process, which the default **Flows** follow: Grill is the main **Flow**; Wayfinder, Triage and Diagnose start elsewhere and join it; Prototype, Research and Decide answer one question each.
 _Avoid_: SDLC, workflow
