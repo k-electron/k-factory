@@ -1,7 +1,6 @@
-import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { chapter, installOverlay, spotlight, tap } from "./lib.ts";
+import { chapter, installOverlay, spotlight, tap, webDir } from "./lib.ts";
 
 /**
  * Ticket 205: a failed action shows as a Callout on the control it's about, floating over the
@@ -11,7 +10,7 @@ let h: Harness;
 const WHY = "The database is busy";
 
 test.beforeEach(async ({ context, page }) => {
-  h = await startHarness({ webDir: resolve("dist/web") });
+  h = await startHarness({ webDir: webDir() });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await installOverlay(page);
 });
