@@ -69,8 +69,11 @@ describe("k-factory recover, with the server down (#153)", () => {
 
     const report = recoveryReport(dataDir());
     const quoted = `'${join(h.root, "projects")}/Owner'\\''s app'`;
-    const first = `cd ${quoted} && claude --resume ${sync.conversation} --model opus`;
-    const second = `cd ${quoted} && claude --resume ${later} --model opus`;
+    // Grill's defaults: opus, high effort, advisor off.
+    const launch = "--model opus --effort high";
+    const advisorOff = "CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1";
+    const first = `cd ${quoted} && ${advisorOff} claude --resume ${sync.conversation} ${launch}`;
+    const second = `cd ${quoted} && ${advisorOff} claude --resume ${later} ${launch}`;
     expect(report).toContain("Faster sync");
     expect(report).toContain(first);
     expect(report).toContain(second);
