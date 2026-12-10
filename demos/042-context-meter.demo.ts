@@ -6,9 +6,9 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { chapter, installOverlay, spotlight, tap, webDir } from "./lib.ts";
 
 /**
- * Ticket 167: a Session's context fill, on its page, its Idea's sheet and its chip. Each of the
- * stand-in's replies fills 8% of its window, so four replies pass both of the Owner's lines:
- * 15% (Filling up) and 25% (Start fresh soon).
+ * Ticket 167: a Session's context fill, on its page in either view, its Idea's sheet and its
+ * chip. Each of the stand-in's replies fills 8% of its window, so four replies pass both of the
+ * Owner's lines: 15% (Filling up) and 25% (Start fresh soon).
  */
 let h: Harness;
 
@@ -56,13 +56,24 @@ test("Context fill", async ({ page }) => {
   await spotlight(detail, "Tokens, the window, the reading's age and the plan's usage");
   await page.keyboard.press("Escape");
 
+  await chapter(page, "The Reading view", "The same TopBar, meter and all");
+  const reading = page
+    .getByRole("radiogroup", { name: "View" })
+    .getByRole("radio", { name: "Reading" });
+  await tap(reading);
+  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await spotlight(meter, "Still 16%, while you read");
+  await reply("three");
+  await expect(meter).toHaveAttribute("aria-valuenow", "24");
+  await spotlight(meter, "It follows each reply here too: 24%");
+
   await chapter(page, "The Idea sheet", "Continue or Fresh, with the fill in sight");
   await tap(page.getByRole("button", { name: "Back" }));
   await tap(page.getByRole("button", { name: "Dark mode", exact: true }));
   const sheet = page.getByRole("dialog", { name: "Dark mode" });
   await spotlight(
     sheet.locator("p", { hasText: "Continues the running Session" }),
-    "Spec carries on this conversation, at 16%",
+    "Spec carries on this conversation, at 24%",
   );
   const history = sheet.getByRole("region", { name: "History" });
   await history.scrollIntoViewIfNeeded();
@@ -72,7 +83,6 @@ test("Context fill", async ({ page }) => {
   await chapter(page, "The chip", "Only once it passes 15%");
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });
   await spotlight(chip, "Filling up, on the board");
-  await reply("three");
   await reply("four");
   await expect(chip).toContainText("Start fresh soon");
   await spotlight(chip, "From 25%, red: Start fresh soon");
