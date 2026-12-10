@@ -20,8 +20,8 @@ function shellWord(text: string): string {
 }
 
 /** The command that carries on in `conversation` in `folder`, with its Session's Launch options. */
-function carryOnCommand(folder: string, conversation: ConversationRow): string {
-  const flags = launchFlags(conversation).map(shellWord);
+export function carryOnCommand(folder: string, conversation: ConversationRow): string {
+  const flags = launchFlags(conversation.launch).map(shellWord);
   return [
     `cd ${shellQuote(folder)} && claude --resume ${conversation.conversationId}`,
     ...flags,
@@ -45,7 +45,7 @@ function withStore<T>(dataDir: string, use: (store: Store) => T): T {
 const hasData = (dataDir: string) => existsSync(join(dataDir, "k-factory.db"));
 
 /** Every Idea that had a conversation, per Workspace, with the commands to carry its work on. */
-export function recoveryReport(dataDir: string): string {
+export function recoveryReport(dataDir: string, _cli = "scripts/k-factory"): string {
   if (!hasData(dataDir)) return `No k-factory data in ${dataDir}.\n`;
   return withStore(dataDir, (store) => {
     const lines = [
@@ -69,7 +69,7 @@ export function recoveryReport(dataDir: string): string {
           const facts = [
             when(conversation.seenAt),
             conversation.stage,
-            conversation.model,
+            conversation.launch.model,
           ];
           if (transcriptState(conversation.transcript) === "missing") {
             facts.push("transcript missing");

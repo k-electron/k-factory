@@ -336,9 +336,8 @@ export interface ConversationRow {
   conversationId: string;
   sessionId: string;
   stage: string;
-  model: LaunchOptions["model"];
-  effort: LaunchOptions["effort"];
-  advisor: LaunchOptions["advisor"];
+  /** The Launch options of the Session that reported it. */
+  launch: LaunchOptions;
   seenAt: number;
   /** The transcript file its hook reported, or "". */
   transcript: string;
@@ -1648,9 +1647,7 @@ export class Store {
         sessionId: row.session_id,
         seenAt: row.seen_at,
         transcript: row.transcript,
-        model: row.model as LaunchOptions["model"],
-        effort: row.effort as LaunchOptions["effort"],
-        advisor: row.advisor as LaunchOptions["advisor"],
+        launch: launchFromRow(row),
         stage: row.stage_name ?? "",
       });
     }

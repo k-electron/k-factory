@@ -391,7 +391,7 @@ export function createApp({
         conversationId: row.conversationId,
         sessionId: row.sessionId,
         stage: row.stage,
-        model: row.model,
+        model: row.launch.model,
         seenAt: row.seenAt,
         transcript: transcriptState(row.transcript),
       })),
