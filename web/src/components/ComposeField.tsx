@@ -51,7 +51,7 @@ export function ComposeField({
     <form
       aria-label="Compose field"
       data-compose-field
-      className="relative flex flex-col gap-1 border-t bg-background px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+      className="relative flex flex-col border-t bg-background px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -88,17 +88,23 @@ export function ComposeField({
           </Button>
         </Callout>
       </div>
-      {waiting && !off ? (
-        // It lies over the conversation's foot rather than pushing the field up, so nothing
-        // shifts as Waiting starts and ends (design language 1.6, rule 3).
-        <p className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)">
-          Answer Claude Code in the terminal first.
-        </p>
-      ) : lineStarted && !off ? (
-        <p className="text-muted-foreground text-sm">
-          What you typed in the terminal will join this message.
-        </p>
+      {off ? null : waiting ? (
+        <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
+      ) : lineStarted ? (
+        <FieldNote>What you typed in the terminal will join this message.</FieldNote>
       ) : null}
     </form>
+  );
+}
+
+/**
+ * A line about the field, laid over the conversation's foot just above it rather than pushing
+ * the field up, so nothing shifts as it comes and goes (design language 1.6, rule 3).
+ */
+function FieldNote({ children }: { children: string }) {
+  return (
+    <p className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)">
+      {children}
+    </p>
   );
 }
