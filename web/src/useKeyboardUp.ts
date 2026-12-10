@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 /** How much the visible height must drop (width unchanged) to count as the keyboard. */
 const KEYBOARD_MIN_DROP = 100;
 
+/** The part of the page the Owner can see above the phone's on-screen keyboard. */
+export interface AboveKeyboard {
+  top: number;
+  height: number;
+}
+
 /** What the Owner can see of the page: the visual viewport where there is one. */
 function visible() {
   const viewport = window.visualViewport;
@@ -19,21 +25,19 @@ function terminalFocused(): boolean {
 }
 
 /**
- * Whether the phone's on-screen keyboard is up: a terminal is focused and the visible
- * height has dropped while the width stayed the same (a rotation changes the width, so it
- * is not mistaken for the keyboard). It is the same test on Android, which shrinks the page
- * for the keyboard, and on iPhone, where WebKit lays the keyboard over the page and only the
- * visual viewport shrinks. A hardware keyboard opens nothing, so nothing drops.
- *
- * While it is up, `--app-top` and `--app-height` on the root element hold the visible area
- * the app should fit (iOS also scrolls the page up to reveal the focused field).
+ * While the phone's on-screen keyboard is up, the area visible above it; otherwise undefined.
+ * The keyboard is up when a terminal is focused and the visible height has dropped while the
+ * width stayed the same (a rotation changes the width, so it is not mistaken for the
+ * keyboard). It is the same test on Android, which shrinks the page for the keyboard, and on
+ * iPhone, where WebKit lays the keyboard over the page and only the visual viewport shrinks;
+ * iOS also scrolls the page up to reveal the focused field, so `top` can be above 0. A
+ * hardware keyboard opens nothing, so nothing drops.
  */
-export function useKeyboardUp(enabled: boolean): boolean {
-  const [up, setUp] = useState(false);
+export function useKeyboardUp(enabled: boolean): AboveKeyboard | undefined {
+  const [above, setAbove] = useState<AboveKeyboard>();
 
   useEffect(() => {
     if (!enabled) return;
-    const root = document.documentElement;
     let baseline = visible();
     let wasUp = false;
 
@@ -49,16 +53,12 @@ export function useKeyboardUp(enabled: boolean): boolean {
         baseline = wasUp ? { ...now, height: now.height + KEYBOARD_MIN_DROP } : now;
       } else if (now.height > baseline.height)
         baseline = { ...baseline, height: now.height };
-      const keyboard = focused && baseline.height - now.height >= KEYBOARD_MIN_DROP;
-      wasUp = keyboard;
-      setUp(keyboard);
-      if (keyboard) {
-        root.style.setProperty("--app-top", `${now.top}px`);
-        root.style.setProperty("--app-height", `${now.height}px`);
-      } else {
-        root.style.removeProperty("--app-top");
-        root.style.removeProperty("--app-height");
-      }
+      wasUp = focused && baseline.height - now.height >= KEYBOARD_MIN_DROP;
+      setAbove((previous) => {
+        if (!wasUp) return undefined;
+        if (previous?.top === now.top && previous.height === now.height) return previous;
+        return { top: now.top, height: now.height };
+      });
     };
 
     update();
@@ -74,11 +74,9 @@ export function useKeyboardUp(enabled: boolean): boolean {
       viewport?.removeEventListener("scroll", update);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
-      root.style.removeProperty("--app-top");
-      root.style.removeProperty("--app-height");
-      setUp(false);
+      setAbove(undefined);
     };
   }, [enabled]);
 
-  return up;
+  return above;
 }

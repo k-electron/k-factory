@@ -101,8 +101,9 @@ const ready = () => {
           }),
         });
       } catch (error) {
-        // A hook that exits without reading its input closes the pipe first; it still ran.
-        if (error.code !== "EPIPE") throw error;
+        // A hook that exits without reading its input closes the pipe first; it still ran,
+        // and a hook that failed is still a failure.
+        if (error.code !== "EPIPE" || error.status !== 0) throw error;
       }
     }
   }

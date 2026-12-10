@@ -25,7 +25,7 @@ export function TerminalPage({
   sessionId: string;
 }) {
   const phone = useIsPhone();
-  const keyboardUp = useKeyboardUp(phone);
+  const aboveKeyboard = useKeyboardUp(phone);
   const container = useRef<HTMLDivElement>(null);
   const [ended, setEnded] = useState(false);
   const smartTypingOffered = useSmartTypingOffered();
@@ -69,16 +69,16 @@ export function TerminalPage({
     forgetSmartTypingOfMissing(new Set(state.sessions.map((s) => s.id)));
   }, [state.sessions, sessionId]);
 
+  const typeKey = (data: string) => connection?.type(data);
+
   return (
     <div
-      className={cn(
-        "flex flex-col",
-        // With the keyboard up the page fits what is visible above it, wherever iOS has
-        // scrolled to, so the cursor line stays in sight.
-        keyboardUp ? "fixed inset-x-0 top-(--app-top) h-(--app-height)" : "h-dvh",
-      )}
+      // With the keyboard up the page fits what is visible above it, wherever iOS has
+      // scrolled to, so the cursor line stays in sight.
+      className={cn("flex flex-col", aboveKeyboard ? "fixed inset-x-0" : "h-dvh")}
+      style={aboveKeyboard}
     >
-      {keyboardUp ? null : (
+      {aboveKeyboard ? null : (
         <TopBar
           title={idea?.title ?? "Session"}
           subtitle={stage ? `${stage.name} · ${session?.launch.model ?? ""}` : undefined}
@@ -110,22 +110,18 @@ export function TerminalPage({
         {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. */}
         <div ref={container} className="h-full w-full touch-none" />
       </div>
-      {phone && keyboardUp ? (
-        <TypingKeys
-          onKey={(data) => connection?.type(data)}
-          onPaste={(text) => connection?.paste(text)}
-        />
-      ) : null}
-      {phone && !keyboardUp ? (
+      {!phone ? null : aboveKeyboard ? (
+        <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
+      ) : (
         <ExtraKeys
-          onKey={(data) => connection?.type(data)}
+          onKey={typeKey}
           smartTyping={
             smartTypingOffered
               ? { on: smartTypingChosen, set: (on) => setSmartTyping(sessionId, on) }
               : undefined
           }
         />
-      ) : null}
+      )}
     </div>
   );
 }
