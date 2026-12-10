@@ -8,7 +8,7 @@ import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
 import { GitHub } from "./github.ts";
 import { InFlight } from "./in-flight.ts";
-import { IssueOpener } from "./issue-opener.ts";
+import { IssueSync } from "./issue-sync.ts";
 import { Moves } from "./moves.ts";
 import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
@@ -39,7 +39,7 @@ export async function startServer(
   const sessions = new Sessions(store, tmux, config.claudeProgram);
   const changes = new Changes();
   const requests = new InFlight();
-  const issues = new IssueOpener(
+  const issues = new IssueSync(
     store,
     new GitHub(config.ghProgram),
     () => changes.notify(),

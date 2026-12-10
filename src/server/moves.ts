@@ -1,10 +1,10 @@
 /**
  * A Move as one operation (#20): change the Idea's place and record it, open its Issue when it
- * enters the Pipeline if adding it didn't (#86), then open or carry on its Session by the target
- * Stage's Session policy.
+ * enters the Pipeline if adding it didn't (#86), show the new place on the Issue (#87), then
+ * open or carry on its Session by the target Stage's Session policy.
  */
 import type { Idea, MoveResponse } from "../shared/api.ts";
-import type { IssueOpener } from "./issue-opener.ts";
+import type { IssueSync } from "./issue-sync.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
 import type { Store } from "./store.ts";
 
@@ -16,9 +16,9 @@ export interface Finishing {
 export class Moves {
   private readonly store: Store;
   private readonly sessions: Sessions;
-  private readonly issues: IssueOpener;
+  private readonly issues: IssueSync;
 
-  constructor(store: Store, sessions: Sessions, issues: IssueOpener) {
+  constructor(store: Store, sessions: Sessions, issues: IssueSync) {
     this.store = store;
     this.sessions = sessions;
     this.issues = issues;
@@ -31,9 +31,9 @@ export class Moves {
    * the Flow the Idea goes along (#99).
    */
   async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
-    const from = this.store.idea(ideaId).stageId;
+    const before = this.store.idea(ideaId);
     this.store.moveIdea(ideaId, to, flowId);
-    return this.arrive(ideaId, from);
+    return this.arrive(ideaId, before);
   }
 
   /**
@@ -48,10 +48,10 @@ export class Moves {
     if (finishing.stopSessions && this.store.route(routeId).toStageId !== null) {
       throw new RangeError("Only a Route to Done can stop Sessions");
     }
-    const from = this.store.idea(ideaId).stageId;
+    const before = this.store.idea(ideaId);
     this.store.takeRoute(ideaId, routeId);
     await this.stopIfAsked(ideaId, finishing);
-    return this.arrive(ideaId, from);
+    return this.arrive(ideaId, before);
   }
 
   /**
@@ -60,6 +60,7 @@ export class Moves {
    */
   async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
     const idea = this.store.finishIdea(ideaId);
+    void this.issues.place(ideaId);
     await this.stopIfAsked(ideaId, finishing);
     return idea;
   }
@@ -69,20 +70,25 @@ export class Moves {
   }
 
   /**
-   * Opens what an Idea that just moved from `from` needs where it is now: its Issue when it
-   * entered the Pipeline, then its Session by the Stage's policy. A Move that left the
-   * Pipeline, or stayed put, opens nothing.
+   * Opens what an Idea that just moved needs where it is now: its Issue when it entered the
+   * Pipeline, and its new place shown on that Issue, then its Session by the Stage's policy. A
+   * Move that left the Pipeline opens no Session, and one that changed nothing does nothing.
    */
-  private async arrive(ideaId: string, from: string | null): Promise<MoveResponse> {
-    const to = this.store.idea(ideaId).stageId;
+  private async arrive(ideaId: string, before: Idea): Promise<MoveResponse> {
+    const idea = this.store.idea(ideaId);
     const moved = (sessionId: string | null): MoveResponse => ({
       idea: this.store.idea(ideaId),
       sessionId,
     });
-    if (to === null || from === to) return moved(null);
-    if (from === null) await this.issues.open(ideaId);
+    if (idea.stageId === before.stageId && idea.doneAt === before.doneAt)
+      return moved(null);
+    if (before.stageId === null && idea.stageId !== null) await this.issues.open(ideaId);
+    void this.issues.place(ideaId);
+    if (idea.stageId === null) return moved(null);
     try {
-      return moved(await this.sessions.openAt(ideaId, this.store.stage(to).policy));
+      return moved(
+        await this.sessions.openAt(ideaId, this.store.stage(idea.stageId).policy),
+      );
     } catch (error) {
       if (error instanceof FolderMissing) return moved(null);
       throw error;
