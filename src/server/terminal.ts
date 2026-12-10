@@ -53,6 +53,9 @@ export class TerminalSockets {
       const keepEarly = (raw: RawData) => early.push(raw);
       ws.on("message", keepEarly);
       const state = (await this.tmux.sessionStates()).get(target.sessionId);
+      // The Device went away while the Session was looked up: attaching now would leave a
+      // tmux client nobody closes.
+      if (ws.readyState !== ws.OPEN) return;
       if (state === undefined) {
         ws.close(TERMINAL_SESSION_ENDED, "Session ended");
         return;
@@ -67,19 +70,6 @@ export class TerminalSockets {
         cols: target.cols,
         rows: target.rows,
         env: { ...this.tmux.env(), TERM: "xterm-256color" } as Record<string, string>,
-      });
-      let attached = false;
-      pty.onData((data) => {
-        if (!attached) {
-          attached = true;
-          ws.off("message", keepEarly);
-          for (const raw of early.splice(0)) onMessage(raw);
-          ws.on("message", onMessage);
-        }
-        if (ws.readyState === ws.OPEN) ws.send(data);
-      });
-      pty.onExit(() => {
-        if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
       // Claude Code's pane, where the hooks mark Waiting, even once the Owner splits another.
       const claudePane = this.tmux.firstPane(target.sessionId);
@@ -98,6 +88,19 @@ export class TerminalSockets {
           pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
         }
       };
+      let attached = false;
+      pty.onData((data) => {
+        if (!attached) {
+          attached = true;
+          ws.off("message", keepEarly);
+          for (const raw of early.splice(0)) onMessage(raw);
+          ws.on("message", onMessage);
+        }
+        if (ws.readyState === ws.OPEN) ws.send(data);
+      });
+      pty.onExit(() => {
+        if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
+      });
       ws.on("close", () => pty.kill());
       ws.on("error", () => ws.terminate());
     });

@@ -148,6 +148,10 @@ _Avoid_: blocked, needs input
 A **Session**'s program rang the terminal bell while no **Device** was viewing it. Viewing that **Session** clears it (#5). The code calls **Waiting** and **Bell** together a Session's attention; Waiting outranks a Bell.
 _Avoid_: notification, alert
 
+**Reconnecting**:
+A terminal whose connection to its **Session** dropped, as a phone's does when it sleeps, and is being retried. What the **Owner** types meanwhile is kept and sent once it is back (ADR 0022).
+_Avoid_: offline, disconnected
+
 **Exited**:
 A **Session** whose Claude Code has ended. Its pane stays, so its last words can be read, until the **Owner** closes it.
 _Avoid_: dead, crashed (and not Finished, which is about the **Idea**)

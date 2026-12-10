@@ -57,12 +57,10 @@ export function TerminalPage({
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const conn = connectTerminal(
-      element,
-      sessionId,
-      () => setEnded(true),
-      setReconnecting,
-    );
+    const conn = connectTerminal(element, sessionId, {
+      onEnded: () => setEnded(true),
+      onReconnecting: setReconnecting,
+    });
     setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
     observer.observe(element);

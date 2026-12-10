@@ -54,16 +54,20 @@ export interface TerminalConnection {
   dispose(): void;
 }
 
-/** Retries when the page becomes visible again or the browser comes back online. */
-export function retryWhenAwake(retry: () => void): () => void {
-  const onVisible = () => {
+/**
+ * Retries when the page becomes visible again, or the browser comes back online while the
+ * page is visible: a hidden page is a sleeping phone, where a socket only drops again (k-bench
+ * fixed the same in its reconnect).
+ */
+function retryWhenAwake(retry: () => void): () => void {
+  const retryIfVisible = () => {
     if (document.visibilityState !== "hidden") retry();
   };
-  document.addEventListener("visibilitychange", onVisible);
-  window.addEventListener("online", retry);
+  document.addEventListener("visibilitychange", retryIfVisible);
+  window.addEventListener("online", retryIfVisible);
   return () => {
-    document.removeEventListener("visibilitychange", onVisible);
-    window.removeEventListener("online", retry);
+    document.removeEventListener("visibilitychange", retryIfVisible);
+    window.removeEventListener("online", retryIfVisible);
   };
 }
 
@@ -81,11 +85,17 @@ const FONT = `"JetBrains Mono", ${FALLBACK_FONT}`;
 const FONT_SIZE = 13;
 const FONT_PROBE = `${FONT_SIZE}px "JetBrains Mono"`;
 
+export interface TerminalEvents {
+  /** The Session ended: there is nothing left to show. */
+  onEnded(): void;
+  /** True while the socket is down and retries go on; false once one is open again. */
+  onReconnecting(on: boolean): void;
+}
+
 export function connectTerminal(
   element: HTMLElement,
   sessionId: string,
-  onEnded: () => void,
-  onReconnecting: (on: boolean) => void,
+  { onEnded, onReconnecting }: TerminalEvents,
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
@@ -137,7 +147,7 @@ export function connectTerminal(
         terminal.write(replacesScreen ? RESET_AND_HOLD_FRAMES + data : data),
       reconnecting: (on) => {
         onReconnecting(on);
-        typedLine?.clear(); // a fresh line for the keyboard once it is back
+        typedLine?.clear(); // the keyboard starts a fresh line as the socket drops, and as it returns
       },
       ended: onEnded,
     });
