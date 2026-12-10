@@ -79,7 +79,10 @@ export interface Idea {
   tickets: Ticket[];
   /** The Idea whose Issue this one's is a sub-issue of (#91); null for an Idea of its own. */
   parentId: string | null;
-  /** How many of its child Ideas' Issues are closed, of all of them on GitHub (#91). */
+  /**
+   * How many of its child Ideas are done, of all of them: those under its Issue on GitHub,
+   * and decisions added on the board still going under it (#91, #159).
+   */
   children: ChildCount;
   /** The open issues this Idea's Issue is blocked by; it can't be Moved until they close. */
   waitingOn: IssueSummary[];
