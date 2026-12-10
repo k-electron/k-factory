@@ -34,6 +34,7 @@ import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { swapped } from "../order";
 import { navigate } from "../route";
 import { lastUpdateWords, runningWords } from "../version";
+import { AppearanceCard } from "./AppearanceCard";
 import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
@@ -78,6 +79,7 @@ export function SettingsPage({ state }: { state: AppState }) {
           ))}
         </ol>
         <AddStageForm />
+        <AppearanceCard />
         <VersionCard />
       </main>
     </div>
