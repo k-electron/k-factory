@@ -6,6 +6,8 @@ import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import { Pipeline } from "./Pipeline";
+import { DrawnGraphPrototype } from "./prototype/DrawnGraph";
+import { useVariant } from "./prototype/PrototypeSwitcher";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
 
@@ -22,6 +24,7 @@ export function WorkspacePage({
   workspace: Workspace;
 }) {
   const phone = useIsPhone();
+  const variant = useVariant();
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <div className="flex h-full flex-col">
@@ -42,12 +45,30 @@ export function WorkspacePage({
       />
       {phone ? (
         <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          <Pipeline state={state} workspace={workspace} vertical />
+          {variant ? (
+            <DrawnGraphPrototype
+              state={state}
+              workspace={workspace}
+              variant={variant}
+              place="page"
+            />
+          ) : (
+            <Pipeline state={state} workspace={workspace} vertical />
+          )}
         </main>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <main className="h-full p-3">
-            <Pipeline state={state} workspace={workspace} vertical={false} />
+            {variant ? (
+              <DrawnGraphPrototype
+                state={state}
+                workspace={workspace}
+                variant={variant}
+                place="page"
+              />
+            ) : (
+              <Pipeline state={state} workspace={workspace} vertical={false} />
+            )}
           </main>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
