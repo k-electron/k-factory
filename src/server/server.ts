@@ -39,6 +39,7 @@ export async function startServer(
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
   const sessions = new Sessions(store, tmux, config.claudeProgram);
+  sessions.typeOwedPrompts();
   const changes = new Changes();
   const requests = new InFlight();
   const issues = new IssueSync(
@@ -90,6 +91,7 @@ export async function startServer(
     stop() {
       stopping ??= (async () => {
         changes.stop();
+        await sessions.close();
         terminals.closeAll();
         await new Promise<void>((resolve) => {
           server.close(() => resolve());
