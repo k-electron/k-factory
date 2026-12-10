@@ -49,6 +49,7 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE workspaces DROP COLUMN synced_at;
       ALTER TABLE workspaces DROP COLUMN sync_error;
       ALTER TABLE workspaces DROP COLUMN local_only;`,
+  9: "ALTER TABLE ideas DROP COLUMN sync_conflicts;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */

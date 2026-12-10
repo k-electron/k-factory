@@ -23,11 +23,11 @@ import {
   type IssuePlace,
   type IssueRef,
   issueNumber,
-  stageLabel,
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
 import { reconcile } from "./reconcile.ts";
+import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
@@ -165,6 +165,7 @@ export class IssueSync {
           );
           reconcile(this.store, workspaceId, kept);
         }
+        this.pushUnsynced(workspaceId);
         this.store.setWorkspaceSync(workspaceId, { at: Date.now() });
       }
     } catch (error) {
@@ -179,9 +180,32 @@ export class IssueSync {
   }
 
   /**
+   * Queues a write of each field the board has that GitHub hasn't got, such as one changed
+   * while GitHub couldn't be reached (#89). Run it after a reconcile, so GitHub already won
+   * the fields it changed. A place the board leaves alone, as `unsynced` says, isn't written.
+   */
+  private pushUnsynced(workspaceId: string): void {
+    for (const idea of this.store.ideas()) {
+      if (idea.workspaceId !== workspaceId || !idea.unsynced) continue;
+      const last = this.store.lastRead(idea.id);
+      if (!last) continue;
+      const board = this.store.boardIssueOf(idea.id);
+      const text: IssueText = {
+        ...(board.title !== last.title ? { title: board.title } : {}),
+        ...(board.body !== last.body ? { body: board.body } : {}),
+      };
+      if (Object.keys(text).length > 0) void this.editText(idea.id, text);
+      const placeLeftAlone = idea.unknownStage !== "" || last.stage.includes(",");
+      if (!placeLeftAlone && (board.stage !== last.stage || board.state !== last.state)) {
+        void this.place(idea.id);
+      }
+    }
+  }
+
+  /**
    * Queues a write to the Idea's Issue. The Idea is read when the write runs, so it writes what
-   * the Idea is by then, to the Issue it has by then. A write that fails is logged, and trying
-   * it again is #89's.
+   * the Idea is by then, to the Issue it has by then. A write that fails is logged, and the next
+   * sync tries it again (#89). A write that reached GitHub is followed by a sync.
    */
   private write(
     ideaId: string,
@@ -195,7 +219,7 @@ export class IssueSync {
       if (!issue) return;
       const failed = await send(issue, idea);
       if (failed) console.error(`Issue for Idea ${ideaId}: ${failed.error}`);
-      void this.sync(workspaceId);
+      else void this.sync(workspaceId);
     });
   }
 

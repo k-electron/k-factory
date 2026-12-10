@@ -22,7 +22,14 @@ afterEach(async () => {
 
 const sync = () => h.api("POST", `/api/workspaces/${ws.id}/sync`);
 const offline = () => writeFileSync(join(h.project, "gh-silent"), "");
-const online = () => rmSync(join(h.project, "gh-silent"), { force: true });
+/**
+ * GitHub is back, once the writes queued while it was away have run and failed: a sync runs
+ * after them, so waiting for one (which fails too) means none of them reaches GitHub late.
+ */
+async function online() {
+  await sync();
+  rmSync(join(h.project, "gh-silent"), { force: true });
+}
 
 async function stage(name: string): Promise<Stage> {
   const found = (await h.state()).stages.find((s) => s.name === name);
@@ -63,7 +70,7 @@ test("a Move, an edit and a Finish made offline show Not synced yet, and reach G
   expect(await ideaOf(id)).toMatchObject({ unsynced: true });
   expect(issue()).toMatchObject({ title: "Dark mode", labels: ["idea"] });
 
-  online();
+  await online();
   await sync();
   await eventually(() =>
     expect(issue()).toMatchObject({
@@ -77,7 +84,7 @@ test("a Move, an edit and a Finish made offline show Not synced yet, and reach G
   await h.api("POST", `/api/ideas/${id}/finish`, {});
   await pause(300);
   expect(await ideaOf(id)).toMatchObject({ unsynced: true });
-  online();
+  await online();
   await sync();
   await eventually(() =>
     expect(issue()).toMatchObject({ state: "closed", labels: ["idea"] }),
@@ -92,7 +99,7 @@ test("a body changed on GitHub survives an offline notes edit, and the Idea says
   editIssue(h.project, 41, (each) => {
     each.body = "## Spec\nWritten by the agent";
   });
-  online();
+  await online();
   await sync();
   await pause(300);
   expect(await ideaOf(id)).toMatchObject({
@@ -113,7 +120,7 @@ test("a field nobody else changed is pushed as the board has it, beside one GitH
   editIssue(h.project, 41, (each) => {
     each.body = "## Spec";
   });
-  online();
+  await online();
   await sync();
   await eventually(() =>
     expect(issue()).toMatchObject({ title: "Dark theme", body: "## Spec" }),
@@ -128,7 +135,7 @@ test("a Move made offline that GitHub moved elsewhere meanwhile isn't applied, a
   editIssue(h.project, 41, (each) => {
     each.labels = ["idea", "stage:spec"];
   });
-  online();
+  await online();
   await sync();
   await pause(300);
   expect(await ideaOf(id)).toMatchObject({
@@ -145,7 +152,7 @@ test("dismissing the note clears it", async () => {
   editIssue(h.project, 41, (each) => {
     each.body = "## Spec";
   });
-  online();
+  await online();
   await sync();
   await eventually(async () => expect((await ideaOf(id))?.conflicts).toHaveLength(1));
   expect((await h.api("DELETE", `/api/ideas/${id}/conflicts`)).status).toBe(204);
