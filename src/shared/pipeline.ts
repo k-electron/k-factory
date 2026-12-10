@@ -209,7 +209,9 @@ const AI_DLC_BY_NAME = new Map(AI_DLC_STAGES.map((s) => [s.name, s]));
  * Changing them later is done in Settings.
  */
 export const DEFAULT_STAGES: readonly StageDefinition[] = [
-  kept(AI_DLC_BY_NAME, "Grill"),
+  // Grill, Spec and Tickets are one conversation ("Keep steps 1–3 in one unbroken context
+  // window", ask-matt); the first Move onto Grill has nothing to carry on, so starts it.
+  { ...kept(AI_DLC_BY_NAME, "Grill"), policy: "continue" },
   {
     name: "Chart",
     prompt:
