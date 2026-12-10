@@ -33,6 +33,11 @@ export interface StageDefinition {
   launch: LaunchOptions;
 }
 
+/*
+ * The owner's models (Dec 10): "I usually run implements and implement specs in a fresh sonnet
+ * session with an opus advisor. And grills and wayfinders in opus sessions". Claude Code takes
+ * the advisor as `--advisor opus` and accepts Opus as Sonnet's advisor.
+ */
 const OPUS_HIGH: LaunchOptions = { model: "opus", effort: "high", advisor: "off" };
 const BUILDER: LaunchOptions = { model: "sonnet", effort: "high", advisor: "opus" };
 
