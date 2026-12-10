@@ -30,4 +30,4 @@ commits, docs or screenshots. Use placeholders such as `<your-host>.<tailnet>.ts
 Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
 GitHub CI runs only on pull requests to `main` and on `main`.
 
-Every UI change is checked on a phone-sized screen first.
+Every UI change is checked on a phone-sized screen first. Every UI change also follows `docs/ux-principles.md`, and a spec that touches the UI says how.
