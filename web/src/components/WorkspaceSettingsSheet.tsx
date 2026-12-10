@@ -23,12 +23,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useAction } from "../action";
 import { type AppState, api, type Workspace } from "../api";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 
-/** A Workspace's own settings: its name, its overrides of the Stages' Launch options, delete. */
+/**
+ * A Workspace's own settings: its name, its overrides of the Stages' Launch options, delete.
+ * Each change that fails says why beside its own field (ticket 170).
+ */
 export function WorkspaceSettingsSheet({
   state,
   workspace,
@@ -42,6 +47,8 @@ export function WorkspaceSettingsSheet({
 }) {
   const [name, setName] = useState(workspace.name);
   useEffect(() => setName(workspace.name), [workspace.name]);
+  const renaming = useAction();
+  const deleting = useAction();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -62,9 +69,10 @@ export function WorkspaceSettingsSheet({
               onBlur={() =>
                 name.trim() &&
                 name !== workspace.name &&
-                void api.renameWorkspace(workspace.id, name)
+                void renaming.run(() => api.renameWorkspace(workspace.id, name))
               }
             />
+            <ErrorAlert error={renaming.error} />
           </Field>
           <Separator />
           <FieldSet>
@@ -75,22 +83,12 @@ export function WorkspaceSettingsSheet({
             </FieldDescription>
             <FieldGroup>
               {state.stages.map((stage) => (
-                <Field key={stage.id}>
-                  <FieldLabel>{stage.name}</FieldLabel>
-                  <LaunchOptionFields
-                    idPrefix={`override-${stage.id}`}
-                    inherited={stage.launch}
-                    value={workspace.overrides[stage.id] ?? {}}
-                    onChange={(next) =>
-                      void api.setOverrides(workspace.id, stage.id, next)
-                    }
-                  />
-                </Field>
+                <StageOverrides key={stage.id} workspace={workspace} stage={stage} />
               ))}
             </FieldGroup>
           </FieldSet>
           <Separator />
-          <AlertDialog>
+          <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
             <AlertDialogTrigger asChild>
               <Button variant="destructive">
                 <Trash2 /> Delete Workspace
@@ -104,16 +102,19 @@ export function WorkspaceSettingsSheet({
                   is never touched.
                 </AlertDialogDescription>
               </AlertDialogHeader>
+              <ErrorAlert error={deleting.error} />
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={() =>
-                    void api
-                      .deleteWorkspace(workspace.id)
-                      .then(() => navigate({ page: "home" }))
-                  }
+                  variant="destructive"
+                  disabled={deleting.busy}
+                  onClick={async (event) => {
+                    event.preventDefault();
+                    if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
+                      navigate({ page: "home" });
+                  }}
                 >
-                  Delete
+                  Delete Workspace
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -121,5 +122,30 @@ export function WorkspaceSettingsSheet({
         </AppSheetBody>
       </AppSheetContent>
     </Sheet>
+  );
+}
+
+/** One Stage's overrides in this Workspace; a failed change says why under them. */
+function StageOverrides({
+  workspace,
+  stage,
+}: {
+  workspace: Workspace;
+  stage: AppState["stages"][number];
+}) {
+  const overriding = useAction();
+  return (
+    <Field>
+      <FieldLabel>{stage.name}</FieldLabel>
+      <LaunchOptionFields
+        idPrefix={`override-${stage.id}`}
+        inherited={stage.launch}
+        value={workspace.overrides[stage.id] ?? {}}
+        onChange={(next) =>
+          void overriding.run(() => api.setOverrides(workspace.id, stage.id, next))
+        }
+      />
+      <ErrorAlert error={overriding.error} />
+    </Field>
   );
 }
