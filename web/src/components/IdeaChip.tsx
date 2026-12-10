@@ -1,10 +1,10 @@
 import { useDraggable } from "@dnd-kit/core";
-import { TriangleAlert } from "lucide-react";
+import { CloudUpload, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
-import { unknownStageWords } from "../githubStatus";
+import { NOT_APPLIED, UNSYNCED, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
 import { FlowDot } from "./FlowDot";
@@ -21,8 +21,8 @@ const CHIP =
  * Session runs. Tapping it opens the Idea's sheet, where its Routes and the Stage picker are.
  * The chip itself is what is dragged (#96): pressed and moved with a mouse, or held a moment on
  * a phone, so a quick swipe still scrolls. Nothing else on the chip asks for room: no menu, no
- * handle. Its name is the title; its Flow, and Running, are its description, so colour is never
- * the only sign.
+ * handle. Its name is the title; its Flow, Running, and how it stands with GitHub are its
+ * description, so colour and icons are never the only sign.
  */
 export function IdeaChip({
   idea,
@@ -49,6 +49,8 @@ export function IdeaChip({
     running && "Running",
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
+    idea.unsynced && UNSYNCED,
+    idea.conflicts.length > 0 && NOT_APPLIED,
   ]
     .filter(Boolean)
     .join(", ");
@@ -144,7 +146,10 @@ function ChipFace({
     <>
       {flow ? <FlowDot color={flow.color} /> : null}
       <span className="min-w-0 flex-1">{idea.title}</span>
-      {idea.unknownStage ? (
+      {idea.unsynced ? (
+        <CloudUpload aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      ) : null}
+      {idea.unknownStage || idea.conflicts.length > 0 ? (
         <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
       ) : null}
       {children}
