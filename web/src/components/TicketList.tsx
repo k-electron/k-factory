@@ -3,7 +3,8 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Ticket } from "../../../src/shared/api.ts";
-import { ticketCount, ticketWords, waitingOnWords } from "../tickets";
+import { waitingOnWords } from "../../../src/shared/waiting.ts";
+import { ticketCount, ticketWords } from "../tickets";
 
 /**
  * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an

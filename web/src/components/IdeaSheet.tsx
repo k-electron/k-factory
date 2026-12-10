@@ -1,6 +1,13 @@
-import { ArrowRight, Play, Square, TerminalSquare, TriangleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  Lock,
+  Play,
+  Square,
+  TerminalSquare,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +41,9 @@ import {
   type LaunchOptions,
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
+import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
+import { stillOpenWords } from "../children";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
@@ -167,9 +176,23 @@ function IdeaFields({
   };
 
   const confirmFinish = useConfirmFinish();
-  const offers = moveOffers(idea, stages, flows, confirmFinish);
+  // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
+  // while its children are open, though it may still move on.
+  const locked = isLocked(idea);
+  const offers = locked ? [] : moveOffers(idea, stages, flows, confirmFinish);
+  const childrenOpen = stillOpenWords(idea.children);
   return (
     <FieldGroup>
+      {locked ? (
+        <Alert>
+          <Lock />
+          <AlertTitle>Waits on {waitingOnWords(idea)}</AlertTitle>
+          <AlertDescription>It can move once that closes on GitHub.</AlertDescription>
+        </Alert>
+      ) : null}
+      {childrenOpen ? (
+        <FieldDescription>{childrenOpen}, so the next step can wait.</FieldDescription>
+      ) : null}
       {offers.length > 0 ? (
         <FieldSet className="gap-2">
           <FieldLegend className="sr-only">Routes</FieldLegend>
@@ -177,7 +200,7 @@ function IdeaFields({
             <Button
               key={offer.key}
               size="lg"
-              variant={index === 0 ? "default" : "outline"}
+              variant={index === 0 && !childrenOpen ? "default" : "outline"}
               className="w-full"
               onClick={() => void offer.take()}
             >
@@ -191,6 +214,7 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
+          disabled={locked}
           onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
         >
           <SelectTrigger id="idea-stage" className="w-full">

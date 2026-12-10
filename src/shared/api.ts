@@ -70,6 +70,12 @@ export interface Idea {
   notApplied: NotApplied[];
   /** The sub-issues of its Issue that aren't child Ideas, in GitHub's order, as last read (#90). */
   tickets: Ticket[];
+  /** The Idea whose Issue this one's is a sub-issue of (#91); null for an Idea of its own. */
+  parentId: string | null;
+  /** How many of its child Ideas' Issues are closed, of all of them on GitHub (#91). */
+  children: ChildCount;
+  /** The open issues this Idea's Issue is blocked by; it can't be Moved until they close. */
+  waitingOn: IssueSummary[];
   updatedAt: number;
 }
 
@@ -81,6 +87,12 @@ export interface Ticket extends IssueSummary {
   url: string;
   /** The open issues it is blocked by; none once they close, or once it is done. */
   waitingOn: IssueSummary[];
+}
+
+/** How many of an Idea's children are done, of how many. */
+export interface ChildCount {
+  done: number;
+  total: number;
 }
 
 /** An issue on GitHub, by its number and title. */
