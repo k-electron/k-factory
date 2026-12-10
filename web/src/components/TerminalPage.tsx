@@ -78,9 +78,14 @@ export function TerminalPage({
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
   const stage = state.stages.find((s) => s.id === session?.stageId);
+  // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
+  const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
+  const ownWorkspace = session?.workspaceId
+    ? state.workspaces.find((w) => w.id === session.workspaceId)
+    : undefined;
   const back = () =>
-    idea
-      ? navigate({ page: "workspace", workspaceId: idea.workspaceId })
+    workspaceId
+      ? navigate({ page: "workspace", workspaceId })
       : navigate({ page: "home" });
 
   // When Claude Code exits, connect again to show the copy of its pane the server keeps:
@@ -162,13 +167,15 @@ export function TerminalPage({
     >
       {aboveKeyboard ? null : (
         <TopBar
-          title={idea?.title ?? "Session"}
+          title={idea?.title ?? (ownWorkspace ? "Skills setup" : "Session")}
           subtitle={
             stage
               ? [stage.name, session?.launch.model, session?.finished && "Finished"]
                   .filter(Boolean)
                   .join(" · ")
-              : undefined
+              : ownWorkspace
+                ? [ownWorkspace.name, session?.launch.model].filter(Boolean).join(" · ")
+                : undefined
           }
           onBack={back}
           // One notice at a time (design language 3.2): this Session's own end outranks it,
@@ -246,7 +253,11 @@ export function TerminalPage({
       ) : ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>This Session has ended</AlertTitle>
-          <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
+          <AlertDescription>
+            {ownWorkspace
+              ? "Its Workspace can start Skills setup again."
+              : "Open the Idea to continue its conversation."}
+          </AlertDescription>
         </Alert>
       ) : null}
       <div className="relative min-h-0 flex-1 bg-background p-1">
@@ -294,7 +305,7 @@ export function TerminalPage({
   );
 
   return (
-    <WithPipelinePanel state={state} idea={idea}>
+    <WithPipelinePanel state={state} workspaceId={workspaceId} currentIdeaId={idea?.id}>
       {terminal}
     </WithPipelinePanel>
   );
