@@ -38,10 +38,16 @@ export class Sessions {
 
   async list(): Promise<Session[]> {
     const states = await this.tmux.sessionStates();
-    return this.store.sessions().map(({ conversationId: _, ...row }) => ({
-      ...row,
-      state: states.get(row.id) ?? "stopped",
-    }));
+    const done = new Set(
+      this.store
+        .ideas()
+        .filter((idea) => idea.doneAt !== null)
+        .map((idea) => idea.id),
+    );
+    return this.store.sessions().map(({ conversationId: _, ...row }) => {
+      const state = states.get(row.id) ?? "stopped";
+      return { ...row, state, finished: state !== "stopped" && done.has(row.ideaId) };
+    });
   }
 
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
@@ -170,7 +176,10 @@ export class Sessions {
     await this.end(sessionId);
   }
 
-  /** Ends every Session of these Ideas, running or exited, before their rows are deleted. */
+  /**
+   * Ends every Session of these Ideas, running or exited. Their rows stay, so Continue can
+   * carry on their conversations, until the Ideas themselves are deleted.
+   */
   async endForIdeas(ideaIds: ReadonlySet<string>): Promise<void> {
     for (const row of this.store.sessions()) {
       if (ideaIds.has(row.ideaId)) await this.end(row.id);

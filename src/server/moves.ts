@@ -2,11 +2,16 @@
  * A Move as one operation (#20): change the Idea's place and record it, open its Issue when it
  * enters the Pipeline, then open or carry on its Session by the target Stage's Session policy.
  */
-import type { MoveResponse } from "../shared/api.ts";
+import type { Idea, MoveResponse } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
 import type { IssueOutcome, IssueTracker } from "./issues.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
 import type { Store } from "./store.ts";
+
+/** How a Move to Done treats the Idea's Sessions: they keep running unless asked to stop. */
+export interface Finishing {
+  stopSessions?: boolean;
+}
 
 export class Moves {
   private readonly store: Store;
@@ -36,10 +41,32 @@ export class Moves {
    * Moves an Idea along a route of its Stage (#62), which opens what a Move to the route's
    * Stage opens. A route to Done finishes the Idea and opens nothing.
    */
-  async take(ideaId: string, routeId: string): Promise<MoveResponse> {
+  async take(
+    ideaId: string,
+    routeId: string,
+    finishing: Finishing = {},
+  ): Promise<MoveResponse> {
+    if (finishing.stopSessions && this.store.route(routeId).toStageId !== null) {
+      throw new RangeError("Only a Route to Done can stop Sessions");
+    }
     const from = this.store.idea(ideaId).stageId;
     this.store.takeRoute(ideaId, routeId);
+    await this.stopIfAsked(ideaId, finishing);
     return this.arrive(ideaId, from);
+  }
+
+  /**
+   * Finishes an Idea at any Stage. It opens nothing, and leaves the Idea's Sessions running
+   * unless `stopSessions` asks to stop them (#84).
+   */
+  async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
+    const idea = this.store.finishIdea(ideaId);
+    await this.stopIfAsked(ideaId, finishing);
+    return idea;
+  }
+
+  private async stopIfAsked(ideaId: string, { stopSessions }: Finishing): Promise<void> {
+    if (stopSessions) await this.sessions.endForIdeas(new Set([ideaId]));
   }
 
   /**

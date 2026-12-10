@@ -23,6 +23,15 @@ export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
   return targets;
 }
 
+/**
+ * Finishes an Idea with `finish`, asking first whether its running Sessions should stop
+ * (#84). `finish` takes the answer.
+ */
+export type ConfirmFinish = (
+  idea: Idea,
+  finish: (stopSessions: boolean) => Promise<unknown>,
+) => Promise<void>;
+
 /** A Move an Idea offers as a button, ahead of the picker. */
 export interface MoveOffer extends RouteWords {
   key: string;
@@ -34,7 +43,11 @@ export interface MoveOffer extends RouteWords {
  * the Idea queue. A Route without a name reads as where it goes: "Move to Spec", "Finish". A
  * Done Idea, or one at a Stage that no longer exists, offers none.
  */
-export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
+export function moveOffers(
+  idea: Idea,
+  stages: Stage[],
+  confirmFinish: ConfirmFinish,
+): MoveOffer[] {
   if (idea.doneAt !== null) return [];
   if (idea.stageId === null) {
     const first = stages[0];
@@ -43,7 +56,7 @@ export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
       {
         key: first.id,
         label: `Move to ${first.name}`,
-        take: () => moveIdeaTo(idea.id, first.id),
+        take: () => moveIdeaTo(idea, first.id, confirmFinish),
       },
     ];
   }
@@ -51,7 +64,10 @@ export function moveOffers(idea: Idea, stages: Stage[]): MoveOffer[] {
   return routes.map((route) => ({
     key: route.id,
     ...routeWords(stages, route),
-    take: async () => landIn((await api.takeRoute(idea.id, route.id)).sessionId),
+    take: () =>
+      route.toStageId === null
+        ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
+        : api.takeRoute(idea.id, route.id).then(({ sessionId }) => landIn(sessionId)),
   }));
 }
 
@@ -61,13 +77,18 @@ function landIn(sessionId: string | null): void {
 }
 
 /**
- * Moves the Idea to a picker's value: finishes it for Done; otherwise moves it and lands in the
- * terminal of the Session the Move opened or carried on, if it did.
+ * Moves the Idea to a picker's value: finishes it for Done, asking first when its Sessions
+ * run; otherwise moves it and lands in the terminal of the Session the Move opened or carried
+ * on, if it did.
  */
-export async function moveIdeaTo(id: string, value: string): Promise<void> {
+export async function moveIdeaTo(
+  idea: Idea,
+  value: string,
+  confirmFinish: ConfirmFinish,
+): Promise<void> {
   if (value === DONE) {
-    await api.finishIdea(id);
+    await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
-  landIn((await api.moveIdea(id, toStageId(value))).sessionId);
+  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId);
 }

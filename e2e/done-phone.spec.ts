@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { answerFinish } from "./session.ts";
 
 let h: Harness;
 
@@ -37,6 +38,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
     .click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
+  await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
 
@@ -85,6 +87,7 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
     .click();
   await page.getByLabel("Stage").click();
   await page.getByRole("option", { name: "Done" }).click();
+  await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect
     .poll(async () => (await h.state()).ideas.find((i) => i.id === idea.body.id)?.doneAt)
     .toEqual(expect.any(Number));

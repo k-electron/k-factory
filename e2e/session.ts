@@ -18,3 +18,14 @@ export async function openGrillSession(h: Harness, page: Page): Promise<string> 
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   return new URL(page.url()).pathname.split("/").at(-1) ?? "";
 }
+
+/**
+ * Answers the question Finish asks when the Idea's Session still runs (#84): "Finish" leaves
+ * it running, "Stop its Sessions" stops it.
+ */
+export async function answerFinish(
+  page: Page,
+  answer: "Finish" | "Stop its Sessions" = "Finish",
+): Promise<void> {
+  await page.getByRole("alertdialog").getByRole("button", { name: answer }).click();
+}

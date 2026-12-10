@@ -2,6 +2,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { answerFinish } from "./session.ts";
 
 let h: Harness;
 
@@ -71,6 +72,7 @@ test("Finish takes the Idea to Done", async ({ page }) => {
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
+  await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
 
