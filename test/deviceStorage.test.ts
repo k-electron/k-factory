@@ -17,7 +17,9 @@ const names = (maxChars?: number) =>
     version: 2,
     empty: [],
     read: (value) =>
-      Array.isArray(value) && value.every((v) => typeof v === "string") ? value : undefined,
+      Array.isArray(value) && value.every((v) => typeof v === "string")
+        ? value
+        : undefined,
     readUnversioned: (stored) => stored.split(","),
     write: (value) => (value.length === 0 ? undefined : value),
     maxChars,

@@ -1,4 +1,4 @@
-import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage";
+import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage.ts";
 
 /**
  * What the Owner has written in a Session's Compose field and not sent (ticket 144): a draft
@@ -8,19 +8,25 @@ import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage";
 
 type Drafts = Readonly<Record<string, string>>;
 
-const drafts = deviceValue<Drafts>(
-  "k-factory.compose-drafts",
-  (stored) => {
-    const value = parsedJson(stored);
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-    return Object.fromEntries(
-      Object.entries(value).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    );
-  },
-  (value) => (Object.keys(value).length === 0 ? null : JSON.stringify(value)),
-);
+/** Only drafts, by Session id, from what is stored. */
+function readDrafts(value: unknown): Drafts | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return undefined;
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+const drafts = deviceValue<Drafts>({
+  name: "compose-drafts",
+  version: 1,
+  empty: {},
+  read: readDrafts,
+  readUnversioned: (stored) => readDrafts(parsedJson(stored)),
+  write: (value) => (Object.keys(value).length === 0 ? undefined : value),
+});
 
 /** The Session's draft, "" when there is none. */
 export function useComposeDraft(sessionId: string): string {

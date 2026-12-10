@@ -1,5 +1,5 @@
-import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage";
-import { useIsPhone } from "./hooks";
+import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage.ts";
+import { useIsPhone } from "./hooks.ts";
 
 /**
  * Whether Smart typing (ADR 0008) is on for a Session: offered only on an iPhone in the phone
@@ -9,16 +9,20 @@ import { useIsPhone } from "./hooks";
  */
 
 /** The Sessions Smart typing is off for, by Session id. */
-const sessionsOff = deviceValue<ReadonlySet<string>>(
-  "k-factory.smart-typing",
-  (stored) => {
-    const value = parsedJson(stored);
-    return new Set(
-      Array.isArray(value) ? value.filter((id) => typeof id === "string") : [],
-    );
-  },
-  (value) => (value.size === 0 ? null : JSON.stringify([...value])),
-);
+const sessionsOff = deviceValue<ReadonlySet<string>>({
+  name: "smart-typing",
+  version: 1,
+  empty: new Set(),
+  read: readIds,
+  readUnversioned: (stored) => readIds(parsedJson(stored)),
+  write: (value) => (value.size === 0 ? undefined : [...value]),
+});
+
+/** The Session ids in what is stored. */
+function readIds(value: unknown): ReadonlySet<string> | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return new Set(value.filter((id) => typeof id === "string"));
+}
 
 /** Whether the Session has Smart typing on, as chosen (on unless switched off). */
 export function useSmartTypingChoice(sessionId: string): boolean {

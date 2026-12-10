@@ -1,5 +1,5 @@
-import { deviceValue } from "./deviceStorage";
-import { navigate } from "./route";
+import { deviceValue } from "./deviceStorage.ts";
+import { navigate } from "./route.ts";
 
 /**
  * Which view of a Session opens (ticket 146): the one the Owner last chose on this Device, kept
@@ -14,11 +14,15 @@ export const isSessionView = (value: unknown): value is SessionView =>
   value === "reading" || value === "terminal";
 
 /** The view the Owner last chose on this Device, or null before any. */
-const chosenView = deviceValue<SessionView | null>(
-  "k-factory.session-view",
-  (stored) => (isSessionView(stored) ? stored : null),
-  (value) => value,
-);
+const chosenView = deviceValue<SessionView | null>({
+  name: "session-view",
+  version: 1,
+  empty: null,
+  read: (value) => (isSessionView(value) ? value : undefined),
+  // Before versions the view was stored bare.
+  readUnversioned: (stored) => (isSessionView(stored) ? stored : undefined),
+  write: (value) => value ?? undefined,
+});
 
 /**
  * Marks the history entry of a Session just opened with its Prompt typed in. In the entry, not
