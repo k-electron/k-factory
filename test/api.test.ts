@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   Flow,
   Idea,
@@ -1174,6 +1174,24 @@ describe("Issues", () => {
     await move(created.id, (await stage("Build")).id);
     expect(readRepo(h.project).issues).toHaveLength(1);
     expect((await h.state()).ideas[0]?.issue).toBe("#41");
+  });
+
+  test("an Idea removed while its Issue is still opening stays removed, and nothing breaks", async () => {
+    const errors = vi.spyOn(console, "error");
+    try {
+      const ws = await workspace();
+      const releaseGh = h.holdGh();
+      const created = await idea(ws.id);
+      await eventually(() => expect(h.ghCalls()).not.toHaveLength(0));
+      await h.api("DELETE", `/api/ideas/${created.id}`);
+      releaseGh();
+      await eventually(() => expect(readRepo(h.project).issues).toHaveLength(1));
+      await pause(200);
+      expect((await h.state()).ideas).toEqual([]);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
   });
 
   test("the Prompt names the Idea's Issue", async () => {
