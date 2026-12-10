@@ -1,31 +1,220 @@
 #!/usr/bin/env node
-// A stand-in for the GitHub CLI. It knows `gh issue create --title T --body B`: it records
-// its arguments and folder in $KF_TEST_LOG/gh-calls.jsonl and prints a new Issue's URL, as
-// gh does. In a folder holding a file called `no-github` it fails as gh does in a folder with
-// no GitHub remote. While the folder holds `gh-hold` it waits, like a slow network; with
-// `gh-silent` it fails without a word.
+// A stand-in for the GitHub CLI that is a small, stateful GitHub (#85). It answers `gh api`
+// REST calls for the repo of the folder it runs in, keeping that repo's issues, labels,
+// sub-issues and blocked-by links in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
+// and edits it). Every run is logged, with the status it answered, to $KF_TEST_LOG/gh-calls.jsonl.
+//
+// Like gh, it fills `{owner}` and `{repo}` from the folder's remote, prints the status line and
+// headers before the body with `--include`, sends `If-None-Match` from `-H` and answers 304 when
+// the ETag still matches, and exits 1 with `gh: …` on stderr for any status above 299.
+//
+// Switches, as files in the folder: `no-github` fails as gh does with no GitHub remote;
+// `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word.
+import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const REPO_FILE = ".fake-github.json";
 const log = process.env.KF_TEST_LOG;
 const args = process.argv.slice(2);
-if (log) {
+
+// A call is logged when it starts, so a test can see one still held; its status when it ends.
+if (log)
   appendFileSync(
     join(log, "gh-calls.jsonl"),
-    `${JSON.stringify({ args, cwd: process.cwd() })}\n`,
+    `${JSON.stringify({ id: process.pid, args, cwd: process.cwd() })}\n`,
+  );
+
+function record(status) {
+  if (log && status)
+    appendFileSync(
+      join(log, "gh-statuses.jsonl"),
+      `${JSON.stringify({ id: process.pid, status })}\n`,
+    );
+}
+
+function fail(message, status) {
+  record(status);
+  if (message) process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+
+if (args[0] !== "api") fail(`unknown command ${args.join(" ")}`);
+while (existsSync("gh-hold")) await new Promise((done) => setTimeout(done, 50));
+if (existsSync("gh-silent")) fail("");
+if (existsSync("no-github")) fail("no git remotes found");
+
+// `gh api <path> [-X METHOD] [-f key=value]... [-H "Name: value"]... [--include]`
+let method;
+let include = false;
+const fields = {};
+const headers = {};
+let path;
+for (let i = 1; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === "-X" || arg === "--method") method = args[++i];
+  else if (arg === "-i" || arg === "--include") include = true;
+  else if (["-f", "--raw-field", "-F", "--field"].includes(arg)) {
+    const pair = args[++i];
+    const at = pair.indexOf("=");
+    const key = pair.slice(0, at);
+    const value = pair.slice(at + 1);
+    if (key.endsWith("[]")) {
+      fields[key.slice(0, -2)] ??= [];
+      fields[key.slice(0, -2)].push(value);
+    } else fields[key] = value;
+  } else if (arg === "-H" || arg === "--header") {
+    const header = args[++i];
+    const at = header.indexOf(":");
+    headers[header.slice(0, at).trim().toLowerCase()] = header.slice(at + 1).trim();
+  } else path = arg;
+}
+method ??= Object.keys(fields).length ? "POST" : "GET";
+const url = new URL(
+  path.replace("{owner}", "example").replace("{repo}", "project"),
+  "https://api.github.invalid/",
+);
+
+const repo = existsSync(REPO_FILE)
+  ? JSON.parse(readFileSync(REPO_FILE, "utf8"))
+  : { nextNumber: 41, issues: [], labels: [], version: 0 };
+let changed = false;
+
+const asJson = (issue) => ({
+  id: issue.number * 1000,
+  number: issue.number,
+  title: issue.title,
+  body: issue.body,
+  state: issue.state,
+  state_reason: issue.stateReason,
+  labels: issue.labels.map((name) => ({ name })),
+  html_url: `https://github.com/example/project/issues/${issue.number}`,
+});
+const issueNumbered = (n) => repo.issues.find((issue) => issue.number === Number(n));
+const notFound = [404, { message: "Not Found" }];
+
+function labels() {
+  if (method === "GET") return [200, repo.labels];
+  if (repo.labels.some((l) => l.name === fields.name))
+    return [422, { message: "Validation Failed" }];
+  const label = {
+    name: fields.name,
+    color: fields.color ?? "ededed",
+    description: fields.description ?? "",
+  };
+  repo.labels.push(label);
+  changed = true;
+  return [201, label];
+}
+
+function issues() {
+  if (method === "POST") {
+    const issue = {
+      number: repo.nextNumber++,
+      title: fields.title ?? "",
+      body: fields.body ?? "",
+      state: "open",
+      stateReason: null,
+      labels: fields.labels ?? [],
+      subIssues: [],
+      blockedBy: [],
+    };
+    repo.issues.push(issue);
+    changed = true;
+    return [201, asJson(issue)];
+  }
+  const want = url.searchParams.get("labels")?.split(",").filter(Boolean) ?? [];
+  const state = url.searchParams.get("state") ?? "open";
+  const list = repo.issues
+    .filter((issue) => want.every((label) => issue.labels.includes(label)))
+    .filter((issue) => state === "all" || issue.state === state);
+  return [200, list.map(asJson)];
+}
+
+function oneIssue(issue, sub, subId, rest) {
+  if (sub === undefined) {
+    if (method === "PATCH") {
+      for (const key of ["title", "body", "state"])
+        if (key in fields) issue[key] = fields[key];
+      if ("state_reason" in fields) issue.stateReason = fields.state_reason;
+      if ("labels" in fields) issue.labels = fields.labels;
+      if (fields.state === "open") issue.stateReason = null;
+      changed = true;
+    }
+    return [200, asJson(issue)];
+  }
+  if (sub === "labels") {
+    if (method === "POST") {
+      for (const name of fields.labels ?? [])
+        if (!issue.labels.includes(name)) issue.labels.push(name);
+      changed = true;
+    } else if (method === "DELETE") {
+      const name = decodeURIComponent(subId ?? "");
+      if (!issue.labels.includes(name)) return [404, { message: "Label does not exist" }];
+      issue.labels = issue.labels.filter((label) => label !== name);
+      changed = true;
+    }
+    return [200, issue.labels.map((name) => ({ name }))];
+  }
+  if (sub === "sub_issues") {
+    if (method === "POST") {
+      const child = repo.issues.find(
+        (i) => i.number * 1000 === Number(fields.sub_issue_id),
+      );
+      if (!child) return [422, { message: "Validation Failed" }];
+      issue.subIssues.push(child.number);
+      changed = true;
+      return [201, asJson(issue)];
+    }
+    return [200, issue.subIssues.map(issueNumbered).filter(Boolean).map(asJson)];
+  }
+  if (sub === "dependencies" && subId === "blocked_by" && rest === undefined)
+    return [200, issue.blockedBy.map(issueNumbered).filter(Boolean).map(asJson)];
+  return notFound;
+}
+
+function route() {
+  const [r, owner, name, kind, number, sub, subId, rest] = url.pathname
+    .split("/")
+    .filter(Boolean);
+  if (r !== "repos" || owner !== "example" || name !== "project") return notFound;
+  if (kind === "labels" && number === undefined) return labels();
+  if (kind !== "issues") return notFound;
+  if (number === undefined) return issues();
+  const issue = issueNumbered(number);
+  return issue ? oneIssue(issue, sub, subId, rest) : notFound;
+}
+
+const [answered, body] = route();
+if (changed) {
+  repo.version = (repo.version ?? 0) + 1;
+  writeFileSync(REPO_FILE, JSON.stringify(repo, null, 2));
+}
+const text = JSON.stringify(body);
+const etag = `W/"${createHash("sha1").update(text).digest("hex")}"`;
+const status =
+  method === "GET" && answered === 200 && headers["if-none-match"] === etag
+    ? 304
+    : answered;
+const reasons = {
+  200: "OK",
+  201: "Created",
+  304: "Not Modified",
+  404: "Not Found",
+  422: "Unprocessable Entity",
+};
+if (include) {
+  process.stdout.write(`HTTP/2.0 ${status} ${reasons[status]}\n`);
+  process.stdout.write(
+    `Content-Type: application/json; charset=utf-8\nEtag: ${etag}\n\n`,
   );
 }
-if (args[0] !== "issue" || args[1] !== "create") {
-  process.stderr.write(`unknown command ${args.join(" ")}\n`);
-  process.exit(1);
+if (status !== 304) process.stdout.write(text);
+record(status);
+if (status > 299) {
+  // exitCode, not exit(): a pipe takes stdout's write after this script would have ended.
+  process.stderr.write(
+    status === 304 ? "gh: HTTP 304\n" : `gh: ${body.message} (HTTP ${status})\n`,
+  );
+  process.exitCode = 1;
 }
-while (existsSync("gh-hold")) await new Promise((done) => setTimeout(done, 50));
-if (existsSync("gh-silent")) process.exit(1);
-if (existsSync("no-github")) {
-  process.stderr.write("no git remotes found\n");
-  process.exit(1);
-}
-const counter = join(log ?? ".", "gh-count");
-const next = existsSync(counter) ? Number(readFileSync(counter, "utf8")) + 1 : 41;
-writeFileSync(counter, String(next));
-process.stdout.write(`https://github.com/example/project/issues/${next}\n`);

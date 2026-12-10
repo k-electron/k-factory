@@ -4,7 +4,7 @@
  */
 import type { Idea, MoveResponse } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
-import type { IssueOutcome, IssueTracker } from "./issues.ts";
+import type { GitHub, IssueOutcome } from "./github.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
 import type { Store } from "./store.ts";
 
@@ -16,14 +16,14 @@ export interface Finishing {
 export class Moves {
   private readonly store: Store;
   private readonly sessions: Sessions;
-  private readonly issues: IssueTracker;
+  private readonly github: GitHub;
   /** Issues being opened, by Idea, so a Move made meanwhile waits rather than opening another. */
   private readonly opening = new Map<string, Promise<void>>();
 
-  constructor(store: Store, sessions: Sessions, issues: IssueTracker) {
+  constructor(store: Store, sessions: Sessions, github: GitHub) {
     this.store = store;
     this.sessions = sessions;
-    this.issues = issues;
+    this.github = github;
   }
 
   /**
@@ -106,7 +106,7 @@ export class Moves {
     const idea = this.store.idea(ideaId);
     const { folder } = this.store.workspace(idea.workspaceId);
     const outcome: IssueOutcome = isFolder(folder)
-      ? await this.issues.open(folder, idea.title, idea.notes)
+      ? await this.github.openIssue(folder, idea.title, idea.notes)
       : { error: "The Workspace's folder is missing" };
     if (this.store.idea(ideaId).issue === "") this.store.setIssue(ideaId, outcome);
   }

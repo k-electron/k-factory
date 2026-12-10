@@ -81,11 +81,14 @@ test("a snapshot of a folder with no GitHub repo says why", async () => {
 });
 
 test("only the GitHub module runs gh", () => {
+  // Wiring may pass the program's name along; running it takes a child process.
   const dir = resolve("src/server");
   const runsGh = readdirSync(dir)
     .filter((file) => file.endsWith(".ts"))
-    .filter((file) => /ghProgram|"gh"/.test(readFileSync(join(dir, file), "utf8")))
-    .filter((file) => file !== "config.ts");
+    .filter((file) => {
+      const code = readFileSync(join(dir, file), "utf8");
+      return code.includes("node:child_process") && /ghProgram|"gh"/.test(code);
+    });
   expect(runsGh).toEqual(["github.ts"]);
 });
 
