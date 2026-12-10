@@ -87,6 +87,8 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  // Text in the terminal palette's red, for checking the palette the terminal draws in (#125).
+  if (line === "/red") process.stdout.write("\x1b[31mred-mark\x1b[0m\r\n");
   // The pane's size as the line is read, asked of the terminal itself rather than waiting
   // for the resize signal (#52).
   if (line === "/size") {
