@@ -91,7 +91,7 @@ export async function startServer(
     stop() {
       stopping ??= (async () => {
         changes.stop();
-        sessions.close();
+        await sessions.close();
         terminals.closeAll();
         await new Promise<void>((resolve) => {
           server.close(() => resolve());
