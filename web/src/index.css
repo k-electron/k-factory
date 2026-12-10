@@ -1,48 +1,49 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/geist";
 @import "@xterm/xterm/css/xterm.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * shadcn/ui theme tokens, taken from k-bench. The app is dark only. The greys are untinted, and
- * the terminal draws in --background and --foreground. Blue is the one accent.
+ * shadcn/ui theme tokens in GitHub's Primer colours (#123), light on `:root` and dark on `.dark`.
+ * Each value is Primer's own, named in its comment, so it can be checked against Primer's
+ * primitives. `web/src/mode.ts` puts `.dark` on the root when the Device is in dark mode.
  */
 :root {
-  /* Native scrollbars and controls render dark too; `web/index.html` says the same before this loads. */
-  color-scheme: dark;
-  --background: oklch(0.2 0 0);
-  --foreground: oklch(0.96 0 0);
-  --card: oklch(0.225 0 0);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.24 0 0);
-  --popover-foreground: oklch(0.96 0 0);
-  --primary: oklch(0.62 0.19 258);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.27 0 0);
-  --secondary-foreground: oklch(0.96 0 0);
-  --muted: oklch(0.26 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --accent: oklch(0.27 0 0);
-  --accent-foreground: oklch(0.96 0 0);
-  --destructive: oklch(0.68 0.2 22);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
+  color-scheme: light;
+  --background: #ffffff; /* bgColor-default */
+  --foreground: #1f2328; /* fgColor-default */
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff; /* overlay-bgColor */
+  --popover-foreground: var(--foreground);
+  --primary: #0969da; /* bgColor-accent-emphasis */
+  --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  --secondary: #f6f8fa; /* control-bgColor-rest */
+  --secondary-foreground: var(--foreground);
+  --muted: #f6f8fa; /* bgColor-muted */
+  --muted-foreground: #59636e; /* fgColor-muted */
+  --accent: #eff2f5; /* control-bgColor-hover */
+  --accent-foreground: var(--foreground);
+  --destructive: #cf222e; /* bgColor-danger-emphasis */
+  --border: #d1d9e0; /* borderColor-default */
+  --input: #d1d9e0;
   --ring: var(--primary);
   --radius: 0.625rem;
-  --sidebar: oklch(0.175 0 0);
-  --sidebar-foreground: oklch(0.93 0 0);
+  --sidebar: #f6f8fa; /* bgColor-muted */
+  --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.25 0 0);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: var(--primary);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   /* The marker of a running Session. */
-  --status-live: oklch(0.75 0.16 150);
+  --status-live: #1a7f37; /* fgColor-success */
   /* The marker of a Session that needs the Owner: Waiting or a Bell (#5). */
-  --status-attention: oklch(0.8 0.15 75);
-  /* Each Flow's line and dot (#95). */
+  --status-attention: #9a6700; /* fgColor-attention */
+  /* Each Flow's line and dot (#95), tuned for dark; light values come with #126. */
   --flow-blue: oklch(0.65 0.17 255);
   /* Small, the Grill line's path for small work (#100): a lighter, cooler blue. */
   --flow-sky: oklch(0.82 0.1 225);
@@ -54,7 +55,28 @@
   --flow-pink: oklch(0.7 0.18 350);
 }
 
+.dark {
+  color-scheme: dark;
+  --background: #0d1117; /* bgColor-default */
+  --foreground: #f0f6fc; /* fgColor-default */
+  --card: #151b23; /* bgColor-muted */
+  --popover: #151b23; /* overlay-bgColor */
+  --primary: #1f6feb; /* bgColor-accent-emphasis */
+  --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  --secondary: #212830; /* control-bgColor-rest */
+  --muted: #151b23; /* bgColor-muted */
+  --muted-foreground: #9198a1; /* fgColor-muted */
+  --accent: #262c36; /* control-bgColor-hover */
+  --destructive: #da3633; /* bgColor-danger-emphasis */
+  --border: #3d444d; /* borderColor-default */
+  --input: #3d444d;
+  --sidebar: #010409; /* bgColor-inset */
+  --status-live: #3fb950; /* fgColor-success */
+  --status-attention: #d29922; /* fgColor-attention */
+}
+
 @theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
