@@ -9,7 +9,7 @@ import {
   routeWords,
   toStageId,
 } from "./place";
-import { navigate } from "./route";
+import { openWithPromptTyped } from "./sessionView";
 
 /** Where an Idea can be moved, as a picker lists it. */
 export interface MoveTarget {
@@ -125,7 +125,7 @@ export type Land = (sessionId: string | null) => void;
 
 /** Goes to the terminal of the Session a Move opened or carried on, if it did. */
 export function landIn(sessionId: string | null): void {
-  if (sessionId) navigate({ page: "terminal", sessionId });
+  if (sessionId) openWithPromptTyped(sessionId);
 }
 
 /**

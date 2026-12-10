@@ -56,6 +56,7 @@ import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
+import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
@@ -407,7 +408,7 @@ function OpenSession({
   const open = () =>
     void opening.run(async () => {
       const { sessionId } = await api.openSession(idea.id, { policy });
-      navigate({ page: "terminal", sessionId });
+      openWithPromptTyped(sessionId);
     });
 
   const continuesRunning = policy === "continue" && last?.state === "running";

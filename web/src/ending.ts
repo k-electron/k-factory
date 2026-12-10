@@ -1,7 +1,7 @@
 import type { Session, SessionEnding } from "../../src/shared/api.ts";
 import { useAction } from "./action";
 import { api } from "./api";
-import { navigate } from "./route";
+import { openWithPromptTyped } from "./sessionView";
 
 /** Why a Session stopped, in a sentence for its page or its row (ticket 149). */
 export function endingWords(ending: SessionEnding): string {
@@ -46,7 +46,7 @@ export function useCarryOn(sessionId: string) {
   const carryOn = () =>
     run(async () => {
       const carried = await api.carryOn(sessionId);
-      navigate({ page: "terminal", sessionId: carried.sessionId });
+      openWithPromptTyped(carried.sessionId);
     });
   return { carryOn, busy, error };
 }
