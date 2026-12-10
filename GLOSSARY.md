@@ -73,7 +73,7 @@ Matt Pocock's full development process, which the default **Flows** follow: Gril
 _Avoid_: SDLC, workflow
 
 **Stage**:
-One step of the **Pipeline**, with its **Prompt** template, **Session policy** and **Launch options**.
+One step of the **Pipeline**, with its **Prompt** template, **Return Prompt**, **Session policy** and **Launch options**.
 _Avoid_: column, state, step
 
 **Move**:
@@ -101,6 +101,10 @@ One time a **Session** was opened for an **Idea** at a **Stage**, by a **Move** 
 **Prompt**:
 The text a **Stage** gives Claude Code for an **Idea**, typed into the **Session** and left for the **Owner** to send or edit.
 _Avoid_: command, message
+
+**Return Prompt**:
+The **Prompt** a **Continue** **Stage** types instead when an **Idea** comes back to it in a conversation that has already been there. Empty, the **Stage** types its **Prompt** again. Grill's points the grilling at what a detour left on the **Idea**'s **Issue**.
+_Avoid_: resume prompt, follow-up prompt
 
 **Session policy**:
 Whether a **Stage** starts a **Fresh** conversation or **Continues** the **Idea**'s last one.

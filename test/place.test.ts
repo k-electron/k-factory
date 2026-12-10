@@ -6,6 +6,7 @@ const stage = (id: string, name: string): Stage => ({
   id,
   name,
   prompt: "",
+  returnPrompt: "",
   policy: "fresh",
   launch: { model: "opus", effort: "high", advisor: "off" },
   routes: [],
