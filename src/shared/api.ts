@@ -68,7 +68,27 @@ export interface Idea {
   unsynced: boolean;
   /** Board changes that weren't applied because GitHub changed the same field meanwhile. */
   notApplied: NotApplied[];
+  /** The sub-issues of its Issue that aren't child Ideas, in GitHub's order, as last read (#90). */
+  tickets: Ticket[];
   updatedAt: number;
+}
+
+/** One of an Idea's tickets: a sub-issue of its Issue that isn't a child Idea (#90). */
+export interface Ticket {
+  number: number;
+  title: string;
+  /** Closed on GitHub. */
+  done: boolean;
+  /** The issue on GitHub. */
+  url: string;
+  /** The open issues it is blocked by; none once they close, or once it is done. */
+  waitingOn: TicketBlocker[];
+}
+
+/** An open issue a ticket is blocked by. */
+export interface TicketBlocker {
+  number: number;
+  title: string;
 }
 
 /**
