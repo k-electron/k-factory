@@ -41,11 +41,12 @@ test("a decision added from an Idea's sheet runs on its Flow, under its parent",
   await expect(decisions.getByRole("textbox", { name: "Decision" })).toHaveValue("");
   await page.keyboard.press("Escape");
 
-  const child = page.getByRole("button", { name: "How do others rank?", exact: true });
-  await expect(child).toHaveAccessibleDescription(/Child of Search/);
   await expect(page.getByRole("button", { name: "Search", exact: true })).toContainText(
     "0 of 1 children done",
   );
+  await page.getByRole("tab", { name: /Research/ }).click();
+  const child = page.getByRole("button", { name: "How do others rank?", exact: true });
+  await expect(child).toHaveAccessibleDescription(/Child of Search/);
   await eventually(() => {
     const repo = readRepo(h.project);
     expect(repo.issues.find((issue) => issue.number === 41)?.subIssues).toEqual([42]);

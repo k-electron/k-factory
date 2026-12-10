@@ -5,14 +5,8 @@
  * is a child Idea too, placed by its `stage:` label like any Issue. Anything else, a `task`
  * included, is a Ticket on the parent's checklist (#90).
  */
+import { DECISION_FLOWS } from "../shared/decisions.ts";
 import type { Label } from "./stage-label.ts";
-
-/** The Flow each kind of wayfinder decision runs, by its label. */
-const DECISION_FLOWS: ReadonlyMap<string, string> = new Map([
-  ["wayfinder:grilling", "Decide"],
-  ["wayfinder:prototype", "Prototype"],
-  ["wayfinder:research", "Research"],
-]);
 
 /**
  * The `wayfinder:` label of a decision run on the Flow named `flowName`, as `/wayfinder` files
