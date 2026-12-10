@@ -52,6 +52,23 @@ test("the terminal shows a Session's screen and types into it", async () => {
   );
 });
 
+test("input sent the moment the socket opens isn't lost (#51)", async () => {
+  // A reconnecting terminal sends what was typed while it was down as soon as it opens,
+  // while the server is still finding the Session.
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const socket = connect(sessionId, { "tailscale-user-login": LOGIN, origin: h.base });
+  let screen = "";
+  socket.on("message", (data) => {
+    screen += data.toString();
+  });
+  socket.once("open", () =>
+    socket.send(JSON.stringify({ type: "input", data: "\x15typed while down\r" })),
+  );
+  await eventually(() => expect(screen).toContain("got: typed while down"));
+  socket.close();
+});
+
 /** The HTTP status an upgrade was refused with, or undefined if it opened. */
 function refusal(socket: WebSocket): Promise<number | undefined> {
   return new Promise((resolve) => {
