@@ -68,8 +68,8 @@ export const api = {
   moveIdea: (id: string, to: string | null) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to }),
   /** Moves the Idea along a Route of its Stage, to the Route's Stage or to Done. */
-  takeRoute: (id: string, route: string) =>
-    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { route }),
+  takeRoute: (id: string, routeId: string) =>
+    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { route: routeId }),
   /** Finishes an Idea at any Stage: it leaves the Pipeline and is Done. */
   finishIdea: (id: string) => request<Idea>("POST", `/api/ideas/${id}/finish`),
   deleteIdea: (id: string) => request<void>("DELETE", `/api/ideas/${id}`),

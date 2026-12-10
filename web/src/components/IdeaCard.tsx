@@ -25,6 +25,7 @@ import { api, type Idea, type Stage } from "../api";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { pickerValueOf } from "../place";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { MoveOfferLabel } from "./MoveOfferLabel";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
 export function IdeaCard({
@@ -63,10 +64,7 @@ export function IdeaCard({
             <DropdownMenuContent align="end">
               {offers.map((offer) => (
                 <DropdownMenuItem key={offer.key} onSelect={() => void offer.take()}>
-                  <ArrowRight /> {offer.label}
-                  {offer.target ? (
-                    <span className="text-muted-foreground"> {offer.target}</span>
-                  ) : null}
+                  <ArrowRight /> <MoveOfferLabel offer={offer} />
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSub>
