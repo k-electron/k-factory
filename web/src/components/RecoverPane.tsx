@@ -1,19 +1,20 @@
-import { ArrowLeft, GitBranch } from "lucide-react";
+import { ArrowLeft, GitBranch, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ChangedFile,
   RecoveredConversation,
   RecoverView,
   UnsavedWork,
 } from "../../../src/shared/api.ts";
-import { failureMessage, useAction, useFailureAt } from "../action";
+import { useAction, useFailureAt } from "../action";
+import { ago } from "../ago";
 import { api, type Idea } from "../api";
 import { navigate } from "../route";
 import { AppSheetBody } from "./AppSheet";
@@ -27,25 +28,14 @@ import { ListRow, ListRowTitle } from "./ListRow";
  * touching the folder.
  */
 export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }) {
-  const [read, setRead] = useState<RecoverView | { error: string } | undefined>();
-  useEffect(() => {
-    let current = true;
-    api
-      .recover(idea.id)
-      .then((found) => current && setRead(found))
-      .catch((caught) => current && setRead({ error: failureMessage(caught) }));
-    return () => {
-      current = false;
-    };
-  }, [idea.id]);
-
+  const [attempt, setAttempt] = useState(0);
   return (
     <>
       <SheetHeader className="flex-row items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
-          className="-ml-2 size-9"
+          className="-ml-2 size-9 pointer-coarse:size-11"
           aria-label="Back to the Idea"
           onClick={onBack}
         >
@@ -57,26 +47,75 @@ export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }
         </div>
       </SheetHeader>
       <AppSheetBody>
-        {read === undefined ? (
-          <p className="flex items-center gap-2 text-muted-foreground text-sm">
-            <Spinner /> Reading the Idea's conversations and folder…
-          </p>
-        ) : "error" in read ? (
-          <Alert variant="destructive" role="status">
-            <AlertDescription>
-              Can't read what there is to recover: {read.error}. Go back and open Recover
-              again to try again.
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            <Conversations conversations={read.conversations} ideaId={idea.id} />
-            <Separator />
-            <UnsavedWorkSection changes={read.changes} ideaId={idea.id} />
-          </>
-        )}
+        {/* Retry reads again from scratch: a new key is a new read. */}
+        <RecoverRead
+          key={attempt}
+          ideaId={idea.id}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       </AppSheetBody>
     </>
+  );
+}
+
+function RecoverRead({ ideaId, onRetry }: { ideaId: string; onRetry: () => void }) {
+  const [read, setRead] = useState<RecoverView | "failed" | undefined>();
+  useEffect(() => {
+    let current = true;
+    api
+      .recover(ideaId)
+      .then((found) => current && setRead(found))
+      .catch(() => current && setRead("failed"));
+    return () => {
+      current = false;
+    };
+  }, [ideaId]);
+
+  if (read === undefined) return <Reading />;
+  if (read === "failed") {
+    return (
+      <Alert variant="destructive" role="status">
+        <AlertTitle>Couldn't read what there is to recover</AlertTitle>
+        <AlertDescription>
+          <p>k-factory couldn't read the Idea's conversations or its folder.</p>
+          <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
+            Retry
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <>
+      <Conversations conversations={read.conversations} ideaId={ideaId} />
+      <Separator />
+      <UnsavedWorkSection changes={read.changes} ideaId={ideaId} />
+    </>
+  );
+}
+
+/**
+ * The two sections' shape while Recover reads, kept from the start so nothing shifts, and shown
+ * only after a second: a quick read shows nothing (design language 3.3).
+ */
+function Reading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div
+      className={slow ? "grid gap-3" : "invisible grid gap-3"}
+      role="status"
+      aria-label="Reading the Idea's conversations and folder"
+    >
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="mt-2 h-5 w-32" />
+      <Skeleton className="h-14 w-full" />
+    </div>
   );
 }
 
@@ -118,8 +157,11 @@ function Conversations({
                       {conversation.stage || "A removed Stage"} · {conversation.model}
                     </ListRowTitle>
                     <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-                      <time dateTime={new Date(conversation.seenAt).toISOString()}>
-                        {new Date(conversation.seenAt).toLocaleString()}
+                      <time
+                        dateTime={new Date(conversation.seenAt).toISOString()}
+                        title={new Date(conversation.seenAt).toLocaleString()}
+                      >
+                        {ago(conversation.seenAt, Date.now())}
                       </time>
                       {missing ? (
                         <Badge
@@ -154,7 +196,7 @@ function Conversations({
                           )
                         }
                       >
-                        Carry on
+                        <RotateCcw /> Carry on
                       </Button>
                     </Callout>
                   </ItemActions>
@@ -213,15 +255,13 @@ function UnsavedWorkSection({
             ))}
           </ItemGroup>
           {branch ? (
-            <Alert role="status">
-              <GitBranch />
-              <AlertDescription>
-                <p>
-                  Saved to <span className="font-mono">{branch}</span>. The folder is as
-                  it was.
-                </p>
-              </AlertDescription>
-            </Alert>
+            <p role="status" className="flex items-start gap-2 text-sm">
+              <GitBranch className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                Saved to <span className="break-all font-mono">{branch}</span>. The folder
+                is as it was.
+              </span>
+            </p>
           ) : (
             <Callout error={saving.error}>
               <Button

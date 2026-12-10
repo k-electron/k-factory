@@ -131,6 +131,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | GitHub read / trouble / local    | `CloudCheck` / `CloudAlert` / `HardDrive`          |
 | Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
 | Carry on                         | `RotateCcw`                                        |
+| Recover / Save to a branch       | `LifeBuoy` / `GitBranch`                           |
 | Terminal view / Reading view     | `SquareTerminal` / `BookOpen`                      |
 | Start Session / Close Session    | `Play` / `Square`                                  |
 | Settings / Workspace settings    | `Settings` / `SlidersHorizontal`                   |
@@ -205,7 +206,7 @@ line), and it follows shadcn's style and these tokens.
 ### 3.1 Navigation and wayfinding (10, 11, 16)
 
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
-  sheet over its board; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
+  sheet over its board, `/w/:id/i/:idea/recover` its Recover pane; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
   or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor. Opening a
   sheet, tab or view adds a history entry.
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
