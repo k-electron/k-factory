@@ -367,6 +367,12 @@ export function createApp({
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
   });
 
+  app.get("/api/sessions/:id/transcript", async (c) => {
+    const page = await sessions.transcript(c.req.param("id"), c.req.query("before"));
+    if (!page) throw new NotFound("No such Session");
+    return c.json(page);
+  });
+
   app.delete("/api/sessions/:id", async (c) => {
     await sessions.stop(c.req.param("id"));
     return c.body(null, 204);

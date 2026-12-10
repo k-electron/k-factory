@@ -14,6 +14,7 @@ import type {
   Workspace,
 } from "../../src/shared/api.ts";
 import type { LaunchOverrides } from "../../src/shared/launch-options.ts";
+import { type TranscriptPage, transcriptPath } from "../../src/shared/transcript.ts";
 
 export class ApiError extends Error {}
 
@@ -107,6 +108,9 @@ export const api = {
   openSession: (ideaId: string, body: OpenSessionRequest) =>
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),
   stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
+  /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
+  transcript: (id: string, before?: string) =>
+    request<TranscriptPage>("GET", transcriptPath(id, before)),
 };
 
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };

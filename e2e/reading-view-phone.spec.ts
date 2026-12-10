@@ -82,7 +82,7 @@ test("thinking, tool calls and unknown entries are folded until opened", async (
   await expect(text.getByText(/kf-unknown-entry/)).toBeVisible();
   const long = text.getByRole("button", { name: /^Bash cat made-up\.log/ });
   await long.click();
-  await expect(text.getByText("Cut: the rest is in the terminal.")).toBeVisible();
+  await expect(text.getByText("Cut here: the result is longer.")).toBeVisible();
 });
 
 test("the terminal takes no keys while the Reading view shows, and comes back as it was", async ({

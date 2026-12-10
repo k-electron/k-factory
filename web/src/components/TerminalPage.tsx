@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { BookOpen, SquareTerminal } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
@@ -18,6 +20,11 @@ import { useKeyboardUp } from "../useKeyboardUp";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
+
+// Its Markdown renderer is the size of the rest of the app, so it loads on first use.
+const ReadingView = lazy(() =>
+  import("./ReadingView").then(({ ReadingView }) => ({ default: ReadingView })),
+);
 
 /**
  * A Session's terminal: the real Claude Code TUI, through tmux. Full screen on a phone or a
@@ -41,6 +48,10 @@ export function TerminalPage({
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
   const [reconnecting, setReconnecting] = useState(false);
+  // Which view of the Session shows (ticket 141). The terminal stays connected under the
+  // Reading view, so switching back draws at once.
+  const [view, setView] = useState<SessionView>("terminal");
+  const reading = view === "reading";
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -99,6 +110,7 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
+          actions={<ViewSwitch view={view} onChange={setView} />}
         />
       )}
       {exited && !ended ? (
@@ -123,8 +135,14 @@ export function TerminalPage({
         </Alert>
       ) : null}
       <div className="relative min-h-0 flex-1 bg-background p-1">
-        {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. */}
-        <div ref={container} className="h-full w-full touch-none" />
+        {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
+            the Reading view covers it, it takes no keys and no taps (inert). */}
+        <div ref={container} className="h-full w-full touch-none" inert={reading} />
+        {reading ? (
+          <Suspense fallback={null}>
+            <ReadingView sessionId={sessionId} />
+          </Suspense>
+        ) : null}
         {reconnecting ? (
           // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51).
           <Badge role="status" variant="secondary" className="absolute top-2 left-2">
@@ -133,7 +151,7 @@ export function TerminalPage({
           </Badge>
         ) : null}
       </div>
-      {!phone ? null : aboveKeyboard ? (
+      {!phone || reading ? null : aboveKeyboard ? (
         <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
       ) : (
         <ExtraKeys
@@ -152,5 +170,42 @@ export function TerminalPage({
     <WithPipelinePanel state={state} idea={idea}>
       {terminal}
     </WithPipelinePanel>
+  );
+}
+
+type SessionView = "reading" | "terminal";
+
+const isSessionView = (value: string): value is SessionView =>
+  value === "reading" || value === "terminal";
+
+/** The switch between a Session's Reading view and its terminal (ticket 141). */
+function ViewSwitch({
+  view,
+  onChange,
+}: {
+  view: SessionView;
+  onChange: (view: SessionView) => void;
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      aria-label="View"
+      value={view}
+      // Radix sends "" when the chosen item is pressed again: the view stays.
+      onValueChange={(value) => isSessionView(value) && onChange(value)}
+    >
+      <ToggleGroupItem value="reading" aria-label="Reading" className="min-h-9 min-w-11">
+        <BookOpen />
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        value="terminal"
+        aria-label="Terminal"
+        className="min-h-9 min-w-11"
+      >
+        <SquareTerminal />
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
