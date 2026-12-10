@@ -13,7 +13,14 @@
 // `gh-fail-page` fails any read of the page number it holds, like a dropped connection;
 // `gh-no-labels` refuses to make labels, like a token that can open issues but not labels.
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmdirSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 // The repo file and its empty state are also in test/fixtures/fake-repo.ts, which this script
@@ -84,6 +91,22 @@ if (
   url.searchParams.get("page") === readFileSync("gh-fail-page", "utf8").trim()
 )
   fail("gh: Bad Gateway (HTTP 502)", 502);
+
+// One call at a time reads, changes and writes the repo file, as GitHub keeps every change: a
+// call that read the file while another was changing it would write back the older copy.
+const LOCK = `${REPO_FILE}.lock`;
+for (;;) {
+  try {
+    mkdirSync(LOCK);
+    break;
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    await new Promise((done) => setTimeout(done, 5));
+  }
+}
+const unlock = () => rmdirSync(LOCK);
+process.on("exit", unlock);
+process.on("SIGTERM", () => process.exit(143)); // a call killed for taking too long unlocks too
 
 const repo = existsSync(REPO_FILE)
   ? JSON.parse(readFileSync(REPO_FILE, "utf8"))
@@ -202,6 +225,8 @@ const [answered, body] = route();
 if (changed) {
   writeFileSync(REPO_FILE, JSON.stringify(repo, null, 2));
 }
+process.off("exit", unlock);
+unlock();
 const text = JSON.stringify(body);
 const etag = `W/"${createHash("sha1").update(text).digest("hex")}"`;
 const status =
