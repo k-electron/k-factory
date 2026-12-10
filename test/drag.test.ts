@@ -141,19 +141,20 @@ test("the chip in the air says what a drop does", () => {
 
 /** #97: a chip held from the keyboard goes stop to stop with the arrow keys, announced. */
 const spots = [
-  { id: "spec", x: 100, y: 100 },
-  { id: "build", x: 100, y: 200 },
-  { id: "retro", x: 100, y: 400 },
-  { id: "other-line", x: 400, y: 210 },
+  { id: "queue", reachable: true },
+  { id: "spec", reachable: true },
+  { id: "build", reachable: true },
+  { id: "review", reachable: false },
+  { id: "retro", reachable: true },
+  { id: "elsewhere", reachable: false },
 ];
 
-test("an arrow key goes to the nearest stop that way, the one most straight ahead", () => {
-  const atReview = { x: 100, y: 300 };
-  expect(nextStop(atReview, spots, "down")?.id).toBe("retro");
-  expect(nextStop(atReview, spots, "up")?.id).toBe("build");
-  expect(nextStop(atReview, spots, "right")?.id).toBe("other-line");
-  expect(nextStop(atReview, spots, "left")).toBeUndefined();
-  expect(nextStop({ x: 100, y: 400 }, spots, "down")).toBeUndefined();
+test("an arrow key goes to the next stop along the board that takes a drop", () => {
+  expect(nextStop(spots, "review", "forward")?.id).toBe("retro");
+  expect(nextStop(spots, "review", "back")?.id).toBe("build");
+  expect(nextStop(spots, "spec", "back")?.id).toBe("queue");
+  expect(nextStop(spots, "retro", "forward")).toBeUndefined();
+  expect(nextStop(spots, "gone", "forward")).toBeUndefined();
 });
 
 test("the live region says, in the domain's words, what is held and what a drop does", () => {

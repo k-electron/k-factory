@@ -75,3 +75,41 @@ function routeTo(
     .find((stage) => stage.id === idea.stageId)
     ?.routes.find((route) => route.toStageId === toStageId);
 }
+
+/** Which way an arrow key goes along the stops: Down and Right forward, Up and Left back. */
+export type Step = "forward" | "back";
+
+/** A stop, in the board's order: the Idea queue first, then each line's stops in turn. */
+export interface Spot {
+  id: string;
+  /** Whether the held chip can be dropped there. */
+  reachable: boolean;
+}
+
+/**
+ * The stop an arrow key takes a held chip to (#97): from the stop it is at, the next one that
+ * way that takes a drop. It follows the line's order, not the screen's, so the same key goes
+ * to the next Stage whether the line runs down a phone or across a desktop.
+ */
+export function nextStop(spots: Spot[], here: string, step: Step): Spot | undefined {
+  const at = spots.findIndex((spot) => spot.id === here);
+  if (at === -1) return undefined;
+  const way = step === "forward" ? spots.slice(at + 1) : spots.slice(0, at).reverse();
+  return way.find((spot) => spot.reachable);
+}
+
+const said = (words: RouteWords) =>
+  words.targetLabel ? `${words.label}, to ${words.targetLabel}` : words.label;
+
+/** What the live region says while a chip is dragged (#97), in the domain's words. */
+export const dragNews = {
+  pickedUp: (title: string) =>
+    `Picked up ${title}. The arrow keys go between the stops it can reach, Space drops it, Escape puts it back.`,
+  over: (title: string, stop: string | undefined, words: RouteWords | undefined) =>
+    stop && words
+      ? `${title} over ${stop}: ${said(words)}.`
+      : `${title} is over no stop it can go to.`,
+  dropped: (title: string, words: RouteWords | undefined) =>
+    words ? `${title}: ${said(words)}.` : `${title} put back. Nothing moved.`,
+  putBack: (title: string) => `${title} put back. Nothing moved.`,
+};
