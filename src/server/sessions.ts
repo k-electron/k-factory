@@ -14,8 +14,12 @@ import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import type { Store } from "./store.ts";
-import type { TmuxDriver } from "./tmux.ts";
-import { readTranscriptPage, reportedTranscript } from "./transcript.ts";
+import type { HeldSession, TmuxDriver } from "./tmux.ts";
+import {
+  isConversationId,
+  readTranscriptPage,
+  reportedTranscript,
+} from "./transcript.ts";
 
 export class Refused extends Error {}
 
@@ -50,8 +54,29 @@ export class Sessions {
     return path === null ? { status: "restart" } : readTranscriptPage(path, before);
   }
 
+  /**
+   * Stores the conversation each held Session's Claude Code last reported, so it outlives tmux
+   * (ADR 0026). k-factory's poll calls this, and so does anything about to rely on it.
+   */
+  followReported(held: ReadonlyMap<string, HeldSession>): void {
+    const known = new Map(
+      this.store.sessions().map((row) => [row.id, row.conversationId]),
+    );
+    for (const [id, { conversation }] of held) {
+      const stored = known.get(id);
+      if (
+        stored !== undefined &&
+        stored !== conversation &&
+        isConversationId(conversation)
+      ) {
+        this.store.followConversation(id, conversation);
+      }
+    }
+  }
+
   async list(): Promise<Session[]> {
     const held = await this.tmux.held();
+    this.followReported(held);
     const done = new Set(
       this.store
         .ideas()
@@ -92,6 +117,7 @@ export class Sessions {
       throw new FolderMissing("The Workspace's folder is missing");
     }
     const stage = this.store.stage(idea.stageId);
+    this.followReported(await this.tmux.held());
     const last = this.store.sessionToContinue(ideaId, idea.flowId);
     const carryingOn = policy === "continue" && last !== undefined;
     // Back at a Stage this conversation has been at, the Return Prompt points at what came
@@ -194,8 +220,9 @@ export class Sessions {
     this.typing.set(id, typed);
   }
 
-  /** Ends Session `id`'s tmux session and forgets its Prompts. */
+  /** Ends Session `id`'s tmux session, keeping its last conversation, and forgets its Prompts. */
   private async end(id: string): Promise<void> {
+    this.followReported(await this.tmux.held());
     await this.tmux.killSession(id);
     this.typing.delete(id);
   }
