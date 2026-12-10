@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
@@ -214,4 +214,61 @@ test("a sync of an unchanged repo costs no rate limit", async () => {
   await sync();
   const reads = h.ghCalls().slice(calls);
   expect(reads.map((call) => call.status)).toEqual([304]);
+});
+
+test("an unknown stage label sends an Idea at a Stage to the queue, flagged, and a board Move clears the flag", async () => {
+  const { id, number } = await added();
+  await move(id, (await stage("Grill")).id);
+  await eventually(() =>
+    expect(readRepo(h.project).issues[0]?.labels).toEqual(["idea", "stage:grill"]),
+  );
+  editIssue(h.project, number, (issue) => {
+    issue.labels = ["idea", "stage:polish"];
+  });
+  await sync();
+  expect(await ideaOf(number)).toMatchObject({
+    stageId: null,
+    unknownStage: "stage:polish",
+  });
+  await move(id, (await stage("Spec")).id);
+  expect(await ideaOf(number)).toMatchObject({ unknownStage: "" });
+});
+
+test("adding an Idea syncs too, so a change on GitHub shows without asking", async () => {
+  const number = addIssue(h.project, { title: "Offline mode" });
+  await added();
+  await eventually(async () => expect(await ideaOf(number)).toBeDefined());
+});
+
+test("a deleted Idea's Issue is closed as not planned, and the Idea stays deleted", async () => {
+  const { id, number } = await added();
+  await h.api("DELETE", `/api/ideas/${id}`);
+  await eventually(() =>
+    expect(readRepo(h.project).issues[0]).toMatchObject({
+      state: "closed",
+      stateReason: "not_planned",
+    }),
+  );
+  await sync();
+  expect(await ideaOf(number)).toBeUndefined();
+});
+
+test("an Idea added while a sync reads GitHub is added once", async () => {
+  await added(); // The repo has its idea label, so opening an Issue is one call.
+  // The read waits; the Idea's Issue reaches GitHub before the read and k-factory after it.
+  const holdReads = join(h.project, "gh-hold-reads");
+  const holdAnswers = join(h.project, "gh-hold-answers");
+  writeFileSync(holdReads, "");
+  const synced = sync();
+  await pause(150);
+  writeFileSync(holdAnswers, "");
+  await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "Offline mode" });
+  await eventually(() => expect(readRepo(h.project).issues).toHaveLength(2));
+  rmSync(holdReads);
+  await pause(300);
+  rmSync(holdAnswers);
+  await synced;
+  await sync();
+  const titled = (await h.state()).ideas.filter((idea) => idea.title === "Offline mode");
+  expect(titled).toHaveLength(1);
 });

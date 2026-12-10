@@ -11,7 +11,9 @@
 // Switches, as files in the folder: `no-github` fails as gh does with no GitHub remote;
 // `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word;
 // `gh-fail-page` fails any read of the page number it holds, like a dropped connection;
-// `gh-no-labels` refuses to make labels, like a token that can open issues but not labels.
+// `gh-no-labels` refuses to make labels, like a token that can open issues but not labels;
+// `gh-hold-reads` holds each read of the Issues list; `gh-hold-answers` holds each change after
+// GitHub has it but before gh answers, so a test can order a read between the two.
 import { createHash } from "node:crypto";
 import {
   appendFileSync,
@@ -91,6 +93,13 @@ if (
   url.searchParams.get("page") === readFileSync("gh-fail-page", "utf8").trim()
 )
   fail("gh: Bad Gateway (HTTP 502)", 502);
+
+while (
+  method === "GET" &&
+  url.pathname.endsWith("/issues") &&
+  existsSync("gh-hold-reads")
+)
+  await new Promise((done) => setTimeout(done, 50));
 
 // One call at a time reads, changes and writes the repo file, as GitHub keeps every change: a
 // call that read the file while another was changing it would write back the older copy.
@@ -227,6 +236,8 @@ if (changed) {
 }
 process.off("exit", unlock);
 unlock();
+while (changed && existsSync("gh-hold-answers"))
+  await new Promise((done) => setTimeout(done, 50));
 const text = JSON.stringify(body);
 const etag = `W/"${createHash("sha1").update(text).digest("hex")}"`;
 const status =
