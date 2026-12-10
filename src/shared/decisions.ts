@@ -8,7 +8,5 @@ export const DECISION_FLOWS: ReadonlyMap<string, string> = new Map([
   ["wayfinder:research", "Research"],
 ]);
 
-/** Whether the Flow named `flowName` answers decisions, so a decision can be added on it. */
-export function isDecisionFlow(flowName: string): boolean {
-  return [...DECISION_FLOWS.values()].includes(flowName);
-}
+/** The Flows a decision can run on, Decide first, as grilling is what wayfinder files most. */
+export const DECISION_FLOW_NAMES: readonly string[] = [...DECISION_FLOWS.values()];
