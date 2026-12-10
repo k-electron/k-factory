@@ -1,5 +1,5 @@
 /** A Device's side of `/api`: requests, and the live state every page shows. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type {
   AppState,
   ComposeRequest,
@@ -154,17 +154,32 @@ export const api = {
     request<TranscriptPage>("GET", transcriptSincePath(id, since)),
 };
 
+/** The Session whose Transcript this Device reads now (ticket 143), and who hears of it. */
+let reader: { sessionId: string; onChange: () => void } | undefined;
+const readerListeners = new Set<() => void>();
+
+function setReader(next: typeof reader): void {
+  reader = next;
+  for (const listener of readerListeners) listener();
+}
+
+function subscribeReader(listener: () => void): () => void {
+  readerListeners.add(listener);
+  return () => readerListeners.delete(listener);
+}
+
 /**
- * Hears of each change to Session `sessionId`'s Transcript, through the changes stream, which
- * follows it while this Device reads it (ticket 143). Called once as the stream opens, and
- * again as it reopens, so nothing missed meanwhile stays missed. Returns a stop.
+ * Hears of each change to Session `sessionId`'s Transcript, through the app's one changes
+ * stream, which follows it while this Device reads it (ticket 143). Called once as the stream
+ * opens, and again as it reopens, so nothing missed meanwhile stays missed. One Transcript is
+ * read at a time: the latest call wins. Returns a stop.
  */
 export function onTranscriptChange(sessionId: string, onChange: () => void): () => void {
-  const events = new EventSource(
-    `/api/events?transcript=${encodeURIComponent(sessionId)}`,
-  );
-  events.addEventListener("transcript", onChange);
-  return () => events.close();
+  const mine = { sessionId, onChange };
+  setReader(mine);
+  return () => {
+    if (reader === mine) setReader(undefined);
+  };
 }
 
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
@@ -178,9 +193,17 @@ export function useAppState(): { state: AppState | undefined; refresh: () => voi
   const refresh = useCallback(() => {
     request<AppState>("GET", "/api/state").then(setState, () => {});
   }, []);
+  // The stream also carries the Transcript this Device reads, so it opens afresh when that
+  // changes; each opening says `changed`, so the state catches up too.
+  const reading = useSyncExternalStore(subscribeReader, () => reader?.sessionId);
   useEffect(() => {
-    const events = new EventSource("/api/events");
+    const events = new EventSource(
+      reading ? `/api/events?transcript=${encodeURIComponent(reading)}` : "/api/events",
+    );
     events.addEventListener("changed", refresh);
+    events.addEventListener("transcript", () => {
+      if (reader?.sessionId === reading) reader?.onChange();
+    });
     // A page coming back from the background may have missed changes.
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
@@ -188,6 +211,6 @@ export function useAppState(): { state: AppState | undefined; refresh: () => voi
       events.close();
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, reading]);
   return { state, refresh };
 }
