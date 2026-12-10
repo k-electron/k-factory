@@ -133,8 +133,14 @@ A **Workspace**'s own value for one **Launch option** of one **Stage**.
 _Avoid_: setting, custom value
 
 **Session**:
-One Claude Code TUI for an **Idea** on the **Host**, with its conversation.
+One Claude Code TUI on the **Host**, with its conversation, for an **Idea** or, as a **Workspace Session**, for its **Workspace**.
 _Avoid_: terminal, run, agent
+
+**Workspace Session**:
+A **Session** that belongs to a **Workspace** rather than an **Idea**, for a job on the whole repo. It runs in the **Workspace**'s folder, has no **Issue** and is not on the **Pipeline**. **Skills setup** is the first.
+
+**Skills setup**:
+The one-time run of `/setup-matt-pocock-skills` in a **Workspace**'s repo, which writes the config the **Stages**' skills read. It is done when the repo has an `## Agent skills` heading in `CLAUDE.md` or `AGENTS.md` and `docs/agents/issue-tracker.md`. Until then the **Workspace** offers it, unless the **Owner** said Not now.
 
 **Transcript**:
 The file Claude Code writes a **Session**'s conversation to, one entry per line, which the **Reading view** reads (ADR 0025).
