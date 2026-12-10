@@ -35,7 +35,7 @@ import {
   type SessionPolicy,
   type StageDefinition,
 } from "../shared/pipeline.ts";
-import type { IssueOutcome } from "./issues.ts";
+import type { IssueOutcome } from "./github.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [

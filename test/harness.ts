@@ -20,6 +20,7 @@ import { isRead } from "../src/server/access-guard.ts";
 import { type RunningServer, startServer } from "../src/server/server.ts";
 import { TmuxDriver } from "../src/server/tmux.ts";
 import type { AppState } from "../src/shared/api.ts";
+import { ghCalls } from "./fixtures/fake-repo.ts";
 
 export const LOGIN = "owner@example.com";
 
@@ -52,7 +53,7 @@ export interface Harness {
   /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
   scrollPosition(sessionId: string): Promise<number>;
   /** Every run of the stand-in `gh`: its arguments and folder. */
-  ghCalls(): Array<{ args: string[]; cwd: string }>;
+  ghCalls(): Array<{ args: string[]; cwd: string; status?: number }>;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
   /** Makes the fake gh wait until the returned release is called, like a slow network. */
@@ -113,14 +114,7 @@ export async function startHarness(
       return (await api<AppState>("GET", "/api/state")).body;
     },
     ghCalls() {
-      try {
-        return readFileSync(join(log, "gh-calls.jsonl"), "utf8")
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => JSON.parse(line) as { args: string[]; cwd: string });
-      } catch {
-        return [];
-      }
+      return ghCalls(log);
     },
     launches() {
       return readdirSync(log)

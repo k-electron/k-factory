@@ -43,15 +43,30 @@ export function editRepo(folder: string, change: (repo: FakeRepo) => void) {
   writeFileSync(join(folder, REPO_FILE), JSON.stringify(repo, null, 2));
 }
 
-/** Every run of the fake `gh`: its arguments, folder and the HTTP status it answered with. */
+/**
+ * Every run of the fake `gh`, in the order they started: its arguments, folder and, once it has
+ * answered, the HTTP status it answered with.
+ */
 export function ghCalls(
   logDir: string,
 ): Array<{ args: string[]; cwd: string; status?: number }> {
+  const statuses = new Map(
+    lines<{ id: number; status: number }>(join(logDir, "gh-statuses.jsonl")).map((s) => [
+      s.id,
+      s.status,
+    ]),
+  );
+  return lines<{ id: number; args: string[]; cwd: string }>(
+    join(logDir, "gh-calls.jsonl"),
+  ).map(({ id, args, cwd }) => ({ args, cwd, status: statuses.get(id) }));
+}
+
+function lines<T>(file: string): T[] {
   try {
-    return readFileSync(join(logDir, "gh-calls.jsonl"), "utf8")
+    return readFileSync(file, "utf8")
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line));
+      .map((line) => JSON.parse(line) as T);
   } catch {
     return [];
   }
