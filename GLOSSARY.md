@@ -44,6 +44,10 @@ _Avoid_: pending, dirty, offline changes
 A board change to an **Idea** that a sync didn't make, because GitHub changed the same field first: its title, its notes, or its place. GitHub's value is kept; the **Idea** shows what the board had until the **Owner** dismisses it.
 _Avoid_: conflict, merge conflict
 
+**Ticket**:
+A piece of an **Idea**'s work: a sub-issue of its **Issue** that isn't a child **Idea**. The board shows an **Idea**'s **Tickets** in GitHub's order, ticked once closed, and locked while an open issue blocks one. They are closed on GitHub, not on the board.
+_Avoid_: task, subtask, to-do
+
 **Pipeline**:
 The **Stages** an **Idea** moves through and the **Flows** drawn through them: a state machine. There is one global **Pipeline**; the **Owner** adds, edits, reorders and removes its **Stages** in Settings. A **Stage** that holds **Ideas** can't be removed.
 _Avoid_: board, workflow

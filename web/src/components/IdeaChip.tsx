@@ -7,6 +7,7 @@ import type { Idea } from "../api";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
+import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { RouteLabel } from "./RouteLabel";
 
@@ -51,6 +52,7 @@ export function IdeaChip({
     idea.unknownStage && unknownStageWords(idea.unknownStage),
     idea.unsynced && NOT_SYNCED_CHIP,
     idea.notApplied.length > 0 && NOT_APPLIED_CHIP,
+    ticketCount(idea.tickets)?.long,
   ]
     .filter(Boolean)
     .join(", ");
@@ -145,7 +147,10 @@ function ChipFace({
   return (
     <>
       {flow ? <FlowDot color={flow.color} /> : null}
-      <span className="min-w-0 flex-1">{idea.title}</span>
+      <span className="min-w-0 flex-1">
+        {idea.title}
+        <TicketCount idea={idea} />
+      </span>
       {idea.unsynced ? (
         <CloudUpload aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : null}
@@ -161,5 +166,16 @@ function ChipFace({
         />
       ) : null}
     </>
+  );
+}
+
+/** "3 of 7 done" under the title, once the Idea has Tickets (#90); said in the description. */
+function TicketCount({ idea }: { idea: Idea }) {
+  const count = ticketCount(idea.tickets);
+  if (!count) return null;
+  return (
+    <span aria-hidden className="block text-muted-foreground text-xs">
+      {count.short}
+    </span>
   );
 }
