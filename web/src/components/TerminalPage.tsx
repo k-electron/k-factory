@@ -20,6 +20,7 @@ import {
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
+import { ContextMeter } from "./ContextMeter";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -127,7 +128,12 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
-          actions={<ViewSwitch view={view} onChange={setView} />}
+          actions={
+            <>
+              <ContextMeter reading={session?.context ?? null} plan={state.plan} />
+              <ViewSwitch view={view} onChange={setView} />
+            </>
+          }
         />
       )}
       {session?.conversationNotFound && !lostSeen ? (
