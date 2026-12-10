@@ -54,16 +54,7 @@ test("the terminal is drawn in the theme's background", async ({ page }) => {
   expect(shown).toEqual([background, background]);
 });
 
-test("an empty Stage says so with an Empty", async ({ page }) => {
-  const { wsId } = await workspaceWithIdea();
-  await page.goto(`${h.base}/w/${wsId}`);
-  const empty = page
-    .getByRole("region", { name: "Grill" })
-    .locator('[data-slot="empty"]');
-  await expect(empty).toHaveText("No Ideas here");
-});
-
-test("an Idea card is a real button, and its menu opens without opening the Idea", async ({
+test("an Idea chip is a real button that opens the Idea from the keyboard", async ({
   page,
 }) => {
   const { wsId } = await workspaceWithIdea();
@@ -73,12 +64,7 @@ test("an Idea card is a real button, and its menu opens without opening the Idea
   ).toBeVisible();
   await expect(page.locator('[data-slot="card"][role="button"]')).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await expect(page.getByRole("menuitem", { name: "Move to Grill" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-
-  await page.locator("button", { hasText: "Dark mode" }).first().focus();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
 });
@@ -92,16 +78,11 @@ test("a Workspace card is a real button that opens the Workspace", async ({ page
   await expect(page).toHaveURL(/\/w\//);
 });
 
-test("tapping a card away from its title still opens it", async ({ page }) => {
-  const { wsId, ideaId } = await workspaceWithIdea();
-  await h.api("PATCH", `/api/ideas/${ideaId}`, { notes: "Follow the system setting" });
-
+test("tapping a Workspace card away from its title still opens it", async ({ page }) => {
+  const { wsId } = await workspaceWithIdea();
   await page.goto(h.base);
   // The card's button covers the line, so the tap lands on the button: force skips Playwright's
   // check that the line itself is on top.
   await page.getByText("1 in the Idea queue").click({ force: true });
   await expect(page).toHaveURL(new RegExp(`/w/${wsId}`));
-
-  await page.getByText("Follow the system setting").click({ force: true });
-  await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
 });

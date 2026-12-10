@@ -94,13 +94,3 @@ test("from the Idea queue the first Stage is offered", async ({ page }) => {
   await openIdea(page, "Idea queue");
   await expect(routeButtons(page)).toHaveText(["Move to Grill"]);
 });
-
-test("an Idea card's menu offers its Stage's Routes first", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Review");
-  await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("button", { name: "Actions for Dark mode" }).click();
-  await expect(page.getByRole("menuitem").nth(0)).toHaveText("Merged → Retro");
-  await expect(page.getByRole("menuitem").nth(1)).toHaveText("Changes requested → Build");
-  await page.getByRole("menuitem").nth(1).click();
-  await expect(page).toHaveURL(/\/s\//);
-});
