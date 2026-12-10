@@ -64,7 +64,8 @@ test("Stop its Sessions finishes the Idea and stops them, and Continue carries o
 
   // Spec carries on the Idea's conversation: its Move resumes the stopped Session's.
   const { ideas, stages } = await h.state();
-  await h.api("POST", `/api/ideas/${ideas[0]?.id}/moves`, { to: stages[1]?.id });
+  const spec = stages.find((stage) => stage.name === "Spec");
+  await h.api("POST", `/api/ideas/${ideas[0]?.id}/moves`, { to: spec?.id });
   const conversation = h.launches()[0]?.args[1];
   await expect
     .poll(() => h.launches().map((launch) => launch.args.slice(0, 2)))
