@@ -40,7 +40,7 @@ async function openIdea(page: Page, place: string) {
     .click();
 }
 
-/** The names of the Route buttons in the open Idea sheet, in order. */
+/** The Route buttons in the open Idea sheet, in order. */
 function routeButtons(page: Page) {
   return page
     .getByRole("dialog")
@@ -54,7 +54,7 @@ test("at Review the sheet offers Finish and Changes requested; Changes requested
   const wsId = await workspaceWithIdea("Review");
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Review");
-  await expect(routeButtons(page)).toHaveText(["Finish", "Changes requested Build"]);
+  await expect(routeButtons(page)).toHaveText(["Finish", "Changes requested → Build"]);
 
   await routeButtons(page).filter({ hasText: "Changes requested" }).click();
   await expect(page).toHaveURL(/\/s\//);
@@ -77,7 +77,7 @@ test("at Grill the sheet offers the next Stage and the skip", async ({ page }) =
   await openIdea(page, "Grill");
   await expect(routeButtons(page)).toHaveText([
     "Move to Spec",
-    "Small fix: skip the spec Build",
+    "Small fix: skip the spec → Build",
   ]);
 });
 
@@ -93,7 +93,7 @@ test("an Idea card's menu offers its Stage's Routes first", async ({ page }) => 
   await page.goto(`${h.base}/w/${wsId}`);
   await page.getByRole("button", { name: "Actions for Dark mode" }).click();
   await expect(page.getByRole("menuitem").nth(0)).toHaveText("Finish");
-  await expect(page.getByRole("menuitem").nth(1)).toHaveText("Changes requested Build");
+  await expect(page.getByRole("menuitem").nth(1)).toHaveText("Changes requested → Build");
   await page.getByRole("menuitem").nth(1).click();
   await expect(page).toHaveURL(/\/s\//);
 });
