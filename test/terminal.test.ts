@@ -133,6 +133,41 @@ test("only the terminal that claims a Session sizes it; another one's size is ig
   laptop.socket.close();
 });
 
+test("a page that's hidden lets go: its resizes no longer size the Session (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const laptop = await attached(sessionId, { cols: 100, rows: 30 });
+  laptop.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+  laptop.send({ type: "release" });
+  laptop.send({ type: "resize", cols: 50, rows: 15 });
+  await pause(500);
+  expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 });
+  laptop.socket.close();
+});
+
+test("keys that turn the Session to another terminal reach Claude Code at that terminal's size (#52)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const phone = await attached(sessionId, { cols: 100, rows: 30 });
+  phone.send({ type: "claim" });
+  await eventually(async () =>
+    expect(await h.paneSize(sessionId)).toEqual({ cols: 100, rows: 30 }),
+  );
+  const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  let screen = "";
+  laptop.socket.on("message", (data) => {
+    screen += data.toString();
+  });
+  laptop.send({ type: "input", data: "\x15/size\r" });
+  await eventually(() => expect(screen).toMatch(/size: \d+x\d+/));
+  expect(screen).toContain("size: 60x20");
+  phone.socket.close();
+  laptop.socket.close();
+});
+
 test("what a terminal sends by itself doesn't claim the Session (#52)", async () => {
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
