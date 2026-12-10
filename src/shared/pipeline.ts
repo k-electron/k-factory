@@ -101,14 +101,14 @@ export const FIRST_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new
   ],
 ]);
 
-const stageNamed = (
-  stages: readonly StageDefinition[],
-  name: string,
-): StageDefinition => {
-  const found = stages.find((stage) => stage.name === name);
-  if (!found) throw new Error(`No Stage ${name}`);
+/** A first-install definition that the defaults keep as it was, by its Stage's name. */
+function kept<T>(definitions: ReadonlyMap<string, T>, name: string): T {
+  const found = definitions.get(name);
+  if (found === undefined) throw new Error(`No first-install ${name}`);
   return found;
-};
+}
+
+const FIRST_BY_NAME = new Map(FIRST_STAGES.map((s) => [s.name, s]));
 
 /**
  * The Stages a new install starts with: Matt Pocock's full AI-DLC (#74). Grill, Spec and
@@ -118,7 +118,7 @@ const stageNamed = (
  * later is done in Settings.
  */
 export const DEFAULT_STAGES: readonly StageDefinition[] = [
-  stageNamed(FIRST_STAGES, "Grill"),
+  kept(FIRST_BY_NAME, "Grill"),
   {
     name: "Wayfind",
     prompt:
@@ -133,9 +133,9 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
     policy: "fresh",
     launch: OPUS_HIGH,
   },
-  stageNamed(FIRST_STAGES, "Spec"),
-  stageNamed(FIRST_STAGES, "Tickets"),
-  stageNamed(FIRST_STAGES, "Build"),
+  kept(FIRST_BY_NAME, "Spec"),
+  kept(FIRST_BY_NAME, "Tickets"),
+  kept(FIRST_BY_NAME, "Build"),
   {
     name: "Review",
     prompt:
@@ -179,9 +179,9 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
     ],
   ],
   ["Prototype", [{ name: "Answered", to: "Grill" }]],
-  ["Spec", FIRST_ROUTES.get("Spec") ?? []],
-  ["Tickets", FIRST_ROUTES.get("Tickets") ?? []],
-  ["Build", FIRST_ROUTES.get("Build") ?? []],
+  ["Spec", kept(FIRST_ROUTES, "Spec")],
+  ["Tickets", kept(FIRST_ROUTES, "Tickets")],
+  ["Build", kept(FIRST_ROUTES, "Build")],
   [
     "Review",
     [

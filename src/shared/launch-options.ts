@@ -91,3 +91,8 @@ export function launchFlags(options: LaunchOptions): string[] {
       : ["--advisor", options.advisor]),
   ];
 }
+
+/** Whether two sets of Launch options agree on every option. */
+export function sameLaunchOptions(a: LaunchOptions, b: LaunchOptions): boolean {
+  return LAUNCH_OPTION_NAMES.every((name) => a[name] === b[name]);
+}
