@@ -150,6 +150,48 @@ export interface Session {
    * started in its place (#150).
    */
   conversationNotFound: boolean;
+  /**
+   * How full its context is, as its Claude Code's status line last said (ticket 166); null
+   * before the first reading, and whenever Claude Code sends no numbers, never 0.
+   */
+  context: ContextReading | null;
+}
+
+/** A Session's context fill, from Claude Code's status line (ticket 166). */
+export interface ContextReading {
+  /** Claude Code's `used_percentage`: the share of the auto-compact window in use, 0 to 100. */
+  usedPercentage: number;
+  /** Tokens in context: input and cache tokens of the last response. */
+  tokens: number;
+  /** The model's whole context window, in tokens. */
+  windowSize: number;
+  /** When Claude Code reported it, to the second, in ms since the epoch. */
+  readAt: number;
+}
+
+/** One of the plan's usage windows (ticket 166). */
+export interface UsageWindow {
+  /** How much of the window is used, 0 to 100. */
+  usedPercentage: number;
+  /** When the window resets, in ms since the epoch. */
+  resetsAt: number;
+}
+
+/**
+ * The plan's usage, account-wide (ticket 166): the newest reading from any Session's status
+ * line, kept so it outlives that Session. A window is null when the newest reading had none, or
+ * once it has reset since.
+ */
+export interface PlanUsage {
+  fiveHour: UsageWindow | null;
+  sevenDay: UsageWindow | null;
+  /** When the newest reading was taken, in ms since the epoch; null before any. */
+  readAt: number | null;
+  /**
+   * Set once a Session stopped on the rate limit, until the window it hit resets: `until` in ms
+   * since the epoch, or null when no reading said when. Null while the plan isn't limited.
+   */
+  limited: { until: number | null } | null;
 }
 
 /** How Claude Code ended: its exit code, or the signal that stopped it; null when unknown. */
@@ -232,6 +274,8 @@ export interface AppState {
   moves: Move[];
   /** Every Session open, oldest first. */
   sessionOpens: SessionOpen[];
+  /** The plan's usage, account-wide (ticket 166). */
+  plan: PlanUsage;
 }
 
 /**
