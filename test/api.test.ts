@@ -953,64 +953,99 @@ describe("Done", () => {
 });
 
 describe("Write-through to GitHub", () => {
-  /** The Idea's Issue in the fake repo, once adding the Idea has opened it. */
+  /** An Idea, once adding it has opened its Issue in the fake repo. */
   async function added(title = "Dark mode") {
     const ws = await workspace();
     const created = await idea(ws.id, title);
     await eventually(() => expect(readRepo(h.project).issues).toHaveLength(1));
-    return { ws, created };
+    return created;
   }
-  const issue41 = () => readRepo(h.project).issues.find((issue) => issue.number === 41);
+  /** The fake repo's one Issue. */
+  const theIssue = () => readRepo(h.project).issues[0];
+  /** Waits for the fake repo's one Issue to match `expected`. */
+  const issueBecomes = (expected: Record<string, unknown>) =>
+    eventually(() => expect(theIssue()).toMatchObject(expected));
 
   test("a Move sets the Idea's stage label, swaps it on the next, and back to the queue removes it", async () => {
-    const { created } = await added();
+    const created = await added();
     await move(created.id, (await stage("Grill")).id);
-    expect(issue41()?.labels).toEqual(["idea", "stage:grill"]);
+    await issueBecomes({ labels: ["idea", "stage:grill"] });
     await move(created.id, (await stage("Spec")).id);
-    expect(issue41()?.labels).toEqual(["idea", "stage:spec"]);
+    await issueBecomes({ labels: ["idea", "stage:spec"] });
     await move(created.id, null);
-    expect(issue41()?.labels).toEqual(["idea"]);
+    await issueBecomes({ labels: ["idea"] });
     const made = readRepo(h.project).labels.map((label) => label.name);
     expect(made).toEqual(expect.arrayContaining(["idea", "stage:grill", "stage:spec"]));
   });
 
+  test("back to the queue takes the stage label off even when it is the Issue's only label", async () => {
+    const created = await added();
+    editRepo(h.project, (repo) => {
+      if (repo.issues[0]) repo.issues[0].labels = [];
+    });
+    await move(created.id, (await stage("Grill")).id);
+    await issueBecomes({ labels: ["stage:grill"] });
+    await move(created.id, null);
+    await issueBecomes({ labels: [] });
+  });
+
   test("a label someone else put on the Issue stays through Moves", async () => {
-    const { created } = await added();
+    const created = await added();
     editRepo(h.project, (repo) => {
       repo.issues[0]?.labels.push("bug");
     });
     await move(created.id, (await stage("Grill")).id);
     await move(created.id, (await stage("Spec")).id);
-    expect(issue41()?.labels).toEqual(["idea", "bug", "stage:spec"]);
+    await issueBecomes({ labels: ["idea", "bug", "stage:spec"] });
+  });
+
+  test("a Move and an edit answer while GitHub is slow, and the Issue follows", async () => {
+    const created = await added();
+    const release = h.holdGh();
+    const answered = await Promise.race([
+      Promise.all([
+        move(created.id, (await stage("Grill")).id),
+        h.api("PATCH", `/api/ideas/${created.id}`, { title: "Dark theme" }),
+      ]).then(() => true),
+      pause(2000).then(() => false),
+    ]);
+    release();
+    expect(answered).toBe(true);
+    await issueBecomes({ title: "Dark theme", labels: ["idea", "stage:grill"] });
   });
 
   test("finishing closes the Issue as completed, and a Move back from Done reopens it", async () => {
-    const { created } = await added();
+    const created = await added();
     await move(created.id, (await stage("Review")).id);
     await h.api("POST", `/api/ideas/${created.id}/finish`);
-    expect(issue41()).toMatchObject({
-      state: "closed",
-      stateReason: "completed",
-      labels: ["idea"],
-    });
+    await issueBecomes({ state: "closed", stateReason: "completed", labels: ["idea"] });
     await move(created.id, (await stage("Build")).id);
-    expect(issue41()).toMatchObject({ state: "open", labels: ["idea", "stage:build"] });
+    await issueBecomes({ state: "open", labels: ["idea", "stage:build"] });
+  });
+
+  test("a Move from Done back to the Idea queue reopens the Issue", async () => {
+    const created = await added();
+    await move(created.id, (await stage("Review")).id);
+    await h.api("POST", `/api/ideas/${created.id}/finish`);
+    await issueBecomes({ state: "closed" });
+    await move(created.id, null);
+    await issueBecomes({ state: "open", stateReason: null, labels: ["idea"] });
   });
 
   test("a Route to Done closes the Issue too", async () => {
-    const { created } = await added();
+    const created = await added();
     await move(created.id, (await stage("Retro")).id);
     const done = (await stage("Retro")).routes.find((route) => route.toStageId === null);
     await h.api("POST", `/api/ideas/${created.id}/moves`, { route: done?.id });
-    expect(issue41()).toMatchObject({ state: "closed", stateReason: "completed" });
+    await issueBecomes({ state: "closed", stateReason: "completed" });
   });
 
   test("editing the title or notes edits the Issue", async () => {
-    const { created } = await added();
+    const created = await added();
     await h.api("PATCH", `/api/ideas/${created.id}`, { title: "Dark theme" });
-    expect(issue41()).toMatchObject({ title: "Dark theme", body: "Follow the system" });
+    await issueBecomes({ title: "Dark theme", body: "Follow the system" });
     await h.api("PATCH", `/api/ideas/${created.id}`, { notes: "Match the OS" });
-    expect(issue41()).toMatchObject({ title: "Dark theme", body: "Match the OS" });
+    await issueBecomes({ title: "Dark theme", body: "Match the OS" });
   });
 
   test("renaming a Stage relabels its open Ideas and leaves Done ones alone", async () => {
@@ -1025,8 +1060,10 @@ describe("Write-through to GitHub", () => {
     await h.api("PATCH", `/api/stages/${spec.id}`, { name: "Write the spec" });
     const byTitle = (title: string) =>
       readRepo(h.project).issues.find((issue) => issue.title === title);
-    expect(byTitle("Dark mode")?.labels).toEqual(["idea", "stage:write-the-spec"]);
-    expect(byTitle("Search")).toMatchObject({ state: "closed", labels: ["idea"] });
+    await eventually(() => {
+      expect(byTitle("Dark mode")?.labels).toEqual(["idea", "stage:write-the-spec"]);
+      expect(byTitle("Search")).toMatchObject({ state: "closed", labels: ["idea"] });
+    });
   });
 
   test("a Workspace with no GitHub repo keeps working and writes nothing once that's known", async () => {
@@ -1043,6 +1080,7 @@ describe("Write-through to GitHub", () => {
     await h.api("PATCH", `/api/ideas/${created.id}`, { title: "Dark theme" });
     await h.api("PATCH", `/api/stages/${spec.id}`, { name: "Write the spec" });
     expect((await h.api("POST", `/api/ideas/${created.id}/finish`)).status).toBe(200);
+    await pause(300); // writes run behind the answer, so give any a moment to show
     expect(h.ghCalls()).toHaveLength(calls);
   });
 });
