@@ -239,6 +239,44 @@ describe("a stopped Session says why and carries on in one tap (#149)", () => {
     });
   });
 
+  test("killed again after a Carry on: the resumed Claude Code's signal, with no second launch", async () => {
+    const sessionId = await talking();
+    process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending?.kind).toBe("exited"),
+    );
+    const carried = await carryOn(sessionId);
+    const resumed = await launchNumber(2);
+
+    process.kill(resumed.pid as number, "SIGKILL");
+    await eventually(async () =>
+      expect((await sessionOf(carried)).ending).toEqual({
+        kind: "exited",
+        code: null,
+        signal: 9,
+      }),
+    );
+    // A killed resume is not "nothing to resume": no fresh conversation starts after it.
+    await pause(300);
+    expect(h.launches()).toHaveLength(2);
+  });
+
+  test("a Session carries on once: a second Carry on, or one of a closed Session, is refused", async () => {
+    const sessionId = await talking();
+    process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending?.kind).toBe("exited"),
+    );
+    const [first, second] = await Promise.all([
+      h.api("POST", `/api/sessions/${sessionId}/carry-on`),
+      h.api("POST", `/api/sessions/${sessionId}/carry-on`),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    expect((await h.api("POST", `/api/sessions/${sessionId}/carry-on`)).status).toBe(409);
+    await launchNumber(2);
+    expect(h.launches()).toHaveLength(2);
+  });
+
   test("/exit: Exited with Claude Code's exit code", async () => {
     const { sessionId } = await grilling();
     await h.send(sessionId, "/exit");
