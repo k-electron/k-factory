@@ -90,13 +90,13 @@ test("a page of older turns that didn't load says so and loads on Try again", as
   await readLongConversation(page);
 
   await scrollToTop(page);
-  await expect(reading(page)).toContainText("Older turns didn't load");
+  await expect(reading(page)).toContainText("Couldn't load older turns");
   await expect(question(page, 45)).toBeAttached();
 
   failing = false;
   await reading(page).getByRole("button", { name: "Try again" }).click();
   await expect(question(page, 25)).toBeAttached();
-  await expect(reading(page)).not.toContainText("Older turns didn't load");
+  await expect(reading(page)).not.toContainText("Couldn't load older turns");
   await expect(question(page, 26)).toBeInViewport();
 });
 
