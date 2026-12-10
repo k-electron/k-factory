@@ -257,6 +257,8 @@ export function createApp({
       throw new Conflict(
         `${parent.title} has no Issue yet, so a decision can't go under it`,
       );
+    if (parent.doneAt !== null)
+      throw new Conflict(`${parent.title} is Done, so a decision can't go under it`);
     const child = store.addChild(parent.id, title, flow.id);
     issues
       .open(child.id)

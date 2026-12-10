@@ -15,7 +15,14 @@ const run = promisify(execFile);
 export type IssueOutcome = { issue: string } | { error: string };
 
 /** An Issue just opened, or why none was; a child's says if it couldn't go under its parent. */
-export type OpenedIssue = { issue: string; notUnder?: string } | { error: string };
+export type OpenedIssue = { issue: string; linkError?: string } | { error: string };
+
+/** How a decision's Issue opens (#91): with its `wayfinder:` label, under its parent's Issue. */
+export interface SubIssuePlacement {
+  label: Label;
+  /** The parent's Issue number, if the parent still has one. */
+  parent?: number;
+}
 
 /** An Idea's Issue: its number in the repo of the Workspace's folder. */
 export interface IssueRef {
@@ -117,17 +124,17 @@ export class GitHub {
   /**
    * Opens an Idea's Issue in the repo of `folder`, titled `title` with `body` and labelled
    * `idea`, making the label first if the repo hasn't got it. A label that can't be made doesn't
-   * stop the Issue: it opens all the same. A child's Issue (#91) also gets its decision's label
-   * and goes under its parent's Issue as a sub-issue; if it can't, the Issue stays open and
-   * `notUnder` says why.
+   * stop the Issue: it opens all the same. A decision's Issue (#91) also gets its `wayfinder:`
+   * label and goes under its parent's Issue as a sub-issue; if it can't, the Issue stays open
+   * and `linkError` says why.
    */
   async openIdeaIssue(
     folder: string,
     title: string,
     body: string,
-    child?: { label: Label; parent: number },
+    decision?: SubIssuePlacement,
   ): Promise<OpenedIssue> {
-    const labels = child ? [IDEA_LABEL, child.label] : [IDEA_LABEL];
+    const labels = decision ? [IDEA_LABEL, decision.label] : [IDEA_LABEL];
     for (const label of labels) await this.ensureLabel(folder, label);
     const response = await this.api(
       folder,
@@ -144,14 +151,49 @@ export class GitHub {
     const opened = JSON.parse(response.body) as { number?: number; id?: number };
     if (!opened.number) return { error: "GitHub sent back no Issue number" };
     const issue = `#${opened.number}`;
-    if (!child) return { issue };
-    const under = await this.api(
-      folder,
-      `put ${issue} under #${child.parent}`,
-      `repos/{owner}/{repo}/issues/${child.parent}/sub_issues`,
-      ["-X", "POST", "-F", `sub_issue_id=${opened.id}`],
+    if (decision?.parent === undefined) return { issue };
+    const under = opened.id
+      ? await this.putUnder(folder, decision.parent, opened.number, opened.id)
+      : {
+          error: `Couldn't put ${issue} under #${decision.parent}: GitHub sent back no id`,
+        };
+    return under ? { issue, linkError: under.error } : { issue };
+  }
+
+  /** Puts Issue #`number` under the Issue `parent` as a sub-issue (#91). */
+  async linkSubIssue(parent: IssueRef, number: number): Promise<WriteOutcome> {
+    const read = await this.api(
+      parent.folder,
+      `read #${number}`,
+      `repos/{owner}/{repo}/issues/${number}`,
+      [],
     );
-    return "error" in under ? { issue, notUnder: under.error } : { issue };
+    if ("error" in read)
+      return { error: `Couldn't put #${number} under #${parent.number}: ${read.error}` };
+    const { id } = JSON.parse(read.body) as { id?: number };
+    return id
+      ? this.putUnder(parent.folder, parent.number, number, id)
+      : {
+          error: `Couldn't put #${number} under #${parent.number}: GitHub sent back no id`,
+        };
+  }
+
+  /** GitHub takes a sub-issue by its id, which isn't its number. */
+  private async putUnder(
+    folder: string,
+    parent: number,
+    number: number,
+    id: number,
+  ): Promise<WriteOutcome> {
+    const put = await this.api(
+      folder,
+      `put #${number} under #${parent}`,
+      `repos/{owner}/{repo}/issues/${parent}/sub_issues`,
+      ["-X", "POST", "-F", `sub_issue_id=${id}`],
+    );
+    return "error" in put
+      ? { error: `Couldn't put #${number} under #${parent}: ${put.error}` }
+      : undefined;
   }
 
   /** Sets the Issue's title and body, whichever are given. */
