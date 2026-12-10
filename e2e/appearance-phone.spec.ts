@@ -144,7 +144,7 @@ test("a choice kept on the Device wins over its colour scheme from the first fra
 
 test("Geist is preloaded from the Host, with its licence beside it", async ({ page }) => {
   await page.goto(h.base);
-  const preload = page.locator('link[rel="preload"][as="font"]');
+  const preload = page.locator('link[rel="preload"][as="font"][href*="geist"]');
   await expect(preload).toHaveCount(1);
   const href = await preload.getAttribute("href");
   expect(href).toMatch(/^\/assets\/geist-latin-wght-normal-.+\.woff2$/);

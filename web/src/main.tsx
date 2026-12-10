@@ -1,4 +1,4 @@
-import "@fontsource/jetbrains-mono/400.css";
+import "./fonts/monaspace-neon.css";
 import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
