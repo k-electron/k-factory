@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { ContextReading, PlanUsage, Session } from "../src/shared/api.ts";
 import { planAt } from "../src/shared/plan.ts";
+import { attentionByIdea } from "../web/src/attention.ts";
 import {
   CONTEXT_LINES,
   contextByIdea,
@@ -102,6 +103,18 @@ test("an Idea's chip takes the fullest of its running Sessions", () => {
     session("d", "three", "running", null),
   ]);
   expect([...byIdea]).toEqual([["one", 24]]);
+});
+
+test("a Workspace Session's context and attention mark no Idea's chip (ticket 199)", () => {
+  const setup: Session = {
+    ...session("w", "", "running", reading(80_000, 200_000)),
+    ideaId: null,
+    stageId: null,
+    workspaceId: "alpha",
+    attention: "waiting",
+  };
+  expect([...contextByIdea([setup])]).toEqual([]);
+  expect([...attentionByIdea([setup])]).toEqual([]);
 });
 
 describe("the plan's fuller window", () => {
