@@ -10,7 +10,12 @@
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
-import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pipeline.ts";
+import {
+  isSessionPolicy,
+  openToContinue,
+  renderPrompt,
+  type SessionPolicy,
+} from "../shared/pipeline.ts";
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
@@ -185,7 +190,12 @@ export class Sessions {
     }
     const stage = this.store.stage(idea.stageId);
     await this.held();
-    const last = this.store.sessionToContinue(ideaId, idea.flowId);
+    const flowStageIds =
+      idea.flowId === null
+        ? null
+        : (this.store.flows().find((flow) => flow.id === idea.flowId)?.stageIds ?? []);
+    const open = openToContinue(this.store.sessionOpens(), ideaId, flowStageIds);
+    const last = open ? this.store.session(open.sessionId) : undefined;
     const carryingOn = policy === "continue" && last !== undefined;
     // Back at a Stage this conversation has been at, the Return Prompt points at what came
     // back rather than opening the Stage again (#101).

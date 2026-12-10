@@ -4,6 +4,7 @@
  * grill the idea, detour through a map or a prototype when it needs one, turn it into a spec,
  * cut tickets, implement them, review the PR and look back.
  */
+import type { SessionOpen } from "./api.ts";
 import type { LaunchOptions } from "./launch-options.ts";
 
 /**
@@ -17,6 +18,22 @@ export type SessionPolicy = (typeof SESSION_POLICIES)[number];
 /** Whether `value` is one of the Session policies. */
 export function isSessionPolicy(value: unknown): value is SessionPolicy {
   return (SESSION_POLICIES as readonly unknown[]).includes(value);
+}
+
+/**
+ * The open whose Session Continue carries on for Idea `ideaId` (ADR 0006): the newest of its
+ * opens at a Stage of its Flow, whose `flowStageIds` they are, so a detour onto another Flow is
+ * left behind (#99). With no Flow (null), its newest open anywhere. `opens` come oldest first.
+ */
+export function openToContinue(
+  opens: readonly SessionOpen[],
+  ideaId: string,
+  flowStageIds: readonly string[] | null,
+): SessionOpen | undefined {
+  return opens
+    .filter((open) => open.ideaId === ideaId)
+    .filter((open) => flowStageIds === null || flowStageIds.includes(open.stageId))
+    .at(-1);
 }
 
 export interface StageDefinition {

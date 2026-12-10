@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ContextReading, PlanUsage, Session } from "../src/shared/api.ts";
+import { planAt } from "../src/shared/plan.ts";
 import {
   CONTEXT_LINES,
   contextByIdea,
@@ -10,7 +11,6 @@ import {
   meterLevel,
   nextPlanChange,
   PLAN_LINES,
-  planAt,
   planValueText,
   planWords,
   resetWords,

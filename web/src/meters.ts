@@ -109,26 +109,6 @@ export function planValueText({ name, window }: ShownWindow): string {
   return `${WINDOW_NAMES[name]} ${used}% used${words ? `, ${words.toLowerCase()}` : ""}`;
 }
 
-/**
- * The plan as it stands at `now` (ticket 168): a window whose reset has passed is gone, as
- * Claude Code drops it, and so is a limit whose reset has passed. The server says the same
- * when it is next asked; this keeps a page that is left open from showing either past its time.
- */
-export function planAt(plan: PlanUsage, now: number): PlanUsage {
-  const current = (window: UsageWindow | null) =>
-    window !== null && window.resetsAt > now ? window : null;
-  const limited =
-    plan.limited && (plan.limited.until === null || plan.limited.until > now)
-      ? plan.limited
-      : null;
-  return {
-    ...plan,
-    fiveHour: current(plan.fiveHour),
-    sevenDay: current(plan.sevenDay),
-    limited,
-  };
-}
-
 /** When the plan as shown next changes by itself: the soonest reset after `now`, or null. */
 export function nextPlanChange(plan: PlanUsage, now: number): number | null {
   const times = [plan.fiveHour?.resetsAt, plan.sevenDay?.resetsAt, plan.limited?.until]

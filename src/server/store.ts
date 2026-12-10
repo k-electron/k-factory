@@ -48,6 +48,7 @@ import {
   SMALL_WORK_ROUTES,
   type StageDefinition,
 } from "../shared/pipeline.ts";
+import { planAt } from "../shared/plan.ts";
 import type { IssueOutcome } from "./github.ts";
 import type { PlanReading } from "./meters.ts";
 import { stageLabel } from "./stage-label.ts";
@@ -1488,31 +1489,6 @@ export class Store {
     return toSession(row);
   }
 
-  /**
-   * The Session Continue carries on for an Idea on `flowId`: the one it last used at a Stage
-   * of that Flow, opened or carried on there (#99), so a detour onto another Flow is left
-   * behind. With no Flow, the one it last used anywhere.
-   */
-  sessionToContinue(ideaId: string, flowId: string | null): SessionRow | undefined {
-    const onFlow =
-      flowId === null
-        ? ""
-        : "AND session_opens.stage_id IN (SELECT stage_id FROM flow_stages WHERE flow_id = ?)";
-    const row = this.db
-      .prepare(
-        `SELECT ${SESSION_COLUMNS.split(", ")
-          .map((c) => `sessions.${c}`)
-          .join(
-            ", ",
-          )} FROM session_opens JOIN sessions ON sessions.id = session_opens.session_id
-         WHERE session_opens.idea_id = ? ${onFlow}
-         ORDER BY session_opens.created_at DESC, session_opens.rowid DESC LIMIT 1`,
-      )
-      .get(...(flowId === null ? [ideaId] : [ideaId, flowId])) as
-      | Record<string, string | number>
-      | undefined;
-    return row ? toSession(row) : undefined;
-  }
   /** Whether a Session of `conversationId` was opened or carried on at Stage `stageId`. */
   conversationWasAt(conversationId: string, stageId: string): boolean {
     return (
@@ -1757,7 +1733,7 @@ export class Store {
   recordRateLimitStop(at: number): void {
     const kept = this.planRow();
     if (kept.limited_at !== null && kept.limited_at >= at) return;
-    const windows = [windowOf(kept, "five_hour"), windowOf(kept, "seven_day")]
+    const windows = [windowOfRow(kept, "five_hour"), windowOfRow(kept, "seven_day")]
       .filter((window): window is UsageWindow => window !== null && window.resetsAt > at)
       .sort((a, b) => b.usedPercentage - a.usedPercentage || b.resetsAt - a.resetsAt);
     this.db
@@ -1765,17 +1741,18 @@ export class Store {
       .run(at, windows[0]?.resetsAt ?? null);
   }
 
-  /** The plan's usage as of `now`: a window that has reset since is gone, as Claude Code drops it. */
+  /** The plan's usage as of `now` (ticket 166), by the rule the app redraws by. */
   planUsage(now: number): PlanUsage {
     const row = this.planRow();
-    const current = (window: UsageWindow | null) =>
-      window !== null && window.resetsAt > now ? window : null;
-    return {
-      fiveHour: current(windowOf(row, "five_hour")),
-      sevenDay: current(windowOf(row, "seven_day")),
-      readAt: row.read_at,
-      limited: limitedOf(row, now),
-    };
+    return planAt(
+      {
+        fiveHour: windowOfRow(row, "five_hour"),
+        sevenDay: windowOfRow(row, "seven_day"),
+        readAt: row.read_at,
+        limited: limitOfRow(row),
+      },
+      now,
+    );
   }
 
   private planRow(): PlanRow {
@@ -1806,7 +1783,7 @@ interface PlanRow {
   limited_until: number | null;
 }
 
-function windowOf(row: PlanRow, name: "five_hour" | "seven_day"): UsageWindow | null {
+function windowOfRow(row: PlanRow, name: "five_hour" | "seven_day"): UsageWindow | null {
   const usedPercentage = row[`${name}_percent`];
   const resetsAt = row[`${name}_resets_at`];
   return usedPercentage === null || resetsAt === null
@@ -1815,14 +1792,12 @@ function windowOf(row: PlanRow, name: "five_hour" | "seven_day"): UsageWindow | 
 }
 
 /**
- * Whether the plan is limited at `now`: after a stop on the rate limit, until its reset; with
- * no reset known, until a reading taken after the stop.
+ * The limit a stop on the rate limit left: until its reset; with no reset known, until a
+ * reading taken after the stop. Whether a known reset has passed is `planAt`'s to say.
  */
-function limitedOf(row: PlanRow, now: number): PlanUsage["limited"] {
+function limitOfRow(row: PlanRow): PlanUsage["limited"] {
   if (row.limited_at === null) return null;
-  if (row.limited_until !== null) {
-    return row.limited_until > now ? { until: row.limited_until } : null;
-  }
+  if (row.limited_until !== null) return { until: row.limited_until };
   return row.read_at !== null && row.read_at > row.limited_at ? null : { until: null };
 }
 
