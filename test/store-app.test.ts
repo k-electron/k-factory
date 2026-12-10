@@ -13,6 +13,7 @@ import { Store } from "../src/server/store.ts";
 import {
   AI_DLC_ROUTES,
   AI_DLC_STAGES,
+  DEFAULT_STAGES,
   FIRST_ROUTES,
   FIRST_STAGES,
   MATT_FLOWS_ROUTES,
@@ -66,6 +67,7 @@ const UNDO_MIGRATION: Record<number, string> = {
         SELECT (SELECT id FROM flows WHERE name = 'Triage'), id,
           CASE name WHEN 'Triage' THEN 0 WHEN 'Build' THEN 1 WHEN 'Review' THEN 2 ELSE 3 END
         FROM stages WHERE name IN ('Triage', 'Build', 'Review', 'Retro');`,
+  14: "ALTER TABLE stages DROP COLUMN return_prompt;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -482,6 +484,28 @@ test("an edited Wayfind Prompt and a map route the Owner sent elsewhere stay as 
   const reopened = new Store(dir);
   expect(stageNamed(reopened, "Wayfind").prompt).toBe("/wayfinder my way");
   expect(routeShape(reopened).Grill).toContain("Too big: chart a map → Prototype");
+  reopened.close();
+});
+
+test("an install from before Return Prompts gains Grill's, keeps the Owner's Prompt, and other Stages type their Prompt on return (#101)", () => {
+  const store = new Store(dir);
+  store.updateStage(stageNamed(store, "Grill").id, { prompt: "/grill-with-docs my way" });
+  store.close();
+  rewind(14);
+
+  const reopened = new Store(dir);
+  const grill = stageNamed(reopened, "Grill");
+  expect(grill.prompt).toBe("/grill-with-docs my way");
+  expect(grill.returnPrompt).toBe(
+    DEFAULT_STAGES.find((s) => s.name === "Grill")?.returnPrompt,
+  );
+  expect(
+    reopened
+      .stages()
+      .filter((s) => s.returnPrompt !== "")
+      .map((s) => s.name),
+  ).toEqual(["Grill"]);
+  expect(reopened.addStage("Polish").returnPrompt).toBe("");
   reopened.close();
 });
 
