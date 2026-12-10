@@ -4,13 +4,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PopoverHeader, PopoverTitle } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { PlanUsage, UsageWindow } from "../../../src/shared/api.ts";
+import { planAt } from "../../../src/shared/plan.ts";
 import { ago } from "../ago";
 import {
   fullerWindow,
   limitedWords,
   nextPlanChange,
   PLAN_LINES,
-  planAt,
   planValueText,
   planWords,
   resetWords,

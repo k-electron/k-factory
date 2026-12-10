@@ -1,4 +1,5 @@
 import type { Flow, Session } from "../../src/shared/api.ts";
+import { openToContinue } from "../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
 import {
@@ -95,9 +96,8 @@ export function moveOffers(
 
 /**
  * The running Session a Move onto `stageId` would type into (ticket 167), so its context fill
- * can show beside the Move: one whose Stage carries on, as the server picks it (ADR 0006): the
- * Session of the Idea's newest open, of those at a Stage on its Flow. Undefined when the Move
- * starts afresh or the Session isn't running.
+ * can show beside the Move: one whose Stage carries on, picked as the server picks it
+ * (ADR 0006). Undefined when the Move starts afresh or the Session isn't running.
  */
 export function continuedSession(
   idea: Idea,
@@ -106,17 +106,19 @@ export function continuedSession(
 ): Session | undefined {
   const stage = state.stages.find((each) => each.id === stageId);
   if (stage?.policy !== "continue") return undefined;
-  const onFlow =
-    idea.flowId === null
-      ? null
-      : (state.flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? []);
-  // Opens come oldest first.
-  const open = state.sessionOpens
-    .filter((each) => each.ideaId === idea.id)
-    .filter((each) => onFlow === null || onFlow.includes(each.stageId))
-    .at(-1);
+  const open = openToContinue(
+    state.sessionOpens,
+    idea.id,
+    flowStageIds(idea, state.flows),
+  );
   const session = state.sessions.find((each) => each.id === open?.sessionId);
   return session?.state === "running" ? session : undefined;
+}
+
+/** The Stages of the Idea's Flow, none when that Flow is gone, or null when it has none. */
+function flowStageIds(idea: Idea, flows: readonly Flow[]): string[] | null {
+  if (idea.flowId === null) return null;
+  return flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? [];
 }
 
 /** Takes one of the Idea's Stage's Routes: a Route to Done asks first when Sessions run. */
