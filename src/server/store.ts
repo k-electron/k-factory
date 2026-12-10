@@ -1035,7 +1035,7 @@ export class Store {
   }
 
   /** Makes the Idea a child of `parentId`, waiting on the open issues that block it (#91). */
-  setChildOf(id: string, parentId: string, waitingOn: IssueSummary[]): void {
+  setChildOf(id: string, parentId: string | null, waitingOn: IssueSummary[]): void {
     this.idea(id);
     this.db
       .prepare("UPDATE ideas SET parent_id = ?, waiting_on = ? WHERE id = ?")
@@ -1202,7 +1202,9 @@ export class Store {
 
   deleteIdea(id: string): void {
     this.idea(id);
-    this.db.prepare("UPDATE ideas SET parent_id = NULL WHERE parent_id = ?").run(id);
+    this.db
+      .prepare("UPDATE ideas SET parent_id = NULL, waiting_on = '[]' WHERE parent_id = ?")
+      .run(id);
     this.db.prepare("DELETE FROM ideas WHERE id = ?").run(id);
   }
 

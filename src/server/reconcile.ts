@@ -92,12 +92,25 @@ export function adopt(
   issue: GitHubIssue,
   flowName: string | null,
 ): string {
-  const read = readOf(issue);
-  const id = arrive(store, workspaceId, issue, read, stagesByLabel(store));
+  const id = arrive(store, workspaceId, issue, readOf(issue), stagesByLabel(store));
+  startOnFlow(store, id, issue, flowName);
+  return id;
+}
+
+/**
+ * Puts an Idea on the first Stage of the Flow named `flowName` (#91), unless its Issue's stage
+ * label already placed it.
+ */
+export function startOnFlow(
+  store: Store,
+  id: string,
+  issue: GitHubIssue,
+  flowName: string | null,
+): void {
   const flow = store.flows().find((each) => each.name === flowName);
   const first = flow?.stageIds[0];
-  if (read.stages.length === 0 && flow && first) store.moveIdea(id, first, flow.id);
-  return id;
+  if (readOf(issue).stages.length === 0 && flow && first)
+    store.moveIdea(id, first, flow.id);
 }
 
 /** Each Stage's id, by its `stage:` label. */

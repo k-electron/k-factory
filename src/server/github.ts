@@ -90,7 +90,13 @@ export interface ChildIssue extends GitHubIssue {
 }
 
 /** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
-export type SubIssues = { tickets: Ticket[]; children: ChildIssue[] } | GhError;
+/** An Issue's sub-issues, split into its Tickets and its child Ideas (#90, #91). */
+export interface SubIssueRead {
+  tickets: Ticket[];
+  children: ChildIssue[];
+}
+
+export type SubIssues = SubIssueRead | GhError;
 
 export class GitHub {
   private readonly ghProgram: string;
