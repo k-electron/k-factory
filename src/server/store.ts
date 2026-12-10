@@ -14,12 +14,14 @@ import type {
   IssueSummary,
   Move,
   NotApplied,
+  PlanUsage,
   Route,
   RouteChange,
   SessionOpen,
   Stage,
   StageChange,
   Ticket,
+  UsageWindow,
   WorkspaceSync,
 } from "../shared/api.ts";
 import {
@@ -47,6 +49,7 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import type { IssueOutcome } from "./github.ts";
+import type { PlanReading } from "./meters.ts";
 import { stageLabel } from "./stage-label.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
@@ -260,6 +263,22 @@ Open the tickets as sub-issues of {{issue}}.'
     session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     text TEXT NOT NULL
   );
+  `,
+  `
+  -- The plan's usage (ticket 166): the newest reading of its windows from any Session's status
+  -- line, so it outlives that Session, and the last stop on the rate limit with the reset it
+  -- waits for. One row. Times in ms since the epoch.
+  CREATE TABLE plan_usage (
+    id                  INTEGER PRIMARY KEY CHECK (id = 1),
+    five_hour_percent   REAL,
+    five_hour_resets_at INTEGER,
+    seven_day_percent   REAL,
+    seven_day_resets_at INTEGER,
+    read_at             INTEGER,
+    limited_at          INTEGER,
+    limited_until       INTEGER
+  );
+  INSERT INTO plan_usage (id) VALUES (1);
   `,
 ];
 
@@ -1637,6 +1656,62 @@ export class Store {
       );
   }
 
+  /**
+   * Keeps `reading` as the plan's usage when it is newer than the one kept (ticket 166): the
+   * limits are the account's, so the newest reading from any Session stands.
+   */
+  recordPlanReading(reading: PlanReading): void {
+    this.db
+      .prepare(
+        `UPDATE plan_usage SET five_hour_percent = ?, five_hour_resets_at = ?,
+          seven_day_percent = ?, seven_day_resets_at = ?, read_at = ?
+         WHERE id = 1 AND (read_at IS NULL OR read_at < ?)`,
+      )
+      .run(
+        reading.fiveHour?.usedPercentage ?? null,
+        reading.fiveHour?.resetsAt ?? null,
+        reading.sevenDay?.usedPercentage ?? null,
+        reading.sevenDay?.resetsAt ?? null,
+        reading.readAt,
+        reading.readAt,
+      );
+  }
+
+  /**
+   * Notes a Session's stop on the rate limit at `at`, when it is newer than the last one: the
+   * plan is limited until the fullest window in the reading kept then resets, or, with no
+   * window to go by, until a newer reading comes.
+   */
+  recordRateLimitStop(at: number): void {
+    const kept = this.planRow();
+    if (kept.limited_at !== null && kept.limited_at >= at) return;
+    const windows = [windowOf(kept, "five_hour"), windowOf(kept, "seven_day")]
+      .filter((window): window is UsageWindow => window !== null && window.resetsAt > at)
+      .sort((a, b) => b.usedPercentage - a.usedPercentage || b.resetsAt - a.resetsAt);
+    this.db
+      .prepare("UPDATE plan_usage SET limited_at = ?, limited_until = ? WHERE id = 1")
+      .run(at, windows[0]?.resetsAt ?? null);
+  }
+
+  /** The plan's usage as of `now`: a window that has reset since is gone, as Claude Code drops it. */
+  planUsage(now: number): PlanUsage {
+    const row = this.planRow();
+    const current = (window: UsageWindow | null) =>
+      window !== null && window.resetsAt > now ? window : null;
+    return {
+      fiveHour: current(windowOf(row, "five_hour")),
+      sevenDay: current(windowOf(row, "seven_day")),
+      readAt: row.read_at,
+      limited: limitedOf(row, now),
+    };
+  }
+
+  private planRow(): PlanRow {
+    return this.db
+      .prepare("SELECT * FROM plan_usage WHERE id = 1")
+      .get() as unknown as PlanRow;
+  }
+
   /** Every Session open, oldest first. */
   sessionOpens(): SessionOpen[] {
     const rows = this.db
@@ -1646,6 +1721,37 @@ export class Store {
       .all() as Array<Record<string, string | number>>;
     return rows.map(toSessionOpen);
   }
+}
+
+/** The plan's one row (ticket 166). */
+interface PlanRow {
+  five_hour_percent: number | null;
+  five_hour_resets_at: number | null;
+  seven_day_percent: number | null;
+  seven_day_resets_at: number | null;
+  read_at: number | null;
+  limited_at: number | null;
+  limited_until: number | null;
+}
+
+function windowOf(row: PlanRow, name: "five_hour" | "seven_day"): UsageWindow | null {
+  const usedPercentage = row[`${name}_percent`];
+  const resetsAt = row[`${name}_resets_at`];
+  return usedPercentage === null || resetsAt === null
+    ? null
+    : { usedPercentage, resetsAt };
+}
+
+/**
+ * Whether the plan is limited at `now`: after a stop on the rate limit, until its reset; with
+ * no reset known, until a reading taken after the stop.
+ */
+function limitedOf(row: PlanRow, now: number): PlanUsage["limited"] {
+  if (row.limited_at === null) return null;
+  if (row.limited_until !== null) {
+    return row.limited_until > now ? { until: row.limited_until } : null;
+  }
+  return row.read_at !== null && row.read_at > row.limited_at ? null : { until: null };
 }
 
 /** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */

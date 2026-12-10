@@ -3,10 +3,12 @@ import {
   type LaunchOptions,
   launchFlags,
 } from "../shared/launch-options.ts";
+import { type OwnerStatusLine, statusLineSetting } from "./status-line.ts";
 import {
   CONVERSATION_OPTION,
   EXIT_OPTION,
   FELL_BACK_OPTION,
+  LIMITED_OPTION,
   SOURCE_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
@@ -124,9 +126,22 @@ const WAITING_EVENTS: {
   { event: "SessionStart", waiting: false, ignore: [ON_COMPACTION] },
 ];
 
+/**
+ * Marks its own pane with the second its turn stopped on the rate limit (ticket 166), which
+ * k-factory reads as the plan being limited until the window resets. `StopFailure` matches on
+ * the error type.
+ */
+const RATE_LIMIT_HOOK = silentHook(
+  "cat >/dev/null;",
+  `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" ${LIMITED_OPTION} "$(date +%s)";`,
+);
+
 type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
 
-/** The hooks every launch passes: the ready hook, and those that keep Waiting (#5). */
+/**
+ * The hooks every launch passes: the ready hook, those that keep Waiting (#5), and the one that
+ * notes a stop on the rate limit (ticket 166).
+ */
 function hooks(): Record<string, HookGroup[]> {
   const all: Record<string, HookGroup[]> = {
     SessionStart: [
@@ -145,15 +160,26 @@ function hooks(): Record<string, HookGroup[]> {
     };
     all[event] = [...(all[event] ?? []), group];
   }
+  all.StopFailure = [
+    ...(all.StopFailure ?? []),
+    { matcher: "rate_limit", hooks: [{ type: "command", command: RATE_LIMIT_HOOK }] },
+  ];
   return all;
 }
 
 /**
- * The `--settings` every launch passes: its hooks, which `--resume` doesn't keep, and Claude
- * Code's focus view, which the Owner wants in every Session (#156, ADR 0027). Set here, it holds for this launch
- * only; typing `/focus` would save it for every Claude Code the Owner runs.
+ * The `--settings` a launch passes: its hooks, which `--resume` doesn't keep, Claude Code's
+ * focus view, which the Owner wants in every Session (#156, ADR 0027), and the status line that
+ * feeds the meters, running the Owner's own after it (ticket 166, ADR 0037). Set here, they
+ * hold for this launch only; typing `/focus` would save it for every Claude Code the Owner runs.
  */
-const SETTINGS = JSON.stringify({ hooks: hooks(), viewMode: "focus" });
+function settings(ownerStatusLine: OwnerStatusLine | null): string {
+  return JSON.stringify({
+    hooks: hooks(),
+    viewMode: "focus",
+    statusLine: statusLineSetting(ownerStatusLine),
+  });
+}
 
 /**
  * The script a Session's pane runs to start Claude Code, as in k-bench. Arguments, never script
@@ -204,12 +230,16 @@ fi
 run_claude --session-id "$conversation" "$@"
 `;
 
-/** The command that starts Claude Code for a Session: a program and its arguments. */
+/**
+ * The command that starts Claude Code for a Session: a program and its arguments.
+ * `ownerStatusLine` is the status line the Owner would see without k-factory's.
+ */
 export function claudeCommand(
   program: string,
   conversation: Conversation,
   options: LaunchOptions,
   readyChannel: string,
+  ownerStatusLine: OwnerStatusLine | null,
 ): { program: string; args: string[] } {
   return {
     program: "/bin/sh",
@@ -224,7 +254,7 @@ export function claudeCommand(
       program,
       ...launchFlags(options),
       "--settings",
-      SETTINGS,
+      settings(ownerStatusLine),
     ],
   };
 }

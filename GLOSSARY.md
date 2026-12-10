@@ -170,6 +170,14 @@ _Avoid_: history, buffer
 A **Session** whose Claude Code has stopped partway through a turn for the **Owner**: a permission prompt, a question it asked, or a plan to approve. Viewing the **Session** doesn't end it; Claude Code carrying on, or the **Owner** typing into it, does (#5). Not a child **Idea** that can't be Moved until a blocking issue closes.
 _Avoid_: blocked, needs input
 
+**Context fill**:
+How full a **Session**'s context is, as its Claude Code's status line last said: the share of the auto-compact window in use, with the tokens and the whole window. Empty until the first reading, never 0 (#166).
+_Avoid_: context usage, tokens left
+
+**Plan usage**:
+How much of the **Owner**'s plan's 5-hour and weekly windows is used, account-wide: the newest reading from any **Session**, kept after that **Session** ends. Limited once a **Session** stops on the rate limit, until the window resets (#166).
+_Avoid_: quota, cost, spend
+
 **Bell**:
 A **Session**'s program rang the terminal bell while no **Device** was viewing it. Viewing that **Session** clears it (#5). The code calls **Waiting** and **Bell** together a Session's attention; Waiting outranks a Bell.
 _Avoid_: notification, alert
