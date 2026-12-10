@@ -365,13 +365,33 @@ describe("a lost conversation is never replaced silently (#150)", () => {
     expect(fresh.args.slice(0, 2)).toEqual(["--session-id", launchedWith]);
     expect(fresh.pastes[0]).toBe(CARRY_ON);
     await eventually(async () =>
-      expect((await sessionOf(carried)).conversationLost).toBe(true),
+      expect((await sessionOf(carried)).conversationNotFound).toBe(true),
     );
-    expect((await sessionOf(sessionId)).conversationLost).toBe(false);
+    expect((await sessionOf(sessionId)).conversationNotFound).toBe(false);
 
     // It is recorded, so it outlives tmux and a restart.
     await h.restart({ reboot: true });
-    expect((await sessionOf(carried)).conversationLost).toBe(true);
+    expect((await sessionOf(carried)).conversationNotFound).toBe(true);
+  });
+
+  test("a resumed Claude Code that later ends with an error has not lost its conversation", async () => {
+    const sessionId = await talking();
+    process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+    await eventually(async () =>
+      expect((await sessionOf(sessionId)).ending?.kind).toBe("exited"),
+    );
+    const carried = await carryOn(sessionId);
+    await launchNumber(2);
+    await h.send(carried, "/fail");
+    // The launcher's fallback runs, and fails at once: the conversation is in use.
+    await eventually(async () =>
+      expect((await sessionOf(carried)).ending).toMatchObject({
+        kind: "exited",
+        code: 1,
+      }),
+    );
+    expect(h.launches()).toHaveLength(3);
+    expect((await sessionOf(carried)).conversationNotFound).toBe(false);
   });
 
   test("a resume that finds its conversation says nothing", async () => {
@@ -383,12 +403,12 @@ describe("a lost conversation is never replaced silently (#150)", () => {
     const carried = await carryOn(sessionId);
     await launchNumber(2);
     await pause(1500);
-    expect((await sessionOf(carried)).conversationLost).toBe(false);
+    expect((await sessionOf(carried)).conversationNotFound).toBe(false);
   });
 
   test("a fresh Session's new conversation is not a lost one", async () => {
     const sessionId = await talking();
     await pause(1500);
-    expect((await sessionOf(sessionId)).conversationLost).toBe(false);
+    expect((await sessionOf(sessionId)).conversationNotFound).toBe(false);
   });
 });
