@@ -58,6 +58,7 @@ describe("an update run (#8)", () => {
       outcome: "failed",
       from: "abc1234",
       reason: "GitHub could not be reached",
+      running: "abc1234",
     });
   });
 
@@ -67,6 +68,7 @@ describe("an update run (#8)", () => {
       outcome: "failed",
       to: "def5678",
       reason: "this checkout has local changes, so it was not updated",
+      running: "abc1234",
     });
     expect(ran).toEqual(["fetch"]);
   });
@@ -81,17 +83,53 @@ describe("an update run (#8)", () => {
       outcome: "failed",
       from: "abc1234",
       to: "def5678",
-      reason: "the new version did not build or pass its tests, so it was not installed",
+      reason: "the new version did not build or pass its tests",
+      running: "abc1234",
     });
     expect(ran).toEqual(["fetch", "fast-forward", `rollback ${OLD}`]);
   });
 
-  test("when the server doesn't answer after the restart, it fails and says so", async () => {
+  test("when the server doesn't answer after the restart, it says the checkout moved", async () => {
     const { all } = steps(NEW, { restart: async () => false });
-    expect(await runUpdate(all, () => AT)).toMatchObject({
+    const record = await runUpdate(all, () => AT);
+    expect(record).toMatchObject({
       outcome: "failed",
       to: "def5678",
-      reason: "the server did not answer after the update",
+      reason: "the server did not answer after moving to def5678",
     });
+    expect(record).not.toHaveProperty("running");
+  });
+
+  const boom = () => {
+    throw new Error("boom");
+  };
+
+  test("a step that throws is a failure with a reason, never an exception (ADR 0019)", async () => {
+    for (const [change, reason, running] of [
+      [{ head: boom }, "git could not read this checkout", undefined],
+      [{ newest: boom }, "git could not read this checkout", "abc1234"],
+      [{ dirty: boom }, "git could not read this checkout", "abc1234"],
+      [
+        { fastForward: boom },
+        "main could not be fast-forwarded onto this checkout, so it was not updated",
+        "abc1234",
+      ],
+      [
+        { build: boom, rollback: boom },
+        "the new version did not build or pass its tests, and going back to abc1234 failed",
+        undefined,
+      ],
+      [
+        { restart: () => Promise.reject(new Error("launchctl")) },
+        "the server did not answer after moving to def5678",
+        undefined,
+      ],
+    ] as const) {
+      const record = await runUpdate(steps(NEW, change).all, () => AT);
+      expect(record, reason).toMatchObject({ at: AT, outcome: "failed", reason });
+      expect(record.outcome === "failed" && record.running, reason).toBe(
+        running ?? undefined,
+      );
+    }
   });
 });
