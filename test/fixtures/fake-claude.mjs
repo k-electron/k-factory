@@ -12,6 +12,7 @@
 // Claude Code does when it needs the Owner (#5): `/ask` (a permission prompt), `/question`
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
+// `/grill-questions` ends its turn with questions in plain text, as a Grill does: no dialog.
 // `/bell` rings the terminal bell. `/fail` ends the program with exit code 1.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
 // Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
@@ -169,7 +170,13 @@ function send() {
     process.stdout.write("fake claude failed\r\n");
     process.exit(1);
   }
-  record(assistantEntry(`Made-up reply to: ${line}`));
+  record(
+    assistantEntry(
+      line === "/grill-questions"
+        ? "Two made-up questions:\n\n1. Which made-up colour first?\n2. When should it ship?"
+        : `Made-up reply to: ${line}`,
+    ),
+  );
   runHooks("Stop", {});
   process.stdout.write("> ");
 }
