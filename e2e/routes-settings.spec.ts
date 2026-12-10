@@ -116,7 +116,7 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
     "Move to Spec",
     "Needs a prototype → Prototype",
     "Too big: chart a map → Chart",
-    "Small: build it now → Build",
+    "Small: build it now → Implement",
     "Finish",
   ]);
 });

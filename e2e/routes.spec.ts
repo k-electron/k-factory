@@ -84,7 +84,33 @@ test("at Grill the sheet offers the next Stage and the detours", async ({ page }
     "Move to Spec",
     "Needs a prototype → Prototype",
     "Too big: chart a map → Chart",
-    "Small: build it now → Build",
+    "Small: build it now → Implement",
+  ]);
+});
+
+test("small work goes to Implement on the Small line, and changes requested at its Review go back to Implement (#100)", async ({
+  page,
+}) => {
+  const wsId = await workspaceWithIdea("Grill");
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Grill");
+  await routeButtons(page).filter({ hasText: "Small: build it now" }).click();
+  await expect(page).toHaveURL(/\/s\//);
+  const at = await h.state();
+  const idea = at.ideas[0];
+  expect(idea?.stageId).toBe(at.stages.find((s) => s.name === "Implement")?.id);
+  expect(at.flows.find((f) => f.id === idea?.flowId)?.name).toBe("Small");
+  // A fresh agent, with /implement typed in and not sent.
+  await expect(page.locator(".xterm-rows")).toContainText("/implement");
+  await expect(page.locator(".xterm-rows")).not.toContainText("/implement-spec");
+
+  const review = at.stages.find((s) => s.name === "Review");
+  await h.api("POST", `/api/ideas/${idea?.id}/moves`, { to: review?.id });
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Review");
+  await expect(routeButtons(page)).toHaveText([
+    "Merged → Retro",
+    "Changes requested → Implement",
   ]);
 });
 

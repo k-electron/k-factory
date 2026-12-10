@@ -15,6 +15,8 @@ import {
   AI_DLC_STAGES,
   FIRST_ROUTES,
   FIRST_STAGES,
+  MATT_FLOWS_ROUTES,
+  MATT_FLOWS_STAGES,
   type RouteDefinition,
   type StageDefinition,
 } from "../src/shared/pipeline.ts";
@@ -55,6 +57,15 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE ideas DROP COLUMN children;
       ALTER TABLE ideas DROP COLUMN waiting_on;`,
   12: "ALTER TABLE ideas DROP COLUMN link_error;",
+  // Data: mattFlowsPipeline() puts the Stages and Routes back; this puts the Flows back as
+  // #99 drew them, without Small and with Triage through Build.
+  13: `DELETE FROM flows WHERE name = 'Small';
+      UPDATE flows SET position = (SELECT COUNT(*) FROM flows AS f WHERE f.position < flows.position);
+      DELETE FROM flow_stages WHERE flow_id = (SELECT id FROM flows WHERE name = 'Triage');
+      INSERT INTO flow_stages (flow_id, stage_id, position)
+        SELECT (SELECT id FROM flows WHERE name = 'Triage'), id,
+          CASE name WHEN 'Triage' THEN 0 WHEN 'Build' THEN 1 WHEN 'Review' THEN 2 ELSE 3 END
+        FROM stages WHERE name IN ('Triage', 'Build', 'Review', 'Retro');`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -65,6 +76,11 @@ function firstPipeline(store: Store) {
 /** Puts the Pipeline back as an install before Flows (#99) had it. */
 function aiDlcPipeline(store: Store) {
   pipelineAs(store, AI_DLC_STAGES, AI_DLC_ROUTES);
+}
+
+/** Puts the Stages and Routes back as an install before Implement (#100) had them. */
+function mattFlowsPipeline(store: Store) {
+  pipelineAs(store, MATT_FLOWS_STAGES, MATT_FLOWS_ROUTES);
 }
 
 /** Leaves only the Stages `definitions` names, as they define them, with `routes`. */
@@ -399,7 +415,7 @@ test("an install from before Flows gains Matt Pocock's Flows and their Stages, a
   const queued = store.createIdea(ws.id, "Later", "");
   store.updateStage(stageNamed(store, "Spec").id, { prompt: "/to-spec my way" });
   store.close();
-  rewind(7); // before Flows
+  rewind(7); // before Flows; Implement (#100) comes after them
 
   const reopened = new Store(dir);
   const stages = reopened.stages();
@@ -408,8 +424,9 @@ test("an install from before Flows gains Matt Pocock's Flows and their Stages, a
     reopened.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
   ).toEqual([
     ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Small", "sky", "Grill → Implement → Review → Retro"],
     ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
-    ["Triage", "amber", "Triage → Build → Review → Retro"],
+    ["Triage", "amber", "Triage → Implement → Review → Retro"],
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
@@ -433,11 +450,11 @@ test("an install from before Flows gains Matt Pocock's Flows and their Stages, a
       "→ Spec",
       "Needs a prototype → Prototype",
       "Too big: chart a map → Chart",
-      "Small: build it now → Build",
+      "Small: build it now → Implement",
     ],
     Chart: ["→ Wayfind", "No fog: grill it → Grill"],
     Research: ["→ Done"],
-    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+    Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
   });
   expect(stageNamed(reopened, "Spec").prompt).toBe("/to-spec my way");
   expect(stageNamed(reopened, "Wayfind").prompt).toContain("next ticket");
@@ -459,5 +476,108 @@ test("an edited Wayfind Prompt and a map route the Owner sent elsewhere stay as 
   const reopened = new Store(dir);
   expect(stageNamed(reopened, "Wayfind").prompt).toBe("/wayfinder my way");
   expect(routeShape(reopened).Grill).toContain("Too big: chart a map → Prototype");
+  reopened.close();
+});
+
+test("an install from before Implement gains it, sends small work there and draws the Small line, and a triaged Idea at Build moves to Grill's line (#100)", () => {
+  const store = new Store(dir);
+  mattFlowsPipeline(store);
+  store.updateStage(stageNamed(store, "Build").id, { prompt: "/implement-spec my way" });
+  const ws = store.createWorkspace("alpha", dir);
+  const triaged = store.createIdea(ws.id, "Triaged", "");
+  store.moveIdea(triaged.id, stageNamed(store, "Build").id);
+  const reviewing = store.createIdea(ws.id, "Reviewing", "");
+  store.moveIdea(reviewing.id, stageNamed(store, "Review").id);
+  store.close();
+  rewind(13); // before Implement
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.prepare(
+    "UPDATE ideas SET flow_id = (SELECT id FROM flows WHERE name = 'Triage') WHERE title IN ('Triaged', 'Reviewing')",
+  ).run();
+  db.close();
+
+  const reopened = new Store(dir);
+  const stages = reopened.stages();
+  const nameOf = (id: string) => stages.find((s) => s.id === id)?.name ?? "?";
+  expect(stages.map((s) => s.name).slice(8, 11)).toEqual([
+    "Build",
+    "Implement",
+    "Review",
+  ]);
+  expect(stageNamed(reopened, "Implement")).toMatchObject({
+    policy: "fresh",
+    launch: stageNamed(reopened, "Build").launch,
+  });
+  expect(stageNamed(reopened, "Implement").prompt).toMatch(/^\/implement \{\{issue\}\}/);
+  expect(stageNamed(reopened, "Build").prompt).toBe("/implement-spec my way");
+  expect(
+    reopened.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
+  ).toEqual([
+    ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Small", "sky", "Grill → Implement → Review → Retro"],
+    ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
+    ["Triage", "amber", "Triage → Implement → Review → Retro"],
+    ["Diagnose", "red", "Diagnose → Review → Retro"],
+    ["Prototype", "green", "Prototype"],
+    ["Research", "teal", "Research"],
+    ["Decide", "pink", "Decide"],
+  ]);
+  expect(routeShape(reopened)).toMatchObject({
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Chart",
+      "Small: build it now → Implement",
+    ],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
+    Implement: ["→ Review"],
+    Review: [
+      "Merged → Retro",
+      "Changes requested → Build",
+      "Changes requested → Implement",
+    ],
+    Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
+  });
+  const flowOf = (id: string) => {
+    const flowId = reopened.idea(id).flowId;
+    return reopened.flows().find((f) => f.id === flowId)?.name ?? null;
+  };
+  // Triage's line no longer reaches Build; Review it still does.
+  expect([nameOf(reopened.idea(triaged.id).stageId ?? ""), flowOf(triaged.id)]).toEqual([
+    "Build",
+    "Grill",
+  ]);
+  expect(flowOf(reviewing.id)).toBe("Triage");
+  reopened.close();
+});
+
+test("small-work Routes the Owner edited stay as they are, and Review without its Build Route gains none (#100)", () => {
+  const store = new Store(dir);
+  mattFlowsPipeline(store);
+  const routeOf = (stage: string, name: string) => {
+    const found = stageNamed(store, stage).routes.find((r) => r.name === name);
+    if (!found) throw new Error(`No ${name} on ${stage}`);
+    return found;
+  };
+  store.updateRoute(routeOf("Triage", "Ready for an agent").id, {
+    to: stageNamed(store, "Spec").id,
+  });
+  store.updateRoute(routeOf("Grill", "Small: build it now").id, { name: "Tiny" });
+  store.deleteRoute(routeOf("Review", "Changes requested").id);
+  store.close();
+  rewind(13);
+
+  const reopened = new Store(dir);
+  expect(routeShape(reopened)).toMatchObject({
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Chart",
+      "Tiny → Build",
+    ],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
+    Review: ["Merged → Retro"],
+    Triage: ["Ready for an agent → Spec", "Won't fix → Done"],
+  });
   reopened.close();
 });

@@ -5,6 +5,9 @@ import {
   DEFAULT_FLOWS,
   DEFAULT_ROUTES,
   DEFAULT_STAGES,
+  MATT_FLOWS,
+  MATT_FLOWS_ROUTES,
+  MATT_FLOWS_STAGES,
   type RouteDefinition,
   renderPrompt,
 } from "../src/shared/pipeline.ts";
@@ -20,6 +23,7 @@ test("the default Stages have no Done Stage: Done is a state of an Idea (ADR-000
     "Spec",
     "Tickets",
     "Build",
+    "Implement",
     "Review",
     "Retro",
     "Triage",
@@ -27,11 +31,14 @@ test("the default Stages have no Done Stage: Done is a state of an Idea (ADR-000
   ]);
 });
 
-test("the default Flows are Matt Pocock's flows over shared Stages, each with its colour (#98)", () => {
+test("the default Flows are Matt Pocock's flows over shared Stages, each with its colour (#98, #100)", () => {
   expect(DEFAULT_FLOWS.map((f) => [f.name, f.color, f.stages.join(" → ")])).toEqual([
     ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    // ask-matt's main flow when the work isn't multi-session: "/implement right here".
+    ["Small", "sky", "Grill → Implement → Review → Retro"],
     ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
-    ["Triage", "amber", "Triage → Build → Review → Retro"],
+    // ask-matt: triage "produces agent-ready issues, which /implement later picks up".
+    ["Triage", "amber", "Triage → Implement → Review → Retro"],
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
@@ -78,6 +85,14 @@ test("in the Grill Flow, Grill, Spec and Tickets carry on one conversation; buil
   expect(defaultStage("Build").prompt).toMatch(/^\/implement-spec /);
 });
 
+test("Implement runs /implement for work with no tickets, fresh, launched as Build is (#100)", () => {
+  expect(defaultStage("Implement").prompt).toMatch(/^\/implement \{\{issue\}\}/);
+  expect(defaultStage("Implement")).toMatchObject({
+    policy: "fresh",
+    launch: defaultStage("Build").launch,
+  });
+});
+
 test("every Stage that grills uses grill-with-docs, in every Flow", () => {
   const grilling = DEFAULT_STAGES.filter((s) =>
     /grill/i.test(s.prompt.split("\n")[0] ?? ""),
@@ -118,20 +133,50 @@ test("each default Stage offers the Flows' Routes (#99)", () => {
       "→ Spec",
       "Needs a prototype → Prototype",
       "Too big: chart a map → Chart",
-      "Small: build it now → Build",
+      "Small: build it now → Implement",
     ],
     Chart: ["→ Wayfind", "No fog: grill it → Grill"],
-    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
     Prototype: ["Answered → Grill"],
     Research: ["→ Done"],
     Decide: ["Decided → Done"],
     Spec: ["→ Tickets", "Needs more grilling → Grill"],
     Tickets: ["→ Build"],
     Build: ["→ Review"],
-    Review: ["Merged → Retro", "Changes requested → Build"],
+    Implement: ["→ Review"],
+    // Back to where the build ran: the Idea is offered the one on its line.
+    Review: [
+      "Merged → Retro",
+      "Changes requested → Build",
+      "Changes requested → Implement",
+    ],
     Retro: ["→ Done"],
-    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+    Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
     Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
+  });
+});
+
+test("#99's Stages, Routes and Flows stay as the Flows upgrade drew them (ADR 0010)", () => {
+  expect(MATT_FLOWS_STAGES.map((s) => s.name)).not.toContain("Implement");
+  expect(MATT_FLOWS.map((f) => [f.name, f.stages.join(" → ")])).toEqual([
+    ["Grill", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Wayfinder", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
+    ["Triage", "Triage → Build → Review → Retro"],
+    ["Diagnose", "Diagnose → Review → Retro"],
+    ["Prototype", "Prototype"],
+    ["Research", "Research"],
+    ["Decide", "Decide"],
+  ]);
+  expect(shapeOf(MATT_FLOWS_ROUTES)).toMatchObject({
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Chart",
+      "Small: build it now → Build",
+    ],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+    Review: ["Merged → Retro", "Changes requested → Build"],
+    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
   });
 });
 
