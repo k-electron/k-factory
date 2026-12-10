@@ -1,6 +1,6 @@
-# 9. Stages offer routes; any Stage can finish an Idea
+# 9. Stages offer Routes; any Stage can finish an Idea
 
-Each Stage keeps an ordered list of routes: named Moves to another Stage or to Done. Routes are what an Idea offers first and what the board draws, but they don't restrict Moves: the Stage picker still lists every Stage, the Idea queue and Done. Any Stage can finish an Idea. This replaces "Only an Idea at the last Stage can be finished" in ADR 0007.
+Each Stage keeps an ordered list of Routes: named Moves to another Stage or to Done. Routes are meant to be what an Idea offers first (#63) and what the board draws (#65), but they don't restrict Moves: the Stage picker still lists every Stage, the Idea queue and Done. Any Stage can finish an Idea. This replaces "Only an Idea at the last Stage can be finished" in ADR 0007.
 
 The owner asked why the Pipeline was linear, then for "branching" and "skipping steps" (#56). His work loops between Build and Review, goes back for more grilling, skips the spec for a small fix, and stops early.
 
@@ -8,11 +8,11 @@ The owner asked why the Pipeline was linear, then for "branching" and "skipping 
 
 - **A graph that restricts Moves to its edges.** Rejected: the owner moves Ideas freely today, and a missing edge would block him for no gain.
 - **Only "back" and "skip" buttons, computed from Stage order.** Rejected: they can't name a reason ("Changes requested") or express a loop that isn't one step back.
-- **Parallel tracks** (one Idea in two Stages). Left open on #56 until the owner sees routes working.
+- **Parallel tracks** (one Idea in two Stages). Left open on #56 until the owner sees Routes working.
 
-## How routes work (#61, #62)
+## How Routes work (#61, #62)
 
-- A route is `{ id, name, toStageId }`; `toStageId` null finishes the Idea. A route can't go to its own Stage. An empty name is shown as the target's ("Move to Spec", "Finish").
-- A Move along a route sends the route's id. The server refuses a route that doesn't start at the Idea's Stage, then moves as a Move to that Stage would: the target Stage's Session policy and Prompt apply. The Move's History line keeps the route's name as it was: "Review → Build: Changes requested".
-- Removing a Stage removes its routes and the routes to it.
-- New installs and existing ones get default routes: the defaults where Stage names match, else a route to the next Stage, and a Finish route on the last Stage.
+- A Route is `{ id, name, toStageId }`; `toStageId` null finishes the Idea. It is created with `to`, as a Move is. A Route can't go to its own Stage. An empty name is shown as the target's ("Move to Spec", "Finish").
+- A Move along a Route sends the Route's id. The server refuses a Route that doesn't start at the Idea's Stage, then moves as a Move to that Stage would: the target Stage's Session policy and Prompt apply. The Move's History line keeps the Route's name as it was (none for an unnamed Route, whose target says it all): "Review → Build: Changes requested".
+- Removing a Stage removes its Routes and the Routes to it.
+- New installs and existing ones get default Routes: the defaults where Stage names match (ignoring case) and the target still exists; a Stage left with no way forward gets a Route to the next Stage, or a Finish Route when it is last.
