@@ -17,6 +17,10 @@ test.afterEach(async () => {
   await h.close();
 });
 
+/** Why it failed: a Callout since ticket 205, an in-flow alert before it. */
+const why = (page: Page) =>
+  page.locator("[data-callout], [role=alert]").filter({ hasText: WHY }).first();
+
 /** The server answers every `method` request to `path` with an error, for the demo. */
 function failing(page: Page, method: string, path: RegExp) {
   return page.route(path, (route) =>
@@ -41,10 +45,7 @@ test("Failures say why", async ({ page }) => {
   await failing(page, "POST", /\/api\/workspaces\/[^/]+\/ideas$/);
   await page.getByLabel("New Idea").fill("Faster sync");
   await tap(page.getByRole("button", { name: "Add Idea" }));
-  await spotlight(
-    page.getByRole("alert").filter({ hasText: WHY }),
-    "It says why, and your title is still there",
-  );
+  await spotlight(why(page), "It says why, and your title is still there");
   await expect(page.getByLabel("New Idea")).toHaveValue("Faster sync");
 
   await chapter(page, "A failed Move", "Beside the Stage picker, in the Idea's sheet");
@@ -52,18 +53,12 @@ test("Failures say why", async ({ page }) => {
   const sheet = page.getByRole("dialog");
   await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
   await tap(sheet.getByRole("button", { name: "Start Grill" }));
-  await spotlight(
-    sheet.getByRole("alert").filter({ hasText: WHY }),
-    "Nothing moved, and it says why",
-  );
+  await spotlight(why(page), "Nothing moved, and it says why");
 
   await chapter(page, "A failed delete", "The dialog stays open until it lands");
   await failing(page, "DELETE", /\/api\/ideas\/[^/]+$/);
   await tap(sheet.getByRole("button", { name: "Delete Idea" }));
   const dialog = page.getByRole("alertdialog");
   await tap(dialog.getByRole("button", { name: "Delete" }));
-  await spotlight(
-    dialog.getByRole("alert").filter({ hasText: WHY }),
-    "Still there, with the reason",
-  );
+  await spotlight(why(page), "Still there, with the reason");
 });

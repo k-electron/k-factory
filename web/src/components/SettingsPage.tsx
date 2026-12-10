@@ -100,9 +100,11 @@ function VersionCard() {
     <SettingsSection id="version" title="Version" className="grid gap-1 px-4 text-sm">
       {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="status">
           <CircleAlert />
-          <AlertDescription>Can't read the version: {error}</AlertDescription>
+          <AlertDescription>
+            Can't read the version: {error}. Reload Settings to try again.
+          </AlertDescription>
         </Alert>
       )}
       {version && (
@@ -171,6 +173,11 @@ function StageCard({
 }) {
   // Each control's failure shows at that control (ticket 205).
   const saves = useFailureAt();
+  const up = saves.at("up");
+  const down = saves.at("down");
+  const saving = saves.at("save");
+  // Remove's dialog stays open until the request lands, and says why there if it fails.
+  const removing = useAction();
   const [name, setName] = useState(stage.name);
   const [prompt, setPrompt] = useState(stage.prompt);
   const [returnPrompt, setReturnPrompt] = useState(stage.returnPrompt);
@@ -211,41 +218,41 @@ function StageCard({
         </CardTitle>
         {/* Thumb-sized controls, with Remove set apart from the moves. */}
         <CardAction className="flex gap-1">
-          <Callout error={saves.failureAt("up")}>
+          <Callout error={up.error}>
             <Button
               variant="ghost"
               size="icon"
               className="size-10"
               aria-label={`Move ${stage.name} up`}
               disabled={!moveUp}
-              onClick={() => moveUp && saves.attempt("up", moveUp())}
+              onClick={() => moveUp && up.attempt(moveUp())}
             >
               <ArrowUp />
             </Button>
           </Callout>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-10"
-            aria-label={`Move ${stage.name} down`}
-            disabled={!moveDown}
-            onClick={() => moveDown && saves.attempt("down", moveDown())}
-          >
-            <ArrowDown />
-          </Button>
+          <Callout error={down.error}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-10"
+              aria-label={`Move ${stage.name} down`}
+              disabled={!moveDown}
+              onClick={() => moveDown && down.attempt(moveDown())}
+            >
+              <ArrowDown />
+            </Button>
+          </Callout>
           <AlertDialog>
-            <Callout error={saves.failureAt("remove")}>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="ml-3 size-10"
-                  aria-label={`Remove ${stage.name}`}
-                >
-                  <Trash2 />
-                </Button>
-              </AlertDialogTrigger>
-            </Callout>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-3 size-10"
+                aria-label={`Remove ${stage.name}`}
+              >
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Remove {stage.name}?</AlertDialogTitle>
@@ -257,11 +264,17 @@ function StageCard({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => saves.attempt("remove", api.deleteStage(stage.id))}
-                >
-                  Remove
-                </AlertDialogAction>
+                <Callout error={removing.error}>
+                  <AlertDialogAction
+                    disabled={removing.busy}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      void removing.run(() => api.deleteStage(stage.id));
+                    }}
+                  >
+                    Remove
+                  </AlertDialogAction>
+                </Callout>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -303,12 +316,11 @@ function StageCard({
             value={launch}
             onChange={edit(setLaunch)}
           />
-          <Callout error={saves.failureAt("save")}>
+          <Callout error={saving.error}>
             <Button
               disabled={saved || name.trim() === ""}
               onClick={() =>
-                saves.attempt(
-                  "save",
+                saving.attempt(
                   api.updateStage(stage.id, {
                     name,
                     prompt,

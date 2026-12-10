@@ -20,7 +20,7 @@ import { Callout } from "./Callout";
 interface RoutesContext {
   stage: Stage;
   stages: Stage[];
-  /** Runs each control's save, and gives its refusal back at that control. */
+  /** Runs each control's save, and gives its failure back at that control. */
   saves: ReturnType<typeof useFailureAt>;
 }
 
@@ -30,12 +30,6 @@ interface RoutesContext {
  */
 export function RoutesField({ stage, stages, saves }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
-  /** Moves the Route at `index` one place up (-1) or down (1), if it isn't at that end. */
-  const mover = (index: number, by: -1 | 1) => {
-    const next = swapped(order, index, by);
-    const at = `${order[index]}-${by < 0 ? "up" : "down"}`;
-    return next && (() => saves.attempt(at, api.reorderRoutes(stage.id, next)));
-  };
   return (
     <FieldSet className="gap-3">
       <FieldLegend variant="label" className="mb-0">
@@ -52,8 +46,8 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
               stage={stage}
               stages={stages}
               saves={saves}
-              moveUp={mover(index, -1)}
-              moveDown={mover(index, 1)}
+              upOrder={swapped(order, index, -1)}
+              downOrder={swapped(order, index, 1)}
             />
           </li>
         ))}
@@ -84,20 +78,27 @@ function RouteRow({
   stage,
   stages,
   saves,
-  moveUp,
-  moveDown,
+  upOrder,
+  downOrder,
 }: RoutesContext & {
   route: Route;
-  moveUp: (() => void) | undefined;
-  moveDown: (() => void) | undefined;
+  /** The Stage's Route order with this one a place higher; undefined for the first. */
+  upOrder: string[] | undefined;
+  /** The Stage's Route order with this one a place lower; undefined for the last. */
+  downOrder: string[] | undefined;
 }) {
+  const naming = saves.at(`${route.id}-name`);
+  const up = saves.at(`${route.id}-up`);
+  const down = saves.at(`${route.id}-down`);
+  const removing = saves.at(`${route.id}-remove`);
+  const going = saves.at(`${route.id}-to`);
   const [name, setName] = useState(route.name);
   useEffect(() => setName(route.name), [route.name]);
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-      <Callout error={saves.failureAt(`${route.id}-name`)}>
+      <Callout error={naming.error}>
         <Input
           aria-label="Route name"
           placeholder={fallback}
@@ -105,45 +106,44 @@ function RouteRow({
           onChange={(event) => setName(event.target.value)}
           onBlur={() =>
             name.trim() !== route.name &&
-            saves.attempt(
-              `${route.id}-name`,
-              api.updateRoute(route.id, { name: name.trim() }),
-            )
+            naming.attempt(api.updateRoute(route.id, { name: name.trim() }))
           }
         />
       </Callout>
       <div className="flex gap-1">
-        <Callout error={saves.failureAt(`${route.id}-up`)}>
+        <Callout error={up.error}>
           <Button
             variant="ghost"
             size="icon"
             className="size-10"
             aria-label={`Move Route ${label} up`}
-            disabled={!moveUp}
-            onClick={moveUp}
+            disabled={!upOrder}
+            onClick={() => upOrder && up.attempt(api.reorderRoutes(stage.id, upOrder))}
           >
             <ArrowUp />
           </Button>
         </Callout>
-        <Callout error={saves.failureAt(`${route.id}-down`)}>
+        <Callout error={down.error}>
           <Button
             variant="ghost"
             size="icon"
             className="size-10"
             aria-label={`Move Route ${label} down`}
-            disabled={!moveDown}
-            onClick={moveDown}
+            disabled={!downOrder}
+            onClick={() =>
+              downOrder && down.attempt(api.reorderRoutes(stage.id, downOrder))
+            }
           >
             <ArrowDown />
           </Button>
         </Callout>
-        <Callout error={saves.failureAt(`${route.id}-remove`)}>
+        <Callout error={removing.error}>
           <Button
             variant="ghost"
             size="icon"
             className="size-10"
             aria-label={`Remove Route ${label}`}
-            onClick={() => saves.attempt(`${route.id}-remove`, api.deleteRoute(route.id))}
+            onClick={() => removing.attempt(api.deleteRoute(route.id))}
           >
             <Trash2 />
           </Button>
@@ -152,13 +152,10 @@ function RouteRow({
       <Select
         value={routeTargetValue(route.toStageId)}
         onValueChange={(value) =>
-          saves.attempt(
-            `${route.id}-to`,
-            api.updateRoute(route.id, { to: routeTargetOf(value) }),
-          )
+          going.attempt(api.updateRoute(route.id, { to: routeTargetOf(value) }))
         }
       >
-        <Callout error={saves.failureAt(`${route.id}-to`)}>
+        <Callout error={going.error}>
           <SelectTrigger aria-label="Goes to" className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -174,10 +171,10 @@ function RouteRow({
 function NewRoute({ stage, stages, saves }: RoutesContext) {
   const [to, setTo] = useState<string>();
   const [name, setName] = useState("");
+  const adding = saves.at("new-route");
   const add = () => {
     if (to === undefined) return;
-    saves.attempt(
-      "new-route",
+    adding.attempt(
       api.addRoute(stage.id, name.trim(), routeTargetOf(to)).then(() => {
         setTo(undefined);
         setName("");
@@ -195,7 +192,7 @@ function NewRoute({ stage, stages, saves }: RoutesContext) {
             <TargetItems stage={stage} stages={stages} />
           </SelectContent>
         </Select>
-        <Callout error={saves.failureAt("new-route")}>
+        <Callout error={adding.error}>
           <Button variant="outline" disabled={to === undefined} onClick={add}>
             <Plus /> Add Route
           </Button>
