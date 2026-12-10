@@ -133,7 +133,7 @@ export function LimitedNotice({ plan }: { plan: PlanUsage }) {
       role="status"
       data-state={leaving ? "closed" : "open"}
       className={cn(
-        "absolute inset-x-2 top-full z-20 mt-2 w-auto border-status-attention text-status-attention shadow-md duration-(--motion-open-duration) ease-(--motion-open-easing)",
+        "absolute inset-x-2 top-full z-20 mt-2 w-auto border-status-attention text-status-attention duration-(--motion-open-duration) ease-(--motion-open-easing)",
         leaving
           ? "fade-out-0 animate-out duration-(--motion-close-duration) ease-(--motion-close-easing)"
           : "fade-in-0 slide-in-from-top-2 animate-in",

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { type AppState, useAppState } from "./api";
 import { HomePage } from "./components/HomePage";
-import { HostContext } from "./components/HostNotice";
+import { HostAnnouncement, HostContext } from "./components/HostNotice";
 import { SettingsPage } from "./components/SettingsPage";
 import { TerminalPage } from "./components/TerminalPage";
 import { TopBar } from "./components/TopBar";
@@ -24,6 +24,7 @@ export function App() {
   if (!state && host.lost) failedFirst.current = true;
   return (
     <HostContext value={host}>
+      <HostAnnouncement />
       {state ? (
         failedFirst.current ? (
           <div className={FADE_IN}>
