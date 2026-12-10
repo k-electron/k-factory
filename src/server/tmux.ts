@@ -39,6 +39,8 @@ export const EXIT_OPTION = "@kf-exit";
  * afresh instead (#150).
  */
 export const FELL_BACK_OPTION = "@kf-fell-back";
+/** The pane option the `SessionStart` hook puts its `source` in: startup, resume, clear or compact. */
+export const SOURCE_OPTION = "@kf-source";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
@@ -117,8 +119,8 @@ export interface HeldSession {
   conversation: string;
   /** How Claude Code ended, once the Session is Exited: its exit code or its signal. */
   exit: ExitStatus | null;
-  /** The launcher's resume failed, so it started the conversation afresh (#150). */
-  fellBack: boolean;
+  /** Its resume found no conversation, so a new one started in its place (#150). */
+  conversationNotFound: boolean;
 }
 
 export class TmuxDriver {
@@ -235,7 +237,7 @@ export class TmuxDriver {
         "list-panes",
         "-a",
         "-F",
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -253,6 +255,7 @@ export class TmuxDriver {
         signal,
         recorded,
         fellBack,
+        source,
       ] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
       const id = name.slice(PREFIX.length);
@@ -261,7 +264,10 @@ export class TmuxDriver {
       const attention =
         state === "exited" ? null : waiting ? "waiting" : bell ? "bell" : null;
       const exit = state === "exited" ? exitOf(recorded, status, signal) : null;
-      held.set(id, { state, attention, conversation, exit, fellBack: fellBack === "1" });
+      // The resume failed and the fallback's conversation started afresh. A resume that ran,
+      // then failed, reported "resume", and its fallback never started (#150).
+      const conversationNotFound = fellBack === "1" && source === "startup";
+      held.set(id, { state, attention, conversation, exit, conversationNotFound });
     }
     return held;
   }

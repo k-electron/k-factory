@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
-import { endingWords, LOST_CONVERSATION_WORDS, useCarryOn } from "../ending";
+import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
@@ -125,10 +125,10 @@ export function TerminalPage({
           actions={<ViewSwitch view={view} onChange={setView} />}
         />
       )}
-      {session?.conversationLost && !lostSeen ? (
+      {session?.conversationNotFound && !lostSeen ? (
         <Alert className="m-2 w-auto">
           <AlertDescription className="flex items-center justify-between gap-2">
-            {LOST_CONVERSATION_WORDS}
+            {NOT_FOUND_WORDS}
             <Button
               size="icon"
               variant="ghost"

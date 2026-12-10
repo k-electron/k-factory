@@ -38,10 +38,9 @@ export class Changes {
         throw error;
       }
       const panes = [...sessions]
-        // A fallback's conversation reporting itself is news too: it was lost (#150).
         .map(
-          ([id, { state, attention, fellBack, conversation }]) =>
-            `${id}:${state}:${attention}:${fellBack ? conversation : ""}`,
+          ([id, { state, attention, conversationNotFound }]) =>
+            `${id}:${state}:${attention}:${conversationNotFound}`,
         )
         .sort()
         .join(",");
