@@ -257,7 +257,7 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
       throw new RangeError("A Flow is named by its id");
     }
     const to =
-      body.to === undefined && flowId !== undefined ? firstStageOf(flowId) : body.to;
+      body.to === undefined && flowId !== undefined ? store.flowStart(flowId) : body.to;
     if (route !== undefined) {
       if (to !== undefined || flowId !== undefined)
         throw new RangeError("A Move names a Stage or a Route, not both");
@@ -274,13 +274,6 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     }
     return c.json(await moves.move(c.req.param("id"), to, flowId));
   });
-
-  /** The first Stage of a Flow, where picking the Flow puts an Idea. */
-  function firstStageOf(flowId: string): string {
-    const first = store.flow(flowId).stageIds[0];
-    if (first === undefined) throw new Conflict("That Flow has no Stages");
-    return first;
-  }
 
   // Finishing opens nothing and leaves the Idea's Sessions running, unless asked to stop
   // them (#84). The body is optional.
