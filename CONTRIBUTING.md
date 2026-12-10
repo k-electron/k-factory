@@ -40,6 +40,10 @@ Build from shadcn/ui components in `web/src/components/ui/` (PRINCIPLES.md 11). 
 copy it from the shadcn/ui registry (`new-york-v4`) and change its `cn` import to
 `@/lib/utils`. Check every change on a phone-sized screen first (PRINCIPLES.md 9).
 
+Every UI change follows `docs/ux-principles.md` and `docs/design-language.md`, from the grill
+on (`docs/agents/ux.md`). A new pattern, component job or token goes into the design language
+before any code uses it. Review treats a broken principle or rule as a blocking violation.
+
 ## Work flow
 
 The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). GitHub CI runs
