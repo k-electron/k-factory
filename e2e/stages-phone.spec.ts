@@ -78,7 +78,7 @@ test("removing a Stage that holds an Idea says which Idea", async ({ page }) => 
   await expect(card.getByRole("alert")).toContainText("Dark mode (alpha)");
 });
 
-test("a Continue Stage's Prompt on return is edited in Settings; a Fresh Stage has none (#101)", async ({
+test("a Continue Stage's Return Prompt is edited in Settings; a Fresh Stage has none (#101)", async ({
   page,
 }) => {
   await page.goto(`${h.base}/settings`);
@@ -90,19 +90,19 @@ test("a Continue Stage's Prompt on return is edited in Settings; a Fresh Stage h
         has: page.getByRole("heading", { name: new RegExp(`\\d+\\. ${name}$`) }),
       });
   const grill = card("Grill");
-  const onReturn = grill.getByLabel("Prompt on return");
+  const onReturn = grill.getByLabel("Return Prompt");
   await expect(onReturn).toHaveValue(/^\/grill-with-docs\n\nWe're back on this Idea/);
 
   const prototype = card("Prototype");
-  await expect(prototype.getByLabel("Prompt on return")).toHaveCount(0);
+  await expect(prototype.getByLabel("Return Prompt")).toHaveCount(0);
   await prototype.getByRole("tab", { name: "Continue" }).click();
-  await expect(prototype.getByLabel("Prompt on return")).toHaveValue("");
+  await expect(prototype.getByLabel("Return Prompt")).toHaveValue("");
 
   await onReturn.fill("Back again: read {{issue}}");
   await grill.getByRole("button", { name: "Save" }).click();
   await expect(grill.getByRole("button", { name: "Saved" })).toBeVisible();
   await page.reload();
-  await expect(card("Grill").getByLabel("Prompt on return")).toHaveValue(
+  await expect(card("Grill").getByLabel("Return Prompt")).toHaveValue(
     "Back again: read {{issue}}",
   );
 });

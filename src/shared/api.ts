@@ -26,6 +26,8 @@ export interface Stage {
   id: string;
   name: string;
   prompt: string;
+  /** Typed instead of `prompt` on a return to this Stage in the same conversation; "" for none. */
+  returnPrompt: string;
   policy: SessionPolicy;
   launch: LaunchOptions;
   /** The Moves this Stage offers first, in order. Moves stay free: any place can be picked. */

@@ -12,6 +12,7 @@ const stage = (id: string, routes: Route[] = []): Stage => ({
   id,
   name: id.toUpperCase(),
   prompt: "",
+  returnPrompt: "",
   policy: "fresh",
   launch: { model: "opus", effort: "high", advisor: "off" },
   routes,

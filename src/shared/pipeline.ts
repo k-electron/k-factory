@@ -23,6 +23,12 @@ export interface StageDefinition {
   name: string;
   /** The Prompt template. `{{title}}`, `{{notes}}` and `{{issue}}` are filled from the Idea. */
   prompt: string;
+  /**
+   * The Return Prompt: typed instead of `prompt` when a Continue open carries on a
+   * conversation that has already been at this Stage (#101). Empty or left out, the Stage
+   * types its Prompt again.
+   */
+  returnPrompt?: string;
   policy: SessionPolicy;
   launch: LaunchOptions;
 }
@@ -346,14 +352,25 @@ const IMPLEMENT: StageDefinition = {
 };
 
 /**
- * The Stages a new install starts with: #99's, with Implement after Build (#100).
+ * Back on Grill from a detour, the grilling reads what came back on the Idea's Issue, where
+ * every detour leaves its answer, rather than starting over (#101, `ask-matt`'s handoff).
+ */
+const GRILL_RETURN_PROMPT =
+  "/grill-with-docs\n\nWe're back on this Idea. Read what's new on {{issue}} since we last talked, such as a prototype's verdict, research findings, a map or a spec draft, then carry on grilling me with it in mind until we share a clear picture of it.\n\nIdea: {{title}}";
+
+/**
+ * The Stages a new install starts with: #99's, with Implement after Build (#100) and
+ * Grill's Return Prompt (#101).
  * Changing them later is done in Settings.
  */
 export const DEFAULT_STAGES: readonly StageDefinition[] = MATT_FLOWS_STAGES.flatMap(
-  (stage) => (stage.name === "Build" ? [stage, IMPLEMENT] : [stage]),
+  (stage) => {
+    if (stage.name === "Build") return [stage, IMPLEMENT];
+    if (stage.name === "Grill") return [{ ...stage, returnPrompt: GRILL_RETURN_PROMPT }];
+    return [stage];
+  },
 );
 
-/** Replaces the targets of `stage`'s Routes named `names` with `to`. */
 /** The Routes that carried small work to Build in #99's defaults, and go to Implement now. */
 export const SMALL_WORK_ROUTES: readonly { stage: string; name: string }[] = [
   { stage: "Grill", name: "Small: build it now" },
@@ -361,6 +378,7 @@ export const SMALL_WORK_ROUTES: readonly { stage: string; name: string }[] = [
   { stage: "Triage", name: "Ready for an agent" },
 ];
 
+/** `stage`'s Routes as #99 drew them, with its small-work Route sent to Implement. */
 function sendToImplement(
   routes: ReadonlyMap<string, readonly RouteDefinition[]>,
   stage: string,

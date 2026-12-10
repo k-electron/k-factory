@@ -57,6 +57,7 @@ export const api = {
     change: {
       name?: string;
       prompt?: string;
+      returnPrompt?: string;
       policy?: SessionPolicy;
       launch?: LaunchOptions;
     },

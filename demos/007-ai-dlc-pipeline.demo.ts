@@ -64,7 +64,7 @@ test("The AI-DLC Pipeline", async ({ page }) => {
     .filter({ has: page.getByRole("heading", { name: /Review$/ }) });
   await review.scrollIntoViewIfNeeded();
   await spotlight(
-    review.getByRole("textbox", { name: "Prompt" }),
+    review.getByRole("textbox", { name: "Prompt", exact: true }),
     "Review's Prompt walks you through the PR, then writes its body with /pr",
   );
 });

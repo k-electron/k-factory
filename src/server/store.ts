@@ -222,6 +222,11 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- The Implement Stage and the Small Flow (#100): data only, done by upgradeToImplement.
   `,
+  `
+  -- A Stage's Return Prompt (#101), typed on a return to it in the same conversation. Grill's
+  -- default is set by upgradeToReturnPrompts.
+  ALTER TABLE stages ADD COLUMN return_prompt TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -232,6 +237,8 @@ const AI_DLC_MIGRATION = 6;
 const FLOWS_MIGRATION = 7;
 /** The migration that adds Implement for work with no tickets (#100). */
 const IMPLEMENT_MIGRATION = 13;
+/** The migration that adds Return Prompts and gives Grill its default (#101). */
+const RETURN_PROMPT_MIGRATION = 14;
 
 export interface WorkspaceRow {
   id: string;
@@ -324,6 +331,7 @@ export class Store {
         if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
         if (index === FLOWS_MIGRATION) this.upgradeToFlows();
         if (index === IMPLEMENT_MIGRATION) this.upgradeToImplement();
+        if (index === RETURN_PROMPT_MIGRATION) this.upgradeToReturnPrompts();
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
@@ -349,6 +357,8 @@ export class Store {
         stage.launch.effort,
         stage.launch.advisor,
       );
+    // Before migration 14 there is no column for it, and no Stage defined before then has one.
+    if (stage.returnPrompt) this.updateStage(id, { returnPrompt: stage.returnPrompt });
     return id;
   }
 
@@ -538,6 +548,16 @@ export class Store {
       this.sendSmallWorkToImplement(build, implement, idOf);
     this.redrawFlows(idOf);
     this.moveIdeasOffLinesThatMissThem();
+  }
+
+  /** Gives each Stage the Return Prompt its default has (#101); the field is new, so none is the Owner's. */
+  private upgradeToReturnPrompts(): void {
+    const idOf = this.stageIdsByKey();
+    for (const definition of DEFAULT_STAGES) {
+      const id = idOf.get(stageKey(definition.name));
+      if (id !== undefined && definition.returnPrompt)
+        this.updateStage(id, { returnPrompt: definition.returnPrompt });
+    }
   }
 
   /**
@@ -902,6 +922,7 @@ export class Store {
     change: {
       name?: string;
       prompt?: string;
+      returnPrompt?: string;
       policy?: SessionPolicy;
       launch?: LaunchOptions;
     },
@@ -922,6 +943,12 @@ export class Store {
         next.launch.advisor,
         id,
       );
+    // Written only when given, so the upgrades before migration 14, which has its column,
+    // can still change a Stage.
+    if (change.returnPrompt !== undefined)
+      this.db
+        .prepare("UPDATE stages SET return_prompt = ? WHERE id = ?")
+        .run(change.returnPrompt, id);
   }
 
   /** Puts the Stages in this order. `ids` must name every Stage exactly once. */
@@ -1419,6 +1446,17 @@ export class Store {
       | undefined;
     return row ? toSession(row) : undefined;
   }
+  /** Whether a Session of `conversationId` was opened or carried on at Stage `stageId`. */
+  conversationWasAt(conversationId: string, stageId: string): boolean {
+    return (
+      this.db
+        .prepare(
+          `SELECT 1 FROM session_opens JOIN sessions ON sessions.id = session_opens.session_id
+           WHERE sessions.conversation_id = ? AND session_opens.stage_id = ? LIMIT 1`,
+        )
+        .get(conversationId, stageId) !== undefined
+    );
+  }
 
   addSession(session: Omit<SessionRow, "createdAt">): SessionRow {
     const createdAt = Date.now();
@@ -1466,7 +1504,8 @@ export class Store {
   }
 }
 
-const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
+/** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
+const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
   "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
@@ -1515,6 +1554,7 @@ function toStage(row: Record<string, string>, routes: readonly RouteRow[]): Stag
     id: row.id as string,
     name: row.name as string,
     prompt: row.prompt as string,
+    returnPrompt: row.return_prompt ?? "",
     policy: row.policy as SessionPolicy,
     launch: launchFromRow(row),
     routes: routes.map(({ id, name, toStageId }) => ({ id, name, toStageId })),

@@ -2,8 +2,9 @@
  * Opening a Claude Session for an Idea at its Stage, with the Stage's Launch options and the
  * Workspace's Overrides. A `fresh` open starts a new Claude conversation. A `continue` open
  * carries on the Idea's last conversation: in its Session when that is still running, or
- * in a new Session when it has Stopped. Either way the Stage's Prompt, filled in for
- * the Idea, is typed into Claude Code's input once it is ready, and never sent (ADR-0006).
+ * in a new Session when it has Stopped. Either way the Stage's Prompt, or its Return Prompt
+ * when that conversation has been at the Stage before, filled in for the Idea, is typed into
+ * Claude Code's input once it is ready, and never sent (ADR-0006).
  */
 import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session } from "../shared/api.ts";
@@ -70,7 +71,15 @@ export class Sessions {
       throw new FolderMissing("The Workspace's folder is missing");
     }
     const stage = this.store.stage(idea.stageId);
-    const prompt = renderPrompt(stage.prompt, idea);
+    const last = this.store.sessionToContinue(ideaId, idea.flowId);
+    const carryingOn = policy === "continue" && last !== undefined;
+    // Back at a Stage this conversation has been at, the Return Prompt points at what came
+    // back rather than opening the Stage again (#101).
+    const returning =
+      carryingOn &&
+      stage.returnPrompt !== "" &&
+      this.store.conversationWasAt(last.conversationId, stage.id);
+    const prompt = renderPrompt(returning ? stage.returnPrompt : stage.prompt, idea);
     const opening: NewSession = {
       ideaId,
       stageId: stage.id,
@@ -81,13 +90,12 @@ export class Sessions {
       ),
       prompt,
     };
-    const last = this.store.sessionToContinue(ideaId, idea.flowId);
     const recordOpen = (sessionId: string, carriedOn: boolean): string => {
       this.store.addSessionOpen({ ideaId, sessionId, stageId: stage.id, carriedOn });
       return sessionId;
     };
 
-    if (policy === "continue" && last) {
+    if (carryingOn) {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
         if (prompt !== "") this.type(last.id, prompt);
