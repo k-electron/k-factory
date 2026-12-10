@@ -40,6 +40,8 @@
   --sidebar-ring: var(--primary);
   /* The marker of a running Session. */
   --status-live: oklch(0.75 0.16 150);
+  /* The marker of a Session that needs the Owner: Waiting or a Bell (#5). */
+  --status-attention: oklch(0.8 0.15 75);
   /* Each Flow's line and dot (#95). */
   --flow-blue: oklch(0.65 0.17 255);
   /* Small, the Grill line's path for small work (#100): a lighter, cooler blue. */
@@ -83,6 +85,7 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-status-live: var(--status-live);
+  --color-status-attention: var(--status-attention);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);
   --color-flow-purple: var(--flow-purple);

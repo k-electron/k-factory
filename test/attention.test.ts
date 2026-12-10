@@ -31,13 +31,13 @@ async function openSession(): Promise<string> {
 
 const attention = async () => (await h.state()).sessions[0]?.attention;
 
-/** A terminal open on the Session, as a Device viewing it. */
+/** A terminal open on the Session, as a Device viewing it, once it shows the screen. */
 async function view(sessionId: string): Promise<WebSocket> {
   const socket = new WebSocket(
     `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30`,
     { headers: { "tailscale-user-login": LOGIN, origin: h.base } },
   );
-  await new Promise((resolve) => socket.once("open", resolve));
+  await new Promise((resolve) => socket.once("message", resolve));
   return socket;
 }
 

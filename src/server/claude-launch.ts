@@ -30,10 +30,91 @@ const READY_HOOK = silentHook(
   '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
 );
 
-/** The `--settings` every launch passes, for the ready hook. `--resume` doesn't keep them. */
-const SETTINGS = JSON.stringify({
-  hooks: { SessionStart: [{ hooks: [{ type: "command", command: READY_HOOK }] }] },
-});
+/**
+ * The tmux pane option a Session is Waiting by (#5, ADR 0020): set while Claude Code has
+ * stopped partway through a turn for the Owner. Read by `TmuxDriver.panes`.
+ */
+export const WAITING_OPTION = "@kf-waiting";
+
+/**
+ * Matches the stdin of an event fired inside a subagent, which carries an `agent_id` key, as in
+ * k-bench. It can't match inside a value, since JSON escapes a `"` there.
+ */
+const FROM_A_SUBAGENT = '"agent_id"[[:space:]]*:';
+const ON_COMPACTION = '"source"[[:space:]]*:[[:space:]]*"compact"';
+
+/**
+ * The hook that marks its own pane Waiting, or clears the mark, unless its stdin matches one of
+ * `ignore`. Plain `sh`, no `jq`, silent; the stdin is only ever matched, never written.
+ */
+function waitingHook(waiting: boolean, ignore: string[]): string {
+  const skip = ignore.length
+    ? `printf '%s' "$input" | grep -Eq '${ignore.join("|")}'`
+    : "false";
+  const change = waiting
+    ? `tmux set-option -p -t "$TMUX_PANE" ${WAITING_OPTION} 1`
+    : `tmux set-option -p -u -t "$TMUX_PANE" ${WAITING_OPTION}`;
+  return silentHook(
+    // Read whole either way, so Claude Code never writes to a hook that has gone.
+    "input=$(tr -d '\\n');",
+    `if ${skip}; then :; elif [ -n "$TMUX_PANE" ]; then ${change}; fi;`,
+  );
+}
+
+/**
+ * Which Claude Code hook events start and end Waiting, as k-bench learned them:
+ * - Waiting on `PermissionRequest` (it fires as the prompt shows; `Notification` lags about six
+ *   seconds), `PreToolUse` for `AskUserQuestion` and `ExitPlanMode`, and `Elicitation` (an MCP
+ *   server's question). A subagent's prompt counts too: it needs the Owner whoever asked.
+ * - Ended on `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `ElicitationResult`,
+ *   `Stop`, `StopFailure`, and `SessionStart` except on compaction, which keeps the turn. A
+ *   subagent's events never end it. No hook fires when the Owner denies a tool, so the Owner's
+ *   own key ends it too (`TerminalSockets`).
+ */
+const WAITING_EVENTS: {
+  event: string;
+  waiting: boolean;
+  matcher?: string;
+  ignore: string[];
+}[] = [
+  { event: "PermissionRequest", waiting: true, ignore: [] },
+  {
+    event: "PreToolUse",
+    waiting: true,
+    matcher: "AskUserQuestion|ExitPlanMode",
+    ignore: [FROM_A_SUBAGENT],
+  },
+  { event: "Elicitation", waiting: true, ignore: [] },
+  ...[
+    "UserPromptSubmit",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "ElicitationResult",
+    "Stop",
+    "StopFailure",
+  ].map((event) => ({ event, waiting: false, ignore: [FROM_A_SUBAGENT] })),
+  { event: "SessionStart", waiting: false, ignore: [ON_COMPACTION] },
+];
+
+type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
+
+/** The hooks every launch passes: the ready hook, and those that keep Waiting (#5). */
+function hooks(): Record<string, HookGroup[]> {
+  const all: Record<string, HookGroup[]> = {
+    SessionStart: [{ hooks: [{ type: "command", command: READY_HOOK }] }],
+  };
+  for (const { event, waiting, matcher, ignore } of WAITING_EVENTS) {
+    const group: HookGroup = {
+      ...(matcher ? { matcher } : {}),
+      hooks: [{ type: "command", command: waitingHook(waiting, ignore) }],
+    };
+    all[event] = [...(all[event] ?? []), group];
+  }
+  return all;
+}
+
+/** The `--settings` every launch passes, for its hooks. `--resume` doesn't keep them. */
+const SETTINGS = JSON.stringify({ hooks: hooks() });
 
 /**
  * The script a Session's pane runs to start Claude Code, as in k-bench. Arguments, never script

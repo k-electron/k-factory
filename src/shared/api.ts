@@ -138,7 +138,16 @@ export interface Session {
   state: SessionState;
   /** Still open, running or exited, for an Idea that is Done (#84). */
   finished: boolean;
+  /** What the Session needs from the Owner, if anything (#5). */
+  attention: SessionAttention | null;
 }
+
+/**
+ * Waiting: Claude Code stopped partway through a turn for the Owner (a permission prompt, a
+ * question, a plan to approve). Bell: the program rang the terminal bell while no Device
+ * viewed the Session. Waiting outranks a Bell (#5, ADR 0020).
+ */
+export type SessionAttention = "waiting" | "bell";
 
 /**
  * Running while Claude Code runs. Exited once it has ended: its pane stays, so its last words

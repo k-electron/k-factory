@@ -67,10 +67,14 @@ export class TerminalSockets {
       pty.onExit(() => {
         if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
+      const endWaiting = oneAtATime(() => this.tmux.endWaiting(target.sessionId));
       ws.on("message", (raw: RawData) => {
         const message = decode(raw.toString());
-        if (message?.type === "input") pty.write(message.data);
-        else if (message?.type === "resize") {
+        if (message?.type === "input") {
+          pty.write(message.data);
+          // The Owner's own key ends Waiting: a denied tool fires no hook (#5).
+          endWaiting();
+        } else if (message?.type === "resize") {
           pty.resize(clamp(message.cols, 80), clamp(message.rows, 24));
         }
       });
@@ -82,6 +86,27 @@ export class TerminalSockets {
   closeAll(): void {
     for (const client of this.wss.clients) client.terminate();
   }
+}
+
+/**
+ * Runs `task` now, or once more after the run in flight, however many calls came meanwhile:
+ * a burst of keys costs at most two tmux calls, and the last key is always followed by one.
+ */
+function oneAtATime(task: () => Promise<void>): () => void {
+  let running = false;
+  let again = false;
+  const run = async () => {
+    running = true;
+    do {
+      again = false;
+      await task();
+    } while (again);
+    running = false;
+  };
+  return () => {
+    if (running) again = true;
+    else void run();
+  };
 }
 
 function clamp(value: number, fallback: number): number {
