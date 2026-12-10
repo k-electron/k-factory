@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import type {
   AppState,
+  ComposeRequest,
   OpenSessionRequest,
   OpenSessionResponse,
   RouteChange,
@@ -373,6 +374,18 @@ export function createApp({
     return c.json(page);
   });
 
+  // What the Owner writes in the Compose field (ticket 144): a message is pasted and sent, a
+  // draft carried to the Terminal view is pasted unsent.
+  app.post("/api/sessions/:id/messages", async (c) => {
+    await sessions.sendMessage(c.req.param("id"), composedText(await c.req.json()));
+    return c.body(null, 204);
+  });
+
+  app.post("/api/sessions/:id/draft", async (c) => {
+    await sessions.typeDraft(c.req.param("id"), composedText(await c.req.json()));
+    return c.body(null, 204);
+  });
+
   app.post("/api/sessions/:id/carry-on", async (c) => {
     const sessionId = await sessions.carryOn(c.req.param("id"));
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
@@ -416,6 +429,13 @@ function routeTarget(to: unknown): string | null {
 function routeName(name: unknown): string {
   if (typeof name !== "string") throw new RangeError("A Route's name is text");
   return name.trim();
+}
+
+/** The text of a Compose field request, checked. */
+function composedText(body: unknown): string {
+  const { text } = (body ?? {}) as ComposeRequest;
+  if (typeof text !== "string") throw new RangeError("A message is text");
+  return text;
 }
 
 /** The `stopSessions` of a Move to Done, checked. */

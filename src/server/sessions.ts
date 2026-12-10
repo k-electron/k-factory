@@ -356,6 +356,35 @@ export class Sessions {
     return sessionId;
   }
 
+  /**
+   * Sends the Owner's message from the Compose field into Session `id`'s Claude Code, as if
+   * pasted into its terminal and Enter pressed (ticket 144). After any Prompt still owed to it,
+   * so they arrive in order.
+   */
+  async sendMessage(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.sendMessage(id, text);
+  }
+
+  /**
+   * Types a Compose field draft into Session `id`'s Claude Code input, unsent, as a Prompt is
+   * (ticket 144, ADR-0006): the Owner finishes it in the Terminal view.
+   */
+  async typeDraft(id: string, text: string): Promise<void> {
+    await this.intoRunning(id, text);
+    await this.tmux.typePrompt(id, text);
+  }
+
+  /** Checks that `text` can go into Session `id` now, once its owed Prompts have gone in. */
+  private async intoRunning(id: string, text: string): Promise<void> {
+    if (text.trim() === "") throw new RangeError("A message needs text");
+    this.store.session(id); // throws if there is no such Session
+    const state = (await this.tmux.sessionStates()).get(id);
+    if (state === "exited") throw new Refused("Claude Code has exited in this Session");
+    if (state !== "running") throw new Refused("This Session has stopped");
+    await this.typing.get(id);
+  }
+
   async stop(sessionId: string): Promise<void> {
     this.store.session(sessionId);
     await this.end(sessionId);

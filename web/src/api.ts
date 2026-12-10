@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type {
   AppState,
+  ComposeRequest,
   Idea,
   MoveResponse,
   OpenSessionRequest,
@@ -114,6 +115,17 @@ export const api = {
    */
   carryOn: (id: string) =>
     request<OpenSessionResponse>("POST", `/api/sessions/${id}/carry-on`),
+  /**
+   * Sends the Compose field's message into the Session's Claude Code: pasted, then Enter
+   * (ticket 144). Refused once Claude Code isn't running.
+   */
+  sendMessage: (id: string, text: string) =>
+    request<void>("POST", `/api/sessions/${id}/messages`, {
+      text,
+    } satisfies ComposeRequest),
+  /** Pastes a Compose field draft into the Session's Claude Code input, unsent (ticket 144). */
+  carryDraft: (id: string, text: string) =>
+    request<void>("POST", `/api/sessions/${id}/draft`, { text } satisfies ComposeRequest),
   /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
   transcript: (id: string, before?: string) =>
     request<TranscriptPage>("GET", transcriptPath(id, before)),
