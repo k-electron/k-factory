@@ -777,6 +777,71 @@ describe("Done", () => {
     expect(session?.state).toBe("running");
   });
 
+  test("a Session of a Done Idea is marked Finished until it stops (#84)", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const { body } = await move(created.id, (await stage("Review")).id);
+    await launched(1);
+    const sessionOf = async () =>
+      (await h.state()).sessions.find((s) => s.id === body.sessionId);
+    expect(await sessionOf()).toMatchObject({ state: "running", finished: false });
+    await finish(created.id);
+    expect(await sessionOf()).toMatchObject({ state: "running", finished: true });
+    await h.api("DELETE", `/api/sessions/${body.sessionId}`);
+    await eventually(async () =>
+      expect(await sessionOf()).toMatchObject({ state: "stopped", finished: false }),
+    );
+  });
+
+  test("finishing with stopSessions stops the Idea's Sessions, and Continue resumes later (#84)", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const { body } = await move(created.id, (await stage("Review")).id);
+    const conversation = (await launched(1))[0]?.args[1];
+    const finished = await h.api<Idea>("POST", `/api/ideas/${created.id}/finish`, {
+      stopSessions: true,
+    });
+    expect(finished.body).toMatchObject({ doneAt: expect.any(Number) });
+    const session = (await h.state()).sessions.find((s) => s.id === body.sessionId);
+    expect(session?.state).toBe("stopped");
+
+    await move(created.id, (await stage("Spec")).id);
+    await eventually(() =>
+      expect(h.launches().map((launch) => launch.args.slice(0, 2))).toContainEqual([
+        "--resume",
+        conversation,
+      ]),
+    );
+  });
+
+  test("a Route to Done takes stopSessions too, and a Route elsewhere refuses it (#84)", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const { body } = await move(created.id, (await stage("Review")).id);
+    await launched(1);
+    const { stages } = await h.state();
+    const review = stages.find((s) => s.name === "Review");
+    const toBuild = review?.routes.find((r) => r.toStageId !== null);
+    const refused = await h.api("POST", `/api/ideas/${created.id}/moves`, {
+      route: toBuild?.id,
+      stopSessions: true,
+    });
+    expect(refused.status).toBe(400);
+    expect((await h.state()).ideas[0]?.stageId).toBe(review?.id);
+
+    const retro = await stage("Retro");
+    await move(created.id, retro.id);
+    const toDone = retro.routes.find((r) => r.toStageId === null);
+    const taken = await h.api("POST", `/api/ideas/${created.id}/moves`, {
+      route: toDone?.id,
+      stopSessions: true,
+    });
+    expect(taken.status).toBe(200);
+    const states = (await h.state()).sessions.map((s) => s.state);
+    expect(states.every((state) => state === "stopped")).toBe(true);
+    expect(body.sessionId).toBeTruthy();
+  });
+
   test("a Move takes a Done Idea back, without a second Issue", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
