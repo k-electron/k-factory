@@ -1,11 +1,13 @@
 /**
- * The board as a Metro line (#95): its stops, from the Idea queue through every Stage to Done,
- * and the lines between them. The main line joins neighbouring stops in order, named by a
- * Route between them where there is one; a Route past its neighbour is a skip, and one to an
- * earlier Stage a back line.
+ * The board as Metro lines (#95), one per Flow: a line's stops are its Flow's Stages in order,
+ * then Done, and the lines between them. The main line joins neighbouring stops in order, named
+ * by a Route between them where there is one; a Route past its neighbour is a skip, and one to
+ * an earlier Stage a back line. A Route to a Stage off the line is a transfer to another Flow:
+ * the Idea's sheet offers it, and it isn't drawn.
  */
-import type { Stage } from "../../src/shared/api.ts";
-import { DONE, IDEA_QUEUE } from "./place.ts";
+import type { Flow, Idea, Move, Stage } from "../../src/shared/api.ts";
+import type { FlowColor } from "../../src/shared/pipeline.ts";
+import { DONE } from "./place.ts";
 
 /** A stop on the line: the Idea queue, a Stage or Done, by its picker value. */
 export interface MetroStop {
@@ -22,22 +24,20 @@ export interface MetroLine {
   kind: LineKind;
 }
 
+/** The stops and lines of one line, from its Stages in order. */
 export function metroGraph(stages: Stage[]): { stops: MetroStop[]; lines: MetroLine[] } {
   const stops: MetroStop[] = [
-    { id: IDEA_QUEUE, name: "Idea queue" },
     ...stages.map((stage) => ({ id: stage.id, name: stage.name })),
     { id: DONE, name: "Done" },
   ];
   const position = new Map(stops.map((stop, index) => [stop.id, index]));
   const routes = stages.flatMap((stage) =>
-    stage.routes.map((route) => ({
-      from: stage.id,
-      to: route.toStageId ?? DONE,
-      name: route.name,
-    })),
+    stage.routes
+      .map((route) => ({ from: stage.id, to: route.toStageId ?? DONE, name: route.name }))
+      .filter((route) => position.has(route.to)),
   );
   const main = stops.slice(1).map((stop, index): MetroLine => {
-    const from = stops[index]?.id ?? IDEA_QUEUE;
+    const from = stops[index]?.id ?? DONE;
     const named = routes.find((route) => route.from === from && route.to === stop.id);
     return { from, to: stop.id, name: named?.name ?? "", kind: "main" };
   });
@@ -81,4 +81,54 @@ export function arcLevels({
     levels.set(arc.line, level);
   }
   return levels;
+}
+
+/** One line on the board: a Flow, or the Stages on no Flow (`id` null). */
+export interface BoardLine {
+  id: string | null;
+  name: string;
+  color: FlowColor | null;
+  stages: Stage[];
+}
+
+/**
+ * The board's lines: one per Flow, in order, then one for the Stages that no Flow holds (one
+ * added in Settings), when there are such Stages or `ideasOffFlows` (an Idea at a Stage or Done
+ * on no Flow).
+ */
+export function boardLines(
+  stages: Stage[],
+  flows: Flow[],
+  ideasOffFlows = false,
+): BoardLine[] {
+  const byId = new Map(stages.map((stage) => [stage.id, stage]));
+  const lines: BoardLine[] = flows.map((flow) => ({
+    id: flow.id,
+    name: flow.name,
+    color: flow.color,
+    stages: flow.stageIds.flatMap((id) => byId.get(id) ?? []),
+  }));
+  const onFlows = new Set(flows.flatMap((flow) => flow.stageIds));
+  const rest = stages.filter((stage) => !onFlows.has(stage.id));
+  return rest.length > 0 || ideasOffFlows
+    ? [...lines, { id: null, name: "No Flow", color: null, stages: rest }]
+    : lines;
+}
+
+/**
+ * Which line a phone's board opens on: the line of the Idea that moved last, of those on a
+ * line; else the first line. `moves` are oldest first.
+ */
+export function lineToOpen(
+  ideas: Idea[],
+  moves: Move[],
+  lineIds: (string | null)[],
+): string | null {
+  const flowOf = new Map(ideas.map((idea) => [idea.id, idea.flowId]));
+  for (const move of [...moves].reverse()) {
+    const flowId = flowOf.get(move.ideaId);
+    if (flowId !== undefined && flowId !== null && lineIds.includes(flowId))
+      return flowId;
+  }
+  return lineIds[0] ?? null;
 }

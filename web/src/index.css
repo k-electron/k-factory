@@ -40,6 +40,14 @@
   --sidebar-ring: var(--primary);
   /* The marker of a running Session. */
   --status-live: oklch(0.75 0.16 150);
+  /* Each Flow's line and dot (#95). */
+  --flow-blue: oklch(0.65 0.17 255);
+  --flow-purple: oklch(0.63 0.2 300);
+  --flow-amber: oklch(0.78 0.15 75);
+  --flow-red: oklch(0.65 0.2 25);
+  --flow-green: oklch(0.7 0.17 130);
+  --flow-teal: oklch(0.72 0.12 190);
+  --flow-pink: oklch(0.7 0.18 350);
 }
 
 @theme inline {
@@ -73,6 +81,13 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-status-live: var(--status-live);
+  --color-flow-blue: var(--flow-blue);
+  --color-flow-purple: var(--flow-purple);
+  --color-flow-amber: var(--flow-amber);
+  --color-flow-red: var(--flow-red);
+  --color-flow-green: var(--flow-green);
+  --color-flow-teal: var(--flow-teal);
+  --color-flow-pink: var(--flow-pink);
 }
 
 @layer base {

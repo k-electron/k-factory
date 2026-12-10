@@ -85,7 +85,7 @@ test("the line picker names each Flow with its count, and switches lines", async
   await expect(stop(page, "Idea queue")).toBeVisible();
 });
 
-test("an Idea's chip names its Flow, and the line follows it onto another Flow", async ({
+test("an Idea's chip names its Flow, and the board opens on the Flow it moved to", async ({
   page,
 }) => {
   await board(page);
@@ -93,10 +93,11 @@ test("an Idea's chip names its Flow, and the line follows it onto another Flow",
   await expect(chip).toHaveAccessibleDescription(/Grill/);
   await chip.click();
   await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  // The Move opens the terminal; back on the board, the line is the one it moved to.
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(
     page.getByRole("tablist", { name: "Flows" }).getByRole("tab", { name: /Wayfinder/ }),
   ).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("Escape");
   await expect(
     stop(page, "Chart").getByRole("button", { name: /Search/ }),
   ).toHaveAccessibleDescription(/Wayfinder/);

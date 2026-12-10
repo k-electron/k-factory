@@ -104,6 +104,11 @@ test("the board draws a line per Flow, and one for the Stages on no Flow", () =>
 test("with every Stage on a Flow, there's no line for none", () => {
   const lines = boardLines([stage("a")], [flow("one", ["a"])]);
   expect(lines.map((line) => line.id)).toEqual(["one"]);
+  // An Idea on no Flow (Done from one) still gets a line, so it isn't lost.
+  expect(boardLines([stage("a")], [flow("one", ["a"])], true).map((l) => l.id)).toEqual([
+    "one",
+    null,
+  ]);
 });
 
 const idea = (id: string, flowId: string | null): Idea =>
@@ -114,8 +119,8 @@ const move = (ideaId: string, at: number): Move =>
 test("the board opens on the line of the Idea that moved last", () => {
   const ideas = [idea("i", "one"), idea("j", "two"), idea("k", null)];
   expect(lineToOpen(ideas, [move("i", 1), move("j", 2)], ["one", "two"])).toBe("two");
-  expect(lineToOpen(ideas, [move("j", 1), move("i", 2), move("k", 3)], ["one", "two"])).toBe(
-    "one",
-  );
+  expect(
+    lineToOpen(ideas, [move("j", 1), move("i", 2), move("k", 3)], ["one", "two"]),
+  ).toBe("one");
   expect(lineToOpen(ideas, [], ["one", "two"])).toBe("one");
 });

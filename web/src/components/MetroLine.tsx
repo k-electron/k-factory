@@ -15,26 +15,32 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import type { FlowColor } from "../../../src/shared/pipeline.ts";
 import type { Stage } from "../api";
+import { flowText } from "../flowColor";
 import { arcLevels, type MetroLine as Line, type MetroStop, metroGraph } from "../metro";
 import { DONE } from "../place";
 
 export type Axis = "column" | "row";
 
 /**
- * The Pipeline as a Metro line (#95): a small stop for the Idea queue, each Stage and Done, in
- * order, with each stop's Ideas beside it. The main line joins the stops; skips and back Routes
- * arc beside it, the back ones dashed. It runs top to bottom (`column`) on a phone and in the
- * panel beside the terminal, and left to right (`row`) on a wide screen, with Route names on
- * the arcs.
+ * One Flow as a Metro line (#95): a small stop for each of its Stages and Done, in order, with
+ * each stop's Ideas beside it. The main line joins the stops in the Flow's colour; skips and
+ * back Routes arc beside it, the back ones dashed. It runs top to bottom (`column`) on a phone
+ * and in the panel beside the terminal, and left to right (`row`) on a wide screen, with Route
+ * names on the arcs.
  */
 export function MetroLine({
   stages,
+  color,
   axis,
   count,
   content,
 }: {
+  /** The line's Stages, in its Flow's order. */
   stages: Stage[];
+  /** Its Flow's colour; null for the Stages on no Flow. */
+  color: FlowColor | null;
   axis: Axis;
   /** How many Ideas sit at a stop. */
   count: (stop: string) => number;
@@ -59,7 +65,7 @@ export function MetroLine({
           : { paddingLeft: COLUMN.base + height * COLUMN.step + 4 }
       }
     >
-      <LineLayer drawn={drawn} labels={axis === "row"} />
+      <LineLayer drawn={drawn} labels={axis === "row"} mainLine={flowText(color)} />
       {graph.stops.map((stop) => (
         <Stop
           key={stop.id}
@@ -75,7 +81,8 @@ export function MetroLine({
   );
 }
 
-function Stop({
+/** A stop: its name and count on a pill, with what sits there beside it. */
+export function Stop({
   stop,
   axis,
   count,
@@ -243,9 +250,12 @@ function clipped(name: string, room: number): string {
 function LineLayer({
   drawn,
   labels,
+  mainLine,
 }: {
   drawn: { paths: Drawn[]; width: number; height: number };
   labels: boolean;
+  /** The class that colours the main line. */
+  mainLine: string;
 }) {
   return (
     <svg
@@ -268,7 +278,7 @@ function LineLayer({
         </marker>
       </defs>
       {drawn.paths.map(({ key, d, label, line }) => (
-        <g key={key} className={line.kind === "main" ? "text-border" : undefined}>
+        <g key={key} className={line.kind === "main" ? mainLine : undefined}>
           <path
             d={d}
             data-line-kind={line.kind}

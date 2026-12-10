@@ -28,21 +28,14 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
     await expect(panel(page).locator("[data-stop]")).toHaveText([
       /^Idea queue/,
       /^Grill/,
-      /^Chart/,
-      /^Wayfind/,
-      /^Prototype/,
-      /^Research/,
-      /^Decide/,
       /^Spec/,
       /^Tickets/,
       /^Build/,
       /^Review/,
       /^Retro/,
-      /^Triage/,
-      /^Diagnose/,
       /^Done/,
     ]);
-    // The panel runs top to bottom, drawing the back Routes as dashed arcs (#95).
+    // The panel runs top to bottom, one Flow at a time, with its back Routes as dashed arcs (#95).
     await expect(panel(page).locator("[data-line-kind=back]").first()).toBeAttached();
     const grill = panel(page).getByRole("region", { name: "Grill" });
     await expect(grill.locator("[aria-current='true']")).toContainText("Dark mode");
@@ -83,4 +76,25 @@ test("the panel scrolls to the Idea whose Session is open", async ({ page }, inf
   );
   await page.goto(`${h.base}/s/${moved.body.sessionId}`);
   await expect(panel(page).locator("[aria-current='true']")).toBeInViewport();
+});
+
+test("the panel follows an Idea that a Route takes onto another Flow", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
+  await panel(page)
+    .getByRole("region", { name: "Grill" })
+    .getByRole("button")
+    .first()
+    .click();
+  await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  await page.keyboard.press("Escape");
+  await expect(panel(page).getByRole("tab", { name: /Wayfinder/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(panel(page).getByRole("region", { name: "Chart" })).toContainText(
+    "Dark mode",
+  );
 });
