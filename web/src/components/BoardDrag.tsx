@@ -1,0 +1,146 @@
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
+  type Modifier,
+  MouseSensor,
+  pointerWithin,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { type ReactNode, useState } from "react";
+import type { Idea, Stage } from "../api";
+import {
+  type Drop,
+  type DropTarget,
+  dropOn,
+  dropOnQueue,
+  dropWords,
+  type Reach,
+} from "../drag";
+import type { BoardLine } from "../metro";
+import { type Land, takeDrop } from "../move";
+import { ErrorAlert } from "./ErrorAlert";
+import { useConfirmFinish } from "./FinishConfirmation";
+import { DraggedChip } from "./IdeaChip";
+
+/**
+ * Lifts the chip in the air above and just right of the finger or pointer, wherever on the chip
+ * it was picked up, so the finger hides neither the chip nor the stop under it.
+ */
+const aboveTheFinger: Modifier = ({ activatorEvent, activeNodeRect, transform }) => {
+  const at = pointOf(activatorEvent);
+  if (!at || !activeNodeRect) return transform;
+  return {
+    ...transform,
+    x: transform.x + at.x - activeNodeRect.left - 16,
+    y: transform.y + at.y - activeNodeRect.top - activeNodeRect.height - 28,
+  };
+};
+
+/** Where a drag was started on screen, by a finger or the mouse. */
+function pointOf(event: Event | null): { x: number; y: number } | undefined {
+  if (typeof TouchEvent !== "undefined" && event instanceof TouchEvent) {
+    const touch = event.touches[0] ?? event.changedTouches[0];
+    return touch && { x: touch.clientX, y: touch.clientY };
+  }
+  return event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : undefined;
+}
+
+/**
+ * Lets the board's Idea chips be dragged onto the stops (#96): pressed and moved a little with
+ * a mouse, or held a moment on a phone so that a quick swipe still scrolls. While a chip is
+ * dragged the stops it could land on light up, the others dim, and the chip in the air says what
+ * the drop does; a drop makes that Move. The page stays where it is: `land` gets the Session
+ * the Move opened (#94). `lines` are the board's lines by the key MetroLine gives its stops.
+ */
+export function BoardDrag({
+  ideas,
+  stages,
+  lines,
+  chipFlow,
+  land,
+  children,
+}: {
+  ideas: Idea[];
+  stages: Stage[];
+  lines: Map<string, BoardLine>;
+  /** The line a chip shows, as IdeaChip takes it. */
+  chipFlow: (idea: Idea) => BoardLine | null;
+  land: Land;
+  children: (reach: (target: DropTarget) => Reach) => ReactNode;
+}) {
+  const confirmFinish = useConfirmFinish();
+  const [draggedId, setDraggedId] = useState<string>();
+  const [over, setOver] = useState<DropTarget>();
+  const [error, setError] = useState<string>();
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
+  );
+  const dragged = ideas.find((idea) => idea.id === draggedId);
+  const dropAt = (idea: Idea, target: DropTarget): Drop | null => {
+    if (target.lineKey === null) return dropOnQueue(idea);
+    const line = lines.get(target.lineKey);
+    return line ? dropOn(idea, line, target.stop) : null;
+  };
+  const reach = (target: DropTarget): Reach => {
+    if (!dragged) return "idle";
+    return dropAt(dragged, target) ? "reachable" : "out";
+  };
+  const overDrop = dragged && over ? dropAt(dragged, over) : null;
+  const words =
+    dragged && over && overDrop
+      ? dropWords(
+          overDrop,
+          dragged,
+          stages,
+          over.lineKey === null ? null : (lines.get(over.lineKey) ?? null),
+        )
+      : undefined;
+
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
+    setDraggedId(String(active.id));
+    // A short buzz where the phone offers one: the chip is in hand.
+    if (typeof TouchEvent !== "undefined" && activatorEvent instanceof TouchEvent)
+      navigator.vibrate?.(10);
+  };
+  const onDragEnd = ({ over: target }: DragEndEvent) => {
+    const idea = dragged;
+    setDraggedId(undefined);
+    setOver(undefined);
+    const at = target?.data.current as DropTarget | undefined;
+    const drop = idea && at ? dropAt(idea, at) : null;
+    if (!idea || !drop) return;
+    setError(undefined);
+    takeDrop(idea, drop, confirmFinish, land).catch((failure: unknown) =>
+      setError(failure instanceof Error ? failure.message : String(failure)),
+    );
+  };
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={onDragStart}
+      onDragOver={({ over: target }) =>
+        setOver(target?.data.current as DropTarget | undefined)
+      }
+      onDragEnd={onDragEnd}
+      onDragCancel={() => {
+        setDraggedId(undefined);
+        setOver(undefined);
+      }}
+    >
+      <ErrorAlert error={error} />
+      {children(reach)}
+      <DragOverlay dropAnimation={null} modifiers={[aboveTheFinger]}>
+        {dragged ? (
+          <DraggedChip idea={dragged} flow={chipFlow(dragged)} words={words} />
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+}
