@@ -55,13 +55,16 @@ test("the Stages show top to bottom joined by arrows, with no sideways scroll", 
   const names = [
     "Idea queue",
     "Grill",
+    "Chart",
     "Wayfind",
     "Prototype",
+    "Research",
     "Spec",
     "Tickets",
     "Build",
     "Review",
     "Retro",
+    "Triage",
     "Diagnose",
   ];
   let above = -1;
@@ -116,13 +119,16 @@ test("an Idea's menu offers its Stage's Routes first, then every place", async (
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Idea queue",
     "Grill",
+    "Chart",
     "Wayfind",
     "Prototype",
+    "Research",
     "Spec",
     "Tickets",
     "Build",
     "Review",
     "Retro",
+    "Triage",
     "Diagnose",
     "Done",
   ]);

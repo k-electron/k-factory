@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
+  Flow,
   Idea,
   Move,
   Route,
@@ -23,6 +24,9 @@ import {
   sameLaunchOptions,
 } from "../shared/launch-options.ts";
 import {
+  AI_DLC_ROUTES,
+  AI_DLC_STAGES,
+  DEFAULT_FLOWS,
   DEFAULT_ROUTES,
   DEFAULT_STAGES,
   FIRST_ROUTES,
@@ -152,12 +156,32 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- The AI-DLC defaults (#83): data only, done by upgradeToAiDlc.
   `,
+  `
+  -- Matt Pocock's flows (#99): each a line through the shared Stages, in order. A Stage
+  -- leaves its Flows when it goes. An Idea is on one Flow, or none in the Idea queue; it is
+  -- no foreign key so the column can be dropped, and Flows aren't removed yet.
+  CREATE TABLE flows (
+    id       TEXT PRIMARY KEY,
+    name     TEXT NOT NULL,
+    color    TEXT NOT NULL,
+    position INTEGER NOT NULL
+  );
+  CREATE TABLE flow_stages (
+    flow_id  TEXT NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
+    stage_id TEXT NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (flow_id, stage_id)
+  );
+  ALTER TABLE ideas ADD COLUMN flow_id TEXT;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
 const ROUTES_MIGRATION = 5;
 /** The migration that brings every install, new or old, onto the AI-DLC defaults (#83). */
 const AI_DLC_MIGRATION = 6;
+/** The migration that brings every install onto Matt Pocock's flows (#99). */
+const FLOWS_MIGRATION = 7;
 
 export interface WorkspaceRow {
   id: string;
@@ -236,6 +260,7 @@ export class Store {
         }
         if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
         if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
+        if (index === FLOWS_MIGRATION) this.upgradeToFlows();
         this.db.exec(`PRAGMA user_version = ${index + 1}`);
       });
     }
@@ -296,11 +321,11 @@ export class Store {
    */
   private upgradeToAiDlc(): void {
     const untouchedRoutes = this.stagesWithFirstRoutes();
-    this.upgradeFirstStages();
-    const added = this.addNewDefaultStages();
+    this.upgradeStages(FIRST_STAGES, AI_DLC_STAGES);
+    const added = this.addNewStages(FIRST_STAGES, AI_DLC_STAGES);
     const idOf = this.stageIdsByKey();
     for (const stage of this.stages()) {
-      const defaults = resolveRoutes(DEFAULT_ROUTES, stage.name, idOf);
+      const defaults = resolveRoutes(AI_DLC_ROUTES, stage.name, idOf);
       if (added.has(stage.id) || untouchedRoutes.has(stage.id)) {
         for (const route of stage.routes) this.deleteRoute(route.id);
         for (const route of defaults)
@@ -342,11 +367,14 @@ export class Store {
     );
   }
 
-  /** A first-install Stage takes the new default for each of its Prompt, policy and Launch
-   * options that is still as the first install had it. */
-  private upgradeFirstStages(): void {
-    const first = new Map(FIRST_STAGES.map((s) => [stageKey(s.name), s]));
-    const next = new Map(DEFAULT_STAGES.map((s) => [stageKey(s.name), s]));
+  /** A Stage that `previous` defined takes `next`'s value for each of its Prompt, policy and
+   * Launch options that is still as `previous` had it. */
+  private upgradeStages(
+    previous: readonly StageDefinition[],
+    upgraded: readonly StageDefinition[],
+  ): void {
+    const first = new Map(previous.map((s) => [stageKey(s.name), s]));
+    const next = new Map(upgraded.map((s) => [stageKey(s.name), s]));
     for (const stage of this.stages()) {
       const was = first.get(stageKey(stage.name));
       const now = next.get(stageKey(stage.name));
@@ -360,20 +388,24 @@ export class Store {
   }
 
   /**
-   * Adds the default Stages the first install didn't have, each after the default Stage
-   * before it, unless a Stage already has the name. A first-install Stage the Owner removed
-   * or renamed doesn't come back. Returns the added Stages' ids.
+   * Adds the Stages `upgraded` defines and `previous` didn't, each after the Stage before it
+   * in `upgraded`, unless a Stage already has the name. A Stage of `previous` the Owner
+   * removed or renamed doesn't come back. Returns the added Stages' ids.
    */
-  private addNewDefaultStages(): Set<string> {
-    const firstNames = new Set(FIRST_STAGES.map((s) => stageKey(s.name)));
+  private addNewStages(
+    previous: readonly StageDefinition[],
+    upgraded: readonly StageDefinition[],
+  ): Set<string> {
+    const firstNames = new Set(previous.map((s) => stageKey(s.name)));
     const order = this.stages().map((s) => ({ id: s.id, key: stageKey(s.name) }));
     const added = new Set<string>();
-    DEFAULT_STAGES.forEach((definition, index) => {
+    upgraded.forEach((definition, index) => {
       const key = stageKey(definition.name);
       if (firstNames.has(key) || order.some((s) => s.key === key)) return;
       const id = this.insertStage(definition);
       added.add(id);
-      const before = DEFAULT_STAGES.slice(0, index)
+      const before = upgraded
+        .slice(0, index)
         .reverse()
         .map((s) => order.findIndex((o) => o.key === stageKey(s.name)))
         .find((at) => at >= 0);
@@ -384,6 +416,69 @@ export class Store {
       place.run(position, id);
     });
     return added;
+  }
+
+  /**
+   * Brings the Pipeline onto Matt Pocock's flows (#99), keeping the Owner's work as the
+   * AI-DLC upgrade did: the new Stages come with their routes, an unedited Wayfind Prompt
+   * resolves one ticket, the map route goes to Chart where it still goes to Wayfind, the
+   * Flows are drawn through the Stages that exist, and each Idea joins a Flow by its Stage.
+   */
+  private upgradeToFlows(): void {
+    this.upgradeStages(AI_DLC_STAGES, DEFAULT_STAGES);
+    const added = this.addNewStages(AI_DLC_STAGES, DEFAULT_STAGES);
+    const idOf = this.stageIdsByKey();
+    for (const stage of this.stages()) {
+      if (!added.has(stage.id)) continue;
+      for (const route of resolveRoutes(DEFAULT_ROUTES, stage.name, idOf))
+        this.insertRoute(stage.id, route.name, route.toStageId);
+    }
+    const chart = idOf.get(stageKey("Chart"));
+    const wayfind = idOf.get(stageKey("Wayfind"));
+    if (chart !== undefined && wayfind !== undefined) {
+      this.db
+        .prepare("UPDATE routes SET to_stage_id = ? WHERE name = ? AND to_stage_id = ?")
+        .run(chart, "Too big: chart a map", wayfind);
+    }
+    this.insertDefaultFlows(idOf);
+    this.placeIdeasOnFlows();
+  }
+
+  /** Writes the default Flows through the Stages that exist; a Flow with none is left out. */
+  private insertDefaultFlows(idOf: ReadonlyMap<string, string>): void {
+    const insertFlow = this.db.prepare(
+      "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
+    );
+    const insertStop = this.db.prepare(
+      "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
+    );
+    let position = 0;
+    for (const flow of DEFAULT_FLOWS) {
+      const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
+      if (stageIds.length === 0) continue;
+      const id = randomUUID();
+      insertFlow.run(id, flow.name, flow.color, position++);
+      stageIds.forEach((stageId, at) => {
+        insertStop.run(id, stageId, at);
+      });
+    }
+  }
+
+  /** Puts each Idea on the first Flow with its Stage, a Done one by the Stage it left. */
+  private placeIdeasOnFlows(): void {
+    const lastStage = this.db.prepare(
+      "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+    );
+    const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
+    for (const idea of this.ideas()) {
+      const stageId =
+        idea.stageId ??
+        (idea.doneAt === null
+          ? null
+          : ((lastStage.get(idea.id) as { stage: string | null } | undefined)?.stage ??
+            null));
+      place.run(stageId === null ? null : this.flowFor(stageId, null), idea.id);
+    }
   }
 
   /** Writes a route at the end of its Stage's routes. No checks. */
@@ -519,6 +614,41 @@ export class Store {
       .get(id) as Record<string, string> | undefined;
     if (!row) throw new NotFound("No such Stage");
     return toStage(row, this.routeRows(id));
+  }
+
+  // --- Flows ---
+
+  /** Every Flow in order, each with its Stages in order. */
+  flows(): Flow[] {
+    const rows = this.db
+      .prepare("SELECT id, name, color FROM flows ORDER BY position")
+      .all() as Array<{ id: string; name: string; color: string }>;
+    const stops = this.db
+      .prepare("SELECT flow_id, stage_id FROM flow_stages ORDER BY position")
+      .all() as Array<{ flow_id: string; stage_id: string }>;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      color: row.color as Flow["color"],
+      stageIds: stops.filter((s) => s.flow_id === row.id).map((s) => s.stage_id),
+    }));
+  }
+
+  flow(id: string): Flow {
+    const found = this.flows().find((f) => f.id === id);
+    if (!found) throw new NotFound("No such Flow");
+    return found;
+  }
+
+  /**
+   * The Flow an Idea on `current` is on at `stageId`: the same one while it goes through the
+   * Stage, else the first Flow that does, else none.
+   */
+  private flowFor(stageId: string, current: string | null): string | null {
+    const flows = this.flows();
+    const keeps = flows.find((f) => f.id === current)?.stageIds.includes(stageId);
+    if (keeps) return current;
+    return flows.find((f) => f.stageIds.includes(stageId))?.id ?? null;
   }
 
   /**
@@ -734,10 +864,12 @@ export class Store {
 
   /**
    * Moves an Idea to a Stage, or back to the Idea queue with null, and records the Move in
-   * its History. A Move to where the Idea already is changes and records nothing.
+   * its History. The Idea stays on its Flow while the Flow goes through the Stage, else joins
+   * the first Flow that does; `flowId` names the Flow instead, which must go through it. A
+   * Move to where the Idea already is records nothing, though it may change the Flow.
    */
-  moveIdea(id: string, to: string | null): Idea {
-    return this.moveAlong(id, to, "");
+  moveIdea(id: string, to: string | null, flowId?: string): Idea {
+    return this.moveAlong(id, to, "", flowId);
   }
 
   /** Finishes an Idea at any Stage: it leaves the Pipeline and is Done. */
@@ -760,18 +892,36 @@ export class Store {
       : this.moveAlong(ideaId, route.toStageId, route.name);
   }
 
-  private moveAlong(id: string, to: string | null, routeName: string): Idea {
+  private moveAlong(
+    id: string,
+    to: string | null,
+    routeName: string,
+    flowId?: string,
+  ): Idea {
     const idea = this.idea(id);
     if (to !== null) this.stage(to);
+    if (flowId !== undefined) {
+      const named = this.flow(flowId);
+      if (to === null || !named.stageIds.includes(to)) {
+        throw new Conflict(`${named.name} doesn't go through that Stage`);
+      }
+    }
+    const flow = to === null ? null : (flowId ?? this.flowFor(to, idea.flowId));
     const wasDone = idea.doneAt !== null;
-    if (!wasDone && idea.stageId === to) return idea;
     const now = Date.now();
+    if (!wasDone && idea.stageId === to) {
+      if (flow === idea.flowId) return idea;
+      this.db
+        .prepare("UPDATE ideas SET flow_id = ?, updated_at = ? WHERE id = ?")
+        .run(flow, now, id);
+      return this.idea(id);
+    }
     this.transaction(() => {
       this.db
         .prepare(
-          "UPDATE ideas SET stage_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
+          "UPDATE ideas SET stage_id = ?, flow_id = ?, done_at = NULL, updated_at = ? WHERE id = ?",
         )
-        .run(to, now, id);
+        .run(to, flow, now, id);
       this.recordMove(id, { from: idea.stageId, to, fromDone: wasDone, routeName }, now);
     });
     return this.idea(id);
@@ -909,7 +1059,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, updated_at";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, updated_at";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -981,6 +1131,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     issueError: row.issue_error as string,
     doneAt: (row.done_at as number | null) ?? null,
     stageId: (row.stage_id as string | null) ?? null,
+    flowId: (row.flow_id as string | null) ?? null,
     updatedAt: row.updated_at as number,
   };
 }
