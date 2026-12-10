@@ -240,7 +240,10 @@ line), and it follows shadcn's style and these tokens.
 One page notice shows at a time; the most urgent wins and the rest wait. A failed action's
 Callout floats at its control and doesn't count against that. Context fill is the share of
 the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
-model. Ambient notices
+model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
+Session's TopBar, beside context fill, it shows short, as its icon and number. The Limited
+notice ("Limited until 14:20") is in the attention colour, since work waits rather than fails,
+and goes by itself once the reset time passes. Ambient notices
 use `role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than

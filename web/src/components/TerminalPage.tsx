@@ -10,6 +10,7 @@ import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
+import { PLAN_LINES } from "../meters";
 import { navigate } from "../route";
 import {
   forgetSmartTypingOfMissing,
@@ -22,6 +23,7 @@ import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
 import { ContextMeter } from "./ContextMeter";
 import { WithPipelinePanel } from "./PipelinePanel";
+import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 
@@ -110,6 +112,12 @@ export function TerminalPage({
     </Callout>
   );
 
+  const otherNotice =
+    (session?.conversationNotFound && !lostSeen) ||
+    (exited && !ended) ||
+    ending?.kind === "stopped" ||
+    ended;
+
   const terminal = (
     <div
       // With the keyboard up the page fits what is visible above it, wherever iOS has
@@ -128,9 +136,14 @@ export function TerminalPage({
               : undefined
           }
           onBack={back}
+          // One notice at a time (design language 3.2): this Session's own end outranks it.
+          notice={otherNotice ? undefined : <LimitedNotice plan={state.plan} />}
           actions={
             <>
               <ContextMeter reading={session?.context ?? null} plan={state.plan} />
+              {/* The plan's own meter joins once it passes its first line, short, so the
+                  Idea's name keeps its room (ticket 168). */}
+              <PlanMeter plan={state.plan} from={PLAN_LINES.attention} compact />
               <ViewSwitch view={view} onChange={setView} />
             </>
           }

@@ -4,15 +4,9 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { ContextReading, PlanUsage } from "../../../src/shared/api.ts";
 import { ago } from "../ago";
-import {
-  CONTEXT_LINES,
-  contextFill,
-  contextValueText,
-  contextWords,
-  fullerWindow,
-  PLAN_LINES,
-} from "../meters";
+import { CONTEXT_LINES, contextFill, contextValueText, contextWords } from "../meters";
 import { LEVEL_TEXT, levelOf, Meter, MeterPopover, meterNumber } from "./Meter";
+import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 
 const TOKENS = new Intl.NumberFormat("en-US");
 
@@ -62,50 +56,24 @@ export function ContextMeter({
           No reading yet. It shows once Claude Code has replied.
         </p>
       )}
-      <Separator />
-      <PlanUsageDetail plan={plan} />
+      <PlanSection plan={plan} />
     </MeterPopover>
   );
 }
 
-/** The plan's fuller window, its meter and when it resets; the account's, not the Session's. */
-function PlanUsageDetail({ plan }: { plan: PlanUsage }) {
-  const shown = fullerWindow(plan);
-  const value = shown ? Math.round(shown.window.usedPercentage) : null;
+/** The account's plan usage under the Session's own numbers; nothing before any reading. */
+function PlanSection({ plan }: { plan: PlanUsage }) {
+  const now = usePlanNow(plan);
+  if (now.fiveHour === null && now.sevenDay === null) return null;
   return (
-    <div className="grid gap-1.5">
+    <>
+      <Separator />
       <p className="flex items-center gap-1.5 font-medium">
         <ChartNoAxesColumn aria-hidden className="size-4" /> Plan usage
       </p>
-      {shown && value !== null ? (
-        <>
-          <Meter
-            value={value}
-            lines={PLAN_LINES}
-            aria-label="Plan usage"
-            aria-valuetext={`${shown.name === "5h" ? "5-hour" : "Weekly"} window ${value}% used`}
-          />
-          <p className={LEVEL_TEXT[levelOf(value, PLAN_LINES)]}>
-            {shown.name} {value}%
-          </p>
-          <p className="text-muted-foreground">
-            Resets {resetTime(shown.window.resetsAt)}
-          </p>
-        </>
-      ) : (
-        <p className="text-muted-foreground">No reading yet</p>
-      )}
-    </div>
+      <PlanUsageDetail plan={now} />
+    </>
   );
-}
-
-/** A reset as a clock time, with its day when that isn't today (design language 4). */
-function resetTime(at: number): string {
-  const when = new Date(at);
-  const time = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return when.toDateString() === new Date().toDateString()
-    ? `at ${time}`
-    : `${when.toLocaleDateString([], { weekday: "short" })} ${time}`;
 }
 
 /**

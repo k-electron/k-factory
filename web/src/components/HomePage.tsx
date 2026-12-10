@@ -16,6 +16,7 @@ import { isQueued } from "../place";
 import { navigate } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
 export function HomePage({ state }: { state: AppState }) {
@@ -28,8 +29,10 @@ export function HomePage({ state }: { state: AppState }) {
       <TopBar
         title="k-factory"
         subtitle="Workspaces"
+        notice={<LimitedNotice plan={state.plan} />}
         actions={
           <>
+            <PlanMeter plan={state.plan} />
             <Button
               variant="ghost"
               size="icon"
