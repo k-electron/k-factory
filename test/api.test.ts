@@ -7,6 +7,7 @@ import type {
   MoveResponse,
   Route,
   Stage,
+  VersionInfo,
   Workspace,
 } from "../src/shared/api.ts";
 import { editRepo, readRepo } from "./fixtures/fake-repo.ts";
@@ -1488,6 +1489,27 @@ describe("Issues", () => {
       expect((await h.state()).ideas[0]?.issueError).toBe(
         "gh, the GitHub CLI, isn't installed on the Host",
       ),
+    );
+  });
+});
+
+describe("the version (#8)", () => {
+  test("names the running commit and the last update's record", async () => {
+    const before = await h.api<VersionInfo>("GET", "/api/version");
+    expect(before.status).toBe(200);
+    expect(before.body.running?.commit).toMatch(/^[0-9a-f]{7}$/);
+    expect(before.body.lastUpdate).toBeNull();
+
+    const record = {
+      at: 1_765_000_000_000,
+      outcome: "updated",
+      from: "abc1234",
+      to: "def5678",
+    };
+    mkdirSync(join(h.root, "data"), { recursive: true });
+    writeFileSync(join(h.root, "data", "last-update.json"), JSON.stringify(record));
+    expect((await h.api<VersionInfo>("GET", "/api/version")).body.lastUpdate).toEqual(
+      record,
     );
   });
 });

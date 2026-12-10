@@ -12,6 +12,9 @@ _Avoid_: user, admin
 The **Owner**'s Mac, where k-factory and every **Session** run.
 _Avoid_: server, machine
 
+**Update**:
+The **Host**'s hourly move to the newest `main`, built and tested before it replaces what runs. It ends updated, up to date, or failed with a reason, and Settings shows the last one.
+
 **Device**:
 A phone, tablet or computer on the **Owner**'s tailnet with k-factory open.
 _Avoid_: client, browser

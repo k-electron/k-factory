@@ -14,6 +14,8 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../src/server/config.ts";
+import { recordUpdate } from "../src/server/version.ts";
+import type { UpdateRecord } from "../src/shared/api.ts";
 import {
   buildLaunchAgentPlist,
   findPrerequisites,
@@ -33,6 +35,7 @@ import {
   servePublishArgs,
   serveUrl,
 } from "./tailscale-serve.ts";
+import { runUpdate } from "./update-lib.ts";
 
 const appDir = resolve(import.meta.dirname, "..");
 const runtimeBin = join(appDir, ".runtime", "bin");
@@ -79,12 +82,17 @@ function build(test: boolean): void {
   if (test) run(join(runtimeBin, "pnpm"), ["test"]);
 }
 
-async function waitFor(what: string, check: () => Promise<boolean>): Promise<void> {
+/** Whether `check` passes within about 20 seconds. */
+async function answersWithin(check: () => Promise<boolean>): Promise<boolean> {
   for (let attempt = 0; attempt < 40; attempt++) {
-    if (await check()) return;
+    if (await check()) return true;
     await new Promise((done) => setTimeout(done, 500));
   }
-  fail(`timed out waiting for ${what}`);
+  return false;
+}
+
+async function waitFor(what: string, check: () => Promise<boolean>): Promise<void> {
+  if (!(await answersWithin(check))) fail(`timed out waiting for ${what}`);
 }
 
 /** Up and guarded: without a Tailscale-User-Login header the server answers 403. */
@@ -271,7 +279,8 @@ async function install(argv: string[]): Promise<void> {
 /**
  * Moves this checkout to the newest main when there is one, builds it, runs the tests, and
  * restarts the server. If any of that fails, it goes back to the commit it had, so a bad
- * main never replaces a working install. Sessions keep running across the restart.
+ * main never replaces a working install. Sessions keep running across the restart. Every
+ * run leaves its outcome for Settings to show (#8, ADR 0019).
  */
 async function update(): Promise<void> {
   const lock = join(config.dataDir, "update.lock");
@@ -281,36 +290,41 @@ async function update(): Promise<void> {
   } catch {
     fail("another update is running");
   }
+  let record: UpdateRecord;
   try {
-    git(["fetch", "--quiet", "origin", "main"]);
-    const current = git(["rev-parse", "HEAD"]);
-    const next = git(["rev-parse", "origin/main"]);
-    const stamp = new Date().toISOString();
-    if (current === next) {
-      console.log(`${stamp} up to date at ${current.slice(0, 7)}`);
-      return;
-    }
-    if (git(["status", "--porcelain", "--untracked-files=no"]) !== "") {
-      fail("this checkout has local changes, so it was not updated");
-    }
-    console.log(`${stamp} updating ${current.slice(0, 7)} -> ${next.slice(0, 7)}`);
-    git(["merge", "--ff-only", "--quiet", "origin/main"]);
-    try {
-      build(true);
-    } catch {
-      console.error(`update failed: going back to ${current.slice(0, 7)}`);
-      git(["reset", "--hard", "--quiet", current]);
-      build(false);
-      fail("the new version did not build or pass its tests, so it was not installed");
-    }
-    if (loaded(SERVER_LABEL)) {
-      execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
-      await waitFor("the server to answer after the update", serverAnswers);
-    }
-    console.log(`${new Date().toISOString()} updated to ${next.slice(0, 7)}`);
+    record = await runUpdate(
+      {
+        head: () => git(["rev-parse", "HEAD"]),
+        fetch: () => git(["fetch", "--quiet", "origin", "main"]),
+        newest: () => git(["rev-parse", "origin/main"]),
+        dirty: () => git(["status", "--porcelain", "--untracked-files=no"]) !== "",
+        fastForward: () => git(["merge", "--ff-only", "--quiet", "origin/main"]),
+        build: () => build(true),
+        rollback: (commit) => {
+          git(["reset", "--hard", "--quiet", commit]);
+          build(false);
+        },
+        restart: async () => {
+          if (!loaded(SERVER_LABEL)) return true;
+          execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
+          return answersWithin(serverAnswers);
+        },
+      },
+      Date.now,
+    );
+    // Written while the lock is still held, so a later run's outcome can't be overwritten.
+    recordUpdate(config.dataDir, record);
   } finally {
+    // Freed before any exit: a lock left behind would stop every later update.
     rmSync(lock, { recursive: true, force: true });
   }
+  const stamp = new Date(record.at).toISOString();
+  if (record.outcome === "failed") fail(`${stamp} update failed: ${record.reason}`);
+  console.log(
+    record.outcome === "updated"
+      ? `${stamp} updated ${record.from} -> ${record.to}`
+      : `${stamp} up to date at ${record.from}`,
+  );
 }
 
 // --- status ---
