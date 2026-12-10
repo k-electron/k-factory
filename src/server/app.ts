@@ -21,7 +21,7 @@ import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
-import type { Moves } from "./moves.ts";
+import type { Finishing, Moves } from "./moves.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
@@ -245,12 +245,21 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
 
   // A Move names where it goes, or the Route of the Idea's Stage it takes (#62).
   app.post("/api/ideas/:id/moves", async (c) => {
-    const { to, route } = await c.req.json<{ to?: unknown; route?: unknown }>();
+    const { to, route, stopSessions } = await c.req.json<{
+      to?: unknown;
+      route?: unknown;
+      stopSessions?: unknown;
+    }>();
     if (route !== undefined) {
       if (to !== undefined)
         throw new RangeError("A Move names a Stage or a Route, not both");
       if (typeof route !== "string") throw new RangeError("A Route is named by its id");
-      return c.json(await moves.take(c.req.param("id"), route));
+      return c.json(
+        await moves.take(c.req.param("id"), route, finishingOf(stopSessions)),
+      );
+    }
+    if (stopSessions !== undefined) {
+      throw new RangeError("Only a Move to Done can stop Sessions");
     }
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
@@ -258,8 +267,13 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     return c.json(await moves.move(c.req.param("id"), to));
   });
 
-  // Finishing opens nothing and, like every Move, stops no Session.
-  app.post("/api/ideas/:id/finish", (c) => c.json(store.finishIdea(c.req.param("id"))));
+  // Finishing opens nothing and leaves the Idea's Sessions running, unless asked to stop
+  // them (#84). The body is optional.
+  app.post("/api/ideas/:id/finish", async (c) => {
+    const text = await c.req.text();
+    const { stopSessions } = (text ? JSON.parse(text) : {}) as { stopSessions?: unknown };
+    return c.json(await moves.finish(c.req.param("id"), finishingOf(stopSessions)));
+  });
 
   app.delete("/api/ideas/:id", async (c) => {
     const id = c.req.param("id");
@@ -315,4 +329,12 @@ function routeTarget(to: unknown): string | null {
 function routeName(name: unknown): string {
   if (typeof name !== "string") throw new RangeError("A Route's name is text");
   return name.trim();
+}
+
+/** The `stopSessions` of a Move to Done, checked. */
+function finishingOf(stopSessions: unknown): Finishing {
+  if (stopSessions === undefined) return {};
+  if (typeof stopSessions !== "boolean")
+    throw new RangeError("stopSessions is true or false");
+  return { stopSessions };
 }

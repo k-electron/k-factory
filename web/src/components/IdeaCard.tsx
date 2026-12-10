@@ -26,6 +26,7 @@ import { api, type Idea, type Stage } from "../api";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { pickerValueOf } from "../place";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
 
 /** One Idea in a column: tap to open it, or move it from its menu. */
@@ -33,17 +34,21 @@ export function IdeaCard({
   idea,
   stages,
   running,
+  finished,
   current = false,
   onOpen,
 }: {
   idea: Idea;
   stages: Stage[];
   running: boolean;
+  /** Whether a Session of this Done Idea is still open (#84). */
+  finished: boolean;
   /** Whether this is the Idea whose Session is open beside the Pipeline. */
   current?: boolean;
   onOpen: () => void;
 }) {
-  const offers = moveOffers(idea, stages);
+  const confirmFinish = useConfirmFinish();
+  const offers = moveOffers(idea, stages, confirmFinish);
   const element = useRef<HTMLDivElement>(null);
   // The current Idea is scrolled into sight, wherever it sits in the panel.
   useEffect(() => {
@@ -88,7 +93,7 @@ export function IdeaCard({
                   <DropdownMenuLabel>Stage</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     value={pickerValueOf(idea)}
-                    onValueChange={(value) => void moveIdeaTo(idea.id, value)}
+                    onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
                   >
                     {moveTargets(idea, stages).map((target) => (
                       <DropdownMenuRadioItem key={target.value} value={target.value}>
@@ -108,7 +113,7 @@ export function IdeaCard({
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>
-        {idea.issue || running ? (
+        {idea.issue || running || finished ? (
           <div className="flex flex-wrap gap-1 pt-1">
             {idea.issue ? <Badge variant="outline">{idea.issue}</Badge> : null}
             {running ? (
@@ -116,6 +121,7 @@ export function IdeaCard({
                 <TerminalSquare className="text-status-live" /> Running
               </Badge>
             ) : null}
+            {finished ? <Badge variant="outline">Finished</Badge> : null}
           </div>
         ) : null}
       </CardHeader>

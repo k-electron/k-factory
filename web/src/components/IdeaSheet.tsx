@@ -40,6 +40,7 @@ import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { ErrorAlert } from "./ErrorAlert";
+import { useConfirmFinish } from "./FinishConfirmation";
 import { RouteLabel } from "./RouteLabel";
 import { SessionPolicyField } from "./SessionPolicyField";
 
@@ -145,7 +146,8 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
     void api.updateIdea(idea.id, change);
   };
 
-  const offers = moveOffers(idea, stages);
+  const confirmFinish = useConfirmFinish();
+  const offers = moveOffers(idea, stages, confirmFinish);
   return (
     <FieldGroup>
       {offers.length > 0 ? (
@@ -169,7 +171,7 @@ function IdeaFields({ idea, stages }: { idea: Idea; stages: AppState["stages"] }
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          onValueChange={(value) => void moveIdeaTo(idea.id, value)}
+          onValueChange={(value) => void moveIdeaTo(idea, value, confirmFinish)}
         >
           <SelectTrigger id="idea-stage" className="w-full">
             <SelectValue />
@@ -385,6 +387,7 @@ function SessionItem({
       <Badge variant={state === "stopped" ? "outline" : "secondary"}>
         {SESSION_STATE_LABELS[state]}
       </Badge>
+      {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
       <span className="min-w-0 flex-1 truncate">
         Session at {placeLabel(stages, open.stageId)}
         {open.carriedOn ? ", carried on" : ""}

@@ -610,7 +610,7 @@ export class Store {
     return rows.map(toRouteRow);
   }
 
-  private route(id: string): RouteRow {
+  route(id: string): RouteRow {
     const row = this.db
       .prepare(`SELECT ${ROUTE_COLUMNS} FROM routes WHERE id = ?`)
       .get(id) as Record<string, string | null> | undefined;

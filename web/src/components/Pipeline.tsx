@@ -11,6 +11,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { AppState, Idea, Stage, Workspace } from "../api";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
+import { FinishConfirmation } from "./FinishConfirmation";
 import { IdeaCard } from "./IdeaCard";
 import { IdeaSheet } from "./IdeaSheet";
 import { StageRoutes } from "./StageRoutes";
@@ -60,6 +61,9 @@ export function Pipeline({
       .filter((session) => session.state === "running")
       .map((session) => session.ideaId),
   );
+  const finished = new Set(
+    state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
+  );
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
   const done = ideas
     .filter((idea) => idea.doneAt !== null)
@@ -70,6 +74,7 @@ export function Pipeline({
         idea={idea}
         stages={state.stages}
         running={running.has(idea.id)}
+        finished={finished.has(idea.id)}
         current={idea.id === currentIdeaId}
         onOpen={() => setOpenIdeaId(idea.id)}
       />
@@ -116,7 +121,7 @@ export function Pipeline({
   );
 
   return (
-    <>
+    <FinishConfirmation sessions={state.sessions}>
       {vertical ? (
         lanes.map((lane, index) => (
           <Fragment key={lane.id}>
@@ -133,7 +138,7 @@ export function Pipeline({
         idea={openIdea}
         onOpenChange={(open) => !open && setOpenIdeaId(undefined)}
       />
-    </>
+    </FinishConfirmation>
   );
 }
 
