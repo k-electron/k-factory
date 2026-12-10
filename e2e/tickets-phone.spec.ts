@@ -53,6 +53,8 @@ test("an Idea's tickets show as a checklist, done, open and waiting", async ({
   const list = page.getByRole("dialog").getByRole("list", { name: "Tickets" });
   const items = list.getByRole("listitem");
   await expect(items).toHaveCount(3);
+  // Each row is shadcn's own Item (principle 11), not a hand-built one.
+  await expect(list.locator('[data-slot="item"][role="listitem"]')).toHaveCount(3);
   await expect(items.nth(0)).toHaveAccessibleName(/Write colour tokens, done/);
   await expect(items.nth(1)).toHaveAccessibleName(/Add a theme switch, open/);
   await expect(items.nth(2)).toHaveAccessibleName(
