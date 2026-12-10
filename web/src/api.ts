@@ -75,9 +75,18 @@ export const api = {
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
   updateIdea: (id: string, change: { title?: string; notes?: string; issue?: string }) =>
     request<Idea>("PATCH", `/api/ideas/${id}`, change),
-  /** Moves the Idea to a Stage, or back to the Idea queue with null. */
-  moveIdea: (id: string, to: string | null) =>
-    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to }),
+  /**
+   * Moves the Idea to a Stage, or back to the Idea queue with null. `flowId` names the Flow it
+   * goes through the Stage on; with null the Idea keeps its Flow where that goes through.
+   */
+  moveIdea: (id: string, to: string | null, flowId: string | null = null) =>
+    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, {
+      to,
+      flowId: flowId ?? undefined,
+    }),
+  /** Starts a Flow for the Idea, at the Flow's first Stage. */
+  startFlow: (id: string, flowId: string) =>
+    request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { flowId }),
   /** Moves the Idea along a Route of its Stage, to the Route's Stage or to Done. */
   takeRoute: (id: string, routeId: string, stopSessions?: boolean) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, {

@@ -14,6 +14,21 @@ export function flowText(color: FlowColor | null): string {
   return color === null ? "text-border" : TEXT[color];
 }
 
+/** A border in the Flow's colour: a stop a drop would reach (#96). The ring's on no Flow. */
+export function flowBorder(color: FlowColor | null): string {
+  return color === null ? "border-ring" : BORDER[color];
+}
+
+const BORDER: Record<FlowColor, string> = {
+  blue: "border-flow-blue",
+  purple: "border-flow-purple",
+  amber: "border-flow-amber",
+  red: "border-flow-red",
+  green: "border-flow-green",
+  teal: "border-flow-teal",
+  pink: "border-flow-pink",
+};
+
 const DOT: Record<FlowColor, string> = {
   blue: "bg-flow-blue",
   purple: "bg-flow-purple",

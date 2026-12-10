@@ -97,7 +97,7 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Idea queue");
   const sheet = page.getByRole("dialog");
-  const next = sheet.getByRole("button", { name: "Move to Grill" });
+  const next = sheet.getByRole("button", { name: "Start Grill" });
   const nextBox = await next.boundingBox();
   const pickerBox = await sheet.getByLabel("Stage").boundingBox();
   expect(nextBox?.y).toBeLessThan(pickerBox?.y ?? 0);
