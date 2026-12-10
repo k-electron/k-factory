@@ -6,8 +6,10 @@ import type {
   MoveResponse,
   OpenSessionRequest,
   OpenSessionResponse,
+  RecoverView,
   Route,
   RouteChange,
+  SavedToBranch,
   Stage,
   StageChange,
   VersionInfo,
@@ -114,6 +116,17 @@ export const api = {
    */
   carryOn: (id: string) =>
     request<OpenSessionResponse>("POST", `/api/sessions/${id}/carry-on`),
+  /** What Recover shows for an Idea: its conversations and the folder's unsaved work (ticket 152). */
+  recover: (ideaId: string) =>
+    request<RecoverView>("GET", `/api/ideas/${ideaId}/recover`),
+  /** Resumes one of the Idea's conversations in a new Session at its Stage (ticket 152). */
+  resumeConversation: (ideaId: string, conversationId: string) =>
+    request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/recover/resume`, {
+      conversationId,
+    }),
+  /** Commits the Workspace folder's unsaved work to a new rescue branch (ticket 152). */
+  saveToBranch: (ideaId: string) =>
+    request<SavedToBranch>("POST", `/api/ideas/${ideaId}/recover/save`),
   /** A page of a Session's Transcript: the latest, or the one `before` a cursor (ticket 141). */
   transcript: (id: string, before?: string) =>
     request<TranscriptPage>("GET", transcriptPath(id, before)),
