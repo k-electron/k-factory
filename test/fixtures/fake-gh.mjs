@@ -9,7 +9,8 @@
 // the ETag still matches, and exits 1 with `gh: …` on stderr for any status above 299.
 //
 // Switches, as files in the folder: `no-github` fails as gh does with no GitHub remote;
-// `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word.
+// `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word;
+// `gh-fail-page` fails any read of the page number it holds, like a dropped connection.
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -74,6 +75,12 @@ const url = new URL(
   path.replace("{owner}", "example").replace("{repo}", "project"),
   "https://api.github.invalid/",
 );
+
+if (
+  existsSync("gh-fail-page") &&
+  url.searchParams.get("page") === readFileSync("gh-fail-page", "utf8").trim()
+)
+  fail("gh: Bad Gateway (HTTP 502)", 502);
 
 const repo = existsSync(REPO_FILE)
   ? JSON.parse(readFileSync(REPO_FILE, "utf8"))

@@ -80,6 +80,18 @@ test("a snapshot of a folder with no GitHub repo says why", async () => {
   });
 });
 
+test("a snapshot that fails partway keeps no ETag, so the next read is a full one", async () => {
+  editRepo(folder, (repo) => {
+    for (let number = 1; number <= 101; number++)
+      repo.issues.push({ ...blank, number, title: `Idea ${number}`, labels: ["idea"] });
+  });
+  writeFileSync(join(folder, "gh-fail-page"), "2");
+  expect(await github.readIdeas(folder)).toMatchObject({ error: expect.any(String) });
+  rmSync(join(folder, "gh-fail-page"));
+  const again = await github.readIdeas(folder);
+  expect("issues" in again && again.issues).toHaveLength(101);
+});
+
 test("only the GitHub module runs gh", () => {
   // Wiring may pass the program's name along; running it takes a child process.
   const dir = resolve("src/server");
