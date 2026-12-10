@@ -1608,9 +1608,10 @@ export class Store {
       this.noteConversation(id, conversationId);
       this.db
         .prepare(
-          "UPDATE session_conversations SET transcript = ? WHERE session_id = ? AND conversation_id = ?",
+          // Every poll reports it again: write only when it changed.
+          "UPDATE session_conversations SET transcript = ? WHERE session_id = ? AND conversation_id = ? AND transcript <> ?",
         )
-        .run(transcript, id, conversationId);
+        .run(transcript, id, conversationId, transcript);
     });
   }
 
