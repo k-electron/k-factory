@@ -40,9 +40,15 @@ export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatu
   return { text: `Read GitHub ${ago(workspace.syncedAt, now)}`, kind: "read" };
 }
 
-/** Why an Idea waits in the queue when its Issue's `stage:` label names no Stage. */
-export function unknownStageWords(label: string): string {
-  return `Its Issue's label ${label} names no Stage, so it waits in the Idea queue`;
+/**
+ * Why the board doesn't follow its Issue's `stage:` labels: one that names no Stage, which
+ * waits in the Idea queue, or more than one, given joined by commas, which stays put.
+ */
+export function unknownStageWords(labels: string): string {
+  if (labels.includes(",")) {
+    return `Its Issue has more than one stage: label (${labels.split(",").join(", ")}), so the Idea stays where it is`;
+  }
+  return `Its Issue's label ${labels} names no Stage, so it waits in the Idea queue`;
 }
 
 /** An Idea with a change its Issue hasn't got yet (#89): briefly, on its chip. */

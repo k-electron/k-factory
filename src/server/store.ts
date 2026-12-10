@@ -980,6 +980,16 @@ export class Store {
     if (last) this.setLastRead(id, { ...last, ...written });
   }
 
+  /**
+   * What the board has of the Idea that its Issue hasn't got, as last read or written; undefined
+   * while it has no Issue the board has read.
+   */
+  unsyncedDiff(id: string): IssueDiff | undefined {
+    const last = this.lastRead(id);
+    if (!last || this.idea(id).issue === "") return undefined;
+    return issueDiff(this.boardIssueOf(id), last, this.idea(id).unknownStage !== "");
+  }
+
   /** The Idea's Issue as the board has the Idea, to compare with what GitHub has. */
   boardIssueOf(id: string): IssueRead {
     const idea = this.idea(id);
@@ -1354,10 +1364,44 @@ export function boardIssue(idea: {
   };
 }
 
+/** Which parts of an Idea's Issue differ between two views of it (#89). */
+export interface IssueDiff {
+  title: boolean;
+  body: boolean;
+  /** Its Stage's label and whether it is open; a closed Issue's labels don't count. */
+  place: boolean;
+}
+
 /**
- * Whether the board has a change the Idea's Issue hasn't got: a field that differs from what
- * the board last read or wrote. The place isn't counted while the Issue's `stage:` labels are
- * ones the board leaves alone: one naming no Stage, or more than one.
+ * How the board's view of an Issue differs from `other`, such as what the board last read or
+ * wrote, or what GitHub has now. Done is a closed Issue, whatever labels it has, so a label on
+ * a closed Issue is GitHub's to keep. With `placeLeftAlone`, while the Idea is flagged for
+ * `stage:` labels the board doesn't follow, its place doesn't count.
+ */
+export function issueDiff(
+  board: IssueRead,
+  other: IssueRead,
+  placeLeftAlone: boolean,
+): IssueDiff {
+  const place =
+    board.state === "closed"
+      ? other.state !== "closed"
+      : other.state !== "open" || other.stage !== board.stage;
+  return {
+    title: board.title !== other.title,
+    body: board.body !== other.body,
+    place: !placeLeftAlone && place,
+  };
+}
+
+/** Whether a diff has any part. */
+export function differs(diff: IssueDiff): boolean {
+  return diff.title || diff.body || diff.place;
+}
+
+/**
+ * Whether the board has a change the Idea's Issue hasn't got: a part that differs from what
+ * the board last read or wrote of it.
  */
 function unsynced(row: Record<string, string | number | null>): boolean {
   if (row.issue === "" || row.read_state === null) return false;
@@ -1367,13 +1411,13 @@ function unsynced(row: Record<string, string | number | null>): boolean {
     stageName: (row.stage_name as string | null) ?? null,
     done: row.done_at !== null,
   });
-  const readStage = row.read_stage as string;
-  const placeLeftAlone = row.unknown_stage !== "" || readStage.includes(",");
-  return (
-    board.title !== row.read_title ||
-    board.body !== row.read_body ||
-    (!placeLeftAlone && (board.stage !== readStage || board.state !== row.read_state))
-  );
+  const last: IssueRead = {
+    title: row.read_title as string,
+    body: row.read_body as string,
+    stage: row.read_stage as string,
+    state: row.read_state === "closed" ? "closed" : "open",
+  };
+  return differs(issueDiff(board, last, row.unknown_stage !== ""));
 }
 
 function toMove(row: Record<string, string | number | null>): Move {
