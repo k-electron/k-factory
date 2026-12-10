@@ -1,0 +1,114 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { FLOW_COLORS } from "../src/shared/pipeline.ts";
+
+/**
+ * #126: in both Appearances, every Flow's line and the running and Waiting markers stand out
+ * from the surfaces they sit on (WCAG 3:1 for graphics), and text reads (4.5:1).
+ */
+const CSS = readFileSync(
+  join(import.meta.dirname, "..", "web", "src", "index.css"),
+  "utf8",
+);
+
+/** The custom properties one rule of index.css sets, by name. */
+function tokens(selector: string): Map<string, string> {
+  const start = CSS.indexOf(`\n${selector} {`);
+  if (start < 0) throw new Error(`no ${selector} rule in index.css`);
+  const body = CSS.slice(start, CSS.indexOf("\n}", start)).replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  return new Map(
+    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((match) => [
+      match[1],
+      match[2].trim(),
+    ]),
+  );
+}
+
+const LIGHT = tokens(":root");
+const DARK = tokens(".dark");
+const SCHEMES = {
+  light: LIGHT,
+  dark: new Map([...LIGHT, ...DARK]),
+};
+
+/** A token's value with its var() references followed. */
+function value(scheme: Map<string, string>, name: string): string {
+  const raw = scheme.get(name);
+  if (raw === undefined) throw new Error(`${name} is not set`);
+  const reference = /^var\((--[\w-]+)\)$/.exec(raw);
+  return reference ? value(scheme, reference[1]) : raw;
+}
+
+type Rgb = [number, number, number];
+
+/** A colour as linear-light sRGB, each channel 0 to 1 (clipped to sRGB's gamut). */
+function linear(colour: string): Rgb {
+  const hex = /^#([0-9a-f]{6})$/i.exec(colour);
+  if (hex) {
+    return [0, 2, 4].map((at) => {
+      const c = Number.parseInt(hex[1].slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }) as Rgb;
+  }
+  const oklch = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
+  if (!oklch) throw new Error(`can't read the colour ${colour}`);
+  const [L, C, h] = oklch.slice(1).map(Number);
+  const a = C * Math.cos((h * Math.PI) / 180);
+  const b = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const clip = (c: number) => Math.min(1, Math.max(0, c));
+  return [
+    clip(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    clip(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    clip(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+}
+
+function luminance(colour: string): number {
+  const [r, g, b] = linear(colour);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG's contrast ratio between two colours. */
+function contrast(one: string, other: string): number {
+  const [light, dark] = [luminance(one), luminance(other)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
+const MARKERS = ["--status-live", "--status-attention"];
+/** What the Flow lines, markers and text are drawn on. */
+const SURFACES = ["--background", "--card", "--muted"];
+
+describe("Flow and status colours in each Appearance", () => {
+  it("every Flow token and status token has its own light and dark value", () => {
+    for (const name of [...FLOWS, ...MARKERS]) {
+      expect(LIGHT.has(name), `${name} in :root`).toBe(true);
+      expect(DARK.has(name), `${name} in .dark`).toBe(true);
+    }
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, Flow lines reach 3:1 and markers and text 4.5:1 on every surface`, () => {
+      const short: string[] = [];
+      const check = (names: string[], least: number) => {
+        for (const name of names) {
+          for (const surface of SURFACES) {
+            const ratio = contrast(value(scheme, name), value(scheme, surface));
+            if (ratio < least) short.push(`${name} on ${surface}: ${ratio.toFixed(2)}`);
+          }
+        }
+      };
+      check(FLOWS, 3);
+      // The markers also colour words (a Waiting badge, a finished ticket), so they read as text.
+      check([...MARKERS, "--foreground", "--muted-foreground"], 4.5);
+      expect(short).toEqual([]);
+    });
+  }
+});
