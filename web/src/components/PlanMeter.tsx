@@ -19,6 +19,18 @@ import {
 import { LEVEL_TEXT, levelOf, Meter, MeterPopover } from "./Meter";
 
 /**
+ * How far past a moment the page waits for it to be over: a reset it redraws at, or a fade it
+ * unmounts after. A behaviour timing, not a motion token (design language 1.6).
+ */
+const SETTLE_MS = 50;
+
+/** The `close` motion token's length, as the page has it: shorter under reduced motion. */
+function closeDuration(): number {
+  const style = getComputedStyle(document.documentElement);
+  return Number.parseFloat(style.getPropertyValue("--motion-close-duration")) || 0;
+}
+
+/**
  * The plan as it stands now (ticket 168), drawn again when a window or a limit resets, so a
  * page left open never shows either past its time.
  */
@@ -27,8 +39,8 @@ export function usePlanNow(plan: PlanUsage): PlanUsage {
   const next = nextPlanChange(plan, now);
   useEffect(() => {
     if (next === null) return;
-    // Past the reset by a moment, so `planAt` has dropped it when this draws.
-    const timer = setTimeout(() => setNow(Date.now()), next - Date.now() + 50);
+    // Past the reset, so `planAt` has dropped it when this draws.
+    const timer = setTimeout(() => setNow(Date.now()), next - Date.now() + SETTLE_MS);
     return () => clearTimeout(timer);
   }, [next]);
   return planAt(plan, Math.max(now, Date.now()));
@@ -132,8 +144,8 @@ export function LimitedNotice({ plan }: { plan: PlanUsage }) {
   }, [until]);
   useEffect(() => {
     if (!leaving) return;
-    // Gone once its fade at `close` (200 ms) has run.
-    const timer = setTimeout(() => setKept(null), 250);
+    // Gone once its fade at `close` has run.
+    const timer = setTimeout(() => setKept(null), closeDuration() + SETTLE_MS);
     return () => clearTimeout(timer);
   }, [leaving]);
   const title = until ?? kept;
