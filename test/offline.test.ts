@@ -1,0 +1,162 @@
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
+import { addIssue, editIssue, readRepo } from "./fixtures/fake-repo.ts";
+import { eventually, type Harness, pause, startHarness } from "./harness.ts";
+
+/**
+ * #89: changes made on the board while GitHub can't be reached are kept, marked Not synced yet,
+ * and pushed on the next sync. A field GitHub changed meanwhile is kept, and the Idea says the
+ * board's edit wasn't applied.
+ */
+let h: Harness;
+let ws: Workspace;
+beforeEach(async () => {
+  h = await startHarness();
+  ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project })).body;
+});
+afterEach(async () => {
+  await h.close();
+});
+
+const sync = () => h.api("POST", `/api/workspaces/${ws.id}/sync`);
+const offline = () => writeFileSync(join(h.project, "gh-silent"), "");
+const online = () => rmSync(join(h.project, "gh-silent"), { force: true });
+
+async function stage(name: string): Promise<Stage> {
+  const found = (await h.state()).stages.find((s) => s.name === name);
+  if (!found) throw new Error(`No Stage ${name}`);
+  return found;
+}
+
+async function ideaOf(id: string): Promise<Idea | undefined> {
+  return (await h.state()).ideas.find((idea) => idea.id === id);
+}
+
+/** An Idea added on the board once its Issue has opened and the board has noted it. */
+async function added() {
+  const { body } = await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
+    title: "Dark mode",
+    notes: "Follow the system",
+  });
+  await eventually(async () => expect((await ideaOf(body.id))?.issue).toBe("#41"));
+  await sync();
+  return body.id;
+}
+
+const issue = () => readRepo(h.project).issues[0];
+const move = (id: string, to: string | null) =>
+  h.api<MoveResponse>("POST", `/api/ideas/${id}/moves`, { to });
+
+test("an Idea on GitHub as the board has it is synced", async () => {
+  const id = await added();
+  expect(await ideaOf(id)).toMatchObject({ unsynced: false, conflicts: [] });
+});
+
+test("a Move, an edit and a Finish made offline show Not synced yet, and reach GitHub once it is back", async () => {
+  const id = await added();
+  offline();
+  await move(id, (await stage("Grill")).id);
+  await h.api("PATCH", `/api/ideas/${id}`, { title: "Dark theme" });
+  await pause(300);
+  expect(await ideaOf(id)).toMatchObject({ unsynced: true });
+  expect(issue()).toMatchObject({ title: "Dark mode", labels: ["idea"] });
+
+  online();
+  await sync();
+  await eventually(() =>
+    expect(issue()).toMatchObject({
+      title: "Dark theme",
+      labels: ["idea", "stage:grill"],
+    }),
+  );
+  await eventually(async () => expect((await ideaOf(id))?.unsynced).toBe(false));
+
+  offline();
+  await h.api("POST", `/api/ideas/${id}/finish`, {});
+  await pause(300);
+  expect(await ideaOf(id)).toMatchObject({ unsynced: true });
+  online();
+  await sync();
+  await eventually(() =>
+    expect(issue()).toMatchObject({ state: "closed", labels: ["idea"] }),
+  );
+  await eventually(async () => expect((await ideaOf(id))?.unsynced).toBe(false));
+});
+
+test("a body changed on GitHub survives an offline notes edit, and the Idea says the edit wasn't applied", async () => {
+  const id = await added();
+  offline();
+  await h.api("PATCH", `/api/ideas/${id}`, { notes: "Use the OS setting" });
+  editIssue(h.project, 41, (each) => {
+    each.body = "## Spec\nWritten by the agent";
+  });
+  online();
+  await sync();
+  await pause(300);
+  expect(await ideaOf(id)).toMatchObject({
+    notes: "## Spec\nWritten by the agent",
+    unsynced: false,
+    conflicts: [{ field: "notes", board: "Use the OS setting" }],
+  });
+  expect(issue()?.body).toBe("## Spec\nWritten by the agent");
+});
+
+test("a field nobody else changed is pushed as the board has it, beside one GitHub kept", async () => {
+  const id = await added();
+  offline();
+  await h.api("PATCH", `/api/ideas/${id}`, {
+    title: "Dark theme",
+    notes: "Use the OS setting",
+  });
+  editIssue(h.project, 41, (each) => {
+    each.body = "## Spec";
+  });
+  online();
+  await sync();
+  await eventually(() =>
+    expect(issue()).toMatchObject({ title: "Dark theme", body: "## Spec" }),
+  );
+  expect(await ideaOf(id)).toMatchObject({ title: "Dark theme", notes: "## Spec" });
+});
+
+test("a Move made offline that GitHub moved elsewhere meanwhile isn't applied, and says so", async () => {
+  const id = await added();
+  offline();
+  await move(id, (await stage("Grill")).id);
+  editIssue(h.project, 41, (each) => {
+    each.labels = ["idea", "stage:spec"];
+  });
+  online();
+  await sync();
+  await pause(300);
+  expect(await ideaOf(id)).toMatchObject({
+    stageId: (await stage("Spec")).id,
+    conflicts: [{ field: "place", board: "Grill" }],
+  });
+  expect(issue()?.labels).toEqual(["idea", "stage:spec"]);
+});
+
+test("dismissing the note clears it", async () => {
+  const id = await added();
+  offline();
+  await h.api("PATCH", `/api/ideas/${id}`, { notes: "Use the OS setting" });
+  editIssue(h.project, 41, (each) => {
+    each.body = "## Spec";
+  });
+  online();
+  await sync();
+  await eventually(async () => expect((await ideaOf(id))?.conflicts).toHaveLength(1));
+  expect((await h.api("DELETE", `/api/ideas/${id}/conflicts`)).status).toBe(204);
+  expect((await ideaOf(id))?.conflicts).toEqual([]);
+});
+
+test("an Idea flagged for an unknown stage label isn't pushed back to the queue", async () => {
+  addIssue(h.project, { title: "Search", labels: ["idea", "stage:polish"] });
+  await sync();
+  await sync();
+  await pause(300);
+  expect(issue()?.labels).toEqual(["idea", "stage:polish"]);
+  expect((await h.state()).ideas[0]).toMatchObject({ unsynced: false });
+});
