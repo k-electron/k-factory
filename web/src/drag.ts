@@ -75,3 +75,50 @@ function routeTo(
     .find((stage) => stage.id === idea.stageId)
     ?.routes.find((route) => route.toStageId === toStageId);
 }
+
+/** Which way an arrow key goes along the stops: Down and Right forward, Up and Left back. */
+export type Direction = "forward" | "back";
+
+/** A stop as the arrow keys see it, listed in the order the stops come on the page. */
+export interface BoardStop {
+  id: string;
+  /** Whether the held chip can be dropped there. */
+  reachable: boolean;
+}
+
+/**
+ * The stop an arrow key takes a held chip to (#97): from the stop it is at, the next one that
+ * way that takes a drop. It follows the line's order, not the screen's, so the same key goes
+ * to the next Stage whether the line runs down a phone or across a desktop.
+ */
+export function nextStop(
+  stops: BoardStop[],
+  here: string,
+  direction: Direction,
+): BoardStop | undefined {
+  const at = stops.findIndex((stop) => stop.id === here);
+  if (at === -1) return undefined;
+  const ahead =
+    direction === "forward" ? stops.slice(at + 1) : stops.slice(0, at).reverse();
+  return ahead.find((stop) => stop.reachable);
+}
+
+/** A Route's words read aloud: "Merged, to Retro". */
+const routeSentence = (words: RouteWords) =>
+  words.targetLabel ? `${words.label}, to ${words.targetLabel}` : words.label;
+
+/** What the live region says while a chip is dragged (#97), in the domain's words. */
+export const dragAnnouncements = {
+  pickedUp: (title: string) =>
+    `Picked up ${title}. The arrow keys go between the stops it can reach, Space drops it, Escape puts it back.`,
+  over: (title: string, stop: string | undefined, words: RouteWords | undefined) =>
+    stop && words
+      ? `${title} over ${stop}: ${routeSentence(words)}.`
+      : `${title} is over no stop it can go to.`,
+  dropped: (title: string, words: RouteWords | undefined) =>
+    words ? `${title}: ${routeSentence(words)}.` : dragAnnouncements.putBack(title),
+  putBack: (title: string) => `${title} put back. Nothing moved.`,
+  /** How to pick a chip up, for those who hear the board. */
+  howTo:
+    "To move it, press Space, then the arrow keys go between the stops it can reach. Space drops it, Escape puts it back.",
+};

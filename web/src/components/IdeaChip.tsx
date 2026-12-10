@@ -41,7 +41,7 @@ export function IdeaChip({
 }) {
   const element = useRef<HTMLButtonElement | null>(null);
   const descriptionId = useId();
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: idea.id });
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: idea.id });
   const description = [flow?.name, running && "Running", finished && "Finished"]
     .filter(Boolean)
     .join(", ");
@@ -58,7 +58,10 @@ export function IdeaChip({
       variant="outline"
       size="sm"
       aria-label={idea.title}
-      aria-describedby={description ? descriptionId : undefined}
+      // Its place, then how to pick it up from the keyboard (#97).
+      aria-describedby={[description && descriptionId, attributes["aria-describedby"]]
+        .filter(Boolean)
+        .join(" ")}
       aria-current={current || undefined}
       onClick={onOpen}
       onContextMenu={(event) => event.preventDefault()}
