@@ -80,7 +80,7 @@ test("with no GitHub repo the Workspace says its state stays on this Mac", async
   const id = await workspace();
   await page.goto(`${h.base}/w/${id}`);
   await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
-    "No GitHub repo: this Workspace's state stays on this Mac",
+    "No GitHub repo: this Workspace's state stays on your Mac",
   );
 });
 
