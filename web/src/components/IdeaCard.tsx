@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { api, type Idea, type Stage } from "../api";
-import { moveIdeaTo, moveTargets, nextMove } from "../move";
+import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { pickerValueOf } from "../place";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 
@@ -38,7 +38,7 @@ export function IdeaCard({
   running: boolean;
   onOpen: () => void;
 }) {
-  const next = nextMove(idea, stages);
+  const offers = moveOffers(idea, stages);
   return (
     <ButtonCard className="gap-1 py-3">
       <CardHeader className="px-3">
@@ -61,11 +61,14 @@ export function IdeaCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {next ? (
-                <DropdownMenuItem onSelect={() => void moveIdeaTo(idea.id, next.value)}>
-                  <ArrowRight /> {next.label}
+              {offers.map((offer) => (
+                <DropdownMenuItem key={offer.key} onSelect={() => void offer.take()}>
+                  <ArrowRight /> {offer.label}
+                  {offer.target ? (
+                    <span className="text-muted-foreground"> {offer.target}</span>
+                  ) : null}
                 </DropdownMenuItem>
-              ) : null}
+              ))}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <ArrowRightLeft /> Move to
@@ -76,13 +79,11 @@ export function IdeaCard({
                     value={pickerValueOf(idea)}
                     onValueChange={(value) => void moveIdeaTo(idea.id, value)}
                   >
-                    {moveTargets(idea, stages)
-                      .filter((target) => target.value !== next?.value)
-                      .map((target) => (
-                        <DropdownMenuRadioItem key={target.value} value={target.value}>
-                          {target.label}
-                        </DropdownMenuRadioItem>
-                      ))}
+                    {moveTargets(idea, stages).map((target) => (
+                      <DropdownMenuRadioItem key={target.value} value={target.value}>
+                        {target.label}
+                      </DropdownMenuRadioItem>
+                    ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>

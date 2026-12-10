@@ -93,7 +93,7 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
   await expect(page).toHaveURL(/\/s\//);
 });
 
-test("an Idea's menu offers the next Stage first, then every other place", async ({
+test("an Idea's menu offers its Stage's Routes first, then every place", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea("Grill");
@@ -104,6 +104,7 @@ test("an Idea's menu offers the next Stage first, then every other place", async
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Idea queue",
     "Grill",
+    "Spec",
     "Tickets",
     "Build",
     "Review",
