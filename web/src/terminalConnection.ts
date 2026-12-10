@@ -4,6 +4,7 @@
  */
 
 import { FitAddon } from "@xterm/addon-fit";
+import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import { Terminal } from "@xterm/xterm";
 import {
   TERMINAL_PATH,
@@ -77,10 +78,14 @@ export function connectTerminal(
       background: themeColour("--background"),
       foreground: themeColour("--foreground"),
     },
-    allowProposedApi: true,
+    allowProposedApi: true, // the grapheme addon registers a Unicode version
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
+  // Measures emoji, skin tones, flags and joined emoji the way tmux does, so the cursor and
+  // the text after one land where tmux puts them (#50). Marked experimental; k-bench uses it
+  // for the same reason (ADR 0021).
+  terminal.loadAddon(new UnicodeGraphemesAddon());
   terminal.open(element);
   fit.fit();
   // tmux holds the scrollback, so touch and wheel both scroll it with wheel reports.
@@ -118,6 +123,7 @@ export function connectTerminal(
   else
     void document.fonts
       .load(FONT_PROBE)
+      // A font that fails to load still connects, at the fallback's size (ADR 0021).
       .catch(() => undefined)
       .then(() => {
         if (disposed) return;
