@@ -84,7 +84,7 @@ export function connectTerminal(
   terminal.loadAddon(fit);
   // Measures emoji, skin tones, flags and joined emoji the way tmux does, so the cursor and
   // the text after one land where tmux puts them (#50). Marked experimental; k-bench uses it
-  // for the same reason (its ADR 0009).
+  // for the same reason (ADR 0021).
   terminal.loadAddon(new UnicodeGraphemesAddon());
   terminal.open(element);
   fit.fit();
@@ -123,6 +123,7 @@ export function connectTerminal(
   else
     void document.fonts
       .load(FONT_PROBE)
+      // A font that fails to load still connects, at the fallback's size (ADR 0021).
       .catch(() => undefined)
       .then(() => {
         if (disposed) return;
