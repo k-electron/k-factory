@@ -354,14 +354,21 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = MATT_FLOWS_STAGES.flat
 );
 
 /** Replaces the targets of `stage`'s Routes named `names` with `to`. */
-function retarget(
+/** The Routes that carried small work to Build in #99's defaults, and go to Implement now. */
+export const SMALL_WORK_ROUTES: readonly { stage: string; name: string }[] = [
+  { stage: "Grill", name: "Small: build it now" },
+  { stage: "Wayfind", name: "Turned out small" },
+  { stage: "Triage", name: "Ready for an agent" },
+];
+
+function sendToImplement(
   routes: ReadonlyMap<string, readonly RouteDefinition[]>,
   stage: string,
-  names: readonly string[],
-  to: string,
 ): readonly RouteDefinition[] {
   return kept(routes, stage).map((route) =>
-    names.includes(route.name) ? { ...route, to } : route,
+    SMALL_WORK_ROUTES.some((small) => small.stage === stage && small.name === route.name)
+      ? { ...route, to: "Implement" }
+      : route,
   );
 }
 
@@ -372,8 +379,8 @@ function retarget(
  */
 export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map([
   ...MATT_FLOWS_ROUTES,
-  ["Grill", retarget(MATT_FLOWS_ROUTES, "Grill", ["Small: build it now"], "Implement")],
-  ["Wayfind", retarget(MATT_FLOWS_ROUTES, "Wayfind", ["Turned out small"], "Implement")],
+  ["Grill", sendToImplement(MATT_FLOWS_ROUTES, "Grill")],
+  ["Wayfind", sendToImplement(MATT_FLOWS_ROUTES, "Wayfind")],
   ["Implement", [{ name: "", to: "Review" }]],
   [
     "Review",
@@ -382,7 +389,7 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
       { name: "Changes requested", to: "Implement" },
     ],
   ],
-  ["Triage", retarget(MATT_FLOWS_ROUTES, "Triage", ["Ready for an agent"], "Implement")],
+  ["Triage", sendToImplement(MATT_FLOWS_ROUTES, "Triage")],
 ]);
 
 /**
