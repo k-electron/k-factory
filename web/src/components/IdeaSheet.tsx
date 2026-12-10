@@ -39,7 +39,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
-import { useAction } from "../action";
+import { useAction, useFailureAt } from "../action";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
@@ -57,8 +57,8 @@ import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { AddDecision } from "./AddDecision";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import { Callout } from "./Callout";
 import { DeleteIdea } from "./DeleteIdea";
-import { ErrorAlert } from "./ErrorAlert";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RouteLabel } from "./RouteLabel";
@@ -185,8 +185,10 @@ function IdeaFields({
   useEffect(() => setNotes(idea.notes), [idea.notes]);
   useEffect(() => setIssue(idea.issue), [idea.issue]);
 
-  // A failed save or Move says why under its own field, and keeps what was typed (ticket 170).
-  const moving = useAction();
+  // A failed save or Move says why at its own control, and keeps what was typed (tickets 170, 205).
+  // A failed Move shows at the Route or the picker it came from (ticket 205).
+  const moving = useFailureAt();
+  const picking = moving.at("picker");
   const savingTitle = useAction();
   const savingNotes = useAction();
   const savingIssue = useAction();
@@ -216,19 +218,23 @@ function IdeaFields({
       {offers.length > 0 ? (
         <FieldSet className="gap-2">
           <FieldLegend className="sr-only">Routes</FieldLegend>
-          {offers.map((offer, index) => (
-            <Button
-              key={offer.key}
-              size="lg"
-              variant={index === 0 && !childrenOpen ? "default" : "outline"}
-              className="w-full"
-              disabled={moving.busy}
-              onClick={() => void moving.run(offer.take)}
-            >
-              <RouteLabel words={offer} />
-              {offer.targetLabel ? null : <ArrowRight />}
-            </Button>
-          ))}
+          {offers.map((offer, index) => {
+            const route = moving.at(offer.key);
+            return (
+              <Callout key={offer.key} error={route.error}>
+                <Button
+                  size="lg"
+                  variant={index === 0 && !childrenOpen ? "default" : "outline"}
+                  className="w-full"
+                  disabled={moving.busy}
+                  onClick={() => route.attempt(offer.take())}
+                >
+                  <RouteLabel words={offer} />
+                  {offer.targetLabel ? null : <ArrowRight />}
+                </Button>
+              </Callout>
+            );
+          })}
         </FieldSet>
       ) : null}
       <Field>
@@ -237,12 +243,14 @@ function IdeaFields({
           value={pickerValueOf(idea)}
           disabled={locked || moving.busy}
           onValueChange={(value) =>
-            void moving.run(() => moveIdeaTo(idea, value, confirmFinish))
+            picking.attempt(moveIdeaTo(idea, value, confirmFinish))
           }
         >
-          <SelectTrigger id="idea-stage" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
+          <Callout error={picking.error}>
+            <SelectTrigger id="idea-stage" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+          </Callout>
           <SelectContent>
             {moveTargets(idea, stages).map((target) => (
               <SelectItem key={target.value} value={target.value}>
@@ -251,43 +259,45 @@ function IdeaFields({
             ))}
           </SelectContent>
         </Select>
-        <ErrorAlert error={moving.error} />
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-title">Title</FieldLabel>
-        <Input
-          id="idea-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          onBlur={() =>
-            title.trim() && title !== idea.title && save(savingTitle, { title })
-          }
-        />
-        <ErrorAlert error={savingTitle.error} />
+        <Callout error={savingTitle.error}>
+          <Input
+            id="idea-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={() =>
+              title.trim() && title !== idea.title && save(savingTitle, { title })
+            }
+          />
+        </Callout>
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-notes">Notes</FieldLabel>
-        <Textarea
-          id="idea-notes"
-          rows={3}
-          placeholder="Anything Claude should know"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          onBlur={() => notes !== idea.notes && save(savingNotes, { notes })}
-        />
-        <ErrorAlert error={savingNotes.error} />
+        <Callout error={savingNotes.error}>
+          <Textarea
+            id="idea-notes"
+            rows={3}
+            placeholder="Anything Claude should know"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            onBlur={() => notes !== idea.notes && save(savingNotes, { notes })}
+          />
+        </Callout>
       </Field>
       <Field>
         <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
-        <Input
-          id="idea-issue"
-          placeholder="Opened when the Idea is added"
-          autoCapitalize="off"
-          value={issue}
-          onChange={(event) => setIssue(event.target.value)}
-          onBlur={() => issue !== idea.issue && save(savingIssue, { issue })}
-        />
-        <ErrorAlert error={savingIssue.error} />
+        <Callout error={savingIssue.error}>
+          <Input
+            id="idea-issue"
+            placeholder="Opened when the Idea is added"
+            autoCapitalize="off"
+            value={issue}
+            onChange={(event) => setIssue(event.target.value)}
+            onBlur={() => issue !== idea.issue && save(savingIssue, { issue })}
+          />
+        </Callout>
         {idea.issueError && (
           <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
         )}
@@ -329,16 +339,17 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
             </div>
           );
         })}
-        <Button
-          variant="outline"
-          size="sm"
-          className="justify-self-start"
-          disabled={dismissing.busy}
-          onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
-        >
-          Dismiss
-        </Button>
-        <ErrorAlert error={dismissing.error} />
+        <Callout error={dismissing.error}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            disabled={dismissing.busy}
+            onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
+          >
+            Dismiss
+          </Button>
+        </Callout>
       </AlertDescription>
     </Alert>
   );
@@ -356,21 +367,14 @@ function OpenSession({
   last: Session | undefined;
 }) {
   const [policy, setPolicy] = useState<SessionPolicy>(last ? stage.policy : "fresh");
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const opening = useAction();
   const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
 
-  const open = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const open = () =>
+    void opening.run(async () => {
       const { sessionId } = await api.openSession(idea.id, { policy });
       navigate({ page: "terminal", sessionId });
-    } catch (caught) {
-      setError((caught as Error).message);
-      setBusy(false);
-    }
-  };
+    });
 
   const continuesRunning = policy === "continue" && last?.state === "running";
 
@@ -402,10 +406,11 @@ function OpenSession({
         send.
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
-      <ErrorAlert error={error} />
-      <Button onClick={open} disabled={busy || workspace.missing}>
-        <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
-      </Button>
+      <Callout error={opening.error}>
+        <Button onClick={open} disabled={opening.busy || workspace.missing}>
+          <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
+        </Button>
+      </Callout>
     </section>
   );
 }
@@ -494,16 +499,18 @@ function When({ at }: { at: number }) {
 /** Carry on, on a stopped Session's row: a new Session where it left off, opened (ticket 149). */
 function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="size-8"
-      aria-label="Carry on"
-      disabled={carrying.busy}
-      onClick={() => void carrying.carryOn()}
-    >
-      <RotateCcw />
-    </Button>
+    <Callout error={carrying.error}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-8"
+        aria-label="Carry on"
+        disabled={carrying.busy}
+        onClick={() => void carrying.carryOn()}
+      >
+        <RotateCcw />
+      </Button>
+    </Callout>
   );
 }
 
@@ -556,8 +563,6 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
-        <ErrorAlert error={carrying.error} />
-        <ErrorAlert error={stopping.error} />
       </ItemContent>
       <ItemActions>
         <When at={open.createdAt} />
@@ -575,16 +580,18 @@ function SessionItem({
             >
               <TerminalSquare />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label={state === "running" ? "Stop Session" : "Close Session"}
-              disabled={stopping.busy}
-              onClick={() => void stopping.run(() => api.stopSession(session.id))}
-            >
-              <Square />
-            </Button>
+            <Callout error={stopping.error}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={state === "running" ? "Stop Session" : "Close Session"}
+                disabled={stopping.busy}
+                onClick={() => void stopping.run(() => api.stopSession(session.id))}
+              >
+                <Square />
+              </Button>
+            </Callout>
           </>
         ) : null}
       </ItemActions>

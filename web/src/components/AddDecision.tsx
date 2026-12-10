@@ -11,8 +11,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DECISION_FLOW_NAMES } from "../../../src/shared/decisions.ts";
+import { useAction } from "../action";
 import { type AppState, api, type Idea } from "../api";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 
 /**
  * Adds a decision under an Idea (#91), as `/wayfinder` would file one: a child Idea on Decide,
@@ -24,20 +25,10 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
   );
   const [title, setTitle] = useState("");
   const [flowId, setFlowId] = useState(decisionFlows[0]?.id ?? "");
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const adding = useAction();
 
   const add = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await api.addChild(idea.id, title.trim(), flowId);
-      setTitle("");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
+    if (await adding.run(() => api.addChild(idea.id, title.trim(), flowId))) setTitle("");
   };
 
   return (
@@ -45,12 +36,14 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
       <FieldLegend>Add a decision</FieldLegend>
       <Field>
         <FieldLabel htmlFor="decision-title">Decision</FieldLabel>
-        <Input
-          id="decision-title"
-          placeholder="What needs deciding?"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
+        <Callout error={adding.error}>
+          <Input
+            id="decision-title"
+            placeholder="What needs deciding?"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </Callout>
       </Field>
       <Field>
         <FieldLabel htmlFor="decision-flow">Runs on</FieldLabel>
@@ -70,13 +63,12 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
       <Button
         variant="outline"
         className="w-full"
-        disabled={busy || title.trim() === "" || flowId === ""}
+        disabled={adding.busy || title.trim() === "" || flowId === ""}
         onClick={() => void add()}
       >
         <Plus />
         Add decision
       </Button>
-      <ErrorAlert error={error} />
     </FieldSet>
   );
 }
