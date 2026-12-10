@@ -1,8 +1,10 @@
 import { useDraggable } from "@dnd-kit/core";
+import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Idea } from "../api";
+import { unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
 import { FlowDot } from "./FlowDot";
@@ -42,7 +44,12 @@ export function IdeaChip({
   const element = useRef<HTMLButtonElement | null>(null);
   const descriptionId = useId();
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: idea.id });
-  const description = [flow?.name, running && "Running", finished && "Finished"]
+  const description = [
+    flow?.name,
+    running && "Running",
+    finished && "Finished",
+    idea.unknownStage && unknownStageWords(idea.unknownStage),
+  ]
     .filter(Boolean)
     .join(", ");
   // The current Idea is scrolled into sight, wherever it sits on the line.
@@ -137,6 +144,9 @@ function ChipFace({
     <>
       {flow ? <FlowDot color={flow.color} /> : null}
       <span className="min-w-0 flex-1">{idea.title}</span>
+      {idea.unknownStage ? (
+        <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
+      ) : null}
       {children}
       {running || finished ? (
         // Filled while a Session runs; a ring once the Idea is Done and its Session is kept (#84).

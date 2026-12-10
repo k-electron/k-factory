@@ -31,7 +31,9 @@ test("an Idea added on GitHub appears on the board when the Workspace opens", as
   await expect(
     page.getByRole("button", { name: "Offline mode", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Read GitHub just now");
+  await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
+    "Read GitHub just now",
+  );
 });
 
 test("a change on GitHub reaches an open board when the page comes back", async ({
@@ -46,7 +48,8 @@ test("a change on GitHub reaches an open board when the page comes back", async 
   editIssue(h.project, number, (issue) => {
     issue.title = "Offline sync";
   });
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  // The page coming back from the background, as when the phone is unlocked.
+  await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
   await expect(
     page.getByRole("button", { name: "Offline sync", exact: true }),
   ).toBeVisible();
@@ -62,9 +65,11 @@ test("an Issue whose stage label names no Stage waits in the queue, flagged", as
   await expect(chip).toHaveAccessibleDescription(/stage:polish names no Stage/);
   await chip.click();
   await expect(
-    page.getByText(
-      "Its Issue's label stage:polish names no Stage, so it waits in the Idea queue",
-    ),
+    page
+      .getByRole("dialog")
+      .getByText(
+        "Its Issue's label stage:polish names no Stage, so it waits in the Idea queue",
+      ),
   ).toBeVisible();
 });
 
@@ -74,7 +79,7 @@ test("with no GitHub repo the Workspace says its state stays on this Mac", async
   writeFileSync(join(h.project, "no-github"), "");
   const id = await workspace();
   await page.goto(`${h.base}/w/${id}`);
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
     "No GitHub repo: this Workspace's state stays on this Mac",
   );
 });
@@ -83,7 +88,7 @@ test("a failed read says why on the board", async ({ page }) => {
   writeFileSync(join(h.project, "gh-silent"), "");
   const id = await workspace();
   await page.goto(`${h.base}/w/${id}`);
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
     "Couldn't read GitHub: gh couldn't read the Issues and gave no reason",
   );
 });
