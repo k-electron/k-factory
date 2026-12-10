@@ -138,7 +138,16 @@ export interface Session {
   state: SessionState;
   /** Still open, running or exited, for an Idea that is Done (#84). */
   finished: boolean;
+  /** What the Session needs from the Owner, if anything (#5). */
+  attention: SessionAttention | null;
 }
+
+/**
+ * Waiting: Claude Code stopped partway through a turn for the Owner (a permission prompt, a
+ * question, a plan to approve). Bell: the program rang the terminal bell while no Device
+ * viewed the Session. Waiting outranks a Bell (#5, ADR 0020).
+ */
+export type SessionAttention = "waiting" | "bell";
 
 /**
  * Running while Claude Code runs. Exited once it has ended: its pane stays, so its last words
@@ -219,7 +228,8 @@ export const TERMINAL_SESSION_ENDED = 4000;
 
 /** What a Device sends on a terminal socket. The server sends raw output as text. */
 export type TerminalClientMessage =
-  | { type: "input"; data: string }
+  /** `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). */
+  | { type: "input"; data: string; automatic?: boolean }
   | { type: "resize"; cols: number; rows: number };
 
 /** The commit a Host runs (#8): read from its checkout when the server starts. */

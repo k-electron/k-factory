@@ -2,6 +2,7 @@
  * A Device's end of a terminal socket: xterm.js shows what tmux sends, and keystrokes and
  * size changes go back. It reconnects after a dropped connection while the Session runs.
  */
+
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import {
@@ -12,6 +13,7 @@ import {
 import { type MirroredField, mirrorTypedLine } from "./mirroredField";
 import { touchScrolls } from "./touchScroll";
 import { wheelReports } from "./wheelReports";
+import { onTerminalInput } from "./xtermInput.ts";
 
 /**
  * A colour token from the theme in `index.css`, as written there. xterm.js can't read a CSS
@@ -129,7 +131,9 @@ export function connectTerminal(
     typedLine?.clear();
   }
 
-  terminal.onData((data) => send({ type: "input", data }));
+  onTerminalInput(terminal, (data, automatic) =>
+    send(automatic ? { type: "input", data, automatic } : { type: "input", data }),
+  );
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
 
   return {

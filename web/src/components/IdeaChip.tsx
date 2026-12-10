@@ -3,8 +3,10 @@ import { CloudUpload, CornerDownRight, Lock, TriangleAlert } from "lucide-react"
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { SessionAttention } from "../../../src/shared/api.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { Idea } from "../api";
+import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { BoardLine } from "../metro";
@@ -32,6 +34,7 @@ export function IdeaChip({
   flow,
   running,
   finished,
+  attention = null,
   current = false,
   parentTitle,
   onOpen,
@@ -43,6 +46,8 @@ export function IdeaChip({
   running: boolean;
   /** Whether a Session of this Done Idea is still open (#84). */
   finished: boolean;
+  /** What its Sessions need from the Owner (#5). */
+  attention?: SessionAttention | null;
   /** Whether this is the Idea whose Session is open beside the line. */
   current?: boolean;
   onOpen: () => void;
@@ -59,6 +64,7 @@ export function IdeaChip({
     flow?.name,
     parentTitle && `Child of ${parentTitle}`,
     locked && `Waits on ${waitingOnWords(idea)}`,
+    attention && ATTENTION_WORDS[attention],
     running && "Running",
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
@@ -101,6 +107,7 @@ export function IdeaChip({
         flow={flow}
         running={running}
         finished={finished}
+        attention={attention}
         parentTitle={parentTitle}
       >
         {description ? (
@@ -155,6 +162,7 @@ function ChipFace({
   flow,
   running,
   finished,
+  attention = null,
   parentTitle,
   children,
 }: {
@@ -162,6 +170,7 @@ function ChipFace({
   flow: ChipFlow;
   running: boolean;
   finished: boolean;
+  attention?: SessionAttention | null;
   parentTitle?: string;
   children?: ReactNode;
 }) {
@@ -183,6 +192,7 @@ function ChipFace({
         <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
       ) : null}
       {children}
+      {attention ? <AttentionIcon attention={attention} /> : null}
       {running || finished ? (
         // Filled while a Session runs; a ring once the Idea is Done and its Session is kept (#84).
         <span
@@ -229,4 +239,10 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
       ) : null}
     </>
   );
+}
+
+/** What the Idea's Session needs from the Owner, as an icon its description words (#5). */
+function AttentionIcon({ attention }: { attention: SessionAttention }) {
+  const Icon = ATTENTION_ICONS[attention];
+  return <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />;
 }
