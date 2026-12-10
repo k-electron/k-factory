@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
-import { useIsPhone, useIsWide } from "../hooks";
+import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
   forgetSmartTypingOfMissing,
@@ -13,7 +13,7 @@ import {
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { useKeyboardUp } from "../useKeyboardUp";
-import { Pipeline } from "./Pipeline";
+import { WithPipelinePanel } from "./PipelinePanel";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 
@@ -29,7 +29,6 @@ export function TerminalPage({
   sessionId: string;
 }) {
   const phone = useIsPhone();
-  const wide = useIsWide();
   const aboveKeyboard = useKeyboardUp(phone);
   const container = useRef<HTMLDivElement>(null);
   const [ended, setEnded] = useState(false);
@@ -43,7 +42,6 @@ export function TerminalPage({
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
   const stage = state.stages.find((s) => s.id === session?.stageId);
-  const workspace = state.workspaces.find((w) => w.id === idea?.workspaceId);
   const back = () =>
     idea
       ? navigate({ page: "workspace", workspaceId: idea.workspaceId })
@@ -131,24 +129,9 @@ export function TerminalPage({
     </div>
   );
 
-  // One tree whether or not the panel shows, so the terminal's element is never remounted
-  // under the xterm.js attached to it: the panel can appear once the Session reaches the state.
   return (
-    <div className="flex h-dvh">
-      {wide && workspace ? (
-        <section
-          aria-label="Pipeline"
-          className="w-80 shrink-0 overflow-y-auto border-r bg-muted/20 p-3"
-        >
-          <Pipeline
-            state={state}
-            workspace={workspace}
-            vertical
-            currentIdeaId={idea?.id}
-          />
-        </section>
-      ) : null}
-      <div className="min-w-0 flex-1">{terminal}</div>
-    </div>
+    <WithPipelinePanel state={state} idea={idea}>
+      {terminal}
+    </WithPipelinePanel>
   );
 }
