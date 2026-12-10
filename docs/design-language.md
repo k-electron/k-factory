@@ -308,6 +308,11 @@ Every list, page and panel specifies:
 - Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
 - A Workspace card shows what needs the Owner first, then its counts.
 - A create action sits under its list, in the thumb's reach (19).
+- A long list read back from its end (the Reading view's turns) loads its older part a page at
+  a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
+  Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where
+  it is as a page lands above (1.6, rule 3), kept by the app, not the browser, which an iPhone
+  doesn't do.
 
 ### 3.9 Continuity (15)
 
