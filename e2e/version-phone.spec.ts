@@ -30,6 +30,7 @@ test("Settings shows the running commit and the last update", async ({ page }) =
       from: "abc1234",
       to: "def5678",
       reason: "the new version did not build or pass its tests",
+      running: "abc1234",
     }),
   );
   await page.reload();
@@ -38,4 +39,13 @@ test("Settings shows the running commit and the last update", async ({ page }) =
       "Update failed 2 h ago: the new version did not build or pass its tests. Still running abc1234",
     ),
   ).toBeVisible();
+});
+
+test("Settings says when the version can't be read", async ({ page }) => {
+  await page.route("**/api/version", (route) =>
+    route.fulfill({ status: 500, body: "{}" }),
+  );
+  await page.goto(`${h.base}/settings`);
+  const card = page.getByRole("region", { name: "Version" });
+  await expect(card.getByRole("alert")).toBeVisible();
 });

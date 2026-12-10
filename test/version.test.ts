@@ -59,13 +59,22 @@ describe("the Version card's words", () => {
 
   test("name the running commit, its day and its subject", () => {
     expect(
-      runningWords({
-        commit: "abc1234",
-        committedAt: Date.UTC(2026, 11, 9, 12),
-        subject: "Show the version",
-      }),
+      runningWords(
+        {
+          commit: "abc1234",
+          committedAt: Date.UTC(2026, 11, 9, 12),
+          subject: "Show the version",
+        },
+        now,
+      ),
     ).toBe("abc1234 · 9 Dec · Show the version");
-    expect(runningWords(null)).toBe("Not a git checkout, so no commit to show");
+    expect(
+      runningWords(
+        { commit: "abc1234", committedAt: Date.UTC(2025, 11, 9, 12), subject: "Older" },
+        now,
+      ),
+    ).toBe("abc1234 · 9 Dec 2025 · Older");
+    expect(runningWords(null, now)).toBe("Not a git checkout, so no commit to show");
   });
 
   test("say when no update has run", () => {
@@ -99,11 +108,27 @@ describe("the Version card's words", () => {
           from: "abc1234",
           to: "def5678",
           reason: "the new version did not build or pass its tests",
+          running: "abc1234",
         },
         now,
       ),
     ).toBe(
       "Update failed 2 h ago: the new version did not build or pass its tests. Still running abc1234",
     );
+  });
+
+  test("leave out what still runs when the run couldn't tell", () => {
+    expect(
+      lastUpdateWords(
+        {
+          at: now - 2 * HOUR,
+          outcome: "failed",
+          from: "abc1234",
+          to: "def5678",
+          reason: "the server did not answer after moving to def5678",
+        },
+        now,
+      ),
+    ).toBe("Update failed 2 h ago: the server did not answer after moving to def5678");
   });
 });
