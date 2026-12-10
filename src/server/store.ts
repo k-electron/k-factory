@@ -1012,22 +1012,29 @@ export class Store {
     return toSession(row);
   }
 
-  /** The Idea's most recent Session, if it has had one. */
   /**
-   * The Idea's newest Session; while the Idea is on a Flow, the newest one opened at a Stage
-   * of that Flow (#99), so a detour onto another Flow isn't what Continue carries on.
+   * The Session Continue carries on for an Idea on `flowId`: the one it last used at a Stage
+   * of that Flow, opened or carried on there (#99), so a detour onto another Flow is left
+   * behind. With no Flow, the one it last used anywhere.
    */
-  lastSession(ideaId: string): SessionRow | undefined {
-    const { flowId } = this.idea(ideaId);
-    const onFlow = this.flows().find((f) => f.id === flowId)?.stageIds ?? null;
-    const rows = this.db
+  sessionToContinue(ideaId: string, flowId: string | null): SessionRow | undefined {
+    const onFlow =
+      flowId === null
+        ? ""
+        : "AND session_opens.stage_id IN (SELECT stage_id FROM flow_stages WHERE flow_id = ?)";
+    const row = this.db
       .prepare(
-        `SELECT ${SESSION_COLUMNS} FROM sessions WHERE idea_id = ? ORDER BY created_at DESC, rowid DESC`,
+        `SELECT ${SESSION_COLUMNS.split(", ")
+          .map((c) => `sessions.${c}`)
+          .join(
+            ", ",
+          )} FROM session_opens JOIN sessions ON sessions.id = session_opens.session_id
+         WHERE session_opens.idea_id = ? ${onFlow}
+         ORDER BY session_opens.created_at DESC, session_opens.rowid DESC LIMIT 1`,
       )
-      .all(ideaId) as Array<Record<string, string | number>>;
-    const row = rows.find(
-      (r) => onFlow === null || onFlow.includes(r.stage_id as string),
-    );
+      .get(...(flowId === null ? [ideaId] : [ideaId, flowId])) as
+      | Record<string, string | number>
+      | undefined;
     return row ? toSession(row) : undefined;
   }
 
