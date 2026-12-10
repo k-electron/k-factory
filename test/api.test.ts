@@ -610,6 +610,16 @@ describe("Sessions", () => {
     expect(h.launches()[0]?.input).toBe("");
   });
 
+  test("back on Grill from a Prototype, Continue carries on the grilling, not the Prototype (#99)", async () => {
+    const { idea: created, sessionId: grilling } = await ideaAt("Grill");
+    await ready(grilling);
+    const prototyping = await moveTo(created.id, "Prototype");
+    expect(prototyping).not.toBe(grilling);
+    // Continue carries on the Idea's last Session on its Flow: Grill's, not Prototype's.
+    expect(await moveTo(created.id, "Grill")).toBe(grilling);
+    expect(await moveTo(created.id, "Spec")).toBe(grilling);
+  });
+
   test("a Move before Claude Code is ready types each Prompt in order once it is", async () => {
     const release = h.holdReady();
     const { idea: created, sessionId } = await ideaAt("Grill");
