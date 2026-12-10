@@ -11,11 +11,9 @@ const OVERLAY = resolve("demos/overlay.js");
 
 /**
  * Which build a demo is recording: "after" is this branch, "before" the build that
- * `pnpm demo --before <ref>` made from an earlier commit, for a side-by-side comparison. A demo
- * that runs on both drives the same steps and skips only what the earlier build lacks.
+ * `pnpm demo --before <ref>` made from an earlier commit, for a side-by-side comparison.
  */
-export const side: "before" | "after" =
-  process.env.DEMO_SIDE === "before" ? "before" : "after";
+const side: "before" | "after" = process.env.DEMO_SIDE === "before" ? "before" : "after";
 
 /** The web build the harness serves: this branch's, or the earlier one for "before". */
 export const webDir = () => process.env.DEMO_WEB_DIR ?? resolve("dist/web");
