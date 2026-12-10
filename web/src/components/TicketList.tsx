@@ -6,8 +6,8 @@ import type { Ticket } from "../../../src/shared/api.ts";
 import { ticketCount, ticketWords, waitingOnWords } from "../tickets";
 
 /**
- * An Idea's tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
- * open issue blocks it, with what it waits on. It only shows them: a ticket is closed on GitHub,
+ * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
+ * open issue blocks it, with what it waits on. It only shows them: a Ticket is closed on GitHub,
  * by the agent working it or the Owner, and each one links there.
  */
 export function TicketList({ tickets }: { tickets: Ticket[] }) {

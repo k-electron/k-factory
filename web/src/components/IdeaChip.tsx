@@ -169,12 +169,12 @@ function ChipFace({
   );
 }
 
-/** "3 of 7 done" under the title, once the Idea has tickets (#90); said in the description. */
+/** "3 of 7 done" under the title, once the Idea has Tickets (#90); said in the description. */
 function TicketCount({ idea }: { idea: Idea }) {
   const count = ticketCount(idea.tickets);
   if (!count) return null;
   return (
-    <span aria-hidden className="block text-[0.7rem] text-muted-foreground">
+    <span aria-hidden className="block text-muted-foreground text-xs">
       {count.short}
     </span>
   );

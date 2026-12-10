@@ -79,7 +79,7 @@ export function issueNumber(reference: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-/** An Idea's tickets as read from GitHub, or why they couldn't be. */
+/** An Idea's Tickets as read from GitHub, or why they couldn't be. */
 export type IdeaTickets = { tickets: Ticket[] } | GhError;
 
 export class GitHub {
@@ -245,7 +245,7 @@ export class GitHub {
   }
 
   /**
-   * Reads an Idea's tickets (#90): the sub-issues of its Issue that aren't labelled `idea`, in
+   * Reads an Idea's Tickets (#90): the sub-issues of its Issue that aren't labelled `idea`, in
    * GitHub's order. For each open one, the open issues it is blocked by are read from that issue
    * itself, as the sub-issues list doesn't carry them. Each read sends the ETag of its last
    * answer, so an unchanged one costs no rate limit.
@@ -253,7 +253,7 @@ export class GitHub {
   async readTickets({ folder, number }: IssueRef): Promise<IdeaTickets> {
     const subIssues = await this.readAll(
       folder,
-      "read the tickets",
+      "read the Tickets",
       `repos/{owner}/{repo}/issues/${number}/sub_issues`,
     );
     if ("error" in subIssues) return subIssues;
@@ -265,7 +265,7 @@ export class GitHub {
       if (!done) {
         const blockers = await this.readAll(
           folder,
-          "read what a ticket is blocked by",
+          "read what blocks a Ticket",
           `repos/{owner}/{repo}/issues/${issue.number}/dependencies/blocked_by`,
         );
         if ("error" in blockers) return blockers;
@@ -277,7 +277,7 @@ export class GitHub {
         number: issue.number,
         title: issue.title,
         done,
-        url: issue.html_url ?? "",
+        url: issue.html_url,
         waitingOn,
       });
     }
@@ -374,7 +374,7 @@ interface RestIssue {
   state: "open" | "closed";
   state_reason: string | null;
   labels: Array<{ name: string } | string>;
-  html_url?: string;
+  html_url: string;
   pull_request?: unknown;
 }
 
