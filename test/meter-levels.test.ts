@@ -193,7 +193,7 @@ test("a limit says until when, or only that it is limited when no reading said",
 });
 
 describe("reset times read as 24-hour clock times (design language 4)", () => {
-  // Thursday, Dec 10, in the Host's own time zone.
+  // Thursday, Dec 10, in the test's own time zone.
   const thursday = new Date(2026, 11, 10, 9, 0).getTime();
   const at = (day: number, hour: number, minute: number) =>
     new Date(2026, 11, day, hour, minute).getTime();

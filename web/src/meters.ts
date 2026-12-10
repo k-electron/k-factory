@@ -137,24 +137,34 @@ export function nextPlanChange(plan: PlanUsage, now: number): number | null {
   return times[0] ?? null;
 }
 
-/** A reset as a clock time, with its day when that isn't today (design language 4). */
-export function clockTime(at: number): string {
-  const when = new Date(at);
-  const time = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return when.toDateString() === new Date().toDateString()
-    ? time
-    : `${when.toLocaleDateString([], { weekday: "short" })} ${time}`;
+/**
+ * Reset times in the design language's own form, whatever the browser's locale, as context
+ * fill's token counts are: 24-hour ("14:20") and a short weekday ("Fri").
+ */
+const CLOCK = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+/** Whether `at` falls on the same day as `now`, in the browser's time zone. */
+function sameDay(at: number, now: number): boolean {
+  return new Date(at).toDateString() === new Date(now).toDateString();
+}
+
+/** A reset as a clock time, with its weekday when that isn't today (design language 4). */
+export function clockTime(at: number, now = Date.now()): string {
+  const time = CLOCK.format(at);
+  return sameDay(at, now) ? time : `${WEEKDAY.format(at)} ${time}`;
 }
 
 /** The Limited notice's title: until when, or only that it is, when no reading said. */
-export function limitedWords(until: number | null): string {
-  return until === null ? "Limited" : `Limited until ${clockTime(until)}`;
+export function limitedWords(until: number | null, now = Date.now()): string {
+  return until === null ? "Limited" : `Limited until ${clockTime(until, now)}`;
 }
 
 /** When a window resets, in words: "Resets at 14:20", or "Resets Fri 14:20" on another day. */
-export function resetWords(at: number): string {
-  const time = clockTime(at);
-  return new Date(at).toDateString() === new Date().toDateString()
-    ? `Resets at ${time}`
-    : `Resets ${time}`;
+export function resetWords(at: number, now = Date.now()): string {
+  return `Resets ${sameDay(at, now) ? "at " : ""}${clockTime(at, now)}`;
 }
