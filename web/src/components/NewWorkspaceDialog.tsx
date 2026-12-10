@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAction } from "../action";
 import { api } from "../api";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 
 export function NewWorkspaceDialog({
   open,
@@ -24,23 +25,16 @@ export function NewWorkspaceDialog({
 }) {
   const [folder, setFolder] = useState("");
   const [name, setName] = useState("");
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const creating = useAction();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError(undefined);
-    try {
+    await creating.run(async () => {
       const created = await api.createWorkspace(folder, name);
       setFolder("");
       setName("");
       onCreated(created.id);
-    } catch (caught) {
-      setError((caught as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (
@@ -80,11 +74,12 @@ export function NewWorkspaceDialog({
               />
             </Field>
           </FieldGroup>
-          <ErrorAlert error={error} />
           <DialogFooter>
-            <Button type="submit" disabled={busy || folder.trim() === ""}>
-              Create Workspace
-            </Button>
+            <Callout error={creating.error}>
+              <Button type="submit" disabled={creating.busy || folder.trim() === ""}>
+                Create Workspace
+              </Button>
+            </Callout>
           </DialogFooter>
         </form>
       </DialogContent>

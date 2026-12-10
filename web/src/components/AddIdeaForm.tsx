@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAction } from "../action";
 import { api } from "../api";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 
 /**
  * Drops an Idea into the Idea queue with one line. Notes can come later. The line clears only
@@ -20,24 +20,23 @@ export function AddIdeaForm({ workspaceId }: { workspaceId: string }) {
     if (await adding.run(() => api.createIdea(workspaceId, text))) setTitle("");
   };
   return (
-    <div className="grid gap-2">
-      <form onSubmit={submit} className="flex gap-2">
+    <form onSubmit={submit} className="flex gap-2">
+      <Callout error={adding.error}>
         <Input
           aria-label="New Idea"
           placeholder="Drop an Idea…"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Button
-          type="submit"
-          size="icon"
-          aria-label="Add Idea"
-          disabled={title.trim() === "" || adding.busy}
-        >
-          <Plus />
-        </Button>
-      </form>
-      <ErrorAlert error={adding.error} />
-    </div>
+      </Callout>
+      <Button
+        type="submit"
+        size="icon"
+        aria-label="Add Idea"
+        disabled={title.trim() === "" || adding.busy}
+      >
+        <Plus />
+      </Button>
+    </form>
   );
 }

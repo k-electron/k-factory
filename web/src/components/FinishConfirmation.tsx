@@ -10,9 +10,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Session } from "../../../src/shared/api.ts";
+import { failureMessage } from "../action";
 import type { Idea } from "../api";
 import type { ConfirmFinish } from "../move";
-import { ErrorAlert } from "./ErrorAlert";
+import { Callout } from "./Callout";
 
 const ConfirmFinishContext = createContext<ConfirmFinish | undefined>(undefined);
 
@@ -43,7 +44,8 @@ export function FinishConfirmation({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState<Asking>();
-  const [error, setError] = useState<string>();
+  // Why the last answer failed, at the button that gave it.
+  const [failed, setFailed] = useState<{ stopSessions: boolean; error: string }>();
 
   const confirm: ConfirmFinish = async (idea, finish) => {
     const running = sessions.filter(
@@ -53,7 +55,7 @@ export function FinishConfirmation({
       await finish(false);
       return;
     }
-    setError(undefined);
+    setFailed(undefined);
     setAsking({ idea, finish, running });
   };
 
@@ -61,11 +63,12 @@ export function FinishConfirmation({
   const answer = (stopSessions: boolean) => async (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!asking) return;
+    setFailed(undefined);
     try {
       await asking.finish(stopSessions);
       setAsking(undefined);
     } catch (caught) {
-      setError((caught as Error).message);
+      setFailed({ stopSessions, error: failureMessage(caught) });
     }
   };
 
@@ -87,13 +90,16 @@ export function FinishConfirmation({
                 Either way, Continue can carry on the conversation later.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <ErrorAlert error={error} />
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="outline" onClick={answer(true)}>
-                Stop its Sessions
-              </AlertDialogAction>
-              <AlertDialogAction onClick={answer(false)}>Finish</AlertDialogAction>
+              <Callout error={failed?.stopSessions === true ? failed.error : undefined}>
+                <AlertDialogAction variant="outline" onClick={answer(true)}>
+                  Stop its Sessions
+                </AlertDialogAction>
+              </Callout>
+              <Callout error={failed?.stopSessions === false ? failed.error : undefined}>
+                <AlertDialogAction onClick={answer(false)}>Finish</AlertDialogAction>
+              </Callout>
             </AlertDialogFooter>
           </AlertDialogContent>
         ) : null}
