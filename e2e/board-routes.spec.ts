@@ -33,16 +33,21 @@ test("each Route is drawn with its name, and a Route back to an earlier Stage is
   await page.goto(`${h.base}/w/${ws.body.id}`);
 
   for (const [name, kind] of [
-    ["Needs a prototype", "skip"],
-    ["Too big: chart a map", "main"],
     ["Small: build it now", "skip"],
-    ["Answered", "back"],
     ["Needs more grilling", "back"],
     ["Merged", "main"],
     ["Changes requested", "back"],
+    ["Turned out small", "skip"],
   ] as const) {
-    await expect(line(page, name)).toHaveAttribute("data-line-kind", kind);
+    await expect(line(page, name).first()).toHaveAttribute("data-line-kind", kind);
   }
-  await expect(line(page, "Answered")).toHaveAttribute("stroke-dasharray", /\d/);
-  await expect(line(page, "Merged")).not.toHaveAttribute("stroke-dasharray", /./);
+  // A Route to another Flow is a transfer: offered in the Idea's sheet, not drawn.
+  await expect(line(page, "Too big: chart a map")).toHaveCount(0);
+  await expect(line(page, "Answered")).toHaveCount(0);
+  await expect(line(page, "No fog: grill it")).toHaveCount(0);
+  await expect(line(page, "Needs more grilling").first()).toHaveAttribute(
+    "stroke-dasharray",
+    /\d/,
+  );
+  await expect(line(page, "Merged").first()).not.toHaveAttribute("stroke-dasharray", /./);
 });
