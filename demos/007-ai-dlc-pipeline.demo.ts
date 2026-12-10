@@ -16,9 +16,9 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const column = (page: Page, name: string) => page.getByRole("region", { name });
+const stageRegion = (page: Page, name: string) => page.getByRole("region", { name });
 const routesOn = (page: Page, stageName: string) =>
-  column(page, stageName).getByRole("list", { name: `${stageName} Routes` });
+  stageRegion(page, stageName).getByRole("list", { name: `${stageName} Routes` });
 
 test("The AI-DLC Pipeline", async ({ page }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
@@ -31,7 +31,10 @@ test("The AI-DLC Pipeline", async ({ page }) => {
     routesOn(page, "Grill"),
     "After grilling: on to Spec, or a prototype, a map, or straight to Build",
   );
-  await spotlight(column(page, "Wayfind"), "Wayfind charts a map for big, foggy Ideas");
+  await spotlight(
+    stageRegion(page, "Wayfind"),
+    "Wayfind charts a map for big, foggy Ideas",
+  );
   await spotlight(
     routesOn(page, "Prototype"),
     "A prototype answers a question, then goes back to grilling",

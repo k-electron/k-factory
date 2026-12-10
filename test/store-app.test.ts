@@ -228,11 +228,12 @@ test("an install's Stages get the default routes where names match, else a route
   // The routes migration ran on the first install's Stages; the AI-DLC Stages added after it
   // have their own test.
   expect(shape).toMatchObject({
-    Grill: ["→ Spec"],
+    // Then the AI-DLC upgrade adds its routes to the Stages it adds (#83).
+    Grill: ["→ Spec", "Needs a prototype → Prototype", "Too big: chart a map → Wayfind"],
     // Its forward default is gone, so it goes to the next Stage; its step back stays.
     Spec: ["→ Implement", "Needs more grilling → Grill"],
     Implement: ["→ review"],
-    review: ["→ Done"], // names match ignoring case, as Stage names do
+    review: ["→ Done", "Merged → Retro"], // names match ignoring case, as Stage names do
     Polish: ["→ Done"],
   });
   reopened.close();
