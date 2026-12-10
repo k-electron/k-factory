@@ -52,7 +52,7 @@ test("a snapshot reads the repo's idea Issues, and an unchanged repo answers fro
       { ...blank, number: 9, title: "Shipped", state: "closed", labels: ["idea"] },
     );
   });
-  const first = await github.readIdeas(folder);
+  const first = await github.readIdeaIssues(folder);
   expect(first).toMatchObject({
     issues: [
       { number: 7, title: "Dark mode", labels: ["idea", "stage:spec"], state: "open" },
@@ -61,21 +61,21 @@ test("a snapshot reads the repo's idea Issues, and an unchanged repo answers fro
   });
   expect(first).not.toHaveProperty("issues.2");
 
-  expect(await github.readIdeas(folder)).toEqual({ unchanged: true });
+  expect(await github.readIdeaIssues(folder)).toEqual({ unchanged: true });
   expect(ghCalls(root).at(-1)?.status).toBe(304);
 
   editRepo(folder, (repo) => {
     const issue = repo.issues.find((i) => i.number === 7);
     if (issue) issue.title = "Dark theme";
   });
-  expect(await github.readIdeas(folder)).toMatchObject({
+  expect(await github.readIdeaIssues(folder)).toMatchObject({
     issues: [{ number: 7, title: "Dark theme" }, { number: 9 }],
   });
 });
 
 test("a snapshot of a folder with no GitHub repo says why", async () => {
   writeFileSync(join(folder, "no-github"), "");
-  expect(await github.readIdeas(folder)).toEqual({
+  expect(await github.readIdeaIssues(folder)).toEqual({
     error: expect.stringContaining("no git remotes found"),
   });
 });
@@ -86,9 +86,11 @@ test("a snapshot that fails partway keeps no ETag, so the next read is a full on
       repo.issues.push({ ...blank, number, title: `Idea ${number}`, labels: ["idea"] });
   });
   writeFileSync(join(folder, "gh-fail-page"), "2");
-  expect(await github.readIdeas(folder)).toMatchObject({ error: expect.any(String) });
+  expect(await github.readIdeaIssues(folder)).toMatchObject({
+    error: expect.any(String),
+  });
   rmSync(join(folder, "gh-fail-page"));
-  const again = await github.readIdeas(folder);
+  const again = await github.readIdeaIssues(folder);
   expect("issues" in again && again.issues).toHaveLength(101);
 });
 

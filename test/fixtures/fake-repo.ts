@@ -23,15 +23,14 @@ export interface FakeRepo {
   nextNumber: number;
   issues: FakeIssue[];
   labels: Array<{ name: string; color: string; description: string }>;
-  /** Bumped on every change, so ETags change with it. */
-  version: number;
 }
 
+// Also in test/fixtures/fake-gh.mjs, with the empty repo below: change both together.
 export const REPO_FILE = ".fake-github.json";
 
 export function readRepo(folder: string): FakeRepo {
   const file = join(folder, REPO_FILE);
-  if (!existsSync(file)) return { nextNumber: 41, issues: [], labels: [], version: 0 };
+  if (!existsSync(file)) return { nextNumber: 41, issues: [], labels: [] };
   return JSON.parse(readFileSync(file, "utf8")) as FakeRepo;
 }
 
@@ -39,7 +38,6 @@ export function readRepo(folder: string): FakeRepo {
 export function editRepo(folder: string, change: (repo: FakeRepo) => void) {
   const repo = readRepo(folder);
   change(repo);
-  repo.version++;
   writeFileSync(join(folder, REPO_FILE), JSON.stringify(repo, null, 2));
 }
 

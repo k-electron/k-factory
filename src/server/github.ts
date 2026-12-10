@@ -25,16 +25,16 @@ export interface GitHubIssue {
 }
 
 /**
- * A read of a repo's `idea` Issues: all of them, `unchanged` when GitHub says nothing changed
- * since the last read of that folder, or why it couldn't be read.
+ * A read of the Issues labelled `idea` in a repo: all of them, `unchanged` when GitHub says
+ * nothing changed since the last full read of that folder, or why they couldn't be read.
  */
-export type IdeaSnapshot =
+export type IdeaIssues =
   | { issues: GitHubIssue[] }
   | { unchanged: true }
   | { error: string };
 
 /** What `gh api --include` printed: the HTTP status, the headers and the body. */
-interface Answer {
+interface GhResponse {
   status: number;
   headers: Map<string, string>;
   body: string;
@@ -45,7 +45,7 @@ const PAGE = 100;
 
 export class GitHub {
   private readonly ghProgram: string;
-  /** The ETag of the last snapshot's first page, by folder. */
+  /** The ETag of the last full read's first page, by folder. */
   private readonly etags = new Map<string, string>();
 
   constructor(ghProgram: string) {
@@ -54,60 +54,62 @@ export class GitHub {
 
   /** Opens an Issue in the repo of `folder`, titled `title` with `body`. */
   async openIssue(folder: string, title: string, body: string): Promise<IssueOutcome> {
-    const answer = await this.api(folder, "repos/{owner}/{repo}/issues", [
-      "-X",
-      "POST",
-      "-f",
-      `title=${title}`,
-      "-f",
-      `body=${body}`,
-    ]);
-    if ("error" in answer)
-      return { error: answer.error.replace("{verb}", "open the Issue") };
-    const number = (JSON.parse(answer.body) as { number?: number }).number;
+    const response = await this.api(
+      folder,
+      "open the Issue",
+      "repos/{owner}/{repo}/issues",
+      ["-X", "POST", "-f", `title=${title}`, "-f", `body=${body}`],
+    );
+    if ("error" in response) return response;
+    const number = (JSON.parse(response.body) as { number?: number }).number;
     return number
       ? { issue: `#${number}` }
       : { error: "GitHub sent back no Issue number" };
   }
 
   /**
-   * Reads every `idea` Issue of `folder`'s repo, open or closed. They come most recently updated
-   * first, so any change shows on the first page, and that page's ETag tells whether anything
-   * changed: GitHub answers an unchanged repo with 304, which costs no rate limit.
+   * Reads every Issue labelled `idea` in `folder`'s repo, open or closed. They come most recently
+   * updated first, so an edit, a label change or a new Issue shows on the first page, and that
+   * page's ETag tells whether anything changed: GitHub answers an unchanged repo with 304, which
+   * costs no rate limit. The ETag is kept only once every page has been read.
    */
-  async readIdeas(folder: string): Promise<IdeaSnapshot> {
+  async readIdeaIssues(folder: string): Promise<IdeaIssues> {
     const issues: GitHubIssue[] = [];
+    let etag: string | undefined;
     for (let page = 1; ; page++) {
-      const etag = page === 1 ? this.etags.get(folder) : undefined;
-      const answer = await this.api(
+      const known = page === 1 ? this.etags.get(folder) : undefined;
+      const response = await this.api(
         folder,
+        "read the Issues",
         `repos/{owner}/{repo}/issues?labels=${LABEL_IDEA}&state=all&sort=updated&direction=desc&per_page=${PAGE}&page=${page}`,
-        etag ? ["-H", `If-None-Match: ${etag}`] : [],
+        known ? ["-H", `If-None-Match: ${known}`] : [],
       );
-      if ("error" in answer)
-        return { error: answer.error.replace("{verb}", "read the Issues") };
-      if (answer.status === 304) return { unchanged: true };
-      if (page === 1) {
-        const fresh = answer.headers.get("etag");
-        if (fresh) this.etags.set(folder, fresh);
-        else this.etags.delete(folder);
+      if ("error" in response) {
+        this.etags.delete(folder);
+        return response;
       }
-      const read = JSON.parse(answer.body) as RestIssue[];
+      if (response.status === 304) return { unchanged: true };
+      if (page === 1) etag = response.headers.get("etag");
+      const read = JSON.parse(response.body) as RestIssue[];
       issues.push(...read.filter((issue) => !issue.pull_request).map(fromRest));
-      if (read.length < PAGE) return { issues };
+      if (read.length < PAGE) break;
     }
+    if (etag) this.etags.set(folder, etag);
+    else this.etags.delete(folder);
+    return { issues };
   }
 
   /**
-   * Runs `gh api <path> --include` in `folder`. gh exits non-zero for any status above 299, 304
-   * included, so the status comes from what it printed, not from how it ended. An error's words
-   * hold `{verb}` for the caller to fill.
+   * Runs `gh api <path> --include` in `folder`; `doing` names the work for an error, as in "gh
+   * took longer than a minute to read the Issues". gh exits non-zero for any status above 299,
+   * 304 included, so the status comes from what it printed, not from how it ended.
    */
   private async api(
     folder: string,
+    doing: string,
     path: string,
     options: string[],
-  ): Promise<Answer | { error: string }> {
+  ): Promise<GhResponse | { error: string }> {
     let stdout: string;
     try {
       ({ stdout } = await run(this.ghProgram, ["api", path, "--include", ...options], {
@@ -121,14 +123,14 @@ export class GitHub {
         killed?: boolean;
       };
       if (error.code === "ENOENT") return { error: NO_GH };
-      if (error.killed) return { error: "gh took longer than a minute to {verb}" };
-      const answer = parse(error.stdout ?? "");
-      if (answer?.status === 304) return answer;
+      if (error.killed) return { error: `gh took longer than a minute to ${doing}` };
+      const response = parseIncluded(error.stdout ?? "");
+      if (response?.status === 304) return response;
       // Never the error's message: it repeats the command, notes and all.
       const line = (error.stderr ?? "").split("\n").find((l) => l.trim() !== "");
-      return { error: line?.trim() ?? "gh couldn't {verb} and gave no reason" };
+      return { error: line?.trim() ?? `gh couldn't ${doing} and gave no reason` };
     }
-    return parse(stdout) ?? { error: "gh printed no answer from GitHub" };
+    return parseIncluded(stdout) ?? { error: "gh printed no answer from GitHub" };
   }
 }
 
@@ -155,7 +157,7 @@ function fromRest(issue: RestIssue): GitHubIssue {
 }
 
 /** Splits what `gh api --include` printed into its status, headers and body. */
-function parse(printed: string): Answer | undefined {
+function parseIncluded(printed: string): GhResponse | undefined {
   const status = /^HTTP\/[\d.]+ (\d{3})/.exec(printed);
   if (!status) return undefined;
   const gap = printed.search(/\r?\n\r?\n/);
