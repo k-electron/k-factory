@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
+import type { Idea, MoveResponse, Route, Stage, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
@@ -724,7 +724,7 @@ describe("Sessions", () => {
 describe("Done", () => {
   const finish = (ideaId: string) => h.api<Idea>("POST", `/api/ideas/${ideaId}/finish`);
 
-  test("finishing an Idea at the last Stage takes it off the Pipeline and records it", async () => {
+  test("finishing an Idea takes it off the Pipeline and records it", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
     const review = await stage("Review");
@@ -748,17 +748,17 @@ describe("Done", () => {
     expect(h.ghCalls()).toHaveLength(1);
   });
 
-  test("only an Idea at the last Stage can be finished", async () => {
+  test("an Idea at any Stage can be finished, but not one in the Idea queue", async () => {
     const ws = await workspace();
     const created = await idea(ws.id);
     const queued = await finish(created.id);
     expect(queued.status).toBe(409);
-    expect(queued.body).toEqual({
-      error: "Only an Idea at the last Stage can be finished",
-    });
+    expect(queued.body).toEqual({ error: "Only an Idea in the Pipeline can be finished" });
     await move(created.id, (await stage("Grill")).id);
-    expect((await finish(created.id)).status).toBe(409);
-    expect((await h.state()).ideas[0]).toMatchObject({ doneAt: null });
+    const finished = await finish(created.id);
+    expect(finished.status).toBe(200);
+    expect(finished.body).toMatchObject({ stageId: null, doneAt: expect.any(Number) });
+    expect((await finish(created.id)).status).toBe(409); // already Done
   });
 
   test("finishing stops no Session", async () => {
@@ -784,6 +784,157 @@ describe("Done", () => {
       toDone: false,
     });
     expect(h.ghCalls()).toHaveLength(1);
+  });
+});
+
+describe("Routes", () => {
+  /** Each Stage's routes in words: "name → target", the name left out when it has none. */
+  async function shape(): Promise<Record<string, string[]>> {
+    const { stages } = await h.state();
+    const place = (id: string | null) =>
+      id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "?");
+    return Object.fromEntries(
+      stages.map((s) => [
+        s.name,
+        s.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId)),
+      ]),
+    );
+  }
+
+  /** Takes a route: the Move goes where the route goes. */
+  function take(ideaId: string, routeId: string) {
+    return h.api<MoveResponse>("POST", `/api/ideas/${ideaId}/moves`, { route: routeId });
+  }
+
+  async function routeOf(stageName: string, routeName: string): Promise<Route> {
+    const found = (await stage(stageName)).routes.find((r) => r.name === routeName);
+    if (!found) throw new Error(`No route ${routeName} on ${stageName}`);
+    return found;
+  }
+
+  test("a new install has the default routes", async () => {
+    expect(await shape()).toEqual({
+      Grill: ["→ Spec", "Small fix: skip the spec → Build"],
+      Spec: ["→ Tickets", "Needs more grilling → Grill"],
+      Tickets: ["→ Build"],
+      Build: ["→ Review"],
+      Review: ["→ Done", "Changes requested → Build"],
+    });
+  });
+
+  test("Settings adds, renames, reorders and removes a Stage's routes", async () => {
+    const build = await stage("Build");
+    const added = await h.api<Route>("POST", `/api/stages/${build.id}/routes`, {
+      name: " Skip review ",
+      to: null,
+    });
+    expect(added.status).toBe(201);
+    expect(added.body).toMatchObject({ name: "Skip review", toStageId: null });
+    const back = await h.api<Route>("POST", `/api/stages/${build.id}/routes`, {
+      name: "",
+      to: (await stage("Spec")).id,
+    });
+    expect(back.status).toBe(201);
+    expect(
+      (await h.api("PATCH", `/api/routes/${added.body.id}`, { name: "Ship it" })).status,
+    ).toBe(204);
+    const ids = (await stage("Build")).routes.map((r) => r.id).reverse();
+    expect(
+      (await h.api("PUT", `/api/stages/${build.id}/routes/order`, { ids })).status,
+    ).toBe(204);
+    expect((await shape()).Build).toEqual(["→ Spec", "Ship it → Done", "→ Review"]);
+    expect((await h.api("DELETE", `/api/routes/${back.body.id}`)).status).toBe(204);
+    expect((await shape()).Build).toEqual(["Ship it → Done", "→ Review"]);
+    expect((await h.api("DELETE", `/api/routes/${back.body.id}`)).status).toBe(404);
+  });
+
+  test("a route to a missing Stage, or to its own Stage, is refused", async () => {
+    const build = await stage("Build");
+    const missing = await h.api("POST", `/api/stages/${build.id}/routes`, {
+      name: "Nowhere",
+      to: "no-such-stage",
+    });
+    expect(missing.status).toBe(400);
+    const loop = await h.api("POST", `/api/stages/${build.id}/routes`, {
+      name: "Again",
+      to: build.id,
+    });
+    expect(loop.status).toBe(400);
+    const order = await h.api("PUT", `/api/stages/${build.id}/routes/order`, {
+      ids: ["no-such-route"],
+    });
+    expect(order.status).toBe(400);
+    expect((await shape()).Build).toEqual(["→ Review"]);
+  });
+
+  test("a Move along the Idea's Stage's route records the route's name", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const review = await stage("Review");
+    await move(created.id, review.id);
+    await launched(1);
+
+    const taken = await take(created.id, (await routeOf("Review", "Changes requested")).id);
+    expect(taken.status).toBe(200);
+    expect(taken.body.idea.stageId).toBe((await stage("Build")).id);
+    expect(taken.body.sessionId).toEqual(expect.any(String)); // Build opens a fresh Session
+    expect((await h.state()).moves.at(-1)).toMatchObject({
+      fromStageId: review.id,
+      toStageId: (await stage("Build")).id,
+      routeName: "Changes requested",
+    });
+  });
+
+  test("a route of another Stage is refused, and the Idea stays", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    await move(created.id, grill.id);
+    const refused = await take(created.id, (await routeOf("Review", "Changes requested")).id);
+    expect(refused.status).toBe(409);
+    expect((await h.state()).ideas[0]?.stageId).toBe(grill.id);
+    expect((await take(created.id, "no-such-route")).status).toBe(404);
+  });
+
+  test("a route to Done finishes the Idea", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const review = await stage("Review");
+    await move(created.id, review.id);
+    const finish = review.routes.find((r) => r.toStageId === null);
+    if (!finish) throw new Error("No Finish route");
+    const taken = await take(created.id, finish.id);
+    expect(taken.status).toBe(200);
+    expect(taken.body).toMatchObject({
+      idea: { stageId: null, doneAt: expect.any(Number) },
+      sessionId: null,
+    });
+    expect((await h.state()).moves.at(-1)).toMatchObject({ toDone: true, routeName: "" });
+  });
+
+  test("a Move without a route is recorded without a route name", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    await move(created.id, (await stage("Build")).id);
+    expect((await h.state()).moves.at(-1)).toMatchObject({ routeName: "" });
+  });
+
+  test("a Move names a Stage or a route, not both", async () => {
+    const ws = await workspace();
+    const created = await idea(ws.id);
+    const grill = await stage("Grill");
+    await move(created.id, grill.id);
+    const both = await h.api("POST", `/api/ideas/${created.id}/moves`, {
+      to: grill.id,
+      route: grill.routes[0]?.id,
+    });
+    expect(both.status).toBe(400);
+  });
+
+  test("removing a Stage removes the routes to it", async () => {
+    const tickets = await stage("Tickets");
+    expect((await h.api("DELETE", `/api/stages/${tickets.id}`)).status).toBe(204);
+    expect((await shape()).Spec).toEqual(["Needs more grilling → Grill"]);
   });
 });
 
