@@ -56,7 +56,7 @@ test("from the last Stage the Idea is finished, and shows in the collapsed Done 
   );
 });
 
-test("Done is offered only at the last Stage", async ({ page }) => {
+test("Done is offered at any Stage, but not in the Idea queue", async ({ page }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
@@ -67,13 +67,25 @@ test("Done is offered only at the last Stage", async ({ page }) => {
       title: "Dark mode",
     },
   );
+  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Search" });
   const grill = (await h.state()).stages[0];
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: grill?.id });
   await page.goto(`${h.base}/w/${ws.body.id}`);
+
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByLabel("Stage").click();
+  await expect(page.getByRole("option", { name: "Grill" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Close" }).click();
+
   await page
     .getByRole("region", { name: "Grill" })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
   await page.getByLabel("Stage").click();
-  await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
+  await page.getByRole("option", { name: "Done" }).click();
+  await expect
+    .poll(async () => (await h.state()).ideas.find((i) => i.id === idea.body.id)?.doneAt)
+    .toEqual(expect.any(Number));
 });
