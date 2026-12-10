@@ -32,16 +32,22 @@ export function IdeaCard({
   idea,
   stages,
   running,
+  current = false,
   onOpen,
 }: {
   idea: Idea;
   stages: Stage[];
   running: boolean;
+  /** Whether this is the Idea whose Session is open beside the Pipeline. */
+  current?: boolean;
   onOpen: () => void;
 }) {
   const offers = moveOffers(idea, stages);
   return (
-    <ButtonCard className="gap-1 py-3">
+    <ButtonCard
+      className="gap-1 py-3 aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
+      aria-current={current || undefined}
+    >
       <CardHeader className="px-3">
         <CardTitle className="text-sm leading-snug wrap-anywhere">
           <ButtonCardTrigger onClick={onOpen}>{idea.title}</ButtonCardTrigger>
