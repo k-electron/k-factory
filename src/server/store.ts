@@ -1239,7 +1239,7 @@ export class Store {
 
   /**
    * Adds a child Idea under `parentId` at the start of `flowId` (#91), and counts it on the
-   * parent until the next read of the parent's sub-issues.
+   * parent; a read of the parent's sub-issues keeps counting it while it goes under (#159).
    */
   addChild(parentId: string, title: string, flowId: string): Idea {
     // Each step checks before it writes, and a Move keeps its own transaction, so a refusal
