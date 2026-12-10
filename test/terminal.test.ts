@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket } from "ws";
 import type { Idea, Workspace } from "../src/shared/api.ts";
-import { eventually, type Harness, LOGIN, startHarness } from "./harness.ts";
+import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
 beforeEach(async () => {
@@ -67,6 +67,16 @@ test("input sent the moment the socket opens isn't lost (#51)", async () => {
   );
   await eventually(() => expect(screen).toContain("got: typed while down"));
   socket.close();
+});
+
+test("a socket that closes while the server finds its Session leaves no tmux client behind", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const socket = connect(sessionId, { "tailscale-user-login": LOGIN, origin: h.base });
+  socket.once("open", () => socket.terminate());
+  await new Promise((resolve) => socket.once("close", resolve));
+  await pause(500);
+  expect(await h.clients()).toBe(0);
 });
 
 /** The HTTP status an upgrade was refused with, or undefined if it opened. */

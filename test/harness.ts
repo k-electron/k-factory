@@ -52,6 +52,8 @@ export interface Harness {
   screen(sessionId: string): Promise<string>;
   /** How many columns tmux gives `text`, as it lays it out in a pane (#50). */
   tmuxWidth(text: string): Promise<number>;
+  /** How many tmux clients are attached, across every Session: one per terminal socket. */
+  clients(): Promise<number>;
   /** A Session's pane size in tmux, in columns and rows. */
   paneSize(sessionId: string): Promise<{ cols: number; rows: number }>;
   /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
@@ -194,6 +196,14 @@ export async function startHarness(
       } finally {
         await run("kill-session", "-t", probe);
       }
+    },
+    async clients() {
+      const { stdout } = await promisify(execFile)("tmux", [
+        "-L",
+        socket,
+        "list-clients",
+      ]);
+      return stdout.split("\n").filter(Boolean).length;
     },
     async paneSize(sessionId) {
       const { stdout } = await promisify(execFile)("tmux", [

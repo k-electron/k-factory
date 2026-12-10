@@ -8,25 +8,29 @@ import {
 
 /** #51: the terminal's socket comes back by itself, and nothing typed meanwhile is lost. */
 
+const CONNECTING = 0;
+const OPEN = 1;
+const CLOSED = 3;
+
 class FakeSocket implements ReconnectingSocket {
-  readyState = 0;
+  readyState = CONNECTING;
   sent: string[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: ((event: { code: number }) => void) | null = null;
   send(data: string) {
-    if (this.readyState !== 1) throw new Error("not open");
+    if (this.readyState !== OPEN) throw new Error("not open");
     this.sent.push(data);
   }
   close() {
-    this.readyState = 3;
+    this.readyState = CLOSED;
   }
   opens() {
-    this.readyState = 1;
+    this.readyState = OPEN;
     this.onopen?.();
   }
   drops(code = 1006) {
-    this.readyState = 3;
+    this.readyState = CLOSED;
     this.onclose?.({ code });
   }
   says(data: string) {
@@ -75,7 +79,7 @@ test("retries back off from half a second to five", () => {
   ]);
 });
 
-test("a dropped socket is retried with backoff, and a new one resets it", () => {
+test("a dropped socket is retried with backoff, and one that works resets it", () => {
   connection();
   latest().opens();
   latest().drops();
@@ -90,10 +94,25 @@ test("a dropped socket is retried with backoff, and a new one resets it", () => 
   vi.advanceTimersByTime(1);
   expect(sockets).toHaveLength(3);
   latest().opens();
-  expect(events).toEqual(["reconnecting", "connected"]);
+  latest().says("screen");
+  expect(events).toEqual(["reconnecting", "connected", "new screen"]);
   latest().drops();
   vi.advanceTimersByTime(500);
   expect(sockets).toHaveLength(4);
+});
+
+test("a socket the server closes before anything arrives doesn't reset the backoff", () => {
+  connection();
+  latest().opens();
+  latest().says("screen");
+  for (const wait of [500, 1000, 2000]) {
+    latest().drops();
+    vi.advanceTimersByTime(wait - 1);
+    const before = sockets.length;
+    vi.advanceTimersByTime(1);
+    expect(sockets).toHaveLength(before + 1);
+    latest().opens();
+  }
 });
 
 test("what is sent while disconnected goes once, in order, when the socket opens", () => {
