@@ -190,6 +190,7 @@ _Avoid_: archived (and not **Done**, which is about the **Idea**)
 
 **Carry on**:
 Opening a new **Session** where an **Exited** or **Stopped** one left off: the same **Stage**, Launch options and folder, resuming the conversation it reported last, whatever the **Stage**'s policy says now, with `Carry on where you stopped. Check the working tree first.` typed in and not sent. The old **Session** is **Closed**, so it carries on once (ADR 0026).
+If Claude Code can't find that conversation, a new one starts and the **Session** says so, on its page and in the History.
 _Avoid_: relaunch, restart, retry
 
 **Instance**:

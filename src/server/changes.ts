@@ -38,7 +38,10 @@ export class Changes {
         throw error;
       }
       const panes = [...sessions]
-        .map(([id, { state, attention }]) => `${id}:${state}:${attention}`)
+        .map(
+          ([id, { state, attention, conversationNotFound }]) =>
+            `${id}:${state}:${attention}:${conversationNotFound}`,
+        )
         .sort()
         .join(",");
       if (panes !== this.lastPanes) {
