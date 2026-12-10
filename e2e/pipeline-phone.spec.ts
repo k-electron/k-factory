@@ -46,7 +46,7 @@ async function openIdea(page: Page, stageName: string) {
     .click();
 }
 
-test("the Stages show top to bottom joined by the line, with no sideways scroll", async ({
+test("the Idea's Flow shows top to bottom joined by the line, with no sideways scroll", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea("Spec");
@@ -55,18 +55,12 @@ test("the Stages show top to bottom joined by the line, with no sideways scroll"
   const names = [
     "Idea queue",
     "Grill",
-    "Chart",
-    "Wayfind",
-    "Prototype",
-    "Research",
-    "Decide",
     "Spec",
     "Tickets",
     "Build",
     "Review",
     "Retro",
-    "Triage",
-    "Diagnose",
+    "Done",
   ];
   let above = -1;
   for (const name of names) {
@@ -74,9 +68,12 @@ test("the Stages show top to bottom joined by the line, with no sideways scroll"
     expect(box?.y).toBeGreaterThan(above);
     above = box?.y ?? Number.POSITIVE_INFINITY;
   }
-  // The main line joins each stop to the next, Done included (#95).
-  await expect(page.locator("[data-line-kind=main]")).toHaveCount(names.length);
-  await expect(page.getByRole("tablist")).toHaveCount(0);
+  // The main line joins each of the Flow's stops to the next, Done included (#95).
+  await expect(page.locator("[data-line-kind=main]")).toHaveCount(names.length - 2);
+  await expect(page.getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await expect(page.getByRole("region", { name: "Spec" })).toContainText("Dark mode");
   expect(await scrollsSideways(page)).toBe(false);
 });

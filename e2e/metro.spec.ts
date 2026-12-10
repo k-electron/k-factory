@@ -43,6 +43,8 @@ test("on a wide screen each Flow is a row of its own, left to right, in its colo
   ).toBeAttached();
   // Spec is on Wayfinder too: the same Stage, a stop on each line that holds it.
   await expect(
-    page.getByRole("region", { name: "Wayfinder line" }).getByRole("region", { name: "Spec" }),
+    page
+      .getByRole("region", { name: "Wayfinder line" })
+      .getByRole("region", { name: "Spec" }),
   ).toBeVisible();
 });
