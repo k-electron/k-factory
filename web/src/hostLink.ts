@@ -17,15 +17,17 @@ import { retryDelay } from "./keepConnected.ts";
 export const HOST_SILENCE_MS = 3 * HEARTBEAT_MS;
 
 export interface HostStatus {
-  /** False while a state read fails or the event stream is down. */
-  reachable: boolean;
+  /** The Host can't be reached: a state read failed, or the event stream dropped or fell silent. */
+  lost: boolean;
   /** When the state shown was read, or null before the first good read. */
   readAt: number | null;
 }
 
+/** How things stand before anything is known: the Host taken as there, nothing read yet. */
+export const HOST_FOUND: HostStatus = { lost: false, readAt: null };
+
 /** The part of an EventSource this uses: the browser's fits, and so does a test's fake. */
 export interface HostStream {
-  onopen: ((event: never) => void) | null;
   onerror: ((event: never) => void) | null;
   close(): void;
 }
@@ -42,7 +44,7 @@ export interface HostLinkOptions {
    * Subscribes `wake` to what says the page may have missed something (it became visible, or the
    * network came back); returns how to unsubscribe.
    */
-  wake?(wake: () => void): () => void;
+  wake(wake: () => void): () => void;
   /** Told each time the status changes. */
   status(status: HostStatus): void;
 }
@@ -61,10 +63,10 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
   let attempts = 0;
   let stopped = false;
   let latestRead = 0;
-  let status: HostStatus = { reachable: true, readAt: null };
+  let status = HOST_FOUND;
 
   const report = (next: HostStatus) => {
-    if (next.reachable === status.reachable && next.readAt === status.readAt) return;
+    if (next.lost === status.lost && next.readAt === status.readAt) return;
     status = next;
     options.status(status);
   };
@@ -75,7 +77,7 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
     clearTimeout(silence);
     stream?.close();
     stream = undefined;
-    report({ ...status, reachable: false });
+    report({ ...status, lost: true });
     if (timer !== undefined) return;
     timer = setTimeout(connect, retryDelay(attempts));
     attempts += 1;
@@ -87,7 +89,7 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
       () => {
         if (stopped || id !== latestRead) return;
         attempts = 0;
-        report({ reachable: stream === from, readAt: Date.now() });
+        report({ lost: stream !== from, readAt: Date.now() });
       },
       () => {
         if (stopped || id !== latestRead || stream !== from) return;
@@ -119,7 +121,7 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
 
   // A wake tries again at once while a retry waits. A stream already opening or open is left
   // to finish, and the state read again, since a page coming back may have missed changes.
-  const unsubscribeWake = options.wake?.(() => {
+  const unsubscribeWake = options.wake(() => {
     if (stopped) return;
     if (timer !== undefined) connect();
     else if (stream) read(stream);
@@ -136,7 +138,7 @@ export function keepHostLink(options: HostLinkOptions): HostLink {
       clearTimeout(timer);
       clearTimeout(silence);
       timer = undefined;
-      unsubscribeWake?.();
+      unsubscribeWake();
       stream?.close();
     },
   };

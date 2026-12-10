@@ -15,7 +15,6 @@ import {
  */
 
 class FakeStream implements HostStream {
-  onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
   readonly changed: () => void;
@@ -29,7 +28,6 @@ class FakeStream implements HostStream {
   }
   /** Opens, and says the state changed, as the server does for every new stream. */
   opens() {
-    this.onopen?.();
     this.changed();
   }
   drops() {
@@ -37,7 +35,7 @@ class FakeStream implements HostStream {
   }
   /** Says the Host is still there, as the server does at a fixed interval. */
   beats() {
-    this.heard?.();
+    this.heard();
   }
 }
 
@@ -95,11 +93,11 @@ test("each change the stream announces is read, and the read's time kept", async
   latest().opens();
   vi.advanceTimersByTime(5000);
   await reads[0]?.ok();
-  expect(last()).toEqual({ reachable: true, readAt: 1_005_000 });
+  expect(last()).toEqual({ lost: false, readAt: 1_005_000 });
   latest().changed();
   vi.advanceTimersByTime(1000);
   await reads[1]?.ok();
-  expect(last()).toEqual({ reachable: true, readAt: 1_006_000 });
+  expect(last()).toEqual({ lost: false, readAt: 1_006_000 });
 });
 
 test("a dropped stream makes the Host unreachable until a read works again", async () => {
@@ -111,7 +109,7 @@ test("a dropped stream makes the Host unreachable until a read works again", asy
     latest().beats();
   }
   latest().drops();
-  expect(last()).toEqual({ reachable: false, readAt: 1_000_000 });
+  expect(last()).toEqual({ lost: true, readAt: 1_000_000 });
   expect(streams[0]?.closed).toBe(true);
   // Retried with the terminal's backoff: half a second, then a second, ...
   vi.advanceTimersByTime(499);
@@ -125,10 +123,10 @@ test("a dropped stream makes the Host unreachable until a read works again", asy
   expect(streams).toHaveLength(3);
   // Open isn't enough: the Host is back once its state has been read.
   latest().opens();
-  expect(last()?.reachable).toBe(false);
+  expect(last()?.lost).toBe(true);
   await reads[1]?.ok();
   expect(last()).toEqual({
-    reachable: true,
+    lost: false,
     readAt: 1_000_000 + 12 * HEARTBEAT_MS + 1500,
   });
 });
@@ -139,25 +137,25 @@ test("a failed read makes the Host unreachable and opens the stream again", asyn
   await reads[0]?.ok();
   latest().changed();
   await reads[1]?.fail();
-  expect(last()).toEqual({ reachable: false, readAt: 1_000_000 });
+  expect(last()).toEqual({ lost: true, readAt: 1_000_000 });
   expect(streams[0]?.closed).toBe(true);
   vi.advanceTimersByTime(500);
   expect(streams).toHaveLength(2);
   latest().opens();
   await reads[2]?.ok();
-  expect(last()?.reachable).toBe(true);
+  expect(last()?.lost).toBe(false);
 });
 
 test("a failed first read has nothing to show, and Retry tries again at once", async () => {
   const host = link();
   latest().opens();
   await reads[0]?.fail();
-  expect(last()).toEqual({ reachable: false, readAt: null });
+  expect(last()).toEqual({ lost: true, readAt: null });
   host.retry();
   expect(streams).toHaveLength(2);
   latest().opens();
   await reads[1]?.ok();
-  expect(last()).toEqual({ reachable: true, readAt: 1_000_000 });
+  expect(last()).toEqual({ lost: false, readAt: 1_000_000 });
 });
 
 test("waking the page tries again at once, not after the backoff", () => {
@@ -194,25 +192,25 @@ test("a stream that stays open but falls silent counts as losing the Host", asyn
     vi.advanceTimersByTime(HEARTBEAT_MS);
     latest().beats();
   }
-  expect(last()).toEqual({ reachable: true, readAt: 1_000_000 });
+  expect(last()).toEqual({ lost: false, readAt: 1_000_000 });
   expect(streams).toHaveLength(1);
   // Silence for a few heartbeats' time, and the stream counts as dropped.
   expect(HOST_SILENCE_MS).toBeGreaterThanOrEqual(2 * HEARTBEAT_MS);
   vi.advanceTimersByTime(HOST_SILENCE_MS - 1);
-  expect(last()?.reachable).toBe(true);
+  expect(last()?.lost).toBe(false);
   vi.advanceTimersByTime(1);
-  expect(last()).toEqual({ reachable: false, readAt: 1_000_000 });
+  expect(last()).toEqual({ lost: true, readAt: 1_000_000 });
   expect(streams[0]?.closed).toBe(true);
   vi.advanceTimersByTime(500);
   expect(streams).toHaveLength(2);
   latest().opens();
   await reads[1]?.ok();
-  expect(last()?.reachable).toBe(true);
+  expect(last()?.lost).toBe(false);
 });
 
 test("a stream that never opens counts as losing the Host too", () => {
   link();
   vi.advanceTimersByTime(HOST_SILENCE_MS);
-  expect(last()?.reachable).toBe(false);
+  expect(last()?.lost).toBe(true);
   expect(streams[0]?.closed).toBe(true);
 });

@@ -214,11 +214,6 @@
   animation-name: motion-fade-out;
 }
 
-/* A page notice slides in over the content and only fades as it goes (design language 3.2). */
-[data-slot="alert"][data-state="closed"] {
-  animation-name: motion-fade-out;
-}
-
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --default-transition-duration: var(--motion-hover-duration);

@@ -22,7 +22,7 @@ import {
   transcriptPath,
   transcriptSincePath,
 } from "../../src/shared/transcript.ts";
-import { type HostLink, type HostStatus, keepHostLink } from "./hostLink.ts";
+import { HOST_FOUND, type HostLink, type HostStatus, keepHostLink } from "./hostLink.ts";
 
 export class ApiError extends Error {}
 
@@ -203,12 +203,11 @@ const READ_TIMEOUT_MS = 10_000;
  */
 export const HOST_GRACE_MS = 1000;
 
-/** What a page shows about reaching the Host (ticket 171, design language §3.2). */
-export interface HostView {
-  /** The Host has been unreachable for longer than a blip. */
-  lost: boolean;
-  /** When the state shown was read, or null before anything was. */
-  readAt: number | null;
+/**
+ * What a page shows about reaching the Host (ticket 171, design language §3.2): the Host link's
+ * status, `lost` only once it has lasted longer than a blip, and how to try again now.
+ */
+export interface HostView extends HostStatus {
   /** Tries the Host again now. */
   retry(): void;
 }
@@ -219,7 +218,7 @@ export interface HostView {
  */
 export function useAppState(): { state: AppState | undefined; host: HostView } {
   const [state, setState] = useState<AppState>();
-  const [status, setStatus] = useState<HostStatus>({ reachable: true, readAt: null });
+  const [status, setStatus] = useState<HostStatus>(HOST_FOUND);
   const link = useRef<HostLink>(undefined);
   // The stream also carries the Transcript this Device reads (ticket 143), so it opens afresh
   // when that changes; each opening says `changed`, so the state catches up too.
@@ -270,7 +269,7 @@ export function useAppState(): { state: AppState | undefined; host: HostView } {
     followed.current = reading;
     link.current?.retry();
   }, [reading]);
-  const lost = useLasting(!status.reachable, HOST_GRACE_MS);
+  const lost = useLasting(status.lost, HOST_GRACE_MS);
   const retry = useCallback(() => link.current?.retry(), []);
   return { state, host: { lost, readAt: status.readAt, retry } };
 }

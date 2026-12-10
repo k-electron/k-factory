@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { type AppState, useAppState } from "./api";
 import { HomePage } from "./components/HomePage";
-import { HostAnnouncement, HostContext } from "./components/HostNotice";
+import { HostAnnouncement } from "./components/HostNotice";
+import { HostContext } from "./components/hostContext";
 import { SettingsPage } from "./components/SettingsPage";
 import { TerminalPage } from "./components/TerminalPage";
 import { TopBar } from "./components/TopBar";
@@ -26,13 +27,10 @@ export function App() {
     <HostContext value={host}>
       <HostAnnouncement />
       {state ? (
-        failedFirst.current ? (
-          <div className={FADE_IN}>
-            <Page state={state} />
-          </div>
-        ) : (
+        // A wrapper only for the fade; otherwise it lays nothing out.
+        <div className={failedFirst.current ? FADE_IN : "contents"}>
           <Page state={state} />
-        )
+        </div>
       ) : host.lost ? (
         // The first load failed: the Host notice says so and offers Retry (design language 3.3).
         <div className={`flex flex-col ${FADE_IN}`}>
