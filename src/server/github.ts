@@ -40,20 +40,53 @@ interface GhResponse {
   body: string;
 }
 
-/** The label that marks an Issue as an Idea's, made in a repo the first time it's needed. */
-const IDEA_LABEL = {
+/** A label k-factory makes in a repo the first time it needs it. */
+interface Label {
+  name: string;
+  color: string;
+  description: string;
+}
+
+/** The label that marks an Issue as an Idea's. */
+const IDEA_LABEL: Label = {
   name: "idea",
   color: "1d76db",
   description: "An Idea on the k-factory board",
 };
+const STAGE_PREFIX = "stage:";
 const PAGE = 100;
+
+/** The `stage:<slug>` label for a Stage: its name in lower case, words joined by hyphens. */
+export function stageLabel(stageName: string): Label {
+  const slug = stageName
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+  return {
+    name: `${STAGE_PREFIX}${slug}`,
+    color: "c5def5",
+    description: `At ${stageName} on the k-factory board`,
+  };
+}
+
+/** Where an Idea is, as its Issue shows it: its Stage's label (none in the Idea queue), and open or Done. */
+export interface IssuePlace {
+  stage: Label | null;
+  done: boolean;
+}
+
+/** An Issue's number, from a reference such as `#12`; undefined for anything else. */
+export function issueNumber(reference: string): number | undefined {
+  const match = /^#(\d+)$/.exec(reference.trim());
+  return match ? Number(match[1]) : undefined;
+}
 
 export class GitHub {
   private readonly ghProgram: string;
   /** The ETag of the last full read's first page, by folder. */
   private readonly etags = new Map<string, string>();
-  /** Folders whose repo already has the `idea` label. */
-  private readonly labelled = new Set<string>();
+  /** Labels each folder's repo already has, by folder. */
+  private readonly labelled = new Map<string, Set<string>>();
 
   constructor(ghProgram: string) {
     this.ghProgram = ghProgram;
@@ -69,7 +102,7 @@ export class GitHub {
     title: string,
     body: string,
   ): Promise<IssueOutcome> {
-    await this.ensureIdeaLabel(folder);
+    await this.ensureLabel(folder, IDEA_LABEL);
     const response = await this.api(
       folder,
       "open the Issue",
@@ -77,12 +110,8 @@ export class GitHub {
       [
         "-X",
         "POST",
-        "-f",
-        `title=${title}`,
-        "-f",
-        `body=${body}`,
-        "-f",
-        `labels[]=${IDEA_LABEL.name}`,
+        ...fields({ title, body }),
+        ...fields({ "labels[]": IDEA_LABEL.name }),
       ],
     );
     if ("error" in response) return response;
@@ -92,29 +121,65 @@ export class GitHub {
       : { error: "GitHub sent back no Issue number" };
   }
 
-  /**
-   * Makes the `idea` label in `folder`'s repo once. One already there (422) is kept as it is;
-   * one that can't be made is tried again with the next Issue.
-   */
-  private async ensureIdeaLabel(folder: string): Promise<void> {
-    if (this.labelled.has(folder)) return;
+  /** Sets Issue `number`'s title and body, whichever are given. */
+  async editIssueText(
+    folder: string,
+    number: number,
+    text: { title?: string; body?: string },
+  ): Promise<{ error: string } | undefined> {
     const response = await this.api(
       folder,
-      "make the idea label",
+      "edit the Issue",
+      `repos/{owner}/{repo}/issues/${number}`,
+      ["-X", "PATCH", ...fields(text)],
+    );
+    return "error" in response ? response : undefined;
+  }
+
+  /**
+   * Shows the Idea's place on Issue `number`: its one `stage:` label, swapped for the old one,
+   * and open, or closed as completed when Done. Labels without the `stage:` prefix stay.
+   */
+  async placeIssue(
+    folder: string,
+    number: number,
+    place: IssuePlace,
+  ): Promise<{ error: string } | undefined> {
+    if (place.stage) await this.ensureLabel(folder, place.stage);
+    const path = `repos/{owner}/{repo}/issues/${number}`;
+    const read = await this.api(folder, "move the Issue", path, []);
+    if ("error" in read) return read;
+    const { labels } = fromRest(JSON.parse(read.body) as RestIssue);
+    const kept = labels.filter((label) => !label.startsWith(STAGE_PREFIX));
+    const wanted = place.stage ? [...kept, place.stage.name] : kept;
+    const response = await this.api(folder, "move the Issue", path, [
+      "-X",
+      "PATCH",
+      ...wanted.flatMap((label) => fields({ "labels[]": label })),
+      ...fields(
+        place.done ? { state: "closed", state_reason: "completed" } : { state: "open" },
+      ),
+    ]);
+    return "error" in response ? response : undefined;
+  }
+
+  /**
+   * Makes `label` in `folder`'s repo once. One already there (422) is kept as it is; one that
+   * can't be made is tried again next time.
+   */
+  private async ensureLabel(folder: string, label: Label): Promise<void> {
+    const made = this.labelled.get(folder) ?? new Set<string>();
+    if (made.has(label.name)) return;
+    const response = await this.api(
+      folder,
+      `make the ${label.name} label`,
       "repos/{owner}/{repo}/labels",
-      [
-        "-X",
-        "POST",
-        "-f",
-        `name=${IDEA_LABEL.name}`,
-        "-f",
-        `color=${IDEA_LABEL.color}`,
-        "-f",
-        `description=${IDEA_LABEL.description}`,
-      ],
+      ["-X", "POST", ...fields({ ...label })],
       [422],
     );
-    if (!("error" in response)) this.labelled.add(folder);
+    if ("error" in response) return;
+    made.add(label.name);
+    this.labelled.set(folder, made);
   }
 
   /**
@@ -206,6 +271,13 @@ function fromRest(issue: RestIssue): GitHubIssue {
     stateReason: issue.state_reason,
     labels: issue.labels.map((label) => (typeof label === "string" ? label : label.name)),
   };
+}
+
+/** `-f key=value` for each field given, as `gh api` takes them. */
+function fields(given: Record<string, string | undefined>): string[] {
+  return Object.entries(given).flatMap(([key, value]) =>
+    value === undefined ? [] : ["-f", `${key}=${value}`],
+  );
 }
 
 /** Splits what `gh api --include` printed into its status, headers and body. */

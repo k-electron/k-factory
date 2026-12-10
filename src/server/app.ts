@@ -21,7 +21,7 @@ import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
-import type { IssueOpener } from "./issue-opener.ts";
+import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
@@ -31,7 +31,7 @@ export interface AppDeps {
   store: Store;
   sessions: Sessions;
   moves: Moves;
-  issues: IssueOpener;
+  issues: IssueSync;
   changes: Changes;
   webDir?: string;
 }
@@ -216,6 +216,7 @@ export function createApp({
       change.launch = launch;
     }
     store.updateStage(stage.id, change);
+    if (change.name !== undefined) await issues.placeAt(stage.id);
     return c.body(null, 204);
   });
 
@@ -245,13 +246,17 @@ export function createApp({
     if (body.title !== undefined && body.title.trim() === "") {
       throw new RangeError("An Idea needs a title");
     }
-    return c.json(
-      store.updateIdea(c.req.param("id"), {
-        ...(body.title !== undefined ? { title: body.title.trim() } : {}),
-        ...(body.notes !== undefined ? { notes: body.notes } : {}),
-        ...(body.issue !== undefined ? { issue: body.issue.trim() } : {}),
-      }),
-    );
+    const id = c.req.param("id");
+    const title = body.title?.trim();
+    const idea = store.updateIdea(id, {
+      ...(title !== undefined ? { title } : {}),
+      ...(body.notes !== undefined ? { notes: body.notes } : {}),
+      ...(body.issue !== undefined ? { issue: body.issue.trim() } : {}),
+    });
+    if (title !== undefined || body.notes !== undefined) {
+      await issues.editText(id, { title, body: body.notes });
+    }
+    return c.json(idea);
   });
 
   // A Move names where it goes, or the Route of the Idea's Stage it takes (#62). It may name
