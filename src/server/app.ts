@@ -9,6 +9,7 @@ import type {
   AppState,
   OpenSessionRequest,
   OpenSessionResponse,
+  RouteChange,
   Workspace,
 } from "../shared/api.ts";
 import {
@@ -147,10 +148,10 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
 
   app.post("/api/stages/:id/routes", async (c) => {
     const { name, to } = await c.req.json<{ name?: unknown; to?: unknown }>();
-    if (to !== null && typeof to !== "string") {
-      throw new RangeError("A Route goes to a Stage id, or null for Done");
-    }
-    return c.json(store.addRoute(c.req.param("id"), routeName(name), to), 201);
+    return c.json(
+      store.addRoute(c.req.param("id"), routeName(name), routeTarget(to)),
+      201,
+    );
   });
 
   app.put("/api/stages/:id/routes/order", async (c) => {
@@ -163,8 +164,11 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
   });
 
   app.patch("/api/routes/:id", async (c) => {
-    const { name } = await c.req.json<{ name?: unknown }>();
-    store.renameRoute(c.req.param("id"), routeName(name));
+    const { name, to } = await c.req.json<{ name?: unknown; to?: unknown }>();
+    const change: RouteChange = {};
+    if (name !== undefined) change.name = routeName(name);
+    if (to !== undefined) change.to = routeTarget(to);
+    store.updateRoute(c.req.param("id"), change);
     return c.body(null, 204);
   });
 
@@ -297,6 +301,14 @@ function stageName(name: unknown): string {
     throw new RangeError("A name is required");
   }
   return name.trim();
+}
+
+/** Where a Route goes: a Stage id, or null for Done. */
+function routeTarget(to: unknown): string | null {
+  if (to !== null && typeof to !== "string") {
+    throw new RangeError("A Route goes to a Stage id, or null for Done");
+  }
+  return to;
 }
 
 /** A Route's name, trimmed. It may be empty: the Route is then named by where it goes. */

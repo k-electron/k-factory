@@ -850,6 +850,25 @@ describe("Routes", () => {
     expect((await h.api("DELETE", `/api/routes/${back.body.id}`)).status).toBe(404);
   });
 
+  test("Settings changes where a Route goes, and keeps its place", async () => {
+    const build = await stage("Build");
+    const route = build.routes[0];
+    if (!route) throw new Error("No Route on Build");
+    const done = await h.api("PATCH", `/api/routes/${route.id}`, { to: null });
+    expect(done.status).toBe(204);
+    expect((await shape()).Build).toEqual(["→ Done"]);
+    const spec = await stage("Spec");
+    await h.api("PATCH", `/api/routes/${route.id}`, { to: spec.id, name: "Rethink" });
+    expect((await shape()).Build).toEqual(["Rethink → Spec"]);
+    expect(
+      (await h.api("PATCH", `/api/routes/${route.id}`, { to: build.id })).status,
+    ).toBe(400);
+    expect((await h.api("PATCH", `/api/routes/${route.id}`, { to: "nope" })).status).toBe(
+      400,
+    );
+    expect((await shape()).Build).toEqual(["Rethink → Spec"]);
+  });
+
   test("a route to a missing Stage, or to its own Stage, is refused", async () => {
     const build = await stage("Build");
     const missing = await h.api("POST", `/api/stages/${build.id}/routes`, {

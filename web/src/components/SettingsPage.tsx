@@ -19,15 +19,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Stage } from "../api";
+import { swapped } from "../order";
 import { navigate } from "../route";
 import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
+import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TopBar } from "./TopBar";
 
@@ -60,6 +68,7 @@ export function SettingsPage({ state }: { state: AppState }) {
             <li key={stage.id}>
               <StageCard
                 stage={stage}
+                stages={state.stages}
                 index={index}
                 moveUp={mover(index, -1)}
                 moveDown={mover(index, 1)}
@@ -71,19 +80,6 @@ export function SettingsPage({ state }: { state: AppState }) {
       </main>
     </div>
   );
-}
-
-/**
- * The ids in `order` with the one at `index` swapped with its neighbour `by` places away, or
- * undefined when there is no such neighbour.
- */
-function swapped(order: string[], index: number, by: -1 | 1): string[] | undefined {
-  const next = [...order];
-  const [a, b] = [next[index], next[index + by]];
-  if (a === undefined || b === undefined) return undefined;
-  next[index] = b;
-  next[index + by] = a;
-  return next;
 }
 
 function AddStageForm() {
@@ -128,11 +124,13 @@ function AddStageForm() {
 
 function StageCard({
   stage,
+  stages,
   index,
   moveUp,
   moveDown,
 }: {
   stage: Stage;
+  stages: Stage[];
   index: number;
   /** Moves the Stage one place up; undefined for the first Stage. */
   moveUp: (() => Promise<void>) | undefined;
@@ -149,13 +147,22 @@ function StageCard({
   const [policy, setPolicy] = useState<SessionPolicy>(stage.policy);
   const [launch, setLaunch] = useState<LaunchOptions>(stage.launch);
   const [saved, setSaved] = useState(true);
+  // Reset to the saved values only when they change, so a Route change on this card (which
+  // hands over a new Stage object) keeps an edit that isn't saved yet.
+  const savedValues = JSON.stringify([
+    stage.name,
+    stage.prompt,
+    stage.policy,
+    stage.launch,
+  ]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the four
   useEffect(() => {
     setName(stage.name);
     setPrompt(stage.prompt);
     setPolicy(stage.policy);
     setLaunch(stage.launch);
     setSaved(true);
-  }, [stage]);
+  }, [savedValues]);
 
   const edit =
     <T,>(set: (value: T) => void) =>
@@ -259,6 +266,9 @@ function StageCard({
           >
             {saved ? "Saved" : "Save"}
           </Button>
+          <FieldSeparator />
+          {/* Routes save as they change, so they sit apart from the Save above. */}
+          <RoutesField stage={stage} stages={stages} attempt={attempt} />
         </FieldGroup>
       </CardContent>
     </Card>
