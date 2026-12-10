@@ -47,8 +47,12 @@ async function send(sessionId: string, line: string, seen = `got: ${line}`) {
   await expect.poll(() => h.screen(sessionId)).toContain(seen);
 }
 
-/** Sends `line` and waits until the plan reading it brings has reached the server. */
+/**
+ * Sends `line` and waits until the plan reading it brings has reached the server. Readings
+ * carry whole seconds and the newest stands, so it waits for a new second first.
+ */
 async function replyWithPlan(sessionId: string, line: string, fiveHour: number) {
+  await new Promise((done) => setTimeout(done, 1000 - (Date.now() % 1000) + 50));
   await send(sessionId, line);
   await expect
     .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
@@ -146,10 +150,13 @@ test("attention from 75% and danger from 90%, each with words, and on the Sessio
     "aria-valuetext",
     "Weekly window 80% used, nearing the limit",
   );
-  await expect(banner).toContainText("Week 80%");
+  // Short beside the context meter, so the Idea's name keeps its room.
+  await expect(banner).toContainText("80%");
   await expect
     .poll(() => fillColour(planMeter(banner)))
     .toBe(await computedColour(page, "var(--status-attention)"));
+  await page.goto(h.base);
+  await expect(page.getByRole("banner")).toContainText("Week 80%");
 
   rateLimits(93, 80);
   await replyWithPlan(sessionId, "two", 93);
