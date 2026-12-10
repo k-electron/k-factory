@@ -39,12 +39,13 @@ import { ErrorAlert } from "./ErrorAlert";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { SettingsSection } from "./SettingsSection";
 import { TopBar } from "./TopBar";
 
 /**
  * The global Pipeline: every Stage's name, Prompt, Session policy and Launch options, their
  * order, and adding and removing Stages. Changes reach Sessions opened afterwards; running
- * ones keep what they started with.
+ * ones keep what they started with. Below it, this Device's Appearance and the Host's version.
  */
 export function SettingsPage({ state }: { state: AppState }) {
   const order = state.stages.map((s) => s.id);
@@ -94,30 +95,19 @@ function VersionCard() {
     api.version().then(setVersion, (caught) => setError((caught as Error).message));
   }, []);
   return (
-    <Card
-      className="mx-auto mt-6 max-w-2xl gap-2 py-4"
-      role="region"
-      aria-labelledby="version"
-    >
-      <CardHeader className="px-4">
-        <CardTitle id="version" role="heading" aria-level={2} className="text-sm">
-          Version
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-1 px-4 text-sm">
-        <ErrorAlert error={error} />
-        {version && (
-          <>
-            <p className="break-words font-mono text-xs">
-              {runningWords(version.running, Date.now())}
-            </p>
-            <p className="text-muted-foreground">
-              {lastUpdateWords(version.lastUpdate, Date.now())}
-            </p>
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <SettingsSection id="version" title="Version" className="grid gap-1 px-4 text-sm">
+      <ErrorAlert error={error} />
+      {version && (
+        <>
+          <p className="break-words font-mono text-xs">
+            {runningWords(version.running, Date.now())}
+          </p>
+          <p className="text-muted-foreground">
+            {lastUpdateWords(version.lastUpdate, Date.now())}
+          </p>
+        </>
+      )}
+    </SettingsSection>
   );
 }
 
