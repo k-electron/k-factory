@@ -28,6 +28,17 @@ describe("Compose drafts", () => {
       value: { s1: "half a thought", s2: "another" },
     });
   });
+
+  it("keep a draft past the cap for the page only, and the others still", async () => {
+    const drafts = await import("../web/src/composeDraft.ts");
+    // A few pages of answers to a Grill are still kept across a reload.
+    expect(drafts.COMPOSE_DRAFT_MAX_CHARS).toBeGreaterThanOrEqual(10_000);
+    const long = "x".repeat(drafts.COMPOSE_DRAFT_MAX_CHARS + 1);
+    drafts.setComposeDraft("s1", "short");
+    drafts.setComposeDraft("s2", long);
+    expect(drafts.composeDraft("s2")).toBe(long);
+    expect(stored("k-factory.compose-drafts")).toEqual({ v: 1, value: { s1: "short" } });
+  });
 });
 
 describe("the Session view", () => {
