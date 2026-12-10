@@ -22,7 +22,8 @@ export class Changes {
 
   /**
    * Reads the Sessions tmux holds every `intervalMs` and announces a change when a Session
-   * starts, exits or closes, or starts or stops needing the Owner (#5).
+   * starts, exits or closes, starts or stops needing the Owner (#5), or its status line
+   * reports, or it stops on the rate limit (ticket 166).
    */
   watchSessions(
     held: () => Promise<ReadonlyMap<string, HeldSession>>,
@@ -39,8 +40,8 @@ export class Changes {
       }
       const panes = [...sessions]
         .map(
-          ([id, { state, attention, conversationNotFound }]) =>
-            `${id}:${state}:${attention}:${conversationNotFound}`,
+          ([id, { state, attention, conversationNotFound, context, plan, limitedAt }]) =>
+            `${id}:${state}:${attention}:${conversationNotFound}:${context?.readAt}:${plan?.readAt}:${limitedAt}`,
         )
         .sort()
         .join(",");

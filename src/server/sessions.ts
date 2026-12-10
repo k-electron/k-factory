@@ -14,6 +14,7 @@ import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pip
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
+import { ownerStatusLine } from "./status-line.ts";
 import type { OwedPrompt, Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
@@ -35,6 +36,8 @@ export class Sessions {
   private readonly store: Store;
   private readonly tmux: TmuxDriver;
   private readonly claudeProgram: string;
+  /** The Owner's own Claude Code settings folder, where their status line is (ticket 166). */
+  private readonly claudeConfigDir: string;
   /**
    * For each Session this server started, when the next Prompt can be typed into it: once its
    * Claude Code is ready and every Prompt before it has gone in, so Prompts arrive in order.
@@ -50,10 +53,16 @@ export class Sessions {
   /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
   private following: Promise<unknown> = Promise.resolve();
 
-  constructor(store: Store, tmux: TmuxDriver, claudeProgram: string) {
+  constructor(
+    store: Store,
+    tmux: TmuxDriver,
+    claudeProgram: string,
+    claudeConfigDir: string,
+  ) {
     this.store = store;
     this.tmux = tmux;
     this.claudeProgram = claudeProgram;
+    this.claudeConfigDir = claudeConfigDir;
   }
 
   /**
@@ -71,7 +80,8 @@ export class Sessions {
    * Every Session tmux holds, having stored the conversation each one's Claude Code last
    * reported, so it outlives tmux (ADR 0026). k-factory's poll reads Sessions through this, and
    * so does anything about to rely on a Session's conversation. Reads run one at a time, so an
-   * older read never lands after a newer one.
+   * older read never lands after a newer one. It also keeps the plan's usage each status line
+   * reported, then any stop on the rate limit, which goes by the readings (ticket 166).
    */
   held(): Promise<ReadonlyMap<string, HeldSession>> {
     const read = this.following.then(async () => {
@@ -86,6 +96,10 @@ export class Sessions {
         ) {
           this.store.followConversation(id, conversation);
         }
+      }
+      for (const { plan } of held.values()) if (plan) this.store.recordPlanReading(plan);
+      for (const { limitedAt } of held.values()) {
+        if (limitedAt !== null) this.store.recordRateLimitStop(limitedAt);
       }
       return held;
     });
@@ -113,6 +127,7 @@ export class Sessions {
         finished: state !== "stopped" && done.has(row.ideaId),
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),
+        context: tmux?.context ?? null,
       };
     });
   }
@@ -202,6 +217,7 @@ export class Sessions {
       conversation,
       opening.launch,
       this.tmux.readyChannel(id),
+      ownerStatusLine(this.claudeConfigDir, opening.folder),
     );
     await this.tmux.createSession(id, opening.folder, command.program, command.args);
     this.store.addSession({
