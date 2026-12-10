@@ -13,6 +13,7 @@
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
 // `/bell` rings the terminal bell.
+// `/red` prints `red-mark` in the palette's red (ANSI 1).
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -53,27 +53,28 @@
   --flow-green: oklch(0.7 0.17 130);
   --flow-teal: oklch(0.72 0.12 190);
   --flow-pink: oklch(0.7 0.18 350);
-  /* The terminal's palette (#125): Primer's light terminal colours, read by xterm.js; its
-     background and text are --background and --foreground. */
-  --terminal-cursor: #0969da;
-  --terminal-cursor-accent: #ffffff;
-  --terminal-selection-background: #0969da33;
-  --terminal-black: #1f2328;
-  --terminal-red: #cf222e;
-  --terminal-green: #116329;
-  --terminal-yellow: #4d2d00;
-  --terminal-blue: #0969da;
-  --terminal-magenta: #8250df;
-  --terminal-cyan: #1b7c83;
-  --terminal-white: #59636e;
-  --terminal-bright-black: #393f46;
-  --terminal-bright-red: #a40e26;
-  --terminal-bright-green: #1a7f37;
-  --terminal-bright-yellow: #633c01;
-  --terminal-bright-blue: #218bff;
-  --terminal-bright-magenta: #a475f9;
-  --terminal-bright-cyan: #3192aa;
-  --terminal-bright-white: #818b98;
+  /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its
+     background and text are --background and --foreground. Some equal a UI token's value, but
+     they are Primer's own ANSI tokens, kept apart so the terminal can't change with the UI. */
+  --terminal-cursor: #0969da; /* fgColor-accent */
+  --terminal-cursor-accent: #ffffff; /* bgColor-default */
+  --terminal-selection-background: #0969da33; /* fgColor-accent at 20% */
+  --terminal-black: #1f2328; /* color-ansi-black */
+  --terminal-red: #cf222e; /* color-ansi-red */
+  --terminal-green: #116329; /* color-ansi-green */
+  --terminal-yellow: #4d2d00; /* color-ansi-yellow */
+  --terminal-blue: #0969da; /* color-ansi-blue */
+  --terminal-magenta: #8250df; /* color-ansi-magenta */
+  --terminal-cyan: #1b7c83; /* color-ansi-cyan */
+  --terminal-white: #59636e; /* color-ansi-white */
+  --terminal-bright-black: #393f46; /* color-ansi-black-bright */
+  --terminal-bright-red: #a40e26; /* color-ansi-red-bright */
+  --terminal-bright-green: #1a7f37; /* color-ansi-green-bright */
+  --terminal-bright-yellow: #633c01; /* color-ansi-yellow-bright */
+  --terminal-bright-blue: #218bff; /* color-ansi-blue-bright */
+  --terminal-bright-magenta: #a475f9; /* color-ansi-magenta-bright */
+  --terminal-bright-cyan: #3192aa; /* color-ansi-cyan-bright */
+  --terminal-bright-white: #818b98; /* color-ansi-white-bright */
 }
 
 .dark {
@@ -94,26 +95,26 @@
   --sidebar: #010409; /* bgColor-inset */
   --status-live: #3fb950; /* fgColor-success */
   --status-attention: #d29922; /* fgColor-attention */
-  /* The terminal's palette (#125): Primer's dark terminal colours. */
-  --terminal-cursor: #4493f8;
-  --terminal-cursor-accent: #0d1117;
-  --terminal-selection-background: #1f6febb3;
-  --terminal-black: #2f3742;
-  --terminal-red: #ff7b72;
-  --terminal-green: #3fb950;
-  --terminal-yellow: #d29922;
-  --terminal-blue: #58a6ff;
-  --terminal-magenta: #be8fff;
-  --terminal-cyan: #39c5cf;
-  --terminal-white: #f0f6fc;
-  --terminal-bright-black: #656c76;
-  --terminal-bright-red: #ffa198;
-  --terminal-bright-green: #56d364;
-  --terminal-bright-yellow: #e3b341;
-  --terminal-bright-blue: #79c0ff;
-  --terminal-bright-magenta: #d2a8ff;
-  --terminal-bright-cyan: #56d4dd;
-  --terminal-bright-white: #ffffff;
+  /* The terminal's palette (#125): Primer's dark ANSI colours. */
+  --terminal-cursor: #4493f8; /* fgColor-accent */
+  --terminal-cursor-accent: #0d1117; /* bgColor-default */
+  --terminal-selection-background: #1f6febb3; /* bgColor-accent-emphasis at 70% */
+  --terminal-black: #2f3742; /* color-ansi-black */
+  --terminal-red: #ff7b72; /* color-ansi-red */
+  --terminal-green: #3fb950; /* color-ansi-green */
+  --terminal-yellow: #d29922; /* color-ansi-yellow */
+  --terminal-blue: #58a6ff; /* color-ansi-blue */
+  --terminal-magenta: #be8fff; /* color-ansi-magenta */
+  --terminal-cyan: #39c5cf; /* color-ansi-cyan */
+  --terminal-white: #f0f6fc; /* color-ansi-white */
+  --terminal-bright-black: #656c76; /* color-ansi-black-bright */
+  --terminal-bright-red: #ffa198; /* color-ansi-red-bright */
+  --terminal-bright-green: #56d364; /* color-ansi-green-bright */
+  --terminal-bright-yellow: #e3b341; /* color-ansi-yellow-bright */
+  --terminal-bright-blue: #79c0ff; /* color-ansi-blue-bright */
+  --terminal-bright-magenta: #d2a8ff; /* color-ansi-magenta-bright */
+  --terminal-bright-cyan: #56d4dd; /* color-ansi-cyan-bright */
+  --terminal-bright-white: #ffffff; /* color-ansi-white-bright */
 }
 
 @theme inline {

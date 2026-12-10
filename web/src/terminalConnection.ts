@@ -23,25 +23,28 @@ function themeColour(token: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 }
 
-/** The 16 ANSI colours, by xterm.js's name and the `--terminal-` token that holds each. */
+/** The 16 ANSI colours by xterm.js's name; each is held in `--terminal-` and its kebab-case. */
 const ANSI = [
-  ["black", "black"],
-  ["red", "red"],
-  ["green", "green"],
-  ["yellow", "yellow"],
-  ["blue", "blue"],
-  ["magenta", "magenta"],
-  ["cyan", "cyan"],
-  ["white", "white"],
-  ["brightBlack", "bright-black"],
-  ["brightRed", "bright-red"],
-  ["brightGreen", "bright-green"],
-  ["brightYellow", "bright-yellow"],
-  ["brightBlue", "bright-blue"],
-  ["brightMagenta", "bright-magenta"],
-  ["brightCyan", "bright-cyan"],
-  ["brightWhite", "bright-white"],
+  "black",
+  "red",
+  "green",
+  "yellow",
+  "blue",
+  "magenta",
+  "cyan",
+  "white",
+  "brightBlack",
+  "brightRed",
+  "brightGreen",
+  "brightYellow",
+  "brightBlue",
+  "brightMagenta",
+  "brightCyan",
+  "brightWhite",
 ] as const;
+
+const kebab = (name: string) =>
+  name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /** Primer's terminal palette for the colour scheme shown now (ticket 125). */
 function palette(): ITheme {
@@ -52,7 +55,7 @@ function palette(): ITheme {
     cursorAccent: themeColour("--terminal-cursor-accent"),
     selectionBackground: themeColour("--terminal-selection-background"),
     ...Object.fromEntries(
-      ANSI.map(([name, token]) => [name, themeColour(`--terminal-${token}`)]),
+      ANSI.map((name) => [name, themeColour(`--terminal-${kebab(name)}`)]),
     ),
   };
 }
