@@ -15,6 +15,7 @@ import type {
   RouteChange,
   SessionOpen,
   Stage,
+  SyncConflict,
   WorkspaceSync,
 } from "../shared/api.ts";
 import {
@@ -37,6 +38,7 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import type { IssueOutcome } from "./github.ts";
+import { stageLabel } from "./stage-label.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -187,6 +189,11 @@ Open the tickets as sub-issues of {{issue}}.'
   ALTER TABLE workspaces ADD COLUMN synced_at INTEGER;
   ALTER TABLE workspaces ADD COLUMN sync_error TEXT NOT NULL DEFAULT '';
   ALTER TABLE workspaces ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0;
+  `,
+  `
+  -- Offline changes (#89). Board changes a sync didn't apply, because GitHub changed the same
+  -- field first, as a JSON list of SyncConflicts.
+  ALTER TABLE ideas ADD COLUMN sync_conflicts TEXT NOT NULL DEFAULT '[]';
   `,
 ];
 
@@ -973,6 +980,34 @@ export class Store {
     if (last) this.setLastRead(id, { ...last, ...written });
   }
 
+  /** The Idea's Issue as the board has the Idea, to compare with what GitHub has. */
+  boardIssueOf(id: string): IssueRead {
+    const idea = this.idea(id);
+    return boardIssue({
+      title: idea.title,
+      notes: idea.notes,
+      stageName: idea.stageId ? this.stage(idea.stageId).name : null,
+      done: idea.doneAt !== null,
+    });
+  }
+
+  /** Notes board changes a sync didn't apply, each replacing any earlier one for its field. */
+  addConflicts(id: string, conflicts: SyncConflict[]): void {
+    if (conflicts.length === 0) return;
+    const kept = this.idea(id).conflicts.filter(
+      (old) => !conflicts.some((added) => added.field === old.field),
+    );
+    this.db
+      .prepare("UPDATE ideas SET sync_conflicts = ? WHERE id = ?")
+      .run(JSON.stringify([...kept, ...conflicts]), id);
+  }
+
+  /** Clears the Idea's notes about board changes that weren't applied. */
+  clearConflicts(id: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET sync_conflicts = '[]' WHERE id = ?").run(id);
+  }
+
   /** Flags a `stage:` label on the Idea's Issue that names no Stage, or clears it with "". */
   setUnknownStage(id: string, label: string): void {
     this.idea(id);
@@ -1221,7 +1256,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, sync_conflicts, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -1295,8 +1330,50 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     stageId: (row.stage_id as string | null) ?? null,
     flowId: (row.flow_id as string | null) ?? null,
     unknownStage: row.unknown_stage as string,
+    unsynced: unsynced(row),
+    conflicts: JSON.parse(row.sync_conflicts as string) as SyncConflict[],
     updatedAt: row.updated_at as number,
   };
+}
+
+/**
+ * An Idea's Issue as the board has the Idea: its title, its notes as the body, its Stage's
+ * label ("" in the Idea queue or Done) and closed once Done.
+ */
+export function boardIssue(idea: {
+  title: string;
+  notes: string;
+  stageName: string | null;
+  done: boolean;
+}): IssueRead {
+  return {
+    title: idea.title,
+    body: idea.notes,
+    stage: idea.stageName === null ? "" : stageLabel(idea.stageName).name,
+    state: idea.done ? "closed" : "open",
+  };
+}
+
+/**
+ * Whether the board has a change the Idea's Issue hasn't got: a field that differs from what
+ * the board last read or wrote. The place isn't counted while the Issue's `stage:` labels are
+ * ones the board leaves alone: one naming no Stage, or more than one.
+ */
+function unsynced(row: Record<string, string | number | null>): boolean {
+  if (row.issue === "" || row.read_state === null) return false;
+  const board = boardIssue({
+    title: row.title as string,
+    notes: row.notes as string,
+    stageName: (row.stage_name as string | null) ?? null,
+    done: row.done_at !== null,
+  });
+  const readStage = row.read_stage as string;
+  const placeLeftAlone = row.unknown_stage !== "" || readStage.includes(",");
+  return (
+    board.title !== row.read_title ||
+    board.body !== row.read_body ||
+    (!placeLeftAlone && (board.stage !== readStage || board.state !== row.read_state))
+  );
 }
 
 function toMove(row: Record<string, string | number | null>): Move {

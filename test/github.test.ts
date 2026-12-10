@@ -9,7 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { GitHub, issueNumber, stageLabel } from "../src/server/github.ts";
+import { GitHub, issueNumber } from "../src/server/github.ts";
+import { stageLabel } from "../src/server/stage-label.ts";
 import { editRepo, ghCalls, readRepo } from "./fixtures/fake-repo.ts";
 
 /**
