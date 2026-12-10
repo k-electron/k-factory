@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Idea, Route, Stage } from "../src/shared/api.ts";
-import { dropOn } from "../web/src/drag.ts";
+import { dropOn, dropOnQueue, dropWords } from "../web/src/drag.ts";
 import type { BoardLine } from "../web/src/metro.ts";
 import { DONE } from "../web/src/place.ts";
 
@@ -101,4 +101,40 @@ test("on the line of no Flow, a Move names no Flow", () => {
     stages: [stage("x")],
   };
   expect(dropOn(idea({}), none, "x")).toEqual({ kind: "move", to: "x", flowId: null });
+});
+
+test("a drop on the Idea queue takes the Idea back off the Pipeline", () => {
+  expect(dropOnQueue(idea({ stageId: "review", flowId: "grill" }))).toEqual({
+    kind: "move",
+    to: null,
+    flowId: null,
+  });
+  expect(dropOnQueue(idea({ doneAt: 5, flowId: "grill" }))).toEqual({
+    kind: "move",
+    to: null,
+    flowId: null,
+  });
+  expect(dropOnQueue(idea({}))).toBeNull();
+});
+
+test("the chip in the air says what a drop does", () => {
+  const atReview = idea({ stageId: "review", flowId: "grill" });
+  const words = (line: BoardLine, stop: string, who = atReview) => {
+    const drop = dropOn(who, line, stop);
+    return drop && dropWords(drop, who, line.stages, line);
+  };
+  expect(words(grill, "build")).toEqual({
+    label: "Changes requested",
+    targetLabel: "build",
+  });
+  expect(words(grill, DONE)).toEqual({ label: "Finish" });
+  expect(words(grill, "spec")).toEqual({ label: "Move to spec" });
+  expect(words(diagnose, "diagnose", idea({}))).toEqual({ label: "Start Diagnose" });
+  expect(words(diagnose, "review", idea({}))).toEqual({
+    label: "Start Diagnose at review",
+  });
+  const back = dropOnQueue(atReview);
+  expect(back && dropWords(back, atReview, grill.stages, null)).toEqual({
+    label: "Back to the Idea queue",
+  });
 });

@@ -120,3 +120,33 @@ test("the panel opens on the line of the Idea whose Session is open", async ({
   );
   await expect(panel(page).locator("[aria-current='true']")).toContainText("Dark mode");
 });
+
+test("a drop in the panel switches the terminal beside it to the Session the Move opens", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await openGrillSession(h, page);
+  const before = page.url();
+  const chip = panel(page)
+    .getByRole("region", { name: "Grill", exact: true })
+    .getByRole("button", { name: "Dark mode" });
+  const build = panel(page)
+    .getByRole("region", { name: "Build", exact: true })
+    .locator("[data-stop]");
+  const from = await chip.boundingBox();
+  const to = await build.boundingBox();
+  if (!from || !to) throw new Error("not on screen");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await h.state()).moves.at(-1)?.routeName)
+    .toBe("Small: build it now");
+  await expect(page).not.toHaveURL(before);
+  await expect(page).toHaveURL(/\/s\//);
+  await expect(panel(page)).toBeVisible();
+});
