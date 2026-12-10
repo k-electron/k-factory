@@ -148,9 +148,13 @@ _Avoid_: chat mode, web mode
 A **Session** shown as its real Claude Code TUI, through tmux.
 _Avoid_: TUI mode
 
+**Compose field**:
+The plain web text field under the **Reading view** whose text k-factory pastes into the **Session**'s Claude Code input, the same input the **Terminal view** types into (#144).
+_Avoid_: compose box, chat box
+
 **Smart typing**:
 On an iPhone, typing into a **Session** the way any text field takes it, with autocorrect, suggestions and swipe typing. On unless the **Owner** turns it off for that **Session**, on that **Device**.
-_Avoid_: compose box, IME mode
+_Avoid_: IME mode
 
 **Scrollback**:
 The lines a **Session** printed that have scrolled off the top of its screen, which the **Owner** scrolls back through. Not an **Idea**'s **History**.

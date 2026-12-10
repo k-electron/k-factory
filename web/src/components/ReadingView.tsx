@@ -1,21 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
 import { api } from "../api";
 import { TranscriptItemView } from "./TranscriptItem";
 
+type Notice = { title: string; description: string };
+
 /** Why a Transcript can't show, in the Owner's words. */
-const NOTICES: Record<Exclude<TranscriptPage["status"], "ok">, [string, string]> = {
-  restart: [
-    "Restart this Session to read its conversation",
-    "It started before k-factory followed its conversation. Its terminal still works.",
-  ],
-  unreadable: ["The conversation can't be read", "Its terminal still shows it."],
-  changed: [
-    "The conversation changed",
-    "Switch to the terminal and back to read it again.",
-  ],
+const NOTICES: Record<Exclude<TranscriptPage["status"], "ok">, Notice> = {
+  restart: {
+    title: "Restart this Session to read its conversation",
+    description:
+      "It started before k-factory followed its conversation. Its terminal still works.",
+  },
+  unreadable: {
+    title: "The conversation can't be read",
+    description: "Its terminal still shows it.",
+  },
+  changed: {
+    title: "The conversation changed",
+    description: "Switch to the terminal and back to read it again.",
+  },
+};
+
+const NOT_LOADED: Notice = {
+  title: "The conversation didn't load",
+  description: "Check the connection and try again.",
 };
 
 /**
@@ -44,7 +56,7 @@ export function ReadingView({ sessionId }: { sessionId: string }) {
   }, [page]);
 
   const notice = failed
-    ? (["The conversation didn't load", "Check the connection and try again."] as const)
+    ? NOT_LOADED
     : page && page.status !== "ok"
       ? NOTICES[page.status]
       : undefined;
@@ -57,13 +69,17 @@ export function ReadingView({ sessionId }: { sessionId: string }) {
       <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 text-sm">
         {notice ? (
           <Alert>
-            <AlertTitle>{notice[0]}</AlertTitle>
-            <AlertDescription>{notice[1]}</AlertDescription>
+            <AlertTitle>{notice.title}</AlertTitle>
+            <AlertDescription>{notice.description}</AlertDescription>
           </Alert>
         ) : page === undefined ? (
           <Spinner className="self-center" />
         ) : page.status === "ok" && page.turns.length === 0 ? (
-          <p className="text-center text-muted-foreground">No messages yet</p>
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No messages yet</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : page.status === "ok" ? (
           page.turns.map((turn, at) => (
             // A page's turns only grow at its end, so their places are stable.

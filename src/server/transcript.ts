@@ -2,13 +2,14 @@ import { type FileHandle, open } from "node:fs/promises";
 import { basename, isAbsolute } from "node:path";
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { isTurnStart, turnsOf } from "./transcript-entries.ts";
-import { readLinesBackward } from "./transcript-pager.ts";
+import { NEWLINE, readLinesBackward } from "./transcript-pager.ts";
 
 /*
- * The Transcript reader: the one place in k-factory that knows Claude Code's transcript files.
- * Nothing else parses them. Ported from k-bench, which learned the format first. It reads a page of turns backwards from the end of the file, or
- * from a cursor (`transcript-pager.ts`), and turns Claude Code's entries into k-factory's own
- * items (`transcript-entries.ts`).
+ * The Transcript reader: the one place in k-factory that knows Claude Code's transcript
+ * files. Nothing else parses them. Ported from k-bench, which learned the format first. It
+ * reads a page of turns backwards from the end of the file, or from a cursor
+ * (`transcript-pager.ts`), and turns Claude Code's entries into k-factory's own items
+ * (`transcript-entries.ts`).
  */
 
 /** The conversation a transcript file at `path` holds: Claude Code names it for it. */
@@ -21,8 +22,8 @@ export const TURNS_PER_PAGE = 20;
 
 /**
  * A cursor is where a page starts in its conversation's file, which Claude Code only ever
- * appends to, so it keeps pointing at the same turn. It names the conversation too, so a cursor from before a `/clear` is never read
- * against the new conversation's file.
+ * appends to, so it keeps pointing at the same turn. It names the conversation too, so a
+ * cursor from before a `/clear` is never read against the new conversation's file.
  */
 function cursorFor(path: string, offset: number): string {
   return `${conversationOf(path)}:${offset}`;
@@ -90,8 +91,16 @@ async function endsALine(
   if (offset > size) return false;
   const byte = Buffer.alloc(1);
   await file.read(byte, 0, 1, offset - 1);
-  return byte[0] === 0x0a;
+  return byte[0] === NEWLINE;
 }
+
+/**
+ * What a Session's SessionStart hook last reported: its conversation and the transcript file
+ * Claude Code keeps it in, both unchecked. The hook takes them from its JSON stdin with `sed`,
+ * so a path holding an escaped character (a quote or a backslash) arrives mangled and is
+ * refused below; Claude Code's own folders never hold one.
+ */
+export type ReportedConversation = { conversation: string; transcript: string };
 
 /** A conversation id as Claude Code makes them. Anything else a hook reports is ignored. */
 const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -101,10 +110,7 @@ const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  * for the conversation it reported, `<conversation>.jsonl`, as k-bench checks. Claude Code
  * chooses the folder (`CLAUDE_CONFIG_DIR` moves it), so k-factory never builds the path.
  */
-export function reportedTranscript(reported: {
-  conversation: string;
-  transcript: string;
-}): string | null {
+export function reportedTranscript(reported: ReportedConversation): string | null {
   const { conversation, transcript } = reported;
   return CONVERSATION_ID.test(conversation) &&
     isAbsolute(transcript) &&

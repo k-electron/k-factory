@@ -3,7 +3,7 @@ import type { FileHandle } from "node:fs/promises";
 /** How much of a transcript file is read at a time, backwards. */
 const CHUNK_BYTES = 64 * 1024;
 
-const NEWLINE = 0x0a;
+export const NEWLINE = 0x0a;
 
 /** Whole lines read back from a point in a transcript file. */
 export interface PagedLines {

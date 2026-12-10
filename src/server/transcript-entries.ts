@@ -7,9 +7,9 @@ import type {
 
 /*
  * Claude Code's transcript entries, one JSON object per line, turned into k-factory's own
- * Transcript items, as k-bench does. Claude Code documents where its transcripts live but not their lines,
- * which change between releases, so this knows only the shapes seen, and anything else
- * becomes a raw item rather than an error (ADR 0025).
+ * Transcript items, as k-bench does. Claude Code documents where its transcripts live but
+ * not their lines, which change between releases, so this knows only the shapes seen, and
+ * anything else becomes a raw item rather than an error (ADR 0025).
  */
 
 /**

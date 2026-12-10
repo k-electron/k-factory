@@ -24,7 +24,13 @@
 // hosts, paths or logins.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const dir = process.env.KF_TEST_LOG;
@@ -91,6 +97,14 @@ function send() {
   if (section) {
     record(...SECTIONS[section]());
     process.stdout.write(`\r\nwrote transcript ${section}\r\n> `);
+    return;
+  }
+  // Cuts the transcript to its first half, as nothing Claude Code does would, so a cursor
+  // past the new end has nothing to point at (#141).
+  if (line === "/shrink-transcript") {
+    const text = readFileSync(transcriptPath(), "utf8");
+    writeFileSync(transcriptPath(), text.slice(0, Math.floor(text.length / 2)));
+    process.stdout.write(`\r\nshrank transcript\r\n> `);
     return;
   }
   if (line === "/clear") {
