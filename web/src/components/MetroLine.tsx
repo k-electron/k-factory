@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import type { FlowColor } from "../../../src/shared/pipeline.ts";
 import type { Stage } from "../api";
 import { flowText } from "../flowColor";
-import { arcLevels, type MetroLine as Line, type MetroStop, metroGraph } from "../metro";
+import { arcLevels, type MetroStop, metroGraph, type Track } from "../metro";
 import { DONE } from "../place";
 
 export type Axis = "column" | "row";
@@ -51,7 +51,7 @@ export function MetroLine({
   const graph = metroGraph(stages);
   const levels = arcLevels(graph);
   const height = Math.max(-1, ...levels.values()) + 1;
-  const drawn = useDrawnLines(box, graph.lines, levels, axis, graph.stops.length);
+  const drawn = useDrawnTracks(box, graph.tracks, levels, axis, graph.stops.length);
   return (
     <div
       ref={box}
@@ -81,6 +81,15 @@ export function MetroLine({
   );
 }
 
+/** How many Ideas sit at a stop, or on a line. */
+export function StopCount({ count }: { count: number }) {
+  return (
+    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px]">
+      {count}
+    </Badge>
+  );
+}
+
 /** A stop: its name and count on a pill, with what sits there beside it. */
 export function Stop({
   stop,
@@ -99,9 +108,7 @@ export function Stop({
   const name = (
     <>
       <span className="truncate">{stop.name}</span>
-      <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px]">
-        {count}
-      </Badge>
+      <StopCount count={count} />
       {folded ? (
         <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
       ) : null}
@@ -120,7 +127,10 @@ export function Stop({
         <section aria-label={stop.name} className={section}>
           <CollapsibleTrigger
             data-stop={stop.id}
-            className={cn(pill, "group cursor-pointer border-dashed hover:bg-accent")}
+            className={cn(
+              pill,
+              "group cursor-pointer border-dashed outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            )}
           >
             {name}
           </CollapsibleTrigger>
@@ -143,7 +153,7 @@ interface Drawn {
   key: string;
   d: string;
   label: { x: number; y: number; room: number } | null;
-  line: Line;
+  line: Track;
 }
 
 /** How far an arc bows out from the stops, by its level: across a phone's margin, or up a wide screen. */
@@ -151,10 +161,10 @@ const COLUMN = { base: 12, step: 8 };
 const ROW = { base: 22, step: 16 };
 
 /** The lines' paths, measured from the stops' pills, again whenever the layout changes. */
-function useDrawnLines(
+function useDrawnTracks(
   box: RefObject<HTMLDivElement | null>,
-  lines: Line[],
-  levels: Map<Line, number>,
+  lines: Track[],
+  levels: Map<Track, number>,
   axis: Axis,
   stopCount: number,
 ): { paths: Drawn[]; width: number; height: number } {
@@ -206,7 +216,7 @@ function useDrawnLines(
 type Box = { l: number; t: number; r: number; b: number };
 
 /** Top to bottom: the main line runs down the pills' middle; arcs bow out to the left. */
-function columnPath(line: Line, a: Box, b: Box, level: number) {
+function columnPath(line: Track, a: Box, b: Box, level: number) {
   if (line.kind === "main") {
     const x = (a.l + a.r) / 2;
     return { d: `M${x},${a.b} L${x},${b.t}`, label: null };
@@ -221,7 +231,7 @@ function columnPath(line: Line, a: Box, b: Box, level: number) {
 }
 
 /** Left to right: the main line joins the pills' sides; arcs bow up, carrying their names. */
-function rowPath(line: Line, a: Box, b: Box, level: number) {
+function rowPath(line: Track, a: Box, b: Box, level: number) {
   const ay = (a.t + a.b) / 2;
   if (line.kind === "main") {
     return {
@@ -254,7 +264,7 @@ function LineLayer({
 }: {
   drawn: { paths: Drawn[]; width: number; height: number };
   labels: boolean;
-  /** The class that colours the main line. */
+  /** The class that colours the main line, up to Done, which stays uncoloured. */
   mainLine: string;
 }) {
   return (
@@ -278,7 +288,12 @@ function LineLayer({
         </marker>
       </defs>
       {drawn.paths.map(({ key, d, label, line }) => (
-        <g key={key} className={line.kind === "main" ? mainLine : undefined}>
+        <g
+          key={key}
+          className={
+            line.kind !== "main" ? undefined : line.to === DONE ? "text-border" : mainLine
+          }
+        >
           <path
             d={d}
             data-line-kind={line.kind}

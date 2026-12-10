@@ -27,7 +27,7 @@ test("the stops are the line's Stages in order, then Done", () => {
 });
 
 test("the main line joins neighbouring stops, named by a Route between them", () => {
-  const { lines } = metroGraph([
+  const { tracks: lines } = metroGraph([
     stage("a", [route("a", "b", "Ready")]),
     stage("b"),
     stage("c", [route("c", null, "Ship")]),
@@ -40,7 +40,7 @@ test("the main line joins neighbouring stops, named by a Route between them", ()
 });
 
 test("a Route past its neighbour is a skip, and one to an earlier Stage a back line", () => {
-  const { lines } = metroGraph([
+  const { tracks: lines } = metroGraph([
     stage("a", [route("a", "c", "Small")]),
     stage("b", [route("b", null, "Drop it")]),
     stage("c", [route("c", "a", "Again")]),
@@ -71,12 +71,12 @@ test("arcs that overlap along the line get separate levels, the shortest lowest"
   expect(of("Drop it")).toBe(3);
   // The main line has no level.
   expect(
-    graph.lines.filter((line) => line.kind === "main").map((line) => levels.get(line)),
+    graph.tracks.filter((line) => line.kind === "main").map((line) => levels.get(line)),
   ).toEqual(Array(graph.stops.length - 1).fill(undefined));
 });
 
 test("a Route to a Stage off the line is a transfer, and isn't drawn", () => {
-  const { lines } = metroGraph([
+  const { tracks: lines } = metroGraph([
     stage("a", [route("a", "elsewhere", "Too big"), route("a", "b", "")]),
     stage("b"),
   ]);
