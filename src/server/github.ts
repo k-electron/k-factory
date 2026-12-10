@@ -11,6 +11,15 @@ const run = promisify(execFile);
 /** An Issue reference such as `#12`, or why none was opened. */
 export type IssueOutcome = { issue: string } | { error: string };
 
+/** An Idea's Issue: its number in the repo of the Workspace's folder. */
+export interface IssueRef {
+  folder: string;
+  number: number;
+}
+
+/** What a write to an Issue came to: nothing when it was written, or why not. */
+export type WriteOutcome = { error: string } | undefined;
+
 export const NO_GH = "gh, the GitHub CLI, isn't installed on the Host";
 
 /** An Issue as k-factory reads it back from GitHub. */
@@ -51,7 +60,7 @@ interface Label {
 const IDEA_LABEL: Label = {
   name: "idea",
   color: "1d76db",
-  description: "An Idea on the k-factory board",
+  description: "An Idea in k-factory",
 };
 const STAGE_PREFIX = "stage:";
 const PAGE = 100;
@@ -63,9 +72,9 @@ export function stageLabel(stageName: string): Label {
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
   return {
-    name: `${STAGE_PREFIX}${slug}`,
+    name: `${STAGE_PREFIX}${slug || stageName.trim()}`,
     color: "c5def5",
-    description: `At ${stageName} on the k-factory board`,
+    description: `An Idea at the ${stageName} Stage in k-factory`,
   };
 }
 
@@ -121,46 +130,63 @@ export class GitHub {
       : { error: "GitHub sent back no Issue number" };
   }
 
-  /** Sets Issue `number`'s title and body, whichever are given. */
+  /** Sets the Issue's title and body, whichever are given. */
   async editIssueText(
-    folder: string,
-    number: number,
+    { folder, number }: IssueRef,
     text: { title?: string; body?: string },
-  ): Promise<{ error: string } | undefined> {
-    const response = await this.api(
-      folder,
-      "edit the Issue",
-      `repos/{owner}/{repo}/issues/${number}`,
-      ["-X", "PATCH", ...fields(text)],
+  ): Promise<WriteOutcome> {
+    return written(
+      await this.api(folder, "edit the Issue", `repos/{owner}/{repo}/issues/${number}`, [
+        "-X",
+        "PATCH",
+        ...fields(text),
+      ]),
     );
-    return "error" in response ? response : undefined;
   }
 
   /**
-   * Shows the Idea's place on Issue `number`: its one `stage:` label, swapped for the old one,
-   * and open, or closed as completed when Done. Labels without the `stage:` prefix stay.
+   * Shows the Idea's place on the Issue: its one `stage:` label, swapped for any other, and
+   * open, or closed as completed when Done. Each label is added or taken off by itself, so a
+   * label someone adds meanwhile stays, and the state is written only when it differs.
    */
   async placeIssue(
-    folder: string,
-    number: number,
+    { folder, number }: IssueRef,
     place: IssuePlace,
-  ): Promise<{ error: string } | undefined> {
+  ): Promise<WriteOutcome> {
     if (place.stage) await this.ensureLabel(folder, place.stage);
     const path = `repos/{owner}/{repo}/issues/${number}`;
     const read = await this.api(folder, "move the Issue", path, []);
     if ("error" in read) return read;
-    const { labels } = fromRest(JSON.parse(read.body) as RestIssue);
-    const kept = labels.filter((label) => !label.startsWith(STAGE_PREFIX));
-    const wanted = place.stage ? [...kept, place.stage.name] : kept;
-    const response = await this.api(folder, "move the Issue", path, [
-      "-X",
-      "PATCH",
-      ...wanted.flatMap((label) => fields({ "labels[]": label })),
-      ...fields(
-        place.done ? { state: "closed", state_reason: "completed" } : { state: "open" },
-      ),
-    ]);
-    return "error" in response ? response : undefined;
+    const issue = fromRest(JSON.parse(read.body) as RestIssue);
+    const wanted = place.stage?.name;
+    for (const label of issue.labels) {
+      if (!label.startsWith(STAGE_PREFIX) || label === wanted) continue;
+      const removed = await this.api(
+        folder,
+        "move the Issue",
+        `${path}/labels/${encodeURIComponent(label)}`,
+        ["-X", "DELETE"],
+        [404],
+      );
+      if ("error" in removed) return removed;
+    }
+    if (wanted && !issue.labels.includes(wanted)) {
+      const added = await this.api(folder, "move the Issue", `${path}/labels`, [
+        "-X",
+        "POST",
+        ...fields({ "labels[]": wanted }),
+      ]);
+      if ("error" in added) return added;
+    }
+    const state = place.done ? "closed" : "open";
+    if (issue.state === state) return undefined;
+    return written(
+      await this.api(folder, "move the Issue", path, [
+        "-X",
+        "PATCH",
+        ...fields(place.done ? { state, state_reason: "completed" } : { state }),
+      ]),
+    );
   }
 
   /**
@@ -271,6 +297,11 @@ function fromRest(issue: RestIssue): GitHubIssue {
     stateReason: issue.state_reason,
     labels: issue.labels.map((label) => (typeof label === "string" ? label : label.name)),
   };
+}
+
+/** A write's outcome from gh's response: nothing on success, else its error. */
+function written(response: GhResponse | { error: string }): WriteOutcome {
+  return "error" in response ? response : undefined;
 }
 
 /** `-f key=value` for each field given, as `gh api` takes them. */

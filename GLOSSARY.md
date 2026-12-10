@@ -33,7 +33,7 @@ A **Workspace**'s **Ideas** that are not on the **Pipeline** yet.
 _Avoid_: backlog, inbox, Queue
 
 **Issue**:
-The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It later holds the **Idea**'s spec, with the work split into its sub-issues.
+The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. It later holds the **Idea**'s spec, with the work split into its sub-issues.
 _Avoid_: ticket, spec issue
 
 **Pipeline**:

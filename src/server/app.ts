@@ -216,7 +216,7 @@ export function createApp({
       change.launch = launch;
     }
     store.updateStage(stage.id, change);
-    if (change.name !== undefined) await issues.placeAt(stage.id);
+    if (change.name !== undefined) void issues.placeAt(stage.id);
     return c.body(null, 204);
   });
 
@@ -254,7 +254,7 @@ export function createApp({
       ...(body.issue !== undefined ? { issue: body.issue.trim() } : {}),
     });
     if (title !== undefined || body.notes !== undefined) {
-      await issues.editText(id, { title, body: body.notes });
+      void issues.editText(id, { title, body: body.notes });
     }
     return c.json(idea);
   });

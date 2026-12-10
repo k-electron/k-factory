@@ -1,20 +1,25 @@
 /**
- * Keeps each Idea's GitHub Issue in step with the board. The Issue opens when the Idea is
- * added, and again on its next Move onto the Pipeline if that failed (#86, ADR-0011). Then
- * each change is written through (#87): a Move or Finish sets the Issue's `stage:` label and
- * whether it is open, and a title or notes edit sets its title or body. Only the part that
- * changed is written, so what an agent put on the Issue stays.
+ * Keeps each Idea's GitHub Issue in step with where the Idea is and what it says. The Issue
+ * opens when the Idea is added, and again on its next Move onto the Pipeline if that failed
+ * (#86, ADR-0011). Then each change is written through (#87, ADR 0012): a Move or Finish sets
+ * the Issue's `stage:` label and whether it is open, and a title or notes edit sets its title or
+ * body. Only the part that changed is written, so what an agent put on the Issue stays.
  *
- * One Idea's writes run one at a time, in order, after its Issue has opened. An Idea with no
- * Issue, such as one in a Workspace with no GitHub repo, writes nothing.
+ * Writes run behind the answer, like the open. One Idea's writes run one at a time, in order,
+ * after its Issue has opened. An Idea with no Issue, such as one in a Workspace with no GitHub
+ * repo, writes nothing.
  */
+
+import type { Idea } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
 import {
   type GitHub,
   type IssueOutcome,
   type IssuePlace,
+  type IssueRef,
   issueNumber,
   stageLabel,
+  type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
 import { NotFound, type Store } from "./store.ts";
@@ -23,12 +28,6 @@ import { NotFound, type Store } from "./store.ts";
 export interface IssueText {
   title?: string;
   body?: string;
-}
-
-/** Where a write goes: the Issue's number and its repo's folder. */
-interface Target {
-  folder: string;
-  number: number;
 }
 
 export class IssueSync {
@@ -62,15 +61,14 @@ export class IssueSync {
     return this.inFlight.track(opening);
   }
 
-  /** Shows on the Idea's Issue where the Idea is now: its Stage, or the queue, or Done. */
+  /** Shows on the Idea's Issue where the Idea is now: its Stage, the Idea queue, or Done. */
   place(ideaId: string): Promise<void> {
-    return this.write(ideaId, ({ folder, number }) => {
-      const idea = this.store.idea(ideaId);
+    return this.write(ideaId, (issue, idea) => {
       const place: IssuePlace = {
         stage: idea.stageId ? stageLabel(this.store.stage(idea.stageId).name) : null,
         done: idea.doneAt !== null,
       };
-      return this.github.placeIssue(folder, number, place);
+      return this.github.placeIssue(issue, place);
     });
   }
 
@@ -82,25 +80,25 @@ export class IssueSync {
 
   /** Sets the Idea's Issue's title or body, whichever `text` gives. */
   editText(ideaId: string, text: IssueText): Promise<void> {
-    return this.write(ideaId, ({ folder, number }) =>
-      this.github.editIssueText(folder, number, text),
-    );
+    return this.write(ideaId, (issue) => this.github.editIssueText(issue, text));
   }
 
   /**
-   * Queues a write to the Idea's Issue after its open and its earlier writes. The Issue and
-   * folder are read when the write runs, so it goes to the Issue the Idea has by then. A write
-   * that fails is logged; trying it again is #89's.
+   * Queues a write to the Idea's Issue after its open and its earlier writes. The Idea is read
+   * when the write runs, so it writes what the Idea is by then, to the Issue it has by then.
+   * The returned promise never rejects: a write that fails is logged, and trying it again is
+   * #89's.
    */
   private write(
     ideaId: string,
-    send: (target: Target) => Promise<{ error: string } | undefined>,
+    send: (issue: IssueRef, idea: Idea) => Promise<WriteOutcome>,
   ): Promise<void> {
     const before = Promise.all([this.opening.get(ideaId), this.writing.get(ideaId)]);
     const written = before
       .then(async () => {
-        const target = this.target(ideaId);
-        const failed = target && (await send(target));
+        const idea = this.findIdea(ideaId);
+        const issue = idea && this.issueOf(idea);
+        const failed = issue && (await send(issue, idea));
         if (failed) console.error(`Issue for Idea ${ideaId}: ${failed.error}`);
       })
       .catch((error) => console.error(error))
@@ -111,18 +109,21 @@ export class IssueSync {
     return this.inFlight.track(written);
   }
 
-  /** The Idea's Issue and its repo's folder, or undefined when there's nowhere to write. */
-  private target(ideaId: string): Target | undefined {
-    let idea: ReturnType<Store["idea"]>;
+  /** The Idea's Issue, or undefined when it has none or its folder is missing. */
+  private issueOf(idea: Idea): IssueRef | undefined {
+    const number = issueNumber(idea.issue);
+    const { folder } = this.store.workspace(idea.workspaceId);
+    return number !== undefined && isFolder(folder) ? { folder, number } : undefined;
+  }
+
+  /** The Idea, or undefined once it has been removed. */
+  private findIdea(ideaId: string): Idea | undefined {
     try {
-      idea = this.store.idea(ideaId);
+      return this.store.idea(ideaId);
     } catch (error) {
       if (error instanceof NotFound) return undefined;
       throw error;
     }
-    const number = issueNumber(idea.issue);
-    const { folder } = this.store.workspace(idea.workspaceId);
-    return number !== undefined && isFolder(folder) ? { folder, number } : undefined;
   }
 
   /**
@@ -142,11 +143,7 @@ export class IssueSync {
 
   /** Whether the Idea has its Issue, counting a removed Idea as needing none. */
   private hasIssue(ideaId: string): boolean {
-    try {
-      return this.store.idea(ideaId).issue !== "";
-    } catch (error) {
-      if (error instanceof NotFound) return true;
-      throw error;
-    }
+    const idea = this.findIdea(ideaId);
+    return idea === undefined || idea.issue !== "";
   }
 }
