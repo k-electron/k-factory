@@ -1727,15 +1727,17 @@ export class Store {
   }
 
   /**
-   * Keeps `reading` as the plan's usage when it is newer than the one kept (ticket 166): the
-   * limits are the account's, so the newest reading from any Session stands.
+   * Keeps `reading` as the plan's usage unless the one kept is newer (ticket 166): the limits
+   * are the account's, so the newest reading from any Session stands. Readings carry whole
+   * seconds, so one from the same second replaces the kept one; readings are recorded oldest
+   * first.
    */
   recordPlanReading(reading: PlanReading): void {
     this.db
       .prepare(
         `UPDATE plan_usage SET five_hour_percent = ?, five_hour_resets_at = ?,
           seven_day_percent = ?, seven_day_resets_at = ?, read_at = ?
-         WHERE id = 1 AND (read_at IS NULL OR read_at < ?)`,
+         WHERE id = 1 AND (read_at IS NULL OR read_at <= ?)`,
       )
       .run(
         reading.fiveHour?.usedPercentage ?? null,

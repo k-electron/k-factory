@@ -14,6 +14,7 @@ import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pip
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
+import type { PlanReading } from "./meters.ts";
 import { ownerStatusLine } from "./status-line.ts";
 import { NotFound, type OwedPrompt, type Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
@@ -52,6 +53,8 @@ export class Sessions {
   private readonly watches = new Set<ReturnType<typeof setInterval>>();
   /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
   private following: Promise<unknown> = Promise.resolve();
+  /** Each Session's plan reading as k-factory last saw it; undefined before the first look. */
+  private planSeen: Map<string, string> | undefined;
 
   constructor(
     store: Store,
@@ -101,7 +104,7 @@ export class Sessions {
           this.store.noteTranscript(id, conversation, path);
         }
       }
-      for (const { plan } of held.values()) if (plan) this.store.recordPlanReading(plan);
+      for (const plan of this.newPlanReadings(held)) this.store.recordPlanReading(plan);
       for (const { limitedAt } of held.values()) {
         if (limitedAt !== null) this.store.recordRateLimitStop(limitedAt);
       }
@@ -109,6 +112,31 @@ export class Sessions {
     });
     this.following = read.catch(() => {});
     return read;
+  }
+
+  /**
+   * The plan readings in `held` that k-factory hasn't seen before, oldest first, so the newest
+   * is recorded last and an older one still in a pane never wins back. Readings carry whole
+   * seconds, so within a second they go by when k-factory first saw each. On the first look
+   * after a start, which can't tell, only a reading newer than the kept one counts.
+   */
+  private newPlanReadings(held: ReadonlyMap<string, HeldSession>): PlanReading[] {
+    const firstLook = this.planSeen === undefined;
+    const before = this.planSeen ?? new Map<string, string>();
+    const seen = new Map<string, string>();
+    const fresh: PlanReading[] = [];
+    for (const [id, { plan }] of held) {
+      if (!plan) continue;
+      const key = JSON.stringify(plan);
+      seen.set(id, key);
+      if (before.get(id) !== key) fresh.push(plan);
+    }
+    this.planSeen = seen;
+    const kept = firstLook ? this.store.planUsage(Date.now()).readAt : null;
+    // A stable sort keeps tmux's order within a second: a look sees them at the same moment.
+    return fresh
+      .filter((plan) => kept === null || plan.readAt > kept)
+      .sort((a, b) => a.readAt - b.readAt);
   }
 
   async list(): Promise<Session[]> {

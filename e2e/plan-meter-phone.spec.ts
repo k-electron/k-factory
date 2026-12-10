@@ -47,12 +47,8 @@ async function send(sessionId: string, line: string, seen = `got: ${line}`) {
   await expect.poll(() => h.screen(sessionId)).toContain(seen);
 }
 
-/**
- * Sends `line` and waits until the plan reading it brings has reached the server. Readings
- * carry whole seconds and the newest stands, so it waits for a new second first.
- */
+/** Sends `line` and waits until the plan reading it brings has reached the server. */
 async function replyWithPlan(sessionId: string, line: string, fiveHour: number) {
-  await new Promise((done) => setTimeout(done, 1000 - (Date.now() % 1000) + 50));
   await send(sessionId, line);
   await expect
     .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)

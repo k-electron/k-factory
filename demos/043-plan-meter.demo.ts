@@ -45,9 +45,8 @@ test("Plan usage", async ({ page }) => {
     await h.send(sessionId, line);
     await expect.poll(() => h.screen(sessionId)).toContain(seen);
   };
-  /** A reply whose plan reading lands in a new second, since the newest reading stands. */
+  /** A reply, once its plan reading has reached the server. */
   const reply = async (line: string, fiveHour: number) => {
-    await page.waitForTimeout(1000 - (Date.now() % 1000) + 50);
     await send(line);
     await expect
       .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage)
