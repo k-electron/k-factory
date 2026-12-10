@@ -63,6 +63,15 @@ export function useReadersPlace(
   const keepPlace = useCallback(() => {
     const element = scroller.current;
     if (!element) return;
+    // The Owner scrolled since the place was last kept, and the turns changed before the
+    // scroll was reported, as when a new turn lands just then (ticket 143): where they went
+    // is the place, rather than where they were.
+    if (
+      scrolledTo.current !== null &&
+      Math.abs(element.scrollTop - scrolledTo.current) >= 1
+    ) {
+      place.current = atBottom(element) ? { stuck: true } : placeIn(element);
+    }
     const now = place.current;
     if (now.stuck) {
       element.scrollTop = element.scrollHeight;

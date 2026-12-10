@@ -148,6 +148,7 @@ describe("a Session's Transcript", () => {
       status: "ok",
       turns: [],
       before: null,
+      since: expect.any(String),
     });
   });
 
@@ -161,6 +162,7 @@ describe("a Session's Transcript", () => {
         status: "ok",
         turns: [],
         before: null,
+        since: expect.any(String),
       }),
     );
     await h.send(sessionId, "after the clear");

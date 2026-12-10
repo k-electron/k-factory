@@ -42,6 +42,12 @@ export const FELL_BACK_OPTION = "@kf-fell-back";
 /** The pane option the `SessionStart` hook puts its `source` in: startup, resume, clear or compact. */
 export const SOURCE_OPTION = "@kf-source";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
+/**
+ * The pane option that counts the turns Claude Code's hooks have nudged about (ticket 143):
+ * `UserPromptSubmit` and `Stop` each add one, so the Reading view hears of a turn even when
+ * the transcript file's change went unseen.
+ */
+export const NUDGES_OPTION = "@kf-nudges";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -123,6 +129,8 @@ export interface HeldSession {
   exit: ExitStatus | null;
   /** Its resume found no conversation, so a new one started in its place (#150). */
   conversationNotFound: boolean;
+  /** How many times its hooks have nudged that a turn began or ended (ticket 143). */
+  nudges: number;
 }
 
 export class TmuxDriver {
@@ -240,7 +248,7 @@ export class TmuxDriver {
         "-a",
         "-F",
         // The transcript comes last: a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} #{${TRANSCRIPT_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${TRANSCRIPT_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -259,6 +267,7 @@ export class TmuxDriver {
         recorded,
         fellBack,
         source,
+        nudges,
         ...transcript
       ] = line.split(" ");
       if (!name?.startsWith(PREFIX)) continue;
@@ -278,6 +287,7 @@ export class TmuxDriver {
         transcript: transcript.join(" "),
         exit,
         conversationNotFound,
+        nudges: Number(nudges) || 0,
       });
     }
     return held;

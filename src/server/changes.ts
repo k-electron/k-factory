@@ -7,6 +7,7 @@ import type { HeldSession } from "./tmux.ts";
 
 export class Changes {
   private readonly listeners = new Set<() => void>();
+  private readonly transcriptListeners = new Set<(sessionId: string) => void>();
   private timer: NodeJS.Timeout | undefined;
   private lastPanes = "";
   private stopped = false;
@@ -18,6 +19,17 @@ export class Changes {
 
   notify(): void {
     for (const listener of this.listeners) listener();
+  }
+
+  /** Hears of each change to a Session's Transcript that a Device reads (ticket 143). */
+  subscribeTranscripts(listener: (sessionId: string) => void): () => void {
+    this.transcriptListeners.add(listener);
+    return () => this.transcriptListeners.delete(listener);
+  }
+
+  /** Tells every Device reading Session `sessionId` that its Transcript changed. */
+  transcriptChanged(sessionId: string): void {
+    for (const listener of this.transcriptListeners) listener(sessionId);
   }
 
   /**
@@ -57,5 +69,6 @@ export class Changes {
     this.stopped = true;
     clearInterval(this.timer);
     this.listeners.clear();
+    this.transcriptListeners.clear();
   }
 }
