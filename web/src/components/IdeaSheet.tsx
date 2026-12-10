@@ -6,7 +6,7 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,13 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import {
   Select,
   SelectContent,
@@ -430,15 +437,19 @@ function History({
   return (
     <section className="grid gap-2" aria-label="History">
       <h2 className="font-medium">History</h2>
-      <ol className="grid gap-1">
+      <ItemGroup>
         {events.map((event) =>
           "move" in event ? (
-            <li key={event.move.id} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">
-                {moveLabel(stages, event.move)}
-              </span>
-              <When at={event.at} />
-            </li>
+            <HistoryRow key={event.move.id}>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="block w-auto truncate font-normal">
+                  {moveLabel(stages, event.move)}
+                </ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <When at={event.at} />
+              </ItemActions>
+            </HistoryRow>
           ) : (
             <SessionItem
               key={event.open.id}
@@ -449,8 +460,17 @@ function History({
             />
           ),
         )}
-      </ol>
+      </ItemGroup>
     </section>
+  );
+}
+
+/** One row of the History: a shadcn Item that reads as a list item. */
+function HistoryRow({ children }: { children: ReactNode }) {
+  return (
+    <Item role="listitem" size="sm" className="flex-nowrap gap-2 px-0 py-1">
+      {children}
+    </Item>
   );
 }
 
@@ -480,47 +500,51 @@ function SessionItem({
 }) {
   const state = session?.state ?? "stopped";
   return (
-    <li className="flex items-center gap-2 text-sm">
-      <Badge variant={state === "stopped" ? "outline" : "secondary"}>
-        {SESSION_STATE_LABELS[state]}
-      </Badge>
-      {session?.attention && newest ? (
-        <Badge
-          variant="outline"
-          className="border-status-attention text-status-attention"
-        >
-          {ATTENTION_WORDS[session.attention]}
+    <HistoryRow>
+      <ItemContent className="min-w-0 flex-row items-center gap-2">
+        <Badge variant={state === "stopped" ? "outline" : "secondary"}>
+          {SESSION_STATE_LABELS[state]}
         </Badge>
-      ) : null}
-      {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
-      <span className="min-w-0 flex-1 truncate">
-        Session at {placeLabel(stages, open.stageId)}
-        {open.carriedOn ? ", carried on" : ""}
-        {session ? ` · ${session.launch.model}` : ""}
-      </span>
-      <When at={open.createdAt} />
-      {session && newest && state !== "stopped" ? (
-        <>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Open terminal"
-            onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+        {session?.attention && newest ? (
+          <Badge
+            variant="outline"
+            className="border-status-attention text-status-attention"
           >
-            <TerminalSquare />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label={state === "running" ? "Stop Session" : "Close Session"}
-            onClick={() => void api.stopSession(session.id)}
-          >
-            <Square />
-          </Button>
-        </>
-      ) : null}
-    </li>
+            {ATTENTION_WORDS[session.attention]}
+          </Badge>
+        ) : null}
+        {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
+        <ItemTitle className="block w-auto min-w-0 flex-1 truncate font-normal">
+          Session at {placeLabel(stages, open.stageId)}
+          {open.carriedOn ? ", carried on" : ""}
+          {session ? ` · ${session.launch.model}` : ""}
+        </ItemTitle>
+      </ItemContent>
+      <ItemActions className="gap-1">
+        <When at={open.createdAt} />
+        {session && newest && state !== "stopped" ? (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label="Open terminal"
+              onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+            >
+              <TerminalSquare />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label={state === "running" ? "Stop Session" : "Close Session"}
+              onClick={() => void api.stopSession(session.id)}
+            >
+              <Square />
+            </Button>
+          </>
+        ) : null}
+      </ItemActions>
+    </HistoryRow>
   );
 }
