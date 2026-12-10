@@ -1,10 +1,28 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#1a1a1a" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="" />
+    <script>
+      // The Appearance before the page draws, so the first frame isn't the other colour scheme
+      // and the browser's bars already match (ticket 123). web/src/appearance.ts follows it from
+      // then on. The two colours are Primer's page backgrounds, as in web/src/index.css.
+      (() => {
+        let choice = null;
+        try {
+          choice = localStorage.getItem("k-factory.appearance");
+        } catch {}
+        const dark =
+          choice === "dark" ||
+          (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.classList.add("dark");
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", dark ? "#0d1117" : "#ffffff");
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>k-factory</title>

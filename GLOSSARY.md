@@ -19,6 +19,10 @@ The **Host**'s hourly move to the newest `main`, built and tested before it repl
 A phone, tablet or computer on the **Owner**'s tailnet with k-factory open.
 _Avoid_: client, browser
 
+**Appearance**:
+Whether a **Device** shows k-factory light or dark: following the **Device**'s own colour scheme, or the **Owner**'s choice of light or dark, kept on that **Device**.
+_Avoid_: mode, theme
+
 **Workspace**:
 A project folder on the **Host**, with its **Ideas** and its **Overrides**. One per folder.
 _Avoid_: project, repo

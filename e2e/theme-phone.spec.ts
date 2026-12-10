@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { computedColour } from "./colour.ts";
 
 let h: Harness;
 
@@ -25,18 +26,6 @@ async function workspaceWithIdea() {
   return { wsId: ws.body.id, ideaId: idea.body.id };
 }
 
-/** The colour `token` computes to on this page, for comparing with what an element shows. */
-function tokenColour(page: Page, token: string): Promise<string> {
-  return page.evaluate<string>(`(() => {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = "var(${token})";
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return colour;
-  })()`);
-}
-
 test("the terminal is drawn in the theme's background", async ({ page }) => {
   const { ideaId } = await workspaceWithIdea();
   const grill = (await h.state()).stages.find((s) => s.name === "Grill");
@@ -46,7 +35,7 @@ test("the terminal is drawn in the theme's background", async ({ page }) => {
   await page.goto(`${h.base}/s/${moved.body.sessionId}`);
   await expect(page.locator(".xterm-scrollable-element")).toBeVisible();
 
-  const background = await tokenColour(page, "--background");
+  const background = await computedColour(page, "var(--background)");
   const shown = await page.evaluate<string[]>(`[
     getComputedStyle(document.querySelector(".xterm-scrollable-element")).backgroundColor,
     getComputedStyle(document.querySelector(".xterm").parentElement.parentElement).backgroundColor,

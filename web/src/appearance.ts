@@ -1,0 +1,63 @@
+/**
+ * The Appearance a Device shows k-factory in (ticket 123): its own colour scheme, followed while a
+ * page is open, unless the Owner chose light or dark on it. The choice is kept in this Device's
+ * storage and never reaches the Host. `web/index.html` applies it once before the page draws, so
+ * the first frame is already right; this keeps it right afterwards.
+ */
+
+export type Appearance = "system" | "light" | "dark";
+export type ColorScheme = "light" | "dark";
+
+/** Where the Owner's choice is kept; `web/index.html` reads the same key. */
+export const APPEARANCE_KEY = "k-factory.appearance";
+
+/** Fired on `window` once each time the colour scheme shown changes, for what draws its own colours. */
+export const COLOR_SCHEME_CHANGED = "kf-color-scheme";
+
+const DEVICE_DARK = "(prefers-color-scheme: dark)";
+
+/** The Owner's choice on this Device; anything unknown, or nothing, follows the Device. */
+export function storedAppearance(): Appearance {
+  try {
+    const stored = localStorage.getItem(APPEARANCE_KEY);
+    return stored === "light" || stored === "dark" ? stored : "system";
+  } catch {
+    return "system";
+  }
+}
+
+function colorScheme(): ColorScheme {
+  const choice = storedAppearance();
+  if (choice !== "system") return choice;
+  return window.matchMedia(DEVICE_DARK).matches ? "dark" : "light";
+}
+
+function show() {
+  const root = document.documentElement;
+  const dark = colorScheme() === "dark";
+  const changed = root.classList.contains("dark") !== dark;
+  root.classList.toggle("dark", dark);
+  // The browser's own bars take the page's background.
+  const background = getComputedStyle(root).getPropertyValue("--background").trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
+  if (changed) window.dispatchEvent(new Event(COLOR_SCHEME_CHANGED));
+}
+
+/** Keeps the Owner's choice on this Device and shows it at once. */
+export function chooseAppearance(choice: Appearance): void {
+  try {
+    if (choice === "system") localStorage.removeItem(APPEARANCE_KEY);
+    else localStorage.setItem(APPEARANCE_KEY, choice);
+  } catch {
+    // Storage unavailable: the choice just doesn't survive a reload.
+  }
+  show();
+}
+
+/** Shows the Appearance now and whenever the Device switches; returns a stop. */
+export function followAppearance(): () => void {
+  const device = window.matchMedia(DEVICE_DARK);
+  show();
+  device.addEventListener("change", show);
+  return () => device.removeEventListener("change", show);
+}
