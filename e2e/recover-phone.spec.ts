@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -38,14 +38,16 @@ function checkoutWithAChange(): void {
 }
 
 /** The Grill Session's Idea, its Session stopped, with its sheet open at Recover. */
-async function recovering(page: Page) {
-  const sessionId = await openGrillSession(h, page);
+async function recovering(page: Page, opened?: string, loads = true) {
+  const sessionId = opened ?? (await openGrillSession(h, page));
   await h.api("DELETE", `/api/sessions/${sessionId}`);
   await page.goBack();
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Recover" }).click();
   await expect(sheet.getByRole("heading", { name: "Recover" })).toBeVisible();
+  if (loads)
+    await expect(sheet.getByRole("region", { name: "Unsaved work" })).toBeVisible();
   return { sheet, sessionId };
 }
 
@@ -103,4 +105,52 @@ test("a failed Carry on says why at its button", async ({ page }) => {
     .first();
   await carryOn.click();
   await expectCalloutAt(page, carryOn, "A running Session is in this conversation");
+});
+
+test("a conversation whose transcript is gone says so, with how long ago it was", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await h.send(sessionId, "first thoughts");
+  const { transcript } = await eventually(async () => {
+    const seen = await h.tmux.reported(sessionId);
+    expect(seen?.transcript).toBeTruthy();
+    return seen as { transcript: string };
+  });
+  await pause(500); // k-factory's poll keeps what was reported
+  rmSync(transcript);
+  const { sheet } = await recovering(page, sessionId);
+  const row = sheet
+    .getByRole("region", { name: "Conversations" })
+    .getByRole("listitem")
+    .first();
+  await expect(row).toContainText("Transcript missing");
+  await expect(row).toContainText("just now");
+});
+
+test("a clean folder has nothing to save", async ({ page }) => {
+  checkoutWithAChange();
+  git("commit", "-q", "-am", "Saved");
+  const { sheet } = await recovering(page);
+  const work = sheet.getByRole("region", { name: "Unsaved work" });
+  await expect(work).toContainText("Nothing to save");
+  await expect(work.getByRole("button", { name: "Save to a branch" })).toHaveCount(0);
+});
+
+test("a failed read says so, and Retry reads again", async ({ page }) => {
+  let failing = true;
+  await page.route(/\/recover$/, (route) =>
+    failing
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Internal error" }),
+        })
+      : route.continue(),
+  );
+  const { sheet } = await recovering(page, undefined, false);
+  await expect(sheet).toContainText("Couldn't read what there is to recover");
+  failing = false;
+  await sheet.getByRole("button", { name: "Retry" }).click();
+  await expect(sheet.getByRole("region", { name: "Conversations" })).toBeVisible();
 });
