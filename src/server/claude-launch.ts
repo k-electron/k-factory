@@ -3,7 +3,7 @@ import {
   type LaunchOptions,
   launchFlags,
 } from "../shared/launch-options.ts";
-import { WAITING_OPTION } from "./tmux.ts";
+import { CONVERSATION_OPTION, TRANSCRIPT_OPTION, WAITING_OPTION } from "./tmux.ts";
 
 /** Which Claude conversation a Session runs, and whether it carries on a saved one. */
 export interface Conversation {
@@ -29,6 +29,29 @@ function silentHook(...steps: string[]): string {
  */
 const READY_HOOK = silentHook(
   '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
+);
+
+/** A `sed` script printing the string value of the JSON key `key` on its one line. */
+function sedJsonString(key: string): string {
+  return `'s/.*"${key}"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p'`;
+}
+
+/**
+ * This `SessionStart` hook records the conversation running in its pane and the transcript
+ * file Claude Code keeps it in, as k-bench does: on launch, resume, `/clear`, `/resume` and
+ * compaction alike, so the Reading view follows whatever Claude Code is on (#141). It takes
+ * `session_id` and `transcript_path` from its stdin and sets both pane options in one tmux
+ * call, the path empty when there is none, so a path never outlives its conversation. The
+ * values go as arguments, so they can't inject a tmux command; the server checks them
+ * (`reportedTranscript`).
+ */
+const CONVERSATION_HOOK = silentHook(
+  "input=$(tr -d '\\n');",
+  `id=$(printf '%s' "$input" | sed -n ${sedJsonString("session_id")});`,
+  `transcript=$(printf '%s' "$input" | sed -n ${sedJsonString("transcript_path")});`,
+  '[ -n "$id" ] && [ -n "$TMUX_PANE" ] &&',
+  `tmux set-option -p -t "$TMUX_PANE" ${CONVERSATION_OPTION} "$id"`,
+  `\\; set-option -p -t "$TMUX_PANE" ${TRANSCRIPT_OPTION} "$transcript";`,
 );
 
 /**
@@ -97,7 +120,14 @@ type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }
 /** The hooks every launch passes: the ready hook, and those that keep Waiting (#5). */
 function hooks(): Record<string, HookGroup[]> {
   const all: Record<string, HookGroup[]> = {
-    SessionStart: [{ hooks: [{ type: "command", command: READY_HOOK }] }],
+    SessionStart: [
+      {
+        hooks: [
+          { type: "command", command: CONVERSATION_HOOK },
+          { type: "command", command: READY_HOOK },
+        ],
+      },
+    ],
   };
   for (const { event, waiting, matcher, ignore } of WAITING_EVENTS) {
     const group: HookGroup = {

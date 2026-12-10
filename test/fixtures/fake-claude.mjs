@@ -14,8 +14,23 @@
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
 // `/bell` rings the terminal bell.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
+// Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
+// Claude Code's shape, and `SessionStart`'s `transcript_path` names it (#141). Each line sent
+// adds the Owner's message and, once answered, a made-up reply ("Made-up reply to: <line>").
+// A `no-transcript-path` file in `$KF_TEST_LOG` leaves `transcript_path` out, and a
+// `misnamed-transcript-path` file names a file not named for the conversation.
+// `/transcript SECTION` adds a made-up section instead of a turn (see SECTIONS), and `/clear`
+// starts a new conversation, as Claude Code's does. All of it is made up: no real names,
+// hosts, paths or logins.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const dir = process.env.KF_TEST_LOG;
@@ -78,6 +93,27 @@ function send() {
   input = "";
   writeFileSync(saved, "");
   appendFileSync(`${log}.input`, `${line}\n`);
+  const section = line.match(/^\/transcript (\w+)$/)?.[1];
+  if (section) {
+    record(...SECTIONS[section]());
+    process.stdout.write(`\r\nwrote transcript ${section}\r\n> `);
+    return;
+  }
+  // Cuts the transcript to its first half, as nothing Claude Code does would, so a cursor
+  // past the new end has nothing to point at (#141).
+  if (line === "/shrink-transcript") {
+    const text = readFileSync(transcriptPath(), "utf8");
+    writeFileSync(transcriptPath(), text.slice(0, Math.floor(text.length / 2)));
+    process.stdout.write(`\r\nshrank transcript\r\n> `);
+    return;
+  }
+  if (line === "/clear") {
+    conversation = randomUUID();
+    runHooks("SessionStart", startPayload("clear"));
+    process.stdout.write(`\r\ncleared\r\n> `);
+    return;
+  }
+  record(userEntry(line));
   runHooks("UserPromptSubmit", { prompt: line });
   process.stdout.write(`\r\ngot: ${line.replaceAll("\n", "\r\n")}\r\n`);
   const print = line.match(/^\/print (\d+)$/);
@@ -114,7 +150,7 @@ function send() {
     },
     "/ask-then-compact": () => {
       runHooks("PermissionRequest", { tool_name: "Bash" });
-      runHooks("SessionStart", { source: "compact" });
+      runHooks("SessionStart", startPayload("compact"));
     },
   }[line];
   if (stopsForTheOwner) {
@@ -127,9 +163,144 @@ function send() {
     process.stdout.write("fake claude exited\r\n");
     process.exit(0);
   }
+  record(assistantEntry(`Made-up reply to: ${line}`));
   runHooks("Stop", {});
   process.stdout.write("> ");
 }
+
+/** The transcript file of the conversation running now. */
+function transcriptPath() {
+  const name = existsSync(join(dir, "misnamed-transcript-path"))
+    ? "not-this-conversation"
+    : conversation;
+  return join(dir, "transcripts", `${name}.jsonl`);
+}
+
+/** `SessionStart`'s input, from `source`, naming the transcript unless told not to. */
+function startPayload(source) {
+  return existsSync(join(dir, "no-transcript-path"))
+    ? { source }
+    : { source, transcript_path: transcriptPath() };
+}
+
+/** Appends `entries` to the conversation's transcript, one JSON line each. */
+function record(...entries) {
+  mkdirSync(join(dir, "transcripts"), { recursive: true });
+  const lines = entries.map((entry) =>
+    typeof entry === "string" ? entry : JSON.stringify(entry),
+  );
+  appendFileSync(transcriptPath(), lines.map((line) => `${line}\n`).join(""));
+}
+
+/** The Owner's message `text`, as Claude Code records it. */
+function userEntry(text) {
+  return {
+    type: "user",
+    uuid: randomUUID(),
+    parentUuid: null,
+    isSidechain: false,
+    sessionId: conversation,
+    origin: { kind: "human" },
+    message: { role: "user", content: text },
+  };
+}
+
+/** Claude's message of `content` blocks (or one text block), as Claude Code records it. */
+function assistantEntry(content, extra = {}) {
+  return {
+    type: "assistant",
+    uuid: randomUUID(),
+    parentUuid: null,
+    isSidechain: false,
+    sessionId: conversation,
+    ...extra,
+    message: {
+      role: "assistant",
+      type: "message",
+      content: typeof content === "string" ? [{ type: "text", text: content }] : content,
+    },
+  };
+}
+
+function toolUse(id, name, input) {
+  return assistantEntry([{ type: "tool_use", id, name, input }]);
+}
+
+function toolResult(id, content, isError) {
+  return {
+    type: "user",
+    uuid: randomUUID(),
+    parentUuid: null,
+    isSidechain: false,
+    message: {
+      role: "user",
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: id,
+          content,
+          ...(isError ? { is_error: true } : {}),
+        },
+      ],
+    },
+  };
+}
+
+/** The made-up transcript sections `/transcript SECTION` adds. */
+const SECTIONS = {
+  // Two short turns, with bookkeeping between them, one line of it longer than the reader
+  // reads at a time, and an entry type the reader doesn't know.
+  basic: () => [
+    userEntry("Please tidy the made-up notes."),
+    assistantEntry("Tidied the made-up notes."),
+    {
+      type: "file-history-snapshot",
+      messageId: "m-1",
+      snapshot: { padding: "x".repeat(70_000) },
+    },
+    { type: "ai-title", aiTitle: "Made-up title" },
+    userEntry("And the second list?"),
+    assistantEntry("The second list is tidy too."),
+    { type: "kf-unknown-entry", uuid: "x-1", something: 42 },
+  ],
+  // One turn of thinking and tool calls: a Bash call, a failing Read, an Agent with a line of
+  // the subagent's own conversation, a result far longer than a Transcript keeps, and a line
+  // that isn't JSON.
+  tools: () => [
+    userEntry("Please check the made-up project."),
+    assistantEntry([
+      { type: "thinking", thinking: "Made-up thinking.", signature: "c2ln" },
+    ]),
+    toolUse("toolu_bash", "Bash", { command: "git status\ngit log -1" }),
+    toolResult("toolu_bash", "On branch made-up\nnothing to commit"),
+    toolUse("toolu_read", "Read", { file_path: "/project/missing.txt" }),
+    toolResult("toolu_read", "File does not exist.", true),
+    toolUse("toolu_agent", "Agent", { description: "Look around the made-up project" }),
+    assistantEntry("The subagent's own made-up words.", { isSidechain: true }),
+    toolResult("toolu_agent", [{ type: "text", text: "Made-up agent summary." }]),
+    toolUse("toolu_long", "Bash", { command: "cat made-up.log" }),
+    toolResult(
+      "toolu_long",
+      Array.from({ length: 3000 }, (_, n) => `made-up log line ${n + 1}`).join("\n"),
+    ),
+    '{"type":"user","message":{"role":"user","content":"this made-up line is cut off',
+    assistantEntry("Checked the made-up project."),
+  ],
+  // One turn whose reply is Markdown: a heading, a list, a code block, a web address, a file
+  // path, and text that would be HTML.
+  markdown: () => [
+    userEntry("Show me the made-up plan."),
+    assistantEntry(
+      "## Made-up plan\n\n- Tidy the made-up notes\n- Read notes/plan.md again\n\n```ts\nconst answer = 42;\n```\n\nThe made-up guide is at https://links.example.test/guide and <b>not html</b> stays text.",
+    ),
+  ],
+  // 45 turns, `made-up question 1` to `made-up question 45`, enough for three pages.
+  many: () =>
+    Array.from({ length: 45 }, (_, n) => [
+      userEntry(`made-up question ${n + 1}`),
+      assistantEntry(`Made-up answer ${n + 1}:${" more made-up words".repeat(80)}`),
+    ]).flat(),
+};
 
 /**
  * Runs the `event` hooks given in `--settings`, as Claude Code does: each group whose matcher
@@ -160,6 +331,6 @@ function runHooks(event, payload) {
 const hold = join(dir, "hold-ready");
 const ready = () => {
   if (existsSync(hold)) return setTimeout(ready, 50);
-  runHooks("SessionStart", { source: resume ? "resume" : "startup" });
+  runHooks("SessionStart", startPayload(resume ? "resume" : "startup"));
 };
 ready();
