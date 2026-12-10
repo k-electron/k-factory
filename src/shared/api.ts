@@ -247,6 +247,15 @@ export interface OpenSessionResponse {
   sessionId: string;
 }
 
+/**
+ * The body of `POST /api/sessions/:id/messages`, which pastes the Compose field's text into the
+ * Session's Claude Code and presses Enter, and of `POST /api/sessions/:id/draft`, which pastes
+ * it unsent (ticket 144).
+ */
+export interface ComposeRequest {
+  text: string;
+}
+
 export const TERMINAL_PATH = "/api/terminal/";
 
 /** The WebSocket close code that says the Session has ended, so the page stops reconnecting. */
