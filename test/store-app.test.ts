@@ -23,6 +23,8 @@ const UNDO_MIGRATION: Record<number, string> = {
   4: `ALTER TABLE ideas DROP COLUMN done_at;
       ALTER TABLE moves DROP COLUMN from_done;
       ALTER TABLE moves DROP COLUMN to_done;`,
+  5: `DROP TABLE routes;
+      ALTER TABLE moves DROP COLUMN route_name;`,
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */
@@ -153,6 +155,39 @@ test("an install's Done Stage goes, and the Ideas at it become Done with the Mov
     fromStageId: done.id,
     toStageId: null,
     toDone: true,
+  });
+  reopened.close();
+});
+
+test("an install's Stages get the default routes where names match, else a route to the next Stage, and the last can finish", () => {
+  const store = new Store(dir);
+  const byName = (name: string) => {
+    const found = store.stages().find((s) => s.name === name);
+    if (!found) throw new Error(`No ${name}`);
+    return found;
+  };
+  store.updateStage(byName("Build").id, { name: "Implement" });
+  store.addStage("Polish");
+  store.close();
+  rewind(5); // before routes
+
+  const reopened = new Store(dir);
+  const stages = reopened.stages();
+  const place = (id: string | null) =>
+    id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "?");
+  const shape = Object.fromEntries(
+    stages.map((s) => [
+      s.name,
+      s.routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + place(r.toStageId)),
+    ]),
+  );
+  expect(shape).toEqual({
+    Grill: ["→ Spec"],
+    Spec: ["→ Tickets", "Needs more grilling → Grill"],
+    Tickets: ["→ Implement"],
+    Implement: ["→ Review"],
+    Review: ["→ Done"],
+    Polish: ["→ Done"],
   });
   reopened.close();
 });
