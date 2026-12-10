@@ -187,3 +187,12 @@ test("an ended Session is never retried, and close stops for good", () => {
   expect(sockets).toHaveLength(1);
   expect(wake).toBeUndefined();
 });
+
+test("it says whether a socket is open now", () => {
+  const terminal = connection();
+  expect(terminal.connected()).toBe(false);
+  latest().opens();
+  expect(terminal.connected()).toBe(true);
+  latest().drops();
+  expect(terminal.connected()).toBe(false);
+});
