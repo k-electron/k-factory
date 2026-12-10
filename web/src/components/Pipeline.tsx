@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
+import type { DropTarget, Reach } from "../drag";
 import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
+import { landIn } from "../move";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
-import { BoardDrag, type Reachable } from "./BoardDrag";
+import { BoardDrag } from "./BoardDrag";
 import { FinishConfirmation } from "./FinishConfirmation";
 import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
@@ -87,10 +89,10 @@ export function Pipeline({
       onOpen={() => setOpenIdeaId(idea.id)}
     />
   );
-  const metroLine = (line: BoardLine, reachable: Reachable) => (
+  const metroLine = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
     <MetroLine
       lineKey={tabOf(line)}
-      reachable={(stop) => reachable(tabOf(line), stop)}
+      reach={reach}
       stages={line.stages}
       color={line.color}
       axis={vertical ? "column" : "row"}
@@ -109,16 +111,20 @@ export function Pipeline({
     <FinishConfirmation sessions={state.sessions}>
       <BoardDrag
         ideas={ideas}
+        stages={state.stages}
         lines={new Map(lines.map((line) => [tabOf(line), line]))}
         chipFlow={chipFlow}
+        // Beside a terminal, it switches to the Session a drop opens; the board stays put (#94).
+        land={currentIdeaId === undefined ? () => {} : landIn}
       >
-        {(reachable) => (
+        {(reach) => (
           <div className="grid grid-cols-1 gap-4">
             <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
               <Stop
                 stop={{ id: IDEA_QUEUE, name: "Idea queue" }}
                 axis={vertical ? "column" : "row"}
                 count={queued.length}
+                drop={{ target: { lineKey: null, stop: IDEA_QUEUE }, reach, color: null }}
               >
                 <AddIdeaForm workspaceId={workspace.id} />
                 {queued.map(chip)}
@@ -148,7 +154,7 @@ export function Pipeline({
                     value={tabOf(line)}
                     data-flow-color={line.color ?? undefined}
                   >
-                    {metroLine(line, reachable)}
+                    {metroLine(line, reach)}
                   </TabsContent>
                 ))}
               </Tabs>
@@ -163,7 +169,7 @@ export function Pipeline({
                   <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
                     {lineName(line)}
                   </h3>
-                  <div className="overflow-x-auto">{metroLine(line, reachable)}</div>
+                  <div className="overflow-x-auto">{metroLine(line, reach)}</div>
                 </section>
               ))
             )}

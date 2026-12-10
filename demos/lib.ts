@@ -94,3 +94,45 @@ export async function swipe(target: Locator, distance: number, ms: number) {
   await touch("touchEnd", start + distance);
   await cdp.detach();
 }
+
+/**
+ * Holds one finger on `from` until the chip lifts, carries it to `to` and holds it there for
+ * `ms` with `caption` beside it, then lifts the finger: a long-press drag (#96).
+ */
+export async function holdAndDrag(
+  from: Locator,
+  to: Locator,
+  caption: string,
+  ms = READ_MS,
+) {
+  const page = from.page();
+  const a = await onScreen(from);
+  const b = await onScreen(to);
+  const start = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+  const end = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  await page.evaluate(`window.__demo.tap(${start.x}, ${start.y})`);
+  await touch("touchStart", start.x, start.y);
+  await wait(page, 600);
+  const steps = 20;
+  for (let step = 1; step <= steps; step++) {
+    const x = start.x + ((end.x - start.x) * step) / steps;
+    const y = start.y + ((end.y - start.y) * step) / steps;
+    await touch("touchMove", x, y);
+    await page.evaluate(`window.__demo.tap(${x}, ${y})`);
+    await wait(page, 40);
+  }
+  await page.evaluate(
+    `window.__demo.spot(${JSON.stringify(b)}, ${JSON.stringify(caption)})`,
+  );
+  await wait(page, ms);
+  await page.evaluate("window.__demo.clear()");
+  await touch("touchEnd", end.x, end.y);
+  await cdp.detach();
+  await wait(page, 800);
+}
