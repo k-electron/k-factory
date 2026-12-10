@@ -2,18 +2,17 @@ import { CircleCheck, CircleDashed, Lock } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Item,
   ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
   ItemMedia,
-  ItemTitle,
 } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Ticket } from "../../../src/shared/api.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
 import { ticketCount, ticketWords } from "../tickets";
+import { ListRow, ListRowTitle } from "./ListRow";
 
 /**
  * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
@@ -44,13 +43,8 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
   const waiting = !ticket.done && ticket.waitingOn.length > 0;
   const Icon = ticket.done ? CircleCheck : waiting ? Lock : CircleDashed;
   return (
-    <Item
-      role="listitem"
-      aria-label={ticketWords(ticket)}
-      size="sm"
-      className="flex-nowrap items-start gap-2 px-0 py-1.5"
-    >
-      <ItemMedia>
+    <ListRow aria-label={ticketWords(ticket)}>
+      <ItemMedia className="translate-y-0.5 self-start">
         <Icon
           aria-hidden
           className={cn(
@@ -60,21 +54,16 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
         />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
-        <ItemTitle
-          className={cn(
-            "w-auto font-normal",
-            ticket.done && "text-muted-foreground line-through",
-          )}
-        >
+        <ListRowTitle className={cn(ticket.done && "text-muted-foreground line-through")}>
           {ticket.title}
-        </ItemTitle>
+        </ListRowTitle>
         {waiting ? (
-          <ItemDescription className="text-xs">
+          <ItemDescription className="line-clamp-none text-xs">
             Waits on {waitingOnWords(ticket)}
           </ItemDescription>
         ) : null}
       </ItemContent>
-      <ItemActions>
+      <ItemActions className="self-start">
         <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
           <a
             href={ticket.url}
@@ -86,6 +75,6 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
           </a>
         </Button>
       </ItemActions>
-    </Item>
+    </ListRow>
   );
 }
