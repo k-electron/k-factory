@@ -30,4 +30,4 @@ commits, docs or screenshots. Use placeholders such as `<your-host>.<tailnet>.ts
 Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
 GitHub CI runs only on pull requests to `main` and on `main`.
 
-Every UI change is checked on a phone-sized screen first.
+Every UI change is checked on a phone-sized screen first. Every UI change also follows `docs/ux-principles.md` (the UX philosophy) and `docs/design-language.md` (tokens, which shadcn component for which job, patterns and voice). A spec that touches the UI states each feature's job, how often it comes up, its context and what a mistake costs, then the principles and patterns that place it; an existing component is never the reason (ADR 0028).

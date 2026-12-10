@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
@@ -96,6 +97,8 @@ export function TerminalPage({
 
   const ending = session?.ending ?? null;
   const carrying = useCarryOn(sessionId);
+  // A failed Close keeps the Owner in the terminal and says why (ticket 170).
+  const closing = useAction();
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
@@ -151,12 +154,20 @@ export function TerminalPage({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void api.stopSession(sessionId).then(back)}
+              disabled={closing.busy}
+              onClick={async () => {
+                if (await closing.run(() => api.stopSession(sessionId))) back();
+              }}
             >
               Close
             </Button>
           </AlertDescription>
         </Alert>
+      ) : null}
+      {exited && !ended && closing.error ? (
+        <div className="m-2">
+          <ErrorAlert error={closing.error} />
+        </div>
       ) : null}
       {ending?.kind === "stopped" ? (
         <Alert className="m-2 w-auto">
