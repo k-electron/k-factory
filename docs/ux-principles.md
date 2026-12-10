@@ -48,20 +48,20 @@ happened.
 
 ## Where each kind of information lives
 
-| Information | Lifetime | Attention | Carried by |
-| --- | --- | --- | --- |
-| Session Waiting or Bell | Until answered or seen | Glanceable, rolled up | Icon and words on the chip; count on the Flow tab, Workspace card and TopBar; page title prefix |
-| Session Exited or Stopped | Until carried on or closed | Ambient on the chip; one notice on its own page | Chip state; one `Alert` with Carry on and Close |
-| Terminal reconnecting | Seconds | Ambient | `Badge` with a spinner, `role="status"` |
-| Host or event stream unreachable | While it lasts | Notice, not dismissible | Warning `Alert` under the TopBar, with the data's age |
-| GitHub read status | While it lasts | Ambient; attention colour on trouble | Status line under the TopBar |
-| A failed action | Until the next action or a dismiss | Notice, beside the control | `ErrorAlert`, input kept |
-| An action that worked | None | None | The result itself |
-| Loading, 1 to 10 s | Seconds | Ambient | `Spinner` or `Skeleton` in place |
-| An irreversible choice | A moment | Blocking | `AlertDialog` naming the item |
-| Context fill, per Session | Changes each turn | Ambient; glanceable past its line | Meter in the Session TopBar and the Idea sheet; `Popover` for detail |
-| Plan usage, account-wide | Changes each turn | Ambient; notice when work is limited | Meter on the Home and Workspace TopBars; Settings; `Alert` at the limit |
-| A failed Update | Until the next good Update | Notice on Home | Warning `Alert` |
-| Moves, Session opens, endings | For good | On request | History in the Idea sheet |
+| Information                      | Lifetime                           | Attention                                       | Carried by                                                                                      |
+| -------------------------------- | ---------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Session Waiting or Bell          | Until answered or seen             | Glanceable, rolled up                           | Icon and words on the chip; count on the Flow tab, Workspace card and TopBar; page title prefix |
+| Session Exited or Stopped        | Until carried on or closed         | Ambient on the chip; one notice on its own page | Chip state; one `Alert` with Carry on and Close                                                 |
+| Terminal reconnecting            | Seconds                            | Ambient                                         | `Badge` with a spinner, `role="status"`                                                         |
+| Host or event stream unreachable | While it lasts                     | Notice, not dismissible                         | Warning `Alert` under the TopBar, with the data's age                                           |
+| GitHub read status               | While it lasts                     | Ambient; attention colour on trouble            | Status line under the TopBar                                                                    |
+| A failed action                  | Until the next action or a dismiss | Notice, beside the control                      | `ErrorAlert`, input kept                                                                        |
+| An action that worked            | None                               | None                                            | The result itself                                                                               |
+| Loading, 1 to 10 s               | Seconds                            | Ambient                                         | `Spinner` or `Skeleton` in place                                                                |
+| An irreversible choice           | A moment                           | Blocking                                        | `AlertDialog` naming the item                                                                   |
+| Context fill, per Session        | Changes each turn                  | Ambient; glanceable past its line               | Meter in the Session TopBar and the Idea sheet; `Popover` for detail                            |
+| Plan usage, account-wide         | Changes each turn                  | Ambient; notice when work is limited            | Meter on the Home and Workspace TopBars; Settings; `Alert` at the limit                         |
+| A failed Update                  | Until the next good Update         | Notice on Home                                  | Warning `Alert`                                                                                 |
+| Moves, Session opens, endings    | For good                           | On request                                      | History in the Idea sheet                                                                       |
 
 At most one notice shows at a time in a place; the most urgent wins and the rest wait their turn.
