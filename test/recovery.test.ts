@@ -479,7 +479,7 @@ describe("a k-factory restart types the Prompts it still owed (#151)", () => {
       204,
     );
     const { sessionId, release } = await grillingNotReady();
-    const ideaId = (await sessionOf(sessionId)).ideaId;
+    const ideaId = (await sessionOf(sessionId)).ideaId ?? "";
     await h.restart();
 
     expect(await moveTo(ideaId, "Spec")).toBe(sessionId);

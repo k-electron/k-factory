@@ -176,6 +176,7 @@ export function createApp({
     store.workspace(id);
     const ideas = store.ideas().filter((idea) => idea.workspaceId === id);
     await sessions.endForIdeas(new Set(ideas.map((idea) => idea.id)));
+    await sessions.endForWorkspace(id);
     store.deleteWorkspace(id);
     return c.body(null, 204);
   });
@@ -186,6 +187,13 @@ export function createApp({
     store.workspace(id);
     await issues.sync(id);
     return c.body(null, 204);
+  });
+
+  // Taking the offer of Skills setup (ticket 199): its Workspace Session, opened or, while it
+  // runs, the one already open.
+  app.post("/api/workspaces/:id/skills-setup", async (c) => {
+    const sessionId = await sessions.openSkillsSetup(c.req.param("id"));
+    return c.json({ sessionId } satisfies OpenSessionResponse, 201);
   });
 
   app.put("/api/workspaces/:id/overrides/:stageId", async (c) => {
