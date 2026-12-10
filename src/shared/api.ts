@@ -142,6 +142,11 @@ export interface Session {
   attention: SessionAttention | null;
   /** Why it is no longer running; null while it runs (#149). */
   ending: SessionEnding | null;
+  /**
+   * Its resume found no conversation, as when Claude Code's transcript is gone, so a new one
+   * started in its place (#150).
+   */
+  conversationNotFound: boolean;
 }
 
 /** How Claude Code ended: its exit code, or the signal that stopped it; null when unknown. */

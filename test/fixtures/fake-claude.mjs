@@ -12,7 +12,7 @@
 // Claude Code does when it needs the Owner (#5): `/ask` (a permission prompt), `/question`
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
-// `/bell` rings the terminal bell.
+// `/bell` rings the terminal bell. `/fail` ends the program with exit code 1.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
 // Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
 // Claude Code's shape, and `SessionStart`'s `transcript_path` names it (#141). Each line sent
@@ -163,6 +163,11 @@ function send() {
     // Like Claude Code's /exit: the program ends, and its pane is left behind.
     process.stdout.write("fake claude exited\r\n");
     process.exit(0);
+  }
+  if (line === "/fail") {
+    // Claude Code ending with an error after running for a while.
+    process.stdout.write("fake claude failed\r\n");
+    process.exit(1);
   }
   record(assistantEntry(`Made-up reply to: ${line}`));
   runHooks("Stop", {});

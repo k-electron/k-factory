@@ -249,6 +249,10 @@ Open the tickets as sub-issues of {{issue}}.'
   -- closed or lost with tmux or the Host.
   ALTER TABLE sessions ADD COLUMN closed_at INTEGER;
   `,
+  `
+  -- When a Session's resume found no conversation and a new one started in its place (#150).
+  ALTER TABLE sessions ADD COLUMN conversation_not_found_at INTEGER;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -1505,6 +1509,23 @@ export class Store {
   /** Undoes closeSession, for a Carry on whose new Session did not start (#149). */
   reopenSession(id: string): void {
     this.db.prepare("UPDATE sessions SET closed_at = NULL WHERE id = ?").run(id);
+  }
+
+  /** Records that Session `id`'s resume found no conversation, so a new one started (#150). */
+  markConversationNotFound(id: string): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET conversation_not_found_at = ? WHERE id = ? AND conversation_not_found_at IS NULL",
+      )
+      .run(Date.now(), id);
+  }
+
+  /** The ids of every Session whose resume found no conversation (#150). */
+  conversationsNotFound(): ReadonlySet<string> {
+    const rows = this.db
+      .prepare("SELECT id FROM sessions WHERE conversation_not_found_at IS NOT NULL")
+      .all() as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
   }
 
   /** The ids of every Session closed on purpose (#149). */

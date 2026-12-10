@@ -17,6 +17,10 @@ export function endingWords(ending: SessionEnding): string {
   }
 }
 
+/** What a Session whose resume found no conversation says, on its page and its row (ticket 150). */
+export const NOT_FOUND_WORDS =
+  "Its conversation couldn't be found, so this is a new one.";
+
 /** Whether a Session can be carried on: it stopped by itself and nobody closed it (ticket 149). */
 export const canCarryOn = (ending: SessionEnding | null): boolean =>
   ending?.kind === "exited" || ending?.kind === "stopped";

@@ -1,4 +1,4 @@
-import { BookOpen, RotateCcw, SquareTerminal } from "lucide-react";
+import { BookOpen, RotateCcw, SquareTerminal, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
-import { endingWords, useCarryOn } from "../ending";
+import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { navigate } from "../route";
 import {
@@ -96,6 +96,8 @@ export function TerminalPage({
 
   const ending = session?.ending ?? null;
   const carrying = useCarryOn(sessionId);
+  // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
+  const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
     <Button size="sm" onClick={() => void carrying.carryOn()} disabled={carrying.busy}>
       <RotateCcw /> Carry on
@@ -123,6 +125,22 @@ export function TerminalPage({
           actions={<ViewSwitch view={view} onChange={setView} />}
         />
       )}
+      {session?.conversationNotFound && !lostSeen ? (
+        <Alert className="m-2 w-auto">
+          <AlertDescription className="flex items-center justify-between gap-2">
+            {NOT_FOUND_WORDS}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-8 shrink-0"
+              aria-label="Dismiss"
+              onClick={() => setLostSeen(true)}
+            >
+              <X />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {exited && !ended ? (
         <Alert className="m-2 w-auto">
           <AlertTitle>Claude Code has exited</AlertTitle>
