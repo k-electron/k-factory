@@ -1,7 +1,14 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import type { Idea, MoveResponse, Route, Stage, Workspace } from "../src/shared/api.ts";
+import type {
+  Flow,
+  Idea,
+  MoveResponse,
+  Route,
+  Stage,
+  Workspace,
+} from "../src/shared/api.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
@@ -177,18 +184,29 @@ describe("Workspaces", () => {
 });
 
 describe("the Pipeline", () => {
-  test("a new install starts with Matt Pocock's flow", async () => {
-    const { stages } = await h.state();
+  test("a new install starts with Matt Pocock's flows", async () => {
+    const { stages, flows } = await h.state();
     expect(stages.map((s) => s.name)).toEqual([
       "Grill",
+      "Chart",
       "Wayfind",
       "Prototype",
+      "Research",
       "Spec",
       "Tickets",
       "Build",
       "Review",
       "Retro",
+      "Triage",
       "Diagnose",
+    ]);
+    expect(flows.map((f) => f.name)).toEqual([
+      "Grill",
+      "Wayfinder",
+      "Triage",
+      "Diagnose",
+      "Prototype",
+      "Research",
     ]);
     expect(stages[0]).toMatchObject({
       policy: "fresh",
@@ -322,6 +340,57 @@ describe("the Pipeline", () => {
     const running = (await h.state()).sessions.find((s) => s.id === body.sessionId);
     expect(running?.launch.model).toBe("opus");
     await h.api("DELETE", `/api/sessions/${body.sessionId}`);
+  });
+});
+
+describe("Flows", () => {
+  async function flow(name: string): Promise<Flow> {
+    const found = (await h.state()).flows.find((f) => f.name === name);
+    if (!found) throw new Error(`No Flow ${name}`);
+    return found;
+  }
+
+  test("the state names each Idea's Flow: none in the queue, the Stage's first Flow on it", async () => {
+    const ws = await workspace();
+    const queued = await idea(ws.id, "Later");
+    const bug = await idea(ws.id, "Crash");
+    await move(bug.id, (await stage("Diagnose")).id);
+    const { ideas } = await h.state();
+    expect(ideas.find((i) => i.id === queued.id)?.flowId).toBeNull();
+    expect(ideas.find((i) => i.id === bug.id)?.flowId).toBe((await flow("Diagnose")).id);
+  });
+
+  test("a Move that picks a Flow puts the Idea at the Flow's first Stage", async () => {
+    const ws = await workspace();
+    const big = await idea(ws.id, "Rewrite");
+    const wayfinder = await flow("Wayfinder");
+    const moved = await h.api<MoveResponse>("POST", `/api/ideas/${big.id}/moves`, {
+      flowId: wayfinder.id,
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.body.idea).toMatchObject({
+      stageId: (await stage("Chart")).id,
+      flowId: wayfinder.id,
+    });
+  });
+
+  test("a Move names a Flow with the Stage, or is refused", async () => {
+    const ws = await workspace();
+    const fix = await idea(ws.id, "Typo");
+    const triage = await flow("Triage");
+    const build = await stage("Build");
+    const moved = await h.api<MoveResponse>("POST", `/api/ideas/${fix.id}/moves`, {
+      to: build.id,
+      flowId: triage.id,
+    });
+    expect(moved.body.idea.flowId).toBe(triage.id);
+    const refused = await h.api("POST", `/api/ideas/${fix.id}/moves`, {
+      to: (await stage("Spec")).id,
+      flowId: triage.id,
+    });
+    expect(refused.status).toBe(409);
+    const unknown = await h.api("POST", `/api/ideas/${fix.id}/moves`, { flowId: "nope" });
+    expect(unknown.status).toBe(404);
   });
 });
 
@@ -889,16 +958,19 @@ describe("Routes", () => {
       Grill: [
         "→ Spec",
         "Needs a prototype → Prototype",
-        "Too big: chart a map → Wayfind",
+        "Too big: chart a map → Chart",
         "Small: build it now → Build",
       ],
+      Chart: ["→ Wayfind", "No fog: grill it → Grill"],
       Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
       Prototype: ["Answered → Grill"],
+      Research: ["→ Done"],
       Spec: ["→ Tickets", "Needs more grilling → Grill"],
       Tickets: ["→ Build"],
       Build: ["→ Review"],
       Review: ["Merged → Retro", "Changes requested → Build"],
       Retro: ["→ Done"],
+      Triage: ["Ready for an agent → Build", "Won't fix → Done"],
       Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
     });
   });

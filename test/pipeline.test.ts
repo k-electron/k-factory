@@ -1,19 +1,45 @@
 import { expect, test } from "vitest";
 import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
-import { DEFAULT_ROUTES, DEFAULT_STAGES, renderPrompt } from "../src/shared/pipeline.ts";
+import {
+  AI_DLC_ROUTES,
+  DEFAULT_FLOWS,
+  DEFAULT_ROUTES,
+  DEFAULT_STAGES,
+  type RouteDefinition,
+  renderPrompt,
+} from "../src/shared/pipeline.ts";
 
-test("the default Pipeline has no Done Stage: Done is a state of an Idea (ADR-0007)", () => {
+test("the default Stages have no Done Stage: Done is a state of an Idea (ADR-0007)", () => {
   expect(DEFAULT_STAGES.map((s) => s.name)).toEqual([
     "Grill",
+    "Chart",
     "Wayfind",
     "Prototype",
+    "Research",
     "Spec",
     "Tickets",
     "Build",
     "Review",
     "Retro",
+    "Triage",
     "Diagnose",
   ]);
+});
+
+test("the default Flows are Matt Pocock's flows over shared Stages, each with its colour (#98)", () => {
+  expect(DEFAULT_FLOWS.map((f) => [f.name, f.color, f.stages.join(" → ")])).toEqual([
+    ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
+    ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
+    ["Triage", "amber", "Triage → Build → Review → Retro"],
+    ["Diagnose", "red", "Diagnose → Review → Retro"],
+    ["Prototype", "green", "Prototype"],
+    ["Research", "teal", "Research"],
+  ]);
+});
+
+test("every default Stage is on a Flow, and every Flow Stage is a default Stage", () => {
+  const onFlows = new Set(DEFAULT_FLOWS.flatMap((f) => f.stages));
+  expect([...onFlows].sort()).toEqual(DEFAULT_STAGES.map((s) => s.name).sort());
 });
 
 const defaultStage = (name: string) => {
@@ -25,6 +51,7 @@ const defaultStage = (name: string) => {
 test("the default Pipeline follows Matt Pocock's full AI-DLC (#74)", () => {
   expect(defaultStage("Wayfind")).toMatchObject({ policy: "fresh" });
   expect(defaultStage("Wayfind").prompt).toMatch(/^\/wayfinder \{\{issue\}\}/);
+  expect(defaultStage("Wayfind").prompt).toContain("next ticket");
   expect(defaultStage("Prototype")).toMatchObject({ policy: "fresh" });
   expect(defaultStage("Prototype").prompt).toMatch(/^\/prototype\n/);
   expect(defaultStage("Prototype").prompt).toContain("prototype/ branch");
@@ -42,14 +69,50 @@ test("the default Pipeline follows Matt Pocock's full AI-DLC (#74)", () => {
   expect(defaultStage("Diagnose").prompt).toMatch(/^\/diagnosing-bugs\n/);
 });
 
-test("each default Stage offers #74's Routes, and every one goes to a default Stage", () => {
-  const shape = Object.fromEntries(
-    [...DEFAULT_ROUTES].map(([stage, routes]) => [
+test("the Flows' new Stages run Matt Pocock's skills for them (#99)", () => {
+  expect(defaultStage("Chart")).toMatchObject({ policy: "fresh" });
+  expect(defaultStage("Chart").prompt).toMatch(/^\/wayfinder \{\{issue\}\}/);
+  expect(defaultStage("Chart").prompt).toContain("Chart the map");
+  expect(defaultStage("Triage")).toMatchObject({ policy: "fresh" });
+  expect(defaultStage("Triage").prompt).toMatch(/^\/triage \{\{issue\}\}/);
+  expect(defaultStage("Research")).toMatchObject({ policy: "fresh" });
+  expect(defaultStage("Research").prompt).toMatch(/^\/research\n/);
+});
+
+/** Each Stage's routes in words: "name → target", the name left out when it has none. */
+function shapeOf(routes: ReadonlyMap<string, readonly RouteDefinition[]>) {
+  return Object.fromEntries(
+    [...routes].map(([stage, list]) => [
       stage,
-      routes.map((r) => (r.name ? `${r.name} → ` : "→ ") + (r.to ?? "Done")),
+      list.map((r) => (r.name ? `${r.name} → ` : "→ ") + (r.to ?? "Done")),
     ]),
   );
-  expect(shape).toEqual({
+}
+
+test("each default Stage offers the Flows' Routes (#99)", () => {
+  expect(shapeOf(DEFAULT_ROUTES)).toEqual({
+    Grill: [
+      "→ Spec",
+      "Needs a prototype → Prototype",
+      "Too big: chart a map → Chart",
+      "Small: build it now → Build",
+    ],
+    Chart: ["→ Wayfind", "No fog: grill it → Grill"],
+    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
+    Prototype: ["Answered → Grill"],
+    Research: ["→ Done"],
+    Spec: ["→ Tickets", "Needs more grilling → Grill"],
+    Tickets: ["→ Build"],
+    Build: ["→ Review"],
+    Review: ["Merged → Retro", "Changes requested → Build"],
+    Retro: ["→ Done"],
+    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
+    Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
+  });
+});
+
+test("#74's Routes stay as the AI-DLC upgrade left them", () => {
+  expect(shapeOf(AI_DLC_ROUTES)).toEqual({
     Grill: [
       "→ Spec",
       "Needs a prototype → Prototype",
