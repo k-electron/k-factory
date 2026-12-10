@@ -14,7 +14,7 @@ import { isSessionPolicy, renderPrompt, type SessionPolicy } from "../shared/pip
 import type { TranscriptPage } from "../shared/transcript.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
-import type { OwedPrompt, Store } from "./store.ts";
+import { NotFound, type OwedPrompt, type Store } from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
@@ -76,7 +76,7 @@ export class Sessions {
   held(): Promise<ReadonlyMap<string, HeldSession>> {
     const read = this.following.then(async () => {
       const held = await this.tmux.held();
-      for (const [id, { conversation, conversationNotFound }] of held) {
+      for (const [id, { conversation, transcript, conversationNotFound }] of held) {
         if (conversationNotFound) this.store.markConversationNotFound(id);
         const stored = this.store.conversationOf(id);
         if (
@@ -85,6 +85,10 @@ export class Sessions {
           isConversationId(conversation)
         ) {
           this.store.followConversation(id, conversation);
+        }
+        const path = reportedTranscript({ conversation, transcript });
+        if (stored !== undefined && path !== null) {
+          this.store.noteTranscript(id, conversation, path);
         }
       }
       return held;
@@ -352,6 +356,59 @@ export class Sessions {
     this.store.addSessionOpen(
       { ideaId: row.ideaId, sessionId, stageId: row.stageId, carriedOn: false },
       row.conversationId,
+    );
+    return sessionId;
+  }
+
+  /**
+   * Resumes `conversationId`, one the Idea had, in a new Session at the Idea's Stage with that
+   * Stage's Launch options, and types the Carry on Prompt in (#152). Refused while a running
+   * Session is in that conversation, as Claude Code would refuse it. Returns the new Session.
+   */
+  async resume(ideaId: string, conversationId: string): Promise<string> {
+    const idea = this.store.idea(ideaId);
+    const had = this.store
+      .conversationsOfIdea(ideaId)
+      .some((each) => each.conversationId === conversationId);
+    if (!had) throw new NotFound("This Idea never had that conversation");
+    if (idea.stageId === null) {
+      throw new Refused("Move the Idea onto the Pipeline before resuming a conversation");
+    }
+    const workspace = this.store.workspace(idea.workspaceId);
+    if (!isFolder(workspace.folder)) {
+      throw new FolderMissing("The Workspace's folder is missing");
+    }
+    const held = await this.held();
+    const inUse = this.store
+      .sessions()
+      .some(
+        (row) =>
+          row.ideaId === ideaId &&
+          row.conversationId === conversationId &&
+          held.get(row.id)?.state === "running",
+      );
+    if (inUse) {
+      throw new Refused(
+        "A running Session is in this conversation. Close it, then resume.",
+      );
+    }
+    const stage = this.store.stage(idea.stageId);
+    const sessionId = await this.start(
+      {
+        ideaId,
+        stageId: stage.id,
+        folder: workspace.folder,
+        launch: effectiveLaunchOptions(
+          stage.launch,
+          this.store.overrides(workspace.id)[stage.id],
+        ),
+        prompt: CARRY_ON_PROMPT,
+      },
+      { conversationId, resume: true },
+    );
+    this.store.addSessionOpen(
+      { ideaId, sessionId, stageId: stage.id, carriedOn: false },
+      conversationId,
     );
     return sessionId;
   }

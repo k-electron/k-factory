@@ -261,6 +261,11 @@ Open the tickets as sub-issues of {{issue}}.'
     text TEXT NOT NULL
   );
   `,
+  `
+  -- The transcript file each conversation's hook reported, so Recover can say whether it is
+  -- still on disk (#152). "" when none was reported.
+  ALTER TABLE session_conversations ADD COLUMN transcript TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -304,6 +309,17 @@ export interface SessionRow {
   conversationId: string;
   launch: LaunchOptions;
   createdAt: number;
+}
+
+/** A conversation one of an Idea's Sessions had, as Recover lists it (#152). */
+export interface ConversationRow {
+  conversationId: string;
+  sessionId: string;
+  stage: string;
+  model: string;
+  seenAt: number;
+  /** The transcript file its hook reported, or "". */
+  transcript: string;
 }
 
 /** Stage names match ignoring case. */
@@ -1584,6 +1600,59 @@ export class Store {
       )
       .all(id) as Array<{ conversation_id: string }>;
     return rows.map((row) => row.conversation_id);
+  }
+
+  /** Keeps the transcript file Session `id`'s hook reported for `conversationId` (#152). */
+  noteTranscript(id: string, conversationId: string, transcript: string): void {
+    this.transaction(() => {
+      this.noteConversation(id, conversationId);
+      this.db
+        .prepare(
+          "UPDATE session_conversations SET transcript = ? WHERE session_id = ? AND conversation_id = ?",
+        )
+        .run(transcript, id, conversationId);
+    });
+  }
+
+  /**
+   * Every conversation the Idea's Sessions had, newest first, each once: a conversation
+   * resumed in a later Session is listed as there, with any transcript a Session reported.
+   */
+  conversationsOfIdea(ideaId: string): ConversationRow[] {
+    this.idea(ideaId);
+    const rows = this.db
+      .prepare(
+        `SELECT c.conversation_id, c.session_id, c.seen_at, c.transcript, s.model,
+                (SELECT name FROM stages WHERE stages.id = s.stage_id) AS stage_name
+           FROM session_conversations c JOIN sessions s ON s.id = c.session_id
+          WHERE s.idea_id = ?
+          ORDER BY c.seen_at DESC, c.rowid DESC`,
+      )
+      .all(ideaId) as Array<{
+      conversation_id: string;
+      session_id: string;
+      seen_at: number;
+      transcript: string;
+      model: string;
+      stage_name: string | null;
+    }>;
+    const byConversation = new Map<string, ConversationRow>();
+    for (const row of rows) {
+      const seen = byConversation.get(row.conversation_id);
+      if (seen) {
+        if (seen.transcript === "") seen.transcript = row.transcript;
+        continue;
+      }
+      byConversation.set(row.conversation_id, {
+        conversationId: row.conversation_id,
+        sessionId: row.session_id,
+        seenAt: row.seen_at,
+        transcript: row.transcript,
+        model: row.model,
+        stage: row.stage_name ?? "",
+      });
+    }
+    return [...byConversation.values()];
   }
 
   private noteConversation(id: string, conversationId: string): void {

@@ -9,7 +9,9 @@ import type {
   AppState,
   OpenSessionRequest,
   OpenSessionResponse,
+  RecoverView,
   RouteChange,
+  SavedToBranch,
   StageChange,
   VersionInfo,
   Workspace,
@@ -25,6 +27,7 @@ import type { Changes } from "./changes.ts";
 import { isFolder } from "./folders.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
+import { rescueBranch, saveToBranch, transcriptState, unsavedWork } from "./recover.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
@@ -376,6 +379,38 @@ export function createApp({
   app.post("/api/sessions/:id/carry-on", async (c) => {
     const sessionId = await sessions.carryOn(c.req.param("id"));
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
+  });
+
+  app.get("/api/ideas/:id/recover", async (c) => {
+    const idea = store.idea(c.req.param("id"));
+    const { folder } = store.workspace(idea.workspaceId);
+    return c.json({
+      conversations: store.conversationsOfIdea(idea.id).map((row) => ({
+        conversationId: row.conversationId,
+        sessionId: row.sessionId,
+        stage: row.stage,
+        model: row.model,
+        seenAt: row.seenAt,
+        transcript: transcriptState(row.transcript),
+      })),
+      changes: await unsavedWork(folder),
+    } satisfies RecoverView);
+  });
+
+  app.post("/api/ideas/:id/recover/resume", async (c) => {
+    const { conversationId } = (await c.req.json()) as { conversationId?: unknown };
+    if (typeof conversationId !== "string") {
+      throw new RangeError("conversationId must be a string");
+    }
+    const sessionId = await sessions.resume(c.req.param("id"), conversationId);
+    return c.json({ sessionId } satisfies OpenSessionResponse, 201);
+  });
+
+  app.post("/api/ideas/:id/recover/save", async (c) => {
+    const idea = store.idea(c.req.param("id"));
+    const { folder } = store.workspace(idea.workspaceId);
+    const branch = await saveToBranch(folder, rescueBranch(idea.issue, new Date()));
+    return c.json({ branch } satisfies SavedToBranch);
   });
 
   app.delete("/api/sessions/:id", async (c) => {
