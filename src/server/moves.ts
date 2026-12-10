@@ -31,9 +31,9 @@ export class Moves {
    * the Flow the Idea goes along (#99).
    */
   async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
-    const from = this.store.idea(ideaId).stageId;
+    const before = this.store.idea(ideaId);
     this.store.moveIdea(ideaId, to, flowId);
-    return this.arrive(ideaId, from);
+    return this.arrive(ideaId, before);
   }
 
   /**
@@ -48,10 +48,10 @@ export class Moves {
     if (finishing.stopSessions && this.store.route(routeId).toStageId !== null) {
       throw new RangeError("Only a Route to Done can stop Sessions");
     }
-    const from = this.store.idea(ideaId).stageId;
+    const before = this.store.idea(ideaId);
     this.store.takeRoute(ideaId, routeId);
     await this.stopIfAsked(ideaId, finishing);
-    return this.arrive(ideaId, from);
+    return this.arrive(ideaId, before);
   }
 
   /**
@@ -59,10 +59,10 @@ export class Moves {
    * unless `stopSessions` asks to stop them (#84).
    */
   async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
-    this.store.finishIdea(ideaId);
-    await this.issues.place(ideaId);
+    const idea = this.store.finishIdea(ideaId);
+    void this.issues.place(ideaId);
     await this.stopIfAsked(ideaId, finishing);
-    return this.store.idea(ideaId);
+    return idea;
   }
 
   private async stopIfAsked(ideaId: string, { stopSessions }: Finishing): Promise<void> {
@@ -70,22 +70,25 @@ export class Moves {
   }
 
   /**
-   * Opens what an Idea that just moved from `from` needs where it is now: its Issue when it
-   * entered the Pipeline, and its new place on that Issue, then its Session by the Stage's
-   * policy. A Move that left the Pipeline opens no Session, and one that stayed put does nothing.
+   * Opens what an Idea that just moved needs where it is now: its Issue when it entered the
+   * Pipeline, and its new place shown on that Issue, then its Session by the Stage's policy. A
+   * Move that left the Pipeline opens no Session, and one that changed nothing does nothing.
    */
-  private async arrive(ideaId: string, from: string | null): Promise<MoveResponse> {
-    const to = this.store.idea(ideaId).stageId;
+  private async arrive(ideaId: string, before: Idea): Promise<MoveResponse> {
+    const idea = this.store.idea(ideaId);
     const moved = (sessionId: string | null): MoveResponse => ({
       idea: this.store.idea(ideaId),
       sessionId,
     });
-    if (from === to) return moved(null);
-    if (from === null) await this.issues.open(ideaId);
-    await this.issues.place(ideaId);
-    if (to === null) return moved(null);
+    if (idea.stageId === before.stageId && idea.doneAt === before.doneAt)
+      return moved(null);
+    if (before.stageId === null && idea.stageId !== null) await this.issues.open(ideaId);
+    void this.issues.place(ideaId);
+    if (idea.stageId === null) return moved(null);
     try {
-      return moved(await this.sessions.openAt(ideaId, this.store.stage(to).policy));
+      return moved(
+        await this.sessions.openAt(ideaId, this.store.stage(idea.stageId).policy),
+      );
     } catch (error) {
       if (error instanceof FolderMissing) return moved(null);
       throw error;
