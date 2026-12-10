@@ -49,6 +49,7 @@ import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
+import { AddDecision } from "./AddDecision";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { DeleteIdea } from "./DeleteIdea";
 import { ErrorAlert } from "./ErrorAlert";
@@ -118,6 +119,12 @@ function IdeaDetails({
           <>
             <Separator />
             <TicketList tickets={idea.tickets} />
+          </>
+        ) : null}
+        {idea.issue && idea.doneAt === null ? (
+          <>
+            <Separator />
+            <AddDecision idea={idea} flows={state.flows} />
           </>
         ) : null}
         <Separator />
@@ -266,6 +273,11 @@ function IdeaFields({
           <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
         )}
         {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
+        {idea.linkError && (
+          <FieldDescription>
+            {idea.linkError}. It tries again on the next sync.
+          </FieldDescription>
+        )}
       </Field>
       {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>

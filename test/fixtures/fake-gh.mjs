@@ -11,7 +11,8 @@
 // Switches, as files in the folder: `no-github` fails as gh does with no GitHub remote;
 // `gh-hold` waits while it is there, like a slow network; `gh-silent` fails without a word;
 // `gh-fail-page` fails any read of the page number it holds, like a dropped connection;
-// `gh-fail-path` fails any call whose path holds its text, like an issue GitHub won't serve;
+// `gh-fail-path` fails any call whose path holds its text, like an issue GitHub won't serve
+// (text such as `POST issues/41/sub_issues` fails only that method's calls);
 // `gh-no-labels` refuses to make labels, like a token that can open issues but not labels;
 // `gh-hold-reads` holds each read of the Issues list; `gh-hold-answers` holds each change after
 // GitHub has it but before gh answers, so a test can order a read between the two.
@@ -95,11 +96,13 @@ if (
 )
   fail("gh: Bad Gateway (HTTP 502)", 502);
 
-if (
-  existsSync("gh-fail-path") &&
-  url.pathname.includes(readFileSync("gh-fail-path", "utf8").trim())
-)
-  fail("gh: Not Found (HTTP 404)", 404);
+if (existsSync("gh-fail-path")) {
+  const [failing, path] = readFileSync("gh-fail-path", "utf8").trim().split(" ");
+  const failed = path
+    ? (method ?? "GET") === failing && url.pathname.includes(path)
+    : url.pathname.includes(failing);
+  if (failed) fail("gh: Not Found (HTTP 404)", 404);
+}
 
 while (
   method === "GET" &&

@@ -78,6 +78,9 @@ export const api = {
   deleteRoute: (id: string) => request<void>("DELETE", `/api/routes/${id}`),
   createIdea: (workspaceId: string, title: string, notes = "") =>
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
+  /** Adds a decision under the Idea, on a Flow that answers decisions (#91). */
+  addChild: (parentId: string, title: string, flowId: string) =>
+    request<Idea>("POST", `/api/ideas/${parentId}/children`, { title, flowId }),
   updateIdea: (id: string, change: { title?: string; notes?: string; issue?: string }) =>
     request<Idea>("PATCH", `/api/ideas/${id}`, change),
   /**
