@@ -29,7 +29,9 @@
 // null. A `rate-limits.json` file in `$KF_TEST_LOG` is sent as `rate_limits` once a reply has
 // come. The last input is kept in `<pid>.statusline-input`, and what the command printed is
 // appended to `<pid>.statusline-output`. `/rate-limit` ends the turn on the rate limit: it
-// runs the `StopFailure` hooks with `error: "rate_limit"` instead of answering.
+// runs the `StopFailure` hooks with `error: "rate_limit"` instead of answering. A
+// `status-line-second` file in `$KF_TEST_LOG` holds the clock still for the status line: its
+// `date` prints the epoch second in it, so readings can land in the same second.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
@@ -235,7 +237,7 @@ function runStatusLine() {
   writeFileSync(`${log}.statusline-input`, input);
   let printed;
   try {
-    printed = execFileSync("/bin/sh", ["-c", command], { input });
+    printed = execFileSync("/bin/sh", ["-c", command], { input, env: statusLineEnv() });
   } catch (error) {
     // A status line that fails shows what it printed, and Claude Code carries on.
     printed = error.stdout ?? "";
@@ -376,6 +378,23 @@ const SECTIONS = {
       assistantEntry(`Made-up answer ${n + 1}:${" more made-up words".repeat(80)}`),
     ]).flat(),
 };
+
+/**
+ * The status line's environment: as this program's, with `date` printing the second in
+ * `status-line-second` when that file exists.
+ */
+function statusLineEnv() {
+  const second = join(dir, "status-line-second");
+  if (!existsSync(second)) return process.env;
+  const bin = join(dir, "still-clock");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(
+    join(bin, "date"),
+    `#!/bin/sh\nprintf '%s\\n' '${readFileSync(second, "utf8").trim()}'\n`,
+    { mode: 0o755 },
+  );
+  return { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+}
 
 /**
  * Runs the `event` hooks given in `--settings`, as Claude Code does: each group whose matcher
