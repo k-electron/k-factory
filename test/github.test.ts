@@ -44,6 +44,24 @@ test("opening an Issue puts it in the folder's repo and names it by number", asy
   expect(ghCalls(root).every((call) => call.args[0] === "api")).toBe(true);
 });
 
+test("an Idea's Issue is labelled idea, and the label is made once per folder", async () => {
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  expect(await github.openIdeaIssue(folder, "Search", "")).toEqual({ issue: "#42" });
+  const repo = readRepo(folder);
+  expect(repo.issues.map((issue) => issue.labels)).toEqual([["idea"], ["idea"]]);
+  expect(repo.labels).toMatchObject([{ name: "idea" }]);
+  const labelPosts = ghCalls(root).filter((call) => call.args[1]?.endsWith("/labels"));
+  expect(labelPosts).toHaveLength(1);
+});
+
+test("a label that is already there is no error", async () => {
+  editRepo(folder, (repo) => {
+    repo.labels.push({ name: "idea", color: "000000", description: "Mine" });
+  });
+  expect(await github.openIdeaIssue(folder, "Dark mode", "")).toEqual({ issue: "#41" });
+  expect(readRepo(folder).labels).toMatchObject([{ name: "idea", color: "000000" }]);
+});
+
 test("a snapshot reads the repo's idea Issues, and an unchanged repo answers from its ETag", async () => {
   editRepo(folder, (repo) => {
     repo.issues.push(
