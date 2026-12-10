@@ -50,6 +50,10 @@ export interface Harness {
   send(sessionId: string, line: string): Promise<void>;
   /** What a Session's pane shows, scrollback included. */
   screen(sessionId: string): Promise<string>;
+  /** How many columns tmux gives `text`, as it lays it out in a pane (#50). */
+  tmuxWidth(text: string): Promise<number>;
+  /** A Session's pane size in tmux, in columns and rows. */
+  paneSize(sessionId: string): Promise<{ cols: number; rows: number }>;
   /** How many lines up into scrollback a Session's pane is scrolled: 0 at the live screen. */
   scrollPosition(sessionId: string): Promise<number>;
   /** Every run of the stand-in `gh`: its arguments, folder and, once answered, its HTTP status. */
@@ -152,6 +156,57 @@ export async function startHarness(
     },
     screen(sessionId) {
       return tmux.capture(sessionId);
+    },
+    async tmuxWidth(text) {
+      // Prints `text` in a throwaway pane and reads where tmux's cursor ends up, so joined
+      // emoji count as tmux's grid lays them out (its `#{w:}` format counts each part).
+      const run = (...args: string[]) =>
+        promisify(execFile)("tmux", ["-u", "-L", socket, ...args]);
+      const probe = "width-probe";
+      await run(
+        "new-session",
+        "-d",
+        "-s",
+        probe,
+        "-x",
+        "80",
+        "-y",
+        "5",
+        "--",
+        "sh",
+        "-c",
+        'printf %s "$0"; sleep 60',
+        text,
+      );
+      try {
+        return await eventually(async () => {
+          const { stdout } = await run(
+            "display-message",
+            "-p",
+            "-t",
+            probe,
+            "#{cursor_x}",
+          );
+          const width = Number(stdout.trim());
+          if (width === 0) throw new Error("nothing printed yet");
+          return width;
+        });
+      } finally {
+        await run("kill-session", "-t", probe);
+      }
+    },
+    async paneSize(sessionId) {
+      const { stdout } = await promisify(execFile)("tmux", [
+        "-L",
+        socket,
+        "display-message",
+        "-p",
+        "-t",
+        tmux.paneTarget(sessionId),
+        "#{pane_width} #{pane_height}",
+      ]);
+      const [cols, rows] = stdout.trim().split(" ").map(Number);
+      return { cols: cols ?? 0, rows: rows ?? 0 };
     },
     scrollPosition(sessionId) {
       return tmux.scrollPosition(sessionId);
