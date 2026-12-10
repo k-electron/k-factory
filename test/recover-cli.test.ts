@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { recoveryReport, rescueIdea } from "../scripts/recover-lib.ts";
+import { carryOnCommand, recoveryReport, rescueIdea } from "../scripts/recover-lib.ts";
 import { gitEnv } from "../src/server/git-env.ts";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, pause, startHarness } from "./harness.ts";
@@ -88,6 +88,27 @@ describe("k-factory recover, with the server down (#153)", () => {
     expect(report).toContain("Faster sync");
     expect(report).toContain(one.conversation);
     expect(report).not.toContain("Never started");
+  });
+
+  test("prints the save command as the clone's own, ready to paste anywhere", async () => {
+    const { idea } = await grilled(h.project, "Faster sync");
+    await h.server.stop();
+    const report = recoveryReport(dataDir(), "'/opt/k f/scripts/k-factory'");
+    expect(report).toContain(`'/opt/k f/scripts/k-factory' recover save ${idea.id}`);
+  });
+
+  test("a Session with its advisor off carries on with it off", () => {
+    const command = carryOnCommand("/w", {
+      conversationId: "c0ffee00-0000-4000-8000-000000000000",
+      sessionId: "s",
+      stage: "Build",
+      seenAt: 0,
+      transcript: "",
+      launch: { model: "sonnet", effort: "high", advisor: "off" },
+    });
+    expect(command).toBe(
+      "cd '/w' && CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1 claude --resume c0ffee00-0000-4000-8000-000000000000 --model sonnet --effort high",
+    );
   });
 
   test("says so when there is no k-factory data", () => {
