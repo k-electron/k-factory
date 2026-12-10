@@ -16,6 +16,7 @@ test("the default Stages have no Done Stage: Done is a state of an Idea (ADR-000
     "Wayfind",
     "Prototype",
     "Research",
+    "Decide",
     "Spec",
     "Tickets",
     "Build",
@@ -34,6 +35,7 @@ test("the default Flows are Matt Pocock's flows over shared Stages, each with it
     ["Diagnose", "red", "Diagnose → Review → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
+    ["Decide", "pink", "Decide"],
   ]);
 });
 
@@ -69,6 +71,20 @@ test("the default Pipeline follows Matt Pocock's full AI-DLC (#74)", () => {
   expect(defaultStage("Diagnose").prompt).toMatch(/^\/diagnosing-bugs\n/);
 });
 
+test("every Stage that grills uses grill-with-docs, in every Flow", () => {
+  const grilling = DEFAULT_STAGES.filter((s) =>
+    /grill/i.test(s.prompt.split("\n")[0] ?? ""),
+  );
+  expect(grilling.map((s) => s.name)).toEqual(["Grill", "Decide"]);
+  for (const stage of grilling) expect(stage.prompt).toMatch(/^\/grill-with-docs/);
+});
+
+test("Decide grills one wayfinder decision and ends when it's made", () => {
+  expect(defaultStage("Decide")).toMatchObject({ policy: "fresh" });
+  expect(defaultStage("Decide").prompt).toContain("one decision");
+  expect(defaultStage("Decide").prompt).toContain("{{issue}}");
+});
+
 test("the Flows' new Stages run Matt Pocock's skills for them (#99)", () => {
   expect(defaultStage("Chart")).toMatchObject({ policy: "fresh" });
   expect(defaultStage("Chart").prompt).toMatch(/^\/wayfinder \{\{issue\}\}/);
@@ -101,6 +117,7 @@ test("each default Stage offers the Flows' Routes (#99)", () => {
     Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
     Prototype: ["Answered → Grill"],
     Research: ["→ Done"],
+    Decide: ["Decided → Done"],
     Spec: ["→ Tickets", "Needs more grilling → Grill"],
     Tickets: ["→ Build"],
     Build: ["→ Review"],
