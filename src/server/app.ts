@@ -373,6 +373,11 @@ export function createApp({
     return c.json(page);
   });
 
+  app.post("/api/sessions/:id/carry-on", async (c) => {
+    const sessionId = await sessions.carryOn(c.req.param("id"));
+    return c.json({ sessionId } satisfies OpenSessionResponse, 201);
+  });
+
   app.delete("/api/sessions/:id", async (c) => {
     await sessions.stop(c.req.param("id"));
     return c.body(null, 204);

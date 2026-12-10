@@ -244,6 +244,11 @@ Open the tickets as sub-issues of {{issue}}.'
   UPDATE session_opens SET conversation_id =
     COALESCE((SELECT conversation_id FROM sessions WHERE sessions.id = session_opens.session_id), '');
   `,
+  `
+  -- When the Owner, or k-factory, closed a Session (#149), so a Stopped one says whether it was
+  -- closed or lost with tmux or the Host.
+  ALTER TABLE sessions ADD COLUMN closed_at INTEGER;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -1484,6 +1489,30 @@ export class Store {
         .run(conversationId, id);
       this.noteConversation(id, conversationId);
     });
+  }
+
+  /**
+   * Marks Session `id` closed on purpose, by the Owner or by k-factory (#149). False when it
+   * was closed already, so only one caller closes it.
+   */
+  closeSession(id: string): boolean {
+    const { changes } = this.db
+      .prepare("UPDATE sessions SET closed_at = ? WHERE id = ? AND closed_at IS NULL")
+      .run(Date.now(), id);
+    return changes > 0;
+  }
+
+  /** Undoes closeSession, for a Carry on whose new Session did not start (#149). */
+  reopenSession(id: string): void {
+    this.db.prepare("UPDATE sessions SET closed_at = NULL WHERE id = ?").run(id);
+  }
+
+  /** The ids of every Session closed on purpose (#149). */
+  closedSessions(): ReadonlySet<string> {
+    const rows = this.db
+      .prepare("SELECT id FROM sessions WHERE closed_at IS NOT NULL")
+      .all() as Array<{ id: string }>;
+    return new Set(rows.map((row) => row.id));
   }
 
   /** Every conversation Session `id` has been in, oldest first (ADR 0026). */

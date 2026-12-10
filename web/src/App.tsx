@@ -21,7 +21,10 @@ export function App() {
     case "settings":
       return <SettingsPage state={state} />;
     case "terminal":
-      return <TerminalPage state={state} sessionId={route.sessionId} />;
+      // Keyed, so another Session's page (as after Carry on) starts with none of this one's state.
+      return (
+        <TerminalPage key={route.sessionId} state={state} sessionId={route.sessionId} />
+      );
     case "workspace": {
       const workspace = state.workspaces.find((w) => w.id === route.workspaceId);
       if (!workspace) {

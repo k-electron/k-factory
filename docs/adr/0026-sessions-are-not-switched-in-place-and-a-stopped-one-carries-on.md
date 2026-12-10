@@ -22,4 +22,6 @@ The Owner said Sessions may be reused across Stages, with `/clear` and model swi
 - Each Session open records the conversation it was in, so the History's Stage check (Return Prompts, ADR 0018) asks whether that conversation was at the Stage, not whether the Session was. A conversation started by `/clear` gets the Stage's own Prompt.
 - The reported conversation is read every few seconds and again before a Move or a stop. A `/clear` in the last few seconds before tmux dies can be missed; the conversation it started was empty, so resuming the one before loses nothing.
 - The launcher's fallback from `--resume` to `--session-id` stays, so a Session always starts, and the hook's `source` reveals when it fell back.
+- A Session records when it was closed on purpose, so one that stopped by itself (Exited, or Stopped because tmux or the Host went away) is the one that offers Carry on (#149). Sessions closed before that record existed read as Stopped and offer it too; Carry on only opens a new Session, so that does no harm.
+- The launcher runs Claude Code as its child and records its exit status in a pane option, because tmux can leave its own exit status empty. A resume ended by a signal is not retried as a fresh conversation, so the signal stays the Session's ending.
 - A rescue branch is only ever added, never moved or deleted, so saving needs no confirmation.
