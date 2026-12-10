@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { PRIMER_BACKGROUND } from "./colour.ts";
 
 /**
  * #124: Settings offers the Appearance (Follow the phone, Light or Dark), kept on that Device
@@ -16,9 +17,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** Primer's page background, light and dark (bgColor-default). */
-const PRIMER = { light: "rgb(255, 255, 255)", dark: "rgb(13, 17, 23)" };
 
 const background = (page: Page) =>
   page.evaluate<string>("getComputedStyle(document.body).backgroundColor");
@@ -50,21 +48,21 @@ test("choosing Light overrides the phone, survives a reload, and stays on this D
   await page.goto(`${h.base}/settings`);
   const choices = appearance(page);
   await expect(choices.getByRole("radio", { name: "Follow the phone" })).toBeChecked();
-  expect(await background(page)).toBe(PRIMER.dark);
+  expect(await background(page)).toBe(PRIMER_BACKGROUND.dark);
 
   await choices.getByRole("radio", { name: "Light" }).click();
-  await expect.poll(() => background(page)).toBe(PRIMER.light);
+  await expect.poll(() => background(page)).toBe(PRIMER_BACKGROUND.light);
   expect(writes).toEqual([]);
 
   await page.reload();
   await expect(appearance(page).getByRole("radio", { name: "Light" })).toBeChecked();
-  expect(await background(page)).toBe(PRIMER.light);
+  expect(await background(page)).toBe(PRIMER_BACKGROUND.light);
 
   const other = await anotherDevice(browser, "dark");
   await expect(
     appearance(other.page).getByRole("radio", { name: "Follow the phone" }),
   ).toBeChecked();
-  expect(await background(other.page)).toBe(PRIMER.dark);
+  expect(await background(other.page)).toBe(PRIMER_BACKGROUND.dark);
   await other.close();
 });
 
@@ -73,12 +71,12 @@ test("Follow the phone tracks the phone again", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
   const choices = appearance(page);
   await choices.getByRole("radio", { name: "Dark" }).click();
-  await expect.poll(() => background(page)).toBe(PRIMER.dark);
+  await expect.poll(() => background(page)).toBe(PRIMER_BACKGROUND.dark);
 
   await choices.getByRole("radio", { name: "Follow the phone" }).click();
-  await expect.poll(() => background(page)).toBe(PRIMER.light);
+  await expect.poll(() => background(page)).toBe(PRIMER_BACKGROUND.light);
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(() => background(page)).toBe(PRIMER.dark);
+  await expect.poll(() => background(page)).toBe(PRIMER_BACKGROUND.dark);
   await page.reload();
   await expect(
     appearance(page).getByRole("radio", { name: "Follow the phone" }),
