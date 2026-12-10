@@ -42,6 +42,7 @@ import {
   MATT_FLOWS_STAGES,
   type RouteDefinition,
   type SessionPolicy,
+  SMALL_WORK_ROUTES,
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import type { IssueOutcome } from "./github.ts";
@@ -246,6 +247,9 @@ export interface IssueRead {
   stage: string;
   state: "open" | "closed";
 }
+
+/** An Idea as read to place it on a Flow. */
+type PlacedIdea = { id: string; stageId: string | null; doneAt: number | null };
 
 /** A route with the Stage it starts at. */
 interface RouteRow extends Route {
@@ -528,87 +532,78 @@ export class Store {
     const added = this.addNewStages(MATT_FLOWS_STAGES, DEFAULT_STAGES);
     const idOf = this.stageIdsByKey();
     this.insertDefaultRoutes(DEFAULT_ROUTES, added, idOf);
-    const [build, implement, review] = ["Build", "Implement", "Review"].map((name) =>
-      idOf.get(stageKey(name)),
-    );
-    if (build === undefined || implement === undefined) return;
-    const retarget = this.db.prepare(
+    const build = idOf.get(stageKey("Build"));
+    const implement = idOf.get(stageKey("Implement"));
+    if (build !== undefined && implement !== undefined)
+      this.sendSmallWorkToImplement(build, implement, idOf);
+    this.redrawFlows(idOf);
+    this.moveIdeasOffLinesThatMissThem();
+  }
+
+  /**
+   * Points #99's small-work Routes and Review's "Changes requested" at Implement, where they
+   * still go to Build as #99 drew them; a Route the Owner changed stays theirs.
+   */
+  private sendSmallWorkToImplement(
+    build: string,
+    implement: string,
+    idOf: ReadonlyMap<string, string>,
+  ): void {
+    const pointAtImplement = this.db.prepare(
       "UPDATE routes SET to_stage_id = ? WHERE stage_id = ? AND name = ? AND to_stage_id = ?",
     );
-    for (const [stage, name] of [
-      ["Grill", "Small: build it now"],
-      ["Wayfind", "Turned out small"],
-      ["Triage", "Ready for an agent"],
-    ] as const) {
+    for (const { stage, name } of SMALL_WORK_ROUTES) {
       const from = idOf.get(stageKey(stage));
-      if (from !== undefined) retarget.run(implement, from, name, build);
+      if (from !== undefined) pointAtImplement.run(implement, from, name, build);
     }
-    const back = this.stages()
+    const review = idOf.get(stageKey("Review"));
+    const changesRequested = this.stages()
       .find((stage) => stage.id === review)
       ?.routes.filter((route) => route.name === "Changes requested");
     if (
       review !== undefined &&
-      back?.some((route) => route.toStageId === build) &&
-      !back.some((route) => route.toStageId === implement)
+      changesRequested?.some((route) => route.toStageId === build) &&
+      !changesRequested.some((route) => route.toStageId === implement)
     )
       this.insertRoute(review, "Changes requested", implement);
-    this.redrawFlows(idOf);
   }
 
   /**
    * Draws #100's Flows over #99's: the Flows #99 drew take today's Stages, and today's new
    * Flows are added in their places. Flows can't be edited yet, so nothing of the Owner's is
-   * lost. Ideas on a line that no longer reaches their Stage, or Done Stage, join the first
-   * line that does.
+   * lost.
    */
   private redrawFlows(idOf: ReadonlyMap<string, string>): void {
     const existing = new Map(this.flows().map((flow) => [flow.name, flow.id]));
-    const insertFlow = this.db.prepare(
-      "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
-    );
     const placeFlow = this.db.prepare("UPDATE flows SET position = ? WHERE id = ?");
     const clearStages = this.db.prepare("DELETE FROM flow_stages WHERE flow_id = ?");
-    const insertFlowStage = this.db.prepare(
-      "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
-    );
     DEFAULT_FLOWS.forEach((flow, position) => {
       const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
-      let id = existing.get(flow.name);
+      const id = existing.get(flow.name);
       if (id === undefined) {
-        if (stageIds.length === 0) return;
-        id = randomUUID();
-        insertFlow.run(id, flow.name, flow.color, position);
-      } else placeFlow.run(position, id);
+        if (stageIds.length > 0) this.insertFlow(flow, stageIds, position);
+        return;
+      }
+      placeFlow.run(position, id);
       clearStages.run(id);
-      stageIds.forEach((stageId, at) => {
-        insertFlowStage.run(id, stageId, at);
-      });
+      this.insertFlowStages(id, stageIds);
     });
-    const reaches = new Set(
-      this.flows().flatMap((flow) =>
-        flow.stageIds.map((stageId) => `${flow.id} ${stageId}`),
-      ),
-    );
-    const lastStage = this.db.prepare(
-      "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+  }
+
+  /** Ideas on a line that no longer reaches their Stage, or Done Stage, join the first that does. */
+  private moveIdeasOffLinesThatMissThem(): void {
+    const stagesOnFlow = new Map(
+      this.flows().map((flow) => [flow.id, new Set(flow.stageIds)]),
     );
     const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
     const ideas = this.db
       .prepare(
         "SELECT id, stage_id AS stageId, done_at AS doneAt, flow_id AS flowId FROM ideas WHERE flow_id IS NOT NULL",
       )
-      .all() as Array<{
-      id: string;
-      stageId: string | null;
-      doneAt: number | null;
-      flowId: string;
-    }>;
+      .all() as Array<PlacedIdea & { flowId: string }>;
     for (const idea of ideas) {
-      const stageId =
-        idea.stageId ??
-        (lastStage.get(idea.id) as { stage: string | null } | undefined)?.stage ??
-        null;
-      if (stageId === null || reaches.has(`${idea.flowId} ${stageId}`)) continue;
+      const stageId = this.stageToPlaceBy(idea);
+      if (stageId === null || stagesOnFlow.get(idea.flowId)?.has(stageId)) continue;
       place.run(this.flowFor(stageId, null), idea.id);
     }
   }
@@ -618,29 +613,36 @@ export class Store {
     flows: readonly FlowDefinition[],
     idOf: ReadonlyMap<string, string>,
   ): void {
-    const insertFlow = this.db.prepare(
-      "INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)",
-    );
-    const insertFlowStage = this.db.prepare(
-      "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
-    );
     let position = 0;
     for (const flow of flows) {
       const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
-      if (stageIds.length === 0) continue;
-      const id = randomUUID();
-      insertFlow.run(id, flow.name, flow.color, position++);
-      stageIds.forEach((stageId, at) => {
-        insertFlowStage.run(id, stageId, at);
-      });
+      if (stageIds.length > 0) this.insertFlow(flow, stageIds, position++);
     }
+  }
+
+  private insertFlow(
+    flow: FlowDefinition,
+    stageIds: readonly string[],
+    position: number,
+  ): void {
+    const id = randomUUID();
+    this.db
+      .prepare("INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)")
+      .run(id, flow.name, flow.color, position);
+    this.insertFlowStages(id, stageIds);
+  }
+
+  private insertFlowStages(flowId: string, stageIds: readonly string[]): void {
+    const insert = this.db.prepare(
+      "INSERT INTO flow_stages (flow_id, stage_id, position) VALUES (?, ?, ?)",
+    );
+    stageIds.forEach((stageId, at) => {
+      insert.run(flowId, stageId, at);
+    });
   }
 
   /** Puts each Idea on the first Flow with its Stage, a Done one by the Stage it left. */
   private placeIdeasOnFlows(): void {
-    const lastStage = this.db.prepare(
-      "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
-    );
     const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
     // The columns as they were at this migration, not today's IDEA_COLUMNS, which later
     // migrations add to.
@@ -648,16 +650,23 @@ export class Store {
       .prepare(
         "SELECT id, stage_id AS stageId, done_at AS doneAt FROM ideas ORDER BY position",
       )
-      .all() as Array<{ id: string; stageId: string | null; doneAt: number | null }>;
+      .all() as PlacedIdea[];
     for (const idea of ideas) {
-      const stageId =
-        idea.stageId ??
-        (idea.doneAt === null
-          ? null
-          : ((lastStage.get(idea.id) as { stage: string | null } | undefined)?.stage ??
-            null));
+      const stageId = this.stageToPlaceBy(idea);
       place.run(stageId === null ? null : this.flowFor(stageId, null), idea.id);
     }
+  }
+
+  /** The Stage that decides an Idea's Flow: its own, or for a Done Idea the one it left. */
+  private stageToPlaceBy(idea: PlacedIdea): string | null {
+    if (idea.stageId !== null) return idea.stageId;
+    if (idea.doneAt === null) return null;
+    const last = this.db
+      .prepare(
+        "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      )
+      .get(idea.id) as { stage: string | null } | undefined;
+    return last?.stage ?? null;
   }
 
   /** Writes a route at the end of its Stage's routes. No checks. */
