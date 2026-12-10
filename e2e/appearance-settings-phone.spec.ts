@@ -24,7 +24,7 @@ const background = (page: Page) =>
   page.evaluate<string>("getComputedStyle(document.body).backgroundColor");
 
 function appearance(page: Page) {
-  return page.getByRole("group", { name: "Appearance" });
+  return page.getByRole("radiogroup", { name: "Appearance" });
 }
 
 async function anotherDevice(browser: Browser, scheme: "light" | "dark") {
