@@ -115,7 +115,7 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
   await expect(await offersAt(page, wsId, "Grill")).toHaveText([
     "Move to Spec",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Wayfind",
+    "Too big: chart a map → Chart",
     "Small: build it now → Build",
     "Finish",
   ]);

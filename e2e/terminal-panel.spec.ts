@@ -28,13 +28,16 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
     await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText([
       /^Idea queue/,
       /^Grill/,
+      /^Chart/,
       /^Wayfind/,
       /^Prototype/,
+      /^Research/,
       /^Spec/,
       /^Tickets/,
       /^Build/,
       /^Review/,
       /^Retro/,
+      /^Triage/,
       /^Diagnose/,
     ]);
     await expect(

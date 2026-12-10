@@ -69,6 +69,7 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
         }),
       ),
       stages: store.stages(),
+      flows: store.flows(),
       ideas: store.ideas(),
       sessions: await sessions.list(),
       moves: store.moves(),
@@ -243,15 +244,22 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     );
   });
 
-  // A Move names where it goes, or the Route of the Idea's Stage it takes (#62).
+  // A Move names where it goes, or the Route of the Idea's Stage it takes (#62). It may name
+  // the Flow it goes along, and a Flow alone goes to the Flow's first Stage (#99).
   app.post("/api/ideas/:id/moves", async (c) => {
-    const { to, route, stopSessions } = await c.req.json<{
+    const { route, flowId, stopSessions, ...body } = await c.req.json<{
       to?: unknown;
       route?: unknown;
+      flowId?: unknown;
       stopSessions?: unknown;
     }>();
+    if (flowId !== undefined && typeof flowId !== "string") {
+      throw new RangeError("A Flow is named by its id");
+    }
+    const to =
+      body.to === undefined && flowId !== undefined ? firstStageOf(flowId) : body.to;
     if (route !== undefined) {
-      if (to !== undefined)
+      if (to !== undefined || flowId !== undefined)
         throw new RangeError("A Move names a Stage or a Route, not both");
       if (typeof route !== "string") throw new RangeError("A Route is named by its id");
       return c.json(
@@ -264,8 +272,15 @@ export function createApp({ store, sessions, moves, changes, webDir }: AppDeps):
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
-    return c.json(await moves.move(c.req.param("id"), to));
+    return c.json(await moves.move(c.req.param("id"), to, flowId));
   });
+
+  /** The first Stage of a Flow, where picking the Flow puts an Idea. */
+  function firstStageOf(flowId: string): string {
+    const first = store.flow(flowId).stageIds[0];
+    if (first === undefined) throw new Conflict("That Flow has no Stages");
+    return first;
+  }
 
   // Finishing opens nothing and leaves the Idea's Sessions running, unless asked to stop
   // them (#84). The body is optional.

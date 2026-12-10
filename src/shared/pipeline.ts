@@ -101,23 +101,23 @@ export const FIRST_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new
   ],
 ]);
 
-/** A first-install definition that the defaults keep as it was, by its Stage's name. */
+/** An earlier definition that later defaults keep as it was, by its Stage's name. */
 function kept<T>(definitions: ReadonlyMap<string, T>, name: string): T {
   const found = definitions.get(name);
-  if (found === undefined) throw new Error(`No first-install ${name}`);
+  if (found === undefined) throw new Error(`No ${name} to keep`);
   return found;
 }
 
 const FIRST_BY_NAME = new Map(FIRST_STAGES.map((s) => [s.name, s]));
 
 /**
- * The Stages a new install starts with: Matt Pocock's full AI-DLC (#74). Grill, Spec and
- * Tickets share one conversation; Wayfind and Prototype are detours for big or unclear
- * Ideas; Build implements the tickets test-first; Review is the owner's own look at the PR;
- * Retro looks back in the Session it reviews. Diagnose is where a bug starts. Changing them
- * later is done in Settings.
+ * The Stages of Matt Pocock's full AI-DLC as #74 set them, which the AI-DLC upgrade (#83)
+ * brings every install onto. Grill, Spec and Tickets share one conversation; Wayfind and
+ * Prototype are detours for big or unclear Ideas; Build implements the tickets test-first;
+ * Review is the owner's own look at the PR; Retro looks back in the Session it reviews.
+ * Diagnose is where a bug starts. Frozen: Flows (#99) build on them.
  */
-export const DEFAULT_STAGES: readonly StageDefinition[] = [
+export const AI_DLC_STAGES: readonly StageDefinition[] = [
   kept(FIRST_BY_NAME, "Grill"),
   {
     name: "Wayfind",
@@ -157,8 +157,8 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
   },
 ];
 
-/** The routes each default Stage starts with, by its name (#74). */
-export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+/** The routes of the AI-DLC Stages as #74 set them, by Stage name. Frozen like them. */
+export const AI_DLC_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
   readonly RouteDefinition[]
 >([
@@ -198,6 +198,125 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
     ],
   ],
 ]);
+
+const AI_DLC_BY_NAME = new Map(AI_DLC_STAGES.map((s) => [s.name, s]));
+
+/**
+ * The Stages a new install starts with: the AI-DLC Stages, with Wayfind now resolving one
+ * ticket of a map, and the Stages Matt Pocock's other flows start at (#98): Chart draws a
+ * wayfinder map, Triage sorts an Issue someone else opened, Research answers a question.
+ * Changing them later is done in Settings.
+ */
+export const DEFAULT_STAGES: readonly StageDefinition[] = [
+  kept(AI_DLC_BY_NAME, "Grill"),
+  {
+    name: "Chart",
+    prompt:
+      "/wayfinder {{issue}}\n\nChart the map for this Idea: the decisions between it and a spec, one ticket each.\n\nIdea: {{title}}\n\n{{notes}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  {
+    name: "Wayfind",
+    prompt:
+      "/wayfinder {{issue}}\n\nResolve the map's next ticket: one decision.\n\nIdea: {{title}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  kept(AI_DLC_BY_NAME, "Prototype"),
+  {
+    name: "Research",
+    prompt:
+      "/research\n\nQuestion: {{title}} {{issue}}\n\n{{notes}}\n\nLink the findings from {{issue}}.",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  kept(AI_DLC_BY_NAME, "Spec"),
+  kept(AI_DLC_BY_NAME, "Tickets"),
+  kept(AI_DLC_BY_NAME, "Build"),
+  kept(AI_DLC_BY_NAME, "Review"),
+  kept(AI_DLC_BY_NAME, "Retro"),
+  {
+    name: "Triage",
+    prompt: "/triage {{issue}}\n\nIdea: {{title}}\n\n{{notes}}",
+    policy: "fresh",
+    launch: OPUS_HIGH,
+  },
+  kept(AI_DLC_BY_NAME, "Diagnose"),
+];
+
+/** The routes each default Stage starts with, by its name (#99). */
+export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
+  string,
+  readonly RouteDefinition[]
+>([
+  [
+    "Grill",
+    [
+      { name: "", to: "Spec" },
+      { name: "Needs a prototype", to: "Prototype" },
+      { name: "Too big: chart a map", to: "Chart" },
+      { name: "Small: build it now", to: "Build" },
+    ],
+  ],
+  [
+    "Chart",
+    [
+      { name: "", to: "Wayfind" },
+      { name: "No fog: grill it", to: "Grill" },
+    ],
+  ],
+  ["Wayfind", kept(AI_DLC_ROUTES, "Wayfind")],
+  ["Prototype", kept(AI_DLC_ROUTES, "Prototype")],
+  ["Research", [{ name: "", to: null }]],
+  ["Spec", kept(AI_DLC_ROUTES, "Spec")],
+  ["Tickets", kept(AI_DLC_ROUTES, "Tickets")],
+  ["Build", kept(AI_DLC_ROUTES, "Build")],
+  ["Review", kept(AI_DLC_ROUTES, "Review")],
+  ["Retro", kept(AI_DLC_ROUTES, "Retro")],
+  [
+    "Triage",
+    [
+      { name: "Ready for an agent", to: "Build" },
+      { name: "Won't fix", to: null },
+    ],
+  ],
+  ["Diagnose", kept(AI_DLC_ROUTES, "Diagnose")],
+]);
+
+/** The colours a Flow's line and its Ideas' dots can take, as the board names them. */
+export const FLOW_COLORS = ["blue", "purple", "amber", "red", "green", "teal"] as const;
+export type FlowColor = (typeof FLOW_COLORS)[number];
+
+/** A Flow as defined: its name, colour and Stages in order, by name. */
+export interface FlowDefinition {
+  name: string;
+  color: FlowColor;
+  stages: readonly string[];
+}
+
+/**
+ * Matt Pocock's flows (#98), each a line over the shared Stages. Grill is his main flow;
+ * Wayfinder charts a map for an Idea too big to grill at once; Triage takes an Issue someone
+ * else opened; Diagnose fixes a bug; Prototype and Research answer one question each. The
+ * first Flow with a Stage is the one a Move onto it from elsewhere picks.
+ */
+export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
+  {
+    name: "Grill",
+    color: "blue",
+    stages: ["Grill", "Spec", "Tickets", "Build", "Review", "Retro"],
+  },
+  {
+    name: "Wayfinder",
+    color: "purple",
+    stages: ["Chart", "Wayfind", "Spec", "Tickets", "Build", "Review", "Retro"],
+  },
+  { name: "Triage", color: "amber", stages: ["Triage", "Build", "Review", "Retro"] },
+  { name: "Diagnose", color: "red", stages: ["Diagnose", "Review", "Retro"] },
+  { name: "Prototype", color: "green", stages: ["Prototype"] },
+  { name: "Research", color: "teal", stages: ["Research"] },
+];
 
 /** What a Prompt template is filled with. */
 export interface PromptContext {
