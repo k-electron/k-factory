@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { type AppState, api } from "../api";
 import { useIsPhone } from "../hooks";
@@ -38,6 +40,7 @@ export function TerminalPage({
   // State, not a ref: the terminal is made afresh when `exited` changes, and Smart typing
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
+  const [reconnecting, setReconnecting] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
   const idea = state.ideas.find((i) => i.id === session?.ideaId);
@@ -54,7 +57,12 @@ export function TerminalPage({
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const conn = connectTerminal(element, sessionId, () => setEnded(true));
+    const conn = connectTerminal(
+      element,
+      sessionId,
+      () => setEnded(true),
+      setReconnecting,
+    );
     setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
     observer.observe(element);
@@ -116,9 +124,16 @@ export function TerminalPage({
           <AlertDescription>Open the Idea to continue its conversation.</AlertDescription>
         </Alert>
       ) : null}
-      <div className="min-h-0 flex-1 bg-background p-1">
+      <div className="relative min-h-0 flex-1 bg-background p-1">
         {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. */}
         <div ref={container} className="h-full w-full touch-none" />
+        {reconnecting ? (
+          // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51).
+          <Badge role="status" variant="secondary" className="absolute top-2 left-2">
+            <Spinner />
+            Reconnecting…
+          </Badge>
+        ) : null}
       </div>
       {!phone ? null : aboveKeyboard ? (
         <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
