@@ -3,7 +3,7 @@
  * socket is retried with backoff, at once when the page wakes, and what is sent meanwhile is
  * kept and sent in order once a socket opens. No DOM and no xterm.js, so it is unit-tested.
  * From k-bench's `terminalConnection.ts`, except that input is kept through a retry rather
- * than dropped: a grill reply typed as the phone wakes shouldn't vanish.
+ * than dropped: a Grill reply typed as the phone wakes shouldn't vanish.
  */
 import { TERMINAL_SESSION_ENDED } from "../../src/shared/api.ts";
 
@@ -79,12 +79,14 @@ export function keepConnected(options: KeepConnectedOptions): KeptConnection {
     const ws = options.open();
     socket = ws;
     ws.onopen = () => {
-      attempts = 0;
       setReconnecting(false);
       for (const data of queued.splice(0)) ws.send(data);
     };
     ws.onmessage = (event: { data: unknown }) => {
       if (socket !== ws) return;
+      // A socket counts as working once the Session draws: one the server closes straight
+      // after opening (the Host restarting) keeps the backoff growing.
+      if (first) attempts = 0;
       options.output(String(event.data), first);
       first = false;
     };
