@@ -42,13 +42,22 @@ async function darkMode() {
 const chip = (page: Page) => page.getByRole("button", { name: "Dark mode", exact: true });
 const liveRegion = (page: Page) => page.locator("[id^=DndLiveRegion]");
 
+/**
+ * Picks the chip up with Space. The keyboard sensor starts listening for the arrows on a
+ * timer of its own once it has picked the chip up, so this waits for the page's next timer turn.
+ */
+async function pickUp(page: Page) {
+  await chip(page).focus();
+  await page.keyboard.press("Space");
+  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+}
+
 test("with the keyboard alone an Idea goes from Review to Retro by its Merged Route", async ({
   page,
 }) => {
   await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
-  await chip(page).focus();
-  await page.keyboard.press("Space");
-  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
+  await pickUp(page);
   await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toContainText("Dark mode over Retro: Merged, to Retro.");
   await page.keyboard.press("Space");
@@ -65,9 +74,7 @@ test("the live region reads what each drop would do as the arrows go stop to sto
   page,
 }) => {
   await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
-  await chip(page).focus();
-  await page.keyboard.press("Space");
-  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
+  await pickUp(page);
   await page.keyboard.press("ArrowUp");
   await expect(liveRegion(page)).toContainText(
     "Dark mode over Build: Changes requested, to Build.",
@@ -83,17 +90,19 @@ test("Escape puts the chip back with nothing recorded", async ({ page }) => {
   await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
   const before = (await h.state()).moves.length;
   const at = (await darkMode()).stageId;
-  await chip(page).focus();
-  await page.keyboard.press("Space");
-  await expect(liveRegion(page)).toContainText("Picked up Dark mode");
+  await pickUp(page);
   await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toContainText("over Retro");
   await page.keyboard.press("Escape");
   await expect(liveRegion(page)).toContainText("Dark mode put back. Nothing moved.");
-  await page.waitForTimeout(300);
   expect((await h.state()).moves).toHaveLength(before);
   expect((await darkMode()).stageId).toBe(at);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a chip tells those who hear the board how to pick it up", async ({ page }) => {
+  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await expect(chip(page)).toHaveAccessibleDescription(/^Grill.*To move it, press Space/);
 });
 
 test("Enter on a chip still opens its sheet", async ({ page }) => {
