@@ -87,6 +87,10 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  // The size Claude Code would draw at, as its terminal reports it (#52).
+  if (line === "/size") {
+    process.stdout.write(`size: ${process.stdout.columns}x${process.stdout.rows}\r\n`);
+  }
   if (line === "/emoji") {
     // A joined emoji and a plain one, each followed by a marker, then a second marker two
     // columns in: tmux gives each emoji 2 columns, so each pair of markers lines up (#50).
