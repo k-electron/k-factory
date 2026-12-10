@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { isDecisionFlow } from "../../../src/shared/decisions.ts";
+import { DECISION_FLOW_NAMES } from "../../../src/shared/decisions.ts";
 import { type AppState, api, type Idea } from "../api";
 import { ErrorAlert } from "./ErrorAlert";
 
@@ -19,7 +19,9 @@ import { ErrorAlert } from "./ErrorAlert";
  * Prototype or Research, whose Issue opens under the Idea's.
  */
 export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flows"] }) {
-  const decisionFlows = flows.filter((flow) => isDecisionFlow(flow.name));
+  const decisionFlows = DECISION_FLOW_NAMES.flatMap((name) =>
+    flows.filter((flow) => flow.name === name),
+  );
   const [title, setTitle] = useState("");
   const [flowId, setFlowId] = useState(decisionFlows[0]?.id ?? "");
   const [error, setError] = useState<string>();
