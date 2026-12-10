@@ -21,6 +21,7 @@ export function flowBorder(color: FlowColor | null): string {
 
 const BORDER: Record<FlowColor, string> = {
   blue: "border-flow-blue",
+  sky: "border-flow-sky",
   purple: "border-flow-purple",
   amber: "border-flow-amber",
   red: "border-flow-red",
@@ -31,6 +32,7 @@ const BORDER: Record<FlowColor, string> = {
 
 const DOT: Record<FlowColor, string> = {
   blue: "bg-flow-blue",
+  sky: "bg-flow-sky",
   purple: "bg-flow-purple",
   amber: "bg-flow-amber",
   red: "bg-flow-red",
@@ -41,6 +43,7 @@ const DOT: Record<FlowColor, string> = {
 
 const TEXT: Record<FlowColor, string> = {
   blue: "text-flow-blue",
+  sky: "text-flow-sky",
   purple: "text-flow-purple",
   amber: "text-flow-amber",
   red: "text-flow-red",
