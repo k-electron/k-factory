@@ -151,17 +151,23 @@ export class IssueSync {
           localOnly: "noRepo" in issues && issues.noRepo === true,
         });
       } else {
+        const open = this.openIdeas(workspaceId);
         if ("issues" in issues) {
           const kept = issues.issues.filter(
             (issue) => !this.retiring.has(`${folder}#${issue.number}`),
           );
           reconcile(this.store, workspaceId, kept);
         }
-        const tickets = await this.readTickets(workspaceId);
+        const ticketFailure = await this.readTickets([
+          ...this.openIdeas(workspaceId),
+          ...open.filter((idea) => (this.findIdea(idea.id)?.doneAt ?? null) !== null),
+        ]);
         this.pushUnsynced(workspaceId);
         this.store.setWorkspaceSync(
           workspaceId,
-          tickets ? { error: tickets.error, localOnly: false } : { at: Date.now() },
+          ticketFailure
+            ? { error: ticketFailure.error, localOnly: false }
+            : { at: Date.now() },
         );
       }
     } catch (error) {
@@ -175,21 +181,30 @@ export class IssueSync {
     this.changed();
   }
 
-  /**
-   * Reads the tickets of each Idea in the Workspace that has an Issue and isn't Done (#90). A
-   * Done Idea keeps the tickets it had, and so does one whose read failed. Says why the first
-   * failed read failed, if one did.
-   */
-  private async readTickets(workspaceId: string): Promise<{ error: string } | undefined> {
-    const ideas = this.store
+  /** The Workspace's Ideas that aren't Done, whose Tickets a sync reads (#90). */
+  private openIdeas(workspaceId: string): Idea[] {
+    return this.store
       .ideas()
       .filter((idea) => idea.workspaceId === workspaceId && idea.doneAt === null);
+  }
+
+  /**
+   * Reads the Tickets of each of `ideas` that has an Issue (#90): the Ideas open now, and those
+   * that were open before this sync reconciled, so one finished on GitHub as its last Ticket
+   * closed gets that last read. A Done Idea keeps the Tickets it had after that, and so does one
+   * whose read failed. Says which
+   * Issue's read failed first, and why, if one did.
+   */
+  private async readTickets(ideas: Idea[]): Promise<{ error: string } | undefined> {
     let failed: { error: string } | undefined;
     for (const idea of ideas) {
       const issue = this.issueOf(idea);
       if (!issue) continue;
       const read = await this.github.readTickets(issue);
-      if ("error" in read) failed ??= { error: read.error };
+      if ("error" in read)
+        failed ??= {
+          error: `Couldn't read the Tickets of #${issue.number}: ${read.error}`,
+        };
       else if (this.findIdea(idea.id)) this.store.setTickets(idea.id, read.tickets);
     }
     return failed;
