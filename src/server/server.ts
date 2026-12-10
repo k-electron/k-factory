@@ -15,6 +15,7 @@ import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
 import { TerminalSockets } from "./terminal.ts";
 import { TmuxDriver } from "./tmux.ts";
+import { TranscriptWatches } from "./transcript-watch.ts";
 import { readLastUpdate, runningCommit } from "./version.ts";
 
 export interface RunningServer {
@@ -54,7 +55,15 @@ export async function startServer(
     requests,
   );
   const moves = new Moves(store, sessions, issues);
-  changes.watchSessions(() => sessions.held(), options.sessionPollMs ?? 3000);
+  const transcripts = new TranscriptWatches({
+    announce: (id) => changes.transcriptChanged(id),
+    locate: (id) => sessions.transcriptFile(id),
+  });
+  changes.watchSessions(async () => {
+    const held = await sessions.held();
+    transcripts.seen(held);
+    return held;
+  }, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
   const guard = new AccessGuard(config.allowedLogin);
   // An update restarts the server, so the commit read at start stays true (#8).
@@ -67,6 +76,7 @@ export async function startServer(
     changes,
     webDir: config.webDir,
     version: () => ({ running, lastUpdate: readLastUpdate(config.dataDir) }),
+    transcripts,
   });
 
   const server = serve({
@@ -96,6 +106,7 @@ export async function startServer(
     stop() {
       stopping ??= (async () => {
         changes.stop();
+        transcripts.stop();
         await sessions.close();
         terminals.closeAll();
         await new Promise<void>((resolve) => {

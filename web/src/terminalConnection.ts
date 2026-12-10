@@ -137,12 +137,14 @@ export interface TerminalEvents {
   onEnded(): void;
   /** True while the socket is down and retries go on; false once one is open again. */
   onReconnecting(on: boolean): void;
+  /** The Owner sent `data`: a key, a paste or a click, never the terminal's own answers. */
+  onTyped?(data: string): void;
 }
 
 export function connectTerminal(
   element: HTMLElement,
   sessionId: string,
-  { onEnded, onReconnecting }: TerminalEvents,
+  { onEnded, onReconnecting, onTyped }: TerminalEvents,
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
@@ -220,9 +222,10 @@ export function connectTerminal(
     typedLine?.clear();
   }
 
-  onTerminalInput(terminal, (data, automatic) =>
-    send(automatic ? { type: "input", data, automatic } : { type: "input", data }),
-  );
+  onTerminalInput(terminal, (data, automatic) => {
+    send(automatic ? { type: "input", data, automatic } : { type: "input", data });
+    if (!automatic) onTyped?.(data);
+  });
   terminal.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
   // The page coming into view claims the Session's size, and going out of view lets go of it.
   // Only on an open socket: a claim kept for a socket still opening could go out once the page

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { finger } from "./scrollback.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, showTerminal } from "./session.ts";
 
 /** #5: opening or scrolling a Waiting Session's terminal doesn't end Waiting; a key does. */
 let h: Harness;
@@ -28,6 +28,7 @@ test("viewing and scrolling a Waiting Session leaves it Waiting until you type",
   await expect.poll(attention).toBe("waiting");
 
   await page.goto(`${h.base}/s/${sessionId}`);
+  await showTerminal(page);
   const terminal = page.locator(".xterm-rows");
   await expect(terminal).toContainText("Do you want to proceed?");
   // A finger drag scrolls back through mouse reports (#3).

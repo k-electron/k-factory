@@ -24,3 +24,22 @@ export function useIsPhone(): boolean {
 export function useIsWide(): boolean {
   return useMediaQuery("(min-width: 1024px)");
 }
+
+/** How long something may take before its Spinner or Skeleton shows (design language 3.3). */
+const SPINNER_AFTER_MS = 1000;
+
+/**
+ * Whether a wait has gone on long enough to show that it is waiting: true once `waiting` has
+ * held for a second, false as soon as it stops, so a quick load shows nothing (design language
+ * 3.3).
+ */
+export function useSpinnerDue(waiting: boolean): boolean {
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    setDue(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => setDue(true), SPINNER_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return due;
+}
