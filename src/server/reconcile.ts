@@ -4,8 +4,11 @@
  * keeps the board's value, so a board change GitHub hasn't got yet isn't undone. A Move that
  * comes from GitHub opens no Session.
  */
-import { type GitHubIssue, STAGE_PREFIX, stageLabel } from "./github.ts";
-import type { IssueRead, Store } from "./store.ts";
+
+import type { Idea, NotApplied } from "../shared/api.ts";
+import type { GitHubIssue } from "./github.ts";
+import { STAGE_PREFIX, stageLabel } from "./stage-label.ts";
+import { type IssueRead, issueDiff, type Store } from "./store.ts";
 
 /**
  * Reconciles the Workspace's `idea` Issues into the store, and says whether anything on the
@@ -79,7 +82,11 @@ function arrive(
   store.setLastRead(id, keep(read));
 }
 
-/** Applies each field GitHub changed since `last`; says whether any did. */
+/**
+ * Applies each field GitHub changed since `last`, and says whether any did. A field the board
+ * changed too, to something else, keeps GitHub's value, and the Idea notes the board's edit
+ * wasn't applied (#89). A field only the board changed stays, for the sync to push.
+ */
 function apply(
   store: Store,
   ideaId: string,
@@ -87,34 +94,58 @@ function apply(
   read: Read,
   stageOf: Map<string, string>,
 ): boolean {
+  const idea = store.idea(ideaId);
+  const board = store.boardIssueOf(ideaId);
+  const overruled: NotApplied[] = [];
+  // The board changed the field too, to something GitHub doesn't have.
+  const clashes = (field: "title" | "body") =>
+    board[field] !== last[field] && board[field] !== read[field];
   let changed = false;
-  if (read.title !== last.title || read.body !== last.body) {
-    store.updateIdea(ideaId, {
-      ...(read.title !== last.title ? { title: read.title } : {}),
-      ...(read.body !== last.body ? { notes: read.body } : {}),
-    });
+  const text: { title?: string; notes?: string } = {};
+  if (read.title !== last.title) {
+    if (clashes("title")) overruled.push({ field: "title", board: board.title });
+    text.title = read.title;
+  }
+  if (read.body !== last.body) {
+    if (clashes("body")) overruled.push({ field: "notes", board: board.body });
+    text.notes = read.body;
+  }
+  if (Object.keys(text).length > 0) {
+    store.updateIdea(ideaId, text);
     changed = true;
   }
-  const done = store.idea(ideaId).doneAt !== null;
-  if (read.state !== last.state) {
-    if (read.state === "closed" && !done) {
-      store.closeIdea(ideaId, read.notPlanned);
-      changed = true;
-    } else if (read.state === "open" && done) {
+  const placeMoved = read.state !== last.state || read.stage !== last.stage;
+  if (placeMoved) {
+    const boardMoved = issueDiff(board, last, idea.unknownStage !== "").place;
+    const whereGitHubIs = !issueDiff(board, read, false).place;
+    if (boardMoved && !whereGitHubIs) {
+      overruled.push({ field: "place", board: placeName(idea, store) });
+    }
+    if (read.state === "closed") {
+      if (idea.doneAt === null) {
+        store.closeIdea(ideaId, read.notPlanned);
+        changed = true;
+      }
+    } else {
       place(store, ideaId, read, stageOf);
       changed = true;
     }
-  } else if (read.state === "open" && read.stage !== last.stage && !done) {
-    place(store, ideaId, read, stageOf);
-    changed = true;
   }
-  return changed;
+  store.addNotApplied(ideaId, overruled);
+  return changed || overruled.length > 0;
+}
+
+/** Where the Idea is on the board, in words: its Stage's name, the Idea queue, or Done. */
+function placeName(idea: Idea, store: Store): string {
+  if (idea.doneAt !== null) return "Done";
+  return idea.stageId ? store.stage(idea.stageId).name : "Idea queue";
 }
 
 /**
  * Puts an Idea where its Issue's one `stage:` label says, or in the Idea queue with none. A
  * label that names no Stage sends the Idea to the Idea queue, flagged with the label; more than
- * one leaves it alone, as GitHub is changing it. Any Move clears the flag.
+ * one leaves it where it is, flagged with them all, as GitHub is changing it. Any Move clears
+ * the flag.
  */
 function place(
   store: Store,
@@ -122,7 +153,10 @@ function place(
   read: Read,
   stageOf: Map<string, string>,
 ): void {
-  if (read.stages.length > 1) return;
+  if (read.stages.length > 1) {
+    store.setUnknownStage(ideaId, read.stage);
+    return;
+  }
   const stageId = read.stage === "" ? null : stageOf.get(read.stage);
   store.moveIdea(ideaId, stageId ?? null);
   store.setUnknownStage(ideaId, stageId === undefined ? read.stage : "");

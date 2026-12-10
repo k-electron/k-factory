@@ -5,6 +5,7 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { type Label, STAGE_PREFIX } from "./stage-label.ts";
 
 const run = promisify(execFile);
 
@@ -55,34 +56,13 @@ interface GhResponse {
   body: string;
 }
 
-/** A label k-factory makes in a repo the first time it needs it. */
-interface Label {
-  name: string;
-  color: string;
-  description: string;
-}
-
 /** The label that marks an Issue as an Idea's. */
 const IDEA_LABEL: Label = {
   name: "idea",
   color: "1d76db",
   description: "An Idea in k-factory",
 };
-export const STAGE_PREFIX = "stage:";
 const PAGE = 100;
-
-/** The `stage:<slug>` label for a Stage: its name in lower case, words joined by hyphens. */
-export function stageLabel(stageName: string): Label {
-  const slug = stageName
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-|-$/g, "");
-  return {
-    name: `${STAGE_PREFIX}${slug || stageName.trim()}`,
-    color: "c5def5",
-    description: `An Idea at the ${stageName} Stage in k-factory`,
-  };
-}
 
 /** Where an Idea is, as its Issue shows it: its Stage's label (none in the Idea queue), and open or Done. */
 export interface IssuePlace {

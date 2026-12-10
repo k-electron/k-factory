@@ -1,5 +1,6 @@
-import { ArrowRight, Play, Square, TerminalSquare } from "lucide-react";
+import { ArrowRight, Play, Square, TerminalSquare, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +35,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Workspace } from "../api";
-import { unknownStageWords } from "../githubStatus";
+import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { moveIdeaTo, moveOffers, moveTargets } from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
@@ -233,8 +234,45 @@ function IdeaFields({
         {idea.unknownStage && (
           <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
         )}
+        {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
       </Field>
+      {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
+  );
+}
+
+/**
+ * The board changes a sync didn't apply because GitHub changed the same field first (#89), with
+ * the board's text of an overruled edit, until the Owner dismisses them.
+ */
+function NotAppliedNote({ idea }: { idea: Idea }) {
+  return (
+    <Alert variant="destructive">
+      <TriangleAlert />
+      <AlertDescription className="gap-2">
+        {idea.notApplied.map((edit) => {
+          const { text, yours } = notAppliedWords(edit);
+          return (
+            <div key={edit.field} className="grid gap-1">
+              <p>{text}</p>
+              {yours === undefined ? null : (
+                <p className="whitespace-pre-wrap text-muted-foreground">
+                  Yours was: {yours}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => void api.dismissNotApplied(idea.id)}
+        >
+          Dismiss
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }
 

@@ -11,6 +11,7 @@ import type {
   Flow,
   Idea,
   Move,
+  NotApplied,
   Route,
   RouteChange,
   SessionOpen,
@@ -37,6 +38,7 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import type { IssueOutcome } from "./github.ts";
+import { stageLabel } from "./stage-label.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -187,6 +189,11 @@ Open the tickets as sub-issues of {{issue}}.'
   ALTER TABLE workspaces ADD COLUMN synced_at INTEGER;
   ALTER TABLE workspaces ADD COLUMN sync_error TEXT NOT NULL DEFAULT '';
   ALTER TABLE workspaces ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0;
+  `,
+  `
+  -- Offline changes (#89). Board changes a sync didn't apply, because GitHub changed the same
+  -- field first, as a JSON list of NotApplieds.
+  ALTER TABLE ideas ADD COLUMN not_applied TEXT NOT NULL DEFAULT '[]';
   `,
 ];
 
@@ -973,6 +980,44 @@ export class Store {
     if (last) this.setLastRead(id, { ...last, ...written });
   }
 
+  /**
+   * What the board has of the Idea that its Issue hasn't got, as last read or written; undefined
+   * while it has no Issue the board has read.
+   */
+  unsyncedDiff(id: string): IssueDiff | undefined {
+    const last = this.lastRead(id);
+    if (!last || this.idea(id).issue === "") return undefined;
+    return issueDiff(this.boardIssueOf(id), last, this.idea(id).unknownStage !== "");
+  }
+
+  /** The Idea's Issue as the board has the Idea, to compare with what GitHub has. */
+  boardIssueOf(id: string): IssueRead {
+    const idea = this.idea(id);
+    return boardIssue({
+      title: idea.title,
+      notes: idea.notes,
+      stageName: idea.stageId ? this.stage(idea.stageId).name : null,
+      done: idea.doneAt !== null,
+    });
+  }
+
+  /** Notes board changes a sync didn't apply, each replacing any earlier one for its field. */
+  addNotApplied(id: string, edits: NotApplied[]): void {
+    if (edits.length === 0) return;
+    const kept = this.idea(id).notApplied.filter(
+      (old) => !edits.some((added) => added.field === old.field),
+    );
+    this.db
+      .prepare("UPDATE ideas SET not_applied = ? WHERE id = ?")
+      .run(JSON.stringify([...kept, ...edits]), id);
+  }
+
+  /** Clears the Idea's notes about board changes that weren't applied. */
+  clearNotApplied(id: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET not_applied = '[]' WHERE id = ?").run(id);
+  }
+
   /** Flags a `stage:` label on the Idea's Issue that names no Stage, or clears it with "". */
   setUnknownStage(id: string, label: string): void {
     this.idea(id);
@@ -1221,7 +1266,7 @@ export class Store {
 
 const STAGE_COLUMNS = "id, name, prompt, policy, model, effort, advisor";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -1295,8 +1340,84 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     stageId: (row.stage_id as string | null) ?? null,
     flowId: (row.flow_id as string | null) ?? null,
     unknownStage: row.unknown_stage as string,
+    unsynced: unsynced(row),
+    notApplied: JSON.parse(row.not_applied as string) as NotApplied[],
     updatedAt: row.updated_at as number,
   };
+}
+
+/**
+ * An Idea's Issue as the board has the Idea: its title, its notes as the body, its Stage's
+ * label ("" in the Idea queue or Done) and closed once Done.
+ */
+export function boardIssue(idea: {
+  title: string;
+  notes: string;
+  stageName: string | null;
+  done: boolean;
+}): IssueRead {
+  return {
+    title: idea.title,
+    body: idea.notes,
+    stage: idea.stageName === null ? "" : stageLabel(idea.stageName).name,
+    state: idea.done ? "closed" : "open",
+  };
+}
+
+/** Which parts of an Idea's Issue differ between two views of it (#89). */
+export interface IssueDiff {
+  title: boolean;
+  body: boolean;
+  /** Its Stage's label and whether it is open; a closed Issue's labels don't count. */
+  place: boolean;
+}
+
+/**
+ * How the board's view of an Issue differs from `other`, such as what the board last read or
+ * wrote, or what GitHub has now. Done is a closed Issue, whatever labels it has, so a label on
+ * a closed Issue is GitHub's to keep. With `placeLeftAlone`, while the Idea is flagged for
+ * `stage:` labels the board doesn't follow, its place doesn't count.
+ */
+export function issueDiff(
+  board: IssueRead,
+  other: IssueRead,
+  placeLeftAlone: boolean,
+): IssueDiff {
+  const place =
+    board.state === "closed"
+      ? other.state !== "closed"
+      : other.state !== "open" || other.stage !== board.stage;
+  return {
+    title: board.title !== other.title,
+    body: board.body !== other.body,
+    place: !placeLeftAlone && place,
+  };
+}
+
+/** Whether a diff has any part. */
+export function differs(diff: IssueDiff): boolean {
+  return diff.title || diff.body || diff.place;
+}
+
+/**
+ * Whether the board has a change the Idea's Issue hasn't got: a part that differs from what
+ * the board last read or wrote of it.
+ */
+function unsynced(row: Record<string, string | number | null>): boolean {
+  if (row.issue === "" || row.read_state === null) return false;
+  const board = boardIssue({
+    title: row.title as string,
+    notes: row.notes as string,
+    stageName: (row.stage_name as string | null) ?? null,
+    done: row.done_at !== null,
+  });
+  const last: IssueRead = {
+    title: row.read_title as string,
+    body: row.read_body as string,
+    stage: row.read_stage as string,
+    state: row.read_state === "closed" ? "closed" : "open",
+  };
+  return differs(issueDiff(board, last, row.unknown_stage !== ""));
 }
 
 function toMove(row: Record<string, string | number | null>): Move {
