@@ -216,17 +216,17 @@ where it means that Flow), from state already loaded, with no hover-scrub.
 
 ### 2.2 Status and feedback
 
-| Component          | Use when                                                                                                                                                                                      | Not when                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                  | Anything interactive; long text                                                       |
-| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                     | The result of a single action; ambient status. `role="status"` unless work is failing |
-| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                             | A lasting state; anything the Owner didn't just do                                    |
-| Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
-| Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                          | A level; an unknown wait                                                              |
-| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view                                                                                                      | A single control                                                                      |
-| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                           | An error or an outage (6)                                                             |
-| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                  |                                                                                       |
+| Component          | Use when                                                                                                                                                                                                              | Not when                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                                          | Anything interactive; long text                                                       |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                             | The result of a single action; ambient status. `role="status"` unless work is failing |
+| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                     | A lasting state; anything the Owner didn't just do                                    |
+| Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
+| Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                                                  | A level; an unknown wait                                                              |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                                        | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view                                                                                                                              | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                   | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                          |                                                                                       |
 
 ### 2.3 Choosing and acting
 
@@ -482,6 +482,14 @@ only where it can't be read as meaning.
   pressed pose (3.6, ticket 242). The Idea sheet opens in its Flow's colour, a wash across its
   header (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it
   opens rise in once it has slid up, each at its own step in the sheet's order (ticket 243).
+- **A meter marks its lines and glows once as a reading crosses one** (ticket 245). Its lines
+  are 1 px ticks in `muted-foreground` on its track, at 3:1 in both Appearances, under its fill,
+  so the next line ahead is the one in view. Its fill brightens towards its tip within its
+  level's colour (the same colour lighter in OKLCH, chroma and hue kept), so the level's colour
+  is still the one it shows. In a TopBar, a reading that rises past a line glows once
+  (`decor-glow-once`) in the new level's colour; a first reading, a page that opens past a line,
+  a reading within its level and a fall don't. The number changes as it did (ADR 0039), and the
+  compact plan meter doesn't glow.
 - **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
   the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
   clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
