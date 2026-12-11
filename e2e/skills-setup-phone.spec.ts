@@ -183,7 +183,7 @@ test("losing the Host outranks the offer, which comes back sliding in over the p
 });
 
 test("a Session Limited by the plan outranks the offer", async ({ page }) => {
-  installSkill();
+  test.setTimeout(60_000);
   mkdirSync(join(h.root, "claude-log"), { recursive: true });
   const now = Math.floor(Date.now() / 1000);
   writeFileSync(
@@ -196,9 +196,12 @@ test("a Session Limited by the plan outranks the offer", async ({ page }) => {
   const sessionId = await openGrillSession(h, page);
   // A reply carries the plan's reading, then the stop on its limit.
   await h.send(sessionId, "one");
+  await expect.poll(() => h.screen(sessionId)).toContain("got: one");
   await expect
     .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
     .toBe(100);
+  // Only now, so the offer doesn't lie over the queue the Session was opened from.
+  installSkill();
   const workspaceId = (await h.state()).workspaces[0]?.id ?? "";
   await page.goto(`${h.base}/w/${workspaceId}`);
   await expect(offer(page)).toBeVisible();

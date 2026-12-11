@@ -30,9 +30,11 @@ import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { LaunchOptionFields } from "./LaunchOptionFields";
+import { SkillsSetupRow } from "./SkillsSetup";
 
 /**
- * A Workspace's own settings: its name, its overrides of the Stages' Launch options, delete.
+ * A Workspace's own settings: its name, Skills setup while it isn't done, its overrides of the
+ * Stages' Launch options, delete.
  * Each change that fails says why at its own field (tickets 170, 205).
  */
 export function WorkspaceSettingsSheet({
@@ -76,6 +78,7 @@ export function WorkspaceSettingsSheet({
               />
             </Callout>
           </Field>
+          <SkillsSetupRow workspace={workspace} />
           <Separator />
           <FieldSet>
             <FieldLegend>Launch options for this Workspace</FieldLegend>

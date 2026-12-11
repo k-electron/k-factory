@@ -128,6 +128,9 @@ export const api = {
    */
   openSkillsSetup: (workspaceId: string) =>
     request<OpenSessionResponse>("POST", `/api/workspaces/${workspaceId}/skills-setup`),
+  /** Not now to Skills setup: kept on the Host, so no Device offers it again (ticket 198). */
+  skillsSetupNotNow: (workspaceId: string) =>
+    request<void>("POST", `/api/workspaces/${workspaceId}/skills-setup/not-now`),
   /**
    * Opens a new Session where a stopped one left off: same Stage, Launch options and folder,
    * resuming its conversation (ticket 149).
