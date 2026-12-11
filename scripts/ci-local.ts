@@ -64,7 +64,7 @@ const osvScanner = join(root, ".runtime", `osv-scanner-v${pin.version}`, "osv-sc
 /** Runs one step with its output shown as it comes and kept for the counts. */
 async function exec(step: CiStep): Promise<{ ok: boolean; output: string }> {
   // Throwing here fails the step, with this reason as its output.
-  if (step.command === osvScanner) checkOsvScanner(osvScanner, pin.sha256);
+  if (step.name === "osv") checkOsvScanner(osvScanner, pin.sha256);
   console.log(`\nci:local: ${step.name}: ${[step.command, ...step.args].join(" ")}`);
   return new Promise((done, failed) => {
     const child = spawn(step.command, step.args, {
