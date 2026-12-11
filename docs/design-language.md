@@ -359,6 +359,13 @@ Every list, page and panel specifies:
   downwards (rule 3); where the end comes up to meet a closing fold, the list glides there.
 - The list's foot always keeps room for the line over the Compose field (ADR 0035), so it never
   covers the last words and nothing moves as it comes and goes (rule 3).
+- The Reading view reads as a conversation (ADR 0045): the Owner's messages sit on the right,
+  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `primary` mixed into
+  `background`, 8% at one corner and 14% at the other, under a hairline of `primary` at 30%; its
+  words are `foreground` and its links `primary` drawn 20% towards `foreground`, so both reach
+  4.5:1 on either tint. Claude's items sit on the left at full width, folds neutral. Turns are
+  20 px apart with no rule, items 8 px apart, and each new item rises 8 px as it fades in at
+  `open` (only fading under reduced motion).
 
 ### 3.9 Continuity (15)
 
