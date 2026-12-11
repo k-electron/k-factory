@@ -21,10 +21,13 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { HostView } from "../api";
 import { routePath } from "../route";
 import { Callout } from "./Callout";
 import { ConfirmDelete } from "./DesignComponents";
 import { Example, Specimen, useSpecimenScheme } from "./DesignSpecimen";
+import { HostNotice } from "./HostNotice";
+import { HostContext } from "./hostContext";
 import { WaitingNotice } from "./WaitingNotice";
 
 /** Design language 3: one example of each pattern, built from the same components. */
@@ -223,7 +226,7 @@ function States() {
             <AlertDescription>
               The Host can't be reached.
               <Button variant="outline" size="sm" className="mt-2 pointer-coarse:h-11">
-                Try again
+                Retry
               </Button>
             </AlertDescription>
           </Alert>
@@ -233,10 +236,19 @@ function States() {
   );
 }
 
+/** How long ago the sample's Host was last read, so its notice shows the data's age. */
+const SAMPLE_AGE_MS = 2 * 60_000;
+
 /** A failed action's Callout at its control, beside a page notice that lasts. */
 function Feedback() {
   const scheme = useSpecimenScheme();
   const [error, setError] = useState<string>();
+  // The app's own Host notice, as it shows when the Host was last read a while ago.
+  const [lostHost] = useState<HostView>(() => ({
+    lost: true,
+    readAt: Date.now() - SAMPLE_AGE_MS,
+    retry: () => {},
+  }));
   return (
     <>
       <Example
@@ -256,10 +268,9 @@ function Feedback() {
         </Callout>
       </Example>
       <Example name="A page notice" note="About a state that lasts: a flat band, no ×.">
-        <Alert role="status">
-          <AlertTitle>The Host can't be reached</AlertTitle>
-          <AlertDescription>What shows here is from 2 min ago.</AlertDescription>
-        </Alert>
+        <HostContext value={lostHost}>
+          <HostNotice />
+        </HostContext>
       </Example>
     </>
   );

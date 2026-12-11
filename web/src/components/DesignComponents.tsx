@@ -82,6 +82,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { endingWords } from "../ending";
 import { PLAN_LINES } from "../meters";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
@@ -237,8 +238,10 @@ function StatusAndFeedback() {
       </Example>
       <Example name="Alert" note="A state that lasts, which the Owner should act on.">
         <Alert role="status">
-          <AlertTitle>Exited</AlertTitle>
-          <AlertDescription>Claude Code ended in this Session.</AlertDescription>
+          <AlertTitle>Claude Code has exited</AlertTitle>
+          <AlertDescription>
+            {endingWords({ kind: "exited", code: 0, signal: null })}
+          </AlertDescription>
         </Alert>
         <Alert variant="destructive" role="alert">
           <CircleAlert />
@@ -337,7 +340,7 @@ function ChoosingAndActing() {
     <>
       <Example
         name="Button"
-        note="Default for the one primary action; the rest step back."
+        note="Default for the one primary action; the rest step back. Destructive is only the confirm inside its AlertDialog."
       >
         <div className="flex flex-wrap items-center gap-2">
           <Button className="pointer-coarse:h-11">Start Session</Button>
@@ -355,9 +358,7 @@ function ChoosingAndActing() {
           >
             <Plus />
           </Button>
-          <Button variant="destructive" className="pointer-coarse:h-11">
-            Delete Idea
-          </Button>
+          <ConfirmDelete />
           <Button disabled className="pointer-coarse:h-11">
             Saved
           </Button>
