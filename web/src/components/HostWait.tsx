@@ -1,0 +1,204 @@
+import { ServerOff } from "lucide-react";
+import { type ComponentProps, type ReactNode, useContext, useId } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { HostContext } from "./hostContext";
+import { usePresence } from "./presence";
+
+/** What an action that needs the Host says while it can't be reached (design language 3.3). */
+export const WAITS_FOR_HOST = "Waits for the Host";
+
+/**
+ * Whether actions that need the Host wait for it, and how a control says so to a screen reader
+ * (ticket 215). `waits` follows the Host notice, grace included, so a blip as a phone wakes
+ * turns nothing off. Give `lineId` to the control's face and `describedBy` to the control.
+ */
+export function useHostWait(): {
+  waits: boolean;
+  lineId: string;
+  describedBy: string | undefined;
+} {
+  const waits = useContext(HostContext).lost;
+  const lineId = useId();
+  return { waits, lineId, describedBy: waits ? lineId : undefined };
+}
+
+/** Both faces of a control fade at `open` as they arrive and at `close` as they go (1.6). */
+const arriving = "duration-(--motion-open-duration) ease-(--motion-open-easing)";
+const leaving = "duration-(--motion-close-duration) ease-(--motion-close-easing)";
+
+/**
+ * The words "Waits for the Host", there only while they're needed: they fade in at `open` and
+ * fade out at `close` before they go, so a control's text is its own once the Host is back.
+ */
+function WaitLine({
+  waits,
+  id,
+  className,
+}: {
+  waits: boolean;
+  id?: string;
+  className: string;
+}) {
+  const { shown, leaving: going } = usePresence(waits ? WAITS_FOR_HOST : null);
+  if (shown === null) return null;
+  return (
+    <span
+      id={id}
+      aria-hidden
+      data-state={going ? "closed" : "open"}
+      className={cn(
+        "pointer-events-none data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-[motion-fade-in_var(--motion-open-duration)_var(--motion-open-easing)]",
+        className,
+      )}
+    >
+      {shown}
+    </span>
+  );
+}
+
+/**
+ * A control's words while its action waits for the Host (ticket 215): its own words rise a
+ * little and "Waits for the Host" fades in under them, inside its box, so nothing around it
+ * moves and it still says what it does. Only transform and opacity move (1.6, rule 1); under
+ * reduced motion the rise is a change in place, at the `hover` timing (rule 8). The control
+ * needs the target height (1.4) for both lines.
+ */
+export function WaitingWords({
+  waits,
+  lineId,
+  start = false,
+  children,
+}: {
+  waits: boolean;
+  /** The line's id, which the control's description points at; hidden from its name. */
+  lineId: string;
+  /** The line starts where the words do, as a picker's value does, rather than centred. */
+  start?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration)",
+          waits ? cn("-translate-y-2", arriving) : leaving,
+        )}
+      >
+        {children}
+      </span>
+      <WaitLine
+        waits={waits}
+        id={lineId}
+        className={cn(
+          "absolute top-[calc(50%+2px)] truncate font-normal text-xs leading-4",
+          start ? "inset-x-3 text-left" : "inset-x-2 text-center",
+        )}
+      />
+    </>
+  );
+}
+
+/**
+ * An icon control's face while its action waits for the Host (ticket 215): its icon fades into
+ * the Host notice's, in the same place. The words are its description, and where it sits beside
+ * a field, that field's placeholder.
+ */
+function WaitingIcon({
+  waits,
+  lineId,
+  children,
+}: {
+  waits: boolean;
+  /** The id for its words, or none where a line beside it says them. */
+  lineId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className="grid place-items-center *:[grid-area:1/1]">
+      {lineId ? <WaitLine waits={waits} id={lineId} className="sr-only" /> : null}
+      <span
+        className={cn(
+          "inline-flex transition-opacity",
+          waits ? cn("opacity-0", leaving) : cn("opacity-100", arriving),
+        )}
+      >
+        {children}
+      </span>
+      <ServerOff
+        aria-hidden
+        className={cn(
+          "transition-opacity",
+          waits ? cn("opacity-100", arriving) : cn("opacity-0", leaving),
+        )}
+      />
+    </span>
+  );
+}
+
+/**
+ * A Button whose action needs the Host (ticket 215, design language 3.3): while the Host can't be
+ * reached it is off and says so in its own box, and it comes back once the Host answers.
+ */
+export function HostButton({
+  disabled,
+  children,
+  className,
+  size,
+  lineBeside,
+  ...props
+}: ComponentProps<typeof Button> & {
+  /** For an icon button, the `lineId` of the WaitingBeside next to it, which says it for both. */
+  lineBeside?: string;
+}) {
+  const own = useHostWait();
+  const waits = own.waits;
+  const describedBy = waits ? (lineBeside ?? own.lineId) : undefined;
+  const face = size?.startsWith("icon") ? (
+    <WaitingIcon waits={waits} lineId={lineBeside ? undefined : own.lineId}>
+      {children}
+    </WaitingIcon>
+  ) : (
+    <WaitingWords waits={waits} lineId={own.lineId}>
+      {children}
+    </WaitingWords>
+  );
+  return (
+    <Button
+      {...props}
+      size={size}
+      disabled={disabled || waits}
+      aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
+      className={cn("relative", className)}
+    >
+      {face}
+    </Button>
+  );
+}
+
+/**
+ * A field whose Add waits for the Host (ticket 215): "Waits for the Host" shows at its end,
+ * beside the Add button, over the field's own space, so nothing moves and what was typed stays
+ * and can still be typed. Give it the Input as its child.
+ */
+export function WaitingBeside({
+  waits,
+  lineId,
+  children,
+}: {
+  waits: boolean;
+  /** The line's id, for the Add button's description. */
+  lineId: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("relative min-w-0 flex-1", waits && "[&_input]:pr-36")}>
+      {children}
+      <WaitLine
+        waits={waits}
+        id={lineId}
+        className="absolute inset-y-0 right-3 flex items-center text-muted-foreground text-xs"
+      />
+    </div>
+  );
+}
