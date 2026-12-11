@@ -148,6 +148,38 @@ function blend(top: string, bottom: string, alpha: number): string {
     .join("")}`;
 }
 
+/** The custom properties the rule for `selector`, nested anywhere in index.css, sets. */
+function ruleProperties(selector: string): Map<string, string> {
+  const start = CSS.search(new RegExp(`\\n\\s*\\${selector} \\{`));
+  if (start < 0) throw new Error(`no ${selector} rule in index.css`);
+  const body = CSS.slice(start, CSS.indexOf("\n  }", start)).replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  return new Map(
+    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name = "", raw = ""]) => [
+      name,
+      raw.trim(),
+    ]),
+  );
+}
+
+/** A colour written as a token, or as `color-mix(in srgb, …)` of two, worked out as a hex. */
+function mixed(scheme: Map<string, string>, colour: string): string {
+  const mix =
+    /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, var\((--[\w-]+)\)\)$/.exec(colour);
+  if (!mix) return value(scheme, /^var\((--[\w-]+)\)$/.exec(colour)?.[1] ?? colour);
+  const [, one = "", share = "0", other = ""] = mix;
+  const channels = (hex: string) =>
+    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  const [a, b] = [channels(value(scheme, one)), channels(value(scheme, other))];
+  const p = Number(share) / 100;
+  return `#${a
+    .map((c, i) => Math.round(c * p + (b[i] ?? 0) * (1 - p)))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 describe("Decor colours in each Appearance", () => {
   it("are Primer's own accent blue, cyan and sponsors pink, light and dark", () => {
     expect(DECOR.map((name) => LIGHT.get(name))).toEqual(PRIMER_DECOR.light);
@@ -212,6 +244,35 @@ describe("the Idea sheet's header over its Flow's wash", () => {
           if (ratio < 4.5) belowBar.push(`${name} over ${flow}: ${ratio.toFixed(2)}`);
         }
       }
+      expect(belowBar).toEqual([]);
+    });
+  }
+});
+
+describe("the Owner's message in the Reading view (ticket 237)", () => {
+  const colour = (scheme: Map<string, string>, name: string) => {
+    const raw = ruleProperties(".owner-message").get(name);
+    if (raw === undefined) throw new Error(`.owner-message sets no ${name}`);
+    return mixed(scheme, raw);
+  };
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, its text and links reach 4.5:1 on its lightest and darkest stop`, () => {
+      const stops = ["--owner-message-from", "--owner-message-to"].map((stop) =>
+        colour(scheme, stop),
+      );
+      // A tint of the accent, not the page's own background.
+      for (const stop of stops) expect(stop).not.toBe(value(scheme, "--background"));
+      const words = {
+        text: value(scheme, "--foreground"),
+        link: colour(scheme, "--owner-message-link"),
+      };
+      const belowBar = Object.entries(words).flatMap(([what, ink]) =>
+        stops.flatMap((stop) => {
+          const ratio = contrast(ink, stop);
+          return ratio < 4.5 ? [`${what} on ${stop}: ${ratio.toFixed(2)}`] : [];
+        }),
+      );
       expect(belowBar).toEqual([]);
     });
   }

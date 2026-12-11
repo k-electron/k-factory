@@ -28,6 +28,7 @@ commits, docs or screenshots. Use placeholders such as `<your-host>.<tailnet>.ts
 `you@example.com`.
 
 Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
-GitHub CI runs only on pull requests to `main` and on `main`.
+While GitHub Actions is off, the merge gate is a `pnpm ci:local` pass posted on the pull
+request's head commit (`CONTRIBUTING.md`).
 
-Every UI change is checked on a phone-sized screen first. Every UI change also follows `docs/ux-principles.md` (the UX philosophy) and `docs/design-language.md` (tokens, which shadcn component for which job, patterns and voice). A spec that touches the UI states each feature's job, how often it comes up, its context and what a mistake costs, then the principles and patterns that place it; an existing component is never the reason (ADR 0028). UX is decided at the grill and checked at every step after it, as `docs/agents/ux.md` sets out (ADR 0030).
+Every UI change is checked on a phone-sized screen first. Every UI change also follows `docs/ux-principles.md` (the UX philosophy) and `docs/design-language.md` (tokens, which shadcn component for which job, patterns and voice). A spec that touches the UI states each feature's job, how often it comes up, its context and what a mistake costs, then the principles and patterns that place it; an existing component is never the reason (ADR 0028), and each control comes from the design language's decision guide, by its intent and the size of its set as it grows (ADR 0047). UX is decided at the grill and checked at every step after it, as `docs/agents/ux.md` sets out (ADR 0030).

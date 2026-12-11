@@ -64,7 +64,7 @@ The **Stages** an **Idea** moves through and the **Flows** drawn through them: a
 _Avoid_: board, workflow
 
 **Flow**:
-One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Review → Retro. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
+One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Review → Retro. Each **Flow** has one line on when to pick it, edited in Settings; an **Idea** in the **Idea queue** starts on the **Flow** picked from them. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
 _Avoid_: pipeline type, track, lane
 
 **Metro line**:
@@ -147,8 +147,8 @@ The file Claude Code writes a **Session**'s conversation to, one entry per line,
 _Avoid_: log, history
 
 **Reading view**:
-A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
-_Avoid_: chat mode, web mode
+A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). While the **Owner** is at its end it follows the latest turn, and sending from the **Compose field** takes them there; anywhere else it holds their place, and its Go to latest button brings them back, saying when new turns are below (ADR 0045). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
+_Avoid_: chat, chat mode, web mode
 
 **Terminal view**:
 A **Session** shown as its real Claude Code TUI, through tmux.

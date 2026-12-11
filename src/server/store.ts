@@ -316,6 +316,22 @@ Open the tickets as sub-issues of {{issue}}.'
   DROP TABLE sessions;
   ALTER TABLE sessions_new RENAME TO sessions;
   `,
+  `
+  -- A Flow's one line on when to pick it (ticket 253), shown where an Idea starts on a Flow and
+  -- edited in Settings. Matt Pocock's Flows get theirs by name, as frozen literals; Flows
+  -- couldn't be edited before, so none of these is the Owner's. Any other Flow gets none.
+  ALTER TABLE flows ADD COLUMN description TEXT NOT NULL DEFAULT '';
+  UPDATE flows SET description = CASE name
+    WHEN 'Grill' THEN 'Most Ideas: grill, spec, tickets, build, review'
+    WHEN 'Small' THEN 'Work with no tickets: grill, implement, review'
+    WHEN 'Wayfinder' THEN 'Too big to grill at once: chart a map first'
+    WHEN 'Triage' THEN 'An Issue someone else opened: triage, then implement'
+    WHEN 'Diagnose' THEN 'A bug: find the cause, fix it, review'
+    WHEN 'Prototype' THEN 'A question a quick prototype answers'
+    WHEN 'Research' THEN 'A question reading up answers'
+    WHEN 'Decide' THEN 'One decision of a map, grilled on its own'
+    ELSE '' END;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -1036,9 +1052,13 @@ export class Store {
 
   /** Every Flow in order, each with its Stages in order. */
   flows(): Flow[] {
-    const rows = this.db
-      .prepare("SELECT id, name, color FROM flows ORDER BY position")
-      .all() as Array<{ id: string; name: string; color: string }>;
+    // Every column, as upgrades read Flows before migration 23 gave them a line.
+    const rows = this.db.prepare("SELECT * FROM flows ORDER BY position").all() as Array<{
+      id: string;
+      name: string;
+      color: string;
+      description?: string;
+    }>;
     const flowStages = this.db
       .prepare("SELECT flow_id, stage_id FROM flow_stages ORDER BY position")
       .all() as Array<{ flow_id: string; stage_id: string }>;
@@ -1046,8 +1066,17 @@ export class Store {
       id: row.id,
       name: row.name,
       color: row.color as Flow["color"],
+      description: row.description ?? "",
       stageIds: flowStages.filter((s) => s.flow_id === row.id).map((s) => s.stage_id),
     }));
+  }
+
+  /** Gives a Flow its one line on when to pick it (ticket 253). */
+  updateFlow(id: string, change: { description: string }): void {
+    const { changes } = this.db
+      .prepare("UPDATE flows SET description = ? WHERE id = ?")
+      .run(change.description, id);
+    if (changes === 0) throw new NotFound("No such Flow");
   }
 
   flow(id: string): Flow {

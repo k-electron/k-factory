@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { closeTo, navigate, replaceRoute, routePath } from "../route";
@@ -13,8 +14,10 @@ import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceSection } from "./AppearanceSection";
 import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
+import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
+import { SavedTextField } from "./SavedTextField";
 import { SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
 import { TopBar } from "./TopBar";
@@ -53,6 +56,13 @@ export function SettingsPage({
         >
           <StageList stages={state.stages} />
           <AddStageForm />
+        </SettingsSection>
+        <SettingsSection
+          id="flows"
+          title="Flows"
+          description="Each Flow's line on when to pick it, shown when an Idea starts."
+        >
+          <FlowLines flows={state.flows} />
         </SettingsSection>
         <AppearanceSection />
         <PlanUsageSection plan={state.plan} />
@@ -98,6 +108,31 @@ function StageList({ stages }: { stages: Stage[] }) {
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Each Flow's one line on when to pick it (ticket 253), edited where it stands and saved when
+ * the field is left (design language 3.5).
+ */
+function FlowLines({ flows }: { flows: Flow[] }) {
+  return (
+    <FieldGroup>
+      {flows.map((flow) => (
+        <SavedTextField
+          key={flow.id}
+          id={`flow-line-${flow.id}`}
+          label={
+            <>
+              <FlowDot color={flow.color} />
+              {flow.name}
+            </>
+          }
+          saved={flow.description}
+          save={(description) => api.updateFlow(flow.id, { description })}
+        />
+      ))}
+    </FieldGroup>
   );
 }
 

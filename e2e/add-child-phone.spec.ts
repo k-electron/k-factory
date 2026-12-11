@@ -38,8 +38,14 @@ test("a decision added from an Idea's sheet runs on its Flow, under its parent",
   // Decide comes first, as grilling is the decision wayfinder files most.
   await expect(decisions.getByRole("combobox", { name: "Runs on" })).toHaveText("Decide");
   await decisions.getByRole("combobox", { name: "Runs on" }).click();
-  await expect(page.getByRole("option")).toHaveText(["Decide", "Prototype", "Research"]);
-  await page.getByRole("option", { name: "Research" }).click();
+  // Each says when to pick it, as wherever a Flow is picked (ticket 253).
+  await expect(page.getByRole("option")).toHaveText([
+    "DecideOne decision of a map, grilled on its own",
+    "PrototypeA question a quick prototype answers",
+    "ResearchA question reading up answers",
+  ]);
+  await expect(page.getByRole("option").locator("[data-flow-dot]")).toHaveCount(3);
+  await page.getByRole("option", { name: /^Research/ }).click();
   await decisions.getByRole("button", { name: "Add decision" }).click();
   await expect(decisions.getByRole("textbox", { name: "Decision" })).toHaveValue("");
   await page.keyboard.press("Escape");

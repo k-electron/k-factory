@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { api } from "../api";
 import { setComposeDraft, useComposeDraft } from "../composeDraft";
@@ -102,6 +103,9 @@ export function ComposeField({
   );
 }
 
+/** A field note's box: one line of text with its rule above, as tall wherever it is kept. */
+const FIELD_NOTE_BOX = "border-t py-1 text-sm";
+
 /**
  * A line about the field, laid over the conversation's foot just above it rather than pushing
  * the field up, so nothing shifts as it comes and goes (design language 1.6, rule 3).
@@ -110,9 +114,22 @@ function FieldNote({ id, children }: { id?: string; children: string }) {
   return (
     <p
       id={id}
-      className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)"
+      className={`absolute inset-x-0 bottom-full bg-background px-3 text-muted-foreground ${FIELD_NOTE_BOX} animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)`}
     >
       {children}
     </p>
+  );
+}
+
+/**
+ * Room for a field note, kept where the conversation meets the field so the note never covers
+ * what is there (ticket 234): as tall as the note, never drawn, and always there, so nothing
+ * moves as the note comes and goes.
+ */
+export function FieldNoteRoom({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cn("invisible", FIELD_NOTE_BOX, className)}>
+      {"\u00a0"}
+    </div>
   );
 }

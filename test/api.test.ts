@@ -398,6 +398,38 @@ describe("Flows", () => {
     const unknown = await h.api("POST", `/api/ideas/${fix.id}/moves`, { flowId: "nope" });
     expect(unknown.status).toBe(404);
   });
+
+  test("each default Flow says in one line when to pick it (ticket 253)", async () => {
+    const { flows } = await h.state();
+    expect(flows.map((f) => [f.name, f.description])).toEqual([
+      ["Grill", "Most Ideas: grill, spec, tickets, build, review"],
+      ["Small", "Work with no tickets: grill, implement, review"],
+      ["Wayfinder", "Too big to grill at once: chart a map first"],
+      ["Triage", "An Issue someone else opened: triage, then implement"],
+      ["Diagnose", "A bug: find the cause, fix it, review"],
+      ["Prototype", "A question a quick prototype answers"],
+      ["Research", "A question reading up answers"],
+      ["Decide", "One decision of a map, grilled on its own"],
+    ]);
+  });
+
+  test("the Owner changes a Flow's line, which is one line of text (ticket 253)", async () => {
+    const small = await flow("Small");
+    const saved = await h.api("PATCH", `/api/flows/${small.id}`, {
+      description: "  A quick fix, no tickets  ",
+    });
+    expect(saved.status).toBe(204);
+    expect((await flow("Small")).description).toBe("A quick fix, no tickets");
+    const patch = (description: unknown) =>
+      h.api("PATCH", `/api/flows/${small.id}`, { description });
+    expect((await patch(3)).status).toBe(400);
+    expect((await patch("Two\nlines")).status).toBe(400);
+    expect((await patch("")).status).toBe(204);
+    expect((await flow("Small")).description).toBe("");
+    expect(
+      (await h.api("PATCH", "/api/flows/nope", { description: "Gone" })).status,
+    ).toBe(404);
+  });
 });
 
 describe("Ideas", () => {

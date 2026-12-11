@@ -98,6 +98,7 @@ const UNDO_MIGRATION: Record<number, string> = {
       DROP TABLE sessions;
       ALTER TABLE sessions_old RENAME TO sessions;
       PRAGMA foreign_keys = ON;`,
+  23: "ALTER TABLE flows DROP COLUMN description;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -745,6 +746,28 @@ test("small-work Routes the Owner edited stay as they are, and Review without it
     Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
     Review: ["Merged → Retro"],
     Triage: ["Ready for an agent → Spec", "Won't fix → Done"],
+  });
+  reopened.close();
+});
+
+test("an install from before Flow descriptions gains each default Flow's line, and a Flow of its own gets none (ticket 253)", () => {
+  const store = new Store(dir);
+  store.close();
+  rewind(23); // before Flow descriptions
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.exec(
+    "INSERT INTO flows (id, name, color, position) VALUES ('mine', 'Spike', 'sky', 99)",
+  );
+  db.close();
+
+  const reopened = new Store(dir);
+  expect(
+    Object.fromEntries(reopened.flows().map((f) => [f.name, f.description])),
+  ).toMatchObject({
+    Grill: "Most Ideas: grill, spec, tickets, build, review",
+    Small: "Work with no tickets: grill, implement, review",
+    Decide: "One decision of a map, grilled on its own",
+    Spike: "",
   });
   reopened.close();
 });
