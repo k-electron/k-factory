@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,18 +10,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
@@ -29,9 +19,10 @@ import { api, type Stage } from "../api";
 import { swapped } from "../order";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
-import { HostButton, HostDialogAction, useHostWait, WaitingAtLabel } from "./HostWait";
+import { HostButton, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
+import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
@@ -198,95 +189,6 @@ function useChosen<T>(saved: T) {
     );
   };
   return [chosen, choose] as const;
-}
-
-/**
- * A text field that saves on its own when it is left, and a one-line one on Enter too (design
- * language 3.5). While it has focus it keeps what is being typed; otherwise it follows the saved
- * value. A failed save keeps the text and says why at the field. While the Host can't be
- * reached it stays live for typing, but leaving it holds the text rather than sending it, says
- * so at the end of its label's row, and saves it once the Host is back (ticket 215); until then
- * it keeps the held text over a newer saved value, as it does while being typed in.
- */
-/**
- * A text field that saves on its own when it is left, waits for the Host to save, and says why
- * a save failed at the field, keeping what was typed (design language 3.5, ticket 215).
- */
-export function SavedTextField({
-  id,
-  label,
-  saved,
-  save,
-  multiline = false,
-  children,
-}: {
-  id: string;
-  label: ReactNode;
-  saved: string;
-  save: (text: string) => Promise<unknown>;
-  multiline?: boolean;
-  /** What the field is for, when its label doesn't say. */
-  children?: ReactNode;
-}) {
-  const [text, setText] = useState(saved);
-  const typing = useRef(false);
-  // Text left while the Host was lost, to save once it is back.
-  const held = useRef(false);
-  const saving = useAction();
-  const host = useHostWait();
-  // A new saved value shows, unless the Owner is typing or text is held; leaving the field
-  // never undoes it.
-  useEffect(() => {
-    if (!typing.current && !held.current) setText(saved);
-  }, [saved]);
-  const send = () => {
-    held.current = false;
-    const next = multiline ? text : text.trim();
-    if (next !== saved) void saving.run(() => save(next));
-  };
-  const leave = () => {
-    typing.current = false;
-    if (host.waits) held.current = true;
-    else send();
-  };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it acts as the Host comes back
-  useEffect(() => {
-    if (!host.waits && held.current && !typing.current) send();
-  }, [host.waits]);
-  const common = {
-    id,
-    value: text,
-    "aria-describedby": host.describedBy,
-    onFocus: () => {
-      typing.current = true;
-    },
-    onBlur: leave,
-  };
-  return (
-    <Field className="relative">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <WaitingAtLabel waits={host.waits} lineId={host.lineId} />
-      <Callout error={saving.error}>
-        {multiline ? (
-          <Textarea
-            {...common}
-            rows={4}
-            className="font-mono text-xs"
-            onChange={(event) => setText(event.target.value)}
-          />
-        ) : (
-          <Input
-            {...common}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-            }}
-          />
-        )}
-      </Callout>
-      {children && <FieldDescription>{children}</FieldDescription>}
-    </Field>
-  );
 }
 
 /** Where the Stage sits in the Pipeline, and the moves one place up or down. */

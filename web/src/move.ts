@@ -51,7 +51,7 @@ export interface MoveOffer extends RouteWords {
 }
 
 /**
- * The Flows an Idea can start on (#96): from the Idea queue, each Flow with a Stage, in order;
+ * The Flows an Idea can start on (ticket 96): from the Idea queue, each Flow with a Stage, in order;
  * none for an Idea elsewhere. The sheet picks one of them and starts it with one button
  * (ticket 253), as a set that grows needs (ADR 0047).
  */

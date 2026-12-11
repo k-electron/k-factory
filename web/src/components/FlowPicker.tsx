@@ -46,40 +46,18 @@ export function FlowStart({
   const starting = moving.at("start");
   if (!flow) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+    // Stacked at every width, so Start's words changing with the pick never move the picker.
+    <div className="grid gap-2">
       {flows.length > 1 ? (
         <Field>
           <FieldLabel htmlFor={pickerId}>Flow</FieldLabel>
-          <Select value={flow.id} onValueChange={setPickedId} disabled={moving.busy}>
-            <SelectTrigger id={pickerId} className="w-full pointer-coarse:h-11">
-              <SelectValue>
-                <FlowDot color={flow.color} />
-                {flow.name}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {flows.map((each) => (
-                <SelectItem
-                  key={each.id}
-                  value={each.id}
-                  textValue={each.name}
-                  className="py-2 whitespace-normal"
-                >
-                  <span className="grid gap-0.5">
-                    <span className="flex items-center gap-2">
-                      <FlowDot color={each.color} />
-                      {each.name}
-                    </span>
-                    {each.description ? (
-                      <span className="pl-4 text-muted-foreground text-xs">
-                        {each.description}
-                      </span>
-                    ) : null}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <FlowSelect
+            id={pickerId}
+            flows={flows}
+            value={flow.id}
+            onValueChange={setPickedId}
+            disabled={moving.busy}
+          />
         </Field>
       ) : null}
       <Callout error={starting.error}>
@@ -95,5 +73,62 @@ export function FlowStart({
         </HostButton>
       </Callout>
     </div>
+  );
+}
+
+/**
+ * One of `flows`, picked from a list (design language §2.3): each with its colour dot, its name
+ * and its line on when to pick it (ticket 253), the trigger showing the dot and name of the one
+ * picked. Wherever the Owner picks a Flow it looks the same (principle 25).
+ */
+export function FlowSelect({
+  id,
+  flows,
+  value,
+  onValueChange,
+  disabled,
+}: {
+  id: string;
+  flows: readonly Flow[];
+  value: string;
+  onValueChange: (flowId: string) => void;
+  disabled?: boolean;
+}) {
+  const picked = flows.find((each) => each.id === value);
+  return (
+    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+      <SelectTrigger id={id} className="w-full pointer-coarse:h-11">
+        <SelectValue>
+          {picked ? (
+            <>
+              <FlowDot color={picked.color} />
+              {picked.name}
+            </>
+          ) : null}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {flows.map((each) => (
+          <SelectItem
+            key={each.id}
+            value={each.id}
+            textValue={each.name}
+            className="whitespace-normal py-2"
+          >
+            <span className="grid gap-0.5">
+              <span className="flex items-center gap-2">
+                <FlowDot color={each.color} />
+                {each.name}
+              </span>
+              {each.description ? (
+                <span className="pl-4 text-muted-foreground text-xs">
+                  {each.description}
+                </span>
+              ) : null}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
