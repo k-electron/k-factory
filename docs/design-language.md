@@ -576,6 +576,17 @@ only where it can't be read as meaning.
   247): a line per Flow that holds one of its Ideas, the Idea queue's dots at the start, Done at
   each line's end, in a box of fixed height so a line coming in moves nothing. A Move glides the
   Idea's dot to its new Stop; a Missing Workspace has no picture.
+- **Two empty states carry a picture** (3.3, ticket 248), each in EmptyMedia over a Display
+  title: Home's first run, a folder becoming a Metro line over Home's wash ("No Workspaces
+  yet"), and a new Workspace's Pipeline, an empty line waiting for a chip under the Idea queue's
+  add form, where the first chip goes ("No Ideas yet", "Drop an Idea in the queue to start its
+  Flow."; the add form is its one action). Lines that carry a shape are `muted-foreground`, at
+  3:1 over what lies behind them; a surface is `background` or `card`, and Decor shows only as a
+  wash, never stacked on Home's. A picture draws in once as it is first drawn, its pieces a
+  stagger step apart, and fades in under reduced motion. The first Workspace or Idea takes its
+  place with a fade: on the board it is a gliding piece, and on Home it fades out of the flow
+  (`decor-leave`) while the list fades in. A Workspace with no Ideas keeps its card's empty
+  picture space on Home: a card isn't an empty state.
 - **A meter marks its lines and glows once as a reading crosses one** (ticket 245). Its lines
   are 1 px ticks in `muted-foreground` on its track, at 3:1 in both Appearances, under its fill,
   so the next line ahead is the one in view. Its fill brightens towards its tip within its
@@ -633,11 +644,13 @@ them rather than writing its own:
 | `decor-light`                            | Holds a `decor-travel` light in Live along a hairline; fades in at `open` with `data-on`, out at `close`; not drawn when reduced |
 | `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion          |
 | `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                   |
+| `decor-leave`                            | What leaves a place fades out at `close`, drawn out of the flow so what takes its place moves nothing                           |
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
 | `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
 | `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                    |
 | `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
 | `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them              |
+| `usePresence(shown)`                     | Keeps what goes on the page for `close` as it leaves (`leaving`), then `gone`; draw it with `decor-leave` while it leaves       |
 
 Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
 
