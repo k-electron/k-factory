@@ -1,4 +1,10 @@
-import { type CSSProperties, type RefObject, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useState,
+} from "react";
 import { motionToken } from "./motion.ts";
 
 /**
@@ -79,3 +85,22 @@ export function usePauseWhenUnseen(ref: RefObject<HTMLElement | null>): void {
     };
   }, [ref]);
 }
+
+const release = (event: PointerEvent<HTMLElement>) =>
+  event.currentTarget.removeAttribute("data-decor-pressed");
+
+/**
+ * The handlers that hold `data-decor-pressed` on a `decor-press` surface while a finger or pen is
+ * down on it (ticket 240). A phone's browser shows `:active` for a touch late or not at all
+ * (Safari only with a touch listener), so the press shows from the first touch this way. A
+ * scroll that starts on the surface cancels the pointer, and the press lets go.
+ */
+export const pressHandlers = {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse")
+      event.currentTarget.setAttribute("data-decor-pressed", "");
+  },
+  onPointerUp: release,
+  onPointerCancel: release,
+  onPointerLeave: release,
+};

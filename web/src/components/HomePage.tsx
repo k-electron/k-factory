@@ -94,7 +94,10 @@ export function HomePage({ state }: { state: AppState }) {
                   className={cn(firstDraw && "decor-rise")}
                   style={stagger(index)}
                 >
-                  <ButtonCard className="gap-1 py-4">
+                  {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
+                      it presses in (ticket 240, design language 1.5). */}
+                  <ButtonCard className="decor-lift decor-press gap-1 py-4">
+                    <span aria-hidden className="decor-glow" />
                     <CardHeader className="px-4">
                       <CardTitle className="flex items-center gap-2">
                         <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
