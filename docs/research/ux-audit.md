@@ -98,7 +98,8 @@ on the board, while the same drop beside a Session navigates. Fix: #180.
 screen reader, or to a Stage far along the line (20). The usual next Moves from a Stage are two or
 three, any Stage is many. Decision: the usual next Moves show as buttons named for where they go
 (22); any other Stage comes from a list (§2.3); a failure says why beside them (6). Built: buttons
-and a Select, so the shape agrees; failures are silent. Fix: #170.
+and a Select, so the shape agrees; failures are silent. Fix: #170. From the Idea queue the next Moves
+are the Flows, eight and growing, so they are a Select with one Start since ticket 253 (ADR 0047).
 
 **Flow tabs.** Intent: Check and Steer within one Flow. Decision: Tabs, in the URL, with what
 needs the Owner as a count (§2.3, 17). Built: tab in component state, counts of Ideas only.
