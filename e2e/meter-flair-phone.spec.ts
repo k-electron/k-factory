@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { cssTimeInMs } from "../web/src/motion.ts";
 import { computedColour } from "./colour.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
@@ -286,8 +287,9 @@ test("under reduced motion the glow still fades in and out, at close", async ({
   await reads(meter, 8);
   await send(sessionId, "two");
   await reads(meter, 16);
-  const close = await page.evaluate(() =>
-    Number.parseFloat(
+  // The build writes 200ms as .2s, so the unit is read, not assumed.
+  const close = cssTimeInMs(
+    await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue(
         "--motion-close-duration",
       ),

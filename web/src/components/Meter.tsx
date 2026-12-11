@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
+import { type CSSProperties, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { type MeterLevel, type MeterLines, meterLevel } from "../meters";
@@ -18,6 +19,51 @@ export const LEVEL_TEXT: Record<MeterLevel, string> = {
   danger: "text-destructive",
 };
 
+/**
+ * A level's colour as the fill's `color`, which its tip brightening follows (ticket 245): a
+ * change of level transitions `color`, so the brightening changes with it, smoothly.
+ */
+const LEVEL_INK: Record<MeterLevel, string> = {
+  neutral: "text-muted-foreground",
+  attention: "text-status-attention",
+  danger: "text-destructive",
+};
+
+/**
+ * The fill's finish (ticket 245, Stripe's gradients): it brightens towards its tip, from its
+ * level's colour to the same colour lighter in OKLCH, keeping its chroma and hue, so the level's
+ * colour is still the one colour it shows. Where a browser can't derive a colour this way, the
+ * declaration drops and the fill is its plain level colour.
+ */
+const TIP_BRIGHTENS: CSSProperties = {
+  backgroundImage:
+    "linear-gradient(in oklch to right, currentColor, oklch(from currentColor calc(l + 0.1) c h))",
+};
+
+/** What a crossing glows in: its new level's colour (design language 1.5). */
+const GLOW_COLOUR: Record<MeterLevel, string> = {
+  neutral: "var(--muted-foreground)",
+  attention: "var(--status-attention)",
+  danger: "var(--destructive)",
+};
+
+const RANK: Record<MeterLevel, number> = { neutral: 0, attention: 1, danger: 2 };
+
+/**
+ * How many times a reading has risen past a line since this meter was drawn (ticket 245). The
+ * first reading is a first draw, not a crossing, and a reading that falls asks nothing of the
+ * Owner, so neither counts.
+ */
+function useRises(level: MeterLevel, known: boolean): number {
+  const [seen, setSeen] = useState<MeterLevel | null>(known ? level : null);
+  const [rises, setRises] = useState(0);
+  if (known && level !== seen) {
+    setSeen(level);
+    if (seen !== null && RANK[level] > RANK[seen]) setRises(rises + 1);
+  }
+  return rises;
+}
+
 /** The level of `value` against `lines`; neutral before any reading. */
 export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
   value === null ? "neutral" : meterLevel(value, lines);
@@ -25,7 +71,9 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
 /**
  * A level against a limit (ticket 167): context fill, plan usage. shadcn has no component with a
  * meter's meaning, so this is shadcn's Progress, drawn the same way, as a `role="meter"` whose
- * lines are passed in: its fill takes colour only once the value passes them. Give it a name
+ * lines are passed in: its fill takes colour only once the value passes them. The lines show as
+ * ticks on the track (ticket 245), under the fill, so the next one ahead is the one in view and
+ * the fill covers each as it passes. Give it a name
  * (`aria-label`) and words (`aria-valuetext`) that say the number and what it means. `value` is
  * a whole percent, or null before the first reading, when the meter is empty.
  */
@@ -55,13 +103,24 @@ export function Meter({
       )}
       {...props}
     >
+      {[lines.attention, lines.danger].map((line) => (
+        <span
+          key={line}
+          aria-hidden
+          data-slot="meter-line"
+          className="absolute inset-y-0 w-px -translate-x-1/2 bg-muted-foreground"
+          style={{ left: `${line}%` }}
+        />
+      ))}
       <div
         data-slot="meter-indicator"
         className={cn(
-          "h-full w-full transition-[transform,background-color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
+          // Scaled from its start rather than slid in, so its finish spans the fill it shows.
+          "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
           LEVEL_FILL[level],
+          LEVEL_INK[level],
         )}
-        style={{ transform: `translateX(-${100 - shown}%)` }}
+        style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
       />
     </div>
   );
@@ -104,9 +163,21 @@ export function MeterPopover({
   children: React.ReactNode;
 }) {
   const level = levelOf(value, lines);
+  const rises = useRises(level, value !== null);
   return (
     <Popover>
       <div className="relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11">
+        {!compact && rises > 0 ? (
+          // A reading crossed a line: glow once in its new level's colour, then rest (ticket
+          // 245, design language 1.5). Keyed by the crossing, so each one plays anew.
+          <span
+            key={rises}
+            aria-hidden
+            data-slot="meter-glow"
+            className="decor-glow decor-glow-once"
+            style={{ "--decor-glow-colour": GLOW_COLOUR[level] } as CSSProperties}
+          />
+        ) : null}
         <Icon aria-hidden className={cn("size-4 shrink-0", LEVEL_TEXT[level])} />
         <span className={compact ? "sr-only" : "contents"}>
           <Meter
