@@ -74,10 +74,13 @@ export function SavedTextField({
       <WaitingAtLabel waits={host.waits} lineId={host.lineId} />
       <Callout error={saving.error}>
         {multiline ? (
+          // A Prompt is code: the Code style on a fine pointer, and the Textarea's 16 px on
+          // touch so a phone doesn't zoom in. It grows with its text, so only the sheet scrolls
+          // (ticket 265).
           <Textarea
             {...common}
             rows={4}
-            className="font-mono text-xs"
+            className="font-mono pointer-fine:text-code"
             onChange={(event) => setText(event.target.value)}
           />
         ) : (
