@@ -4,13 +4,12 @@ import { reducedMotion } from "./motion.ts";
 /**
  * How a page change moves (ticket 189, design language 1.6 rule 5): one View Transition, in
  * which the old page slides out and the new one in, forward one way and back the other, while
- * the TopBar stays put; the first load cross-fades from its waiting TopBar to the page. Where
- * the browser has no View Transitions, the page just changes.
+ * the TopBar stays put. Where the browser has no View Transitions, the page just changes.
  *
  * `index.css` draws it from the attribute below, so a later look for page changes (ticket 249's
  * rise) restyles the same View Transition rather than starting another.
  */
-export type PageMove = "forward" | "back" | "load";
+export type Step = "forward" | "back";
 
 /** On the page's root while a page change runs, saying which way it goes. */
 const MOVING = "data-page-move";
@@ -32,17 +31,17 @@ let running: ViewTransition | undefined;
 
 /**
  * Changes the page with `apply`, which must change the DOM when it runs, as one View Transition
- * moving `move`'s way. With `idea`, that Idea's name, as the old page shows it, becomes the new
+ * moving `step`'s way. With `idea`, that Idea's name, as the old page shows it, becomes the new
  * page's title: the board's chip or the sheet's title flies to the Session's TopBar. Under
  * reduced motion nothing crosses the screen, so the name only fades with its page (rule 8).
  */
-export function changePage(apply: () => void, move: PageMove, idea?: string): void {
+export function changePage(apply: () => void, step: Step, idea?: string): void {
   if (!document.startViewTransition || document.visibilityState === "hidden") {
     apply();
     return;
   }
   const root = document.documentElement;
-  root.setAttribute(MOVING, move);
+  root.setAttribute(MOVING, step);
   const from = idea && !reducedMotion() ? lastShown(ideaShown(idea)) : null;
   if (from) from.style.viewTransitionName = IDEA_NAME;
   let to: HTMLElement | null = null;
