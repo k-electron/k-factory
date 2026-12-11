@@ -220,26 +220,70 @@ export function WaitingBeside({
 
 /**
  * A picker's trigger whose choice is a request to the Host, such as a Move (ticket 215): off
- * while the Host can't be reached, its value rising over the line as a button's words do.
+ * while the Host can't be reached, its value rising over the line as a button's words do. A
+ * `narrow` one, too narrow for the words, such as a Launch option in a row of three, has its
+ * chevron fade into the Host notice's icon instead, as an icon button's does, and the words are
+ * its description.
  */
 export function HostSelectTrigger({
   disabled,
   className,
   children,
+  narrow = false,
   ...props
-}: ComponentProps<typeof SelectTrigger>) {
+}: ComponentProps<typeof SelectTrigger> & { narrow?: boolean }) {
   const { waits, lineId, describedBy } = useHostWait();
   return (
     <SelectTrigger
       {...props}
       disabled={disabled || waits}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
-      className={cn("relative", className)}
+      className={cn(
+        "relative",
+        narrow &&
+          cn(
+            "[&>svg:last-child]:transition-opacity",
+            waits
+              ? cn("[&>svg:last-child]:opacity-0", arriving)
+              : cn("[&>svg:last-child]:opacity-50", leaving),
+          ),
+        className,
+      )}
     >
-      <WaitingWords waits={waits} lineId={lineId} start>
-        {children}
-      </WaitingWords>
+      {narrow ? (
+        <>
+          {children}
+          <WaitLine waits={waits} id={lineId} className="sr-only" />
+          <ServerOff
+            aria-hidden
+            className={cn(
+              "absolute right-3 transition-opacity",
+              waits ? cn("opacity-100", arriving) : cn("opacity-0", leaving),
+            )}
+          />
+        </>
+      ) : (
+        <WaitingWords waits={waits} lineId={lineId} start>
+          {children}
+        </WaitingWords>
+      )}
     </SelectTrigger>
+  );
+}
+
+/**
+ * A field that saves on its own, or a choice, whose save waits for the Host (ticket 215):
+ * "Waits for the Host" shows at the end of its label's row, over space the row already has, so
+ * nothing moves. Put it beside the label in a `relative` box as wide as the row, such as the
+ * Field or the legend; give `lineId` to the controls' descriptions while it waits.
+ */
+export function WaitingAtLabel({ waits, lineId }: { waits: boolean; lineId: string }) {
+  return (
+    <WaitLine
+      waits={waits}
+      id={lineId}
+      className="absolute top-0 right-0 w-auto! font-normal text-muted-foreground text-xs leading-4"
+    />
   );
 }
 

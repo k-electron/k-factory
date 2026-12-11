@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -17,6 +18,7 @@ import {
 } from "../../../src/shared/launch-options.ts";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { Callout } from "./Callout";
+import { HostSelectTrigger } from "./HostWait";
 
 const INHERIT = "__inherit";
 
@@ -24,6 +26,11 @@ type Props = {
   idPrefix: string;
   /** Why the last change failed, shown at the option that was changed (ticket 205). */
   failure?: { option: LaunchOption; error: string };
+  /**
+   * True where each choice is itself a save to the Host, as in a Stage's editor: while the Host
+   * can't be reached the Selects are off and say they wait (ticket 215).
+   */
+  savesToHost?: boolean;
 } & (
   | {
       /** The global Launch options of a Stage: every option is set. */
@@ -46,6 +53,7 @@ type Props = {
  */
 export function LaunchOptionFields(props: Props) {
   const { idPrefix, value } = props;
+  const Trigger = props.savesToHost ? NarrowHostTrigger : SelectTrigger;
   const change = (option: LaunchOption, choice: string) => {
     if (props.inherited === undefined) {
       props.onChange({ ...props.value, [option]: choice }, option);
@@ -68,9 +76,9 @@ export function LaunchOptionFields(props: Props) {
             <Callout
               error={props.failure?.option === option ? props.failure.error : undefined}
             >
-              <SelectTrigger id={`${idPrefix}-${option}`} className="w-full">
+              <Trigger id={`${idPrefix}-${option}`} className="w-full">
                 <SelectValue />
-              </SelectTrigger>
+              </Trigger>
             </Callout>
             <SelectContent>
               {props.inherited !== undefined ? (
@@ -89,4 +97,9 @@ export function LaunchOptionFields(props: Props) {
       ))}
     </div>
   );
+}
+
+/** A Launch option's trigger, a third of a row: too narrow for the words, so its icon says it. */
+function NarrowHostTrigger(props: ComponentProps<typeof SelectTrigger>) {
+  return <HostSelectTrigger {...props} narrow />;
 }
