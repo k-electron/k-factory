@@ -199,16 +199,16 @@ line), and it follows shadcn's style and these tokens.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                        | Not when                                                  |
-| ---------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home           | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                 |                                                           |
-| Separator              | Between sections where space alone isn't enough                                 | Decoration                                                |
-| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)     |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                 | Vertical page scroll, which the page does                 |
-| Table                  | Not used: it doesn't fit a phone                                                |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                         | Not when                                                  |
+| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                  |                                                           |
+| Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
+| Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line  | Other text entry: only here does the place stand as label |
 
 ## 3. Patterns
 
