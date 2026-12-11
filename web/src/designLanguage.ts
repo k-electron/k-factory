@@ -134,6 +134,7 @@ export const SPECIMEN_SECTIONS: SpecimenSection[] = [
   { number: "3.9", name: "Continuity" },
   { number: "3.10", name: "Situational feedback and page notices" },
   { number: "3.11", name: "Picking a folder on the Host" },
+  { number: "3.12", name: "Decoration" },
 ];
 
 /** The section numbered `number`, for its heading. */
