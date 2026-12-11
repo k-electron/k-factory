@@ -1,10 +1,11 @@
 /**
  * Opening a Claude Session for an Idea at its Stage, with the Stage's Launch options and the
- * Workspace's Overrides, or for a Workspace, as Skills setup's Workspace Session (ADR 0031). A `fresh` open starts a new Claude conversation. A `continue` open
- * carries on the Idea's last conversation: in its Session when that is still running, or
- * in a new Session when it has Stopped. Either way the Stage's Prompt, or its Return Prompt
- * when that conversation has been at the Stage before, filled in for the Idea, is typed into
- * Claude Code's input once it is ready, and never sent (ADR-0006).
+ * Workspace's Overrides, or for a Workspace, as Skills setup's Workspace Session (ADR 0031).
+ * A `fresh` open starts a new Claude conversation. A `continue` open carries on the Idea's last
+ * conversation: in its Session when that is still running, or in a new Session when it has
+ * Stopped. Either way the Stage's Prompt, or its Return Prompt when that conversation has been
+ * at the Stage before, filled in for the Idea, is typed into Claude Code's input once it is
+ * ready, and never sent (ADR-0006).
  */
 
 import { randomUUID } from "node:crypto";
