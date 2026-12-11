@@ -245,3 +245,23 @@ test("under reduced motion, going to a section only fades", async ({ page }) => 
   for (const move of await contentMoves(page, from))
     expect(move.properties).toEqual(["opacity"]);
 });
+
+test("going to a section carries the keyboard on from its heading, and the index takes none", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const filter = index(page).getByRole("textbox", { name: "Filter" });
+  await filter.fill("motion");
+  await filter.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#1\.6$/);
+  const motion = heading(page, "1.6 Motion").getByRole("link");
+  await expect(motion).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(motion).not.toBeFocused();
+  await expect(index(page).getByRole("link").first()).not.toBeFocused();
+
+  await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+  await expect(page).toHaveURL(/#sections$/);
+  await expect(filter).not.toBeFocused();
+});
