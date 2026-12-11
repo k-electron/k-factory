@@ -5,6 +5,7 @@ import type { AppState, Idea, Workspace } from "../api";
 import { attentionByIdea } from "../attention";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
+import { type IdeaSheetPlace, useLocalIdeaSheet } from "../ideaSheetPlace";
 import { contextByIdea } from "../meters";
 import {
   type BoardLine,
@@ -31,20 +32,24 @@ import { MetroLine, Stop, StopCount } from "./MetroLine";
  * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
  * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
  * left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
- * dragged along their lines (#96).
+ * dragged along their lines (#96). `sheet` says where the Idea sheet is, which the board keeps in
+ * its address (ticket 267); without it the sheet is the Pipeline's own.
  */
 export function Pipeline({
   state,
   workspace,
   vertical,
   currentIdeaId,
+  sheet,
 }: {
   state: AppState;
   workspace: Workspace;
   vertical: boolean;
   currentIdeaId?: string;
+  sheet?: IdeaSheetPlace;
 }) {
-  const [openIdeaId, setOpenIdeaId] = useState<string>();
+  const ownSheet = useLocalIdeaSheet();
+  const place = sheet ?? ownSheet;
   const ideas = state.ideas.filter((idea) => idea.workspaceId === workspace.id);
   const lines = boardLines(
     state.stages,
@@ -68,7 +73,7 @@ export function Pipeline({
   useEffect(() => {
     if (currentFlow) setShown(currentFlow);
   }, [currentFlow]);
-  const openIdea = ideas.find((idea) => idea.id === openIdeaId);
+  const openIdea = ideas.find((idea) => idea.id === place.ideaId);
   const doneOpenLines = useDoneOpenLines(workspace.id);
 
   const activeOn = (line: BoardLine) =>
@@ -98,7 +103,7 @@ export function Pipeline({
       context={context.get(idea.id) ?? null}
       current={idea.id === currentIdeaId}
       parentTitle={ideas.find((each) => each.id === idea.parentId)?.title}
-      onOpen={() => setOpenIdeaId(idea.id)}
+      onOpen={() => place.open(idea.id)}
     />
   );
   const metroLine = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
@@ -201,7 +206,9 @@ export function Pipeline({
         state={state}
         workspace={workspace}
         idea={openIdea}
-        onOpenChange={(open) => !open && setOpenIdeaId(undefined)}
+        onOpenChange={(open) => !open && place.close()}
+        recovering={place.recovering}
+        onRecover={place.recover}
       />
     </FinishConfirmation>
   );

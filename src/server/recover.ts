@@ -1,9 +1,9 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { ChangedFile, RecoveredConversation, UnsavedWork } from "../shared/api.ts";
+import type { ChangedFile, UnsavedWork } from "../shared/api.ts";
 import { isFolder } from "./folders.ts";
 import { gitEnv } from "./git-env.ts";
 import { issueNumber } from "./github.ts";
@@ -12,16 +12,10 @@ import { Refused } from "./sessions.ts";
 /**
  * Recover's git side (#152, ADR 0026): what the Workspace folder hasn't committed, and saving all
  * of it to a rescue branch through a throwaway index, so the working tree, the index and the
- * current branch stay exactly as they were.
+ * current branch stay exactly as they were. Its conversations side is `recover-conversations.ts`.
  */
 
 const run = promisify(execFile);
-
-/** Whether a reported transcript file is still on disk; unknown when none was reported. */
-export function transcriptState(path: string): RecoveredConversation["transcript"] {
-  if (path === "") return "unknown";
-  return existsSync(path) ? "on-disk" : "missing";
-}
 
 async function git(
   folder: string,

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { type AppState, useAppState } from "./api";
+import { ConversationPage } from "./components/ConversationPage";
 import { DesignPage } from "./components/DesignPage";
 import { HomePage } from "./components/HomePage";
 import { HostAnnouncement } from "./components/HostNotice";
@@ -68,8 +69,24 @@ function Page({ state }: { state: AppState }) {
         navigate({ page: "home" });
         return null;
       }
-      return <WorkspacePage state={state} workspace={workspace} />;
+      return (
+        <WorkspacePage
+          state={state}
+          workspace={workspace}
+          ideaId={route.ideaId}
+          pane={route.pane}
+        />
+      );
     }
+    case "conversation":
+      return (
+        <ConversationPage
+          state={state}
+          workspaceId={route.workspaceId}
+          ideaId={route.ideaId}
+          conversationId={route.conversationId}
+        />
+      );
     default:
       return <HomePage state={state} />;
   }

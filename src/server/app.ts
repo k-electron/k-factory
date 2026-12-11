@@ -29,7 +29,8 @@ import type { Changes } from "./changes.ts";
 import { type FolderBrowser, isFolder } from "./folders.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
-import { rescueBranch, saveToBranch, transcriptState, unsavedWork } from "./recover.ts";
+import { rescueBranch, saveToBranch, unsavedWork } from "./recover.ts";
+import { pastTranscriptPage, recoveredConversation } from "./recover-conversations.ts";
 import { Refused, type Sessions } from "./sessions.ts";
 import { setupSkillInstalled, skillsSetup } from "./skills-setup.ts";
 import { mountStatic } from "./static.ts";
@@ -490,17 +491,32 @@ export function createApp({
   app.get("/api/ideas/:id/recover", async (c) => {
     const idea = store.idea(c.req.param("id"));
     const { folder } = store.workspace(idea.workspaceId);
+    const listed = new Map((await sessions.list()).map((s) => [s.id, s]));
+    const current = new Map(store.sessions().map((s) => [s.id, s.conversationId]));
     return c.json({
-      conversations: store.conversationsOfIdea(idea.id).map((row) => ({
-        conversationId: row.conversationId,
-        sessionId: row.sessionId,
-        stage: row.stage,
-        model: row.launch.model,
-        seenAt: row.seenAt,
-        transcript: transcriptState(row.transcript),
-      })),
+      conversations: await Promise.all(
+        store
+          .conversationsOfIdea(idea.id)
+          .map((row) =>
+            recoveredConversation(
+              row,
+              listed.get(row.sessionId),
+              current.get(row.sessionId),
+            ),
+          ),
+      ),
       changes: await unsavedWork(folder),
     } satisfies RecoverView);
+  });
+
+  // A past conversation, read only, before carrying on in it (ticket 267).
+  app.get("/api/ideas/:id/recover/conversations/:conversation/transcript", async (c) => {
+    const conversationId = c.req.param("conversation");
+    const row = store
+      .conversationsOfIdea(c.req.param("id"))
+      .find((each) => each.conversationId === conversationId);
+    if (!row) throw new NotFound("This Idea never had that conversation");
+    return c.json(await pastTranscriptPage(row.transcript, c.req.query("before")));
   });
 
   app.post("/api/ideas/:id/recover/carry-on", async (c) => {
