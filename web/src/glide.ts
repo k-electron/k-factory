@@ -59,14 +59,24 @@ function ghosts(root: HTMLElement): Set<string> {
   );
 }
 
-/** A motion token's duration and easing, read from the page (index.css). */
+/**
+ * A CSS time in milliseconds. The build writes the tokens in seconds (`300ms` becomes `.3s`),
+ * so the unit has to be read, not assumed.
+ */
+function inMs(time: string): number {
+  const value = Number.parseFloat(time);
+  if (Number.isNaN(value)) return 0;
+  return time.trim().endsWith("ms") ? value : value * 1000;
+}
+
+/** A motion token's duration in milliseconds and its easing, read from the page (index.css). */
 export function motionToken(name: "open" | "close" | "hover"): {
   duration: number;
   easing: string;
 } {
   const style = getComputedStyle(document.documentElement);
   return {
-    duration: Number.parseFloat(style.getPropertyValue(`--motion-${name}-duration`)) || 0,
+    duration: inMs(style.getPropertyValue(`--motion-${name}-duration`)),
     easing: style.getPropertyValue(`--motion-${name}-easing`).trim() || "ease-out",
   };
 }
