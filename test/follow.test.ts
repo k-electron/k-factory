@@ -6,7 +6,6 @@ import {
   glideFrom,
   goToLatestBy,
   goToLatestShows,
-  readOut,
   screensAway,
 } from "../web/src/follow.ts";
 
@@ -47,13 +46,6 @@ describe("screens away", () => {
 
   it("is 0, not less, where an iPhone bounces past the end", () => {
     expect(screensAway(at(END + 30))).toBe(0);
-  });
-});
-
-describe("the read-out", () => {
-  it("says whether the view follows and how far the end is", () => {
-    expect(readOut(at(END - 10))).toEqual({ atEnd: true, screensAway: 10 / VIEWPORT });
-    expect(readOut(at(END - 1600))).toEqual({ atEnd: false, screensAway: 2 });
   });
 });
 

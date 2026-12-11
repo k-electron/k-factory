@@ -33,19 +33,6 @@ export function screensAway(scroll: Scroll): number {
   return scroll.viewport > 0 ? belowView(scroll) / scroll.viewport : 0;
 }
 
-/** What the Reading view needs to know of where the Owner is. */
-export interface ReadOut {
-  /** The view follows Claude Code. */
-  atEnd: boolean;
-  /** How many screens away the end is. */
-  screensAway: number;
-}
-
-/** Whether the view follows, and how far the end is. */
-export function readOut(scroll: Scroll): ReadOut {
-  return { atEnd: atEnd(scroll), screensAway: screensAway(scroll) };
-}
-
 /**
  * How far below where it lands, in px, the conversation starts a glide once it has `moved` up:
  * from where it is drawn now (`drawnAt`, part way through a glide still running) plus the new
