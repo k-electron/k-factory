@@ -147,11 +147,18 @@ export interface Flow {
   stageIds: string[];
 }
 
-/** A Claude Session opened for an Idea at a Stage. Running or Stopped comes from tmux. */
+/**
+ * A Claude Session opened for an Idea at a Stage, or, as a Workspace Session, for a Workspace
+ * (ADR 0031). Running or Stopped comes from tmux.
+ */
 export interface Session {
   id: string;
-  ideaId: string;
-  stageId: string;
+  /** The Idea it was opened for; null for a Workspace Session. */
+  ideaId: string | null;
+  /** The Stage it was opened at; null for a Workspace Session. */
+  stageId: string | null;
+  /** The Workspace a Workspace Session belongs to, such as Skills setup's; null for an Idea's. */
+  workspaceId: string | null;
   launch: LaunchOptions;
   createdAt: number;
   state: SessionState;
