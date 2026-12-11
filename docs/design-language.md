@@ -278,7 +278,8 @@ Every list, page and panel specifies:
 - **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
   Host say so beside them. While the Host notice shows, each is off and keeps its words, which
   rise a little as "Waits for the Host" fades in under them inside its own box; an icon button's
-  icon becomes `ServerOff`, and beside a field the line sits at the field's end (3.4, ADR 0041).
+  icon becomes `ServerOff`, and beside a field the line sits at the field's end; a field or
+  choice that saves on its own says it at the end of its label's row (3.4, ADR 0041).
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
 - **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
   offers a Move back).
