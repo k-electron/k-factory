@@ -30,7 +30,9 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
-both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `overlay` token.
+both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `overlay` token. A part of a
+page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
+does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
 ### 1.2 Type
 
