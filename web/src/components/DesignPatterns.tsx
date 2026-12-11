@@ -188,7 +188,7 @@ const DECORATION = [
   {
     where: "Goes on",
     places:
-      "page backgrounds, a tappable card's or chip's hover and press, a sheet's header, the TopBar's hairline, an empty state's illustration, a page's first draw",
+      "page backgrounds, a tappable card's or chip's hover and press, a sheet's header, the TopBar's hairline and a running Session's light along it, an empty state's illustration, a page's first draw",
   },
   {
     where: "Never on",

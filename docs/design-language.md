@@ -494,6 +494,14 @@ only where it can't be read as meaning.
   (`decor-glow-once`) in the new level's colour; a first reading, a page that opens past a line,
   a reading within its level and a fall don't. The number changes as it did (ADR 0039), and the
   compact plan meter doesn't glow.
+- **Every TopBar ends in a gradient hairline** (`decor-hairline`, ticket 244): its 1 px border is
+  the border colour at both ends and a Decor tint, blue into cyan, through its middle, drawn as
+  a border image so the bar keeps its size; its place name takes the Title tracking. On a
+  Session's page, while the Session runs and needs nothing from the Owner (the Live dot's rule),
+  a short Live highlight with a soft glow at the wash alpha travels along it (`decor-light`). It
+  fades out at `close` as the Session waits, rings, is Finished, exits or is stopped, travelling
+  on until it has faded, and fades in at `open` as it runs again. It rests while the page is
+  hidden and isn't drawn under reduced motion. Notices under the TopBar float below it as before.
 - **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
   the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
   clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
@@ -527,6 +535,8 @@ them rather than writing its own:
 | `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                       |
 | `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                  |
 | `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
+| `decor-hairline`                         | A TopBar's lower border as a gradient: the border colour at its ends, a Decor tint through its middle                           |
+| `decor-light`                            | Holds a `decor-travel` light in Live along a hairline; fades in at `open` with `data-on`, out at `close`; not drawn when reduced |
 | `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion          |
 | `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                   |
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
