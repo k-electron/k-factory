@@ -174,11 +174,12 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
     ),
   );
   expect(lift?.durationMs).toBe(100);
-  // The line's old drawing faded out as the new one faded in.
+  // The line's old drawing faded out as the new one faded in. On a phone the Stops below Grill
+  // move up, so the line is drawn anew; on a wide screen the Stops stand side by side and stay.
   const lines = (await glides(page)).filter(
     (each) => each.kind === "animation" && each.on === "svg",
   );
-  expect(lines.length).toBeGreaterThanOrEqual(2);
+  if (isMobile) expect(lines.length).toBeGreaterThanOrEqual(2);
   for (const fade of lines) expect(fade.properties).toEqual(["opacity"]);
   expect(outsideTheRule(await glides(page))).toEqual([]);
 });
