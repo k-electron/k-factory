@@ -15,7 +15,7 @@ import {
   goToLatestShows,
   type Scroll,
 } from "./follow";
-import { crossFade, motionToken, reducedMotion } from "./motion";
+import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 
 /*
  * Keeps the Owner's place in the Reading view (ticket 142), ported from k-bench's Transcript.
@@ -53,12 +53,6 @@ const FOLD_TOGGLED = "kf-fold-toggled";
 /** Tells the Reading view around `trigger`, a fold's line, that the Owner is toggling it. */
 export function tellFoldToggled(trigger: Element): void {
   trigger.dispatchEvent(new Event(FOLD_TOGGLED, { bubbles: true }));
-}
-
-/** How far below where it is laid out `element` is drawn now, part way through a glide or rise. */
-function drawnBelow(element: Element | null): number {
-  const transform = element ? getComputedStyle(element).transform : "none";
-  return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
 }
 
 /**

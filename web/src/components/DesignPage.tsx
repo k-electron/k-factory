@@ -54,7 +54,7 @@ export function DesignPage() {
           <main ref={scroller} className="relative flex-1 overflow-y-auto bg-background">
             <div
               ref={bar}
-              data-testid="design-bar"
+              data-slot="design-bar"
               className="sticky top-0 z-10 border-b bg-background px-3 py-2"
             >
               <div className="mx-auto flex w-full max-w-2xl gap-2">

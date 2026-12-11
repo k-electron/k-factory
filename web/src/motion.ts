@@ -22,6 +22,12 @@ export function motionToken(name: MotionToken): { duration: number; easing: stri
   };
 }
 
+/** How far below where it is laid out `element` is drawn now, part way through a glide or rise. */
+export function drawnBelow(element: Element | null): number {
+  const transform = element ? getComputedStyle(element).transform : "none";
+  return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+}
+
 /** The Owner's device asks for reduced motion: what moves fades in place (rule 8). */
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
