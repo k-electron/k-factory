@@ -13,6 +13,7 @@ import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceSection } from "./AppearanceSection";
 import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
+import { HostButton } from "./HostWait";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
@@ -201,9 +202,9 @@ function AddStageForm() {
                 onChange={(event) => setName(event.target.value)}
               />
             </Callout>
-            <Button type="submit" disabled={name.trim() === ""}>
+            <HostButton type="submit" disabled={name.trim() === ""}>
               <Plus /> Add Stage
-            </Button>
+            </HostButton>
           </div>
           <FieldDescription>
             It goes at the end of the Pipeline, Fresh, with Claude Code's own model,

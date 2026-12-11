@@ -1,5 +1,4 @@
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,7 @@ import { api } from "../api";
 import { folderName, type WorkspaceFolder } from "../folders";
 import { Callout } from "./Callout";
 import { FolderPicker } from "./FolderPicker";
+import { HostButton } from "./HostWait";
 
 /**
  * Creates a Workspace for a folder picked from the Host's folders under Home (ticket 7, design
@@ -103,9 +103,9 @@ export function NewWorkspaceDialog({
           </FieldGroup>
           <DialogFooter>
             <Callout error={creating.error}>
-              <Button type="submit" disabled={creating.busy || folder === undefined}>
+              <HostButton type="submit" disabled={creating.busy || folder === undefined}>
                 Create Workspace
-              </Button>
+              </HostButton>
             </Callout>
           </DialogFooter>
         </form>
