@@ -189,7 +189,8 @@ export function Pipeline({
                       style={{ "--tab-colour": lineColour(line) } as CSSProperties}
                       // Each tab's own underline, in its Flow's colour, cross-fades under
                       // reduced motion; otherwise the one underline below glides between them.
-                      className="flex-none gap-1.5 after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
+                      // It sits 1 px under its tab, inside the bar, which clips what hangs below.
+                      className="flex-none gap-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
                     >
                       {lineName(line)}
                       <StopCount count={activeOn(line)} />
@@ -280,10 +281,11 @@ function TabUnderline({
       '[role="tab"][data-state="active"]',
     );
     if (!tab) return;
-    // Where shadcn draws a tab's own underline: 2 px tall, its bottom 5 px below the tab.
+    // Where each tab's own underline sits: 2 px tall, 1 px below the tab, inside the bar,
+    // which scrolls sideways and so clips anything hanging below its edge.
     const next = {
       x: tab.offsetLeft,
-      y: tab.offsetTop + tab.offsetHeight + 3,
+      y: tab.offsetTop + tab.offsetHeight + 1,
       width: tab.offsetWidth,
     };
     setPlace((now) =>
