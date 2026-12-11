@@ -98,6 +98,13 @@ function topBarStaysPut(seen: Seen) {
   return transforms.size <= 1;
 }
 
+/** Opens Home and waits for the first load's cross-fade to have run. */
+async function openHome(page: Page, ws: { name: string }) {
+  await page.goto(h.base);
+  await expect(page.getByRole("button", { name: ws.name })).toBeVisible();
+  await page.waitForTimeout(400);
+}
+
 /** A Workspace with "Dark mode" in its Idea queue. */
 async function workspaceWithIdea() {
   const ws = await h.api<{ id: string; name: string }>("POST", "/api/workspaces", {
@@ -117,9 +124,8 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
   page,
 }) => {
   const { ws } = await workspaceWithIdea();
-  await page.goto(h.base);
+  await openHome(page, ws);
   const home = page.getByRole("heading", { name: "k-factory" });
-  await expect(home).toBeVisible();
 
   const steps: [string, () => Promise<void>, string][] = [
     [
@@ -185,20 +191,24 @@ test("opening and closing an Idea's sheet is not a page change, so it runs no tr
 }) => {
   const { ws } = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${ws.id}`);
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+  await expect(chip).toBeVisible();
+  await page.waitForTimeout(400);
+  const loaded = (await transitions(page)).length;
+  await chip.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.waitForTimeout(400);
-  expect(await transitions(page)).toEqual([]);
+  expect(await transitions(page)).toHaveLength(loaded);
 });
 
 test("where the browser animated a swipe back itself, the page changes without another", async ({
   page,
 }) => {
   const { ws } = await workspaceWithIdea();
-  await page.goto(h.base);
-  await expect(page.getByRole("heading", { name: "k-factory" })).toBeVisible();
+  await openHome(page, ws);
+  const loaded = (await transitions(page)).length;
   // What a swipe back leaves the page: the entry changed and a popstate that says the browser
   // already showed it.
   await page.evaluate((path) => {
@@ -207,7 +217,7 @@ test("where the browser animated a swipe back itself, the page changes without a
   }, `/w/${ws.id}`);
   await expect(page.getByRole("heading", { name: ws.name })).toBeVisible();
   await page.waitForTimeout(400);
-  expect(await transitions(page)).toEqual([]);
+  expect(await transitions(page)).toHaveLength(loaded);
 });
 
 test("a Move that opens a Session is one transition: the Idea's name becomes the Session's title, and nothing shifts", async ({
@@ -236,8 +246,7 @@ test("a Move that opens a Session is one transition: the Idea's name becomes the
 
 test("a page change keeps the main thread free", async ({ page }) => {
   const { ws } = await workspaceWithIdea();
-  await page.goto(h.base);
-  await expect(page.getByRole("heading", { name: "k-factory" })).toBeVisible();
+  await openHome(page, ws);
   const blocked = await longestBlockDuring(page, async () => {
     await page.getByRole("button", { name: ws.name }).click();
     await expect(page).toHaveURL(`${h.base}/w/${ws.id}`);
@@ -302,7 +311,8 @@ test("the fonts are preloaded, and each fallback takes its font's room", async (
       "Pages move like pages: the TopBar stays put while the board slides in, 0123456789.";
     const measure = (family: string) => {
       const span = document.createElement("span");
-      span.style.cssText = `font: 16px/normal ${family}; white-space: nowrap; position: absolute;`;
+      // Large, so rounding each glyph to the pixel doesn't swamp the comparison.
+      span.style.cssText = `font: 100px/normal ${family}; white-space: nowrap; position: absolute;`;
       span.textContent = text;
       document.body.append(span);
       const { width, height } = span.getBoundingClientRect();
@@ -319,17 +329,19 @@ test("the fonts are preloaded, and each fallback takes its font's room", async (
     };
   });
   expect(sizes.family).toMatch(/"Geist Variable", "Geist Fallback"/);
-  expect(sizes.geistFallback.width / sizes.geist.width).toBeCloseTo(1, 2);
-  expect(sizes.geistFallback.height).toBeCloseTo(sizes.geist.height, 0);
-  expect(sizes.monoFallback.width / sizes.mono.width).toBeCloseTo(1, 2);
-  expect(sizes.monoFallback.height).toBeCloseTo(sizes.mono.height, 0);
+  // Within 1% of the width: a proportional font's width ratio varies a little with the text.
+  expect(Math.abs(sizes.geistFallback.width / sizes.geist.width - 1)).toBeLessThan(0.01);
+  expect(Math.abs(sizes.geistFallback.height - sizes.geist.height)).toBeLessThanOrEqual(
+    1,
+  );
+  expect(Math.abs(sizes.monoFallback.width / sizes.mono.width - 1)).toBeLessThan(0.01);
+  expect(Math.abs(sizes.monoFallback.height - sizes.mono.height)).toBeLessThanOrEqual(1);
 });
 
 test("with reduced motion, a page change fades in place", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { ws } = await workspaceWithIdea();
-  await page.goto(h.base);
-  await expect(page.getByRole("heading", { name: "k-factory" })).toBeVisible();
+  await openHome(page, ws);
   const seen = await oneTransition(page, async () => {
     await page.getByRole("button", { name: ws.name }).click();
     await expect(page).toHaveURL(`${h.base}/w/${ws.id}`);

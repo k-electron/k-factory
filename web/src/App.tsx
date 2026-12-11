@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { type AppState, useAppState } from "./api";
 import { ConversationPage } from "./components/ConversationPage";
 import { DesignPage } from "./components/DesignPage";
@@ -12,42 +12,73 @@ import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
 import { forgetDoneOpenOfMissing } from "./doneOpen";
+import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
+import { changePage } from "./pageTransition";
 import { navigate, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
-
-/** A page fading in at `open` (design language 1.6, rule 9). */
-const FADE_IN =
-  "h-full animate-in fade-in-0 duration-(--motion-open-duration) ease-(--motion-open-easing)";
 
 export function App() {
   const { state, host } = useAppState();
   const route = useRoute();
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
-  // Once the first load has failed, what replaces it fades in rather than cutting (ticket 171).
-  const failedFirst = useRef(false);
-  if (!state && host.lost) failedFirst.current = true;
+  const shown = useShownOnceLoaded(state !== undefined);
   return (
     <HostContext value={host}>
       <HostAnnouncement />
-      {state ? (
-        // A wrapper only for the fade; otherwise it lays nothing out.
-        <div className={failedFirst.current ? FADE_IN : "contents"}>
-          <Page state={state} />
-        </div>
-      ) : host.lost ? (
-        // The first load failed: the Host notice says so and offers Retry (design language 3.3).
-        <div className={`flex flex-col ${FADE_IN}`}>
-          <TopBar title="k-factory" />
-        </div>
+      {state && shown ? (
+        <Page state={state} />
       ) : (
-        <div className="flex h-full items-center justify-center">
-          <Spinner className="size-6" />
-        </div>
+        <Loading route={route} lost={host.lost} />
       )}
     </HostContext>
+  );
+}
+
+/**
+ * Whether the page shows yet: from the first state on, which it cross-fades to from the waiting
+ * TopBar as one View Transition, the TopBar staying put (ticket 189, design language 1.6 rule 9).
+ */
+function useShownOnceLoaded(loaded: boolean): boolean {
+  const [shown, setShown] = useState(false);
+  const started = useRef(false);
+  useLayoutEffect(() => {
+    if (!loaded || started.current) return;
+    started.current = true;
+    changePage(() => setShown(true), "load");
+  }, [loaded]);
+  return shown;
+}
+
+/** Each place's name before the state has arrived, where it doesn't come from the state. */
+const WAITING_TITLE: Partial<Record<Route["page"], string>> = {
+  settings: "Settings",
+  design: "Design",
+};
+
+/**
+ * The first load: the TopBar at once, then a Skeleton in the content's space after a second
+ * (design language 3.3). Where the first load fails, the Host notice under the TopBar says so
+ * and offers Retry, and the Skeleton goes, as nothing is on its way (ticket 171).
+ */
+function Loading({ route, lost }: { route: Route; lost: boolean }) {
+  const due = useSpinnerDue(!lost);
+  return (
+    <div className="flex h-full flex-col">
+      <TopBar title={WAITING_TITLE[route.page] ?? "k-factory"} />
+      <div aria-hidden className="grid gap-3 p-4">
+        {due && !lost ? (
+          <>
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

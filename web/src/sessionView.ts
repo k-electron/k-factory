@@ -1,5 +1,5 @@
 import { deviceValue } from "./deviceStorage.ts";
-import { navigate } from "./route.ts";
+import { navigate, replaceEntryState } from "./route.ts";
 
 /**
  * Which view of a Session opens (ticket 146): the one the Owner last chose on this Device, kept
@@ -25,20 +25,35 @@ const chosenView = deviceValue<SessionView | null>({
 });
 
 /**
- * Marks the history entry of a Session just opened with its Prompt typed in. In the entry, not
- * in storage: it holds through a reload of that page and goes with it.
+ * The history entry of a Session just opened with its Prompt typed in is marked so, with the
+ * Idea it was opened for. In the entry, not in storage: it holds through a reload of that page
+ * and goes with it.
  */
-const PROMPT_TYPED = { promptTyped: true };
+interface OpenedEntry {
+  promptTyped?: true;
+  ideaId?: string;
+}
 
-function promptTypedHere(): boolean {
+const entry = (): OpenedEntry => {
   const state: unknown = window.history.state;
-  return typeof state === "object" && state !== null && "promptTyped" in state;
+  return typeof state === "object" && state !== null ? state : {};
+};
+
+const promptTypedHere = (): boolean => entry().promptTyped === true;
+
+/**
+ * Goes to a Session that a Move, an open or a Carry on has just typed a Prompt into. With the
+ * Idea it was opened for, that Idea's name carries over to the Session's title (ticket 189).
+ */
+export function openWithPromptTyped(sessionId: string, ideaId?: string): void {
+  navigate({ page: "terminal", sessionId }, { promptTyped: true, ideaId }, ideaId);
 }
 
-/** Goes to a Session that a Move, an open or a Carry on has just typed a Prompt into. */
-export function openWithPromptTyped(sessionId: string): void {
-  navigate({ page: "terminal", sessionId }, PROMPT_TYPED);
-}
+/**
+ * The Idea a Session's page was opened for, from its history entry: the page can name it before
+ * the state has the new Session.
+ */
+export const ideaOpenedHere = (): string | undefined => entry().ideaId;
 
 /** The view a Session's page opens in, on a phone-sized page or a wider one. */
 export function openingView(phone: boolean): SessionView {
@@ -52,7 +67,9 @@ export function openingView(phone: boolean): SessionView {
  */
 export function chooseView(view: SessionView): void {
   chosenView.set(view);
-  if (promptTypedHere()) window.history.replaceState(null, "", window.location.href);
+  if (!promptTypedHere()) return;
+  const { promptTyped: _, ...rest } = entry();
+  replaceEntryState(rest);
 }
 
 /**
