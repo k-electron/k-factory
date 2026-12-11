@@ -6,8 +6,9 @@ import { sourceFiles, WEB } from "./sources.ts";
 /**
  * Ticket 265: iOS Safari zooms the page in when a field under 16 px takes focus. So every field
  * the Owner types into is at least 16 px on a coarse pointer, at any width, and only a fine
- * pointer makes it smaller (design language 1.2, 1.3: input, not width, decides touch). The rule
- * lives in shadcn's Input and Textarea; these scans keep it there and keep fields from undoing it.
+ * pointer may make it smaller (design language 1.2, 1.3: input, not width, decides touch). The
+ * rule lives in shadcn's Input and Textarea; these scans keep it there and keep fields from undoing
+ * it.
  */
 const UI = join(WEB, "components", "ui");
 
