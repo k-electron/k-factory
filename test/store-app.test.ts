@@ -76,6 +76,27 @@ const UNDO_MIGRATION: Record<number, string> = {
   19: "ALTER TABLE session_conversations DROP COLUMN transcript;",
   20: "DROP TABLE plan_usage;",
   21: "ALTER TABLE workspaces DROP COLUMN skills_declined_at;",
+  // Every Session belonged to an Idea at a Stage. Foreign keys are off, so dropping the table
+  // doesn't take the rows that point at it.
+  22: `PRAGMA foreign_keys = OFF;
+      CREATE TABLE sessions_old (
+        id              TEXT PRIMARY KEY,
+        idea_id         TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
+        stage_id        TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        model           TEXT NOT NULL,
+        effort          TEXT NOT NULL,
+        advisor         TEXT NOT NULL,
+        created_at      INTEGER NOT NULL,
+        closed_at       INTEGER,
+        conversation_not_found_at INTEGER
+      );
+      INSERT INTO sessions_old SELECT id, idea_id, stage_id, conversation_id, model, effort,
+        advisor, created_at, closed_at, conversation_not_found_at FROM sessions
+        WHERE idea_id IS NOT NULL;
+      DROP TABLE sessions;
+      ALTER TABLE sessions_old RENAME TO sessions;
+      PRAGMA foreign_keys = ON;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -199,6 +220,68 @@ test("Sessions from before conversations were kept keep their one conversation, 
   expect(reopened.conversationsOf("old")).toEqual(["c"]);
   expect(reopened.conversationWasAt("c", stage.id)).toBe(true);
   reopened.close();
+});
+
+test("Sessions from before Workspace Sessions keep their Idea, Stage and all kept with them (ticket 199)", () => {
+  const { store, idea, stage } = seeded();
+  const launch = { model: "sonnet", effort: "high", advisor: "off" } as const;
+  const at = { ideaId: idea.id, stageId: stage.id, launch };
+  store.addSession({ id: "old", conversationId: "c", ...at });
+  store.addSession({ id: "kept", conversationId: "d", ...at });
+  store.followConversation("old", "e");
+  store.noteTranscript("old", "e", "/transcripts/e.jsonl");
+  store.closeSession("old");
+  store.markConversationNotFound("old");
+  store.owePrompt("kept", "/grill-with-docs");
+  const before = store.sessions();
+  store.close();
+  rewind(22); // before a Session could belong to a Workspace
+
+  const reopened = new Store(dir);
+  expect(reopened.sessions()).toEqual(before);
+  expect(reopened.sessions()[0]).toMatchObject({
+    ideaId: idea.id,
+    stageId: stage.id,
+    workspaceId: null,
+  });
+  expect(reopened.conversationsOf("old")).toEqual(["c", "e"]);
+  expect(reopened.conversationsOfIdea(idea.id).map((c) => c.transcript)).toContain(
+    "/transcripts/e.jsonl",
+  );
+  expect(reopened.closedSessions()).toEqual(new Set(["old"]));
+  expect(reopened.conversationsNotFound()).toEqual(new Set(["old"]));
+  expect(reopened.owedPrompts()).toMatchObject([
+    { sessionId: "kept", text: "/grill-with-docs" },
+  ]);
+  // Deleting the Idea still takes its Sessions, and what they kept, with them.
+  reopened.deleteIdea(idea.id);
+  expect(reopened.sessions()).toEqual([]);
+  expect(reopened.owedPrompts()).toEqual([]);
+  reopened.close();
+});
+
+test("a Session belongs to an Idea or to a Workspace, and a Workspace's goes with it (ticket 199)", () => {
+  const { store, idea, stage } = seeded();
+  const launch = { model: "opus", effort: "default", advisor: "off" } as const;
+  const ws = store.workspaces()[0];
+  if (!ws) throw new Error("No Workspace");
+  store.addSession({ id: "setup", workspaceId: ws.id, conversationId: "s", launch });
+  store.addSession({
+    id: "idea",
+    ideaId: idea.id,
+    stageId: stage.id,
+    conversationId: "i",
+    launch,
+  });
+  expect(store.session("setup")).toMatchObject({
+    workspaceId: ws.id,
+    ideaId: null,
+    stageId: null,
+  });
+  expect(store.session("idea")).toMatchObject({ workspaceId: null, ideaId: idea.id });
+  store.deleteWorkspace(ws.id);
+  expect(store.sessions()).toEqual([]);
+  store.close();
 });
 
 test("a Move whose Session fails to open still tells every Device the Idea moved", async () => {

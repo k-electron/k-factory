@@ -57,13 +57,17 @@ export function contextValueText(fill: number | null): string {
   return `${fill}% of the context window${words ? `, ${words.toLowerCase()}` : ""}`;
 }
 
-/** Each Idea's fullest context among its running Sessions: what its chip warns about. */
+/**
+ * Each Idea's fullest context among its running Sessions: what its chip warns about. A
+ * Workspace Session has no chip (ADR 0031).
+ */
 export function contextByIdea(sessions: readonly Session[]): Map<string, number> {
   const byIdea = new Map<string, number>();
-  for (const session of sessions) {
-    const fill = session.state === "running" ? contextFill(session.context) : null;
-    if (fill !== null && fill > (byIdea.get(session.ideaId) ?? -1)) {
-      byIdea.set(session.ideaId, fill);
+  for (const { ideaId, state, context } of sessions) {
+    if (ideaId === null) continue;
+    const fill = state === "running" ? contextFill(context) : null;
+    if (fill !== null && fill > (byIdea.get(ideaId) ?? -1)) {
+      byIdea.set(ideaId, fill);
     }
   }
   return byIdea;
