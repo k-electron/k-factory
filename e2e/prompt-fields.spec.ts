@@ -104,7 +104,7 @@ test("on a phone turned sideways, past the wide-screen width, every field still 
   }
 });
 
-test("on a wide screen with a mouse, a Prompt is in the Code style, 13 px", async ({
+test("on a wide screen with a mouse, a Prompt is in the Code style, 13 px, and other fields in Body, 16 px", async ({
   page,
   isMobile,
 }) => {
@@ -114,5 +114,11 @@ test("on a wide screen with a mouse, a Prompt is in the Code style, 13 px", asyn
     const field = editor.getByLabel(label, { exact: true });
     expect(await fontSize(field), label).toBe(13);
     expect(await fontFamily(field), label).toContain("Monaspace Neon");
+  }
+  // Design language 1.2: inputs are Body, whatever the pointer.
+  expect(await fontSize(editor.getByLabel("Name", { exact: true }))).toBe(16);
+  const sheet = await openIdea(page);
+  for (const label of ["Title", "Notes", "Issue"]) {
+    expect(await fontSize(sheet.getByLabel(label, { exact: true })), label).toBe(16);
   }
 });
