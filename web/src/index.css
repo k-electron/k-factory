@@ -254,9 +254,8 @@
  * Pages cross over (ticket 189, design language 1.6 rule 5). A page change is one View
  * Transition, styled while the root says which way it goes (pageTransition.ts): the TopBar is
  * shared and stays put while its words cross-fade, and the pages slide a short way and fade
- * through, forward to the left and back to the right, as Material's shared axis does. The first
- * load only cross-fades. Taps reach the new page while it runs, so nobody waits for it (rule 10).
- * Each image fades on the motion tokens, added rather than mixed so a cross-fade never dims.
+ * through, forward to the left and back to the right, as Material's shared axis does. Each image
+ * fades on the motion tokens, added rather than mixed so a cross-fade never dims.
  */
 html[data-page-move] [data-slot="topbar"] {
   view-transition-name: topbar;
@@ -266,12 +265,6 @@ html[data-page-move="forward"] {
 }
 html[data-page-move="back"] {
   --page-shift: -3rem;
-}
-html[data-page-move="load"] {
-  --page-shift: 0px;
-}
-::view-transition {
-  pointer-events: none;
 }
 ::view-transition-group(*) {
   animation-duration: var(--motion-open-duration);
@@ -307,6 +300,14 @@ html[data-page-move="load"] {
     opacity: 0;
     transform: translateX(var(--page-shift));
   }
+}
+
+/*
+ * The first load's waiting TopBar fades away over the page beneath it (rule 9), which takes taps
+ * from the start.
+ */
+.motion-fade-away {
+  animation: motion-fade-out var(--motion-close-duration) var(--motion-close-easing) both;
 }
 
 /* Under reduced motion a page change only fades, at the close timing (rule 8). */

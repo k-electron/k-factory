@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { type AppState, useAppState } from "./api";
 import { ConversationPage } from "./components/ConversationPage";
 import { DesignPage } from "./components/DesignPage";
@@ -15,7 +16,6 @@ import { forgetDoneOpenOfMissing } from "./doneOpen";
 import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
-import { changePage } from "./pageTransition";
 import { navigate, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
@@ -24,32 +24,22 @@ export function App() {
   const route = useRoute();
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
-  const shown = useShownOnceLoaded(state !== undefined);
+  // The first load's waiting TopBar lies over the page until it has faded away (ticket 189).
+  const [waiting, setWaiting] = useState(true);
   return (
     <HostContext value={host}>
       <HostAnnouncement />
-      {state && shown ? (
-        <Page state={state} />
-      ) : (
-        <Loading route={route} lost={host.lost} />
-      )}
+      {state ? <Page state={state} /> : null}
+      {waiting ? (
+        <Loading
+          route={route}
+          lost={host.lost}
+          loaded={state !== undefined}
+          onGone={() => setWaiting(false)}
+        />
+      ) : null}
     </HostContext>
   );
-}
-
-/**
- * Whether the page shows yet: from the first state on, which it cross-fades to from the waiting
- * TopBar as one View Transition, the TopBar staying put (ticket 189, design language 1.6 rule 9).
- */
-function useShownOnceLoaded(loaded: boolean): boolean {
-  const [shown, setShown] = useState(false);
-  const started = useRef(false);
-  useLayoutEffect(() => {
-    if (!loaded || started.current) return;
-    started.current = true;
-    changePage(() => setShown(true), "load");
-  }, [loaded]);
-  return shown;
 }
 
 /** Each place's name before the state has arrived, where it doesn't come from the state. */
@@ -60,16 +50,38 @@ const WAITING_TITLE: Partial<Record<Route["page"], string>> = {
 
 /**
  * The first load: the TopBar at once, then a Skeleton in the content's space after a second
- * (design language 3.3). Where the first load fails, the Host notice under the TopBar says so
- * and offers Retry, and the Skeleton goes, as nothing is on its way (ticket 171).
+ * (design language 3.3). Once `loaded`, it fades away over the page, which is already laid out
+ * and takes taps beneath it, so the page cross-fades in with its TopBar staying put (ticket 189,
+ * design language 1.6 rule 9). Where the first load fails, the Host notice under the TopBar says
+ * so and offers Retry, and the Skeleton goes, as nothing is on its way (ticket 171).
  */
-function Loading({ route, lost }: { route: Route; lost: boolean }) {
-  const due = useSpinnerDue(!lost);
+function Loading({
+  route,
+  lost,
+  loaded,
+  onGone,
+}: {
+  route: Route;
+  lost: boolean;
+  loaded: boolean;
+  onGone: () => void;
+}) {
+  const due = useSpinnerDue(!lost && !loaded);
   return (
-    <div className="flex h-full flex-col">
+    <div
+      aria-hidden={loaded || undefined}
+      inert={loaded}
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col bg-background",
+        loaded && "motion-fade-away pointer-events-none",
+      )}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) onGone();
+      }}
+    >
       <TopBar title={WAITING_TITLE[route.page] ?? "k-factory"} />
-      <div aria-hidden className="grid gap-3 p-4">
-        {due && !lost ? (
+      <div className="grid gap-3 p-4">
+        {due ? (
           <>
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-16 w-full" />

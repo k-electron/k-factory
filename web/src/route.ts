@@ -1,6 +1,6 @@
 /** Where the app is: the URL is the one record, so the back button and reloads just work. */
 import { type MouseEvent, useSyncExternalStore } from "react";
-import { changePage } from "./pageTransition.ts";
+import { changePage, type Step } from "./pageTransition.ts";
 
 export type Route =
   | { page: "home" }
@@ -72,7 +72,7 @@ export function pageOf(route: Route): string {
 }
 
 /** Which way a page change goes: forward into a place, back up to where it belongs. */
-export type Step = "forward" | "back";
+export type { Step } from "./pageTransition.ts";
 
 /** How far down each page sits under Home, which its TopBar's Up climbs. */
 const LEVEL: Record<Route["page"], number> = {
@@ -101,8 +101,13 @@ function entryIndex(state: unknown): number | undefined {
 /** The current entry's place in history; the entry the app loaded on is marked with it. */
 let at = 0;
 
-/** The place the page shows now, and what to tell when it changes. */
+/**
+ * The place the page shows now, and what to tell when it changes. It can trail the address for
+ * a frame while a page change captures the old page.
+ */
 let current: Route = { page: "home" };
+/** The place the address says, which the page shows once its change has run. */
+let addressed: Route = current;
 const listeners = new Set<() => void>();
 
 /** The app's own step while its popstate is told, with the Idea whose name it carries. */
@@ -111,6 +116,7 @@ let appStep: { step: Step; idea?: string } | undefined;
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
   current = parseRoute(window.location.pathname);
+  addressed = current;
   const loaded = entryIndex(window.history.state);
   if (loaded === undefined)
     window.history.replaceState({ ...window.history.state, at }, "");
@@ -119,7 +125,8 @@ if (typeof window !== "undefined") {
 }
 
 function onPopState(event: PopStateEvent): void {
-  const next = parseRoute(window.location.pathname);
+  const from = addressed;
+  addressed = parseRoute(window.location.pathname);
   const mine = appStep;
   appStep = undefined;
   let step: Step;
@@ -129,19 +136,20 @@ function onPopState(event: PopStateEvent): void {
     step = went > at ? "forward" : "back";
     at = went;
   }
+  // Whatever the address says when it runs, so a change that runs late never undoes a newer one.
   const apply = () => {
-    current = next;
+    current = addressed;
     for (const listener of listeners) listener();
   };
   // A sheet or a pane over the same page moves by itself; a swipe back the browser animated
   // has already shown the page coming (design language 1.6, rule 5).
-  if (pageOf(next) === pageOf(current) || event.hasUAVisualTransition) apply();
+  if (pageOf(addressed) === pageOf(from) || event.hasUAVisualTransition) apply();
   else changePage(apply, step, mine?.idea);
 }
 
 /** Tells the app it has gone to `route`, by the popstate that other listeners hear too. */
 function arrive(route: Route, idea?: string): void {
-  appStep = { step: stepBetween(current, route), idea };
+  appStep = { step: stepBetween(addressed, route), idea };
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
