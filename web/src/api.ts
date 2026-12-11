@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import type {
   AppState,
   ComposeRequest,
+  FolderListing,
   Idea,
   MoveResponse,
   OpenSessionRequest,
@@ -54,6 +55,14 @@ async function request<T>(
 export const api = {
   /** The commit the Host runs and how its last update went (#8). */
   version: () => request<VersionInfo>("GET", "/api/version"),
+  /** One folder's folders under Home on the Host; with no path, where the picker opens (ticket 7). */
+  listFolders: (path?: string) =>
+    request<FolderListing>(
+      "GET",
+      path === undefined
+        ? "/api/folders"
+        : `/api/folders?path=${encodeURIComponent(path)}`,
+    ),
   createWorkspace: (folder: string, name: string) =>
     request<Workspace>("POST", "/api/workspaces", { folder, name }),
   renameWorkspace: (id: string, name: string) =>

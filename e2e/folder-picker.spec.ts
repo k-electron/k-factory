@@ -34,6 +34,10 @@ async function newWorkspace(page: Page): Promise<Locator> {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  // Measured once it has finished opening, since it grows into place.
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((each) => each.finished)),
+  );
   return dialog;
 }
 
@@ -57,7 +61,7 @@ test("a new Workspace's folder is picked by tapping down through the Host's fold
 
   await pickFolder(dialog, "projects", "alpha");
   await expect(breadcrumbs(dialog).getByRole("button")).toHaveText(["Home", "projects"]);
-  await expect(folderRows(dialog)).toContainText("No folders in alpha.");
+  await expect(dialog).toContainText("No folders in alpha.");
   // The folder shown is the one picked, and its name stands in for the Workspace's.
   await expect(dialog.getByLabel("Name")).toHaveAttribute("placeholder", "alpha");
 

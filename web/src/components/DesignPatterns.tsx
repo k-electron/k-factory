@@ -26,6 +26,7 @@ import { routePath } from "../route";
 import { Callout } from "./Callout";
 import { ConfirmDelete } from "./DesignComponents";
 import { Example, Specimen, useSpecimenScheme } from "./DesignSpecimen";
+import { FolderView } from "./FolderPicker";
 import { HostNotice } from "./HostNotice";
 import { HostContext } from "./hostContext";
 import { WaitingNotice } from "./WaitingNotice";
@@ -149,9 +150,34 @@ export function DesignPatterns() {
       <Specimen number="3.10">
         <Feedback />
       </Specimen>
+      <Specimen number="3.11">
+        <Example
+          name="One folder at a time"
+          note="The folder shown is the one picked; each folder above it is a tap back up."
+        >
+          <FolderView
+            className="h-64"
+            read={{ listing: SAMPLE_FOLDERS }}
+            workspaces={[{ name: "Alpha app", folder: "/home/owner/code/alpha" }]}
+            onGo={() => {}}
+            onRetry={() => {}}
+          />
+        </Example>
+      </Specimen>
     </>
   );
 }
+
+/** A folder as the picker lists it, with one folder that has a Workspace. */
+const SAMPLE_FOLDERS = {
+  path: "/home/owner/code",
+  parent: "/home/owner",
+  root: "/home/owner",
+  folders: [
+    { name: "alpha", path: "/home/owner/code/alpha" },
+    { name: "beta", path: "/home/owner/code/beta" },
+  ],
+};
 
 /** A row of a sample list, with what acts on it beside it. */
 function SampleRow({

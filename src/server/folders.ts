@@ -12,7 +12,7 @@ export function isFolder(path: string): boolean {
   }
 }
 
-const OUTSIDE = "Only folders under Home can be picked";
+const OUTSIDE = "Only folders in your home folder on the Host can be picked";
 
 /**
  * The Host's folders under one root, Home, for picking a Workspace's folder (ticket 7, ADR 0042).
