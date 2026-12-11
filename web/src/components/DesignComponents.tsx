@@ -1,0 +1,566 @@
+import { BookOpen, CircleAlert, Ellipsis, Plus, SquareTerminal } from "lucide-react";
+import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { endingWords } from "../ending";
+import { PLAN_LINES } from "../meters";
+import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import { Callout } from "./Callout";
+import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
+import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
+
+/** Design language 2: each component for its job, in its states. Nothing here acts. */
+export function DesignComponents() {
+  return (
+    <>
+      <Specimen number="2.1">
+        <Places />
+      </Specimen>
+      <Specimen number="2.2">
+        <StatusAndFeedback />
+      </Specimen>
+      <Specimen number="2.3">
+        <ChoosingAndActing />
+      </Specimen>
+      <Specimen number="2.4">
+        <CollectionsAndInput />
+      </Specimen>
+    </>
+  );
+}
+
+function Places() {
+  const scheme = useSpecimenScheme();
+  return (
+    <>
+      <Example
+        name="Page"
+        note="This page: a TopBar with Up, its name and what it belongs to."
+      />
+      <Example
+        name="Sheet"
+        note="The detail of one thing and its actions, over its list."
+      >
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" className="w-fit pointer-coarse:h-11">
+              Open a Sheet
+            </Button>
+          </SheetTrigger>
+          <AppSheetContent className={scheme}>
+            <SheetHeader>
+              <SheetTitle>Dark mode</SheetTitle>
+              <SheetDescription>An Idea on the Spec Stage</SheetDescription>
+            </SheetHeader>
+            <AppSheetBody>
+              <p className="text-sm">
+                From the bottom on a phone, from the right on a wide screen. Swipe down or
+                Close to dismiss.
+              </p>
+            </AppSheetBody>
+          </AppSheetContent>
+        </Sheet>
+      </Example>
+      <Example name="Dialog" note="Creating something small that doesn't exist yet.">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-fit pointer-coarse:h-11">
+              Open a Dialog
+            </Button>
+          </DialogTrigger>
+          <DialogContent className={scheme}>
+            <DialogHeader>
+              <DialogTitle>New Stage</DialogTitle>
+              <DialogDescription>A sample: nothing is added.</DialogDescription>
+            </DialogHeader>
+            <Field>
+              <FieldLabel htmlFor="design-dialog-name">Name</FieldLabel>
+              <Input id="design-dialog-name" placeholder="Its name" />
+            </Field>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button>Add Stage</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </Example>
+      <Example name="AlertDialog" note="A choice that can't be undone, naming the item.">
+        <ConfirmDelete />
+      </Example>
+      <Example
+        name="Popover"
+        note="The detail behind a glanceable value, opened by a tap."
+      >
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="w-fit pointer-coarse:h-11">
+              Open a Popover
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={scheme}>
+            <p className="font-medium text-sm">Context fill</p>
+            <p className="text-muted-foreground text-sm">
+              How much of the model's window this Session's conversation takes.
+            </p>
+          </PopoverContent>
+        </Popover>
+      </Example>
+      <Example name="DropdownMenu" note="Three or more secondary actions on one thing.">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="More"
+              className="pointer-coarse:size-11"
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className={scheme}>
+            <DropdownMenuItem className="pointer-coarse:min-h-11">
+              Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem className="pointer-coarse:min-h-11">
+              Recover
+            </DropdownMenuItem>
+            <DropdownMenuItem className="pointer-coarse:min-h-11">
+              Copy link
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Example>
+      <NotInTheApp
+        name="Tooltip"
+        why="names an icon button on a fine pointer, never anything the Owner needs. Not in the app yet."
+      />
+      <NotInTheApp
+        name="HoverCard, ContextMenu, Command"
+        why="not used. A phone has no hover or right-click, and there is no search yet."
+      />
+    </>
+  );
+}
+
+function StatusAndFeedback() {
+  const scheme = useSpecimenScheme();
+  const [error, setError] = useState<string>();
+  return (
+    <>
+      <Example name="Badge" note="A short label or count on a thing.">
+        <div className="flex flex-wrap gap-2">
+          <Badge>2 Waiting</Badge>
+          <Badge variant="secondary">Fresh</Badge>
+          <Badge variant="outline">Missing</Badge>
+          <Badge variant="destructive">Stopped</Badge>
+        </div>
+      </Example>
+      <Example name="Alert" note="A state that lasts, which the Owner should act on.">
+        <Alert role="status">
+          <AlertTitle>Claude Code has exited</AlertTitle>
+          <AlertDescription>
+            {endingWords({ kind: "exited", code: 0, signal: null })}
+          </AlertDescription>
+        </Alert>
+        <Alert variant="destructive" role="alert">
+          <CircleAlert />
+          <AlertTitle>The Update failed</AlertTitle>
+          <AlertDescription>
+            The tests didn't pass, so the Host runs what it had.
+          </AlertDescription>
+        </Alert>
+      </Example>
+      <Example
+        name="Callout"
+        note="A failed action, at its control, until fixed or dismissed."
+      >
+        <Callout error={error} className={scheme}>
+          <Button
+            variant="outline"
+            className="w-fit pointer-coarse:h-11"
+            onClick={() =>
+              setError(
+                "Couldn't save the title. The Host can't be reached; it's kept here until you try again.",
+              )
+            }
+          >
+            Save a title
+          </Button>
+        </Callout>
+      </Example>
+      <Example
+        name="Meter"
+        note="A level against a limit: here plan usage, by its lines."
+      >
+        <ul className="grid gap-2">
+          {[null, 40, 80, 95].map((value) => (
+            <li key={String(value)} className="flex items-center gap-3 text-sm">
+              <Meter
+                value={value}
+                lines={PLAN_LINES}
+                aria-label="Plan usage"
+                aria-valuetext={meterNumber(value)}
+                className="w-32"
+              />
+              <span className={LEVEL_TEXT[levelOf(value, PLAN_LINES)]}>
+                {meterNumber(value)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Example>
+      <NotInTheApp
+        name="Progress"
+        why="a task with a known end that takes a while, such as an Update. Not in the app yet."
+      />
+      <Example
+        name="Spinner"
+        note="An unknown wait of a few seconds, in place of the result."
+      >
+        <Spinner />
+      </Example>
+      <Example
+        name="Skeleton"
+        note="A page or list whose layout is known, while it loads."
+      >
+        <div className="grid gap-2">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      </Example>
+      <Example name="Empty" note="Says why it is empty and offers what fills it.">
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>No Ideas yet</EmptyTitle>
+            <EmptyDescription>
+              An Idea waits here until it moves to a Stage.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" className="pointer-coarse:h-11">
+              <Plus /> Add Idea
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </Example>
+      <NotInTheApp
+        name="Toast"
+        why="not used. Results show beside their control, lasting states in the page."
+      />
+    </>
+  );
+}
+
+function ChoosingAndActing() {
+  const scheme = useSpecimenScheme();
+  const [view, setView] = useState("reading");
+  const [smart, setSmart] = useState(true);
+  return (
+    <>
+      <Example
+        name="Button"
+        note="Default for the one primary action; the rest step back. Destructive is only the confirm inside its AlertDialog."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button className="pointer-coarse:h-11">Start Session</Button>
+          <Button variant="outline" className="pointer-coarse:h-11">
+            Carry on
+          </Button>
+          <Button variant="secondary" className="pointer-coarse:h-11">
+            Not now
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Add"
+            className="pointer-coarse:size-11"
+          >
+            <Plus />
+          </Button>
+          <ConfirmDelete />
+          <Button disabled className="pointer-coarse:h-11">
+            Saved
+          </Button>
+          <Button disabled className="pointer-coarse:h-11">
+            <Spinner /> Saving
+          </Button>
+        </div>
+      </Example>
+      <Example name="ToggleGroup" note="The same thing shown differently.">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          aria-label="Session view"
+          value={view}
+          onValueChange={(value) => value && setView(value)}
+          className="w-full"
+        >
+          <ToggleGroupItem value="reading" className="flex-1 pointer-coarse:min-h-11">
+            <BookOpen /> Reading
+          </ToggleGroupItem>
+          <ToggleGroupItem value="terminal" className="flex-1 pointer-coarse:min-h-11">
+            <SquareTerminal /> Terminal
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Example>
+      <Example name="Tabs" note="Sibling sections of different content in one place.">
+        <Tabs defaultValue="build">
+          <TabsList className="w-full">
+            <TabsTrigger value="build">Build</TabsTrigger>
+            <TabsTrigger value="small">Small</TabsTrigger>
+          </TabsList>
+          <TabsContent value="build" className="text-muted-foreground text-sm">
+            Grill, Spec, Tickets and Implement.
+          </TabsContent>
+          <TabsContent value="small" className="text-muted-foreground text-sm">
+            Grill, then Implement on its own line.
+          </TabsContent>
+        </Tabs>
+      </Example>
+      <NotInTheApp
+        name="RadioGroup"
+        why="two to five options that each need a line of explanation. Not in the app yet."
+      />
+      <Example name="Select" note="One of many, or where space is short.">
+        <Select defaultValue="spec">
+          <SelectTrigger aria-label="Stage" className="w-48 pointer-coarse:h-11">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className={scheme}>
+            <SelectItem value="grill">Grill</SelectItem>
+            <SelectItem value="spec">Spec</SelectItem>
+            <SelectItem value="tickets">Tickets</SelectItem>
+          </SelectContent>
+        </Select>
+      </Example>
+      <Example name="Switch" note="An on or off setting that applies at once.">
+        <div className="grid gap-3">
+          <div className="flex items-center gap-3">
+            <Switch id="design-smart" checked={smart} onCheckedChange={setSmart} />
+            <Label htmlFor="design-smart">Smart typing</Label>
+          </div>
+          <div className="flex items-center gap-3">
+            <Switch id="design-off" disabled />
+            <Label htmlFor="design-off">Unavailable</Label>
+          </div>
+        </div>
+      </Example>
+      <NotInTheApp
+        name="Checkbox"
+        why="marking items in a list, or an option in a form saved together. Not in the app yet."
+      />
+      <Example name="Collapsible" note="A section the Owner folds away.">
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="w-fit pointer-coarse:h-11">
+              Done (2)
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="grid gap-1 px-3 text-sm">
+              <li>Faster sync</li>
+              <li>Dark mode</li>
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      </Example>
+    </>
+  );
+}
+
+function CollectionsAndInput() {
+  return (
+    <>
+      <Example name="Card" note="A top-level thing the Owner goes into, in a grid.">
+        <Card className="gap-1 py-4">
+          <CardHeader className="px-4">
+            <CardTitle>my-app</CardTitle>
+            <CardDescription>1 Waiting · 4 Ideas</CardDescription>
+          </CardHeader>
+        </Card>
+      </Example>
+      <Example name="Item" note="A member of a list.">
+        <ul aria-label="Sample rows" className="grid gap-2">
+          <li>
+            <Item variant="outline">
+              <ItemContent>
+                <ItemTitle>Grill</ItemTitle>
+                <ItemDescription>Fresh · Claude Code's own model</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+                  Open
+                </Button>
+              </ItemActions>
+            </Item>
+          </li>
+          <li>
+            <Item variant="outline">
+              <ItemContent>
+                <ItemTitle>Spec</ItemTitle>
+                <ItemDescription>Continue</ItemDescription>
+              </ItemContent>
+            </Item>
+          </li>
+        </ul>
+      </Example>
+      <Example name="Separator" note="Between sections where space alone isn't enough.">
+        <Separator />
+      </Example>
+      <Example
+        name="ScrollArea"
+        note="Sideways overflow, such as Metro lines on a wide screen."
+      >
+        <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
+          <div className="flex w-max gap-2 p-3">
+            {["Grill", "Spec", "Tickets", "Implement", "Review", "Merge", "Retro"].map(
+              (stage) => (
+                <Badge key={stage} variant="outline">
+                  {stage}
+                </Badge>
+              ),
+            )}
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+      </Example>
+      <Example
+        name="Field, Input, Textarea"
+        note="A label above, a description or error below."
+      >
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="design-title">Title</FieldLabel>
+            <Input id="design-title" defaultValue="Dark mode" />
+            <FieldDescription>What the Idea is, in a few words.</FieldDescription>
+          </Field>
+          <Field data-invalid>
+            <FieldLabel htmlFor="design-empty">Name</FieldLabel>
+            <Input id="design-empty" aria-invalid />
+            <FieldError>Give it a name.</FieldError>
+          </Field>
+          <Field data-disabled>
+            <FieldLabel htmlFor="design-disabled">Folder</FieldLabel>
+            <Input id="design-disabled" disabled defaultValue="~/code/my-app" />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="design-notes">Notes</FieldLabel>
+            <Textarea id="design-notes" rows={3} />
+          </Field>
+        </FieldGroup>
+      </Example>
+      <Example
+        name="Compose field"
+        note="A message to a Session, under its Reading view only, with Send beside it."
+      />
+      <NotInTheApp name="Table" why="not used. It doesn't fit a phone." />
+    </>
+  );
+}
+
+/** Delete's confirmation as the app asks it: the item named, and what each button does. */
+export function ConfirmDelete() {
+  const scheme = useSpecimenScheme();
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" className="w-fit text-destructive pointer-coarse:h-11">
+          Delete Idea
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className={scheme}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete “Dark mode”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The Idea and its History go. A sample: nothing is deleted.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction variant="destructive">Delete Idea</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

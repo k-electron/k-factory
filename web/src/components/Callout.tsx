@@ -3,6 +3,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { type ReactElement, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 /** Something a Callout can point at without wrapping it, such as a chip found by its Idea. */
 export interface Measurable {
@@ -20,11 +21,14 @@ export function Callout({
   error,
   children,
   at,
+  className,
 }: {
   /** The server's words for the failure, or nothing while the action hasn't failed. */
   error: string | undefined;
   children?: ReactElement;
   at?: Measurable;
+  /** Added to the Callout itself, which opens outside the page: the Design page's Light or Dark. */
+  className?: string;
 }) {
   const [dismissed, setDismissed] = useState(false);
   // A new failure, even with the same words, shows again.
@@ -49,7 +53,10 @@ export function Callout({
         side="bottom"
         align="start"
         collisionPadding={8}
-        className="flex w-auto max-w-[min(20rem,calc(100vw-2rem))] items-start gap-2 border-destructive/50 p-3 text-destructive"
+        className={cn(
+          "flex w-auto max-w-[min(20rem,calc(100vw-2rem))] items-start gap-2 border-destructive/50 p-3 text-destructive",
+          className,
+        )}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}

@@ -1,0 +1,143 @@
+/**
+ * What the Design page in Settings shows of `docs/design-language.md` (ticket 201): the doc's
+ * section numbers and names, and the tokens each colour role and motion token is made of, by
+ * name only. The page reads what each token comes to in the browser, so nothing here is a
+ * value, and `test/design-specimen.test.ts` checks each name against `index.css` and the doc.
+ */
+import { FLOW_COLORS } from "../../src/shared/pipeline.ts";
+
+export interface ColourRole {
+  /** The role's name in design language 1.1. */
+  name: string;
+  /** What the role means. */
+  means: string;
+  /** The tokens that carry it, without their leading dashes. */
+  tokens: string[];
+}
+
+const TERMINAL = [
+  "cursor",
+  "cursor-accent",
+  "selection-background",
+  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap(
+    (hue) => [hue, `bright-${hue}`],
+  ),
+];
+
+/** Design language 1.1: colours by their job, each job with one colour. */
+export const COLOUR_ROLES: ColourRole[] = [
+  {
+    name: "Neutral",
+    means: "Surfaces, text, lines",
+    tokens: [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "border",
+      "input",
+    ],
+  },
+  {
+    name: "Accent",
+    means: "The one primary action in a view, links, keyboard focus",
+    tokens: ["primary", "primary-foreground", "ring"],
+  },
+  {
+    name: "Selected",
+    means: "The current Idea, the open tab, a pressed toggle",
+    tokens: ["accent", "accent-foreground"],
+  },
+  { name: "Live", means: "A Session that is running", tokens: ["status-live"] },
+  {
+    name: "Attention",
+    means: "Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble",
+    tokens: ["status-attention"],
+  },
+  {
+    name: "Danger",
+    means:
+      "Work has failed or stopped, a meter past its last line, an action that destroys",
+    tokens: ["destructive"],
+  },
+  {
+    name: "Done",
+    means: "A finished Ticket, a merged PR, a Finished Session",
+    tokens: [],
+  },
+  {
+    name: "Flow",
+    means: "Which Flow an Idea is on",
+    tokens: FLOW_COLORS.map((color) => `flow-${color}`),
+  },
+  {
+    name: "Terminal",
+    means: "The terminal's palette only",
+    tokens: TERMINAL.map((name) => `terminal-${name}`),
+  },
+];
+
+/** Design language 1.6: the motion tokens, each `--motion-<name>-duration` and `-easing`. */
+export const MOTION_TOKENS = ["open", "close", "hover"] as const;
+export type MotionToken = (typeof MOTION_TOKENS)[number];
+
+/**
+ * The custom properties a motion token is made of. `hover` is a duration alone: Tailwind's
+ * transitions take it as their default, on their own easing.
+ */
+export function motionProperties(token: MotionToken): string[] {
+  const duration = `motion-${token}-duration`;
+  return token === "hover" ? [duration] : [duration, `motion-${token}-easing`];
+}
+
+/** What each motion token is for. */
+export const MOTION_USES: Record<MotionToken, string> = {
+  open: "Anything appearing: sheets, dialogs, popovers, menus",
+  close: "Anything leaving",
+  hover: "Hover and press feedback",
+};
+
+export interface SpecimenSection {
+  /** The doc's number, so a reader can go from the page to the doc. */
+  number: string;
+  /** The doc's name for it, without the principles it cites. */
+  name: string;
+}
+
+/** Design language sections 1 to 3, as the page heads them. */
+export const SPECIMEN_SECTIONS: SpecimenSection[] = [
+  { number: "1.1", name: "Colour roles" },
+  { number: "1.2", name: "Type" },
+  { number: "1.3", name: "Space, density and layout" },
+  { number: "1.4", name: "Size" },
+  { number: "1.5", name: "Shape and elevation" },
+  { number: "1.6", name: "Motion" },
+  { number: "1.7", name: "Icons" },
+  { number: "2.1", name: "Places: where content opens" },
+  { number: "2.2", name: "Status and feedback" },
+  { number: "2.3", name: "Choosing and acting" },
+  { number: "2.4", name: "Collections and input" },
+  { number: "3.1", name: "Navigation and wayfinding" },
+  { number: "3.2", name: "Status and notices" },
+  { number: "3.3", name: "States" },
+  { number: "3.4", name: "Actions, confirmation and undo" },
+  { number: "3.5", name: "Forms and saving" },
+  { number: "3.6", name: "Direct manipulation and gestures" },
+  { number: "3.7", name: "Agent transparency" },
+  { number: "3.8", name: "Collections" },
+  { number: "3.9", name: "Continuity" },
+  { number: "3.10", name: "Situational feedback and page notices" },
+];
+
+/** The section numbered `number`, for its heading. */
+export function specimenSection(number: string): SpecimenSection {
+  const found = SPECIMEN_SECTIONS.find((section) => section.number === number);
+  if (!found) throw new Error(`No design language section ${number}`);
+  return found;
+}

@@ -38,6 +38,7 @@ import { navigate } from "../route";
 import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceCard } from "./AppearanceCard";
 import { Callout } from "./Callout";
+import { FROM_SETTINGS } from "./DesignPage";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { RoutesField } from "./RoutesField";
@@ -85,6 +86,7 @@ export function SettingsPage({ state }: { state: AppState }) {
         <AddStageForm />
         <PlanUsageSection plan={state.plan} />
         <AppearanceCard />
+        <DesignSection />
         <VersionCard />
       </main>
     </div>
@@ -108,6 +110,28 @@ function PlanUsageSection({ plan }: { plan: AppState["plan"] }) {
       ) : (
         <PlanUsageDetail plan={now} />
       )}
+    </SettingsSection>
+  );
+}
+
+/**
+ * The way to the Design page (ticket 201): a rare job, so one level down here (principles 4
+ * and 13).
+ */
+function DesignSection() {
+  return (
+    <SettingsSection
+      id="design"
+      title="Design"
+      description="The design language as k-factory draws it, light and dark."
+    >
+      <Button
+        variant="outline"
+        className="pointer-coarse:h-11"
+        onClick={() => navigate({ page: "design" }, FROM_SETTINGS)}
+      >
+        Show the design language
+      </Button>
     </SettingsSection>
   );
 }
