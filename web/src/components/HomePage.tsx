@@ -11,16 +11,21 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
+import { stagger, useFirstDraw } from "../decoration";
 import { isQueued } from "../place";
 import { navigate } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
 export function HomePage({ state }: { state: AppState }) {
   const [creating, setCreating] = useState(false);
+  // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
+  const firstDraw = useFirstDraw();
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -54,7 +59,8 @@ export function HomePage({ state }: { state: AppState }) {
           </>
         }
       />
-      <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <main className="relative isolate flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <HomeWash />
         {state.workspaces.length === 0 ? (
           <Empty>
             <EmptyHeader>
@@ -75,15 +81,23 @@ export function HomePage({ state }: { state: AppState }) {
           </Empty>
         ) : (
           <ul className="mx-auto grid max-w-3xl gap-2 md:grid-cols-2">
-            {state.workspaces.map((workspace) => {
+            {state.workspaces.map((workspace, index) => {
               const ideas = state.ideas.filter(
                 (idea) => idea.workspaceId === workspace.id,
               );
               const inIdeaQueue = ideas.filter(isQueued).length;
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
-                <li key={workspace.id}>
-                  <ButtonCard className="gap-1 py-4">
+                <li
+                  key={workspace.id}
+                  data-slot="workspace-card"
+                  className={cn(firstDraw && "decor-rise")}
+                  style={stagger(index)}
+                >
+                  {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
+                      it presses in (ticket 240, design language 1.5). */}
+                  <ButtonCard className="decor-lift decor-press gap-1 py-4">
+                    <span aria-hidden className="decor-glow" />
                     <CardHeader className="px-4">
                       <CardTitle className="flex items-center gap-2">
                         <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>

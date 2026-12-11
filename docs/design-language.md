@@ -509,6 +509,7 @@ them rather than writing its own:
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
 | `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
 | `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
+| `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them              |
 
 Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
 
