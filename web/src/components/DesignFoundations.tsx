@@ -26,19 +26,22 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ATTENTION_ICONS } from "../attention";
+import { stagger, useFirstDraw, usePauseWhenUnseen } from "../decoration";
 import {
   COLOUR_ROLES,
   type ColourRole,
+  DECOR_TOKENS,
   MOTION_TOKENS,
   MOTION_USES,
   type MotionToken,
   motionProperties,
 } from "../designLanguage";
 import { cssTimeInMs, reducedMotion } from "../motion";
+import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { Example, Specimen, useComputed } from "./DesignSpecimen";
 
 /** Design language 1: the foundations, each drawn with the token or class the app uses. */
@@ -49,6 +52,7 @@ export function DesignFoundations() {
         {COLOUR_ROLES.map((role) => (
           <Role key={role.name} role={role} />
         ))}
+        <Washes />
       </Specimen>
       <Specimen number="1.2">
         <ul className="grid gap-3">
@@ -94,6 +98,28 @@ export function DesignFoundations() {
             ))}
           </div>
         </Example>
+        <Example
+          name="Glow"
+          note="Coloured light on a surface, not elevation: a blurred layer that only fades."
+        >
+          <div className="rounded-lg border bg-card p-3 text-sm">
+            <span aria-hidden data-on className="decor-glow" />A glow in Decor blue
+          </div>
+        </Example>
+        <Example
+          name="Lift and press"
+          note="With a mouse it lifts and its glow fades in; under a finger it presses in."
+        >
+          <ButtonCard className="decor-lift decor-press gap-1 py-4">
+            <span aria-hidden className="decor-glow" />
+            <div className="px-4">
+              <ButtonCardTrigger className="font-medium">
+                A card to open
+              </ButtonCardTrigger>
+              <p className="text-muted-foreground text-sm">Hover it, or press it</p>
+            </div>
+          </ButtonCard>
+        </Example>
       </Specimen>
       <Specimen number="1.6">
         <ul className="grid gap-4">
@@ -102,9 +128,21 @@ export function DesignFoundations() {
           ))}
         </ul>
         <p className="text-muted-foreground text-sm">
-          Each plays only when its Button is pressed. With reduced motion, open and close
-          fade at the close timing, and hover keeps its own.
+          Each plays only when its Button is pressed. With reduced motion, open, close and
+          reveal fade at the close timing, and hover keeps its own.
         </p>
+        <Example
+          name="Stagger"
+          note="On a page's first draw only: a step apart, six steps at most, in place before the Owner could tap."
+        >
+          <StaggeredList />
+        </Example>
+        <Example
+          name="Ambient loop"
+          note="A running Session's dot ripples. It rests while the page is hidden or it is off-screen, and stands still with reduced motion."
+        >
+          <Ripple />
+        </Example>
       </Specimen>
       <Specimen number="1.7">
         <ul className="grid gap-1">
@@ -157,10 +195,49 @@ function Swatch({ token }: { token: string }) {
   );
 }
 
+/** Design language 1.1: a wash in each Decor hue at the wash alpha, with text over it. */
+function Washes() {
+  const [ref, alpha] = useComputed<HTMLUListElement>((element) =>
+    getComputedStyle(element).getPropertyValue("--decor-wash-alpha").trim(),
+  );
+  return (
+    <Example
+      name="Wash"
+      note="A Decor hue on a surface, at most at the wash alpha, so text over it still reads."
+    >
+      <ul ref={ref} aria-label="Washes" className="grid gap-2 sm:grid-cols-3">
+        {DECOR_TOKENS.map((token) => (
+          <li
+            key={token}
+            className="decor-wash grid gap-0.5 rounded-lg border p-3"
+            style={{ "--decor-wash-colour": `var(--${token})` } as CSSProperties}
+          >
+            <p className="text-sm">Text over {token}</p>
+            <p className="text-muted-foreground text-sm">Muted, at {alpha}</p>
+          </li>
+        ))}
+      </ul>
+    </Example>
+  );
+}
+
 /** Design language 1.2's styles, by the classes that draw them. */
 const TYPE = [
-  { name: "Title", use: "The TopBar's place name", className: "text-lg font-semibold" },
-  { name: "Heading", use: "A section in a page or sheet", className: "font-medium" },
+  {
+    name: "Display",
+    use: "An empty state's title",
+    className: "text-2xl font-semibold tracking-display",
+  },
+  {
+    name: "Title",
+    use: "The TopBar's place name",
+    className: "text-lg font-semibold tracking-title",
+  },
+  {
+    name: "Heading",
+    use: "A section in a page or sheet",
+    className: "font-medium tracking-title",
+  },
   { name: "Body", use: "Text and inputs", className: "" },
   {
     name: "Secondary",
@@ -179,7 +256,8 @@ function TypeStyle({ name, use, className }: (typeof TYPE)[number]) {
   const [ref, value] = useComputed<HTMLParagraphElement>((element) => {
     const style = getComputedStyle(element);
     const family = style.fontFamily.split(",")[0]?.replaceAll('"', "");
-    return `${family}, ${style.fontSize}, ${style.fontWeight}`;
+    const tracking = style.letterSpacing === "normal" ? "" : `, ${style.letterSpacing}`;
+    return `${family}, ${style.fontSize}, ${style.fontWeight}${tracking}`;
   });
   return (
     <li className="grid gap-0.5">
@@ -274,12 +352,18 @@ function Motion({ token }: { token: MotionToken }) {
       .join(", ");
   });
   const [pressed, setPressed] = useState(false);
+  // Reveal plays the class decoration uses, drawing its sample anew each time.
+  const [revealed, setRevealed] = useState(0);
   const played = useRef<Animation>(undefined);
   const play = () => {
     const element = sample.current;
     if (!element) return;
     if (token === "hover") {
       setPressed((was) => !was);
+      return;
+    }
+    if (token === "reveal") {
+      setRevealed((times) => times + 1);
       return;
     }
     const style = getComputedStyle(element);
@@ -319,6 +403,7 @@ function Motion({ token }: { token: MotionToken }) {
       </div>
       <Slot>
         <div
+          key={revealed}
           ref={sample}
           data-slot={`motion-${token}`}
           data-pressed={pressed || undefined}
@@ -327,10 +412,52 @@ function Motion({ token }: { token: MotionToken }) {
             token === "hover"
               ? "bg-muted transition-[background-color] duration-(--motion-hover-duration) data-pressed:bg-primary"
               : "bg-primary",
+            revealed > 0 && "decor-rise",
           )}
         />
       </Slot>
     </li>
+  );
+}
+
+const STAGGERED = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
+
+/**
+ * Design language 1.6: a list that rises in on the page's first draw, a step apart, the seventh
+ * with the sixth. Light and Dark draw the page again with new state, and it stays put.
+ */
+function StaggeredList() {
+  const firstDraw = useFirstDraw();
+  return (
+    <ul aria-label="Staggered list" className="grid gap-2">
+      {STAGGERED.map((name, index) => (
+        <li
+          key={name}
+          data-slot="stagger-item"
+          className={cn("rounded-md border px-3 py-2 text-sm", firstDraw && "decor-rise")}
+          style={stagger(index)}
+        >
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Design language 1.6: the one ambient loop on this page, a running Session's ripple. */
+function Ripple() {
+  const dot = useRef<HTMLSpanElement>(null);
+  usePauseWhenUnseen(dot);
+  return (
+    <p className="flex items-center gap-3 text-sm">
+      <span
+        ref={dot}
+        aria-hidden
+        data-slot="ripple"
+        className="decor-ripple m-1 size-2 rounded-full bg-status-live"
+      />
+      Running
+    </p>
   );
 }
 

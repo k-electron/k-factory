@@ -150,7 +150,7 @@ test("the running dot ripples, and rests while the page is hidden or it is off-s
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("a card lifts and glows with a mouse, and only by transform and opacity", async ({
+test("a card doesn't lift on a phone, which has no hover, and a glow shows by opacity", async ({
   page,
 }) => {
   await page.goto(`${h.base}/settings/design`);
