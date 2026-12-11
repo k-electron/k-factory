@@ -124,3 +124,61 @@ describe("Flow and status colours in each Appearance", () => {
     });
   }
 });
+
+/**
+ * Ticket 239 (ADR 0046): the Decor role is three of Primer's own hues that are not status hues,
+ * and a wash shows one at most at the wash alpha, so text and markers still read over it.
+ */
+const DECOR = ["--decor-blue", "--decor-cyan", "--decor-pink"];
+/** Primer's own values (fgColor-accent, color-ansi-cyan, fgColor-sponsors), light and dark. */
+const PRIMER_DECOR = {
+  light: ["#0969da", "#1b7c83", "#bf3989"],
+  dark: ["#4493f8", "#39c5cf", "#db61a2"],
+};
+const STATUS = ["--status-live", "--status-attention", "--destructive"];
+
+/** `top` at `alpha` over `bottom`, as a browser composites it: in sRGB, as stored. */
+function blend(top: string, bottom: string, alpha: number): string {
+  const channels = (hex: string) =>
+    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  const [over, under] = [channels(top), channels(bottom)];
+  return `#${over
+    .map((c, i) => Math.round(c * alpha + (under[i] ?? 0) * (1 - alpha)))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+describe("Decor colours in each Appearance", () => {
+  it("are Primer's own accent blue, cyan and sponsors pink, light and dark", () => {
+    expect(DECOR.map((name) => LIGHT.get(name))).toEqual(PRIMER_DECOR.light);
+    expect(DECOR.map((name) => DARK.get(name))).toEqual(PRIMER_DECOR.dark);
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, none is a status hue`, () => {
+      const statuses = STATUS.map((name) => value(scheme, name).toLowerCase());
+      expect(DECOR.filter((name) => statuses.includes(value(scheme, name)))).toEqual([]);
+    });
+
+    it(`in ${appearance}, text reaches 4.5:1 and markers 3:1 over every Decor wash`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      expect(alpha).toBeGreaterThan(0);
+      const belowBar: string[] = [];
+      for (const surface of TEXT_SURFACES) {
+        for (const hue of DECOR) {
+          const backdrop = blend(value(scheme, hue), value(scheme, surface), alpha);
+          const check = (names: string[], least: number) => {
+            for (const name of names) {
+              const ratio = contrast(value(scheme, name), backdrop);
+              if (ratio < least)
+                belowBar.push(`${name} over ${hue} on ${surface}: ${ratio.toFixed(2)}`);
+            }
+          };
+          check(["--foreground", "--muted-foreground"], 4.5);
+          check(MARKERS, 3);
+        }
+      }
+      expect(belowBar).toEqual([]);
+    });
+  }
+});

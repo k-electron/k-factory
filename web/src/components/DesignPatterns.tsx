@@ -164,9 +164,38 @@ export function DesignPatterns() {
           />
         </Example>
       </Specimen>
+      <Specimen number="3.12">
+        <Example
+          name="Surface, never mark"
+          note="Decoration means nothing, so it goes only where it can't be read as meaning."
+        >
+          <ul className="grid gap-1 text-sm">
+            {DECORATION.map(({ where, places }) => (
+              <li key={where}>
+                <span className="font-medium">{where}:</span>{" "}
+                <span className="text-muted-foreground">{places}</span>
+              </li>
+            ))}
+          </ul>
+        </Example>
+      </Specimen>
     </>
   );
 }
+
+/** Design language 3.12: where decoration goes, and where it never goes. */
+const DECORATION = [
+  {
+    where: "Goes on",
+    places:
+      "page backgrounds, a tappable card's or chip's hover and press, a sheet's header, the TopBar's hairline, an empty state's illustration, a page's first draw",
+  },
+  {
+    where: "Never on",
+    places:
+      "dots, icons, badges, status text, counts, a chip's border, page notices, Callouts, AlertDialogs, the terminal, the Reading view",
+  },
+];
 
 /** A folder as the picker lists it, with one folder that has a Workspace. */
 const SAMPLE_FOLDERS = {

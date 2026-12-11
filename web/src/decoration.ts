@@ -1,0 +1,75 @@
+import { type CSSProperties, type RefObject, useEffect, useState } from "react";
+import { motionToken } from "./motion.ts";
+
+/**
+ * The shared helpers of decoration (ticket 239, ADR 0046, design language 1.6 and 3.12). The
+ * classes they go with (`decor-rise`, `decor-ripple` and the rest) are in `index.css`.
+ */
+
+/** How far apart a staggered list's items rise in (a behaviour constant, not a token). */
+export const STAGGER_STEP_MS = 40;
+/** How many steps a stagger takes at most: the seventh item on arrives with the sixth. */
+export const STAGGER_STEPS = 6;
+/** Room for the first frame of an entrance to start after its page is drawn. */
+const ENTRANCE_SLACK_MS = 100;
+
+/**
+ * True on a page's or sheet's first draw until its entrance has run, then false for good, so a
+ * refresh from the Host, a poll or any other re-render starts no entrance (rule 11). Put
+ * `decor-rise` (or `decor-grow-x`, `decor-grow-y`) on what enters while it is true. What rises
+ * is in its place and tappable from the first frame: only its picture moves.
+ */
+export function useFirstDraw(): boolean {
+  const [first, setFirst] = useState(true);
+  useEffect(() => {
+    const longest =
+      motionToken("reveal").duration +
+      STAGGER_STEP_MS * (STAGGER_STEPS - 1) +
+      ENTRANCE_SLACK_MS;
+    const timer = setTimeout(() => setFirst(false), longest);
+    return () => clearTimeout(timer);
+  }, []);
+  return first;
+}
+
+/**
+ * The style that delays the entrance of the item at `index` by its place: 40 ms a step, six
+ * steps at most, so a list is in place within 700 ms. Under reduced motion the delay is dropped
+ * and everything fades in together (index.css).
+ */
+export function stagger(index: number): CSSProperties {
+  const step = Math.min(Math.max(0, index), STAGGER_STEPS - 1);
+  return { "--decor-delay": `${step * STAGGER_STEP_MS}ms` } as CSSProperties;
+}
+
+/**
+ * Pauses the loops on and in the element `ref` holds while the page is hidden or the element
+ * is off-screen, by marking it `data-decor-unseen` (rule 13): a loop nobody sees costs the
+ * phone nothing. Under reduced motion the loops don't run at all (index.css).
+ */
+export function usePauseWhenUnseen(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let onScreen = true;
+    const update = () =>
+      element.toggleAttribute(
+        "data-decor-unseen",
+        document.visibilityState === "hidden" || !onScreen,
+      );
+    update();
+    document.addEventListener("visibilitychange", update);
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? undefined
+        : new IntersectionObserver((entries) => {
+            for (const entry of entries) onScreen = entry.isIntersecting;
+            update();
+          });
+    observer?.observe(element);
+    return () => {
+      document.removeEventListener("visibilitychange", update);
+      observer?.disconnect();
+    };
+  }, [ref]);
+}
