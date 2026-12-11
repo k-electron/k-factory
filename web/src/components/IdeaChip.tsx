@@ -16,6 +16,7 @@ import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { Idea } from "../api";
 import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
+import { pressHandlers } from "../decoration";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
 import type { Point } from "../glide";
 import { CONTEXT_LINES, contextWords } from "../meters";
@@ -25,6 +26,7 @@ import type { RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { useHostWait, WAITS_FOR_HOST } from "./HostWait";
+import { LiveDot } from "./LiveDot";
 import { LEVEL_TEXT, levelOf } from "./Meter";
 import { RouteLabel } from "./RouteLabel";
 
@@ -109,6 +111,11 @@ export function IdeaChip({
   ]
     .filter(Boolean)
     .join(", ");
+  // A hold that lifts the chip into a drag lets go of its press: from here the chip looks as a
+  // dragged chip always has, and the lifted copy carries on from the pressed pose (ticket 242).
+  useEffect(() => {
+    if (isDragging) element.current?.removeAttribute("data-decor-pressed");
+  }, [isDragging]);
   // The current Idea is scrolled into sight, wherever it sits on the line.
   useEffect(() => {
     if (current) element.current?.scrollIntoView({ block: "nearest" });
@@ -136,14 +143,21 @@ export function IdeaChip({
       aria-current={current || undefined}
       onClick={onOpen}
       onContextMenu={(event) => event.preventDefault()}
+      // A finger presses it in from the first touch (design language 1.5); the drag's own
+      // listeners are touch and mouse ones, so the hold to lift it is timed as before.
+      {...pressHandlers}
       {...listeners}
       className={cn(
         CHIP,
         "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:ring-2 aria-[current=true]:ring-primary",
+        // With a mouse it lifts and a Decor glow fades in behind it, until a drag picks it up.
+        "decor-press",
+        !isDragging && "decor-lift",
         isDragging && "opacity-40",
         parked && "invisible",
       )}
     >
+      <span aria-hidden className="decor-glow" />
       <ChipFace
         idea={idea}
         flow={flow}
@@ -194,9 +208,11 @@ export function DraggedChip({
     const { duration, easing } = motionToken("hover");
     const dx = from.left - to.left;
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    // A finger held it pressed in until now: it lifts from that pose (ticket 242).
+    const pressed = Number.parseFloat(getComputedStyle(home).scale) || 1;
     chip.animate(
       [
-        { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: "1" },
+        { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: `${pressed}` },
         { translate: "0px 0px", rotate: "2deg", scale: "1.05" },
       ],
       { duration, easing },
@@ -316,11 +332,9 @@ function ChipFace({
       {children}
       {attention ? <AttentionIcon attention={attention} /> : null}
       {running || finished ? (
-        // Filled while a Session runs; a ring once the Idea is Done and its Session is kept (#84).
-        <span
-          className="size-2 shrink-0 rounded-full bg-status-live data-finished:bg-transparent data-finished:ring-2 data-finished:ring-status-live"
-          data-finished={finished || undefined}
-        />
+        // Filled while a Session runs, rippling while it needs nothing; a ring once the Idea is
+        // Done and its Session is kept (#84, ticket 242).
+        <LiveDot finished={finished} attention={attention} />
       ) : null}
     </>
   );

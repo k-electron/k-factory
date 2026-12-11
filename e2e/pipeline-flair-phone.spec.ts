@@ -28,7 +28,8 @@ test.beforeEach(async ({ context }) => {
   await context.addInitScript(`
     window.__entered = [];
     addEventListener("animationstart", (event) => {
-      if (!/^(decor-|motion-fade-in$)/.test(event.animationName)) return;
+      // A running Session's ripple (ticket 242) is a loop, not an entrance.
+      if (!/^(decor-(?!ripple$)|motion-fade-in$)/.test(event.animationName)) return;
       const el = event.target;
       const stop = el.closest && el.closest("[data-entrance]");
       if (!stop) return;

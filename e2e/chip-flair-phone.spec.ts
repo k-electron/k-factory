@@ -8,6 +8,7 @@ import {
   recordMotion,
   setPageHidden,
   shiftDuring,
+  shiftSinceLoad,
 } from "./motion.ts";
 
 /**
@@ -146,7 +147,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(dot(chip(page, "Gamma"))).toBeVisible();
     await expect(dot(chip(page, "Delta"))).toBeVisible();
     // Finished keeps its ring, still; Exited and Stopped show no dot.
-    await expect(dot(chip(page, "Eta"))).toHaveAttribute("data-finished", "");
+    await expect(dot(chip(page, "Eta"))).toHaveAttribute("data-finished");
     await expect(dot(chip(page, "Epsilon"))).toHaveCount(0);
     await expect(dot(chip(page, "Zeta"))).toHaveCount(0);
     // Each ripple moves by transform and opacity only.
@@ -260,15 +261,10 @@ test("five running chips shift nothing and block no frame for long", async ({ pa
   const board = await workspace();
   for (const title of ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"])
     await board.run(title);
-  const shift = await shiftDuring(
-    page,
-    async () => {
-      await page.goto(`${h.base}/w/${board.ws}`);
-      await expect.poll(() => rippling(page)).toHaveLength(5);
-    },
-    100,
-  );
-  expect(shift).toBeLessThan(0.001);
+  await page.goto(`${h.base}/w/${board.ws}`);
+  await expect.poll(() => rippling(page)).toHaveLength(5);
+  await page.waitForTimeout(900);
+  expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
   const blocked = await longestBlockDuring(page, () => page.waitForTimeout(2200));
   expect(blocked).toBeLessThan(100);
   const steady = await shiftDuring(page, () => page.waitForTimeout(2200));
