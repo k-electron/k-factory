@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
-import { outsideTheRule, recorded, recordMotion } from "./motion.ts";
+import { type Motion, outsideTheRule, recorded, recordMotion } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -69,6 +69,10 @@ async function topOf(locator: Locator): Promise<number> {
   return box?.y ?? Number.NaN;
 }
 
+/** Where a glide started, in px from where it lands: below if positive, above if not. */
+const startedAt = (glide: Motion | undefined) =>
+  Number(/translateY\((-?[\d.]+)px\)/.exec(glide?.from ?? "")?.[1] ?? Number.NaN);
+
 /** Scrolls the Reading view to its end, as the Owner's swipe would. */
 async function scrollToEnd(page: Page) {
   await reading(page).evaluate((element) => {
@@ -115,7 +119,7 @@ test("at the end, opening a fold keeps its line where it was and grows downwards
   await settled(page);
 
   expect(Math.abs((await topOf(trigger)) - before)).toBeLessThanOrEqual(1);
-  const content = reading(page).getByText("made-up log line 1", { exact: true });
+  const content = trigger.locator("xpath=following-sibling::*[1]");
   await expect(content).toBeInViewport();
   const triggerBox = await trigger.boundingBox();
   expect(await topOf(content)).toBeGreaterThanOrEqual(
@@ -161,16 +165,22 @@ test("closing a fold at the end keeps its line, the conversation gliding down as
   const tops = await framesAfterTap(trigger);
 
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  // Nothing jumps: the first frame after the tap draws the line where it was.
-  expect(Math.abs(tops[0] - before)).toBeLessThanOrEqual(1);
+  const after = await topOf(trigger);
   // The end came up to meet it, so the conversation glided down by transform at `open`.
   const motion = (await recorded(page)).slice(motionBefore);
   expect(outsideTheRule(motion)).toEqual([]);
   const glides = motion.filter(
     (each) => each.kind === "script" && each.properties.includes("transform"),
   );
-  expect(glides.length).toBeGreaterThan(0);
-  for (const glide of glides) expect(glide.durationMs).toBe(300);
+  expect(glides).toHaveLength(1);
+  expect(glides[0]?.durationMs).toBe(300);
+  // Nothing jumps: the glide starts with the line where it was, and every frame draws it
+  // between there and where it lands, moving one way.
+  expect(Math.abs(after + startedAt(glides[0]) - before)).toBeLessThanOrEqual(1);
+  const drawn = [before, ...tops, after];
+  for (let at = 1; at < drawn.length; at++) {
+    expect(drawn[at] ?? Number.NaN).toBeGreaterThanOrEqual((drawn[at - 1] ?? 0) - 0.5);
+  }
   // At the end, the view follows again.
   await expect(page.getByRole("button", { name: /^Go to latest/ })).toBeHidden();
 });
@@ -214,10 +224,15 @@ test("with reduced motion, closing a fold at the end only fades", async ({ page 
   await framesAfterTap(trigger);
 
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  // The context meter's fill, in the bar above, changes in place and may keep its slide.
+  // What changes in place keeps its motion (rule 8): the context meter's fill, in the bar
+  // above, and the fold's chevron turning.
   const motion = (await recorded(page))
     .slice(motionBefore)
-    .filter((each) => each.on !== "meter-indicator");
+    .filter(
+      (each) =>
+        each.on !== "meter-indicator" &&
+        !(each.properties.length === 1 && each.properties[0] === "rotate"),
+    );
   expect(motion.filter((each) => each.kind === "script").length).toBeGreaterThan(0);
   for (const each of motion) {
     expect(each.properties).toEqual(["opacity"]);
