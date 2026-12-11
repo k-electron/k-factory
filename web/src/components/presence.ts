@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motionToken } from "../glide";
 
 /**
  * How far past a moment the page waits for it to be over: a reset it redraws at, or a fade it
@@ -8,8 +9,7 @@ export const SETTLE_MS = 50;
 
 /** The `close` motion token's length, as the page has it: shorter under reduced motion. */
 export function closeDuration(): number {
-  const style = getComputedStyle(document.documentElement);
-  return Number.parseFloat(style.getPropertyValue("--motion-close-duration")) || 0;
+  return motionToken("close").duration;
 }
 
 /**
