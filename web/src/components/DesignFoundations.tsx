@@ -8,6 +8,7 @@ import {
   CloudCheck,
   CloudUpload,
   Ellipsis,
+  Folder,
   Gauge,
   GitBranch,
   HardDrive,
@@ -404,6 +405,7 @@ const ICONS: { thing: string; icons: ReactNode }[] = [
     ),
   },
   { thing: "Carry on", icons: icon(RotateCcw) },
+  { thing: "A folder on the Host", icons: icon(Folder) },
   {
     thing: "Recover / Save to a branch",
     icons: (
