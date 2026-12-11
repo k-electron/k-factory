@@ -109,3 +109,79 @@ test("a Route in the Idea's sheet is off while the Host is lost, and Moves once 
   await route.click();
   await expect(page).toHaveURL(/\/s\//);
 });
+
+test("the sheet's Start Session and the board's chips wait for the Host too", async ({
+  page,
+}) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    { title: "Dark mode" },
+  );
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+  await expect(chip).toBeVisible();
+  const back = await loseTheHost(page);
+  // A chip can't be dragged into a Move, and says why; it still opens its sheet.
+  await expect(chip).toHaveAccessibleDescription(new RegExp(WAITS));
+  await chip.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: "Delete Idea" })).toBeVisible();
+  await back();
+
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: await stageId("Grill") });
+  const start = sheet.getByRole("button", { name: "Start Session" });
+  await expect(start).toBeEnabled();
+  await loseTheHost(page);
+  await expectWaiting(start, start.getByText(WAITS));
+  // Deleting the Idea waits too: its confirmation can't be opened.
+  const remove = sheet.getByRole("button", { name: "Delete Idea" });
+  await expectWaiting(remove, remove.getByText(WAITS));
+});
+
+test("Send under the Reading view waits for the Host, and keeps the message", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await h.api("POST", `/api/workspaces/${workspaceId}/ideas`, { title: "Dark mode" });
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Start Grill" }).click();
+  await expect(page).toHaveURL(/\/s\//);
+  await page
+    .getByRole("radiogroup", { name: "View" })
+    .getByRole("radio", { name: "Reading" })
+    .click();
+  const compose = page.getByRole("form", { name: "Compose field" });
+  await compose.getByRole("textbox", { name: "Message" }).fill("hello");
+  const send = compose.getByRole("button", { name: "Send" });
+  await expect(send).toBeEnabled();
+
+  const goingOff = await shiftDuring(page, async () => {
+    await loseTheHost(page);
+  });
+  expect(goingOff).toBeLessThan(0.001);
+  await expectWaiting(send, compose.getByText("Sending waits for the Host."));
+  await expect(compose.getByRole("textbox", { name: "Message" })).toHaveValue("hello");
+});
+
+test("creating a Workspace waits for the Host", async ({ page }) => {
+  await page.goto(`${h.base}/`);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Folder").fill("~/code/other");
+  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  await expect(create).toBeEnabled();
+  await loseTheHost(page);
+  await expectWaiting(create, create.getByText(WAITS));
+});
+
+/** A Stage's id, by its name. */
+async function stageId(name: string): Promise<string> {
+  const state = await h.api<{ stages: { id: string; name: string }[] }>(
+    "GET",
+    "/api/state",
+  );
+  const stage = state.body.stages.find((each) => each.name === name);
+  if (!stage) throw new Error(`No ${name} Stage`);
+  return stage.id;
+}
