@@ -92,6 +92,12 @@ export interface BoardLine {
   stages: Stage[];
 }
 
+/** The key of the line of Stages on no Flow, which has no id. */
+export const NO_FLOW_LINE = "__none";
+
+/** What names a line among the board's lines: its Flow's id, or NO_FLOW_LINE. */
+export const lineKey = (line: BoardLine): string => line.id ?? NO_FLOW_LINE;
+
 /**
  * The board's lines: one per Flow, in order, then one for the Stages that no Flow holds (one
  * added in Settings), when there are such Stages or `ideasOffFlows` (an Idea at a Stage or Done

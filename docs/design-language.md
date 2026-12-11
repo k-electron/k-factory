@@ -349,15 +349,17 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 the browser for all this convenience features that need temporary storage."
 
 - State that is one device's own, for convenience, and can be lost without harm lives in the
-  browser's localStorage: Compose drafts per Session, the last view, a scroll place, a notice
-  dismissed on this device. Anything durable or shared between devices stays on the Host or
+  browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
+  the Idea exists, which Done stops are open per Workspace and Flow, the last view, a scroll
+  place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
-- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; a Compose draft has its own,
-  `COMPOSE_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
+  `COMPOSE_DRAFT_MAX_CHARS` and `IDEA_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
-  the Session is gone, whatever page is open.
+  the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
+  Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.
 - Never a secret: no token, password or key goes in browser storage.
 - All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read
   before the app loads (ADR 0024).
