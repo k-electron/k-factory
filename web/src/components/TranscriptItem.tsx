@@ -92,9 +92,10 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
   switch (item.kind) {
     case "prompt":
       return (
+        // A bubble on the right, as in a messaging app, tinted with the accent (ticket 237).
         <Markdown
           text={item.text}
-          className="max-w-[85%] self-end rounded-lg bg-muted px-3 py-2"
+          className="owner-message max-w-[85%] self-end rounded-lg px-3 py-2"
         />
       );
     case "reply":
