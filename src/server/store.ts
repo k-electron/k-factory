@@ -286,6 +286,36 @@ Open the tickets as sub-issues of {{issue}}.'
   );
   INSERT INTO plan_usage (id) VALUES (1);
   `,
+  `
+  -- When the Owner said Not now to a Workspace's skills setup (ticket 198); null until then.
+  ALTER TABLE workspaces ADD COLUMN skills_declined_at INTEGER;
+  `,
+  `
+  -- A Session belongs to an Idea at a Stage, or to a Workspace as a Workspace Session (ticket
+  -- 199, ADR 0031), never both. SQLite can't loosen NOT NULL in place, so the table is rebuilt
+  -- with foreign keys off (FOREIGN_KEYS_OFF): every row stays, and so does all that points at it.
+  CREATE TABLE sessions_new (
+    id              TEXT PRIMARY KEY,
+    idea_id         TEXT REFERENCES ideas(id) ON DELETE CASCADE,
+    stage_id        TEXT,
+    workspace_id    TEXT REFERENCES workspaces(id) ON DELETE CASCADE,
+    conversation_id TEXT NOT NULL,
+    model           TEXT NOT NULL,
+    effort          TEXT NOT NULL,
+    advisor         TEXT NOT NULL,
+    created_at      INTEGER NOT NULL,
+    closed_at       INTEGER,
+    conversation_not_found_at INTEGER,
+    CHECK ((idea_id IS NULL) <> (workspace_id IS NULL)),
+    CHECK ((idea_id IS NULL) = (stage_id IS NULL))
+  );
+  INSERT INTO sessions_new (id, idea_id, stage_id, conversation_id, model, effort, advisor,
+      created_at, closed_at, conversation_not_found_at)
+    SELECT id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at,
+      closed_at, conversation_not_found_at FROM sessions;
+  DROP TABLE sessions;
+  ALTER TABLE sessions_new RENAME TO sessions;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -298,6 +328,13 @@ const FLOWS_MIGRATION = 7;
 const IMPLEMENT_MIGRATION = 13;
 /** The migration that adds Return Prompts and gives Grill its default (#101). */
 const RETURN_PROMPT_MIGRATION = 14;
+/** The migration that lets a Session belong to a Workspace (ticket 199). */
+const WORKSPACE_SESSION_MIGRATION = 22;
+/**
+ * Migrations that rebuild a table others point at, so they run with foreign keys off: with
+ * them on, dropping the old table would delete every row that points at it.
+ */
+const FOREIGN_KEYS_OFF: ReadonlySet<number> = new Set([WORKSPACE_SESSION_MIGRATION]);
 
 export interface WorkspaceRow {
   id: string;
@@ -322,14 +359,24 @@ interface RouteRow extends Route {
   stageId: string;
 }
 
+/**
+ * A Session as recorded. It belongs to an Idea at a Stage, or, as a Workspace Session, to a
+ * Workspace (ADR 0031): exactly one of `ideaId` and `workspaceId` is set, and `stageId` goes
+ * with `ideaId`.
+ */
 export interface SessionRow {
   id: string;
-  ideaId: string;
-  stageId: string;
+  ideaId: string | null;
+  stageId: string | null;
+  workspaceId: string | null;
   conversationId: string;
   launch: LaunchOptions;
   createdAt: number;
 }
+
+/** A Session to record: an Idea's at a Stage, or a Workspace's. */
+export type NewSessionRow = Pick<SessionRow, "id" | "conversationId" | "launch"> &
+  ({ ideaId: string; stageId: string } | { workspaceId: string });
 
 /** A conversation one of an Idea's Sessions had, as Recover lists it (#152). */
 export interface ConversationRow {
@@ -397,21 +444,41 @@ export class Store {
   private migrate(): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
     for (let index = row.user_version; index < MIGRATIONS.length; index++) {
-      this.transaction(() => {
-        this.db.exec(MIGRATIONS[index] as string);
-        // Only a new install gets a Pipeline here, with the tables that hold it: the Owner may
-        // later remove every Stage. It starts on the first Pipeline and is upgraded like any
-        // other install, so there is one way to reach today's defaults.
-        if (index === 0) {
-          for (const stage of FIRST_STAGES) this.insertStage(stage);
-        }
-        if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
-        if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
-        if (index === FLOWS_MIGRATION) this.upgradeToFlows();
-        if (index === IMPLEMENT_MIGRATION) this.upgradeToImplement();
-        if (index === RETURN_PROMPT_MIGRATION) this.upgradeToReturnPrompts();
-        this.db.exec(`PRAGMA user_version = ${index + 1}`);
-      });
+      // Only outside a transaction does this take effect.
+      const keysOff = FOREIGN_KEYS_OFF.has(index);
+      if (keysOff) this.db.exec("PRAGMA foreign_keys = OFF");
+      try {
+        this.runMigration(index);
+      } finally {
+        if (keysOff) this.db.exec("PRAGMA foreign_keys = ON");
+      }
+    }
+  }
+
+  private runMigration(index: number): void {
+    this.transaction(() => {
+      this.db.exec(MIGRATIONS[index] as string);
+      // Only a new install gets a Pipeline here, with the tables that hold it: the Owner may
+      // later remove every Stage. It starts on the first Pipeline and is upgraded like any
+      // other install, so there is one way to reach today's defaults.
+      if (index === 0) {
+        for (const stage of FIRST_STAGES) this.insertStage(stage);
+      }
+      if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
+      if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
+      if (index === FLOWS_MIGRATION) this.upgradeToFlows();
+      if (index === IMPLEMENT_MIGRATION) this.upgradeToImplement();
+      if (index === RETURN_PROMPT_MIGRATION) this.upgradeToReturnPrompts();
+      if (FOREIGN_KEYS_OFF.has(index)) this.assertForeignKeys();
+      this.db.exec(`PRAGMA user_version = ${index + 1}`);
+    });
+  }
+
+  /** Throws if a row points at one that isn't there, as foreign keys would have refused. */
+  private assertForeignKeys(): void {
+    const broken = this.db.prepare("PRAGMA foreign_key_check").all();
+    if (broken.length > 0) {
+      throw new Error(`A migration broke ${broken.length} foreign key(s)`);
     }
   }
 
@@ -871,6 +938,25 @@ export class Store {
         .prepare("UPDATE workspaces SET sync_error = ?, local_only = ? WHERE id = ?")
         .run(read.error, read.localOnly ? 1 : 0, id);
     }
+  }
+
+  /** Whether the Owner said Not now to the Workspace's skills setup (ticket 198). */
+  skillsSetupDeclined(id: string): boolean {
+    const row = this.db
+      .prepare("SELECT skills_declined_at FROM workspaces WHERE id = ?")
+      .get(id) as { skills_declined_at: number | null } | undefined;
+    if (!row) throw new NotFound("No such Workspace");
+    return row.skills_declined_at !== null;
+  }
+
+  /** Keeps the Owner's Not now to the Workspace's skills setup; a second one keeps the first. */
+  declineSkillsSetup(id: string): void {
+    this.workspace(id);
+    this.db
+      .prepare(
+        "UPDATE workspaces SET skills_declined_at = COALESCE(skills_declined_at, ?) WHERE id = ?",
+      )
+      .run(Date.now(), id);
   }
 
   deleteWorkspace(id: string): void {
@@ -1478,14 +1564,14 @@ export class Store {
   sessions(): SessionRow[] {
     const rows = this.db
       .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions ORDER BY created_at`)
-      .all() as Array<Record<string, string | number>>;
+      .all() as Array<Record<string, string | number | null>>;
     return rows.map(toSession);
   }
 
   session(id: string): SessionRow {
     const row = this.db
       .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions WHERE id = ?`)
-      .get(id) as Record<string, string | number> | undefined;
+      .get(id) as Record<string, string | number | null> | undefined;
     if (!row) throw new NotFound("No such Session");
     return toSession(row);
   }
@@ -1662,16 +1748,21 @@ export class Store {
       .run(id, conversationId, Date.now());
   }
 
-  addSession(session: Omit<SessionRow, "createdAt">): SessionRow {
+  addSession(session: NewSessionRow): SessionRow {
     const createdAt = Date.now();
+    const owner =
+      "workspaceId" in session
+        ? { ideaId: null, stageId: null, workspaceId: session.workspaceId }
+        : { ideaId: session.ideaId, stageId: session.stageId, workspaceId: null };
     this.db
       .prepare(
         `INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (${placeholders(SESSION_COLUMNS)})`,
       )
       .run(
         session.id,
-        session.ideaId,
-        session.stageId,
+        owner.ideaId,
+        owner.stageId,
+        owner.workspaceId,
         session.conversationId,
         session.launch.model,
         session.launch.effort,
@@ -1679,7 +1770,13 @@ export class Store {
         createdAt,
       );
     this.noteConversation(session.id, session.conversationId);
-    return { ...session, createdAt };
+    return {
+      id: session.id,
+      ...owner,
+      conversationId: session.conversationId,
+      launch: session.launch,
+      createdAt,
+    };
   }
 
   /**
@@ -1814,7 +1911,7 @@ const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
 const SESSION_OPEN_COLUMNS =
   "id, idea_id, session_id, stage_id, carried_on, created_at, conversation_id";
 const SESSION_COLUMNS =
-  "id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at";
+  "id, idea_id, stage_id, workspace_id, conversation_id, model, effort, advisor, created_at";
 
 /** One `?` for each column in `columns`. */
 function placeholders(columns: string): string {
@@ -1983,11 +2080,12 @@ function toMove(row: Record<string, string | number | null>): Move {
   };
 }
 
-function toSession(row: Record<string, string | number>): SessionRow {
+function toSession(row: Record<string, string | number | null>): SessionRow {
   return {
     id: row.id as string,
-    ideaId: row.idea_id as string,
-    stageId: row.stage_id as string,
+    ideaId: (row.idea_id as string | null) ?? null,
+    stageId: (row.stage_id as string | null) ?? null,
+    workspaceId: (row.workspace_id as string | null) ?? null,
     conversationId: row.conversation_id as string,
     launch: launchFromRow(row),
     createdAt: row.created_at as number,
