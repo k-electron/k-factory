@@ -10,7 +10,7 @@ import {
 import { SettingsSection } from "./SettingsSection";
 
 /** The Owner's Appearance on this Device (ticket 124): kept here only, never sent to the Host. */
-export function AppearanceCard() {
+export function AppearanceSection() {
   const [choice, setChoice] = useState(storedAppearance);
   const choose = (value: string) => {
     // Pressing the chosen item again would clear a single toggle group; a choice always stands.

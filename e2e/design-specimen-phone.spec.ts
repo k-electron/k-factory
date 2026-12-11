@@ -227,3 +227,13 @@ test("the Design page shows the app's own notices and words, as the design langu
   await expect(notices.getByText("Can't reach the Host")).toBeVisible();
   await expect(notices.getByText(/^Last read 2 min ago\./)).toBeVisible();
 });
+
+test("the Design page draws the RadioGroup the app now uses for a Session policy (ticket 181)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const policy = page.getByRole("radiogroup", { name: "Session policy" });
+  await expect(policy.getByRole("radio")).toHaveCount(2);
+  await policy.getByRole("radio", { name: "Fresh" }).click();
+  await expect(policy.getByRole("radio", { name: "Fresh" })).toBeChecked();
+});

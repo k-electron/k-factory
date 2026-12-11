@@ -55,15 +55,24 @@ test("the screens use the glossary's words", async ({ page }) => {
     "Anything Claude should know",
   );
   await expect(sheet.getByText("Session policy", { exact: true })).toBeVisible();
-  await sheet.getByRole("tab", { name: "Continue" }).click();
+  await sheet.getByRole("radio", { name: "Continue" }).click();
   await expect(
-    sheet.getByText(/^Carries on (in the running Session|the Idea's last conversation)/),
-  ).toBeVisible();
+    sheet.getByRole("radio", { name: "Continue" }),
+  ).toHaveAccessibleDescription(
+    /^Carries on (in the running Session|the Idea's last conversation)/,
+  );
   await expect(sheet.getByText(/\bagent\b|\bresume/i)).toHaveCount(0);
 });
 
-test("every Stage's Session policy is labelled as such in Settings", async ({ page }) => {
+test("a Stage's Session policy is labelled as such in Settings", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
-  const stages = (await h.state()).stages.length;
-  await expect(page.getByText("Session policy", { exact: true })).toHaveCount(stages);
+  await page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("link", { name: /^Spec / })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Spec" }).getByRole("radiogroup", {
+      name: "Session policy",
+    }),
+  ).toBeVisible();
 });
