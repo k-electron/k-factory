@@ -82,11 +82,19 @@ export function recorded(page: Page): Promise<Motion[]> {
   return page.evaluate("window.__moved");
 }
 
+/**
+ * A longhand of an allowed shorthand counts as the shorthand: a transition of `border-color`
+ * runs, and is reported, as its four sides.
+ */
+const allowed = (property: string) =>
+  ALLOWED.has(property) ||
+  ALLOWED.has(property.replace(/^border-(top|right|bottom|left)-color$/, "border-color"));
+
 /** Each recorded animation that changed a property outside rule 1, for a readable failure. */
 export function outsideTheRule(all: Motion[]): string[] {
   return all.flatMap((each) =>
     each.properties
-      .filter((property) => !ALLOWED.has(property))
+      .filter((property) => !allowed(property))
       .map((property) => `${each.kind} of ${property} on ${each.on}`),
   );
 }

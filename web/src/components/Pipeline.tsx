@@ -1,8 +1,17 @@
-import { useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
 import { attentionByIdea } from "../attention";
+import { useFirstDraw } from "../decoration";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
 import { contextByIdea } from "../meters";
@@ -31,7 +40,9 @@ import { MetroLine, Stop, StopCount } from "./MetroLine";
  * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
  * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
  * left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
- * dragged along their lines (#96).
+ * dragged along their lines (#96). A line draws in on the board's first draw and when its tab is
+ * first shown, and the selected tab's underline glides between tabs in its Flow's colour
+ * (ticket 241).
  */
 export function Pipeline({
   state,
@@ -64,10 +75,25 @@ export function Pipeline({
       ) ??
       NO_FLOW_LINE,
   );
+  // A line draws in on the board's first draw, or when the Owner shows its tab for the first
+  // time; never when a Move or a refresh brings it (ticket 241).
+  const firstDraw = useFirstDraw();
+  const shownBefore = useRef(new Set<string>());
+  const [entering, setEntering] = useState<string>();
+  useEffect(() => {
+    shownBefore.current.add(shown);
+  }, [shown]);
+  const pick = (key: string) => {
+    setEntering(shownBefore.current.has(key) ? undefined : key);
+    setShown(key);
+  };
   // The panel stays beside the terminal as the current Idea moves onto another Flow.
   useEffect(() => {
-    if (currentFlow) setShown(currentFlow);
+    if (!currentFlow) return;
+    setEntering(undefined);
+    setShown(currentFlow);
   }, [currentFlow]);
+  const tabList = useRef<HTMLDivElement>(null);
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
   const doneOpenLines = useDoneOpenLines(workspace.id);
 
@@ -108,6 +134,7 @@ export function Pipeline({
       stages={line.stages}
       color={line.color}
       axis={vertical ? "column" : "row"}
+      drawIn={firstDraw || entering === lineKey(line)}
       count={(stop) => ideasAt(ideas, line, stop).length}
       content={(stop) => ideasAt(ideas, line, stop).map(chip)}
       // Done stays open, or folded, on this Device across a reload (ticket 185).
@@ -148,22 +175,32 @@ export function Pipeline({
               </Stop>
             </div>
             {vertical ? (
-              <Tabs value={shown} onValueChange={setShown} data-glide="flows">
+              <Tabs value={shown} onValueChange={pick} data-glide="flows">
                 <TabsList
+                  ref={tabList}
                   aria-label="Flows"
                   variant="line"
-                  className="h-auto w-full justify-start overflow-x-auto"
+                  className="relative h-auto w-full justify-start overflow-x-auto"
                 >
                   {lines.map((line) => (
                     <TabsTrigger
                       key={lineKey(line)}
                       value={lineKey(line)}
-                      className="flex-none gap-1.5"
+                      style={{ "--tab-colour": lineColour(line) } as CSSProperties}
+                      // Each tab's own underline, in its Flow's colour, cross-fades under
+                      // reduced motion; otherwise the one underline below glides between them.
+                      // It sits 1 px under its tab, inside the bar, which clips what hangs below.
+                      className="flex-none gap-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
                     >
                       {lineName(line)}
                       <StopCount count={activeOn(line)} />
                     </TabsTrigger>
                   ))}
+                  <TabUnderline
+                    list={tabList}
+                    shown={shown}
+                    colour={lineColour(lines.find((line) => lineKey(line) === shown))}
+                  />
                 </TabsList>
                 {lines.map((line) => (
                   <TabsContent
@@ -204,5 +241,87 @@ export function Pipeline({
         onOpenChange={(open) => !open && setOpenIdeaId(undefined)}
       />
     </FinishConfirmation>
+  );
+}
+
+/** A line's colour for its tab's underline: its Flow's, or the text's for the Stages on no Flow. */
+function lineColour(line: BoardLine | undefined): string {
+  return line?.color ? `var(--flow-${line.color})` : "var(--foreground)";
+}
+
+/** The underline's drawn width, scaled to the tab's: a transform, so it slides without layout. */
+const UNDERLINE_WIDTH = 100;
+
+/**
+ * The selected Flow tab's underline (Primer's underline nav, ticket 241): one bar in the shown
+ * Flow's colour that slides and stretches to the tab the Owner picks by transform, at `open`,
+ * and follows its tab if the tab's width changes. Under reduced motion it gives way to each
+ * tab's own underline, which cross-fades.
+ */
+function TabUnderline({
+  list,
+  shown,
+  colour,
+}: {
+  list: RefObject<HTMLDivElement | null>;
+  shown: string;
+  colour: string;
+}) {
+  const [place, setPlace] = useState<{ x: number; y: number; width: number }>();
+  const placed = place !== undefined;
+  // It slides only once its first place is drawn, so it never slides in from the corner.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!placed || ready) return;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [placed, ready]);
+  const measure = useCallback(() => {
+    const tab = list.current?.querySelector<HTMLElement>(
+      '[role="tab"][data-state="active"]',
+    );
+    if (!tab) return;
+    // Where each tab's own underline sits: 2 px tall, 1 px below the tab, inside the bar,
+    // which scrolls sideways and so clips anything hanging below its edge.
+    const next = {
+      x: tab.offsetLeft,
+      y: tab.offsetTop + tab.offsetHeight + 1,
+      width: tab.offsetWidth,
+    };
+    setPlace((now) =>
+      now && now.x === next.x && now.y === next.y && now.width === next.width
+        ? now
+        : next,
+    );
+  }, [list]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measure again when the tab changes.
+  useLayoutEffect(measure, [measure, shown]);
+  useEffect(() => {
+    const root = list.current;
+    if (!root) return;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(root);
+    for (const tab of root.querySelectorAll('[role="tab"]')) observer.observe(tab);
+    return () => observer.disconnect();
+  }, [list, measure]);
+  return (
+    <span
+      aria-hidden
+      data-slot="tab-underline"
+      className={cn(
+        "pointer-events-none absolute top-0 left-0 h-0.5 origin-left motion-reduce:hidden",
+        // It takes its first place where it is, then slides from tab to tab.
+        ready &&
+          "transition-[transform,background-color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
+      )}
+      style={{
+        width: UNDERLINE_WIDTH,
+        backgroundColor: colour,
+        visibility: placed ? undefined : "hidden",
+        transform: place
+          ? `translate(${place.x}px, ${place.y}px) scaleX(${place.width / UNDERLINE_WIDTH})`
+          : undefined,
+      }}
+    />
   );
 }
