@@ -48,7 +48,13 @@ import {
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
-import { continuedSession, moveIdeaTo, moveOffers, moveTargets } from "../move";
+import {
+  continuedSession,
+  flowStarts,
+  moveIdeaTo,
+  moveOffers,
+  moveTargets,
+} from "../move";
 import { moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
@@ -58,6 +64,7 @@ import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
+import { FlowStart } from "./FlowStart";
 import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RecoverPane } from "./RecoverPane";
@@ -243,6 +250,8 @@ function IdeaFields({
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
   const offers = locked ? [] : moveOffers(idea, stages, flows, confirmFinish);
+  // From the Idea queue, the Flows to start on: picked from one list (ticket 253).
+  const starts = locked ? [] : flowStarts(idea, flows);
   const childrenOpen = stillOpenWords(idea.children);
   return (
     <FieldGroup>
@@ -256,9 +265,17 @@ function IdeaFields({
       {childrenOpen ? (
         <FieldDescription>{childrenOpen}, so the next step can wait.</FieldDescription>
       ) : null}
-      {offers.length > 0 ? (
+      {offers.length > 0 || starts.length > 0 ? (
         <FieldSet className="gap-2">
           <FieldLegend className="sr-only">Routes</FieldLegend>
+          {starts.length > 0 ? (
+            <FlowStart
+              idea={idea}
+              flows={starts}
+              moving={moving}
+              primary={!childrenOpen}
+            />
+          ) : null}
           {offers.map((offer, index) => {
             const route = moving.at(offer.key);
             // Carrying on a running Session, its context fill decides Continue or Fresh.

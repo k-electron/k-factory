@@ -51,11 +51,25 @@ export interface MoveOffer extends RouteWords {
 }
 
 /**
- * The Moves an Idea offers first (#63): its Stage's Routes in order, of those sharing a name the
- * one on its Flow (issue 100), or from the Idea queue each
- * Flow to start (#96), else the first Stage when there are no Flows. A Route without a name
- * reads as where it goes: "Move to Spec", "Finish". A Done Idea, or one at a Stage that no
- * longer exists, offers none.
+ * The Flows an Idea can start on (#96): from the Idea queue, each Flow with a Stage, in order;
+ * none for an Idea elsewhere. The sheet picks one of them and starts it with one button
+ * (ticket 253), as a set that grows needs (ADR 0047).
+ */
+export function flowStarts(idea: Idea, flows: readonly Flow[]): Flow[] {
+  if (idea.stageId !== null || idea.doneAt !== null) return [];
+  return flows.filter((flow) => flow.stageIds.length > 0);
+}
+
+/** Starts the Idea on `flow`, at its first Stage, and lands in the Session that opens. */
+export function startOnFlow(idea: Idea, flow: Flow): Promise<void> {
+  return api.startFlow(idea.id, flow.id).then(({ sessionId }) => landIn(sessionId));
+}
+
+/**
+ * The Moves an Idea offers first as buttons (#63): its Stage's Routes in order, of those sharing
+ * a name the one on its Flow (issue 100), or from the Idea queue the first Stage when there are
+ * no Flows to start (`flowStarts`). A Route without a name reads as where it goes: "Move to
+ * Spec", "Finish". A Done Idea, or one at a Stage that no longer exists, offers none.
  */
 export function moveOffers(
   idea: Idea,
@@ -65,14 +79,7 @@ export function moveOffers(
 ): MoveOffer[] {
   if (idea.doneAt !== null) return [];
   if (idea.stageId === null) {
-    const starts = flows.filter((flow) => flow.stageIds.length > 0);
-    if (starts.length > 0)
-      return starts.map((flow) => ({
-        key: flow.id,
-        label: `Start ${flow.name}`,
-        take: () =>
-          api.startFlow(idea.id, flow.id).then(({ sessionId }) => landIn(sessionId)),
-      }));
+    if (flowStarts(idea, flows).length > 0) return [];
     const first = stages[0];
     if (!first) return [];
     return [

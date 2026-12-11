@@ -64,7 +64,7 @@ The **Stages** an **Idea** moves through and the **Flows** drawn through them: a
 _Avoid_: board, workflow
 
 **Flow**:
-One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Review → Retro. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
+One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Review → Retro. Each **Flow** has one line on when to pick it, edited in Settings; an **Idea** in the **Idea queue** starts on the **Flow** picked from them. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Review, is an _interchange_.
 _Avoid_: pipeline type, track, lane
 
 **Metro line**:
