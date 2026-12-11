@@ -56,7 +56,14 @@ export function StageEditor({
 }) {
   return (
     <Sheet open={open} onOpenChange={(next) => next || onClose()}>
-      <AppSheetContent>
+      {/* Focus goes to the sheet, not its Name field, so a phone's keyboard stays down until
+          the Owner taps a field: most visits only read or pick. */}
+      <AppSheetContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         {stage ? (
           // Keyed, so another Stage's editor starts with none of this one's typing.
           <StageEditorBody
