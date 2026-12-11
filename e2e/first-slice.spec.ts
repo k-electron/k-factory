@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { pickFolder } from "./folders.ts";
 
 let h: Harness;
 
@@ -21,7 +22,7 @@ test("a Move from the Idea queue lands in the Grill Session's terminal with the 
 
   // A Workspace for a project folder.
   await page.getByRole("button", { name: "Workspace" }).first().click();
-  await page.getByLabel("Folder").fill(h.project);
+  await pickFolder(page.getByRole("dialog"), "projects", "alpha");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await page.getByText("alpha").first().click();
 
