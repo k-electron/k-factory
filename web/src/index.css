@@ -358,6 +358,60 @@
 }
 
 /*
+ * A TopBar's lower edge (ticket 244): its 1 px border, the border colour at both ends and a
+ * Decor tint, blue into cyan, through its middle. A border image, so the bar keeps its size.
+ */
+.decor-hairline {
+  border-image: linear-gradient(
+      in oklch to right,
+      var(--border) 10%,
+      color-mix(in oklch, var(--decor-blue) 60%, var(--border)) 42%,
+      color-mix(in oklch, var(--decor-cyan) 60%, var(--border)) 62%,
+      var(--border) 90%
+    )
+    1;
+}
+
+/*
+ * A running Session's light along that hairline: a short Live highlight with a soft glow over
+ * it, on a layer as wide as the bar that travels by transform. Its holder fades it in at open
+ * and out at close (`data-on`); under reduced motion it isn't drawn at all.
+ */
+.decor-light {
+  opacity: 0;
+  transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+}
+.decor-light[data-on] {
+  opacity: 1;
+  transition-duration: var(--motion-open-duration);
+}
+.decor-light > * {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 38%,
+      color-mix(in oklch, var(--status-live) 70%, transparent) 50%,
+      transparent 62%
+    ),
+    radial-gradient(
+      50% 100% at 50% 100%,
+      color-mix(
+        in oklch,
+        var(--status-live) calc(var(--decor-wash-alpha) * 100%),
+        transparent
+      ),
+      transparent
+    );
+  background-size:
+    100% 1px,
+    30% 100%;
+  background-position:
+    0 100%,
+    50% 100%;
+  background-repeat: no-repeat;
+}
+
+/*
  * A piece of a picture glides to its new place and fades as it shows or goes: a Workspace card's
  * Pipeline picture, its dots and lines (ticket 247).
  */
@@ -512,6 +566,10 @@
   .decor-drift,
   .decor-travel {
     animation-name: none;
+  }
+  /* A light that can't travel isn't drawn: standing still, it would read as a mark. */
+  .decor-light {
+    display: none;
   }
   /* A picture's piece doesn't glide: it is drawn afresh where it lands and fades in there. */
   .decor-glide {
