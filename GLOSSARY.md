@@ -147,8 +147,8 @@ The file Claude Code writes a **Session**'s conversation to, one entry per line,
 _Avoid_: log, history
 
 **Reading view**:
-A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
-_Avoid_: chat mode, web mode
+A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). While the **Owner** is at its end it follows the latest turn, and sending from the **Compose field** takes them there; anywhere else it holds their place, and its Go to latest button brings them back, saying when new turns are below (ADR 0045). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
+_Avoid_: chat, chat mode, web mode
 
 **Terminal view**:
 A **Session** shown as its real Claude Code TUI, through tmux.
