@@ -416,7 +416,20 @@ export interface RecoveredConversation {
   seenAt: number;
   /** Whether Claude Code's transcript of it is still on disk; unknown when none was reported. */
   transcript: "on-disk" | "missing" | "unknown";
+  /**
+   * The start of its last reply, as plain words cut to about two lines, so conversations at one
+   * Stage tell apart (ticket 267); null when its Transcript isn't on disk or holds no reply.
+   */
+  lastReply: string | null;
+  /** How it came to an end (ticket 267); null while its Session still runs in it. */
+  ended: ConversationEnding | null;
 }
+
+/**
+ * How a conversation an Idea had came to an end (ticket 267): its Session's ending, or cleared,
+ * when its Session went on in another conversation (a `/clear`, or a `/resume` of another).
+ */
+export type ConversationEnding = SessionEnding | { kind: "cleared" };
 
 /** A file in the Workspace folder that git hasn't got as it is now. */
 export interface ChangedFile {
