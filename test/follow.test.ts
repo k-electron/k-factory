@@ -75,6 +75,20 @@ describe("a glide", () => {
   it("that moves nothing doesn't run", () => {
     expect(glideFrom(0, 0, VIEWPORT)).toBe(0);
   });
+
+  it("where the end comes up to meet a closing fold, starts above and glides down (ticket 236)", () => {
+    // A fold 150 px tall closes at the end: the conversation is drawn 150 px down at once.
+    expect(glideFrom(0, -150, VIEWPORT)).toBe(-150);
+  });
+
+  it("carries on from a glide still running when the end comes up", () => {
+    // A follow 120 px from below is 30 px from landing when a fold closing drops it 80 px.
+    expect(glideFrom(30, -80, VIEWPORT)).toBe(-50);
+  });
+
+  it("covers at most one screen from above too", () => {
+    expect(glideFrom(0, -3000, VIEWPORT)).toBe(-VIEWPORT);
+  });
 });
 
 describe("a cross-fade, under reduced motion", () => {
@@ -85,6 +99,10 @@ describe("a cross-fade, under reduced motion", () => {
   it("fades from lower the more of the screen changed", () => {
     expect(fadeFrom(1, 600, VIEWPORT)).toBe(0.25);
     expect(fadeFrom(1, 2000, VIEWPORT)).toBe(0);
+  });
+
+  it("fades as much for the conversation moving down as up (ticket 236)", () => {
+    expect(fadeFrom(1, -600, VIEWPORT)).toBe(0.25);
   });
 
   it("retargeted mid-fade carries on from where the fade is, if that is lower", () => {
