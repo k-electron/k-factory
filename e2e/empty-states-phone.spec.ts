@@ -162,6 +162,31 @@ async function shapeContrast(
   return results;
 }
 
+/** The contrast of a filled control's words with its own fill, as the browser computes both. */
+const ownContrast = (control: Locator) =>
+  control.evaluate((el) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("no 2d canvas");
+    const luminance = (colour: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+      const linear = (c: number) => {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    const style = getComputedStyle(el);
+    const [hi, lo] = [luminance(style.color), luminance(style.backgroundColor)].sort(
+      (a, b) => b - a,
+    );
+    return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+  });
+
 /** Every line of an empty state's words reads at 4.5:1, and its picture's shapes at 3:1. */
 async function expectReadable(empty: Locator, lines: Locator[]) {
   for (const line of lines) {
@@ -197,7 +222,9 @@ for (const scheme of ["light", "dark"] as const) {
     const button = empty.getByRole("button", { name: "New Workspace" });
     await expect(button).toBeVisible();
     await page.waitForTimeout(900);
-    await expectReadable(empty, [title, description, button]);
+    await expectReadable(empty, [title, description]);
+    // The button's words sit on its own fill, not on the wash: its corners are the page's.
+    expect(await ownContrast(button)).toBeGreaterThanOrEqual(4.5);
   });
 
   test(`in ${scheme}, a new Workspace's Pipeline shows its picture and words beside the add form, all readable`, async ({
