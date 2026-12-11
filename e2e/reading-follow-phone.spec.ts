@@ -233,7 +233,11 @@ test("with reduced motion, following cross-fades rather than glides", async ({
   });
 
   expect(shift).toBeLessThan(0.001);
-  const motion = (await recorded(page)).slice(before);
+  // The context meter's fill, in the bar above, changes in place, which rule 8 lets keep its
+  // slide; everything else that moved, the Reading view's items among them, only fades.
+  const motion = (await recorded(page))
+    .slice(before)
+    .filter((each) => each.on !== "meter-indicator");
   expect(motion.filter((each) => each.kind === "script").length).toBeGreaterThan(0);
   for (const each of motion) {
     expect(each.properties).toEqual(["opacity"]);
