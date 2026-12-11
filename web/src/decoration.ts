@@ -42,8 +42,16 @@ export function useFirstDraw({ after }: EntranceAfter = {}): boolean {
       motionToken("reveal").duration +
       STAGGER_STEP_MS * (STAGGER_STEPS - 1) +
       ENTRANCE_SLACK_MS;
-    const timer = setTimeout(() => setFirst(false), longest);
-    return () => clearTimeout(timer);
+    // The entrances start on the first frame, which a busy phone may paint late: their time
+    // counts from there, so none is cut short.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setFirst(false), longest);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [after]);
   return first;
 }
