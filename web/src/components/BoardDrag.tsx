@@ -26,13 +26,13 @@ import {
   type Reach,
 } from "../drag";
 import { stopUnder, toNextStop } from "../dragSensing";
-import { landedRect, useGlide } from "../glide";
+import { landedRect, type Point, useGlide } from "../glide";
 import type { BoardLine } from "../metro";
 import { type Land, takeDrop } from "../move";
 import { pickerValueOf, type RouteWords, spokenStop } from "../place";
 import { Callout, type Measurable } from "./Callout";
 import { useConfirmFinish } from "./FinishConfirmation";
-import { DraggedChip, ParkedChip, ParkedIdea } from "./IdeaChip";
+import { chipOf, DraggedChip, ParkedChip, ParkedIdea } from "./IdeaChip";
 
 /**
  * How long a dropped chip waits where it was let go once the Host has answered, for the state
@@ -47,7 +47,7 @@ interface Parked {
   /** Its place as it was dropped: while the Idea is still there, the Move hasn't landed. */
   place: string;
   /** The centre of the chip in the air as it was let go. */
-  at: { x: number; y: number };
+  at: Point;
   /** Let go where no Stop takes it: it goes straight back. */
   back: boolean;
 }
@@ -278,7 +278,7 @@ function targetOf(over: { data: { current?: unknown } } | null): DropTarget | un
 function chipAt(ideaId: string): Measurable {
   return {
     getBoundingClientRect: () => {
-      const chip = document.querySelector(`[data-idea="${CSS.escape(ideaId)}"]`);
+      const chip = chipOf(ideaId);
       return chip ? landedRect(chip) : new DOMRect();
     },
   };
