@@ -26,7 +26,7 @@ import {
 import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
-import { isFolder } from "./folders.ts";
+import { type FolderBrowser, isFolder } from "./folders.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { rescueBranch, saveToBranch, transcriptState, unsavedWork } from "./recover.ts";
@@ -55,6 +55,8 @@ export interface AppDeps {
    * 198). Without it no skill is found, so no Workspace offers setup.
    */
   claudeConfigDir?: string;
+  /** The Host's folders under Home, for picking a new Workspace's folder (ticket 7). */
+  folders: FolderBrowser;
 }
 
 export function createApp({
@@ -68,6 +70,7 @@ export function createApp({
   transcripts,
   heartbeatMs = HEARTBEAT_MS,
   claudeConfigDir,
+  folders,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -175,6 +178,16 @@ export function createApp({
   );
 
   // --- Workspaces ---
+
+  // The folder picker's listing of one folder under Home; with no path, where it opens.
+  app.get("/api/folders", (c) => {
+    const path = c.req.query("path");
+    return c.json(
+      path === undefined
+        ? folders.start(store.newestWorkspaceFolder())
+        : folders.list(path),
+    );
+  });
 
   app.post("/api/workspaces", async (c) => {
     const body = await c.req.json<{ folder?: string; name?: string }>();
