@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -60,7 +60,12 @@ async function run(outcomes: Record<string, { ok: boolean; output?: string }>) {
 
 describe("pnpm ci:local runs what the workflows ran (ticket 250)", () => {
   test("no workflow starts by itself: each runs only when started by hand", () => {
-    for (const name of ["ci.yml", "osv-scanner.yml"]) {
+    // Every file in the folder, so a workflow added later is held to it too.
+    const names = readdirSync(".github/workflows").filter((name) =>
+      /\.ya?ml$/.test(name),
+    );
+    expect(names).toEqual(expect.arrayContaining(["ci.yml", "osv-scanner.yml"]));
+    for (const name of names) {
       const workflow = readFileSync(`.github/workflows/${name}`, "utf8");
       const triggers = workflow.match(/^on:\n((?: {2}.*\n|\n)*)/m)?.[1] ?? "";
       expect(triggers.trim(), name).toBe("workflow_dispatch:");
