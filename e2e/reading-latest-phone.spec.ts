@@ -375,3 +375,34 @@ test("Waiting's notice at the top and Go to latest at the bottom both show, apar
   const bottom = await goToLatest(page).boundingBox();
   expect((top?.y ?? 0) + (top?.height ?? 0)).toBeLessThan(bottom?.y ?? 0);
 });
+
+test("Go to latest floats 12 px in from the column's edge and 12 px above the note over the field", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await send(page, sessionId, "/transcript many");
+  await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.type("half typed");
+  await expect(page.locator(".xterm-rows")).toContainText("half typed");
+  await view(page, "Reading").click();
+  const note = compose(page).getByText(
+    "What you typed in the terminal will join this message.",
+  );
+  await expect(note).toBeVisible();
+  await pause(400);
+
+  await scrollAboveEnd(page, 1);
+  await expect(goToLatest(page)).toBeVisible();
+  await pause(400);
+  const box = await goToLatest(page).boundingBox();
+  const noteBox = await note.boundingBox();
+  const column = await reading(page).locator("[data-turn]").last().boundingBox();
+  // Above the note's top, never over it, about 12 px clear (design language 3.8); the note
+  // overlaps the field's own top border by a pixel.
+  const clear = (noteBox?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0));
+  expect(clear).toBeGreaterThanOrEqual(11.5);
+  expect(clear).toBeLessThanOrEqual(13.5);
+  // 12 px in from the reading column's right edge.
+  const columnRight = (column?.x ?? 0) + (column?.width ?? 0) + 12;
+  expect(columnRight - ((box?.x ?? 0) + (box?.width ?? 0))).toBeCloseTo(12, 0);
+});
