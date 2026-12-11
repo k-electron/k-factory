@@ -625,33 +625,33 @@ only where it can't be read as meaning.
 The building blocks, in `web/src/index.css` and `web/src/decoration.ts`, so a surface applies
 them rather than writing its own:
 
-| Name                                     | What it is                                                                                                                      |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `decor-blue`, `decor-cyan`, `decor-pink` | The Decor hues (1.1); `bg-decor-*` and friends in Tailwind                                                                      |
-| `decor-wash-alpha`                       | The most a Decor hue may show over a surface (1.1)                                                                              |
-| `motion-reveal-duration`, `-easing`      | The `reveal` token (1.6)                                                                                                        |
-| `tracking-display`, `tracking-title`     | The Display style's and the Title's and Heading's tracking (1.2)                                                                |
-| `decor-wash`                             | A wash fading down from the top in `--decor-wash-colour` (Decor blue by default) at the wash alpha                              |
-| `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion      |
-| `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                         |
-| `decor-lift`                             | Lifts 1 px at `close` under `(hover: hover)` and fades its `decor-glow` in; a colour change under reduced motion                |
-| `decor-press`                            | Presses in to 98% at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion |
-| `decor-glow`                             | The glow layer: an `aria-hidden` child, in `--decor-glow-colour` (Decor blue by default); shown by a lift, or by `data-on`      |
-| `decor-glow-once`                        | Glows once, in and out by opacity, in `--decor-glow-colour`                                                                     |
-| `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                       |
-| `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                  |
-| `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
-| `decor-hairline`                         | A TopBar's lower border as a gradient: the border colour at its ends, a Decor tint through its middle                           |
+| Name                                     | What it is                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `decor-blue`, `decor-cyan`, `decor-pink` | The Decor hues (1.1); `bg-decor-*` and friends in Tailwind                                                                       |
+| `decor-wash-alpha`                       | The most a Decor hue may show over a surface (1.1)                                                                               |
+| `motion-reveal-duration`, `-easing`      | The `reveal` token (1.6)                                                                                                         |
+| `tracking-display`, `tracking-title`     | The Display style's and the Title's and Heading's tracking (1.2)                                                                 |
+| `decor-wash`                             | A wash fading down from the top in `--decor-wash-colour` (Decor blue by default) at the wash alpha                               |
+| `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion       |
+| `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                          |
+| `decor-lift`                             | Lifts 1 px at `close` under `(hover: hover)` and fades its `decor-glow` in; a colour change under reduced motion                 |
+| `decor-press`                            | Presses in to 98% at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion  |
+| `decor-glow`                             | The glow layer: an `aria-hidden` child, in `--decor-glow-colour` (Decor blue by default); shown by a lift, or by `data-on`       |
+| `decor-glow-once`                        | Glows once, in and out by opacity, in `--decor-glow-colour`                                                                      |
+| `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                        |
+| `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                   |
+| `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                    |
+| `decor-hairline`                         | A TopBar's lower border as a gradient: the border colour at its ends, a Decor tint through its middle                            |
 | `decor-light`                            | Holds a `decor-travel` light in Live along a hairline; fades in at `open` with `data-on`, out at `close`; not drawn when reduced |
-| `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion          |
-| `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                   |
-| `decor-leave`                            | What leaves a place fades out at `close`, drawn out of the flow so what takes its place moves nothing                           |
-| `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
-| `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
-| `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                    |
-| `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
-| `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them              |
-| `usePresence(shown)`                     | Keeps what goes on the page for `close` as it leaves (`leaving`), then `gone`; draw it with `decor-leave` while it leaves       |
+| `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion           |
+| `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                    |
+| `decor-leave`                            | What leaves a place fades out at `close`, drawn out of the flow so what takes its place moves nothing                            |
+| `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                                |
+| `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                           |
+| `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                     |
+| `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                         |
+| `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them               |
+| `usePresence(shown)`                     | Keeps what goes on the page for `close` as it leaves (`leaving`), then `gone`; draw it with `decor-leave` while it leaves        |
 
 Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
 
