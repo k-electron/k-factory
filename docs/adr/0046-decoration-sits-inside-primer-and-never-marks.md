@@ -22,5 +22,6 @@ k-factory was Primer-flat: bordered plain cards on a plain page, a still dot for
 
 - Tickets #239 (this foundation: the docs, every token, keyframe and reduced-motion rule, the shared helpers and the Design page) to #249 under #238 apply the classes rather than edit the stylesheet.
 - The motion scan also bans animating box-shadow, filter and background-position, and checks that the reduced-motion block stops every decorative loop. e2e gains a backdrop-contrast check and a loop check.
+- The Reading view keeps the accents ADR 0045 gave it and nothing more from this spec; the Owner's message bubble, a tinted surface, takes its tint from Decor blue rather than the Accent.
 - Decor, reveal and glow are design-language words, not domain words, so GLOSSARY.md doesn't change.
 - What only an iPhone shows (sustained loops, heat) joins `docs/research/motion-audit.md` §5.
