@@ -1,6 +1,8 @@
-import { resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 
@@ -166,10 +168,12 @@ test("Send under the Reading view waits for the Host, and keeps the message", as
 });
 
 test("creating a Workspace waits for the Host", async ({ page }) => {
+  mkdirSync(join(h.root, "projects", "beta"));
   await page.goto(`${h.base}/`);
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Folder").fill("~/code/other");
+  // The picker opens beside the newest Workspace (ticket 7); the folder shown is the one picked.
+  await pickFolder(dialog, "beta");
   const create = dialog.getByRole("button", { name: "Create Workspace" });
   await expect(create).toBeEnabled();
   await loseTheHost(page);

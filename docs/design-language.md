@@ -140,6 +140,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Settings / Workspace settings    | `Settings` / `SlidersHorizontal`                   |
 | Context fill / Plan usage        | `Gauge` / `ChartNoAxesColumn`                      |
 | Skills setup                     | `WandSparkles`                                     |
+| A folder on the Host             | `Folder`                                           |
 | Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
@@ -159,7 +160,7 @@ line), and it follows shadcn's style and these tokens.
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                          | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                   |
 | Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor      | A short question, or something new being created        | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
-| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                      | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up                                                                                            |
+| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                      | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11)                                  |
 | AlertDialog                     | A choice that can't be undone, or must be made before going on                                             | Anything undoable (9)                                   | Names the item and the consequence                                                                                            |
 | Popover                         | The detail behind a glanceable value (a meter, a count)                                                    | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                  |
 | Tooltip                         | The name of an icon button on a fine pointer                                                               | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                              |
@@ -198,15 +199,16 @@ line), and it follows shadcn's style and these tokens.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                        | Not when                                                  |
-| ---------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home           | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                 |                                                           |
-| Separator              | Between sections where space alone isn't enough                                 | Decoration                                                |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                 | Vertical page scroll, which the page does                 |
-| Table                  | Not used: it doesn't fit a phone                                                |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                         | Not when                                                  |
+| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                  |                                                           |
+| Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
+| Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line  | Other text entry: only here does the place stand as label |
 
 ## 3. Patterns
 
@@ -216,7 +218,8 @@ line), and it follows shadcn's style and these tokens.
   sheet over its board, `/w/:id/i/:idea/recover` its Recover pane; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
   or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
   page, which shows this language as the app draws it, by these section numbers (ticket 201). Opening a
-  sheet, tab or view adds a history entry.
+  sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves
+  nothing behind (ADR 0044).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree and history doesn't grow. The phone's
   Back always undoes the last step.
@@ -353,15 +356,17 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 the browser for all this convenience features that need temporary storage."
 
 - State that is one device's own, for convenience, and can be lost without harm lives in the
-  browser's localStorage: Compose drafts per Session, the last view, a scroll place, a notice
-  dismissed on this device. Anything durable or shared between devices stays on the Host or
+  browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
+  the Idea exists, which Done stops are open per Workspace and Flow, the last view, a scroll
+  place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
-- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; a Compose draft has its own,
-  `COMPOSE_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+- Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
+  `COMPOSE_DRAFT_MAX_CHARS` and `IDEA_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
-  the Session is gone, whatever page is open.
+  the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
+  Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.
 - Never a secret: no token, password or key goes in browser storage.
 - All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read
   before the app loads (ADR 0024).
@@ -391,6 +396,27 @@ glance.
 Motion: a Callout enters at `open`, rising a few pixels from its control as it fades in, and leaves
 at `close` with a fade; under reduced motion it only fades (1.6). A page notice that arrives after
 the page has drawn slides in over the content (3.2).
+
+### 3.11 Picking a folder on the Host (5, 19, 22)
+
+A new Workspace's folder is picked, not typed (ticket 7, ADR 0042).
+
+- **Only under Home.** The picker shows folders under the Owner's home folder on the Host and
+  nothing above it. Hidden folders and files aren't shown. Home itself can't be picked.
+- **One folder at a time.** A Breadcrumb names the folder shown, from Home, and each folder in it
+  is a tap back up. Under it, that folder's folders are rows (1.4's target size, with the
+  `Folder` icon): a tap goes in. A folder that already has a Workspace carries its name.
+- **The folder shown is the one picked.** Create acts on it, and the Name field's placeholder is
+  its name until the Owner types one.
+- **It opens where the next one likely is:** the folder that holds the newest Workspace, or Home.
+- **A filter** above the rows, its label beside it, narrows them as the Owner types; nothing in
+  the dialog takes the focus by itself, so a phone's keyboard stays down.
+- **Its states:** an empty folder says "No folders in name." A listing that takes over 1 s
+  shows a Spinner where the rows go. A failed read says what happened in a status Alert where the
+  rows go, with Retry (3.3).
+- **Space and motion:** the rows have a fixed region, so moving between folders shifts nothing
+  (1.6, rule 3); each new listing fades in at `open` (rule 9). On a phone the dialog fills the
+  screen and the rows take what is left of it.
 
 ## 4. Voice and tone (28)
 

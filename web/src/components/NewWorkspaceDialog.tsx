@@ -7,31 +7,47 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAction } from "../action";
 import { api } from "../api";
+import { folderName, type WorkspaceFolder } from "../folders";
 import { Callout } from "./Callout";
+import { FolderPicker } from "./FolderPicker";
 import { HostButton } from "./HostWait";
 
+/**
+ * Creates a Workspace for a folder picked from the Host's folders under Home (ticket 7, design
+ * language 3.11). On a phone it fills the screen, so the folders get its height.
+ */
 export function NewWorkspaceDialog({
   open,
   onOpenChange,
   onCreated,
+  workspaces,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (workspaceId: string) => void;
+  /** The Workspaces there are, whose folders the picker marks with their names. */
+  workspaces: readonly WorkspaceFolder[];
 }) {
-  const [folder, setFolder] = useState("");
+  const [folder, setFolder] = useState<string>();
   const [name, setName] = useState("");
   const creating = useAction();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (folder === undefined) return;
     await creating.run(async () => {
       const created = await api.createWorkspace(folder, name);
-      setFolder("");
       setName("");
       onCreated(created.id);
     });
@@ -39,36 +55,47 @@ export function NewWorkspaceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+      <DialogContent
+        // Nothing takes the focus by itself, so a phone's keyboard stays down (3.11).
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+        className="max-md:top-0 max-md:left-0 max-md:flex max-md:h-dvh max-md:max-w-none max-md:translate-none max-md:flex-col max-md:rounded-none max-md:border-0 max-md:p-4 max-md:pt-[max(--spacing(4),env(safe-area-inset-top))] max-md:pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
+      >
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
           <DialogHeader>
             <DialogTitle>New Workspace</DialogTitle>
             <DialogDescription>
-              A Workspace is a project folder on your Mac.
+              A Workspace is a project folder in your home folder on the Host.
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="workspace-folder">Folder</FieldLabel>
-              <Input
-                id="workspace-folder"
-                placeholder="~/code/my-project"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                value={folder}
-                onChange={(event) => setFolder(event.target.value)}
-                required
-              />
+          <FieldGroup className="min-h-0 flex-1 gap-4">
+            <FieldSet className="min-h-0 min-w-0 flex-1 gap-2">
+              <FieldLegend variant="label" className="mb-0">
+                Folder
+              </FieldLegend>
               <FieldDescription>
-                A path on the Mac. ~ is your home folder.
+                Go into the project's folder. The one shown is picked.
               </FieldDescription>
-            </Field>
+              {open && (
+                <FolderPicker
+                  className="flex-1"
+                  workspaces={workspaces}
+                  onPick={(picked) => {
+                    setFolder(picked);
+                    creating.clear();
+                  }}
+                />
+              )}
+            </FieldSet>
             <Field>
               <FieldLabel htmlFor="workspace-name">Name</FieldLabel>
               <Input
                 id="workspace-name"
-                placeholder="The folder's name"
+                placeholder={
+                  folder === undefined ? "The folder's name" : folderName(folder)
+                }
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
@@ -76,7 +103,7 @@ export function NewWorkspaceDialog({
           </FieldGroup>
           <DialogFooter>
             <Callout error={creating.error}>
-              <HostButton type="submit" disabled={creating.busy || folder.trim() === ""}>
+              <HostButton type="submit" disabled={creating.busy || folder === undefined}>
                 Create Workspace
               </HostButton>
             </Callout>

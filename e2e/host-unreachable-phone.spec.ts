@@ -88,6 +88,40 @@ test("stopping the Host shows the notice with the data's age, and its return cle
   expect(own.at(-1)?.properties).toEqual(["opacity"]);
 });
 
+/** What a notice did as it went: its fade-out ended, and whether it left before that. */
+interface NoticeLeaving {
+  faded: boolean;
+  goneBeforeFade: boolean;
+}
+
+test("the notice stays on the page until its fade has ended", async ({ page }) => {
+  // Ticket 224: it used to leave about 50 ms into its 200 ms fade, cutting out mid-fade.
+  await page.goto(`${h.base}/`);
+  await expect(workspace(page)).toBeVisible();
+  const start = await h.down();
+  await expect(notice(page)).toBeVisible();
+  await notice(page).evaluate((band) => {
+    const seen: NoticeLeaving = { faded: false, goneBeforeFade: false };
+    band.addEventListener("animationend", (event) => {
+      if ((event as AnimationEvent).animationName === "motion-fade-out")
+        seen.faded = true;
+    });
+    new MutationObserver((_, observer) => {
+      if (band.isConnected) return;
+      seen.goneBeforeFade = !seen.faded;
+      observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
+    (window as unknown as { __notice: NoticeLeaving }).__notice = seen;
+  });
+
+  await start();
+  await expect(notice(page)).toBeHidden({ timeout: 10_000 });
+  const seen = await page.evaluate(
+    () => (window as unknown as { __notice: NoticeLeaving }).__notice,
+  );
+  expect(seen).toEqual({ faded: true, goneBeforeFade: false });
+});
+
 test("a failed first load offers Retry, and Retry loads", async ({ page }) => {
   const state = /\/api\/state$/;
   await page.route(state, (route) => route.abort());

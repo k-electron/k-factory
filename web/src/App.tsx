@@ -10,6 +10,9 @@ import { TerminalPage } from "./components/TerminalPage";
 import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
+import { forgetDoneOpenOfMissing } from "./doneOpen";
+import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
+import { NO_FLOW_LINE } from "./metro";
 import { navigate, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
@@ -21,6 +24,7 @@ export function App() {
   const { state, host } = useAppState();
   const route = useRoute();
   useForgetGoneSessions(state, route);
+  useForgetGoneWorkspaces(state);
   // Once the first load has failed, what replaces it fades in rather than cutting (ticket 171).
   const failedFirst = useRef(false);
   if (!state && host.lost) failedFirst.current = true;
@@ -50,7 +54,7 @@ function Page({ state }: { state: AppState }) {
   const route = useRoute();
   switch (route.page) {
     case "settings":
-      return <SettingsPage state={state} />;
+      return <SettingsPage state={state} stageId={route.stageId} />;
     case "design":
       return <DesignPage />;
     case "terminal":
@@ -86,4 +90,19 @@ function useForgetGoneSessions(state: AppState | undefined, route: Route): void 
     forgetComposeDraftsOfMissing(present);
     forgetSmartTypingOfMissing(present);
   }, [sessions, open]);
+}
+
+/**
+ * Drops what this Device keeps for Workspaces and Flows that have gone, their Idea drafts and
+ * open Done stops, whatever page is open (design language 3.9, ticket 185).
+ */
+function useForgetGoneWorkspaces(state: AppState | undefined): void {
+  const workspaces = state?.workspaces;
+  const flows = state?.flows;
+  useEffect(() => {
+    if (!workspaces || !flows) return;
+    const present = new Set(workspaces.map((w) => w.id));
+    forgetIdeaDraftsOfMissing(present);
+    forgetDoneOpenOfMissing(present, new Set([...flows.map((f) => f.id), NO_FLOW_LINE]));
+  }, [workspaces, flows]);
 }
