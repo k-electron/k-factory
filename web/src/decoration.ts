@@ -5,6 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import type { MotionToken } from "./designLanguage.ts";
 import { motionToken } from "./motion.ts";
 
 /**
@@ -20,32 +21,44 @@ export const STAGGER_STEPS = 6;
 const ENTRANCE_SLACK_MS = 100;
 
 /**
+ * What an entrance waits for before its first step: a sheet's sections rise once the sheet has
+ * slid up, at `open` (ticket 243). Give the same to `useFirstDraw` and to `stagger`.
+ */
+export interface EntranceAfter {
+  after?: MotionToken;
+}
+
+/**
  * True on a page's or sheet's first draw until its entrance has run, then false for good, so a
  * refresh from the Host, a poll or any other re-render starts no entrance (rule 11). Put
  * `decor-rise` (or `decor-grow-x`, `decor-grow-y`) on what enters while it is true. What rises
  * is in its place and tappable from the first frame: only its picture moves.
  */
-export function useFirstDraw(): boolean {
+export function useFirstDraw({ after }: EntranceAfter = {}): boolean {
   const [first, setFirst] = useState(true);
   useEffect(() => {
     const longest =
+      (after ? motionToken(after).duration : 0) +
       motionToken("reveal").duration +
       STAGGER_STEP_MS * (STAGGER_STEPS - 1) +
       ENTRANCE_SLACK_MS;
     const timer = setTimeout(() => setFirst(false), longest);
     return () => clearTimeout(timer);
-  }, []);
+  }, [after]);
   return first;
 }
 
 /**
  * The style that delays the entrance of the item at `index` by its place: 40 ms a step, six
- * steps at most, so a list is in place within 700 ms. Under reduced motion the delay is dropped
- * and everything fades in together (index.css).
+ * steps at most, so a list is in place within 700 ms. With `after`, the first step waits for that
+ * token's duration too. Under reduced motion the delay is dropped and everything fades in
+ * together (index.css).
  */
-export function stagger(index: number): CSSProperties {
-  const step = Math.min(Math.max(0, index), STAGGER_STEPS - 1);
-  return { "--decor-delay": `${step * STAGGER_STEP_MS}ms` } as CSSProperties;
+export function stagger(index: number, { after }: EntranceAfter = {}): CSSProperties {
+  const step = `${Math.min(Math.max(0, index), STAGGER_STEPS - 1) * STAGGER_STEP_MS}ms`;
+  return {
+    "--decor-delay": after ? `calc(var(--motion-${after}-duration) + ${step})` : step,
+  } as CSSProperties;
 }
 
 /**
