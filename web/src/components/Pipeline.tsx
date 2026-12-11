@@ -3,9 +3,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
 import { attentionByIdea } from "../attention";
+import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
 import { contextByIdea } from "../meters";
-import { type BoardLine, boardLines, ideasAt, lineToOpen } from "../metro";
+import {
+  type BoardLine,
+  boardLines,
+  ideasAt,
+  lineKey,
+  lineToOpen,
+  NO_FLOW_LINE,
+} from "../metro";
 import { landIn } from "../move";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
@@ -15,9 +23,6 @@ import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
-
-/** The Tabs value for the line of Stages on no Flow, which has no id. */
-const NO_FLOW = "__none";
 
 /**
  * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
@@ -46,7 +51,7 @@ export function Pipeline({
     state.flows,
     ideas.some((idea) => idea.flowId === null && !isQueued(idea)),
   );
-  const tabOf = (line: BoardLine) => line.id ?? NO_FLOW;
+  const tabOf = lineKey;
   // The current Idea's Flow, while it's on one: its line is the one to show.
   const currentFlow =
     ideas.find((idea) => idea.id === currentIdeaId)?.flowId ?? undefined;
@@ -58,13 +63,14 @@ export function Pipeline({
         state.moves,
         lines.map((line) => line.id),
       ) ??
-      NO_FLOW,
+      NO_FLOW_LINE,
   );
   // The panel stays beside the terminal as the current Idea moves onto another Flow.
   useEffect(() => {
     if (currentFlow) setShown(currentFlow);
   }, [currentFlow]);
   const openIdea = ideas.find((idea) => idea.id === openIdeaId);
+  const doneOpenLines = useDoneOpenLines(workspace.id);
 
   const activeOn = (line: BoardLine) =>
     ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
@@ -105,6 +111,11 @@ export function Pipeline({
       axis={vertical ? "column" : "row"}
       count={(stop) => ideasAt(ideas, line, stop).length}
       content={(stop) => ideasAt(ideas, line, stop).map(chip)}
+      // Done stays open, or folded, on this Device across a reload (ticket 185).
+      doneOpen={{
+        open: doneOpenLines.includes(tabOf(line)),
+        onOpenChange: (open) => setDoneOpen(workspace.id, tabOf(line), open),
+      }}
     />
   );
   const lineName = (line: BoardLine) => (
