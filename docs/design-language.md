@@ -281,7 +281,7 @@ everywhere (25): Add decision picks its Flow the same way.
 ### 3.1 Navigation and wayfinding (10, 11, 16)
 
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
-  sheet over its board, `/w/:id/i/:idea/recover` its Recover pane; `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
+  sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
   or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
   page, which shows this language as the app draws it, by these section numbers (ticket 201). Opening a
   sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves

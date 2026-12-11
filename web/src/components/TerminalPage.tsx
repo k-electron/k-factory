@@ -1,5 +1,5 @@
 import { BookOpen, RotateCcw, SquareTerminal, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
   useSmartTypingOffered,
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
+import { sessionTranscript } from "../transcriptPages";
 import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
@@ -59,6 +60,7 @@ export function TerminalPage({
   const container = useRef<HTMLDivElement>(null);
   // The Reading view's go-to-latest, which a Send that works calls (ticket 235).
   const goToLatest = useRef<(() => void) | null>(null);
+  const transcript = useMemo(() => sessionTranscript(sessionId), [sessionId]);
   const [ended, setEnded] = useState(false);
   const smartTypingOffered = useSmartTypingOffered();
   const smartTypingChosen = useSmartTypingChoice(sessionId);
@@ -278,7 +280,7 @@ export function TerminalPage({
           <div className="absolute inset-0 flex flex-col">
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
-                <ReadingView sessionId={sessionId} latest={goToLatest} />
+                <ReadingView source={transcript} latest={goToLatest} />
               </Suspense>
               <WaitingNotice waiting={waiting} onAnswer={() => switchView("terminal")} />
             </div>
