@@ -48,10 +48,10 @@ does (ticket 201); every token is set in the light rule, so nothing dark leaks i
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
 **A field the Owner types into is at least 16 px on a coarse pointer**, at any width, since a phone
-zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). That
-includes a code field, such as a Prompt: Monaspace Neon at 16 px on touch, the Code style's
-13 px on a fine pointer. A plain field is Secondary's 14 px on a fine pointer. shadcn's Input and
-Textarea carry the rule, so a field never sets a smaller size of its own (`test/fields.test.ts`).
+zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). shadcn's
+Input and Textarea are Body at every width, and no field sets a smaller size of its own on touch
+(`test/fields.test.ts`). A code field the Owner types into, such as a Prompt, is Monaspace Neon:
+16 px on a coarse pointer and the Code style's 13 px on a fine one (`text-code`).
 
 ### 1.3 Space, density and layout
 
