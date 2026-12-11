@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt } from "./callout.ts";
+import { folderShown, pickFolder } from "./folders.ts";
 import { showTerminal } from "./session.ts";
 
 /**
@@ -230,9 +231,9 @@ test("a failed new Workspace keeps its dialog and says why at Create", async ({
   // With a Workspace already there, Home's button for a new one says just "Workspace".
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Folder").fill(h.project);
+  await pickFolder(dialog, "projects", "alpha");
   const create = dialog.getByRole("button", { name: "Create Workspace" });
   await create.click();
   await expectCalloutAt(page, create, WHY);
-  await expect(dialog.getByLabel("Folder")).toHaveValue(h.project);
+  await expect(folderShown(dialog)).toHaveText("alpha");
 });
