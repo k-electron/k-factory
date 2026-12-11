@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { type AppState, useAppState } from "./api";
+import { DesignPage } from "./components/DesignPage";
 import { HomePage } from "./components/HomePage";
 import { HostAnnouncement } from "./components/HostNotice";
 import { HostContext } from "./components/hostContext";
@@ -50,6 +51,8 @@ function Page({ state }: { state: AppState }) {
   switch (route.page) {
     case "settings":
       return <SettingsPage state={state} />;
+    case "design":
+      return <DesignPage />;
     case "terminal":
       // Keyed, so another Session's page (as after Carry on) starts with none of this one's state.
       return (
