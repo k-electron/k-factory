@@ -50,7 +50,7 @@ export const COLOUR_ROLES: ColourRole[] = [
   {
     name: "Accent",
     means: "The one primary action in a view, links, keyboard focus",
-    tokens: ["primary", "primary-foreground", "ring"],
+    tokens: ["primary", "primary-foreground", "ring", "link"],
   },
   {
     name: "Selected",

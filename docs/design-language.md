@@ -20,7 +20,7 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Role      | Tokens                                                                                        | Means                                                                                   | Never                         |
 | --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
 | Neutral   | `background`, `foreground`, `card`, `popover`, `muted`, `muted-foreground`, `border`, `input` | Surfaces, text, lines                                                                   | Status                        |
-| Accent    | `primary`, `ring`                                                                             | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
+| Accent    | `primary`, `ring`, `link` (Primer `fgColor-accent`, links in words)                           | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
 | Selected  | `accent` with a `foreground` border                                                           | The current Idea, the open tab, a pressed toggle                                        | Focus                         |
 | Live      | `status-live` (Primer success)                                                                | A Session that is running                                                               | Done or finished              |
 | Attention | `status-attention`, `status-attention-muted`                                                  | Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied | Failure                       |
@@ -38,9 +38,9 @@ does (ticket 201); every token is set in the light rule, so nothing dark leaks i
 **Decor is a surface, never a mark** (24, ADR 0046). Its three hues are Primer's own and none is a
 status hue, so no wash reads as Running, Waiting, failed or done. No dot, icon, badge, status
 text, count or chip border is drawn in Decor. A wash shows a Decor hue at most at
-`decor-wash-alpha` (light 0.14, dark 0.12), the strongest blend over which foreground and muted
-text keep 4.5:1 and the Live and Attention markers 3:1 on every text surface
-(`test/contrast.test.ts`). Washes that overlap never add up past it. Gradients interpolate in
+`decor-wash-alpha` (light 0.16, dark 0.14), the strongest blend, in steps of 0.02, over which
+foreground and muted text keep 4.5:1 and the Live and Attention markers 3:1 on every text surface
+(`test/contrast.test.ts`); a step weaker reads faint in dark. Washes that overlap never add up past it. Gradients interpolate in
 oklch. A Flow's colour may tint a surface only where that surface means the Flow (the Idea sheet's
 header, a Pipeline miniature).
 
@@ -475,10 +475,10 @@ Every list, page and panel specifies:
 - The list's foot always keeps room for the line over the Compose field (ADR 0035), so it never
   covers the last words and nothing moves as it comes and goes (rule 3).
 - The Reading view reads as a conversation (ADR 0045): the Owner's messages sit on the right,
-  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `primary` mixed into
-  `background`, 8% at one corner and 14% at the other, under a hairline of `primary` at 30%; its
-  words are `foreground` and its links `primary` drawn 20% towards `foreground`, so both reach
-  4.5:1 on either tint. Claude's items sit on the left at full width, folds neutral. Turns are
+  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `decor-blue` mixed into
+  `background`, 8% at one corner and 14% at the other (within the wash alpha, 1.1), under a
+  hairline of `decor-blue` at 30%; its words are `foreground` and its links `decor-blue` drawn 20%
+  towards `foreground`, so both reach 4.5:1 on either tint. Links in Claude's items are `link`. Claude's items sit on the left at full width, folds neutral. Turns are
   20 px apart with no rule, items 8 px apart, and each new item rises 8 px as it fades in at
   `open` (only fading under reduced motion).
 
@@ -613,8 +613,9 @@ only where it can't be read as meaning.
   from the Host or a Stage's editor opening and closing starts nothing. Nothing else there is
   decorated: Configure is rare and at a desk (4), so Settings stays the densest page.
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
-  notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
-  new motion (18).
+  notices, Callouts, AlertDialogs, the terminal and the Reading view, beyond the accents ADR 0045
+  gave it (the Owner's message bubble takes its tint from Decor blue, 3.8). A Waiting Session gets
+  no new motion (18).
 - **Meaning colours keep their jobs.** Live may move only where it means Running (a running
   dot's ripple, the light along a running Session's hairline). A glow in a meaning colour marks a
   moment that already means something, then rests (1.5).

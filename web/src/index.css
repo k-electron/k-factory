@@ -24,6 +24,9 @@
   --popover-foreground: var(--foreground);
   --primary: #0969da; /* bgColor-accent-emphasis */
   --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  /* A link in words Claude wrote (the Reading view): Primer's link colour, which reads at 4.5:1
+     on every text surface where the Accent's fill doesn't in dark (test/contrast.test.ts). */
+  --link: #0969da; /* fgColor-accent */
   --secondary: #f6f8fa; /* control-bgColor-rest */
   --secondary-foreground: var(--foreground);
   --muted: #f6f8fa; /* bgColor-muted */
@@ -64,7 +67,7 @@
   --decor-blue: #0969da; /* fgColor-accent */
   --decor-cyan: #1b7c83; /* color-ansi-cyan */
   --decor-pink: #bf3989; /* fgColor-sponsors */
-  --decor-wash-alpha: 0.14;
+  --decor-wash-alpha: 0.16;
   /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its
      background and text are --background and --foreground. Some equal a UI token's value, but
      they are Primer's own ANSI tokens, kept apart so the terminal can't change with the UI. */
@@ -97,6 +100,7 @@
   --popover: #151b23; /* overlay-bgColor */
   --primary: #1f6feb; /* bgColor-accent-emphasis */
   --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  --link: #4493f8; /* fgColor-accent */
   --secondary: #212830; /* control-bgColor-rest */
   --muted: #151b23; /* bgColor-muted */
   --muted-foreground: #9198a1; /* fgColor-muted */
@@ -120,7 +124,7 @@
   --decor-blue: #4493f8; /* fgColor-accent */
   --decor-cyan: #39c5cf; /* color-ansi-cyan */
   --decor-pink: #db61a2; /* fgColor-sponsors */
-  --decor-wash-alpha: 0.12;
+  --decor-wash-alpha: 0.14;
   /* The terminal's palette (#125): Primer's dark ANSI colours. */
   --terminal-cursor: #4493f8; /* fgColor-accent */
   --terminal-cursor-accent: #0d1117; /* bgColor-default */
@@ -632,6 +636,7 @@
   --color-flow-green: var(--flow-green);
   --color-flow-teal: var(--flow-teal);
   --color-flow-pink: var(--flow-pink);
+  --color-link: var(--link);
   --color-decor-blue: var(--decor-blue);
   --color-decor-cyan: var(--decor-cyan);
   --color-decor-pink: var(--decor-pink);
@@ -693,7 +698,7 @@
       margin-top: 0.25em;
     }
     & a {
-      color: var(--primary);
+      color: var(--link);
       text-decoration: underline;
       text-underline-offset: 2px;
     }
@@ -733,24 +738,24 @@
 
   /*
    * The Owner's message in the Reading view (ticket 237): a bubble tinted with a soft gradient
-   * of the accent mixed into the page, about 8% at one corner and 14% at the other, under a
-   * hairline of the accent, under the Owner's allowance of decorative colour (ADR 0045). Mixed
-   * where it is drawn, so a part of a page in the other Appearance tints from its own tokens.
-   * Its words are the page's; its links are the accent drawn towards them, which reads at
-   * 4.5:1 on both tints in light and dark, where the accent alone doesn't in dark
-   * (test/contrast.test.ts).
+   * of Decor blue mixed into the page, about 8% at one corner and 14% at the other, never past
+   * the wash alpha, under a hairline of Decor blue, under the Owner's allowance of decorative
+   * colour (ADR 0045); a tint is a surface's decoration, so it comes from Decor (ADR 0046).
+   * Mixed where it is drawn, so a part of a page in the other Appearance tints from its own
+   * tokens. Its words are the page's; its links are Decor blue drawn towards them, which reads
+   * at 4.5:1 on both tints in light and dark (test/contrast.test.ts).
    */
   .owner-message {
-    --owner-message-from: color-mix(in srgb, var(--primary) 8%, var(--background));
-    --owner-message-to: color-mix(in srgb, var(--primary) 14%, var(--background));
-    --owner-message-link: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    --owner-message-from: color-mix(in srgb, var(--decor-blue) 8%, var(--background));
+    --owner-message-to: color-mix(in srgb, var(--decor-blue) 14%, var(--background));
+    --owner-message-link: color-mix(in srgb, var(--decor-blue) 80%, var(--foreground));
     color: var(--foreground);
     background-image: linear-gradient(
-      to bottom right,
+      in oklch to bottom right,
       var(--owner-message-from),
       var(--owner-message-to)
     );
-    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--decor-blue) 30%, transparent);
     & a {
       color: var(--owner-message-link);
     }
