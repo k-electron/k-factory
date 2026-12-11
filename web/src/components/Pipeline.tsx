@@ -51,7 +51,6 @@ export function Pipeline({
     state.flows,
     ideas.some((idea) => idea.flowId === null && !isQueued(idea)),
   );
-  const tabOf = lineKey;
   // The current Idea's Flow, while it's on one: its line is the one to show.
   const currentFlow =
     ideas.find((idea) => idea.id === currentIdeaId)?.flowId ?? undefined;
@@ -104,7 +103,7 @@ export function Pipeline({
   );
   const metroLine = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
     <MetroLine
-      lineKey={tabOf(line)}
+      lineKey={lineKey(line)}
       reach={reach}
       stages={line.stages}
       color={line.color}
@@ -113,8 +112,8 @@ export function Pipeline({
       content={(stop) => ideasAt(ideas, line, stop).map(chip)}
       // Done stays open, or folded, on this Device across a reload (ticket 185).
       doneOpen={{
-        open: doneOpenLines.includes(tabOf(line)),
-        onOpenChange: (open) => setDoneOpen(workspace.id, tabOf(line), open),
+        open: doneOpenLines.includes(lineKey(line)),
+        onOpenChange: (open) => setDoneOpen(workspace.id, lineKey(line), open),
       }}
     />
   );
@@ -130,7 +129,7 @@ export function Pipeline({
       <BoardDrag
         ideas={ideas}
         stages={state.stages}
-        lines={new Map(lines.map((line) => [tabOf(line), line]))}
+        lines={new Map(lines.map((line) => [lineKey(line), line]))}
         chipFlow={chipFlow}
         // Beside a terminal, it switches to the Session a drop opens; the board stays put (#94).
         land={currentIdeaId === undefined ? () => {} : landIn}
@@ -157,8 +156,8 @@ export function Pipeline({
                 >
                   {lines.map((line) => (
                     <TabsTrigger
-                      key={tabOf(line)}
-                      value={tabOf(line)}
+                      key={lineKey(line)}
+                      value={lineKey(line)}
                       className="flex-none gap-1.5"
                     >
                       {lineName(line)}
@@ -168,10 +167,10 @@ export function Pipeline({
                 </TabsList>
                 {lines.map((line) => (
                   <TabsContent
-                    key={tabOf(line)}
-                    value={tabOf(line)}
+                    key={lineKey(line)}
+                    value={lineKey(line)}
                     data-flow-color={line.color ?? undefined}
-                    data-glide={`line:${tabOf(line)}`}
+                    data-glide={`line:${lineKey(line)}`}
                     // The line picked fades in where the last one was (ticket 188).
                     className="motion-fade-through"
                   >
@@ -182,10 +181,10 @@ export function Pipeline({
             ) : (
               lines.map((line) => (
                 <section
-                  key={tabOf(line)}
+                  key={lineKey(line)}
                   aria-label={`${line.name} line`}
                   data-flow-color={line.color ?? undefined}
-                  data-glide={`line:${tabOf(line)}`}
+                  data-glide={`line:${lineKey(line)}`}
                   className="grid gap-1"
                 >
                   <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
