@@ -1,4 +1,5 @@
 import {
+  type ComponentProps,
   createContext,
   type ReactNode,
   type RefObject,
@@ -45,14 +46,49 @@ export function useComputed<T extends HTMLElement>(
   return [ref, value];
 }
 
-/** One section of the design language, headed by its number and name in the doc. */
+/** How the Design page goes to one of its places by its id, without adding to history. */
+export const GoToSection = createContext<(id: string) => void>(() => {});
+
+/**
+ * A link to a place on the Design page by its id (ticket 266). A plain tap goes there as the
+ * page does, replacing the address; one with a modifier key opens it as the browser would.
+ */
+export function SectionLink({
+  to,
+  ...props
+}: Omit<ComponentProps<"a">, "href"> & { to: string }) {
+  const goTo = useContext(GoToSection);
+  return (
+    <a
+      {...props}
+      href={`#${to}`}
+      onClick={(event) => {
+        props.onClick?.(event);
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        goTo(to);
+      }}
+    />
+  );
+}
+
+/**
+ * One section of the design language, headed by its number and name in the doc. Its number is
+ * its address on the page, and its heading a link to it (ticket 266).
+ */
 export function Specimen({ number, children }: { number: string; children: ReactNode }) {
   const id = useId();
   const { name } = specimenSection(number);
   return (
-    <section aria-labelledby={id} className="grid grid-cols-1 gap-3">
+    <section id={number} aria-labelledby={id} className="grid grid-cols-1 gap-3">
       <h3 id={id} className="font-medium">
-        <span className="text-muted-foreground tabular-nums">{number}</span> {name}
+        <SectionLink
+          to={number}
+          className="rounded-sm underline-offset-4 hover:underline"
+        >
+          <span className="text-muted-foreground tabular-nums">{number}</span> {name}
+        </SectionLink>
       </h3>
       {children}
     </section>

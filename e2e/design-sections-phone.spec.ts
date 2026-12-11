@@ -192,7 +192,7 @@ test("a near section glides there by transform at open, a far one cross-fades", 
 }) => {
   await openDesign(page);
   let from = (await recorded(page)).length;
-  await index(page).getByRole("link", { name: "1.2 Type" }).click();
+  await index(page).getByRole("link", { name: "1.1 Colour roles" }).click();
   await expect
     .poll(() => contentMoves(page, from))
     .toEqual([expect.objectContaining({ properties: ["transform"], durationMs: 300 })]);
@@ -202,9 +202,8 @@ test("a near section glides there by transform at open, a far one cross-fades", 
   await index(page)
     .getByRole("link", { name: "3.11 Picking a folder on the Host" })
     .click();
-  await expect
-    .poll(async () => (await contentMoves(page, from)).length)
-    .toBeGreaterThan(1);
+  // The glide back up to the index, then the cross-fade's two halves: out, and in.
+  await expect.poll(async () => (await contentMoves(page, from)).length).toBe(3);
   const far = (await contentMoves(page, from)).slice(-2);
   expect(far).toEqual([
     expect.objectContaining({ properties: ["opacity"], durationMs: 200 }),
