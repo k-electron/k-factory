@@ -3,14 +3,18 @@
 @import "@fontsource-variable/geist";
 @import "@xterm/xterm/css/xterm.css";
 
-@custom-variant dark (&:is(.dark *));
+/* A part of a page can show the other Appearance (ticket 201): `.light` inside a dark page. */
+@custom-variant dark (&:is(.dark, .dark *):not(:is(.light, .light *)));
 
 /*
  * shadcn/ui theme tokens in GitHub's Primer colours (#123), light on `:root` and dark on `.dark`.
  * Each value is Primer's own, named in its comment, so it can be checked against Primer's
- * primitives. `web/src/appearance.ts` puts `.dark` on the root when the Device shows dark.
+ * primitives. `web/src/appearance.ts` puts `.dark` on the root when the Device shows dark. The
+ * Design page in Settings (ticket 201) shows itself light or dark with `.light` or `.dark` on its
+ * own root, whatever the Appearance.
  */
-:root {
+:root,
+.light {
   color-scheme: light;
   --background: #ffffff; /* bgColor-default */
   --foreground: #1f2328; /* fgColor-default */
@@ -125,6 +129,26 @@
   --terminal-bright-magenta: #d2a8ff; /* color-ansi-magenta-bright */
   --terminal-bright-cyan: #56d4dd; /* color-ansi-cyan-bright */
   --terminal-bright-white: #ffffff; /* color-ansi-white-bright */
+}
+
+/*
+ * The tokens that follow another are worked out where they are set, so a part of the page
+ * shown in the other Appearance (ticket 201) sets them again from its own.
+ */
+.light,
+.dark {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 /*
