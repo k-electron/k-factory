@@ -1,0 +1,49 @@
+import { type ReactNode, useContext } from "react";
+import { Alert } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
+import { HostContext } from "./hostContext";
+import { usePresence } from "./presence";
+
+/**
+ * A page notice's look and motion (design language 3.2, 3.10): a flat Alert band in the
+ * attention colour that slides in at `open` as it arrives and only fades at `close` as it goes,
+ * then leaves the page. Where it sits is its place's call: the TopBar's notice slot, or over the
+ * Reading view.
+ *
+ * One page notice shows at a time, and losing the Host outranks every other: while the Host
+ * can't be reached the rest fade away, and come back once it answers.
+ */
+export function PageNotice<T>({
+  about,
+  isHostNotice = false,
+  role,
+  className,
+  children,
+}: {
+  /** What the notice is about, or null while it has nothing to say. */
+  about: T | null;
+  /** The Host notice itself, which nothing outranks. */
+  isHostNotice?: boolean;
+  /** `status` to announce it as it arrives; none where a region of its own does that. */
+  role?: "status";
+  className?: string;
+  /** Its icon, title and description, from what it is about, kept while it fades. */
+  children: (about: T) => ReactNode;
+}) {
+  const outranked = useContext(HostContext).lost && !isHostNotice;
+  const { shown, leaving } = usePresence(outranked ? null : about);
+  if (shown === null) return null;
+  return (
+    <Alert
+      role={role}
+      data-state={leaving ? "closed" : "open"}
+      inert={leaving}
+      className={cn(
+        "w-auto border-status-attention text-status-attention data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)",
+        className,
+      )}
+    >
+      {children(shown)}
+    </Alert>
+  );
+}

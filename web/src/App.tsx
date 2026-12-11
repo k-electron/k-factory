@@ -1,27 +1,53 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { type AppState, useAppState } from "./api";
 import { DesignPage } from "./components/DesignPage";
 import { HomePage } from "./components/HomePage";
+import { HostAnnouncement } from "./components/HostNotice";
+import { HostContext } from "./components/hostContext";
 import { SettingsPage } from "./components/SettingsPage";
 import { TerminalPage } from "./components/TerminalPage";
+import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
 import { navigate, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
+/** A page fading in at `open` (design language 1.6, rule 9). */
+const FADE_IN =
+  "h-full animate-in fade-in-0 duration-(--motion-open-duration) ease-(--motion-open-easing)";
+
 export function App() {
-  const { state } = useAppState();
+  const { state, host } = useAppState();
   const route = useRoute();
   useForgetGoneSessions(state, route);
+  // Once the first load has failed, what replaces it fades in rather than cutting (ticket 171).
+  const failedFirst = useRef(false);
+  if (!state && host.lost) failedFirst.current = true;
+  return (
+    <HostContext value={host}>
+      <HostAnnouncement />
+      {state ? (
+        // A wrapper only for the fade; otherwise it lays nothing out.
+        <div className={failedFirst.current ? FADE_IN : "contents"}>
+          <Page state={state} />
+        </div>
+      ) : host.lost ? (
+        // The first load failed: the Host notice says so and offers Retry (design language 3.3).
+        <div className={`flex flex-col ${FADE_IN}`}>
+          <TopBar title="k-factory" />
+        </div>
+      ) : (
+        <div className="flex h-full items-center justify-center">
+          <Spinner className="size-6" />
+        </div>
+      )}
+    </HostContext>
+  );
+}
 
-  if (!state) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner className="size-6" />
-      </div>
-    );
-  }
+function Page({ state }: { state: AppState }) {
+  const route = useRoute();
   switch (route.page) {
     case "settings":
       return <SettingsPage state={state} />;
