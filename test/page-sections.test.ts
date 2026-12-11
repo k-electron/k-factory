@@ -25,8 +25,8 @@ const SOME = [
 const numbers = (sections: { number: string }[]) => sections.map((s) => s.number);
 
 describe("the Sections index", () => {
-  it("names the parts as the doc does", () => {
-    const parts = [...DOC.matchAll(/^## (\d+)\. (.+)$/gm)]
+  it("names the parts as the doc does, without what follows a colon", () => {
+    const parts = [...DOC.matchAll(/^## (\d+)\. ([^:\n]+)/gm)]
       .map(([, number, name]) => `${number} ${name}`)
       .slice(0, 3);
     expect(SPECIMEN_PARTS.map((part) => `${part.number} ${part.name}`)).toEqual(parts);
