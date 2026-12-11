@@ -59,6 +59,14 @@ async function run(outcomes: Record<string, { ok: boolean; output?: string }>) {
 }
 
 describe("pnpm ci:local runs what the workflows ran (ticket 250)", () => {
+  test("no workflow starts by itself: each runs only when started by hand", () => {
+    for (const name of ["ci.yml", "osv-scanner.yml"]) {
+      const workflow = readFileSync(`.github/workflows/${name}`, "utf8");
+      const triggers = workflow.match(/^on:\n((?: {2}.*\n|\n)*)/m)?.[1] ?? "";
+      expect(triggers.trim(), name).toBe("workflow_dispatch:");
+    }
+  });
+
   test("it runs every check of ci.yml, without the shards that only split them up", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
     const checks = [...workflow.matchAll(/^\s+- run: (pnpm .+)$/gm)]
