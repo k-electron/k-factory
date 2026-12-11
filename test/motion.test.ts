@@ -11,48 +11,59 @@ import { offenders, sourceFiles, WEB } from "./sources.ts";
  * shadcn's files included.
  */
 const LAYOUT = "width|height|top|left|right|bottom|margin|padding|inset";
+/** What a glow might animate and mustn't (ticket 239, rule 12): it paints on every frame. */
+const PAINT = "box-shadow|filter|background-position";
+/** The same, as a script's keyframes name them. */
+const PAINT_IN_SCRIPT = "boxShadow|filter|backgroundPosition";
 
 /** Each check, as a pattern for one line of a script or style sheet. */
 const BANNED = {
   /** Tailwind's `transition` and `transition-all` both move box-shadow, filter and more. */
   wholeTransition: /["'`\s]transition(?:-all)?["'`\s]/,
-  layoutTransitionClass: new RegExp(`transition-\\[[^\\]]*\\b(?:${LAYOUT})\\b`),
-  wholeOrLayoutTransitionRule: new RegExp(
-    `transition(?:-property)?\\s*:[^;]*\\b(?:all|${LAYOUT})\\b`,
+  transitionClass: new RegExp(
+    `transition-shadow\\b|transition-\\[[^\\]]*\\b(?:${LAYOUT}|${PAINT})\\b`,
+  ),
+  transitionRule: new RegExp(
+    `transition(?:-property)?\\s*:[^;]*\\b(?:all|${LAYOUT}|${PAINT})\\b`,
   ),
 } as const;
 
 const scripts = (files: string[]) => files.filter((file) => /\.tsx?$/.test(file));
 const sheets = (files: string[]) => files.filter((file) => file.endsWith(".css"));
 
-/** Each @keyframes rule in `files` that moves a layout property, by name. */
-function layoutKeyframes(files: string[]): string[] {
+/** Each @keyframes rule in `files` that moves a layout property or paints, by name. */
+function bannedKeyframes(files: string[]): string[] {
   return files.flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?)\n\}/g)]
-      .filter(([, , body]) => new RegExp(`\\b(?:${LAYOUT})\\s*:`).test(body ?? ""))
+      .filter(([, , body]) =>
+        new RegExp(`\\b(?:${LAYOUT}|${PAINT})\\s*:`).test(body ?? ""),
+      )
       .map(([, name]) => name ?? ""),
   );
 }
 
-/** Each line, in a script that calls `animate`, that writes a layout property into a frame. */
-function layoutScriptFrames(files: string[]): string[] {
+/**
+ * Each line, in a script that calls `animate`, that writes a layout property or a painted one
+ * into a frame.
+ */
+function bannedScriptFrames(files: string[]): string[] {
   const animating = scripts(files).filter((file) =>
     readFileSync(file, "utf8").includes(".animate("),
   );
-  return offenders(new RegExp(`\\b(?:${LAYOUT})\\s*:\\s*["'\`\\d]`), animating);
+  return offenders(
+    new RegExp(`\\b(?:${LAYOUT}|${PAINT_IN_SCRIPT})\\s*:\\s*["'\`\\d]`),
+    animating,
+  );
 }
 
 /** Every check over `files`, named, so a failure says which rule and where. */
 function breaches(files: string[]) {
   return {
     wholeTransition: offenders(BANNED.wholeTransition, scripts(files)),
-    layoutTransitionClass: offenders(BANNED.layoutTransitionClass, files),
-    wholeOrLayoutTransitionRule: offenders(
-      BANNED.wholeOrLayoutTransitionRule,
-      sheets(files),
-    ),
-    layoutKeyframes: layoutKeyframes(sheets(files)),
-    layoutScriptFrames: layoutScriptFrames(files),
+    bannedTransitionClass: offenders(BANNED.transitionClass, files),
+    bannedTransitionRule: offenders(BANNED.transitionRule, sheets(files)),
+    bannedKeyframes: bannedKeyframes(sheets(files)),
+    bannedScriptFrames: bannedScriptFrames(files),
   };
 }
 
@@ -64,9 +75,55 @@ const NONE = {
   bannedScriptFrames: [],
 };
 
-/** Each selector in `css` that loops for ever and that no reduced-motion block stops. */
-function unstoppedLoops(_css: string): string[] {
-  return ["not checked yet"];
+const REDUCED = "@media (prefers-reduced-motion: reduce)";
+
+/** `css` split into what its reduced-motion blocks hold and what lies outside them. */
+function underReducedMotion(css: string): { inside: string; outside: string } {
+  let inside = "";
+  let outside = "";
+  let from = 0;
+  for (let at = css.indexOf(REDUCED); at >= 0; at = css.indexOf(REDUCED, from)) {
+    outside += css.slice(from, at);
+    let depth = 0;
+    let end = css.indexOf("{", at);
+    do {
+      if (css[end] === "{") depth++;
+      if (css[end] === "}") depth--;
+      end++;
+    } while (depth > 0 && end < css.length);
+    inside += css.slice(at, end);
+    from = end;
+  }
+  return { inside, outside: outside + css.slice(from) };
+}
+
+/** Each innermost rule in `css`: its selectors, one by one, and its declarations. */
+function rules(css: string): { selectors: string[]; body: string }[] {
+  return [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(
+    ([, selector = "", body = ""]) => ({
+      selectors: selector.split(",").map((one) => one.trim().replace(/\s+/g, " ")),
+      body,
+    }),
+  );
+}
+
+/**
+ * Each selector in `css` that loops for ever and that no reduced-motion block stops (design
+ * language 1.6, rule 14): a loop doesn't run under reduced motion, it shows its resting frame.
+ */
+function unstoppedLoops(css: string): string[] {
+  const { inside, outside } = underReducedMotion(css);
+  const stopped = new Set(
+    rules(inside)
+      .filter(({ body }) => /\banimation(?:-name)?\s*:\s*none\s*[;}]?/.test(body))
+      .flatMap(({ selectors }) => selectors),
+  );
+  return rules(outside)
+    .filter(({ body }) =>
+      /\banimation(?:-iteration-count)?\s*:[^;]*\binfinite\b/.test(body),
+    )
+    .flatMap(({ selectors }) => selectors)
+    .filter((selector) => !stopped.has(selector));
 }
 
 describe("only transform, opacity and colour move", () => {
