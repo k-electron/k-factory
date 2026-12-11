@@ -87,6 +87,13 @@ test("scrolled up, the turn being read stays put as new turns land below", async
 
   await question(page, 32).evaluate((element) => element.scrollIntoView());
   await expect(question(page, 32)).toBeInViewport();
+  // Where it rests once the opening's items have risen into place (ticket 237); the place is
+  // still taken where the scroll left it, maybe mid-rise.
+  await reading(page).evaluate((element) =>
+    Promise.allSettled(
+      element.getAnimations({ subtree: true }).map((each) => each.finished),
+    ),
+  );
   const before = await question(page, 32).boundingBox();
 
   await h.send(sessionId, "a message while reading above");

@@ -132,4 +132,6 @@ the domain deeply and use k-factory every day.
 
 A spec that touches the UI states, for each feature: the job it serves, how often and in what
 context, what a mistake costs, and the principles and design-language patterns that decide where
-it lives and how it looks. An existing component is never the reason for a choice.
+it lives and how it looks. An existing component is never the reason for a choice: the
+decision guide at the head of the design language's §2 takes each control from the intent and
+the size of its set, as it is today and as it can grow (ADR 0047).

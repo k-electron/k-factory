@@ -140,6 +140,9 @@ test("a retry that works closes the Callout", async ({ page }) => {
 test("near the bottom of the screen a Callout opens above its control", async ({
   page,
 }) => {
+  // A short screen, as with the keyboard up, so the sheet scrolls and Issue can sit at its
+  // foot: a queued Idea's sheet is short since its Flows are one picker (ticket 253).
+  await page.setViewportSize({ width: 412, height: 560 });
   const sheet = await openIdea(page);
   await savesFail(page);
   const issue = sheet.getByLabel("Issue");
