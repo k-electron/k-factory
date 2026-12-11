@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
+import { motionToken, reducedMotion } from "./motion";
 
 /**
  * Moves on the board glide (ticket 188, design language §1.6 rules 3, 4 and 7). Each element
@@ -58,30 +59,6 @@ function ghosts(root: HTMLElement): Set<string> {
     ),
   );
 }
-
-/**
- * A CSS time in milliseconds. The build writes the tokens in seconds (`300ms` becomes `.3s`),
- * so the unit has to be read, not assumed.
- */
-function inMs(time: string): number {
-  const value = Number.parseFloat(time);
-  if (Number.isNaN(value)) return 0;
-  return time.trim().endsWith("ms") ? value : value * 1000;
-}
-
-/** A motion token's duration in milliseconds and its easing, read from the page (index.css). */
-export function motionToken(name: "open" | "close" | "hover"): {
-  duration: number;
-  easing: string;
-} {
-  const style = getComputedStyle(document.documentElement);
-  return {
-    duration: inMs(style.getPropertyValue(`--motion-${name}-duration`)),
-    easing: style.getPropertyValue(`--motion-${name}-easing`).trim() || "ease-out",
-  };
-}
-
-export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The slides running now, each with where its element lands, so a render can leave be. */
 const running = new WeakMap<Element, { animation: Animation; at: Point }>();
