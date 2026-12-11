@@ -2,17 +2,11 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { DECISION_FLOW_NAMES } from "../../../src/shared/decisions.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Idea } from "../api";
 import { Callout } from "./Callout";
+import { FlowSelect } from "./FlowPicker";
 import { HostButton } from "./HostWait";
 
 /**
@@ -47,18 +41,12 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
       </Field>
       <Field>
         <FieldLabel htmlFor="decision-flow">Runs on</FieldLabel>
-        <Select value={flowId} onValueChange={setFlowId}>
-          <SelectTrigger id="decision-flow" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {decisionFlows.map((flow) => (
-              <SelectItem key={flow.id} value={flow.id}>
-                {flow.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <FlowSelect
+          id="decision-flow"
+          flows={decisionFlows}
+          value={flowId}
+          onValueChange={setFlowId}
+        />
       </Field>
       <HostButton
         variant="outline"

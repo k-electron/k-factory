@@ -96,6 +96,9 @@ export const api = {
   reorderRoutes: (stageId: string, ids: string[]) =>
     request<void>("PUT", `/api/stages/${stageId}/routes/order`, { ids }),
   deleteRoute: (id: string) => request<void>("DELETE", `/api/routes/${id}`),
+  /** Changes a Flow's one line on when to pick it (ticket 253). */
+  updateFlow: (id: string, change: { description: string }) =>
+    request<void>("PATCH", `/api/flows/${id}`, change),
   createIdea: (workspaceId: string, title: string, notes = "") =>
     request<Idea>("POST", `/api/workspaces/${workspaceId}/ideas`, { title, notes }),
   /** Adds a decision under the Idea, on a Flow that answers decisions (#91). */

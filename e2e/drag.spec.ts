@@ -217,7 +217,7 @@ test("the board shows no drag handle: a chip is one button, its title", async ({
   await expect(chip(page).locator("svg")).toHaveCount(0);
 });
 
-test("a queued Idea's sheet offers each Flow to start, for those who don't drag", async ({
+test("a queued Idea's sheet offers each Flow to start from one picker, for those who don't drag", async ({
   page,
 }) => {
   const wsId = await workspaceWithIdea();
@@ -225,9 +225,11 @@ test("a queued Idea's sheet offers each Flow to start, for those who don't drag"
   await chip(page).click();
   const routes = page.getByRole("dialog").getByRole("group", { name: "Routes" });
   const { flows } = await h.state();
-  await expect(routes.getByRole("button")).toHaveText(
-    flows.map((flow) => `Start ${flow.name}`),
-  );
+  // One picker of the Flows and one Start (ticket 253).
+  await routes.getByRole("combobox", { name: "Flow" }).click();
+  await expect(page.getByRole("option")).toHaveCount(flows.length);
+  await page.getByRole("option", { name: /^Diagnose/ }).click();
+  await expect(routes.getByRole("button")).toHaveText(["Start Diagnose"]);
   await routes.getByRole("button", { name: "Start Diagnose" }).click();
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);

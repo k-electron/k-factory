@@ -5,7 +5,8 @@
 The checkout carries its own Node and pnpm (PRINCIPLES.md 10):
 
 ```sh
-scripts/bootstrap.sh     # once, and after .node-version or packageManager change
+scripts/bootstrap.sh     # once, and after .node-version, packageManager or
+                         # scripts/osv-scanner.sha256 change (also fetches OSV-Scanner)
 . scripts/env.sh         # in each shell: puts .runtime/bin first on PATH
 pnpm install
 pnpm test:e2e:install    # once: Playwright's browser, into .runtime/
@@ -22,6 +23,13 @@ Host dependencies for development: tmux and git.
 - `pnpm check:all`: `pnpm check`, then the browser tests. Every push runs it first.
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
   Needs `pnpm test:e2e:install` once.
+- `pnpm ci:local`: everything the CI and OSV-Scanner workflows run: the lockfile check, lint,
+  typecheck, the unit tests, the browser tests and OSV-Scanner over `pnpm-lock.yaml` (an
+  accepted finding goes in `osv-scanner.toml`). It fails when any step fails.
+  `pnpm ci:local --comment <PR>` also posts the commit, each step's result and time, and the
+  test counts on that PR; it refuses from a working tree with changes or from a commit that
+  isn't the PR's head. OSV-Scanner is the binary `scripts/bootstrap.sh` fetched into
+  `.runtime/`, checked against its pinned SHA-256 before every scan.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
@@ -40,11 +48,18 @@ copy it from the shadcn/ui registry (`new-york-v4`) and change its `cn` import t
 `@/lib/utils`. Check every change on a phone-sized screen first (PRINCIPLES.md 9).
 
 Every UI change follows `docs/ux-principles.md` and `docs/design-language.md`, from the grill
-on (`docs/agents/ux.md`). A new pattern, component job or token goes into the design language
+on (`docs/agents/ux.md`). Each control is chosen from what the Owner is trying to do and the
+size of its set, today and as it grows, by the decision guide at the head of the design
+language's §2 (ADR 0047). A new pattern, component job or token goes into the design language
 before any code uses it. Review treats a broken principle or rule as a blocking violation.
 
 ## Work flow
 
-The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). GitHub CI runs
-on pull requests to `main` and on `main`; everything else is checked locally. Whatever reaches
+The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). Whatever reaches
 `main` reaches the Host within the hour, so `main` must always pass.
+
+GitHub Actions is off until the Owner turns it back on (the account's minutes ran out): the CI
+and OSV-Scanner workflows run only when started by hand, and no push or pull request starts
+them. Meanwhile the merge gate is a `pnpm ci:local` pass posted on the pull request for its
+head commit (`pnpm ci:local --comment <PR>`): a new commit on the PR needs a new run. The
+pre-push hook still runs `pnpm check:all` before every push.
