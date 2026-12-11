@@ -77,11 +77,17 @@ async function lowerEdge(page: Page) {
   }, shot.toString("base64"));
 }
 
-/** A Workspace, and a Session of the fake Claude Code at Grill for an Idea on it. */
+/** The test's Workspace: one to a folder, so made once and shared by its Sessions. */
+async function workspace(): Promise<string> {
+  const existing = (await h.state()).workspaces[0];
+  if (existing) return existing.id;
+  return (await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project }))
+    .body.id;
+}
+
+/** A Session of the fake Claude Code at Grill for a new Idea on the Workspace. */
 async function runningSession(title = "Alpha") {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
+  const ws = await workspace();
   const grill = (await h.state()).flows.find((flow) => flow.name === "Grill");
   if (!grill) throw new Error("the Grill Flow is missing");
   const idea = (
