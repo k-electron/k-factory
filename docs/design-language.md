@@ -358,8 +358,8 @@ Every list, page and panel specifies:
 ### 3.6 Direct manipulation and gestures (20, 23)
 
 - **Drag** is how an Idea Moves. A touch holds for 300 ms (a buzz says it lifted), the chip rides
-  above the finger and says what the drop will do, reachable Stops light in the Flow's colour and
-  the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
+  above the finger and says what the drop will do, reachable Stops light in the Flow's colour,
+  with a soft glow in it behind them (3.12), and the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
   the return all animate, and the chip never reappears where it came from (1.6, rule 7).
 - **Every drag has a tap:** the Idea sheet's Routes and Stage picker do the same Move.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
@@ -475,7 +475,9 @@ only where it can't be read as meaning.
 
 - **Where it goes:** surfaces. Page backgrounds (Home's wash), a tappable card's or chip's hover
   and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
-  first draw of a page or sheet.
+  first draw of a page or sheet. On the Pipeline, a Metro line draws in on its first draw, the
+  Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
+  during a drag (ticket 241).
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
   new motion (18).
