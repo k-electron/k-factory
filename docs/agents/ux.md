@@ -76,7 +76,8 @@ The Standards reviewer gets `docs/ux-principles.md` and `docs/design-language.md
 sources, beside CONTRIBUTING.md. A UI change that breaks a principle or a rule of the language
 is a hard violation and blocks the merge until it is fixed or the docs change in the same PR
 with an ADR. So is a control the decision guide rejects for its intent and set (UI choice,
-above), even where the component is used correctly elsewhere. The Spec reviewer checks the UX section like any other requirement.
+above), even where the component itself is used as §2 allows. The Spec reviewer checks the UX
+section like any other requirement.
 
 ## Checks
 
