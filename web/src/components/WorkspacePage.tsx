@@ -1,10 +1,11 @@
 import { Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { navigate } from "../route";
+import { addressedIdeaSheet } from "../ideaSheetPlace";
+import { navigate, replaceRoute } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
 import { Pipeline } from "./Pipeline";
@@ -18,15 +19,28 @@ import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
  * state machine, top to bottom and joined by arrows; on a tablet or desktop the columns sit
  * side by side. A line under the bar says when the board last read the Workspace's Issues, and
  * the bar's notices float over the page: Limited, or else the offer to set up Matt's skills.
+ * An Idea's sheet, and its Recover pane, open over the board at their own addresses (ticket 267).
  */
 export function WorkspacePage({
   state,
   workspace,
+  ideaId,
+  pane,
 }: {
   state: AppState;
   workspace: Workspace;
+  ideaId?: string;
+  pane?: "recover";
 }) {
   const phone = useIsPhone();
+  const sheet = addressedIdeaSheet(workspace.id, ideaId, pane);
+  // An address of an Idea this board doesn't have, as once it is deleted, is the board's.
+  const ideaGone =
+    ideaId !== undefined &&
+    !state.ideas.some((idea) => idea.id === ideaId && idea.workspaceId === workspace.id);
+  useEffect(() => {
+    if (ideaGone) replaceRoute({ page: "workspace", workspaceId: workspace.id });
+  }, [ideaGone, workspace.id]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The offer to set up Matt's skills is the page's lowest notice: Limited outranks it.
   const limited = Boolean(usePlanNow(state.plan).limited);
@@ -60,12 +74,17 @@ export function WorkspacePage({
       <GithubStatusLine workspace={workspace} />
       {phone ? (
         <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          <Pipeline state={state} workspace={workspace} vertical />
+          <Pipeline state={state} workspace={workspace} vertical sheet={sheet} />
         </main>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <main className="h-full p-3">
-            <Pipeline state={state} workspace={workspace} vertical={false} />
+            <Pipeline
+              state={state}
+              workspace={workspace}
+              vertical={false}
+              sheet={sheet}
+            />
           </main>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>

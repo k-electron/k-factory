@@ -1,5 +1,5 @@
 /** Where the app is: the URL is the one record, so the back button and reloads just work. */
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 
 export type Route =
   | { page: "home" }
@@ -7,12 +7,23 @@ export type Route =
   | { page: "settings"; stageId?: string }
   /** Settings → Design: the design language as the app renders it (ticket 201). */
   | { page: "design" }
-  | { page: "workspace"; workspaceId: string }
+  /**
+   * A Workspace's board, with an Idea's sheet open over it where `ideaId` is given, showing its
+   * Recover pane where `pane` is (ticket 267).
+   */
+  | { page: "workspace"; workspaceId: string; ideaId?: string; pane?: "recover" }
+  /** A past conversation of an Idea, read from Recover (ticket 267). */
+  | { page: "conversation"; workspaceId: string; ideaId: string; conversationId: string }
   | { page: "terminal"; sessionId: string };
 
 export function parseRoute(pathname: string): Route {
-  const [, kind, id, detail] = pathname.split("/");
-  if (kind === "w" && id) return { page: "workspace", workspaceId: id };
+  const [, kind, id, detail, ideaId, pane, conversationId] = pathname.split("/");
+  if (kind === "w" && id) {
+    if (detail !== "i" || !ideaId) return { page: "workspace", workspaceId: id };
+    if (pane !== "recover") return { page: "workspace", workspaceId: id, ideaId };
+    if (!conversationId) return { page: "workspace", workspaceId: id, ideaId, pane };
+    return { page: "conversation", workspaceId: id, ideaId, conversationId };
+  }
   if (kind === "s" && id) return { page: "terminal", sessionId: id };
   if (kind === "settings") {
     if (id === "design") return { page: "design" };
@@ -30,8 +41,13 @@ export function routePath(route: Route): string {
       return route.stageId ? `/settings/stages/${route.stageId}` : "/settings";
     case "design":
       return "/settings/design";
-    case "workspace":
-      return `/w/${route.workspaceId}`;
+    case "workspace": {
+      const board = `/w/${route.workspaceId}`;
+      if (!route.ideaId) return board;
+      return `${board}/i/${route.ideaId}${route.pane ? `/${route.pane}` : ""}`;
+    }
+    case "conversation":
+      return `/w/${route.workspaceId}/i/${route.ideaId}/recover/${route.conversationId}`;
     case "terminal":
       return `/s/${route.sessionId}`;
   }
@@ -41,6 +57,18 @@ export function routePath(route: Route): string {
 export function navigate(route: Route, state: object | null = null): void {
   window.history.pushState(state, "", routePath(route));
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/**
+ * A link's click handler: a plain click goes to `route` in the app, with `state`; a modified one
+ * opens the address elsewhere, as a link does.
+ */
+export function followLink(route: Route, state: object | null = null) {
+  return (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(route, state);
+  };
 }
 
 /** Goes to `route` in place of the current history entry, so Back skips where the app was. */

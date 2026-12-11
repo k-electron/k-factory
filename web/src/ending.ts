@@ -1,4 +1,4 @@
-import type { Session, SessionEnding } from "../../src/shared/api.ts";
+import type { ConversationEnding, Session, SessionEnding } from "../../src/shared/api.ts";
 import { useAction } from "./action";
 import { api } from "./api";
 import { openWithPromptTyped } from "./sessionView";
@@ -36,6 +36,28 @@ export const sessionLabel = (session: Session | undefined): string =>
   session?.ending?.kind === "closed"
     ? "Closed"
     : STATE_LABELS[session?.state ?? "stopped"];
+
+/**
+ * How a past conversation came to an end, in a word or a few, as Recover shows it on its row
+ * (ticket 267): the Session words of the History, a non-zero exit with its code, and Cleared for
+ * one its Session went on from.
+ */
+export function conversationEndLabel(ended: ConversationEnding | null): string {
+  if (ended === null) return STATE_LABELS.running;
+  switch (ended.kind) {
+    case "cleared":
+      return "Cleared";
+    case "closed":
+      return "Closed";
+    case "stopped":
+      return STATE_LABELS.stopped;
+    case "exited":
+      if (ended.code !== null && ended.code !== 0)
+        return `Exited with code ${ended.code}`;
+      if (ended.signal !== null) return `Exited on signal ${ended.signal}`;
+      return STATE_LABELS.exited;
+  }
+}
 
 /**
  * Carry on for Session `sessionId`: opens the new Session's terminal, or keeps the server's
