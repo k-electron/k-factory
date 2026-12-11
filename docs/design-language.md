@@ -212,7 +212,7 @@ The rules behind the rows:
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
 thing (start) to one of several objects (the Flows): eight with the defaults, and a set that
 grows with the product, as Decide did. The guide's row is a Select of
-the Flows, opening on Grill (the main Flow), and one default Button that names the result,
+the Flows, each with its dot, name and its line on when to pick it (edited in Settings), opening on Grill (the main Flow), and one default Button that names the result,
 `Start Grill`, changing with the choice. The common case stays one tap; another Flow is two more.
 Not a Button per Flow: at the 44 px target, eight Buttons and their gaps take 408 px, about half
 a phone's screen, push the Idea's title and notes out of the first screen, make every Flow look

@@ -98,9 +98,18 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
   await openIdea(page, "Idea queue");
   const sheet = page.getByRole("dialog");
   const next = sheet.getByRole("button", { name: "Start Grill" });
-  const nextBox = await next.boundingBox();
-  const pickerBox = await sheet.getByLabel("Stage").boundingBox();
-  expect(nextBox?.y).toBeLessThan(pickerBox?.y ?? 0);
+  // Both read in one go, as the sheet may still be sliding up: Start sits just above the
+  // Stage picker now that the Flows are one picker (ticket 253).
+  const stage = sheet.getByLabel("Stage");
+  await expect
+    .poll(async () => {
+      const [nextBox, pickerBox] = await Promise.all([
+        next.boundingBox(),
+        stage.boundingBox(),
+      ]);
+      return (nextBox?.y ?? Infinity) < (pickerBox?.y ?? 0);
+    })
+    .toBe(true);
   await next.click();
   await expect(page).toHaveURL(/\/s\//);
 });
