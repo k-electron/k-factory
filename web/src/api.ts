@@ -157,6 +157,14 @@ export const api = {
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/recover/carry-on`, {
       conversationId,
     }),
+  /** A page of one of the Idea's past conversations, read only: the latest, or the one `before` (ticket 267). */
+  pastTranscript: (ideaId: string, conversationId: string, before?: string) =>
+    request<TranscriptPage>(
+      "GET",
+      `/api/ideas/${encodeURIComponent(ideaId)}/recover/conversations/${encodeURIComponent(conversationId)}/transcript${
+        before === undefined ? "" : `?before=${encodeURIComponent(before)}`
+      }`,
+    ),
   /** Commits the Workspace folder's unsaved work to a new rescue branch (ticket 152). */
   saveToBranch: (ideaId: string) =>
     request<SavedToBranch>("POST", `/api/ideas/${ideaId}/recover/save`),

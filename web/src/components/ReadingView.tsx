@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
-import { useTranscriptPages } from "../transcriptPages";
+import { type TranscriptSource, useTranscriptPages } from "../transcriptPages";
 import { useReadersPlace } from "../useReadersPlace";
 import { FieldNoteRoom } from "./ComposeField";
 import { GoToLatest } from "./GoToLatest";
@@ -25,6 +25,13 @@ const NOTICES: Record<Exclude<TranscriptPage["status"], "ok" | "changed">, Notic
   },
 };
 
+/** A past conversation's file that went, read from Recover: there is no terminal to show it. */
+const PAST_UNREADABLE: Notice = {
+  title: "The conversation can't be read",
+  description:
+    "Its Transcript was moved or deleted. If Claude Code can't find the conversation either, Carry on starts a new one.",
+};
+
 const NOT_LOADED: Notice = {
   title: "The conversation didn't load",
   description: "Check the connection and try again.",
@@ -36,19 +43,23 @@ const NOT_LOADED: Notice = {
  * above as the Owner scrolls up, and the turn being read stays where it is (ticket 142). New
  * turns land below as Claude Code writes them: at the bottom the view follows them, scrolled
  * up it holds the Owner's place (ticket 143), and Go to latest brings them back (ticket 235).
+ * A past conversation, read from Recover, doesn't grow and has no Compose field under it
+ * (ticket 267): the same view, read only.
  */
 export function ReadingView({
-  sessionId,
+  source,
   latest,
 }: {
-  sessionId: string;
+  /** Memoised: a new source reads afresh. One with no `live` is a past conversation. */
+  source: TranscriptSource;
   /**
    * Where the view puts its go-to-latest action, for the Session page to call once a Send
    * works (ticket 235): the Compose field knows nothing of scrolling.
    */
   latest?: RefObject<(() => void) | null>;
 }) {
-  const page = useTranscriptPages(sessionId);
+  const page = useTranscriptPages(source);
+  const past = source.live === undefined;
   const scroller = useRef<HTMLElement>(null);
   const place = useReadersPlace(scroller, page.turns, page.reloads);
   const { goToLatest } = place;
@@ -66,7 +77,9 @@ export function ReadingView({
       ? NOT_LOADED
       : page.status === "ok" || page.status === "loading"
         ? undefined
-        : NOTICES[page.status];
+        : past && page.status === "unreadable"
+          ? PAST_UNREADABLE
+          : NOTICES[page.status];
 
   return (
     // The browser's own scroll anchoring is off, as WebKit has none here: the view keeps the
@@ -122,7 +135,7 @@ export function ReadingView({
             ))
           ) : null}
           {/* The foot keeps room for the note over the Compose field (ticket 234). */}
-          <FieldNoteRoom className="shrink-0" />
+          {past ? null : <FieldNoteRoom className="shrink-0" />}
         </div>
       </section>
       {/* Over the conversation, after it in focus order and before the Compose field; never

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { gitEnv } from "../src/server/git-env.ts";
 import type { Idea, RecoverView, Workspace } from "../src/shared/api.ts";
+import type { TranscriptPage } from "../src/shared/transcript.ts";
 import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
 /**
@@ -167,6 +168,125 @@ describe("Recover lists an Idea's conversations (#152)", () => {
       conversationId: "00000000-0000-4000-8000-000000000000",
     });
     expect(refused.status).toBe(404);
+  });
+});
+
+describe("Recover shows what each conversation said (ticket 267)", () => {
+  test("each conversation carries the start of its last reply, so two at one Stage differ", async () => {
+    const { idea, sessionId } = await grilling();
+    await say(sessionId, "keep the plan with tabs");
+    const first = await reported(sessionId);
+    await pause(500);
+    await h.send(sessionId, "/clear");
+    await reported(sessionId, first.conversation);
+    await say(sessionId, "try the plan with a drawer");
+    await pause(500);
+
+    const { conversations } = await recover(idea.id);
+    expect(conversations.map((c) => c.lastReply)).toEqual([
+      "Made-up reply to: try the plan with a drawer",
+      "Made-up reply to: keep the plan with tabs",
+    ]);
+  });
+
+  test("each conversation says how it ended: cleared, exited, closed, or not yet", async () => {
+    const { idea, sessionId } = await grilling();
+    await say(sessionId, "first thoughts");
+    const first = await reported(sessionId);
+    await pause(500);
+    await h.send(sessionId, "/clear");
+    await reported(sessionId, first.conversation);
+    await say(sessionId, "second thoughts");
+    await pause(500);
+    expect((await recover(idea.id)).conversations.map((c) => c.ended)).toEqual([
+      null, // its Session still runs in it
+      { kind: "cleared" },
+    ]);
+
+    await h.send(sessionId, "/fail");
+    await eventually(async () =>
+      expect((await recover(idea.id)).conversations[0]?.ended).toEqual({
+        kind: "exited",
+        code: 1,
+        signal: null,
+      }),
+    );
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    expect((await recover(idea.id)).conversations[0]?.ended).toEqual({
+      kind: "closed",
+    });
+  });
+
+  test("the excerpt is plain words, cut short, and absent where the transcript is", async () => {
+    const { idea, sessionId } = await grilling();
+    await h.send(sessionId, "/transcript markdown");
+    const first = await reported(sessionId);
+    await pause(500);
+    await h.send(sessionId, "/clear");
+    await reported(sessionId, first.conversation);
+    await h.send(sessionId, "/transcript many");
+    await pause(500);
+    await h.send(sessionId, "/clear");
+    await pause(500);
+
+    const [empty, many, markdown] = (await recover(idea.id)).conversations;
+    expect(empty?.lastReply).toBeNull(); // nothing said yet
+    expect(many?.lastReply).toMatch(/^Made-up answer 45: more made-up words/);
+    expect(many?.lastReply?.length).toBeLessThanOrEqual(200);
+    expect(many?.lastReply).toMatch(/…$/);
+    expect(markdown?.lastReply).toBe(
+      "Made-up plan Tidy the made-up notes Read notes/plan.md again const answer = 42; The made-up guide is at https://links.example.test/guide and <b>not html</b> stays text.",
+    );
+
+    rmSync(first.transcript);
+    const gone = (await recover(idea.id)).conversations.at(-1);
+    expect(gone).toMatchObject({ transcript: "missing", lastReply: null });
+  });
+
+  test("a past conversation reads as a Transcript, page by page", async () => {
+    const { idea, sessionId } = await grilling();
+    await h.send(sessionId, "/transcript many");
+    const first = await reported(sessionId);
+    await pause(500);
+    await h.send(sessionId, "/clear");
+    await say(sessionId, "something else");
+    await pause(500);
+    const path = `/api/ideas/${idea.id}/recover/conversations/${first.conversation}/transcript`;
+
+    const latest = (await h.api<TranscriptPage>("GET", path)).body;
+    if (latest.status !== "ok") throw new Error(latest.status);
+    expect(JSON.stringify(latest.turns.at(-1))).toContain("made-up question 45");
+    expect(JSON.stringify(latest.turns)).not.toContain("something else");
+    expect(latest.before).not.toBeNull();
+    const earlier = (
+      await h.api<TranscriptPage>(
+        "GET",
+        `${path}?before=${encodeURIComponent(latest.before ?? "")}`,
+      )
+    ).body;
+    if (earlier.status !== "ok") throw new Error(earlier.status);
+    expect(JSON.stringify(earlier.turns)).not.toContain("made-up question 45");
+    expect(earlier.turns.length).toBeGreaterThan(0);
+  });
+
+  test("a conversation whose transcript is gone can't be read, and one the Idea never had is not found", async () => {
+    const { idea, sessionId } = await grilling();
+    await say(sessionId, "first thoughts");
+    const first = await reported(sessionId);
+    await pause(500);
+    rmSync(first.transcript);
+    const base = `/api/ideas/${idea.id}/recover/conversations`;
+
+    const gone = await h.api<TranscriptPage>(
+      "GET",
+      `${base}/${first.conversation}/transcript`,
+    );
+    expect(gone.body).toEqual({ status: "unreadable" });
+    const never = await h.api(
+      "GET",
+      `${base}/00000000-0000-4000-8000-000000000000/transcript`,
+    );
+    expect(never.status).toBe(404);
   });
 });
 
