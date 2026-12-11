@@ -477,7 +477,9 @@ only where it can't be read as meaning.
   and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
   first draw of a page or sheet. On the Pipeline, a Metro line draws in on its first draw, the
   Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
-  during a drag (ticket 241).
+  during a drag (ticket 241). The Idea sheet opens in its Flow's colour, a wash across its header
+  (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it opens rise in
+  once it has slid up, each at its own step in the sheet's order (ticket 243).
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
   new motion (18).
@@ -509,6 +511,7 @@ them rather than writing its own:
 | `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
 | `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
+| `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                    |
 | `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
 | `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them              |
 
