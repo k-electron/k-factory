@@ -166,6 +166,24 @@ describe("pnpm ci:local runs what the workflows ran (ticket 250)", () => {
     expect(osv?.output).toContain("checksum doesn't match");
   });
 
+  test("test counts are read through the colours a test runner prints", async () => {
+    const esc = String.fromCharCode(27);
+    const colored = (text: string) => `${esc}[1m${esc}[32m${text}${esc}[39m${esc}[22m`;
+    const { report } = await run({
+      unit: {
+        ok: true,
+        output: `${esc}[2m      Tests ${esc}[22m ${colored("521 passed")}${esc}[90m (521)${esc}[39m\n`,
+      },
+      e2e: { ok: true, output: `  ${colored("272 passed")} (4.2m)\n` },
+    });
+    expect(report.steps.find((step) => step.name === "unit")?.tests).toEqual({
+      passed: 521,
+    });
+    expect(report.steps.find((step) => step.name === "e2e")?.tests).toEqual({
+      passed: 272,
+    });
+  });
+
   test("failed browser tests are counted", async () => {
     const { report } = await run({ e2e: { ok: false, output: PLAYWRIGHT_OUTPUT } });
     expect(report.steps.find((step) => step.name === "e2e")?.tests).toEqual({
