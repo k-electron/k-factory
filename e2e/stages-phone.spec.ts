@@ -132,6 +132,7 @@ test("the Session policy is a RadioGroup, each option with its line, saved as it
   });
   // Only a Continue Stage has a Return Prompt (issue 101).
   await expect(editor.getByLabel("Return Prompt")).toHaveCount(0);
+  await page.goBack();
   await expect(stageRow(page, "Grill")).toContainText("Fresh");
 });
 
@@ -140,17 +141,17 @@ test("a Stage's name saves on Enter and its model on change, and its row follows
 }) => {
   await page.goto(`${h.base}/settings`);
   const editor = await openStage(page, "Retro");
-  const name = editor.getByRole("textbox", { name: "Name" });
+  const name = editor.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Look back");
   await name.press("Enter");
   await expect(editorOf(page, "Look back")).toBeVisible();
-  await expect(stageRow(page, "Look back")).toBeAttached();
 
   await editorOf(page, "Look back").getByRole("combobox", { name: "Model" }).click();
   await page.getByRole("option", { name: "haiku" }).click();
   await eventually(async () => {
     expect((await stageNamed("Look back")).launch.model).toBe("haiku");
   });
+  await page.goBack();
   await expect(stageRow(page, "Look back")).toContainText("Model: haiku");
 });
 
@@ -212,9 +213,11 @@ test("Settings adds a Stage; its editor moves it up and down and removes it afte
   await expect(editor.getByRole("button", { name: "Move down" })).toBeDisabled();
   await editor.getByRole("button", { name: "Move up" }).click();
   await expect(editor).toContainText(`Stage ${count} of ${count + 1}`);
-  await expect(rows.nth(count - 1)).toHaveAccessibleName(/^Deploy /);
+  await eventually(async () => {
+    expect((await h.state()).stages.at(-2)?.name).toBe("Deploy");
+  });
   await editor.getByRole("button", { name: "Move down" }).click();
-  await expect(rows.last()).toHaveAccessibleName(/^Deploy /);
+  await expect(editor).toContainText(`Stage ${count + 1} of ${count + 1}`);
   for (const name of ["Move up", "Move down", "Remove Stage"]) {
     const box = await editor.getByRole("button", { name }).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);

@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
-/** One titled section of Settings below the Pipeline, announced as a region by its title. */
+/**
+ * One titled section of Settings, announced as a region by its heading. Sections are set apart
+ * by their heading and the space between them, not boxed in Cards (principle 25, design
+ * language 1.3 and 2.4).
+ */
 export function SettingsSection({
   id,
   title,
@@ -17,23 +15,22 @@ export function SettingsSection({
 }: {
   id: string;
   title: string;
-  description?: string;
+  description?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <Card
-      className="mx-auto mt-6 max-w-2xl gap-2 py-4"
-      role="region"
+    <section
+      className="mx-auto mt-5 grid max-w-2xl gap-3 first:mt-0"
       aria-labelledby={id}
     >
-      <CardHeader className="px-4">
-        <CardTitle id={id} role="heading" aria-level={2} className="text-sm">
+      <div className="grid gap-1">
+        <h2 id={id} className="font-medium text-base">
           {title}
-        </CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent className={className ?? "px-4"}>{children}</CardContent>
-    </Card>
+        </h2>
+        {description && <p className="text-muted-foreground text-sm">{description}</p>}
+      </div>
+      <div className={cn("text-sm", className)}>{children}</div>
+    </section>
   );
 }
