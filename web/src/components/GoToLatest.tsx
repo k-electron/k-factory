@@ -1,6 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { FieldNoteRoom } from "./ComposeField";
 import { usePresence } from "./presence";
 
 /**
@@ -59,12 +60,9 @@ export function GoToLatest({
             </Button>
           </div>
         ) : null}
-        {/* Room for the note over the Compose field, sized as it is, so Go to latest sits 12 px
-            above it whether or not it shows (ticket 234's foot). Never drawn, and its height
-            never changes, so Go to latest coming and going moves nothing. */}
-        <div aria-hidden className="invisible border-t py-1 text-sm">
-          {" "}
-        </div>
+        {/* Go to latest sits 12 px above the note over the Compose field, whether or not the
+            note shows (ticket 234's foot). */}
+        <FieldNoteRoom />
       </div>
       {/* Always there, so a reader hears it as its words arrive, once each time. */}
       <p role="status" className="sr-only">
