@@ -61,6 +61,29 @@ const decorLoops = async (page: Page) =>
 
 const WASH = [{ on: "home-wash", name: "decor-drift" }];
 
+/** The Workspace cards' entrances on Home: what each runs, its delay and when it ends. */
+const entrances = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) =>
+        (animation.effect as KeyframeEffect).target?.matches("main li, main li *"),
+      )
+      .map((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        return {
+          name: (animation as CSSAnimation).animationName,
+          delay: Number(timing?.delay),
+          endTime: Number(timing?.endTime),
+          duration: Number(timing?.duration),
+        };
+      }),
+  );
+
+/** How many animations have run on the Workspace cards since the page loaded. */
+const cardMotions = async (page: Page) =>
+  (await recorded(page)).filter((each) => each.on === "workspace-card").length;
+
 for (const scheme of ["light", "dark"] as const) {
   test(`in ${scheme}, Home's wash drifts and every line of text on Home reads over it`, async ({
     page,
@@ -153,4 +176,66 @@ test("Home's first draw shifts nothing and blocks no frame for long", async ({
   expect(blocked).toBeLessThan(100);
   expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("on the first draw the Workspace cards rise in a step apart, in place within 700 ms", async ({
+  page,
+}) => {
+  await workspaces(3);
+  await page.goto(h.base);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  const rises = await entrances(page);
+  expect(rises.map((rise) => rise.name)).toEqual(Array(3).fill("decor-rise"));
+  expect(rises.map((rise) => rise.delay)).toEqual([0, 40, 80]);
+  for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
+  await page.waitForTimeout(800);
+  expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("a card can be tapped while it is still rising", async ({ page }) => {
+  const [id] = await workspaces(3);
+  await page.goto(h.base);
+  const first = page.getByRole("main").getByRole("listitem").first();
+  await first.waitFor();
+  // Where the card will be: its layout box, which the rise doesn't move.
+  const box = await first.evaluate((el) => {
+    const { left, top, width, height } = (el as HTMLElement).getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 - 8 };
+  });
+  expect((await entrances(page)).length).toBeGreaterThan(0);
+  await page.touchscreen.tap(box.x, box.y);
+  await expect(page).toHaveURL(`${h.base}/w/${id}`);
+});
+
+test("a refresh from the Host doesn't rise the cards again", async ({ page }) => {
+  const [id] = await workspaces(3);
+  await page.goto(h.base);
+  const first = page.getByRole("main").getByRole("listitem").first();
+  await expect(first).toContainText("0 in the Idea queue");
+  await page.waitForTimeout(900);
+  const rose = await cardMotions(page);
+  expect(rose).toBe(3);
+  await h.api("POST", `/api/workspaces/${id}/ideas`, { title: "Dark mode" });
+  await expect(first).toContainText("1 in the Idea queue");
+  await page.waitForTimeout(300);
+  expect(await cardMotions(page)).toBe(rose);
+  expect(await entrances(page)).toEqual([]);
+});
+
+test("under reduced motion the cards fade in together at close", async ({ page }) => {
+  await workspaces(3);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(h.base);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  const fades = await entrances(page);
+  expect(fades).toHaveLength(3);
+  for (const fade of fades)
+    expect(fade).toEqual(
+      expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
+    );
+  await page.waitForTimeout(400);
+  const moved = (await recorded(page)).filter((each) => each.on === "workspace-card");
+  expect(moved.map((each) => each.properties)).toEqual(Array(3).fill(["opacity"]));
+  expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
 });
