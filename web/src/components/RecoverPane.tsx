@@ -221,7 +221,7 @@ function ConversationRow({
               ) : null}
             </span>
             {conversation.lastReply ? (
-              <ItemDescription className="line-clamp-2 text-sm">
+              <ItemDescription className="text-pretty">
                 {conversation.lastReply}
               </ItemDescription>
             ) : null}
