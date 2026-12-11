@@ -159,7 +159,12 @@ function IdeaDetails({
   return (
     <>
       <SheetHeader>
-        <SheetTitle>{idea.title}</SheetTitle>
+        <SheetTitle>
+          {/* Sized to its words: a Move's page change carries them to the Session's title. */}
+          <span data-idea-title={idea.id} className="inline-block max-w-full">
+            {idea.title}
+          </span>
+        </SheetTitle>
         <SheetDescription>
           {idea.doneAt !== null
             ? "Done"
@@ -474,7 +479,9 @@ function OpenSession({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate({ page: "terminal", sessionId: last.id })}
+            onClick={() =>
+              navigate({ page: "terminal", sessionId: last.id }, null, idea.id)
+            }
           >
             <TerminalSquare /> Terminal
           </Button>
@@ -672,7 +679,13 @@ function SessionItem({
               size="icon"
               className="size-8"
               aria-label="Open terminal"
-              onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+              onClick={() =>
+                navigate(
+                  { page: "terminal", sessionId: session.id },
+                  null,
+                  session.ideaId ?? undefined,
+                )
+              }
             >
               <TerminalSquare />
             </Button>

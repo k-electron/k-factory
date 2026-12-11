@@ -15,6 +15,7 @@ import { PLAN_LINES } from "../meters";
 import { navigate } from "../route";
 import {
   chooseView,
+  ideaOpenedHere,
   isSessionView,
   onPromptTyped,
   openingView,
@@ -81,7 +82,9 @@ export function TerminalPage({
   const [lineStarted, setLineStarted] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
-  const idea = state.ideas.find((i) => i.id === session?.ideaId);
+  // Opened by a Move, the page names its Idea before the state has the new Session (ticket 189).
+  const [openedFor] = useState(ideaOpenedHere);
+  const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
   const stage = state.stages.find((s) => s.id === session?.stageId);
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
   const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
@@ -190,6 +193,7 @@ export function TerminalPage({
                 : undefined
           }
           onBack={back}
+          idea={idea?.id}
           // One notice at a time (design language 3.2): this Session's own end outranks it,
           // and so does the Waiting notice, since Waiting needs the Owner and Limited goes by
           // itself.
