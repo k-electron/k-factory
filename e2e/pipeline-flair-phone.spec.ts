@@ -95,6 +95,30 @@ const stopNames = (line: Locator) =>
 
 const underline = (page: Page) => page.locator('[data-slot="tab-underline"]');
 
+/**
+ * Where an underline is drawn, against the Flows tab bar that scrolls sideways and so clips what
+ * hangs below it: the part of it the Owner can see, as a share of its height.
+ */
+const shownShare = (page: Page, which: "glider" | "selected tab") =>
+  page.getByRole("tablist", { name: "Flows" }).evaluate((list, which) => {
+    const box = list.getBoundingClientRect();
+    const bottom = box.top + list.clientTop + list.clientHeight;
+    const rect = (() => {
+      if (which === "glider")
+        return list.querySelector('[data-slot="tab-underline"]')?.getBoundingClientRect();
+      const tab = list.querySelector('[role="tab"][data-state="active"]');
+      if (!tab) return undefined;
+      const after = getComputedStyle(tab, "::after");
+      const tabBox = tab.getBoundingClientRect();
+      const height = Number.parseFloat(after.height);
+      const top = tabBox.bottom + Number.parseFloat(after.bottom) * -1 - height;
+      return { top, bottom: top + height, height };
+    })();
+    if (!rect || rect.height === 0) return 0;
+    const seen = Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, box.top));
+    return seen / rect.height;
+  }, which);
+
 /** WCAG's contrast ratio between two CSS colours, read back as sRGB through a canvas. */
 function contrast(page: Page, one: string, other: string): Promise<number> {
   return page.evaluate(
@@ -196,6 +220,8 @@ for (const scheme of ["light", "dark"] as const) {
       expect(Math.abs(b.width - a.width)).toBeLessThan(1);
     };
     await sitsUnder("Grill");
+    // Drawn inside the tab bar, not clipped by its sideways scroll.
+    expect(await shownShare(page, "glider")).toBe(1);
     const colourOf = (color: string) => computedColour(page, `var(--flow-${color})`);
     await expect(bar).toHaveCSS("background-color", await colourOf(grill.color));
     expect(
@@ -209,6 +235,7 @@ for (const scheme of ["light", "dark"] as const) {
     });
     expect(shift).toBeLessThan(0.001);
     await sitsUnder("Diagnose");
+    expect(await shownShare(page, "glider")).toBe(1);
     const diagnoseColour = await colourOf(diagnose.color);
     await expect(bar).toHaveCSS("background-color", diagnoseColour);
     expect(
@@ -374,6 +401,7 @@ test("under reduced motion the line fades in together at close, the underline cr
   await expect
     .poll(after)
     .toEqual({ opacity: "1", property: "opacity", duration: "0.2s" });
+  expect(await shownShare(page, "selected tab")).toBe(1);
 
   await page.getByRole("tab", { name: /Grill/ }).click();
   await expect(line).toContainText("Search");
