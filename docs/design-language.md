@@ -154,6 +154,71 @@ Pick by the job (2), then check the phone note. A hand-built component is allowe
 shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar, the status
 line), and it follows shadcn's style and these tokens.
 
+**From intent to UI (ADR 0047).** Every control starts from what the Owner is trying to do,
+never from what is on screen now. Answer in order: what the Owner is doing (going somewhere,
+looking, choosing, acting, entering text); how many options or actions there are, and whether
+the set is fixed or can grow; how often it comes up; what a mistake costs. Then take the row
+below, and the section it names for the detail. A set **can grow** when its members come from the
+Owner's settings (Stages, Routes), from data (Workspaces, Ideas, Sessions, folders,
+conversations) or from the product as it gains features (Flows: Decide came later); judge it at
+three times today's count. A set is
+**fixed** only when the product closes it (the Appearances, the Reading and Terminal views).
+
+| The Owner is                                 | The set                          | Use                                                                                    | Not                                                   |
+| -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Going to a place                             |                                  | Page (2.1, 3.1)                                                                        | A sheet or Dialog                                     |
+| Looking at one thing and acting on it        |                                  | Sheet over its list (2.1)                                                              | A page; a Dialog                                      |
+| Creating something small                     | One to three fields              | Dialog, or an inline form under its list (3.5, 3.8)                                    | A sheet; steps                                        |
+| Editing what exists                          |                                  | Inline, saving on its own (3.5)                                                        | A Dialog; an Edit button; Save                        |
+| Seeing the detail behind a value             |                                  | Popover, by tap (2.1)                                                                  | Hover; a Dialog                                       |
+| Doing what can't be undone                   |                                  | AlertDialog naming the item, opened by an outline Button (2.3, 3.4)                    | A default Button to open it; one by frequent controls |
+| Doing what the view is for                   | One action                       | Button, default, in the first screen on a phone (3.4)                                  | In a menu; below the fold; a gesture only (20)        |
+| Doing one thing to one of several objects    | Two or three, fixed              | A Button each, the likely one default                                                  |                                                       |
+|                                              | Four or more, or can grow        | Select of the objects, on the likely one, and one default Button for the verb (2.3)    | A Button per object                                   |
+|                                              | Past about ten                   | Combobox and one default Button (2.3)                                                  | A Select the Owner scrolls                            |
+| Doing other things to one thing              | One or two                       | Outline or ghost Buttons beside the primary                                            |                                                       |
+|                                              | Three or more, or can grow       | More: a DropdownMenu (2.1)                                                             | A row of Buttons; the primary in the menu             |
+| Choosing a value that applies at once        | Two to four, fixed, short labels | ToggleGroup (2.3)                                                                      |                                                       |
+|                                              | Two to five, each needing a line | RadioGroup (2.3)                                                                       |                                                       |
+|                                              | More, or can grow                | Select; past about ten, Combobox (2.3)                                                 | Buttons; a RadioGroup                                 |
+|                                              | On or off                        | Switch (2.3)                                                                           | A Checkbox outside a form                             |
+| Moving between sections of different content | Fixed, fits the phone's width    | Tabs (2.3)                                                                             |                                                       |
+|                                              | Can outgrow the width            | Tabs that scroll sideways, the open one in view; what needs the Owner still shows (17) | Tabs that wrap or shorten their words                 |
+| Going into one of many things                | Can grow                         | Item rows, or Cards on Home (2.4); a filter once they pass a screen (3.11)             | A Select to navigate; a Button per thing              |
+| Marking several of a set                     | Can grow                         | Checkbox rows (2.3)                                                                    | A ToggleGroup                                         |
+| Picking a folder on the Host                 | Can grow, nested                 | Breadcrumb and rows (3.11)                                                             | Typing a path                                         |
+
+The rules behind the rows:
+
+- **One verb, one Button.** Buttons that differ only in what they act on are one action. Two or
+  three in a fixed set may show side by side; past that, or where the set can grow, a choosing
+  control picks the object and one Button does the verb, naming the result as every button does
+  (`Start Grill`, section 4).
+- **The primary action is never hidden** (3.4): not in a menu, not below the first screen on a
+  phone, not only behind a gesture. At most three actions show together, the primary and two
+  others; the rest go under More.
+- **A control fits its set as it grows.** Pick it for the set's largest likely size; a Select
+  opens on the likely option, so the common case stays one tap (12).
+- **Group by job, order by use** (25): what belongs to one decision sits together under one
+  label; the most frequent comes first and in the thumb's reach (19); what destroys sits apart at
+  the foot (3.7).
+- **No step that decides nothing:** a picker with one option is just its action; an empty set is
+  an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
+  open a Dialog (3.5).
+- **Check it on a phone** with the set at three times its size: the place's own content and its
+  primary action stay in the first screen (5, 1.3).
+
+**Worked example: starting an Idea.** An Idea in the Idea queue is started on a Flow from its
+sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
+thing (start) to one of several objects (the Flows): eight with the defaults, and a set that
+grows with the product, as Decide did. The guide's row is a Select of
+the Flows, opening on Grill (the main Flow), and one default Button that names the result,
+`Start Grill`, changing with the choice. The common case stays one tap; another Flow is two more.
+Not a Button per Flow: at the 44 px target, eight Buttons and their gaps take 408 px, about half
+a phone's screen, push the Idea's title and notes out of the first screen, make every Flow look
+like the primary action, and need one more Button for each new Flow. The same job looks the same
+everywhere (25): Add decision picks its Flow the same way.
+
 ### 2.1 Places: where content opens
 
 | Component                       | Use when                                                                                                   | Not when                                                | Phone                                                                                                                         |
@@ -165,7 +230,7 @@ line), and it follows shadcn's style and these tokens.
 | Popover                         | The detail behind a glanceable value (a meter, a count)                                                    | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                  |
 | Tooltip                         | The name of an icon button on a fine pointer                                                               | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                              |
 | DropdownMenu                    | Three or more secondary actions on one thing                                                               | One or two actions; the primary action                  | A list of 44 px rows                                                                                                          |
-| HoverCard, ContextMenu, Command | Not used: hover and right-click don't exist on a phone, a long-press is a drag, and there is no search yet |                                                         |                                                                                                                               |
+| HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; Command only inside a Combobox (2.3) |                                                         |                                                                                                                               |
 
 ### 2.2 Status and feedback
 
@@ -192,7 +257,8 @@ line), and it follows shadcn's style and these tokens.
 | ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
 | Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                         | A setting                                                    |
 | RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                      | Many options                                                 |
-| Select                       | One of many, or where space is short: the Stage picker, an Override                                                             | Two or three options, which show instead (22)                |
+| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                             | Two or three fixed options, which show (22); past about ten  |
+| Combobox (Popover, Command)  | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
 | Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
 | Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
 | Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools                                                   | More than two levels (13)                                    |
