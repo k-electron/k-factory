@@ -20,16 +20,6 @@ export const LEVEL_TEXT: Record<MeterLevel, string> = {
 };
 
 /**
- * A level's colour as the fill's `color`, which its tip brightening follows (ticket 245): a
- * change of level transitions `color`, so the brightening changes with it, smoothly.
- */
-const LEVEL_INK: Record<MeterLevel, string> = {
-  neutral: "text-muted-foreground",
-  attention: "text-status-attention",
-  danger: "text-destructive",
-};
-
-/**
  * The fill's finish (ticket 245, Stripe's gradients): it brightens towards its tip, from its
  * level's colour to the same colour lighter in OKLCH, keeping its chroma and hue, so the level's
  * colour is still the one colour it shows. Where a browser can't derive a colour this way, the
@@ -118,7 +108,9 @@ export function Meter({
           // Scaled from its start rather than slid in, so its finish spans the fill it shows.
           "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
           LEVEL_FILL[level],
-          LEVEL_INK[level],
+          // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
+          // a change of level transitions `color`, so the brightening changes with it.
+          LEVEL_TEXT[level],
         )}
         style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
       />
