@@ -72,6 +72,29 @@ test("opening a section's address shows its heading at the top, under the sticky
   });
 });
 
+test("opening a section's address moves only the page's content: the TopBar and bar stay put", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  // Everything drawn and done moving before the address changes: while the folder picker
+  // example's rows fade in, they hold what a screen reader alone reads of them.
+  await expect(page.getByText("Alpha app")).toBeAttached();
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((each) => each.effect?.getComputedTiming().endTime !== Infinity)
+        .map((each) => each.finished),
+    ),
+  );
+  const before = await stickyBar(page).boundingBox();
+  await page.goto(`${h.base}/settings/design#3.11`);
+  await expect(heading(page, "3.11 Picking a folder on the Host")).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeInViewport();
+  expect((await stickyBar(page).boundingBox())?.y).toBe(before?.y);
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop)).toBe(0);
+});
+
 test("the Sections index lists every section by part, each a link to its address", async ({
   page,
 }, testInfo) => {
