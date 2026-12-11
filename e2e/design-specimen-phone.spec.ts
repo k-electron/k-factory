@@ -197,3 +197,33 @@ test("with reduced motion, open and close fade at the close timing and hover kee
     }),
   ]);
 });
+
+test("the Design page shows the app's own notices and words, as the design language asks", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const section = (name: string) => page.getByRole("region", { name, exact: true });
+
+  // 2.2: the Exited notice in the app's words, never "ended" (design language 4).
+  await expect(
+    section("2.2 Status and feedback").getByText("Claude Code has exited"),
+  ).toBeVisible();
+
+  // 2.3: a destructive Button is only the confirm inside its AlertDialog; what opens it is an
+  // outline Button.
+  const choosing = section("2.3 Choosing and acting");
+  await choosing.getByRole("button", { name: "Delete Idea" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+
+  // 3.3: a failed read offers Retry.
+  const states = section("3.3 States");
+  await states.getByRole("radio", { name: "Failed" }).click();
+  await expect(states.getByRole("button", { name: "Retry" })).toBeVisible();
+
+  // 3.10: the page notice is the app's own Host notice, in its attention band with the data's age.
+  const notices = section("3.10 Situational feedback and page notices");
+  await expect(notices.getByText("Can't reach the Host")).toBeVisible();
+  await expect(notices.getByText(/^Last read 2 min ago\./)).toBeVisible();
+});
