@@ -254,6 +254,8 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --default-transition-duration: var(--motion-hover-duration);
   --font-mono: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The Code style's size (design language 1.2), for a code field on a fine pointer. */
+  --text-code: 0.8125rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
