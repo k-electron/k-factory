@@ -1,6 +1,7 @@
 # Scans pnpm-lock.yaml (dev dependencies included) for known vulnerabilities with Google's
-# OSV-Scanner (PRINCIPLES.md 5), on pull requests to main, on main, and weekly. It fails the
-# run when it finds one. Accepted findings go in osv-scanner.toml.
+# OSV-Scanner (PRINCIPLES.md 5); it ran on pull requests to main, on main, and weekly (now only
+# by hand, below), and `pnpm ci:local` runs the same scan. It fails the run when it finds one.
+# Accepted findings go in osv-scanner.toml.
 name: OSV-Scanner
 
 # Off until the Owner turns it back on: the account's Actions minutes ran out, so the same scan

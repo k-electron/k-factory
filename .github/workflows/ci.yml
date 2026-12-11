@@ -1,6 +1,7 @@
-# Runs on pull requests to main and on main only: everything else is checked locally before a
-# push (PRINCIPLES.md 6). Ubuntu, with tmux from apt; the Mac-only install steps are checked
-# by hand on the Host.
+# Ran on pull requests to main and on main (now only by hand, below); everything else is checked
+# locally before a push (PRINCIPLES.md 6), and `pnpm ci:local` runs these same checks on a
+# checkout. Ubuntu, with tmux from apt; the Mac-only install steps are checked by hand on the
+# Host.
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
 # minutes: a private repo's runner has 2 vCPUs, so Playwright and Vitest each get one worker
