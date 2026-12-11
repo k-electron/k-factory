@@ -182,3 +182,37 @@ describe("Decor colours in each Appearance", () => {
     });
   }
 });
+
+/** A colour as `#rrggbb`, as the screen shows it. */
+function hexOf(colour: string): string {
+  return `#${linear(colour)
+    .map((c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055))
+    .map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * Ticket 243: the Idea sheet opens in its Flow's colour, a wash in the Flow's hue at the wash
+ * alpha across its header, so the title and the line under it read over the wash of every Flow.
+ */
+describe("the Idea sheet's header over its Flow's wash", () => {
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, text reaches 4.5:1 over every Flow's wash`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      const belowBar: string[] = [];
+      for (const flow of FLOWS) {
+        const backdrop = blend(
+          hexOf(value(scheme, flow)),
+          hexOf(value(scheme, "--background")),
+          alpha,
+        );
+        for (const name of ["--foreground", "--muted-foreground"]) {
+          const ratio = contrast(value(scheme, name), backdrop);
+          if (ratio < 4.5) belowBar.push(`${name} over ${flow}: ${ratio.toFixed(2)}`);
+        }
+      }
+      expect(belowBar).toEqual([]);
+    });
+  }
+});
