@@ -146,9 +146,11 @@ test("a Move carries the chip down from Grill to Spec, moving only its transform
 }) => {
   const { move } = await board(page);
   await move("Spec");
-  await expect.poll(() => scripted(page)).toHaveLength(1);
-  const [slide] = await scripted(page);
-  expect(slide?.on).toBe("Faster sync");
+  // The Stops it passes glide too (ticket 188); this is the chip's own slide.
+  const chipSlides = async () =>
+    (await scripted(page)).filter((each) => each.on === "Faster sync");
+  await expect.poll(chipSlides).toHaveLength(1);
+  const [slide] = await chipSlides();
   // On the phone the line runs down the screen, so the chip starts above where it lands.
   expect(slide?.from).toMatch(/^translate\(-?[\d.]+px, -[\d.]+px\)$/);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
