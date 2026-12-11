@@ -165,6 +165,21 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
   // Its neighbour slid up into the room it left, by transform.
   const slides = (await recorded(page)).filter((each) => each.kind === "script");
   expect(slides.map((each) => each.on)).toContain("Search");
+  // Over the opening motion, as the tokens give it, not a blink.
+  expect(slides.find((each) => each.on === "Search")?.durationMs).toBe(300);
+  // It lifted from its own place into the tilted pose, over the hover timing.
+  const lift = slides.find((each) =>
+    ["translate", "rotate", "scale"].every((property) =>
+      each.properties.includes(property),
+    ),
+  );
+  expect(lift?.durationMs).toBe(100);
+  // The line's old drawing faded out as the new one faded in.
+  const lines = (await glides(page)).filter(
+    (each) => each.kind === "animation" && each.on === "svg",
+  );
+  expect(lines.length).toBeGreaterThanOrEqual(2);
+  for (const fade of lines) expect(fade.properties).toEqual(["opacity"]);
   expect(outsideTheRule(await glides(page))).toEqual([]);
 });
 
@@ -280,6 +295,7 @@ test("with reduced motion, a drop and a new Idea fade in place rather than slide
       on: each.on,
       properties: ["opacity"],
     });
-    expect(each.durationMs).toBeGreaterThan(0);
+    // A fade the eye can follow, at the closing timing or the hover timing, never a blink.
+    expect(each.durationMs).toBeGreaterThanOrEqual(100);
   }
 });
