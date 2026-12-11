@@ -46,6 +46,31 @@ async function grilling(): Promise<{ idea: Idea; sessionId: string }> {
   return { idea, sessionId };
 }
 
+/**
+ * A new Idea, moved to Grill, whose Claude Code has launched but not yet reported its
+ * conversation; `release` lets it report.
+ */
+async function unreportedSession(): Promise<{
+  idea: Idea;
+  sessionId: string;
+  launchedWith: string;
+  release: () => void;
+}> {
+  const release = h.holdReady();
+  const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
+    .body;
+  const idea = (
+    await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "Faster sync" })
+  ).body;
+  const sessionId = await moveTo(idea.id, "Grill");
+  const launchedWith = await eventually(() => {
+    const id = h.launches()[0]?.args[1];
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    return id as string;
+  });
+  return { idea, sessionId, launchedWith, release };
+}
+
 async function stateOf(
   sessionId: string,
 ): Promise<AppState["sessions"][number]["state"]> {
@@ -75,8 +100,8 @@ async function reportedOtherThan(sessionId: string, other: string): Promise<stri
 }
 
 /**
- * Stops the `tmux wait-for` k-factory runs until Session `id` is ready, as a busy machine can
- * leave a process unscheduled. Returns what lets it run again, safe to call twice.
+ * Stops the `tmux wait-for` k-factory runs until Session `id` is ready, as a busy Host can
+ * leave a process unscheduled for a while. Returns what lets it run again, safe to call twice.
  */
 async function stallReadyWait(id: string): Promise<() => void> {
   const pids = await eventually(() => {
@@ -180,20 +205,7 @@ describe("carrying on resumes the conversation a Session last reported (#148)", 
   });
 
   test("a Session whose Claude Code never reported keeps the conversation it launched with", async () => {
-    const release = h.holdReady();
-    const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
-      .body;
-    const idea = (
-      await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
-        title: "Faster sync",
-      })
-    ).body;
-    const sessionId = await moveTo(idea.id, "Grill");
-    const launchedWith = await eventually(() => {
-      const id = h.launches()[0]?.args[1];
-      expect(id).toMatch(/^[0-9a-f-]{36}$/);
-      return id as string;
-    });
+    const { idea, sessionId, launchedWith, release } = await unreportedSession();
     await h.tmux.killServer();
     await eventually(async () => expect(await stateOf(sessionId)).toBe("stopped"));
     release();
@@ -210,21 +222,8 @@ describe("carrying on resumes the conversation a Session last reported (#148)", 
   test("a Move while the killed tmux server is still going waits for it, keeping the launch conversation", async () => {
     // Ticket 207: tmux goes only once its last client has left. k-factory's own wait for this
     // Session to be ready is one, so stalling it holds tmux in its last moments, where it
-    // lists no Sessions but turns a new one away, as a loaded machine does by chance.
-    const release = h.holdReady();
-    const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
-      .body;
-    const idea = (
-      await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
-        title: "Faster sync",
-      })
-    ).body;
-    const sessionId = await moveTo(idea.id, "Grill");
-    const launchedWith = await eventually(() => {
-      const id = h.launches()[0]?.args[1];
-      expect(id).toMatch(/^[0-9a-f-]{36}$/);
-      return id as string;
-    });
+    // lists no Sessions but turns a new one away, as a busy Host does by chance.
+    const { idea, sessionId, launchedWith, release } = await unreportedSession();
     const resume = await stallReadyWait(sessionId);
     try {
       await h.tmux.killServer();

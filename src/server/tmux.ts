@@ -119,9 +119,11 @@ const SERVER_OPTIONS: string[][] = [
 
 /**
  * How long a new Session waits for a killed tmux server to finish going. It goes as soon as its
- * clients have left, which takes moments even on a loaded machine.
+ * clients have left, which takes moments even on a busy Host.
  */
 const EXITING_SERVER_WAIT_MS = 5000;
+/** How often a new Session tries again while that server is going. */
+const EXITING_SERVER_POLL_MS = 50;
 
 /** Whether tmux failed because its server was going as the command reached it. */
 function fromExitingServer(error: unknown): boolean {
@@ -226,7 +228,7 @@ export class TmuxDriver {
         return await this.startSession(id, folder, program, args);
       } catch (error) {
         if (!fromExitingServer(error) || Date.now() > deadline) throw error;
-        await new Promise((done) => setTimeout(done, 50));
+        await new Promise((done) => setTimeout(done, EXITING_SERVER_POLL_MS));
       }
     }
   }
