@@ -89,7 +89,7 @@ export const COLOUR_ROLES: ColourRole[] = [
 ];
 
 /** Design language 1.6: the motion tokens, each `--motion-<name>-duration` and `-easing`. */
-export const MOTION_TOKENS = ["open", "close", "hover"] as const;
+export const MOTION_TOKENS = ["open", "close", "hover", "reveal"] as const;
 export type MotionToken = (typeof MOTION_TOKENS)[number];
 
 /**
@@ -106,6 +106,7 @@ export const MOTION_USES: Record<MotionToken, string> = {
   open: "Anything appearing: sheets, dialogs, popovers, menus",
   close: "Anything leaving",
   hover: "Hover and press feedback",
+  reveal: "Decoration rising into place: an entrance, a line drawing in",
 };
 
 export interface SpecimenSection {
