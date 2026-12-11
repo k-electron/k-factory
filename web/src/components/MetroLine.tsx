@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { ChevronDown } from "lucide-react";
 import {
+  type CSSProperties,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -18,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { FlowColor } from "../../../src/shared/pipeline.ts";
 import type { Stage } from "../api";
+import { stagger, useFirstDraw } from "../decoration";
 import type { DropTarget, Reach } from "../drag";
 import { flowBorder, flowText } from "../flowColor";
 import { arcLevels, type MetroStop, metroGraph, type Track } from "../metro";
@@ -31,7 +33,9 @@ export type Axis = "column" | "row";
  * back Routes arc beside it, the back ones dashed. It runs top to bottom (`column`) on a phone
  * and in the panel beside the terminal, and left to right (`row`) on a wide screen, with Route
  * names on the arcs. Each stop takes a dropped chip (#96): while one is dragged, the stops it
- * could land on light up in the line's colour and the others dim.
+ * could land on light up in the line's colour and glow softly in it, and the others dim
+ * (ticket 241). On its first draw the line draws in: its Stops rise from the first to Done, 40 ms
+ * apart, and each segment grows along the line as its Stop rises (design language 1.6 and 3.12).
  */
 export function MetroLine({
   lineKey,
@@ -42,6 +46,7 @@ export function MetroLine({
   content,
   reach,
   doneOpen,
+  drawIn,
 }: {
   /** Names the line among the board's lines, for the stops' drop targets. */
   lineKey: string;
@@ -58,8 +63,15 @@ export function MetroLine({
   reach: (target: DropTarget) => Reach;
   /** Whether Done is open, and how the Owner opens or folds it. */
   doneOpen: Fold;
+  /**
+   * Whether the line draws in when it first shows: on a Workspace's first draw, or a Flow tab
+   * shown for the first time. Read once, so a refresh or a Move never draws it in again.
+   */
+  drawIn: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const [entering] = useState(drawIn);
+  const drawingIn = useFirstDraw() && entering;
   const graph = metroGraph(stages);
   const levels = arcLevels(graph);
   const height = Math.max(-1, ...levels.values()) + 1;
@@ -77,12 +89,22 @@ export function MetroLine({
           : { paddingLeft: COLUMN.base + height * COLUMN.step + 4 }
       }
     >
-      <LineLayer drawn={drawn} labels={axis === "row"} mainLine={flowText(color)} />
-      {graph.stops.map((stop) => (
+      <LineLayer
+        drawn={drawn}
+        labels={axis === "row"}
+        mainLine={flowText(color)}
+        grow={
+          drawingIn
+            ? { axis, order: new Map(graph.stops.map((stop, index) => [stop.id, index])) }
+            : undefined
+        }
+      />
+      {graph.stops.map((stop, index) => (
         <Stop
           key={stop.id}
           stop={stop}
           axis={axis}
+          entrance={drawingIn ? index : undefined}
           count={count(stop.id)}
           fold={stop.id === DONE ? doneOpen : undefined}
           drop={{ target: { lineKey, stop: stop.id }, reach, color }}
@@ -120,6 +142,7 @@ export interface Fold {
 export function Stop({
   stop,
   axis,
+  entrance,
   count,
   fold,
   drop,
@@ -127,6 +150,8 @@ export function Stop({
 }: {
   stop: MetroStop;
   axis: Axis;
+  /** Its place on a line drawing in: it rises after the Stops before it. None stays put. */
+  entrance?: number;
   count: number;
   /** Done: its name opens and folds what sits beside it. */
   fold?: Fold;
@@ -145,6 +170,32 @@ export function Stop({
     "data-reachable": lit ? "" : undefined,
     "data-dimmed": reach === "out" ? "" : undefined,
   };
+  // The pill and what sits beside it rise together; the Stop itself stays for the glide.
+  const rise =
+    entrance === undefined
+      ? {}
+      : {
+          "data-entrance": `stop:${stop.id}`,
+          className: "decor-rise",
+          style: stagger(entrance),
+        };
+  // Soft light in the Flow's colour behind a Stop a held chip can reach; it fades by opacity.
+  const glow = (
+    <span
+      aria-hidden
+      data-slot="reach-glow"
+      data-on={lit ? "" : undefined}
+      className={cn(
+        "decor-glow top-0 h-7 w-28",
+        axis === "row" ? "left-1/2 -translate-x-1/2" : "left-0",
+      )}
+      style={
+        drop?.color
+          ? ({ "--decor-glow-colour": `var(--flow-${drop.color})` } as CSSProperties)
+          : undefined
+      }
+    />
+  );
   const name = (
     <>
       <span className="truncate">{stop.name}</span>
@@ -176,17 +227,22 @@ export function Stop({
           data-glide={glide}
           className={section}
         >
+          {glow}
           <CollapsibleTrigger
             data-stop={stop.id}
             {...marks}
+            {...rise}
             className={cn(
               pill,
               "group cursor-pointer border-dashed outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              rise.className,
             )}
           >
             {name}
           </CollapsibleTrigger>
-          <CollapsibleContent className={beside}>{children}</CollapsibleContent>
+          <CollapsibleContent {...rise} className={cn(beside, rise.className)}>
+            {children}
+          </CollapsibleContent>
         </section>
       </Collapsible>
     );
@@ -198,10 +254,13 @@ export function Stop({
       data-glide={glide}
       className={section}
     >
-      <div data-stop={stop.id} {...marks} className={pill}>
+      {glow}
+      <div data-stop={stop.id} {...marks} {...rise} className={cn(pill, rise.className)}>
         {name}
       </div>
-      <div className={beside}>{children}</div>
+      <div {...rise} className={cn(beside, rise.className)}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -341,11 +400,14 @@ function LineLayer({
   drawn,
   labels,
   mainLine,
+  grow,
 }: {
   drawn: Drawing;
   labels: boolean;
   /** The class that colours the main line, up to Done, which stays uncoloured. */
   mainLine: string;
+  /** While the line draws in: its axis, and each Stop's place, for when its segments grow. */
+  grow?: Grow;
 }) {
   const last = useRef(drawn);
   const [fading, setFading] = useState<{ gone: Drawing; turn: number }>();
@@ -363,6 +425,7 @@ function LineLayer({
         <Lines
           key={`gone-${fading.turn}`}
           drawn={fading.gone}
+          grow={undefined}
           labels={labels}
           mainLine={mainLine}
           fade="out"
@@ -374,6 +437,7 @@ function LineLayer({
       <Lines
         key={`lines-${turn.current}`}
         drawn={drawn}
+        grow={grow}
         labels={labels}
         mainLine={mainLine}
         fade={turn.current > 0 ? "in" : undefined}
@@ -392,17 +456,37 @@ const FADE = {
   out: "motion-fade-out var(--motion-open-duration) var(--motion-open-easing) both",
 };
 
+/** How a line drawing in grows: along its axis, each segment as the Stop it leaves rises. */
+interface Grow {
+  axis: Axis;
+  order: Map<string, number>;
+}
+
+/** A segment's entrance: it grows from its start along the line, after its Stop's delay. */
+function growing(grow: Grow | undefined, line: Track, key: string) {
+  if (!grow) return {};
+  const from = Math.min(grow.order.get(line.from) ?? 0, grow.order.get(line.to) ?? 0);
+  return {
+    "data-entrance": `segment:${key}`,
+    className: grow.axis === "column" ? "decor-grow-y" : "decor-grow-x",
+    // The growth is measured from the segment's own box, not the drawing's.
+    style: { ...stagger(from), transformBox: "fill-box" },
+  } as const;
+}
+
 /** One drawing of the lines. The one hand-rolled piece of the line, in shadcn's tokens. */
 function Lines({
   drawn,
   labels,
   mainLine,
+  grow,
   fade,
   onFaded,
 }: {
   drawn: Drawing;
   labels: boolean;
   mainLine: string;
+  grow: Grow | undefined;
   fade?: "in" | "out";
   onFaded?: () => void;
 }) {
@@ -436,6 +520,7 @@ function Lines({
           }
         >
           <path
+            {...growing(grow, line, key)}
             d={d}
             data-line-kind={line.kind}
             fill="none"

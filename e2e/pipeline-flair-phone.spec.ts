@@ -95,17 +95,29 @@ const stopNames = (line: Locator) =>
 
 const underline = (page: Page) => page.locator('[data-slot="tab-underline"]');
 
-/** WCAG's contrast ratio between two `rgb(…)` colours. */
-function contrast(one: string, other: string): number {
-  const luminance = (rgb: string) => {
-    const [r = 0, g = 0, b = 0] = (rgb.match(/[\d.]+/g) ?? []).map(Number).map((c) => {
-      const s = c / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [a, b] = [luminance(one), luminance(other)];
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+/** WCAG's contrast ratio between two CSS colours, read back as sRGB through a canvas. */
+function contrast(page: Page, one: string, other: string): Promise<number> {
+  return page.evaluate(
+    ({ one, other }) => {
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) throw new Error("no 2d canvas");
+      const luminance = (colour: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        const [r = 0, g = 0, b = 0] = [...context.getImageData(0, 0, 1, 1).data].map(
+          (c) => {
+            const s = c / 255;
+            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          },
+        );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const [a, b] = [luminance(one), luminance(other)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    },
+    { one, other },
+  );
 }
 
 for (const scheme of ["light", "dark"] as const) {
@@ -187,7 +199,7 @@ for (const scheme of ["light", "dark"] as const) {
     const colourOf = (color: string) => computedColour(page, `var(--flow-${color})`);
     await expect(bar).toHaveCSS("background-color", await colourOf(grill.color));
     expect(
-      contrast(await colourOf(grill.color), PRIMER_BACKGROUND[scheme]),
+      await contrast(page, await colourOf(grill.color), PRIMER_BACKGROUND[scheme]),
     ).toBeGreaterThanOrEqual(3);
 
     await page.waitForTimeout(900);
@@ -199,7 +211,9 @@ for (const scheme of ["light", "dark"] as const) {
     await sitsUnder("Diagnose");
     const diagnoseColour = await colourOf(diagnose.color);
     await expect(bar).toHaveCSS("background-color", diagnoseColour);
-    expect(contrast(diagnoseColour, PRIMER_BACKGROUND[scheme])).toBeGreaterThanOrEqual(3);
+    expect(
+      await contrast(page, diagnoseColour, PRIMER_BACKGROUND[scheme]),
+    ).toBeGreaterThanOrEqual(3);
     // It slid there by transform, over the opening motion.
     const slides = (await recorded(page)).filter((each) => each.on === "tab-underline");
     expect(slides.flatMap((each) => each.properties)).toContain("transform");
@@ -274,7 +288,7 @@ async function holdAndCarry(page: Page, from: Locator, to: Locator) {
 const glows = (line: Locator) =>
   line.locator("[data-stop]").evaluateAll((pills) =>
     pills.map((pill) => {
-      const glow = pill.querySelector('[data-slot="reach-glow"]');
+      const glow = pill.parentElement?.querySelector(':scope > [data-slot="reach-glow"]');
       return {
         stop: pill.getAttribute("data-stop"),
         reachable: pill.hasAttribute("data-reachable"),
@@ -348,15 +362,18 @@ test("under reduced motion the line fades in together at close, the underline cr
   const diagnose = page.getByRole("tab", { name: /Diagnose/ });
   await diagnose.click();
   await expect(page.getByRole("tabpanel")).toContainText("Diagnose");
-  const after = await diagnose.evaluate((el) => {
-    const style = getComputedStyle(el, "::after");
-    return {
-      opacity: style.opacity,
-      property: style.transitionProperty,
-      duration: style.transitionDuration,
-    };
-  });
-  expect(after).toEqual({ opacity: "1", property: "opacity", duration: "0.2s" });
+  const after = () =>
+    diagnose.evaluate((el) => {
+      const style = getComputedStyle(el, "::after");
+      return {
+        opacity: style.opacity,
+        property: style.transitionProperty,
+        duration: style.transitionDuration,
+      };
+    });
+  await expect
+    .poll(after)
+    .toEqual({ opacity: "1", property: "opacity", duration: "0.2s" });
 
   await page.getByRole("tab", { name: /Grill/ }).click();
   await expect(line).toContainText("Search");
