@@ -31,10 +31,10 @@ k-factory` (§3.1). Built: static. Fix: #172.
 
 **Loading the app.** Intent: any job; the first second of every visit. Decision: a Skeleton of the
 page, then the page; a failed load says the Host can't be reached and offers Retry (§3.3).
-Built: a Spinner that spins forever on failure. Fix: #171, #183.
+Built: a Spinner that spins forever on failure. Fix: #171 (the failed load, ADR 0040), #183.
 
 **Losing the Host.** Intent: trust what is on screen. Decision: a notice with the data's age, the
-page kept usable (§3.2, 6). Built: nothing outside the terminal's Reconnecting badge. Fix: #171.
+page kept usable (§3.2, 6). Built: the notice on every TopBar, after a second's grace (ADR 0040). Fix: #171.
 
 ## Answering
 

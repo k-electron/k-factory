@@ -1,5 +1,5 @@
 /** A Device's side of `/api`: requests, and the live state every page shows. */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type {
   AppState,
   ComposeRequest,
@@ -22,12 +22,19 @@ import {
   transcriptPath,
   transcriptSincePath,
 } from "../../src/shared/transcript.ts";
+import { HOST_FOUND, type HostLink, type HostStatus, keepHostLink } from "./hostLink.ts";
 
 export class ApiError extends Error {}
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(path, {
     method,
+    signal,
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -185,32 +192,98 @@ export function onTranscriptChange(sessionId: string, onChange: () => void): () 
 export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
 
 /**
- * The state, kept current: fetched once, then again whenever the server says it changed,
- * whichever Device changed it.
+ * How long a read of the state may take before it counts as failed: past 10 s the Owner is told
+ * what is happening (principle 21). A behaviour timing, not a motion token.
  */
-export function useAppState(): { state: AppState | undefined; refresh: () => void } {
+const READ_TIMEOUT_MS = 10_000;
+
+/**
+ * How long the Host must stay unreachable before the page says so, so a blip as a phone wakes
+ * doesn't flash a notice. A behaviour timing, not a motion token.
+ */
+export const HOST_GRACE_MS = 1000;
+
+/**
+ * What a page shows about reaching the Host (ticket 171, design language §3.2): the Host link's
+ * status, `lost` only once it has lasted longer than a blip, and how to try again now.
+ */
+export interface HostView extends HostStatus {
+  /** Tries the Host again now. */
+  retry(): void;
+}
+
+/**
+ * The state, kept current: read once, then again whenever the server says it changed, whichever
+ * Device changed it, along with whether the Host can be reached and how old the state is.
+ */
+export function useAppState(): { state: AppState | undefined; host: HostView } {
   const [state, setState] = useState<AppState>();
-  const refresh = useCallback(() => {
-    request<AppState>("GET", "/api/state").then(setState, () => {});
-  }, []);
-  // The stream also carries the Transcript this Device reads, so it opens afresh when that
-  // changes; each opening says `changed`, so the state catches up too.
+  const [status, setStatus] = useState<HostStatus>(HOST_FOUND);
+  const link = useRef<HostLink>(undefined);
+  // The stream also carries the Transcript this Device reads (ticket 143), so it opens afresh
+  // when that changes; each opening says `changed`, so the state catches up too.
   const reading = useSyncExternalStore(subscribeReader, () => reader?.sessionId);
+  const readingNow = useRef(reading);
+  readingNow.current = reading;
   useEffect(() => {
-    const events = new EventSource(
-      reading ? `/api/events?transcript=${encodeURIComponent(reading)}` : "/api/events",
-    );
-    events.addEventListener("changed", refresh);
-    events.addEventListener("transcript", () => {
-      if (reader?.sessionId === reading) reader?.onChange();
+    const host = keepHostLink({
+      open: (changed, heard) => {
+        const following = readingNow.current;
+        const events = new EventSource(
+          following
+            ? `/api/events?transcript=${encodeURIComponent(following)}`
+            : "/api/events",
+        );
+        events.addEventListener("changed", changed);
+        events.addEventListener("heartbeat", heard);
+        events.addEventListener("transcript", () => {
+          heard();
+          if (reader?.sessionId === following) reader?.onChange();
+        });
+        return events;
+      },
+      read: () =>
+        request<AppState>(
+          "GET",
+          "/api/state",
+          undefined,
+          AbortSignal.timeout(READ_TIMEOUT_MS),
+        ).then(setState),
+      wake: (wake) => {
+        const ifVisible = () => document.visibilityState !== "hidden" && wake();
+        document.addEventListener("visibilitychange", ifVisible);
+        window.addEventListener("online", ifVisible);
+        return () => {
+          document.removeEventListener("visibilitychange", ifVisible);
+          window.removeEventListener("online", ifVisible);
+        };
+      },
+      status: setStatus,
     });
-    // A page coming back from the background may have missed changes.
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      events.close();
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [refresh, reading]);
-  return { state, refresh };
+    link.current = host;
+    return () => host.close();
+  }, []);
+  const followed = useRef(reading);
+  useEffect(() => {
+    if (followed.current === reading) return;
+    followed.current = reading;
+    link.current?.retry();
+  }, [reading]);
+  const lost = useLasting(status.lost, HOST_GRACE_MS);
+  const retry = useCallback(() => link.current?.retry(), []);
+  return { state, host: { lost, readAt: status.readAt, retry } };
+}
+
+/** Whether `on` has held for `ms`; false again as soon as it doesn't. */
+function useLasting(on: boolean, ms: number): boolean {
+  const [lasted, setLasted] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setLasted(false);
+      return;
+    }
+    const timer = setTimeout(() => setLasted(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && lasted;
 }
