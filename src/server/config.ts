@@ -19,6 +19,11 @@ export interface InstanceConfig {
    * status line is (ticket 166). Tests point it at a folder of their own.
    */
   claudeConfigDir: string;
+  /**
+   * The folder the Workspace folder picker browses under, and never above: Home on the Host
+   * (ticket 7, ADR 0042). Tests point it at a folder of their own.
+   */
+  folderRoot: string;
   /** The GitHub CLI, which opens Ideas' Issues. Tests point it at a stand-in. */
   ghProgram: string;
   /** The built front end, served at `/` when it exists. */
@@ -43,6 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InstanceConfig
     allowedLogin: env.K_FACTORY_ALLOWED_LOGIN ?? "",
     claudeProgram: env.K_FACTORY_CLAUDE ?? "claude",
     claudeConfigDir: env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"),
+    folderRoot: homedir(),
     ghProgram: env.K_FACTORY_GH ?? "gh",
     webDir: env.K_FACTORY_WEB_DIR ?? resolve("dist", "web"),
   };
