@@ -174,9 +174,11 @@
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
   /* The registry writes them per state, as data-[state=open]:animate-in; a parent can write
-     them for its children, as *:animate-in (the Reading view's items, ticket 234). */
+     them for its children, as *:animate-in (the Reading view's items, ticket 234), whatever
+     state a child is in: a fold's closed state is no exit, and its items keep one fade as it
+     opens and closes, rather than sliding in again (ticket 236). */
   [class*="animate-in"]:not([data-state="closed"]),
-  [class*="*:animate-in"] > :not([data-state="closed"]) {
+  [class*="*:animate-in"] > * {
     /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
     animation-name: motion-fade-in !important;
   }

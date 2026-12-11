@@ -50,7 +50,9 @@ export function readOut(scroll: Scroll): ReadOut {
  * How far below where it lands, in px, the conversation starts a glide once it has `moved` up:
  * from where it is drawn now (`drawnAt`, part way through a glide still running) plus the new
  * move, and never more than `screens` screens: one as the view follows, so a long arrival never
- * slides in from far below; two for Go to latest, so it starts from where the Owner was.
+ * slides in from far below; two for Go to latest, so it starts from where the Owner was. A move
+ * down (`moved` below 0), as where the end comes up to meet a closing fold (ticket 236), starts
+ * the glide above, as far.
  */
 export function glideFrom(
   drawnAt: number,
@@ -58,7 +60,8 @@ export function glideFrom(
   viewport: number,
   screens = 1,
 ): number {
-  return Math.min(viewport * screens, Math.max(0, drawnAt + moved));
+  const most = viewport * screens;
+  return Math.min(most, Math.max(-most, drawnAt + moved));
 }
 
 /** Past how many screens from the end Go to latest shows with nothing new below (ticket 235). */
@@ -87,10 +90,10 @@ export function goToLatestBy(scroll: Scroll, reduce: boolean): "glide" | "cross-
 
 /**
  * The opacity a cross-fade starts from under reduced motion, once the conversation has `moved`
- * up: lower the more of the screen changed, never above half-seen, so a move is always seen to
+ * up or down: lower the more of the screen changed, never above half-seen, so a move is always seen to
  * happen, and never above where a fade still running (`drawnAt`) has got to.
  */
 export function fadeFrom(drawnAt: number, moved: number, viewport: number): number {
-  const changed = viewport > 0 ? Math.min(1, moved / viewport) : 1;
+  const changed = viewport > 0 ? Math.min(1, Math.abs(moved) / viewport) : 1;
   return Math.min(drawnAt, 0.5, 1 - changed);
 }
