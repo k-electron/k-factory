@@ -37,6 +37,7 @@ import {
   type MotionToken,
   motionProperties,
 } from "../designLanguage";
+import { cssTimeInMs, reducedMotion } from "../motion";
 import { Example, Specimen, useComputed } from "./DesignSpecimen";
 
 /** Design language 1: the foundations, each drawn with the token or class the app uses. */
@@ -259,12 +260,6 @@ function Measure({
   );
 }
 
-/** A duration as the browser reports it, in milliseconds. */
-function milliseconds(duration: string): number {
-  const value = Number.parseFloat(duration);
-  return duration.trim().endsWith("ms") ? value : value * 1000;
-}
-
 /**
  * A motion token, its timing as the browser has it now, and a sample that its Button plays
  * with that token and nothing else. Open and close move the sample within its own slot, so
@@ -291,14 +286,14 @@ function Motion({ token }: { token: MotionToken }) {
       style.getPropertyValue(`--${property}`).trim(),
     );
     // Reduced motion fades in place (design language 1.6, rule 8).
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = reducedMotion();
     const shown: Keyframe = still ? { opacity: 1 } : { opacity: 1, transform: "none" };
     const gone: Keyframe = still
       ? { opacity: 0 }
       : { opacity: 0, transform: "translateY(100%)" };
     played.current?.cancel();
     played.current = element.animate(token === "open" ? [gone, shown] : [shown, gone], {
-      duration: milliseconds(duration),
+      duration: cssTimeInMs(duration),
       easing,
       // What closed stays gone until it plays again.
       fill: token === "close" ? "forwards" : "none",
