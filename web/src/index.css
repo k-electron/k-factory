@@ -233,6 +233,14 @@
   }
 }
 
+/*
+ * A Flow tab's line fades in where the last one was (ticket 188). Radix swaps the panels in one
+ * frame, so the old line can't fade out first; the new one comes up at the closing timing.
+ */
+.motion-fade-through[data-state="active"] {
+  animation: motion-fade-in var(--motion-close-duration) var(--motion-open-easing);
+}
+
 /* A Callout rises from its control as it opens and only fades as it goes (design language 3.10). */
 [data-callout][data-state="closed"] {
   animation-name: motion-fade-out;

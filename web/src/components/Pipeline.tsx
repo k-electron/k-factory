@@ -138,7 +138,7 @@ export function Pipeline({
               </Stop>
             </div>
             {vertical ? (
-              <Tabs value={shown} onValueChange={setShown}>
+              <Tabs value={shown} onValueChange={setShown} data-glide="flows">
                 <TabsList
                   aria-label="Flows"
                   variant="line"
@@ -160,6 +160,9 @@ export function Pipeline({
                     key={tabOf(line)}
                     value={tabOf(line)}
                     data-flow-color={line.color ?? undefined}
+                    data-glide={`line:${tabOf(line)}`}
+                    // The line picked fades in where the last one was (ticket 188).
+                    className="motion-fade-through"
                   >
                     {metroLine(line, reach)}
                   </TabsContent>
@@ -171,6 +174,7 @@ export function Pipeline({
                   key={tabOf(line)}
                   aria-label={`${line.name} line`}
                   data-flow-color={line.color ?? undefined}
+                  data-glide={`line:${tabOf(line)}`}
                   className="grid gap-1"
                 >
                   <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">

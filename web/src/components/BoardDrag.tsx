@@ -13,7 +13,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { failureMessage } from "../action";
 import type { Idea, Stage } from "../api";
 import {
@@ -26,12 +26,31 @@ import {
   type Reach,
 } from "../drag";
 import { stopUnder, toNextStop } from "../dragSensing";
+import { landedRect, type Point, useGlide } from "../glide";
 import type { BoardLine } from "../metro";
 import { type Land, takeDrop } from "../move";
-import { type RouteWords, spokenStop } from "../place";
+import { pickerValueOf, type RouteWords, spokenStop } from "../place";
 import { Callout, type Measurable } from "./Callout";
 import { useConfirmFinish } from "./FinishConfirmation";
-import { DraggedChip } from "./IdeaChip";
+import { chipOf, DraggedChip, ParkedChip, ParkedIdea } from "./IdeaChip";
+
+/**
+ * How long a dropped chip waits where it was let go once the Host has answered, for the state
+ * that carries the Move to arrive. A Move that changed nothing, such as a Finish that first asks,
+ * then slides back.
+ */
+const LANDING_MS = 1500;
+
+/** A dropped chip waiting where it was let go (ticket 188). */
+interface Parked {
+  ideaId: string;
+  /** Its place as it was dropped: while the Idea is still there, the Move hasn't landed. */
+  place: string;
+  /** The centre of the chip in the air as it was let go. */
+  at: Point;
+  /** Let go where no Stop takes it: it goes straight back. */
+  back: boolean;
+}
 
 /**
  * Lifts the chip in the air above and just right of the finger or pointer, wherever on the chip
@@ -87,6 +106,20 @@ export function BoardDrag({
   // One anchor per failed chip, since the Callout re-anchors whenever it gets a new one.
   const failedId = failed?.ideaId;
   const failedChip = useMemo(() => (failedId ? chipAt(failedId) : undefined), [failedId]);
+  const [parked, setParked] = useState<Parked>();
+  const board = useRef<HTMLDivElement>(null);
+  useGlide(board);
+  // It waits only while the Idea is where it was: once the Move lands, the chip glides home.
+  const parkedIdea = parked && ideas.find((idea) => idea.id === parked.ideaId);
+  const waiting =
+    parked && !parked.back && parkedIdea && pickerValueOf(parkedIdea) === parked.place
+      ? parked
+      : undefined;
+  // Drawn once where it was let go, so a chip that goes back starts from there.
+  useEffect(() => {
+    if (parked && !waiting) setParked(undefined);
+  }, [parked, waiting]);
+  const shownParked = parked?.back ? parked : waiting;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
@@ -129,16 +162,42 @@ export function BoardDrag({
     if (typeof TouchEvent !== "undefined" && activatorEvent instanceof TouchEvent)
       navigator.vibrate?.(10);
   };
-  const onDragEnd = ({ over: target }: DragEndEvent) => {
-    const idea = dragged;
+  /** Leaves the chip where it was let go: to wait for its Move, or to go `back` from there. */
+  const park = (idea: Idea, back: boolean): Parked | undefined => {
+    const lifted = document.querySelector("[data-dragged-chip]");
+    if (!lifted) return undefined;
+    const box = lifted.getBoundingClientRect();
+    const spot = {
+      ideaId: idea.id,
+      place: pickerValueOf(idea),
+      at: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+      back,
+    };
+    setParked(spot);
+    return spot;
+  };
+  const unpark = (spot: Parked | undefined) =>
+    setParked((now) => (now === spot ? undefined : now));
+  const putBack = () => {
+    if (dragged) park(dragged, true);
     setDraggedId(undefined);
     setOver(undefined);
+  };
+  const onDragEnd = ({ over: target }: DragEndEvent) => {
+    const idea = dragged;
     const at = targetOf(target);
     const drop = idea && at ? dropAt(idea, at) : null;
-    if (!idea || !drop) return;
+    if (!idea || !drop) return putBack();
+    setDraggedId(undefined);
+    setOver(undefined);
     setFailed(undefined);
-    takeDrop(idea, drop, confirmFinish, land).catch((failure: unknown) =>
-      setFailed({ ideaId: idea.id, error: failureMessage(failure) }),
+    const spot = park(idea, false);
+    takeDrop(idea, drop, confirmFinish, land).then(
+      () => setTimeout(() => unpark(spot), LANDING_MS),
+      (failure: unknown) => {
+        unpark(spot);
+        setFailed({ ideaId: idea.id, error: failureMessage(failure) });
+      },
     );
   };
 
@@ -153,13 +212,23 @@ export function BoardDrag({
       onDragStart={onDragStart}
       onDragOver={({ over: target }) => setOver(targetOf(target))}
       onDragEnd={onDragEnd}
-      onDragCancel={() => {
-        setDraggedId(undefined);
-        setOver(undefined);
-      }}
+      onDragCancel={putBack}
     >
       <Callout error={failed?.error} at={failedChip} />
-      {children(reach)}
+      <ParkedIdea.Provider value={shownParked?.ideaId}>
+        {/* Nothing in the board is an anchor for scrolling: what moves glides instead. */}
+        <div ref={board} className="[overflow-anchor:none]">
+          {children(reach)}
+          {shownParked && parkedIdea ? (
+            <ParkedChip
+              idea={parkedIdea}
+              flow={chipFlow(parkedIdea)}
+              at={shownParked.at}
+            />
+          ) : null}
+        </div>
+      </ParkedIdea.Provider>
+      {/* The drop is the board's own: the chip waits where it was let go (ParkedChip). */}
       <DragOverlay dropAnimation={null} modifiers={[aboveTheFinger]}>
         {dragged ? (
           <DraggedChip idea={dragged} flow={chipFlow(dragged)} words={words} />
@@ -202,12 +271,15 @@ function targetOf(over: { data: { current?: unknown } } | null): DropTarget | un
   return over?.data.current as DropTarget | undefined;
 }
 
-/** Where the chip of an Idea is now, measured each time the Callout places itself. */
+/**
+ * Where the chip of an Idea is, measured each time the Callout places itself: where it lands,
+ * though it may still be sliding back there.
+ */
 function chipAt(ideaId: string): Measurable {
   return {
-    getBoundingClientRect: () =>
-      document
-        .querySelector(`[data-idea="${CSS.escape(ideaId)}"]`)
-        ?.getBoundingClientRect() ?? new DOMRect(),
+    getBoundingClientRect: () => {
+      const chip = chipOf(ideaId);
+      return chip ? landedRect(chip) : new DOMRect();
+    },
   };
 }
