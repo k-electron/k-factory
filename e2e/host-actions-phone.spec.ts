@@ -42,6 +42,8 @@ async function expectWaiting(control: Locator, line: Locator) {
   await expect(control).toBeDisabled();
   await expect(control).toHaveAccessibleDescription(WAITS);
   await expect(line).toBeVisible();
+  // Shown in full once it has faded in; an opacity of 0 still counts as visible.
+  await expect(line).toHaveCSS("opacity", "1");
 }
 
 test("the board's Add is off while the Host is lost, and adds once it's back", async ({
@@ -59,7 +61,8 @@ test("the board's Add is off while the Host is lost, and adds once it's back", a
   });
   expect(goingOff).toBeLessThan(0.001);
   // The field says why beside the Add button, and what was typed stays.
-  await expectWaiting(add, page.getByText("Adding waits for the Host"));
+  const form = page.locator("form").filter({ has: field });
+  await expectWaiting(add, form.getByText(WAITS));
   await expect(field).toHaveValue("Faster sync");
   await field.press("Enter");
   await expect(field).toHaveValue("Faster sync");
@@ -68,6 +71,7 @@ test("the board's Add is off while the Host is lost, and adds once it's back", a
   expect(comingBack).toBeLessThan(0.001);
   await expect(add).toBeEnabled();
   await expect(add).not.toHaveAccessibleDescription(WAITS);
+  await expect(form.getByText(WAITS)).toHaveCount(0);
   await add.click();
   await expect(
     page.getByRole("button", { name: "Faster sync", exact: true }),
@@ -100,7 +104,8 @@ test("a Route in the Idea's sheet is off while the Host is lost, and Moves once 
 
   await back();
   await expect(route).toBeEnabled();
-  await expect(route.getByText(WAITS)).toBeHidden();
+  await expect(route).not.toHaveAccessibleDescription(WAITS);
+  await expect(route.getByText(WAITS)).toHaveCount(0);
   await route.click();
   await expect(page).toHaveURL(/\/s\//);
 });

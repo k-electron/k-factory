@@ -64,6 +64,7 @@ import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
+import { HostButton, useHostWait, WaitingWords } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -244,6 +245,8 @@ function IdeaFields({
   ) => void saving.run(() => api.updateIdea(idea.id, change));
 
   const confirmFinish = useConfirmFinish();
+  // Moves wait for the Host while it can't be reached, and say so (ticket 215).
+  const host = useHostWait();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
@@ -272,7 +275,7 @@ function IdeaFields({
             return (
               <Fragment key={offer.key}>
                 <Callout error={route.error}>
-                  <Button
+                  <HostButton
                     size="lg"
                     variant={index === 0 && !childrenOpen ? "default" : "outline"}
                     className="w-full"
@@ -282,7 +285,7 @@ function IdeaFields({
                   >
                     <RouteLabel words={offer} />
                     {offer.targetLabel ? null : <ArrowRight />}
-                  </Button>
+                  </HostButton>
                 </Callout>
                 {continues ? (
                   <p className="-mt-1 mb-1 flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
@@ -303,14 +306,20 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          disabled={locked || moving.busy}
+          disabled={locked || moving.busy || host.waits}
           onValueChange={(value) =>
             picking.attempt(moveIdeaTo(idea, value, confirmFinish))
           }
         >
           <Callout error={picking.error}>
-            <SelectTrigger id="idea-stage" className="w-full">
-              <SelectValue />
+            <SelectTrigger
+              id="idea-stage"
+              className="relative w-full"
+              aria-describedby={host.describedBy}
+            >
+              <WaitingWords waits={host.waits} lineId={host.lineId} start>
+                <SelectValue />
+              </WaitingWords>
             </SelectTrigger>
           </Callout>
           <SelectContent>
