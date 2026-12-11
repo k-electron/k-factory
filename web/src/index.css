@@ -396,7 +396,7 @@
 .decor-light > * {
   background-image:
     linear-gradient(
-      to right,
+      in oklch to right,
       transparent 38%,
       color-mix(in oklch, var(--status-live) 70%, transparent) 50%,
       transparent 62%
