@@ -11,8 +11,8 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
  * `data-glide-ghost` marks a stand-in drawn where the Owner let go of a chip: the chip with
  * that name starts from the stand-in rather than from its old place.
  */
-export const GLIDE = "data-glide";
-export const GLIDE_GHOST = "data-glide-ghost";
+const GLIDE = "data-glide";
+const GLIDE_GHOST = "data-glide-ghost";
 
 /** Where one marked element was drawn, by its name. */
 interface Seen {
@@ -76,7 +76,8 @@ export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 /** The slides running now, each with where its element lands, so a render can leave be. */
 const running = new WeakMap<Element, { animation: Animation; at: Point }>();
 
-interface Point {
+/** A spot on the screen, in CSS pixels from the top left. */
+export interface Point {
   x: number;
   y: number;
 }

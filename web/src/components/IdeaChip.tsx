@@ -17,7 +17,7 @@ import type { Idea } from "../api";
 import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
-import { motionToken, reducedMotion } from "../glide";
+import { motionToken, type Point, reducedMotion } from "../glide";
 import { CONTEXT_LINES, contextWords } from "../meters";
 import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
@@ -35,6 +35,11 @@ type ChipFlow = Pick<BoardLine, "name" | "color"> | null;
  * Stop.
  */
 export const ParkedIdea = createContext<string | undefined>(undefined);
+
+/** The chip of an Idea on the board, by the `data-idea` mark it carries. */
+export function chipOf(ideaId: string): Element | null {
+  return document.querySelector(`[data-idea="${CSS.escape(ideaId)}"]`);
+}
 
 const CHIP =
   "h-auto min-h-8 w-full justify-start gap-1.5 whitespace-normal py-1 text-left font-normal text-xs leading-snug wrap-anywhere";
@@ -168,7 +173,7 @@ export function DraggedChip({
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it is picked up
   useLayoutEffect(() => {
     const chip = lifted.current;
-    const home = document.querySelector(`[data-idea="${CSS.escape(idea.id)}"]`);
+    const home = chipOf(idea.id);
     if (!chip || !home) return;
     if (reducedMotion()) {
       const { duration, easing } = motionToken("close");
@@ -177,6 +182,7 @@ export function DraggedChip({
     }
     const from = home.getBoundingClientRect();
     const to = chip.getBoundingClientRect();
+    const { duration, easing } = motionToken("hover");
     const dx = from.left - to.left;
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
     chip.animate(
@@ -184,7 +190,7 @@ export function DraggedChip({
         { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: "1" },
         { translate: "0px 0px", rotate: "2deg", scale: "1.05" },
       ],
-      { duration: motionToken("hover").duration, easing: "ease-out" },
+      { duration, easing },
     );
   }, []);
   // Anchored at the bottom of the chip's own box, so it grows up, away from the finger.
@@ -228,18 +234,19 @@ export function ParkedChip({
 }: {
   idea: Idea;
   flow: ChipFlow;
-  at: { x: number; y: number };
+  at: Point;
 }) {
   const chip = useRef<HTMLDivElement>(null);
   // It settles once, as it is let go.
   useLayoutEffect(() => {
     if (reducedMotion()) return;
+    const { duration, easing } = motionToken("hover");
     chip.current?.animate(
       [
         { rotate: "2deg", scale: "1.05" },
         { rotate: "0deg", scale: "1" },
       ],
-      { duration: motionToken("hover").duration, easing: "ease-out" },
+      { duration, easing },
     );
   }, []);
   return (

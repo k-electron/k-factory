@@ -204,6 +204,13 @@ interface Drawn {
   line: Track;
 }
 
+/** One measured drawing of the lines: their paths and the box they are drawn in. */
+interface Drawing {
+  paths: Drawn[];
+  width: number;
+  height: number;
+}
+
 /** How far an arc bows out from the stops, by its level: across a phone's margin, or up a wide screen. */
 const COLUMN = { base: 12, step: 8 };
 const ROW = { base: 22, step: 16 };
@@ -215,8 +222,8 @@ function useDrawnTracks(
   levels: Map<Track, number>,
   axis: Axis,
   stopCount: number,
-): { paths: Drawn[]; width: number; height: number } {
-  const [drawn, setDrawn] = useState<{ paths: Drawn[]; width: number; height: number }>({
+): Drawing {
+  const [drawn, setDrawn] = useState<Drawing>({
     paths: [],
     width: 0,
     height: 0,
@@ -326,13 +333,13 @@ function LineLayer({
   labels,
   mainLine,
 }: {
-  drawn: { paths: Drawn[]; width: number; height: number };
+  drawn: Drawing;
   labels: boolean;
   /** The class that colours the main line, up to Done, which stays uncoloured. */
   mainLine: string;
 }) {
   const last = useRef(drawn);
-  const [fading, setFading] = useState<{ gone: typeof drawn; turn: number }>();
+  const [fading, setFading] = useState<{ gone: Drawing; turn: number }>();
   const turn = useRef(0);
   useLayoutEffect(() => {
     const was = last.current;
@@ -366,10 +373,7 @@ function LineLayer({
   );
 }
 
-function sameLines(
-  a: { paths: Drawn[]; width: number; height: number },
-  b: { paths: Drawn[]; width: number; height: number },
-): boolean {
+function sameLines(a: Drawing, b: Drawing): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -387,7 +391,7 @@ function Lines({
   fade,
   onFaded,
 }: {
-  drawn: { paths: Drawn[]; width: number; height: number };
+  drawn: Drawing;
   labels: boolean;
   mainLine: string;
   fade?: "in" | "out";
