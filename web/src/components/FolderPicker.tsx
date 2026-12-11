@@ -133,7 +133,7 @@ export function FolderView({
           <Alert variant="destructive" role="status" className="m-2 w-auto">
             <AlertTitle>Couldn't read this folder</AlertTitle>
             <AlertDescription>
-              <p>{read.error}</p>
+              <p>{read.error}. Retry, or go back up by a folder above.</p>
               <Button
                 variant="outline"
                 className="mt-2 pointer-coarse:h-11"
