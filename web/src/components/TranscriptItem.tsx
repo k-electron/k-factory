@@ -10,13 +10,21 @@ import type {
   TranscriptToolInput,
   TranscriptToolItem,
 } from "../../../src/shared/transcript.ts";
+import { tellFoldToggled } from "../useReadersPlace";
 import { Markdown } from "./Markdown";
 
-/** A block folded to one line, which a tap opens and folds again. */
+/**
+ * A block folded to one line, which a tap opens and folds again. The line tells the Reading
+ * view as it is tapped, so it stays under the thumb and the fold grows and shrinks downwards,
+ * near the end too (ticket 236). A 44 px row on a coarse pointer.
+ */
 function Folded({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
     <Collapsible className="rounded-md border text-xs">
-      <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-1 px-2 text-left text-muted-foreground hover:text-foreground [&[data-state=open]>svg]:rotate-90">
+      <CollapsibleTrigger
+        onClick={(event) => tellFoldToggled(event.currentTarget)}
+        className="flex min-h-9 w-full items-center gap-1 px-2 text-left text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90"
+      >
         <ChevronRight className="size-3.5 shrink-0 transition-transform" aria-hidden />
         <span className="truncate">{summary}</span>
       </CollapsibleTrigger>
