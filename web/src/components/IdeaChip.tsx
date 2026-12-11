@@ -1,6 +1,14 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CloudUpload, CornerDownRight, Gauge, Lock, TriangleAlert } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { SessionAttention } from "../../../src/shared/api.ts";
@@ -9,10 +17,10 @@ import type { Idea } from "../api";
 import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
+import { motionToken, type Point, reducedMotion } from "../glide";
 import { CONTEXT_LINES, contextWords } from "../meters";
 import type { BoardLine } from "../metro";
-import { useMoveAnimation } from "../moveAnimation";
-import { pickerValueOf, type RouteWords } from "../place";
+import type { RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
 import { LEVEL_TEXT, levelOf } from "./Meter";
@@ -20,6 +28,18 @@ import { RouteLabel } from "./RouteLabel";
 
 /** The chip's line: the Idea's Flow, or null in the Idea queue and at Done, which stay uncoloured. */
 type ChipFlow = Pick<BoardLine, "name" | "color"> | null;
+
+/**
+ * The Idea whose chip was just dropped and waits, drawn where the Owner let go, for its Move to
+ * land (ticket 188). Its chip on the line stays hidden meanwhile, so it never shows at its old
+ * Stop.
+ */
+export const ParkedIdea = createContext<string | undefined>(undefined);
+
+/** The chip of an Idea on the board, by the `data-idea` mark it carries. */
+export function chipOf(ideaId: string): Element | null {
+  return document.querySelector(`[data-idea="${CSS.escape(ideaId)}"]`);
+}
 
 const CHIP =
   "h-auto min-h-8 w-full justify-start gap-1.5 whitespace-normal py-1 text-left font-normal text-xs leading-snug wrap-anywhere";
@@ -66,7 +86,7 @@ export function IdeaChip({
     id: idea.id,
     disabled: locked,
   });
-  useMoveAnimation(element, idea.id, pickerValueOf(idea), isDragging);
+  const parked = useContext(ParkedIdea) === idea.id;
   const description = [
     flow?.name,
     parentTitle && `Child of ${parentTitle}`,
@@ -98,6 +118,8 @@ export function IdeaChip({
       aria-label={idea.title}
       // Where a failed drop of it says why (ticket 205).
       data-idea={idea.id}
+      // It glides wherever a render moves it on the board (ticket 188).
+      data-glide={`idea:${idea.id}`}
       // Its place, then how to pick it up from the keyboard (#97).
       aria-describedby={[description && descriptionId, attributes["aria-describedby"]]
         .filter(Boolean)
@@ -110,6 +132,7 @@ export function IdeaChip({
         CHIP,
         "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:ring-2 aria-[current=true]:ring-primary",
         isDragging && "opacity-40",
+        parked && "invisible",
       )}
     >
       <ChipFace
@@ -145,6 +168,31 @@ export function DraggedChip({
   /** What the drop would do; none over no stop that takes it. */
   words: RouteWords | undefined;
 }) {
+  const lifted = useRef<HTMLDivElement>(null);
+  // It lifts from the chip's own place into the air over the hover timing (ticket 188).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it is picked up
+  useLayoutEffect(() => {
+    const chip = lifted.current;
+    const home = chipOf(idea.id);
+    if (!chip || !home) return;
+    if (reducedMotion()) {
+      const { duration, easing } = motionToken("close");
+      chip.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing });
+      return;
+    }
+    const from = home.getBoundingClientRect();
+    const to = chip.getBoundingClientRect();
+    const { duration, easing } = motionToken("hover");
+    const dx = from.left - to.left;
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    chip.animate(
+      [
+        { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: "1" },
+        { translate: "0px 0px", rotate: "2deg", scale: "1.05" },
+      ],
+      { duration, easing },
+    );
+  }, []);
   // Anchored at the bottom of the chip's own box, so it grows up, away from the finger.
   return (
     <div className="relative size-full">
@@ -155,15 +203,66 @@ export function DraggedChip({
           </p>
         ) : null}
         <div
+          ref={lifted}
+          data-dragged-chip=""
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
             CHIP,
-            "w-max max-w-64 rotate-2 scale-105 bg-popover shadow-lg ring-2 ring-ring/50 dark:bg-popover",
+            LIFTED,
+            "rotate-2 scale-105",
           )}
         >
           <ChipFace idea={idea} flow={flow} running={false} finished={false} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** How a chip looks off the line: above the page, with the drag's shadow. */
+const LIFTED = "w-max max-w-64 bg-popover shadow-lg ring-2 ring-ring/50 dark:bg-popover";
+
+/**
+ * A dropped chip, waiting where the Owner let go for its Move to land (ticket 188). It settles
+ * from the lifted pose; when the Move lands, the chip on the line slides from here into its
+ * slot, and when the drop fails or goes nowhere, back to its Stop. `at` is its centre.
+ */
+export function ParkedChip({
+  idea,
+  flow,
+  at,
+}: {
+  idea: Idea;
+  flow: ChipFlow;
+  at: Point;
+}) {
+  const chip = useRef<HTMLDivElement>(null);
+  // It settles once, as it is let go.
+  useLayoutEffect(() => {
+    if (reducedMotion()) return;
+    const { duration, easing } = motionToken("hover");
+    chip.current?.animate(
+      [
+        { rotate: "2deg", scale: "1.05" },
+        { rotate: "0deg", scale: "1" },
+      ],
+      { duration, easing },
+    );
+  }, []);
+  return (
+    <div
+      ref={chip}
+      aria-hidden
+      data-glide-ghost={`idea:${idea.id}`}
+      style={{ left: at.x, top: at.y }}
+      className={cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        CHIP,
+        LIFTED,
+        "-translate-x-1/2 -translate-y-1/2 pointer-events-none fixed z-50",
+      )}
+    >
+      <ChipFace idea={idea} flow={flow} running={false} finished={false} />
     </div>
   );
 }

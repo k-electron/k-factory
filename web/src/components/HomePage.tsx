@@ -1,5 +1,5 @@
 import { FolderGit2, Plus, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,13 @@ export function HomePage({ state }: { state: AppState }) {
   const [creating, setCreating] = useState(false);
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
+  // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
+  // Skills setup; before that, its address would find no Workspace and come back Home.
+  const [created, setCreated] = useState<string>();
+  const arrived = created !== undefined && state.workspaces.some((w) => w.id === created);
+  useEffect(() => {
+    if (arrived && created) navigate({ page: "workspace", workspaceId: created });
+  }, [arrived, created]);
 
   return (
     <div className="flex h-full flex-col">
@@ -106,7 +113,7 @@ export function HomePage({ state }: { state: AppState }) {
         onOpenChange={setCreating}
         onCreated={(id) => {
           setCreating(false);
-          openWorkspace(id);
+          setCreated(id);
         }}
       />
     </div>

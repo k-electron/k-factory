@@ -8,14 +8,16 @@ import { navigate } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
 import { Pipeline } from "./Pipeline";
-import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { LimitedNotice, PlanMeter, usePlanNow } from "./PlanMeter";
+import { SkillsSetupNotice } from "./SkillsSetup";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
 
 /**
  * One Workspace: its Idea queue and the Pipeline's Stages. On a phone they form a vertical
  * state machine, top to bottom and joined by arrows; on a tablet or desktop the columns sit
- * side by side. A line under the bar says when the board last read the Workspace's Issues.
+ * side by side. A line under the bar says when the board last read the Workspace's Issues, and
+ * the bar's notices float over the page: Limited, or else the offer to set up Matt's skills.
  */
 export function WorkspacePage({
   state,
@@ -26,6 +28,8 @@ export function WorkspacePage({
 }) {
   const phone = useIsPhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The offer to set up Matt's skills is the page's lowest notice: Limited outranks it.
+  const limited = Boolean(usePlanNow(state.plan).limited);
   useGithubSync(workspace.id);
   return (
     <div className="flex h-full flex-col">
@@ -33,7 +37,12 @@ export function WorkspacePage({
         title={workspace.name}
         subtitle={workspace.missing ? `Missing: ${workspace.folder}` : workspace.folder}
         onBack={() => navigate({ page: "home" })}
-        notice={<LimitedNotice plan={state.plan} />}
+        notice={
+          <>
+            <LimitedNotice plan={state.plan} />
+            <SkillsSetupNotice workspace={workspace} outranked={limited} />
+          </>
+        }
         actions={
           <>
             <PlanMeter plan={state.plan} />
