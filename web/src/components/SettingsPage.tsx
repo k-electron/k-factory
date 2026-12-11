@@ -1,96 +1,108 @@
-import { ArrowDown, ArrowUp, CircleAlert, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { CircleAlert, Plus } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import type { LaunchOptions } from "../../../src/shared/launch-options.ts";
-import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
-import { useAction, useFailureAt } from "../action";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
-import { swapped } from "../order";
-import { navigate } from "../route";
+import { closeTo, navigate, replaceRoute, routePath } from "../route";
+import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { lastUpdateWords, runningWords } from "../version";
-import { AppearanceCard } from "./AppearanceCard";
+import { AppearanceSection } from "./AppearanceSection";
 import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
-import { LaunchOptionFields } from "./LaunchOptionFields";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
-import { RoutesField } from "./RoutesField";
-import { SessionPolicyField } from "./SessionPolicyField";
 import { SettingsSection } from "./SettingsSection";
+import { StageEditor } from "./StageEditor";
 import { TopBar } from "./TopBar";
 
 /**
- * The global Pipeline: every Stage's name, Prompt, Session policy and Launch options, their
- * order, and adding and removing Stages. Changes reach Sessions opened afterwards; running
- * ones keep what they started with. Below it, this Device's Appearance and the Host's version.
+ * Settings (ticket 181): the global Pipeline's Stages as a list, each row opening that Stage's
+ * editor in a sheet with its own address, and adding a Stage; then this Device's Appearance,
+ * the plan's usage, the Design page and the Host's version. Sections are grouped by heading
+ * and space. Changes reach Sessions opened afterwards; running ones keep what they started with.
  */
-export function SettingsPage({ state }: { state: AppState }) {
-  const order = state.stages.map((s) => s.id);
-  /** Moves the Stage at `index` one place up (-1) or down (1), if it isn't at that end. */
-  const mover = (index: number, by: -1 | 1) => {
-    const next = swapped(order, index, by);
-    return next ? () => api.reorderStages(next) : undefined;
-  };
+export function SettingsPage({
+  state,
+  stageId,
+}: {
+  state: AppState;
+  /** The Stage whose editor is open, from the address. */
+  stageId?: string;
+}) {
+  const open = state.stages.find((s) => s.id === stageId);
+  // The Stage last shown stays in the sheet while it closes, so it leaves whole.
+  const shown = useRef<Stage>(undefined);
+  const known = shown.current?.id === stageId;
+  if (open) shown.current = open;
+  // An address naming a Stage this page never had (an old link) shows the list.
+  useEffect(() => {
+    if (stageId !== undefined && !open && !known) replaceRoute({ page: "settings" });
+  }, [stageId, open, known]);
   return (
     <div className="flex h-full flex-col">
-      <TopBar
-        title="Pipeline"
-        subtitle="Global settings"
-        onBack={() => navigate({ page: "home" })}
-      />
+      <TopBar title="Settings" onBack={() => navigate({ page: "home" })} />
       <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-        <p className="mx-auto mb-3 max-w-2xl text-muted-foreground text-sm">
-          Prompts can use {"{{title}}"}, {"{{notes}}"} and {"{{issue}}"} from the Idea.
-          Changes apply to Sessions opened from now on.
-        </p>
-        <ol className="mx-auto grid max-w-2xl gap-3" aria-label="Stages">
-          {state.stages.map((stage, index) => (
-            <li key={stage.id}>
-              <StageCard
-                stage={stage}
-                stages={state.stages}
-                index={index}
-                moveUp={mover(index, -1)}
-                moveDown={mover(index, 1)}
-              />
-            </li>
-          ))}
-        </ol>
-        <AddStageForm />
+        <SettingsSection
+          id="stages"
+          title="Stages"
+          description="Changes apply to Sessions opened from now on. Running Sessions keep what they started with."
+        >
+          <StageList stages={state.stages} />
+          <AddStageForm />
+        </SettingsSection>
+        <AppearanceSection />
         <PlanUsageSection plan={state.plan} />
-        <AppearanceCard />
         <DesignSection />
-        <VersionCard />
+        <VersionSection />
       </main>
+      <StageEditor
+        stage={open ?? shown.current}
+        stages={state.stages}
+        open={open !== undefined}
+        onClose={() => closeTo({ page: "settings" }, FROM_SETTINGS.from)}
+      />
     </div>
   );
+}
+
+/** The Stages in Pipeline order, each a row that opens its editor (design language 2.4). */
+function StageList({ stages }: { stages: Stage[] }) {
+  return (
+    <ol className="divide-y border-y" aria-label="Stages">
+      {stages.map((stage) => {
+        const route = { page: "settings", stageId: stage.id } as const;
+        return (
+          <li key={stage.id}>
+            <Item asChild size="sm" className="rounded-none px-1">
+              <a
+                href={routePath(route)}
+                onClick={(event) => {
+                  // A modified click opens the address elsewhere, as a link does.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                    return;
+                  event.preventDefault();
+                  navigate(route, FROM_SETTINGS);
+                }}
+              >
+                <ItemContent className="gap-0.5">
+                  <ItemTitle className="text-base">{stage.name}</ItemTitle>
+                  <ItemDescription>{stageSummary(stage)}</ItemDescription>
+                </ItemContent>
+              </a>
+            </Item>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** A Stage's row line: its Session policy and the model it opens Sessions with. */
+function stageSummary(stage: Stage): string {
+  return `${SESSION_POLICY_LABELS[stage.policy]} · Model: ${stage.launch.model}`;
 }
 
 /**
@@ -101,7 +113,7 @@ function PlanUsageSection({ plan }: { plan: AppState["plan"] }) {
   const now = usePlanNow(plan);
   const empty = now.fiveHour === null && now.sevenDay === null && now.limited === null;
   return (
-    <SettingsSection id="plan-usage" title="Plan usage" className="px-4 text-sm">
+    <SettingsSection id="plan-usage" title="Plan usage">
       {empty ? (
         <p className="text-muted-foreground">
           No usage to show. It shows once a Session has replied, on a plan with usage
@@ -137,14 +149,14 @@ function DesignSection() {
 }
 
 /** The commit the Host runs and how its hourly update last went (#8). */
-function VersionCard() {
+function VersionSection() {
   const [version, setVersion] = useState<VersionInfo>();
   const [error, setError] = useState<string>();
   useEffect(() => {
     api.version().then(setVersion, (caught) => setError((caught as Error).message));
   }, []);
   return (
-    <SettingsSection id="version" title="Version" className="grid gap-1 px-4 text-sm">
+    <SettingsSection id="version" title="Version" className="grid gap-1">
       {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
       {error && (
         <Alert variant="destructive" role="status">
@@ -176,7 +188,7 @@ function AddStageForm() {
     if (await adding.run(() => api.addStage(name.trim()))) setName("");
   };
   return (
-    <form onSubmit={submit} className="mx-auto mt-3 max-w-2xl">
+    <form onSubmit={submit} className="mt-3">
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="new-stage">New Stage</FieldLabel>
@@ -200,222 +212,5 @@ function AddStageForm() {
         </Field>
       </FieldGroup>
     </form>
-  );
-}
-
-function StageCard({
-  stage,
-  stages,
-  index,
-  moveUp,
-  moveDown,
-}: {
-  stage: Stage;
-  stages: Stage[];
-  index: number;
-  /** Moves the Stage one place up; undefined for the first Stage. */
-  moveUp: (() => Promise<void>) | undefined;
-  /** Moves the Stage one place down; undefined for the last Stage. */
-  moveDown: (() => Promise<void>) | undefined;
-}) {
-  // Each control's failure shows at that control (ticket 205).
-  const saves = useFailureAt();
-  const up = saves.at("up");
-  const down = saves.at("down");
-  const saving = saves.at("save");
-  // Remove's dialog stays open until the request lands, and says why there if it fails.
-  const removing = useAction();
-  const [name, setName] = useState(stage.name);
-  const [prompt, setPrompt] = useState(stage.prompt);
-  const [returnPrompt, setReturnPrompt] = useState(stage.returnPrompt);
-  const [policy, setPolicy] = useState<SessionPolicy>(stage.policy);
-  const [launch, setLaunch] = useState<LaunchOptions>(stage.launch);
-  const [saved, setSaved] = useState(true);
-  // Reset to the saved values only when they change, so a Route change on this card (which
-  // hands over a new Stage object) keeps an edit that isn't saved yet.
-  const savedValues = JSON.stringify([
-    stage.name,
-    stage.prompt,
-    stage.returnPrompt,
-    stage.policy,
-    stage.launch,
-  ]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: savedValues stands for the five
-  useEffect(() => {
-    setName(stage.name);
-    setPrompt(stage.prompt);
-    setReturnPrompt(stage.returnPrompt);
-    setPolicy(stage.policy);
-    setLaunch(stage.launch);
-    setSaved(true);
-  }, [savedValues]);
-
-  const edit =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      set(value);
-      setSaved(false);
-    };
-
-  return (
-    <Card className="gap-3 py-4">
-      <CardHeader className="px-4">
-        <CardTitle role="heading" aria-level={2} className="text-sm">
-          {index + 1}. {stage.name}
-        </CardTitle>
-        {/* Thumb-sized controls, with Remove set apart from the moves. */}
-        <CardAction className="flex gap-1">
-          <Callout error={up.error}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10"
-              aria-label={`Move ${stage.name} up`}
-              disabled={!moveUp}
-              onClick={() => moveUp && up.attempt(moveUp())}
-            >
-              <ArrowUp />
-            </Button>
-          </Callout>
-          <Callout error={down.error}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10"
-              aria-label={`Move ${stage.name} down`}
-              disabled={!moveDown}
-              onClick={() => moveDown && down.attempt(moveDown())}
-            >
-              <ArrowDown />
-            </Button>
-          </Callout>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-3 size-10"
-                aria-label={`Remove ${stage.name}`}
-              >
-                <Trash2 />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Remove {stage.name}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Its Prompt, Launch options and every Workspace's Overrides for it go.
-                  Ideas that passed through it keep it in their History. A Stage that
-                  holds Ideas can't be removed.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <Callout error={removing.error}>
-                  <AlertDialogAction
-                    disabled={removing.busy}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      void removing.run(() => api.deleteStage(stage.id));
-                    }}
-                  >
-                    Remove
-                  </AlertDialogAction>
-                </Callout>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="px-4">
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor={`stage-name-${stage.id}`}>Name</FieldLabel>
-            <Input
-              id={`stage-name-${stage.id}`}
-              value={name}
-              onChange={(event) => edit(setName)(event.target.value)}
-            />
-          </Field>
-          <PromptField
-            id={`stage-prompt-${stage.id}`}
-            label="Prompt"
-            value={prompt}
-            onChange={edit(setPrompt)}
-          />
-          <SessionPolicyField value={policy} onChange={edit(setPolicy)}>
-            Continue carries on the Idea's last conversation, for Stages that build on it.
-          </SessionPolicyField>
-          {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
-          {policy === "continue" && (
-            <PromptField
-              id={`stage-return-prompt-${stage.id}`}
-              label="Return Prompt"
-              value={returnPrompt}
-              onChange={edit(setReturnPrompt)}
-            >
-              Typed instead of the Prompt when an Idea comes back here in the same
-              conversation. Leave it empty to type the Prompt again.
-            </PromptField>
-          )}
-          <LaunchOptionFields
-            idPrefix={`stage-${stage.id}`}
-            value={launch}
-            onChange={edit(setLaunch)}
-          />
-          <Callout error={saving.error}>
-            <Button
-              disabled={saved || name.trim() === ""}
-              onClick={() =>
-                saving.attempt(
-                  api.updateStage(stage.id, {
-                    name,
-                    prompt,
-                    returnPrompt,
-                    policy,
-                    launch,
-                  }),
-                )
-              }
-            >
-              {saved ? "Saved" : "Save"}
-            </Button>
-          </Callout>
-          <FieldSeparator />
-          {/* Routes save as they change, so they sit apart from the Save above. */}
-          <RoutesField stage={stage} stages={stages} saves={saves} />
-        </FieldGroup>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** A Prompt template, in the monospace the terminal shows it in. */
-function PromptField({
-  id,
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-  /** What the Prompt is for, when its label doesn't say. */
-  children?: ReactNode;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Textarea
-        id={id}
-        rows={4}
-        className="font-mono text-xs"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {children && <FieldDescription>{children}</FieldDescription>}
-    </Field>
   );
 }

@@ -458,12 +458,14 @@ function OpenSession({
         value={policy}
         onChange={setPolicy}
         canContinue={last !== undefined}
+        lines={{
+          fresh: "Starts a new Claude conversation.",
+          continue:
+            last?.state === "running"
+              ? "Carries on in the running Session."
+              : "Carries on the Idea's last conversation in a new Session.",
+        }}
       >
-        {policy === "fresh"
-          ? "Starts a new Claude conversation."
-          : continuesRunning
-            ? "Carries on in the running Session."
-            : "Carries on the Idea's last conversation in a new Session."}{" "}
         The {stage.name} Prompt is typed into Claude Code's input for you to edit and
         send.
         {last?.state === "running" ? (

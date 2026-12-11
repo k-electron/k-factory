@@ -1,4 +1,4 @@
-import { FolderGit2, Plus, Settings2 } from "lucide-react";
+import { FolderGit2, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,10 +43,10 @@ export function HomePage({ state }: { state: AppState }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Pipeline settings"
+              aria-label="Settings"
               onClick={() => navigate({ page: "settings" })}
             >
-              <Settings2 />
+              <Settings />
             </Button>
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Workspace

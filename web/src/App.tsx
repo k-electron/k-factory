@@ -50,7 +50,7 @@ function Page({ state }: { state: AppState }) {
   const route = useRoute();
   switch (route.page) {
     case "settings":
-      return <SettingsPage state={state} />;
+      return <SettingsPage state={state} stageId={route.stageId} />;
     case "design":
       return <DesignPage />;
     case "terminal":
