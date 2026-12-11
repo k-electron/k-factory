@@ -24,6 +24,9 @@ const TERMINAL = [
   ),
 ];
 
+/** Design language 1.1: the Decor hues (ADR 0046), each a surface's colour, never a mark's. */
+export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
+
 /** Design language 1.1: colours by their job, each job with one colour. */
 export const COLOUR_ROLES: ColourRole[] = [
   {
@@ -77,6 +80,11 @@ export const COLOUR_ROLES: ColourRole[] = [
     tokens: FLOW_COLORS.map((color) => `flow-${color}`),
   },
   {
+    name: "Decor",
+    means: "Decoration on a surface: washes, gradients, glows, hairlines; never a mark",
+    tokens: [...DECOR_TOKENS],
+  },
+  {
     name: "Terminal",
     means: "The terminal's palette only",
     tokens: TERMINAL.map((name) => `terminal-${name}`),
@@ -84,7 +92,7 @@ export const COLOUR_ROLES: ColourRole[] = [
 ];
 
 /** Design language 1.6: the motion tokens, each `--motion-<name>-duration` and `-easing`. */
-export const MOTION_TOKENS = ["open", "close", "hover"] as const;
+export const MOTION_TOKENS = ["open", "close", "hover", "reveal"] as const;
 export type MotionToken = (typeof MOTION_TOKENS)[number];
 
 /**
@@ -101,6 +109,7 @@ export const MOTION_USES: Record<MotionToken, string> = {
   open: "Anything appearing: sheets, dialogs, popovers, menus",
   close: "Anything leaving",
   hover: "Hover and press feedback",
+  reveal: "Decoration rising into place: an entrance, a line drawing in",
 };
 
 export interface SpecimenSection {
@@ -134,6 +143,7 @@ export const SPECIMEN_SECTIONS: SpecimenSection[] = [
   { number: "3.9", name: "Continuity" },
   { number: "3.10", name: "Situational feedback and page notices" },
   { number: "3.11", name: "Picking a folder on the Host" },
+  { number: "3.12", name: "Decoration" },
 ];
 
 /** The section numbered `number`, for its heading. */
