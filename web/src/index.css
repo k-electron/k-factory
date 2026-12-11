@@ -173,8 +173,12 @@
     --motion-open-duration: var(--motion-close-duration);
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
-  /* The registry writes them per state, as data-[state=open]:animate-in. */
-  [class*="animate-in"]:not([data-state="closed"]) {
+  /* The registry writes them per state, as data-[state=open]:animate-in; a parent can write
+     them for its children, as *:animate-in (the Reading view's items, ticket 234), whatever
+     state a child is in: a fold's closed state is no exit, and its items keep one fade as it
+     opens and closes, rather than sliding in again (ticket 236). */
+  [class*="animate-in"]:not([data-state="closed"]),
+  [class*="*:animate-in"] > * {
     /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
     animation-name: motion-fade-in !important;
   }
@@ -380,6 +384,31 @@
     & td {
       border: 1px solid var(--border);
       padding: 0.25rem 0.5rem;
+    }
+  }
+
+  /*
+   * The Owner's message in the Reading view (ticket 237): a bubble tinted with a soft gradient
+   * of the accent mixed into the page, about 8% at one corner and 14% at the other, under a
+   * hairline of the accent, under the Owner's allowance of decorative colour (ADR 0045). Mixed
+   * where it is drawn, so a part of a page in the other Appearance tints from its own tokens.
+   * Its words are the page's; its links are the accent drawn towards them, which reads at
+   * 4.5:1 on both tints in light and dark, where the accent alone doesn't in dark
+   * (test/contrast.test.ts).
+   */
+  .owner-message {
+    --owner-message-from: color-mix(in srgb, var(--primary) 8%, var(--background));
+    --owner-message-to: color-mix(in srgb, var(--primary) 14%, var(--background));
+    --owner-message-link: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    color: var(--foreground);
+    background-image: linear-gradient(
+      to bottom right,
+      var(--owner-message-from),
+      var(--owner-message-to)
+    );
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    & a {
+      color: var(--owner-message-link);
     }
   }
 }
