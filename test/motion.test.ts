@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cssTimeInMs } from "../web/src/motion.ts";
 import { offenders, sourceFiles, WEB } from "./sources.ts";
 
 /**
@@ -119,5 +120,18 @@ describe("reduced motion fades", () => {
     const css = readFileSync(join(WEB, "index.css"), "utf8");
     const block = css.split("@media (prefers-reduced-motion: reduce)")[1] ?? "";
     expect(block.slice(0, block.indexOf("\n}\n"))).not.toMatch(/-easing:/);
+  });
+});
+
+describe("a motion token's length", () => {
+  // Tickets 188 and 224: the build writes 200ms as .2s, so the unit is read, not assumed.
+  it("reads milliseconds and seconds alike", () => {
+    expect(cssTimeInMs("200ms")).toBe(200);
+    expect(cssTimeInMs(".2s")).toBe(200);
+    expect(cssTimeInMs(" 0.3s")).toBe(300);
+  });
+
+  it("reads a missing token as no time at all", () => {
+    expect(cssTimeInMs("")).toBe(0);
   });
 });

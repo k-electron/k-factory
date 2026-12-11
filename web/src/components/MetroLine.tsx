@@ -41,6 +41,7 @@ export function MetroLine({
   count,
   content,
   reach,
+  doneOpen,
 }: {
   /** Names the line among the board's lines, for the stops' drop targets. */
   lineKey: string;
@@ -55,6 +56,8 @@ export function MetroLine({
   content: (stop: string) => ReactNode;
   /** How a stop looks while a chip is dragged. */
   reach: (target: DropTarget) => Reach;
+  /** Whether Done is open, and how the Owner opens or folds it. */
+  doneOpen: Fold;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const graph = metroGraph(stages);
@@ -81,7 +84,7 @@ export function MetroLine({
           stop={stop}
           axis={axis}
           count={count(stop.id)}
-          folded={stop.id === DONE}
+          fold={stop.id === DONE ? doneOpen : undefined}
           drop={{ target: { lineKey, stop: stop.id }, reach, color }}
         >
           {content(stop.id)}
@@ -107,12 +110,18 @@ export interface StopDrop {
   color: FlowColor | null;
 }
 
+/** Whether a folded stop is open, and the Owner's tap that opens or folds it. */
+export interface Fold {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 /** A stop: its name and count on a pill, with what sits there beside it. */
 export function Stop({
   stop,
   axis,
   count,
-  folded = false,
+  fold,
   drop,
   children,
 }: {
@@ -120,7 +129,7 @@ export function Stop({
   axis: Axis;
   count: number;
   /** Done: its name opens and folds what sits beside it. */
-  folded?: boolean;
+  fold?: Fold;
   /** Where the stop takes a dropped chip; none takes no drop. */
   drop?: StopDrop;
   children: ReactNode;
@@ -140,7 +149,7 @@ export function Stop({
     <>
       <span className="truncate">{stop.name}</span>
       <StopCount count={count} />
-      {folded ? (
+      {fold ? (
         <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
       ) : null}
     </>
@@ -158,9 +167,9 @@ export function Stop({
   const beside = "grid min-w-0 flex-1 gap-1 self-stretch";
   // A stop glides as one when the board moves it, carrying its chips (ticket 188).
   const glide = `stop:${drop?.target.lineKey ?? "queue"}:${stop.id}`;
-  if (folded) {
+  if (fold) {
     return (
-      <Collapsible asChild>
+      <Collapsible asChild open={fold.open} onOpenChange={fold.onOpenChange}>
         <section
           ref={setNodeRef}
           aria-label={stop.name}

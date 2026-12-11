@@ -60,3 +60,70 @@ describe("Smart typing", () => {
     expect(stored("k-factory.smart-typing")).toEqual({ v: 1, value: ["s1", "s2"] });
   });
 });
+
+describe("Idea drafts (ticket 185)", () => {
+  it("are kept per Workspace with a version, and an empty one is forgotten", async () => {
+    const drafts = await import("../web/src/ideaDraft.ts");
+    drafts.setIdeaDraft("w1", "Dark mode");
+    drafts.setIdeaDraft("w2", "Search");
+    expect(stored("k-factory.idea-drafts")).toEqual({
+      v: 1,
+      value: { w1: "Dark mode", w2: "Search" },
+    });
+
+    vi.resetModules();
+    const reloaded = await import("../web/src/ideaDraft.ts");
+    expect(reloaded.ideaDraft("w1")).toBe("Dark mode");
+    reloaded.setIdeaDraft("w1", "");
+    reloaded.setIdeaDraft("w2", "");
+    expect(localStorage.getItem("k-factory.idea-drafts")).toBeNull();
+  });
+
+  it("keep one past the cap for the page only", async () => {
+    const drafts = await import("../web/src/ideaDraft.ts");
+    // A title is a line; a few paragraphs pasted by mistake still fit.
+    expect(drafts.IDEA_DRAFT_MAX_CHARS).toBeGreaterThanOrEqual(1_000);
+    const long = "x".repeat(drafts.IDEA_DRAFT_MAX_CHARS + 1);
+    drafts.setIdeaDraft("w1", "short");
+    drafts.setIdeaDraft("w2", long);
+    expect(drafts.ideaDraft("w2")).toBe(long);
+    expect(stored("k-factory.idea-drafts")).toEqual({ v: 1, value: { w1: "short" } });
+  });
+
+  it("go with their Workspace", async () => {
+    const drafts = await import("../web/src/ideaDraft.ts");
+    drafts.setIdeaDraft("w1", "Dark mode");
+    drafts.setIdeaDraft("w2", "Search");
+    drafts.forgetIdeaDraftsOfMissing(new Set(["w2"]));
+    expect(drafts.ideaDraft("w1")).toBe("");
+    expect(stored("k-factory.idea-drafts")).toEqual({ v: 1, value: { w2: "Search" } });
+  });
+});
+
+describe("open Done stops (ticket 185)", () => {
+  it("start folded, and an opened one stays open per Workspace and line", async () => {
+    const done = await import("../web/src/doneOpen.ts");
+    expect(done.isDoneOpen("w1", "f1")).toBe(false);
+    done.setDoneOpen("w1", "f1", true);
+    expect(stored("k-factory.done-open")).toEqual({ v: 1, value: { w1: ["f1"] } });
+
+    vi.resetModules();
+    const reloaded = await import("../web/src/doneOpen.ts");
+    expect(reloaded.isDoneOpen("w1", "f1")).toBe(true);
+    expect(reloaded.isDoneOpen("w1", "f2")).toBe(false);
+    expect(reloaded.isDoneOpen("w2", "f1")).toBe(false);
+
+    reloaded.setDoneOpen("w1", "f1", false);
+    expect(reloaded.isDoneOpen("w1", "f1")).toBe(false);
+    expect(localStorage.getItem("k-factory.done-open")).toBeNull();
+  });
+
+  it("go with their Workspace or Flow", async () => {
+    const done = await import("../web/src/doneOpen.ts");
+    done.setDoneOpen("w1", "f1", true);
+    done.setDoneOpen("w1", "f2", true);
+    done.setDoneOpen("w2", "f1", true);
+    done.forgetDoneOpenOfMissing(new Set(["w1"]), new Set(["f2"]));
+    expect(stored("k-factory.done-open")).toEqual({ v: 1, value: { w1: ["f2"] } });
+  });
+});

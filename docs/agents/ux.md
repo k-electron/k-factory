@@ -40,8 +40,8 @@ A spec written before ADR 0030 gets its UX section before its next ticket starts
 
 Each UI ticket's acceptance criteria include the UX checks that apply to it, by number:
 principle, design language rule, and the automated check that proves it (layout shift,
-properties that move, reduced motion, phone first). A ticket that changes how something looks
-or moves also asks for its demo recorded with `pnpm demo --before main`.
+properties that move, reduced motion, phone first). Demo videos aren't part of the repo, so
+acceptance criteria don't ask for one.
 
 ## Code review (`/code-review`)
 

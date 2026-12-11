@@ -38,6 +38,21 @@ export interface Workspace extends WorkspaceSync {
   overrides: Record<string, LaunchOverrides>;
 }
 
+/**
+ * One folder on the Host and the folders in it, for picking a Workspace's folder (ticket 7). Only
+ * folders under `root`, Home on the Host, are ever listed (ADR 0042).
+ */
+export interface FolderListing {
+  /** The folder listed. */
+  path: string;
+  /** The folder above it, absent at `root`. */
+  parent?: string;
+  /** The top the browsing stops at: Home on the Host. */
+  root: string;
+  /** Its folders by name, hidden ones (a leading `.`) left out. */
+  folders: Array<{ name: string; path: string }>;
+}
+
 export interface Stage {
   id: string;
   name: string;

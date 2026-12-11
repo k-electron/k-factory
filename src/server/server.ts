@@ -7,6 +7,7 @@ import { AccessGuard } from "./access-guard.ts";
 import { createApp } from "./app.ts";
 import { Changes } from "./changes.ts";
 import type { InstanceConfig } from "./config.ts";
+import { FolderBrowser } from "./folders.ts";
 import { GitHub } from "./github.ts";
 import { InFlight } from "./in-flight.ts";
 import { IssueSync } from "./issue-sync.ts";
@@ -79,6 +80,7 @@ export async function startServer(
     transcripts,
     heartbeatMs: options.heartbeatMs,
     claudeConfigDir: config.claudeConfigDir,
+    folders: new FolderBrowser(config.folderRoot),
   });
 
   const server = serve({
