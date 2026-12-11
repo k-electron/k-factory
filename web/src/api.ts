@@ -123,6 +123,15 @@ export const api = {
     request<OpenSessionResponse>("POST", `/api/ideas/${ideaId}/sessions`, body),
   stopSession: (id: string) => request<void>("DELETE", `/api/sessions/${id}`),
   /**
+   * Opens Skills setup's Workspace Session, with its command typed and unsent, or returns the
+   * one that runs (ticket 199).
+   */
+  openSkillsSetup: (workspaceId: string) =>
+    request<OpenSessionResponse>("POST", `/api/workspaces/${workspaceId}/skills-setup`),
+  /** Not now to Skills setup: kept on the Host, so no Device offers it again (ticket 198). */
+  skillsSetupNotNow: (workspaceId: string) =>
+    request<void>("POST", `/api/workspaces/${workspaceId}/skills-setup/not-now`),
+  /**
    * Opens a new Session where a stopped one left off: same Stage, Launch options and folder,
    * resuming its conversation (ticket 149).
    */
