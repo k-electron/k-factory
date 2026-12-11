@@ -12,7 +12,7 @@ pnpm test:e2e:install    # once: Playwright's browser, into .runtime/
 git config core.hooksPath .githooks   # runs pnpm check:all before each push
 ```
 
-Host dependencies for development: tmux and git, plus ffmpeg for `pnpm demo` only.
+Host dependencies for development: tmux and git.
 
 ## Everyday commands
 
@@ -23,19 +23,15 @@ Host dependencies for development: tmux and git, plus ffmpeg for `pnpm demo` onl
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
   Needs `pnpm test:e2e:install` once.
 - `pnpm format`: Biome, writing fixes.
-- `pnpm demo [file]`: records each feature demo in `demos/` as a phone-sized MP4 in
-  `demos/out`. Not part of `check:all`.
-- `pnpm demo --before <ref> [file]`: also records the same demo against the web app built at
-  `<ref>` and plays the two side by side, labelled Before and After, in `NNN-name-compare.mp4`.
-  A ticket that fixes how something looks or moves records its demo this way against `main`.
 
 ## Tests
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
-- `demos/`: one `NNN-name.demo.ts` per feature that lands, recorded on a phone with rings
-  and captions from `demos/lib.ts` pointing at the feature. It asserts as it goes, like a test.
+
+Demo videos of a feature aren't part of the repo: they are recorded outside it, so neither a
+PR nor CI carries them.
 
 ## UI
 
