@@ -286,6 +286,10 @@ Open the tickets as sub-issues of {{issue}}.'
   );
   INSERT INTO plan_usage (id) VALUES (1);
   `,
+  `
+  -- When the Owner said Not now to a Workspace's skills setup (ticket 198); null until then.
+  ALTER TABLE workspaces ADD COLUMN skills_declined_at INTEGER;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -871,6 +875,25 @@ export class Store {
         .prepare("UPDATE workspaces SET sync_error = ?, local_only = ? WHERE id = ?")
         .run(read.error, read.localOnly ? 1 : 0, id);
     }
+  }
+
+  /** Whether the Owner said Not now to the Workspace's skills setup (ticket 198). */
+  skillsSetupDeclined(id: string): boolean {
+    const row = this.db
+      .prepare("SELECT skills_declined_at FROM workspaces WHERE id = ?")
+      .get(id) as { skills_declined_at: number | null } | undefined;
+    if (!row) throw new NotFound("No such Workspace");
+    return row.skills_declined_at !== null;
+  }
+
+  /** Keeps the Owner's Not now to the Workspace's skills setup; a second one keeps the first. */
+  declineSkillsSetup(id: string): void {
+    this.workspace(id);
+    this.db
+      .prepare(
+        "UPDATE workspaces SET skills_declined_at = COALESCE(skills_declined_at, ?) WHERE id = ?",
+      )
+      .run(Date.now(), id);
   }
 
   deleteWorkspace(id: string): void {

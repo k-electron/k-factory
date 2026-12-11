@@ -18,12 +18,22 @@ export interface WorkspaceSync {
   localOnly: boolean;
 }
 
+/**
+ * Whether a Workspace's folder is set up for Matt Pocock's skills (ticket 198). `done` when it
+ * has both marks `/setup-matt-pocock-skills` leaves; `offered` when it hasn't and the skill is
+ * on the Host; `declined` after the Owner's Not now; `unavailable` when the skill isn't on the
+ * Host or the folder is missing.
+ */
+export type SkillsSetup = "done" | "offered" | "declined" | "unavailable";
+
 export interface Workspace extends WorkspaceSync {
   id: string;
   name: string;
   folder: string;
   /** Whether `folder` exists on the Host. A Missing Workspace can't start Sessions. */
   missing: boolean;
+  /** Whether the folder is set up for Matt Pocock's skills, read each time the state is built. */
+  skillsSetup: SkillsSetup;
   /** Launch option overrides by Stage id. A Stage with none takes the global values. */
   overrides: Record<string, LaunchOverrides>;
 }

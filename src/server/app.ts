@@ -31,6 +31,7 @@ import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { rescueBranch, saveToBranch, transcriptState, unsavedWork } from "./recover.ts";
 import { Refused, type Sessions } from "./sessions.ts";
+import { setupSkillInstalled, skillsSetup } from "./skills-setup.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
 import type { TranscriptWatches } from "./transcript-watch.ts";
@@ -49,6 +50,11 @@ export interface AppDeps {
   transcripts?: TranscriptWatches;
   /** How often a quiet changes stream says `heartbeat`; HEARTBEAT_MS unless a test says. */
   heartbeatMs?: number;
+  /**
+   * The Owner's Claude Code config folder, where the skills setup skill is looked for (ticket
+   * 198). Without it no skill is found, so no Workspace offers setup.
+   */
+  claudeConfigDir?: string;
 }
 
 export function createApp({
@@ -61,6 +67,7 @@ export function createApp({
   version,
   transcripts,
   heartbeatMs = HEARTBEAT_MS,
+  claudeConfigDir,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -89,11 +96,20 @@ export function createApp({
   app.get("/api/version", (c) => c.json(version()));
 
   app.get("/api/state", async (c) => {
+    // Read once per state, and each folder's marks each time, so setup done in a Session shows
+    // at the next state without a restart.
+    const skillInstalled =
+      claudeConfigDir !== undefined && setupSkillInstalled(claudeConfigDir);
     const state: AppState = {
       workspaces: store.workspaces().map(
         (row): Workspace => ({
           ...row,
           missing: !isFolder(row.folder),
+          skillsSetup: skillsSetup(
+            row.folder,
+            skillInstalled,
+            store.skillsSetupDeclined(row.id),
+          ),
           overrides: store.overrides(row.id),
           ...store.workspaceSync(row.id),
         }),
@@ -190,6 +206,13 @@ export function createApp({
     const id = c.req.param("id");
     store.workspace(id);
     await issues.sync(id);
+    return c.body(null, 204);
+  });
+
+  // Not now to a Workspace's skills setup: kept on the Host, so every Device stops offering it;
+  // the Workspace settings sheet can still start it (ticket 198).
+  app.post("/api/workspaces/:id/skills-setup/not-now", (c) => {
+    store.declineSkillsSetup(c.req.param("id"));
     return c.body(null, 204);
   });
 
