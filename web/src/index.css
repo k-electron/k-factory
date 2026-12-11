@@ -264,6 +264,238 @@
   animation-name: motion-fade-out;
 }
 
+/*
+ * Decoration (ticket 239, ADR 0046, design language 1.5, 1.6 and 3.12): the classes every
+ * decorated surface applies, so none writes its own. Each moves by transform and opacity only,
+ * an entrance runs on a first draw only (`useFirstDraw` in decoration.ts), and a loop pauses
+ * while unseen (`usePauseWhenUnseen`). Unlayered, like the motion above, so a component's own
+ * transition classes can't undo them; what places a layer is in `@layer components` below, so a
+ * component's own position wins.
+ */
+
+/* Rises 8 px and fades in at reveal, after its place in a stagger (`stagger(index)`). */
+.decor-rise {
+  animation: decor-rise var(--motion-reveal-duration) var(--motion-reveal-easing)
+    var(--decor-delay, 0ms) backwards;
+}
+
+/* A line draws in along its axis, from its start. */
+.decor-grow-x,
+.decor-grow-y {
+  animation: decor-grow-x var(--motion-reveal-duration) var(--motion-reveal-easing)
+    var(--decor-delay, 0ms) backwards;
+  transform-origin: left center;
+}
+.decor-grow-y {
+  animation-name: decor-grow-y;
+  transform-origin: center top;
+}
+
+/* A tappable card or chip lifts 1 px under a mouse and presses in under a finger. */
+:is(.decor-lift, .decor-press) {
+  transition-property: translate, scale, color, background-color, border-color;
+  transition-duration:
+    var(--motion-close-duration), var(--motion-hover-duration),
+    var(--motion-hover-duration), var(--motion-hover-duration),
+    var(--motion-hover-duration);
+  transition-timing-function:
+    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out;
+}
+@media (hover: hover) {
+  .decor-lift:hover {
+    translate: 0 -1px;
+  }
+  .decor-lift:hover > .decor-glow {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .decor-press:active,
+  .decor-press[data-decor-pressed] {
+    scale: 0.98;
+  }
+}
+
+/* Glows once, in and out by opacity: a moment that means something, then rest. */
+.decor-glow-once {
+  animation: decor-glow-once
+    calc(var(--motion-open-duration) + var(--motion-close-duration))
+    var(--motion-open-easing) both;
+}
+
+/* A ring that scales out and fades from a running dot, a 2 s loop. */
+.decor-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--decor-ripple-colour, var(--status-live));
+  opacity: 0;
+  pointer-events: none;
+  animation: decor-ripple 2s var(--motion-open-easing) infinite;
+}
+.decor-ripple:not([data-decor-unseen])::after {
+  will-change: transform, opacity;
+}
+
+/* A wash layer, larger than its place, drifts slowly: Home's mesh. */
+.decor-drift {
+  animation: decor-drift 20s ease-in-out infinite alternate;
+}
+.decor-drift:not([data-decor-unseen]) {
+  will-change: transform;
+}
+
+/* A light travels along its layer: a running Session's hairline. */
+.decor-travel {
+  animation: decor-travel 3s linear infinite;
+}
+.decor-travel:not([data-decor-unseen]) {
+  will-change: transform;
+}
+
+/* A loop nobody sees rests where it is (`usePauseWhenUnseen`). */
+[data-decor-unseen],
+[data-decor-unseen]::before,
+[data-decor-unseen]::after,
+[data-decor-unseen] *,
+[data-decor-unseen] *::before,
+[data-decor-unseen] *::after {
+  animation-play-state: paused;
+}
+
+@layer components {
+  /* A wash: a Decor hue at the wash alpha, fading down into its surface. */
+  .decor-wash {
+    background-image: linear-gradient(
+      in oklch to bottom,
+      color-mix(
+        in oklch,
+        var(--decor-wash-colour, var(--decor-blue)) calc(var(--decor-wash-alpha) * 100%),
+        transparent
+      ),
+      transparent
+    );
+  }
+
+  /* A glow: coloured light behind its element, never stronger than a wash. */
+  .decor-glow {
+    position: absolute;
+    inset: -0.25rem;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: color-mix(
+      in oklch,
+      var(--decor-glow-colour, var(--decor-blue)) calc(var(--decor-wash-alpha) * 100%),
+      transparent
+    );
+    filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+  }
+  .decor-glow[data-on] {
+    opacity: 1;
+  }
+  /* What holds a glow keeps it behind its own content. */
+  :where(:has(> .decor-glow)),
+  .decor-ripple {
+    position: relative;
+    isolation: isolate;
+  }
+}
+
+@keyframes decor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes decor-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes decor-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes decor-glow-once {
+  from,
+  to {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes decor-ripple {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes decor-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) rotate(-2deg);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) rotate(2deg);
+  }
+}
+
+@keyframes decor-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/*
+ * Decoration under reduced motion (design language 1.6, rule 14): a rise, a stagger or a line
+ * drawing in becomes one fade at close, all together; lift and press become a colour change at
+ * hover; a glow still fades; a loop doesn't run and shows its resting frame. Nothing goes to 0.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .decor-rise,
+  .decor-grow-x,
+  .decor-grow-y {
+    animation-name: motion-fade-in;
+    animation-duration: var(--motion-close-duration);
+    animation-delay: 0ms;
+  }
+  @media (hover: hover) {
+    .decor-lift:hover {
+      translate: none;
+      background-color: var(--accent);
+    }
+  }
+  @media (pointer: coarse) {
+    .decor-press:active,
+    .decor-press[data-decor-pressed] {
+      scale: none;
+      background-color: var(--accent);
+    }
+  }
+  .decor-ripple::after,
+  .decor-drift,
+  .decor-travel {
+    animation-name: none;
+  }
+}
+
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --default-transition-duration: var(--motion-hover-duration);
@@ -310,6 +542,8 @@
   --color-decor-blue: var(--decor-blue);
   --color-decor-cyan: var(--decor-cyan);
   --color-decor-pink: var(--decor-pink);
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
 }
 
 @layer base {

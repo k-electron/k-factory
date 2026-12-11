@@ -24,6 +24,9 @@ const TERMINAL = [
   ),
 ];
 
+/** Design language 1.1: the Decor hues (ADR 0046), each a surface's colour, never a mark's. */
+export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
+
 /** Design language 1.1: colours by their job, each job with one colour. */
 export const COLOUR_ROLES: ColourRole[] = [
   {
@@ -79,7 +82,7 @@ export const COLOUR_ROLES: ColourRole[] = [
   {
     name: "Decor",
     means: "Decoration on a surface: washes, gradients, glows, hairlines; never a mark",
-    tokens: ["decor-blue", "decor-cyan", "decor-pink"],
+    tokens: [...DECOR_TOKENS],
   },
   {
     name: "Terminal",
