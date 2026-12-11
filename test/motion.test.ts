@@ -58,11 +58,16 @@ function breaches(files: string[]) {
 
 const NONE = {
   wholeTransition: [],
-  layoutTransitionClass: [],
-  wholeOrLayoutTransitionRule: [],
-  layoutKeyframes: [],
-  layoutScriptFrames: [],
+  bannedTransitionClass: [],
+  bannedTransitionRule: [],
+  bannedKeyframes: [],
+  bannedScriptFrames: [],
 };
+
+/** Each selector in `css` that loops for ever and that no reduced-motion block stops. */
+function unstoppedLoops(_css: string): string[] {
+  return ["not checked yet"];
+}
 
 describe("only transform, opacity and colour move", () => {
   it("nothing in the web's source moves another property", () => {
@@ -86,15 +91,29 @@ describe("only transform, opacity and colour move", () => {
         "d.css",
         `.a {\n  transition: all 1s;\n}\n.b {\n  transition-property: width;\n}\n@keyframes grow {\n  from {\n    max-height: 0;\n  }\n}\n`,
       ),
+      // Ticket 239: a glow fades a blurred layer; box-shadow, filter and background-position
+      // never animate (design language 1.6, rule 12).
+      plant(
+        "e.tsx",
+        `const d = "shadow-md transition-shadow";\nconst e = "transition-[filter]";\nconst f = "transition-[opacity,background-position]";`,
+      ),
+      plant(
+        "f.ts",
+        `el.animate([\n  { boxShadow: "0 0 0 red" },\n  { filter: "blur(8px)" },\n  { backgroundPosition: "0 0" },\n], 200);`,
+      ),
+      plant(
+        "g.css",
+        `.c {\n  transition: box-shadow 1s;\n}\n.d {\n  transition-property: opacity, filter;\n}\n.e {\n  transition: background-position 1s;\n}\n@keyframes glow {\n  to {\n    box-shadow: 0 0 8px red;\n  }\n}\n@keyframes blur {\n  to {\n    filter: blur(4px);\n  }\n}\n@keyframes pan {\n  to {\n    background-position: 100% 0;\n  }\n}\n@keyframes fade {\n  to {\n    opacity: 0;\n  }\n}\n`,
+      ),
     ]);
     expect(
       Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length])),
     ).toEqual({
       wholeTransition: 2,
-      layoutTransitionClass: 1,
-      wholeOrLayoutTransitionRule: 2,
-      layoutKeyframes: 1,
-      layoutScriptFrames: 2,
+      bannedTransitionClass: 4,
+      bannedTransitionRule: 5,
+      bannedKeyframes: 4,
+      bannedScriptFrames: 5,
     });
   });
 });
@@ -114,6 +133,32 @@ describe("reduced motion fades", () => {
         sourceFiles(WEB, /\.tsx?$/),
       ),
     ).toEqual([]);
+  });
+
+  it("every loop stops under reduced motion", () => {
+    expect(unstoppedLoops(readFileSync(join(WEB, "index.css"), "utf8"))).toEqual([]);
+  });
+
+  it("the loop check catches a loop that reduced motion leaves running", () => {
+    const css = `.spin {
+  animation: turn 1s linear infinite;
+}
+.wave::after {
+  animation-name: wave;
+  animation-iteration-count: infinite;
+}
+.once {
+  animation: turn 1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  @layer components {
+    .wave::after {
+      animation-name: none;
+    }
+  }
+}
+`;
+    expect(unstoppedLoops(css)).toEqual([".spin"]);
   });
 
   it("reduced motion keeps Primer's easing", () => {
