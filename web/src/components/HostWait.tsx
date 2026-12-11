@@ -23,6 +23,12 @@ export function useHostWait(): {
   return { waits, lineId, describedBy: waits ? lineId : undefined };
 }
 
+/**
+ * The least a control that says it waits in its own box is wide, from the start, so the words
+ * fit beside its own and nothing moves as they come (design language 1.6, rule 3).
+ */
+export const WAITING_WORDS_ROOM = "relative min-w-36";
+
 /** Both faces of a control fade at `open` as they arrive and at `close` as they go (1.6). */
 const arriving = "duration-(--motion-open-duration) ease-(--motion-open-easing)";
 const leaving = "duration-(--motion-close-duration) ease-(--motion-close-easing)";
@@ -148,7 +154,10 @@ export function HostButton({
   lineBeside,
   ...props
 }: ComponentProps<typeof Button> & {
-  /** For an icon button, the `lineId` of the WaitingBeside next to it, which says it for both. */
+  /**
+   * The id of a line beside it that says it waits, such as a WaitingBeside or a field's note, in
+   * place of its own: an icon button's, or one too narrow for the words.
+   */
   lineBeside?: string;
 }) {
   const own = useHostWait();
@@ -158,18 +167,22 @@ export function HostButton({
     <WaitingIcon waits={waits} lineId={lineBeside ? undefined : own.lineId}>
       {children}
     </WaitingIcon>
+  ) : lineBeside ? (
+    children
   ) : (
     <WaitingWords waits={waits} lineId={own.lineId}>
       {children}
     </WaitingWords>
   );
+  // A button that says it in its own box keeps room for the words from the start (1.6, rule 3).
+  const room = !size?.startsWith("icon") && !lineBeside && WAITING_WORDS_ROOM;
   return (
     <Button
       {...props}
       size={size}
       disabled={disabled || waits}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
-      className={cn("relative", className)}
+      className={cn("relative", room, className)}
     >
       {face}
     </Button>

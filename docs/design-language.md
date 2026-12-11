@@ -262,7 +262,7 @@ A notice that arrives after a page has drawn slides in over the top of the conte
 pushing it down (1.6, rule 3), and only fades as it goes. While the Host can't be reached, the
 page's own notice, Waiting's over the Reading view included, fades away and comes back once the
 Host answers. On the Session page this also keeps the terminal, and so the Session, the same
-size.
+size. Meanwhile each action that needs the Host waits for it and says so in its own box (3.3).
 
 ### 3.3 States (6)
 
@@ -273,7 +273,9 @@ Every list, page and panel specifies:
 - **Loading:** a Skeleton where the layout is known, a Spinner in place otherwise; nothing under
   1 s.
 - **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
-  Host say so beside them.
+  Host say so beside them. While the Host notice shows, each is off and keeps its words, which
+  rise a little as "Waits for the Host" fades in under them inside its own box; an icon button's
+  icon becomes `ServerOff`, and beside a field the line sits at the field's end (3.4, ADR 0041).
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
 - **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
   offers a Move back).
@@ -287,6 +289,8 @@ Every list, page and panel specifies:
   labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
   request lands and shows a failure inside it.
 - A busy control is disabled and shows a Spinner after 1 s; what the Owner typed stays.
+- A control whose action needs the Host is off while the Host can't be reached, and says it
+  waits for the Host (3.3); it is never left to fail. What only the Device does stays live.
 
 ### 3.5 Forms and saving (8, 21)
 

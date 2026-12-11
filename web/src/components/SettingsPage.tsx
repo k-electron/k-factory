@@ -39,6 +39,7 @@ import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceCard } from "./AppearanceCard";
 import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
+import { HostButton } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { RoutesField } from "./RoutesField";
@@ -189,9 +190,9 @@ function AddStageForm() {
                 onChange={(event) => setName(event.target.value)}
               />
             </Callout>
-            <Button type="submit" disabled={name.trim() === ""}>
+            <HostButton type="submit" disabled={name.trim() === ""}>
               <Plus /> Add Stage
-            </Button>
+            </HostButton>
           </div>
           <FieldDescription>
             It goes at the end of the Pipeline, Fresh, with Claude Code's own model,
@@ -266,7 +267,7 @@ function StageCard({
         {/* Thumb-sized controls, with Remove set apart from the moves. */}
         <CardAction className="flex gap-1">
           <Callout error={up.error}>
-            <Button
+            <HostButton
               variant="ghost"
               size="icon"
               className="size-10"
@@ -275,10 +276,10 @@ function StageCard({
               onClick={() => moveUp && up.attempt(moveUp())}
             >
               <ArrowUp />
-            </Button>
+            </HostButton>
           </Callout>
           <Callout error={down.error}>
-            <Button
+            <HostButton
               variant="ghost"
               size="icon"
               className="size-10"
@@ -287,18 +288,18 @@ function StageCard({
               onClick={() => moveDown && down.attempt(moveDown())}
             >
               <ArrowDown />
-            </Button>
+            </HostButton>
           </Callout>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button
+              <HostButton
                 variant="ghost"
                 size="icon"
                 className="ml-3 size-10"
                 aria-label={`Remove ${stage.name}`}
               >
                 <Trash2 />
-              </Button>
+              </HostButton>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -364,7 +365,7 @@ function StageCard({
             onChange={edit(setLaunch)}
           />
           <Callout error={saving.error}>
-            <Button
+            <HostButton
               disabled={saved || name.trim() === ""}
               onClick={() =>
                 saving.attempt(
@@ -379,7 +380,7 @@ function StageCard({
               }
             >
               {saved ? "Saved" : "Save"}
-            </Button>
+            </HostButton>
           </Callout>
           <FieldSeparator />
           {/* Routes save as they change, so they sit apart from the Save above. */}

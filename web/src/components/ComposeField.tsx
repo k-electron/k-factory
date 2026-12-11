@@ -1,11 +1,11 @@
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "../action";
 import { api } from "../api";
 import { setComposeDraft, useComposeDraft } from "../composeDraft";
 import { Callout } from "./Callout";
+import { HostButton, useHostWait } from "./HostWait";
 
 /**
  * A Session's Compose field (ticket 144): a plain web text field under the Reading view, with
@@ -37,9 +37,11 @@ export function ComposeField({
   const id = useId();
   const draft = useComposeDraft(sessionId);
   const sending = useAction();
+  // Sending waits for the Host while it can't be reached; what was typed stays (ticket 215).
+  const host = useHostWait();
 
   const send = async () => {
-    if (waiting) return;
+    if (waiting || host.waits) return;
     const text = draft;
     if (await sending.run(() => api.sendMessage(sessionId, text))) {
       setComposeDraft(sessionId, "");
@@ -78,17 +80,20 @@ export function ComposeField({
           }}
         />
         <Callout error={sending.error}>
-          <Button
+          <HostButton
             type="submit"
             variant={waiting ? "outline" : "default"}
             className="min-h-11"
+            lineBeside={host.lineId}
             disabled={off || waiting || sending.busy || draft.trim() === ""}
           >
             Send
-          </Button>
+          </HostButton>
         </Callout>
       </div>
-      {off ? null : waiting ? (
+      {off ? null : host.waits ? (
+        <FieldNote id={host.lineId}>Sending waits for the Host.</FieldNote>
+      ) : waiting ? (
         <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
       ) : lineStarted ? (
         <FieldNote>What you typed in the terminal will join this message.</FieldNote>
@@ -101,9 +106,12 @@ export function ComposeField({
  * A line about the field, laid over the conversation's foot just above it rather than pushing
  * the field up, so nothing shifts as it comes and goes (design language 1.6, rule 3).
  */
-function FieldNote({ children }: { children: string }) {
+function FieldNote({ id, children }: { id?: string; children: string }) {
   return (
-    <p className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)">
+    <p
+      id={id}
+      className="absolute inset-x-0 bottom-full border-t bg-background px-3 py-1 text-muted-foreground text-sm animate-in fade-in duration-(--motion-open-duration) ease-(--motion-open-easing)"
+    >
       {children}
     </p>
   );

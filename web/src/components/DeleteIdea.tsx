@@ -10,10 +10,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { useAction } from "../action";
 import { api, type Idea } from "../api";
 import { Callout } from "./Callout";
+import { HostButton, useHostWait, WAITING_WORDS_ROOM, WaitingWords } from "./HostWait";
 
 /**
  * Deletes an Idea from its sheet, once the Owner confirms: it can't be undone. The dialog stays
@@ -21,12 +21,14 @@ import { Callout } from "./Callout";
  */
 export function DeleteIdea({ idea }: { idea: Idea }) {
   const deleting = useAction();
+  const host = useHostWait();
   return (
     <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
+      {/* Deleting waits for the Host, so its confirmation can't open meanwhile (ticket 215). */}
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="w-full text-destructive">
+        <HostButton variant="outline" className="w-full text-destructive">
           <Trash2 /> Delete Idea
-        </Button>
+        </HostButton>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -40,13 +42,17 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
           <Callout error={deleting.error}>
             <AlertDialogAction
               variant="destructive"
-              disabled={deleting.busy}
+              className={WAITING_WORDS_ROOM}
+              disabled={deleting.busy || host.waits}
+              aria-describedby={host.describedBy}
               onClick={(event) => {
                 event.preventDefault();
                 void deleting.run(() => api.deleteIdea(idea.id));
               }}
             >
-              Delete
+              <WaitingWords waits={host.waits} lineId={host.lineId}>
+                Delete
+              </WaitingWords>
             </AlertDialogAction>
           </Callout>
         </AlertDialogFooter>

@@ -40,7 +40,7 @@ async function loseTheHost(page: Page): Promise<() => Promise<void>> {
 /** An action that is off and says it waits for the Host, in words the Owner sees beside it. */
 async function expectWaiting(control: Locator, line: Locator) {
   await expect(control).toBeDisabled();
-  await expect(control).toHaveAccessibleDescription(WAITS);
+  await expect(control).toHaveAccessibleDescription(/waits for the Host/i);
   await expect(line).toBeVisible();
   // Shown in full once it has faded in; an opacity of 0 still counts as visible.
   await expect(line).toHaveCSS("opacity", "1");
@@ -122,15 +122,16 @@ test("the sheet's Start Session and the board's chips wait for the Host too", as
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });
   await expect(chip).toBeVisible();
   const back = await loseTheHost(page);
-  // A chip can't be dragged into a Move, and says why; it still opens its sheet.
+  // A chip can't be dragged into a Move, and says why.
   await expect(chip).toHaveAccessibleDescription(new RegExp(WAITS));
+  await back();
+  await expect(chip).not.toHaveAccessibleDescription(new RegExp(WAITS));
   await chip.click();
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("button", { name: "Delete Idea" })).toBeVisible();
-  await back();
 
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: await stageId("Grill") });
-  const start = sheet.getByRole("button", { name: "Start Session" });
+  // The Move opened a Session, so the sheet offers to type into it or start another.
+  const start = sheet.getByRole("button", { name: /Start Session|Type into Session/ });
   await expect(start).toBeEnabled();
   await loseTheHost(page);
   await expectWaiting(start, start.getByText(WAITS));

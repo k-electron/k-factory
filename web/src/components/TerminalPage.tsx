@@ -1,5 +1,5 @@
 import { BookOpen, RotateCcw, SquareTerminal, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,8 @@ import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
 import { ContextMeter } from "./ContextMeter";
+import { HostButton } from "./HostWait";
+import { HostContext } from "./hostContext";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
@@ -121,11 +123,14 @@ export function TerminalPage({
   // rather than going into the dialog (ticket 145).
   const waiting = session?.attention === "waiting";
   const carryingDraft = useAction();
+  const hostLost = useContext(HostContext).lost;
   const switchView = (next: SessionView) => {
     setView(next);
     carryingDraft.clear();
     const draft = composeDraft(sessionId);
-    if (next !== "terminal" || !running || waiting || draft.trim() === "") return;
+    // While the Host can't be reached the draft stays in the field (ticket 215).
+    if (next !== "terminal" || !running || waiting || hostLost || draft.trim() === "")
+      return;
     void carryingDraft
       .run(() => api.carryDraft(sessionId, draft))
       .then((carried) => {
@@ -144,9 +149,13 @@ export function TerminalPage({
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
     <Callout error={carrying.error}>
-      <Button size="sm" onClick={() => void carrying.carryOn()} disabled={carrying.busy}>
+      <HostButton
+        className="pointer-coarse:h-11"
+        onClick={() => void carrying.carryOn()}
+        disabled={carrying.busy}
+      >
         <RotateCcw /> Carry on
-      </Button>
+      </HostButton>
     </Callout>
   );
 
@@ -228,16 +237,16 @@ export function TerminalPage({
             close it.
             {carryOnButton}
             <Callout error={closing.error}>
-              <Button
-                size="sm"
+              <HostButton
                 variant="outline"
+                className="pointer-coarse:h-11"
                 disabled={closing.busy}
                 onClick={async () => {
                   if (await closing.run(() => api.stopSession(sessionId))) back();
                 }}
               >
                 Close
-              </Button>
+              </HostButton>
             </Callout>
           </AlertDescription>
         </Alert>

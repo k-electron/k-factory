@@ -1,6 +1,5 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +13,7 @@ import { DECISION_FLOW_NAMES } from "../../../src/shared/decisions.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Idea } from "../api";
 import { Callout } from "./Callout";
+import { HostButton } from "./HostWait";
 
 /**
  * Adds a decision under an Idea (#91), as `/wayfinder` would file one: a child Idea on Decide,
@@ -60,7 +60,7 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
           </SelectContent>
         </Select>
       </Field>
-      <Button
+      <HostButton
         variant="outline"
         className="w-full"
         disabled={adding.busy || title.trim() === "" || flowId === ""}
@@ -68,7 +68,7 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
       >
         <Plus />
         Add decision
-      </Button>
+      </HostButton>
     </FieldSet>
   );
 }
