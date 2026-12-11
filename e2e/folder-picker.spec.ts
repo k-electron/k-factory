@@ -135,3 +135,27 @@ test("folders are thumb-sized rows, and moving between them shifts nothing", asy
   });
   expect(shift).toBeLessThan(0.001);
 });
+
+test("Create waits while the next folder opens, so it never acts on the one being left", async ({
+  page,
+}) => {
+  const dialog = await newWorkspace(page);
+  await pickFolder(dialog, "projects");
+  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  await expect(create).toBeEnabled();
+
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/api\/folders/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await folderRow(dialog, "alpha").click();
+  // projects is still shown until alpha's folders land, but it is no longer the one picked.
+  await expect(create).toBeDisabled();
+  release();
+  await expect(folderShown(dialog)).toHaveText("alpha");
+  await expect(create).toBeEnabled();
+});
