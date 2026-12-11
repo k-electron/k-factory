@@ -168,6 +168,9 @@
  * 200 ms, and a control changes state (a hover, a toggle) in 100 ms, which is Tailwind's default
  * transition below.
  *
+ * Decoration (ticket 239, ADR 0046) adds `reveal`: something rising into place, on Stripe's
+ * out-curve, under half a second.
+ *
  * Reduced motion fades (ticket 187, ADR 0029): nothing slides, scales or rotates, and what would
  * have moved cross-fades at the close timing instead of cutting, since a cut is a jump. A
  * control's colour still changes at the hover timing.
@@ -178,11 +181,14 @@
   --motion-close-duration: 200ms;
   --motion-close-easing: cubic-bezier(0.7, 0.1, 0.75, 0.9);
   --motion-hover-duration: 100ms;
+  --motion-reveal-duration: 450ms;
+  --motion-reveal-easing: cubic-bezier(0.2, 1, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-open-duration: var(--motion-close-duration);
+    --motion-reveal-duration: var(--motion-close-duration);
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
   /* The registry writes them per state, as data-[state=open]:animate-in. */
