@@ -77,6 +77,11 @@ export const COLOUR_ROLES: ColourRole[] = [
     tokens: FLOW_COLORS.map((color) => `flow-${color}`),
   },
   {
+    name: "Decor",
+    means: "Decoration on a surface: washes, gradients, glows, hairlines; never a mark",
+    tokens: ["decor-blue", "decor-cyan", "decor-pink"],
+  },
+  {
     name: "Terminal",
     means: "The terminal's palette only",
     tokens: TERMINAL.map((name) => `terminal-${name}`),
