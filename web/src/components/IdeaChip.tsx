@@ -23,8 +23,7 @@ import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
-import { WAITS_FOR_HOST } from "./HostWait";
-import { HostContext } from "./hostContext";
+import { useHostWait, WAITS_FOR_HOST } from "./HostWait";
 import { LEVEL_TEXT, levelOf } from "./Meter";
 import { RouteLabel } from "./RouteLabel";
 
@@ -85,7 +84,7 @@ export function IdeaChip({
   const locked = isLocked(idea);
   // A Move needs the Host: while it can't be reached a chip isn't picked up, and says so, though
   // it still opens its sheet (ticket 215).
-  const waitsForHost = useContext(HostContext).lost;
+  const waitsForHost = useHostWait().waits;
   // A child waiting on another decision can't be Moved, so it can't be picked up either (#91).
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: idea.id,
