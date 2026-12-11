@@ -9,11 +9,10 @@
 # same CPU as before. `check` passes only when every other job passed.
 name: CI
 
+# Off until the Owner turns it back on: the account's Actions minutes ran out, so the local run
+# of the same checks is the merge gate (ticket 250). Run by hand from the Actions tab if needed.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
