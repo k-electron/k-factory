@@ -56,14 +56,18 @@ export function FolderPicker({
   }, [request]);
   // The last answer stays until the next one lands, so a quick move shows no gap.
   const read = answered?.read;
-  const spinnerDue = useSpinnerDue(answered?.request !== request);
+  const settled = answered?.request === request;
+  const spinnerDue = useSpinnerDue(!settled);
 
+  // Only a folder whose listing has landed is picked: the one being left is not.
   const listing = read && "listing" in read ? read.listing : undefined;
+  const picked =
+    settled && listing && listing.path !== listing.root ? listing.path : undefined;
   const pick = useRef(onPick);
   pick.current = onPick;
   useEffect(() => {
-    pick.current(listing && listing.path !== listing.root ? listing.path : undefined);
-  }, [listing]);
+    pick.current(picked);
+  }, [picked]);
 
   return (
     <FolderView
