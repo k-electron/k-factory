@@ -84,17 +84,29 @@ export function IdeaSheet({
   workspace,
   idea,
   onOpenChange,
+  recovering,
+  onRecover,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea | undefined;
   onOpenChange: (open: boolean) => void;
+  /** Whether Recover shows in place of the details, and the step into or out of it. */
+  recovering: boolean;
+  onRecover: (on: boolean) => void;
 }) {
   return (
     <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
         {idea ? (
-          <IdeaPanes key={idea.id} state={state} workspace={workspace} idea={idea} />
+          <IdeaPanes
+            key={idea.id}
+            state={state}
+            workspace={workspace}
+            idea={idea}
+            recovering={recovering}
+            onRecover={onRecover}
+          />
         ) : null}
       </AppSheetContent>
     </Sheet>
@@ -106,24 +118,27 @@ function IdeaPanes({
   state,
   workspace,
   idea,
+  recovering,
+  onRecover,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea;
+  recovering: boolean;
+  onRecover: (on: boolean) => void;
 }) {
-  const [recovering, setRecovering] = useState(false);
   // The sections rise in once the sheet has slid up, on opening only: never on a refresh from
   // the Host, nor on coming back from Recover (ticket 243, design language 3.12).
   const opening = useFirstDraw({ after: "open" });
   return recovering ? (
-    <RecoverPane idea={idea} onBack={() => setRecovering(false)} />
+    <RecoverPane idea={idea} onBack={() => onRecover(false)} />
   ) : (
     <IdeaDetails
       state={state}
       workspace={workspace}
       idea={idea}
       opening={opening}
-      onRecover={() => setRecovering(true)}
+      onRecover={() => onRecover(true)}
     />
   );
 }
