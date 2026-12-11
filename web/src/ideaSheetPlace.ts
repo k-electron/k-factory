@@ -27,7 +27,7 @@ const FROM_BOARD = { from: "board" } as const;
 type FromIdea = { from: "idea"; board: boolean };
 
 /** The Idea sheet on a Workspace's board, kept in its address. */
-export function useAddressedIdeaSheet(
+export function addressedIdeaSheet(
   workspaceId: string,
   ideaId: string | undefined,
   pane: "recover" | undefined,
