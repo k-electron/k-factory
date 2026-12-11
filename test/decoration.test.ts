@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+/// <reference lib="dom" />
+import { act, createElement, type RefObject, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stagger, useFirstDraw, usePauseWhenUnseen } from "../web/src/decoration.ts";
+
+/**
+ * Ticket 239 (design language 1.6, rules 11 and 13): an entrance runs on a page's or sheet's
+ * first draw and never on a re-render with new state, a staggered list is in place within
+ * 700 ms, and a loop pauses while the page is hidden or it is off-screen.
+ */
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let host: HTMLElement;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** What each draw of the sample page saw, and how to give it new state as the Host would. */
+const page = { seen: [] as boolean[], refresh: () => {} };
+
+/** A page that draws again whenever its state changes. */
+function Page() {
+  const [, setReading] = useState(0);
+  page.refresh = () => setReading((n) => n + 1);
+  page.seen.push(useFirstDraw());
+  return null;
+}
+
+describe("an entrance", () => {
+  function drawPage() {
+    page.seen = [];
+    act(() => root.render(createElement(Page)));
+    return { seen: page.seen, refresh: () => act(() => page.refresh()) };
+  }
+
+  it("runs on the page's first draw", () => {
+    const { seen } = drawPage();
+    expect(seen.at(-1)).toBe(true);
+  });
+
+  it("doesn't run again when new state redraws the page", () => {
+    const { seen, refresh } = drawPage();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(seen.at(-1)).toBe(false);
+    const before = seen.length;
+    refresh();
+    refresh();
+    expect(seen.length).toBeGreaterThan(before);
+    expect(seen.slice(before)).toEqual(seen.slice(before).map(() => false));
+  });
+
+  it("runs again when the page is drawn anew", () => {
+    drawPage();
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => root.render(null));
+    const { seen } = drawPage();
+    expect(seen.at(-1)).toBe(true);
+  });
+});
+
+describe("a stagger", () => {
+  const delay = (index: number) =>
+    (stagger(index) as Record<string, string>)["--decor-delay"];
+
+  it("delays each item by its place, 40 ms a step", () => {
+    expect([0, 1, 2, 3, 4, 5].map(delay)).toEqual([
+      "0ms",
+      "40ms",
+      "80ms",
+      "120ms",
+      "160ms",
+      "200ms",
+    ]);
+  });
+
+  it("stops at six steps: the rest arrive with the sixth", () => {
+    expect([6, 9, 40].map(delay)).toEqual(["200ms", "200ms", "200ms"]);
+  });
+});
+
+/** The sample loop's element, once drawn. */
+const loop = { ref: { current: null } as RefObject<HTMLSpanElement | null> };
+
+/** A ripple that pauses while unseen. */
+function Loop() {
+  const ref = useRef<HTMLSpanElement>(null);
+  loop.ref = ref;
+  usePauseWhenUnseen(ref);
+  return createElement("span", { ref, className: "decor-ripple" });
+}
+
+describe("a loop", () => {
+  let visibility: DocumentVisibilityState = "visible";
+  let onScreen: (seen: boolean) => void = () => {};
+
+  beforeEach(() => {
+    visibility = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        readonly report: IntersectionObserverCallback;
+        constructor(report: IntersectionObserverCallback) {
+          this.report = report;
+        }
+        observe(target: Element) {
+          onScreen = (seen) =>
+            this.report(
+              [{ target, isIntersecting: seen } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+        }
+        disconnect() {
+          onScreen = () => {};
+        }
+      },
+    );
+  });
+
+  function drawLoop(): RefObject<HTMLSpanElement | null> {
+    act(() => root.render(createElement(Loop)));
+    return loop.ref;
+  }
+
+  const paused = (ref: RefObject<HTMLElement | null>) =>
+    ref.current?.hasAttribute("data-decor-unseen");
+
+  const turn = (state: DocumentVisibilityState) =>
+    act(() => {
+      visibility = state;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+  it("runs while it is seen", () => {
+    const ref = drawLoop();
+    act(() => onScreen(true));
+    expect(paused(ref)).toBe(false);
+  });
+
+  it("pauses while the page is hidden, and runs again when it shows", () => {
+    const ref = drawLoop();
+    act(() => onScreen(true));
+    turn("hidden");
+    expect(paused(ref)).toBe(true);
+    turn("visible");
+    expect(paused(ref)).toBe(false);
+  });
+
+  it("pauses while it is off-screen, and runs again when it scrolls back", () => {
+    const ref = drawLoop();
+    act(() => onScreen(false));
+    expect(paused(ref)).toBe(true);
+    act(() => onScreen(true));
+    expect(paused(ref)).toBe(false);
+  });
+
+  it("stays paused while hidden even when it comes on screen", () => {
+    const ref = drawLoop();
+    turn("hidden");
+    act(() => onScreen(true));
+    expect(paused(ref)).toBe(true);
+  });
+});
