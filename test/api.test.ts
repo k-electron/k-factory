@@ -1531,3 +1531,31 @@ describe("the version (#8)", () => {
     );
   });
 });
+
+describe("the changes stream's heartbeat (ticket 171)", () => {
+  test("a quiet stream says heartbeat at a fixed interval, so a Device can tell it went silent", async () => {
+    await h.close();
+    h = await startHarness({ heartbeatMs: 100 });
+    const controller = new AbortController();
+    const events = await fetch(`${h.base}/api/events`, {
+      headers: { "tailscale-user-login": LOGIN },
+      signal: controller.signal,
+    });
+    if (events.body === null) throw new Error("The events stream has no body");
+    const reader = events.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "";
+    void (async () => {
+      for (;;) {
+        const { value, done } = await reader
+          .read()
+          .catch(() => ({ value: "", done: true }));
+        if (done) return;
+        text += value;
+      }
+    })();
+    // A named event the page's EventSource hears, not a comment it can't.
+    await eventually(() => expect(text.split("event: heartbeat").length - 1).toBe(3));
+    expect(text).toMatch(/^event: changed\n/);
+    controller.abort();
+  });
+});

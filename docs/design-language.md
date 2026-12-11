@@ -129,6 +129,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Waits on an Issue                | `Lock`                                             |
 | Not synced yet / Not applied     | `CloudUpload` / `TriangleAlert`                    |
 | GitHub read / trouble / local    | `CloudCheck` / `CloudAlert` / `HardDrive`          |
+| Host unreachable                 | `ServerOff`                                        |
 | Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
 | Carry on                         | `RotateCcw`                                        |
 | Recover / Save to a branch       | `LifeBuoy` / `GitBranch`                           |
@@ -230,7 +231,7 @@ line), and it follows shadcn's style and these tokens.
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
-| Host unreachable             | While it lasts                                                         | Notice, not dismissible                                                          | Alert under the TopBar, with the data's age                                                                                                                      |
+| Host unreachable             | While it lasts, after a second's grace                                 | Notice, not dismissible; outranks every other notice                             | Alert (attention) under the TopBar, with the data's age, announced by one status region; with nothing loaded, Retry (ADR 0040)                                   |
 | GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                         |
 | A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                              |
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                |
@@ -241,21 +242,23 @@ line), and it follows shadcn's style and these tokens.
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                 |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
-One page notice shows at a time; the most urgent wins and the rest wait. On the Session page,
-its own end (Exited, Stopped, a lost conversation) outranks Waiting's notice over the Reading
-view, which outranks Limited, since Waiting needs the Owner and Limited goes by itself. A
-failed action's Callout floats at its control and doesn't count against that. Context fill is the share of
-the model's whole window (`total_input_tokens` over `context_window_size`), the same for every
-model. Plan usage's words are "Nearing the limit" from 75% and "Limit soon" from 90%; on the
-Session's TopBar, beside context fill, it shows short, as its icon and number, the stated
-exception to 1.7's rule (ADR 0039). The Limited
-notice ("Limited until 14:20") is in the attention colour, since work waits rather than fails,
-and goes by itself once the reset time passes. Ambient notices
-use `role="status"`; only failing work uses `role="alert"`.
+One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
+outranks them all, on every page. On the Session page, its own end (Exited, Stopped, a lost
+conversation) outranks Waiting's notice over the Reading view, which outranks Limited, since
+Waiting needs the Owner and Limited goes by itself. A failed action's Callout floats at its
+control and doesn't count against that. Context fill is the share of the model's whole window
+(`total_input_tokens` over `context_window_size`), the same for every model. Plan usage's words
+are "Nearing the limit" from 75% and "Limit soon" from 90%; on the Session's TopBar, beside
+context fill, it shows short, as its icon and number, the stated exception to 1.7's rule (ADR
+0039). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
+rather than fails, and goes by itself once the reset time passes. Ambient notices use
+`role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
-pushing it down (1.6, rule 3). On the Session page this also keeps the terminal, and so the
-Session, the same size.
+pushing it down (1.6, rule 3), and only fades as it goes. While the Host can't be reached, the
+page's own notice, Waiting's over the Reading view included, fades away and comes back once the
+Host answers. On the Session page this also keeps the terminal, and so the Session, the same
+size.
 
 ### 3.3 States (6)
 
@@ -384,8 +387,9 @@ the page has drawn slides in over the content (3.2).
 
 - **Words:** `GLOSSARY.md` is the vocabulary. Never "terminal" for a Session, "restart" for Carry
   on, "ended" for Exited, Stopped or Closed, or "Mac" for the Host.
-- **Buttons:** a verb, two to four words, naming the result: `Start Session`, `Carry on`,
-  `Delete Idea`. Never "OK", "Submit" or "Yes".
+- **Buttons:** a verb, up to four words, naming the result: `Start Session`, `Carry on`,
+  `Delete Idea`. One word is enough where the verb alone names it, as `Retry` does for a read
+  that failed (3.3). Never "OK", "Submit" or "Yes".
 - **Case and punctuation:** sentence case, with glossary nouns capitalised. Labels, status lines
   and titles have no full stop; sentences do.
 - **The Owner is "you"**; k-factory doesn't say "we" or "I".

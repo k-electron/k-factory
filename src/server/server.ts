@@ -35,7 +35,7 @@ const STOP_WAIT_MS = 70_000;
 
 export async function startServer(
   config: InstanceConfig,
-  options: { sessionPollMs?: number } = {},
+  options: { sessionPollMs?: number; heartbeatMs?: number } = {},
 ): Promise<RunningServer> {
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
@@ -77,6 +77,7 @@ export async function startServer(
     webDir: config.webDir,
     version: () => ({ running, lastUpdate: readLastUpdate(config.dataDir) }),
     transcripts,
+    heartbeatMs: options.heartbeatMs,
   });
 
   const server = serve({

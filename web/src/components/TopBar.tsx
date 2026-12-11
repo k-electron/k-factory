@@ -1,11 +1,14 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { HostNotice } from "./HostNotice";
 
 /**
- * The bar at the top of every page: a back button where there is somewhere to go back to. A
- * page `notice` floats just under it, over the content, so its arrival shifts nothing (design
- * language 3.2).
+ * The bar at the top of every page: a back button where there is somewhere to go back to. Its
+ * notice slot floats just under it, over the content, so a notice's arrival shifts nothing
+ * (design language 3.2): the page's `notice`, and the Host notice over it (ticket 171), which
+ * outranks it. The slot alone says where they sit; both lie in one grid cell, so one fading out
+ * as the other slides in moves neither.
  */
 export function TopBar({
   title,
@@ -38,7 +41,10 @@ export function TopBar({
         ) : null}
       </div>
       <div className="flex items-center gap-1">{actions}</div>
-      {notice}
+      <div className="absolute inset-x-2 top-full z-20 mt-2 grid *:col-start-1 *:row-start-1">
+        {notice}
+        <HostNotice />
+      </div>
     </header>
   );
 }
