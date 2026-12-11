@@ -285,8 +285,7 @@ test("a screen reader hears the card as before: its name, folder and counts", as
   await expect(card).toMatchAriaSnapshot(`
     - listitem:
       - button "alpha"
-      - text: ${h.project}
-      - text: 1 in the Idea queue · 1 on the Pipeline
+      - text: ${h.project} 1 in the Idea queue · 1 on the Pipeline
   `);
   // Nothing in the picture can be tapped: a tap on it opens the Workspace like the rest.
   await pictureOf(card).tap({ force: true });
