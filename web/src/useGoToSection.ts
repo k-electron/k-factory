@@ -114,6 +114,12 @@ export function useGoToSection({
       const at = placeOf(id);
       if (!box || !all || at === undefined) return;
       window.history.replaceState(window.history.state, "", `#${encodeURI(id)}`);
+      // Reading and the keyboard carry on from the place, as a link within a page does: from
+      // its own link, where it has one (a section's heading).
+      document
+        .getElementById(id)
+        ?.querySelector<HTMLElement>(`a[href="#${id}"]`)
+        ?.focus({ preventScroll: true });
       landing.current = id;
       if (fade.current?.playState === "running") return;
       const way = goToBy(at - box.scrollTop, box.clientHeight, reducedMotion());
