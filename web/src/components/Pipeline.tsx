@@ -160,7 +160,7 @@ export function Pipeline({
                     key={tabOf(line)}
                     value={tabOf(line)}
                     data-flow-color={line.color ?? undefined}
-                    data-glide={`lane:${tabOf(line)}`}
+                    data-glide={`line:${tabOf(line)}`}
                     // The line picked fades in where the last one was (ticket 188).
                     className="motion-fade-through"
                   >
@@ -174,7 +174,7 @@ export function Pipeline({
                   key={tabOf(line)}
                   aria-label={`${line.name} line`}
                   data-flow-color={line.color ?? undefined}
-                  data-glide={`lane:${tabOf(line)}`}
+                  data-glide={`line:${tabOf(line)}`}
                   className="grid gap-1"
                 >
                   <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
