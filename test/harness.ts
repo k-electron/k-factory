@@ -81,13 +81,24 @@ export interface Harness {
    * `reboot`, the tmux server goes too, as when the Host restarts.
    */
   restart(options?: { reboot?: boolean }): Promise<void>;
+  /**
+   * Stops k-factory, as when the Host goes away, and returns how to start it again on the same
+   * port, so a page left open can find it again (ticket 171).
+   */
+  down(): Promise<() => Promise<void>>;
   close(): Promise<void>;
 }
 
 let counter = 0;
 
 export async function startHarness(
-  options: { webDir?: string; ghProgram?: string; sessionPollMs?: number } = {},
+  options: {
+    webDir?: string;
+    ghProgram?: string;
+    sessionPollMs?: number;
+    /** How often a quiet changes stream says `heartbeat` (ticket 171); the Host's own by default. */
+    heartbeatMs?: number;
+  } = {},
 ): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), "kf-test-"));
   const project = join(root, "projects", "alpha");
@@ -98,10 +109,10 @@ export async function startHarness(
   mkdirSync(log);
   process.env.KF_TEST_LOG = log;
   const socket = `kf-test-${process.pid}-${counter++}`;
-  const boot = () =>
+  const boot = (port = 0) =>
     startServer(
       {
-        port: 0,
+        port,
         dataDir: join(root, "data"),
         tmuxSocket: socket,
         allowedLogin: LOGIN,
@@ -110,7 +121,7 @@ export async function startHarness(
         ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
         webDir: options.webDir ?? join(root, "no-web"),
       },
-      { sessionPollMs: options.sessionPollMs ?? 200 },
+      { sessionPollMs: options.sessionPollMs ?? 200, heartbeatMs: options.heartbeatMs },
     );
   let server = await boot();
   let base = `http://127.0.0.1:${server.port}`;
@@ -271,6 +282,13 @@ export async function startHarness(
       if (reboot) await tmux.killServer();
       server = await boot();
       base = `http://127.0.0.1:${server.port}`;
+    },
+    async down() {
+      await server.stop();
+      const { port } = server;
+      return async () => {
+        server = await boot(port);
+      };
     },
     async close() {
       await server.stop();

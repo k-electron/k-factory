@@ -1,8 +1,7 @@
 import { ChartNoAxesColumn } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PopoverHeader, PopoverTitle } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import type { PlanUsage } from "../../../src/shared/api.ts";
 import { planAt } from "../../../src/shared/plan.ts";
 import { ago } from "../ago";
@@ -17,18 +16,8 @@ import {
   type ShownWindow,
 } from "../meters";
 import { LEVEL_TEXT, levelOf, Meter, MeterPopover } from "./Meter";
-
-/**
- * How far past a moment the page waits for it to be over: a reset it redraws at, or a fade it
- * unmounts after. A behaviour timing, not a motion token (design language 1.6).
- */
-const SETTLE_MS = 50;
-
-/** The `close` motion token's length, as the page has it: shorter under reduced motion. */
-function closeDuration(): number {
-  const style = getComputedStyle(document.documentElement);
-  return Number.parseFloat(style.getPropertyValue("--motion-close-duration")) || 0;
-}
+import { PageNotice } from "./PageNotice";
+import { SETTLE_MS } from "./presence";
 
 /**
  * The plan as it stands now (ticket 168), drawn again when a window or a limit resets, so a
@@ -129,43 +118,23 @@ function WindowRow({ shown }: { shown: ShownWindow }) {
 
 /**
  * The notice while a Session is Limited (ticket 168, design language 3.2): until when, in the
- * attention colour, since work waits rather than fails. It floats under the TopBar over the
- * content, so nothing shifts, slides in as it arrives and fades as it goes, once its reset
- * time passes.
+ * attention colour, since work waits rather than fails. A page notice for the TopBar's slot,
+ * it goes by itself once its reset time passes.
  */
 export function LimitedNotice({ plan }: { plan: PlanUsage }) {
   const limited = usePlanNow(plan).limited;
-  const until = limited ? limitedWords(limited.until) : null;
-  // What showed last, kept while it fades out.
-  const [kept, setKept] = useState(until);
-  const leaving = until === null && kept !== null;
-  useEffect(() => {
-    if (until !== null) setKept(until);
-  }, [until]);
-  useEffect(() => {
-    if (!leaving) return;
-    // Gone once its fade at `close` has run.
-    const timer = setTimeout(() => setKept(null), closeDuration() + SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [leaving]);
-  const title = until ?? kept;
-  if (title === null) return null;
   return (
-    <Alert
-      role="status"
-      data-state={leaving ? "closed" : "open"}
-      className={cn(
-        "absolute inset-x-2 top-full z-20 mt-2 w-auto border-status-attention text-status-attention shadow-md duration-(--motion-open-duration) ease-(--motion-open-easing)",
-        leaving
-          ? "fade-out-0 animate-out duration-(--motion-close-duration) ease-(--motion-close-easing)"
-          : "fade-in-0 slide-in-from-top-2 animate-in",
+    <PageNotice about={limited ? limitedWords(limited.until) : null} role="status">
+      {(title) => (
+        <>
+          <ChartNoAxesColumn />
+          <AlertTitle>{title}</AlertTitle>
+          <AlertDescription>
+            A Session stopped on your plan's usage limit. Sessions can go on once it
+            resets.
+          </AlertDescription>
+        </>
       )}
-    >
-      <ChartNoAxesColumn />
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        A Session stopped on your plan's usage limit. Sessions can go on once it resets.
-      </AlertDescription>
-    </Alert>
+    </PageNotice>
   );
 }

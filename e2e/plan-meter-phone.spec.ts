@@ -198,6 +198,8 @@ test("a stop on the rate limit shows Limited until its reset, which then goes", 
   await send(sessionId, "/rate-limit", "rate limit reached");
   const notice = page.getByRole("status").filter({ hasText: "Limited until" });
   await expect(notice).toBeVisible();
+  // A flat band, like every Alert (design language 1.5): no shadow.
+  expect(await notice.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
 
   await page.goto(h.base);
   await expect(notice).toBeVisible();
