@@ -357,6 +357,22 @@
   will-change: transform;
 }
 
+/*
+ * A piece of a picture glides to its new place and fades as it shows or goes: a Workspace card's
+ * Pipeline picture, its dots and lines (ticket 247).
+ */
+.decor-glide {
+  transition-property: translate, opacity;
+  transition-duration: var(--motion-open-duration), var(--motion-close-duration);
+  transition-timing-function: var(--motion-open-easing), var(--motion-open-easing);
+}
+
+/* What a picture gains after its first draw fades in where it lands. */
+.decor-appear {
+  animation: motion-fade-in var(--motion-close-duration) var(--motion-open-easing)
+    backwards;
+}
+
 /* A loop nobody sees rests where it is (`usePauseWhenUnseen`). */
 [data-decor-unseen],
 [data-decor-unseen]::before,
@@ -496,6 +512,11 @@
   .decor-drift,
   .decor-travel {
     animation-name: none;
+  }
+  /* A picture's piece doesn't glide: it is drawn afresh where it lands and fades in there. */
+  .decor-glide {
+    transition-property: opacity;
+    transition-duration: var(--motion-close-duration);
   }
 }
 

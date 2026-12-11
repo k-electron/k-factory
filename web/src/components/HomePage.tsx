@@ -19,6 +19,7 @@ import { navigate } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
@@ -115,6 +116,13 @@ export function HomePage({ state }: { state: AppState }) {
                         {ideas.length - inIdeaQueue - done} on the Pipeline
                       </CardDescription>
                     </CardHeader>
+                    {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
+                        Missing Workspace has only its Badge and words. */}
+                    {workspace.missing ? null : (
+                      <div className="mt-1 px-4">
+                        <PipelinePicture state={state} workspaceId={workspace.id} />
+                      </div>
+                    )}
                   </ButtonCard>
                 </li>
               );
