@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 /**
- * Where a page says it can't reach the Host (ticket 171), for the specs and the demos alike.
+ * Where a page says it can't reach the Host (ticket 171), for every spec that loses it.
  * The notice is the band under the TopBar that the Owner sees; the announcement is the one
  * status region that tells a screen reader, mounted from the start and filled as the Host is
  * lost.
