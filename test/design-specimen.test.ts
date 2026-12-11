@@ -30,7 +30,12 @@ const DEFINED = new Set(
 
 /** The custom properties the light rule sets: every colour the app has, by name. */
 function lightTokens(): string[] {
-  const start = CSS.search(/\n:root[,\s][^{]*\{/);
+  return tokensOf(/\n:root[,\s][^{]*\{/);
+}
+
+/** The custom properties the first rule `opening` finds sets, by name. */
+function tokensOf(opening: RegExp): string[] {
+  const start = CSS.search(opening);
   const body = CSS.slice(start, CSS.indexOf("\n}", start + 1)).replace(
     /\/\*[\s\S]*?\*\//g,
     "",
@@ -69,6 +74,15 @@ describe("the Design page copies no value", () => {
       (token) => token !== "radius" && !token.startsWith("sidebar"),
     );
     expect([...roles].sort()).toEqual([...new Set(colours)].sort());
+  });
+});
+
+describe("the Design page's Light inside a dark page", () => {
+  it("gets every token from the light rule, since one set only in .dark would leak into it", () => {
+    const dark = tokensOf(/\n\.dark \{/);
+    const light = new Set(lightTokens());
+    expect(dark).toContain("background");
+    expect(dark.filter((token) => !light.has(token))).toEqual([]);
   });
 });
 
