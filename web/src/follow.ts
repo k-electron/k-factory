@@ -1,7 +1,8 @@
 /**
  * The arithmetic behind the Reading view following Claude Code at the end of the conversation
  * (ticket 234, ADR 0045), kept free of the DOM so it can be tested on its own. `useReadersPlace`
- * moves the page; this decides from numbers. Go to latest reads `readOut` (ticket 235).
+ * moves the page; this decides from numbers, Go to latest's showing and its way there among them
+ * (ticket 235).
  */
 
 /**
@@ -48,10 +49,40 @@ export function readOut(scroll: Scroll): ReadOut {
 /**
  * How far below where it lands, in px, the conversation starts a glide once it has `moved` up:
  * from where it is drawn now (`drawnAt`, part way through a glide still running) plus the new
- * move, and never more than a screen, so a long arrival never slides in from far below.
+ * move, and never more than `screens` screens: one as the view follows, so a long arrival never
+ * slides in from far below; two for Go to latest, so it starts from where the Owner was.
  */
-export function glideFrom(drawnAt: number, moved: number, viewport: number): number {
-  return Math.min(viewport, Math.max(0, drawnAt + moved));
+export function glideFrom(
+  drawnAt: number,
+  moved: number,
+  viewport: number,
+  screens = 1,
+): number {
+  return Math.min(viewport * screens, Math.max(0, drawnAt + moved));
+}
+
+/** Past how many screens from the end Go to latest shows with nothing new below (ticket 235). */
+export const GO_TO_LATEST_SCREENS = 0.5;
+
+/** Within how many screens of the end Go to latest glides there; past them it cross-fades. */
+export const GLIDE_SCREENS = 2;
+
+/**
+ * Whether Go to latest shows: once the end is more than half a screen away, or nearer once
+ * something new is below, and never at the end, where the view follows.
+ */
+export function goToLatestShows(scroll: Scroll, newBelow: boolean): boolean {
+  if (atEnd(scroll)) return false;
+  return newBelow || screensAway(scroll) > GO_TO_LATEST_SCREENS;
+}
+
+/**
+ * How Go to latest gets there: a glide when the latest turn is within two screens, a
+ * cross-fade past that, so it never whips through pages, and a cross-fade under reduced motion
+ * (design language 1.6, rules 4 and 8).
+ */
+export function goToLatestBy(scroll: Scroll, reduce: boolean): "glide" | "cross-fade" {
+  return !reduce && screensAway(scroll) <= GLIDE_SCREENS ? "glide" : "cross-fade";
 }
 
 /**
