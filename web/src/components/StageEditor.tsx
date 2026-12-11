@@ -208,7 +208,11 @@ function useChosen<T>(saved: T) {
  * so at the end of its label's row, and saves it once the Host is back (ticket 215); until then
  * it keeps the held text over a newer saved value, as it does while being typed in.
  */
-function SavedTextField({
+/**
+ * A text field that saves on its own when it is left, waits for the Host to save, and says why
+ * a save failed at the field, keeping what was typed (design language 3.5, ticket 215).
+ */
+export function SavedTextField({
   id,
   label,
   saved,
@@ -217,7 +221,7 @@ function SavedTextField({
   children,
 }: {
   id: string;
-  label: string;
+  label: ReactNode;
   saved: string;
   save: (text: string) => Promise<unknown>;
   multiline?: boolean;
