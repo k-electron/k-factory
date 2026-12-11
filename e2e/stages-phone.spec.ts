@@ -75,6 +75,8 @@ test("a Stage's Prompt saves when the field is left, with no Save button, and th
   const editor = await openStage(page, "Grill");
   const grill = await stageNamed("Grill");
   await expect(page).toHaveURL(`${h.base}/settings/stages/${grill.id}`);
+  // Opening reads first: focus goes to the sheet, so a phone's keyboard stays down.
+  await expect(editor).toBeFocused();
 
   const prompt = editor.getByRole("textbox", { name: "Prompt", exact: true });
   await prompt.fill("Grill {{title}} hard");
