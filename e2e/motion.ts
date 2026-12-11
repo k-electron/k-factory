@@ -54,9 +54,19 @@ export async function recordMotion(context: BrowserContext) {
       const duration = animation.effect.getComputedTiming().duration;
       return typeof duration === "number" ? duration : 0;
     };
+    // A transition's own duration: the one listed at its property, or at the shorthand it is a
+    // longhand of, or at "all".
+    const transitionMs = (el, property) => {
+      const style = getComputedStyle(el);
+      const properties = style.transitionProperty.split(", ");
+      const durations = style.transitionDuration.split(", ");
+      const shorthand = property.replace(/^border-(top|right|bottom|left)-color$/, "border-color");
+      const at = [property, shorthand, "all"].map((each) => properties.indexOf(each)).find((i) => i >= 0) ?? 0;
+      return parseFloat(durations[at % durations.length]) * 1000;
+    };
     addEventListener("transitionrun", (event) => {
       window.__moved.push({ kind: "transition", on: name(event.target), properties: [event.propertyName],
-        durationMs: parseFloat(getComputedStyle(event.target).transitionDuration) * 1000 });
+        durationMs: transitionMs(event.target, event.propertyName) });
     }, true);
     addEventListener("animationstart", (event) => {
       for (const animation of event.target.getAnimations()) {

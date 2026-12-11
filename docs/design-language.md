@@ -478,7 +478,13 @@ only where it can't be read as meaning.
   and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
   first draw of a page or sheet. On the Pipeline, a Metro line draws in on its first draw, the
   Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
-  during a drag (ticket 241).
+  during a drag (ticket 241). An Idea chip lifts under a mouse and presses in from the first
+  touch; once a hold lifts it into a drag it lets go of both, and the lifted chip starts from the
+  pressed pose (3.6, ticket 242).
+- **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
+  the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
+  clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
+  icon and a still dot (18). A later place that shows a running Session's dot uses `LiveDot`.
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
   new motion (18).
