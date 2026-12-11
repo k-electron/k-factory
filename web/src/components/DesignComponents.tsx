@@ -82,12 +82,14 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { endingWords } from "../ending";
 import { PLAN_LINES } from "../meters";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
 import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
+import { SessionPolicyField } from "./SessionPolicyField";
 
 /** Design language 2: each component for its job, in its states. Nothing here acts. */
 export function DesignComponents() {
@@ -336,6 +338,7 @@ function ChoosingAndActing() {
   const scheme = useSpecimenScheme();
   const [view, setView] = useState("reading");
   const [smart, setSmart] = useState(true);
+  const [policy, setPolicy] = useState<SessionPolicy>("continue");
   return (
     <>
       <Example
@@ -398,10 +401,16 @@ function ChoosingAndActing() {
           </TabsContent>
         </Tabs>
       </Example>
-      <NotInTheApp
-        name="RadioGroup"
-        why="two to five options that each need a line of explanation. Not in the app yet."
-      />
+      <Example name="RadioGroup" note="Two to five options that each need a line.">
+        <SessionPolicyField
+          value={policy}
+          onChange={setPolicy}
+          lines={{
+            fresh: "Starts a new Claude conversation.",
+            continue: "Carries on the Idea's last conversation.",
+          }}
+        />
+      </Example>
       <Example name="Select" note="One of many, or where space is short.">
         <Select defaultValue="spec">
           <SelectTrigger aria-label="Stage" className="w-48 pointer-coarse:h-11">

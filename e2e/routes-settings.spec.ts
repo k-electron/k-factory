@@ -1,7 +1,7 @@
 /** Settings edits each Stage's Routes (#64), and an Idea offers what Settings shows. */
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 
 let h: Harness;
 
@@ -31,9 +31,21 @@ async function workspaceWithIdeaAt(stageName: string) {
   return ws.body.id;
 }
 
-/** The Routes of a Stage's card in Settings, one list item each. */
+/** The Routes in a Stage's editor in Settings, one list item each. */
 function routesOf(page: Page, stageName: string) {
   return page.getByRole("list", { name: `${stageName} Routes` }).getByRole("listitem");
+}
+
+/** Opens Settings, then the editor of the Stage named `stageName` (ticket 181). */
+async function editStage(page: Page, stageName: string) {
+  await page.goto(`${h.base}/settings`);
+  await page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("link", { name: new RegExp(`^${stageName} `) })
+    .click();
+  const editor = page.getByRole("dialog", { name: stageName });
+  await expect(editor).toBeVisible();
+  return editor;
 }
 
 /** The Route buttons an Idea at `stageName` offers in its sheet. */
@@ -53,7 +65,7 @@ test("removing a Route in Settings takes it off the Idea, and adding it back bri
   page,
 }) => {
   const wsId = await workspaceWithIdeaAt("Spec");
-  await page.goto(`${h.base}/settings`);
+  await editStage(page, "Spec");
   await expect(routesOf(page, "Spec")).toHaveCount(2);
   await routesOf(page, "Spec")
     .nth(1)
@@ -62,13 +74,7 @@ test("removing a Route in Settings takes it off the Idea, and adding it back bri
   await expect(routesOf(page, "Spec")).toHaveCount(1);
   await expect(await offersAt(page, wsId, "Spec")).toHaveText(["Move to Tickets"]);
 
-  await page.goto(`${h.base}/settings`);
-  const spec = page
-    .getByRole("list", { name: "Stages" })
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: /Spec$/ }),
-    });
+  const spec = await editStage(page, "Spec");
   await spec.getByRole("combobox", { name: "New Route goes to" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
   await spec.getByRole("textbox", { name: "New Route name" }).fill("Needs more grilling");
@@ -84,7 +90,7 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   page,
 }) => {
   const wsId = await workspaceWithIdeaAt("Review");
-  await page.goto(`${h.base}/settings`);
+  await editStage(page, "Review");
   const changes = routesOf(page, "Review").nth(1);
   const name = changes.getByRole("textbox", { name: "Route name" });
   await name.fill("Needs work");
@@ -105,11 +111,7 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
 
 test("a Route to Done with no name offers Finish", async ({ page }) => {
   const wsId = await workspaceWithIdeaAt("Grill");
-  await page.goto(`${h.base}/settings`);
-  const grill = page
-    .getByRole("list", { name: "Stages" })
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("heading", { name: /Grill$/ }) });
+  const grill = await editStage(page, "Grill");
   await grill.getByRole("combobox", { name: "New Route goes to" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await grill.getByRole("button", { name: "Add Route" }).click();
@@ -123,12 +125,8 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
   ]);
 });
 
-test("changing a Route keeps an unsaved edit to its Stage", async ({ page }) => {
-  await page.goto(`${h.base}/settings`);
-  const spec = page
-    .getByRole("list", { name: "Stages" })
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("heading", { name: /Spec$/ }) });
+test("changing a Route keeps a Prompt being typed, and saves it", async ({ page }) => {
+  const spec = await editStage(page, "Spec");
   const prompt = spec.getByRole("textbox", { name: "Prompt", exact: true });
   await prompt.fill("Half-typed prompt");
   await routesOf(page, "Spec")
@@ -137,5 +135,8 @@ test("changing a Route keeps an unsaved edit to its Stage", async ({ page }) => 
     .click();
   await expect(routesOf(page, "Spec")).toHaveCount(1);
   await expect(prompt).toHaveValue("Half-typed prompt");
-  await expect(spec.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+  await eventually(async () => {
+    const saved = (await h.state()).stages.find((s) => s.name === "Spec");
+    expect(saved?.prompt).toBe("Half-typed prompt");
+  });
 });

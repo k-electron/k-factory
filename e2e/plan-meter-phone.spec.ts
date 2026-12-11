@@ -80,7 +80,7 @@ test("nothing shows before any reading, or when the plan reports no limits", asy
     .toBe(16_000);
 
   await page.goto(h.base);
-  await expect(page.getByRole("button", { name: "Pipeline settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await expect(planMeter(page)).toHaveCount(0);
   await page.goto(`${h.base}/w/${await workspaceId()}`);
   await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
