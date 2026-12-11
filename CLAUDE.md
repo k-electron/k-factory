@@ -16,4 +16,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### UX
 
-Every step that touches the UI follows `docs/ux-principles.md` and `docs/design-language.md`: the grill settles intent first, the spec has a UX section, tickets name their UX checks, and review blocks on a violation. See `docs/agents/ux.md` (ADR 0030).
+Every step that touches the UI follows `docs/ux-principles.md` and `docs/design-language.md`: the grill settles intent first, the spec has a UX section, tickets name their UX checks, and review blocks on a violation. Each control is chosen from what the Owner is trying to do, by the UI choice check. See `docs/agents/ux.md` (ADR 0030, ADR 0047).
