@@ -482,6 +482,10 @@ only where it can't be read as meaning.
   pressed pose (3.6, ticket 242). The Idea sheet opens in its Flow's colour, a wash across its
   header (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it
   opens rise in once it has slid up, each at its own step in the sheet's order (ticket 243).
+  A Workspace card on Home pictures its Pipeline under its counts (`PipelinePicture`, ticket
+  247): a line per Flow that holds one of its Ideas, the Idea queue's dots at the start, Done at
+  each line's end, in a box of fixed height so a line coming in moves nothing. A Move glides the
+  Idea's dot to its new Stop; a Missing Workspace has no picture.
 - **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
   the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
   clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
@@ -515,6 +519,8 @@ them rather than writing its own:
 | `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                       |
 | `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                  |
 | `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
+| `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion          |
+| `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                   |
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
 | `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
 | `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                    |
