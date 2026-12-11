@@ -62,7 +62,9 @@ describe("pnpm ci:local runs what the workflows ran (ticket 250)", () => {
   test("it runs every check of ci.yml, without the shards that only split them up", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
     const checks = [...workflow.matchAll(/^\s+- run: (pnpm .+)$/gm)]
-      .map((match) => (match[1] ?? "").replace(/ --shard=\S+/, ""))
+      .map((match) =>
+        (match[1] ?? "").replace(/ --shard=\$\{\{ matrix.shard \}\}\/\d+$/, ""),
+      )
       .filter((command) => !command.startsWith("pnpm test:e2e:install"));
     const local = ciSteps("osv-scanner").map((step) =>
       [step.command, ...step.args].join(" "),
