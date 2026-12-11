@@ -251,7 +251,7 @@ everywhere (25): Add decision picks its Flow the same way.
 | Component                    | Use when                                                                                                                        | Not when                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                            | A second action in the same view                             |
-| Button, outline or secondary | Other actions                                                                                                                   |                                                              |
+| Button, outline or secondary | Other actions (Go to latest over the Reading view)                                                                              |                                                              |
 | Button, ghost                | Icon or dense actions inside a row                                                                                              | The only way to do something important                       |
 | Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                            | The button that opens that dialog (outline with danger text) |
 | ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
@@ -303,6 +303,7 @@ everywhere (25): Add decision picks its Flow the same way.
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
+| New turns while reading back | Until the Owner reaches the end                                        | Glanceable                                                                       | Go to latest's accent dot, soft glow and name ("Go to latest, new turns below"); one polite status, "New turns below" (3.8)                                      |
 | Host unreachable             | While it lasts, after a second's grace                                 | Notice, not dismissible; outranks every other notice                             | Alert (attention) under the TopBar, with the data's age, announced by one status region; with nothing loaded, Retry (ADR 0040)                                   |
 | GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                         |
 | A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                              |
@@ -318,8 +319,9 @@ One page notice shows at a time; the most urgent wins and the rest wait. Host un
 outranks them all, on every page. On the Session page, its own end (Exited, Stopped, a lost
 conversation) outranks Waiting's notice over the Reading view, which outranks Limited, since
 Waiting needs the Owner and Limited goes by itself. A failed action's Callout floats at its
-control and doesn't count against that. Context fill is the share of the model's whole window
-(`total_input_tokens` over `context_window_size`), the same for every model. Plan usage's words
+control and doesn't count against that, and neither does Go to latest (3.8). Context fill is
+the share of the model's whole window (`total_input_tokens` over `context_window_size`), the
+same for every model. Plan usage's words
 are "Nearing the limit" from 75% and "Limit soon" from 90%; on the Session's TopBar, beside
 context fill, it shows short, as its icon and number, the stated exception to 1.7's rule (ADR
 0039). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
@@ -405,9 +407,31 @@ Every list, page and panel specifies:
   Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where
   it is as a page lands above (1.6, rule 3), kept by the app, not the browser, which an iPhone
   doesn't do.
-- Such a list grows live at its end (the Reading view as Claude Code writes): each new item
-  fades in; at the end the view follows it, and anywhere else what the Owner is reading stays
-  put. It never pulls the Owner back down.
+- Such a list grows live at its end (the Reading view as Claude Code writes). At the end, within
+  about a line (24 px), the view follows: each new item fades in and the list glides up to show
+  it by transform at `open` (1.6, rules 1 and 4). A glide already running retargets rather than
+  restarts, and an item that grows makes one glide per frame. Under reduced motion the move is a
+  cross-fade at `close` (rule 8). Anywhere else what the Owner is reading stays put: it never
+  pulls the Owner back down (ADR 0045).
+- Away from the end, **Go to latest** floats at the bottom right over the list, 12 px in and
+  above the line over the field, pushing nothing (rule 3; principle 19): an outline Button, a
+  pill at target size, with `ArrowDown` and its words (1.7). It shows once the end is more than
+  half a screen away, or once something new lands below while the Owner is away from the end,
+  and then carries an accent dot and glow (3.2). It rises a few pixels as it fades in at `open`
+  and fades out at `close`. A tap glides to the latest turn when it is within two screens and
+  cross-fades past that (out at `close`, in at `open`), and the view follows again. A Send that
+  works does the same, so the Owner's message lands in view.
+- A fold the Owner opens or closes keeps its line under the thumb and grows or shrinks
+  downwards (rule 3); where the end comes up to meet a closing fold, the list glides there.
+- The list's foot always keeps room for the line over the Compose field (ADR 0035), so it never
+  covers the last words and nothing moves as it comes and goes (rule 3).
+- The Reading view reads as a conversation (ADR 0045): the Owner's messages sit on the right,
+  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `primary` mixed into
+  `background`, 8% at one corner and 14% at the other, under a hairline of `primary` at 30%; its
+  words are `foreground` and its links `primary` drawn 20% towards `foreground`, so both reach
+  4.5:1 on either tint. Claude's items sit on the left at full width, folds neutral. Turns are
+  20 px apart with no rule, items 8 px apart, and each new item rises 8 px as it fades in at
+  `open` (only fading under reduced motion).
 
 ### 3.9 Continuity (15)
 
