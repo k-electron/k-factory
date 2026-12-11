@@ -90,7 +90,17 @@ const arrivals = (page: Page) => page.evaluate<Arrival[]>("window.__arrivals");
 
 /** The colours a CSS gradient runs through, as `rgb(…)`. */
 function stops(gradient: string): string[] {
-  return [...gradient.matchAll(/rgba?\([^)]*\)/g)].map(([stop]) => stop);
+  return [...gradient.matchAll(/rgba?\([^)]*\)|color\(srgb [^)]*\)/g)].map(([stop]) =>
+    asRgb(stop),
+  );
+}
+
+/** A computed colour as `rgb(…)`: Chromium writes a mixed one as `color(srgb r g b)`. */
+function asRgb(colour: string): string {
+  const srgb = /^color\(srgb ([^)]*)\)$/.exec(colour)?.[1];
+  if (srgb === undefined) return colour;
+  const [r, g, b] = srgb.split(" ").map((c) => Math.round(Number(c) * 255));
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
 function channels(colour: string): [number, number, number] {
@@ -112,8 +122,8 @@ function contrast(one: string, other: string): number {
 }
 
 /** What `locator` shows: its text colour and its background, colour and image. */
-const look = (locator: Locator) =>
-  locator.evaluate((element) => {
+const look = async (locator: Locator) => {
+  const shown = await locator.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       color: style.color,
@@ -122,6 +132,8 @@ const look = (locator: Locator) =>
       borderRadius: style.borderTopLeftRadius,
     };
   });
+  return { ...shown, color: asRgb(shown.color) };
+};
 
 test("the Owner's message is a tinted bubble on the right, and Claude's reply spans the column", async ({
   page,
