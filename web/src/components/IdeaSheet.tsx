@@ -22,13 +22,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +58,7 @@ import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
+import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -272,7 +267,7 @@ function IdeaFields({
             return (
               <Fragment key={offer.key}>
                 <Callout error={route.error}>
-                  <Button
+                  <HostButton
                     size="lg"
                     variant={index === 0 && !childrenOpen ? "default" : "outline"}
                     className="w-full"
@@ -282,7 +277,7 @@ function IdeaFields({
                   >
                     <RouteLabel words={offer} />
                     {offer.targetLabel ? null : <ArrowRight />}
-                  </Button>
+                  </HostButton>
                 </Callout>
                 {continues ? (
                   <p className="-mt-1 mb-1 flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
@@ -309,9 +304,9 @@ function IdeaFields({
           }
         >
           <Callout error={picking.error}>
-            <SelectTrigger id="idea-stage" className="w-full">
+            <HostSelectTrigger id="idea-stage" className="w-full">
               <SelectValue />
-            </SelectTrigger>
+            </HostSelectTrigger>
           </Callout>
           <SelectContent>
             {moveTargets(idea, stages).map((target) => (
@@ -402,15 +397,14 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           );
         })}
         <Callout error={dismissing.error}>
-          <Button
+          <HostButton
             variant="outline"
-            size="sm"
-            className="justify-self-start"
+            className="justify-self-start pointer-coarse:h-11"
             disabled={dismissing.busy}
             onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
           >
             Dismiss
-          </Button>
+          </HostButton>
         </Callout>
       </AlertDescription>
     </Alert>
@@ -474,9 +468,9 @@ function OpenSession({
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
-        <Button onClick={open} disabled={opening.busy || workspace.missing}>
+        <HostButton onClick={open} disabled={opening.busy || workspace.missing}>
           <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
-        </Button>
+        </HostButton>
       </Callout>
     </section>
   );
@@ -567,7 +561,7 @@ function When({ at }: { at: number }) {
 function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }) {
   return (
     <Callout error={carrying.error}>
-      <Button
+      <HostButton
         variant="ghost"
         size="icon"
         className="size-8"
@@ -576,7 +570,7 @@ function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }
         onClick={() => void carrying.carryOn()}
       >
         <RotateCcw />
-      </Button>
+      </HostButton>
     </Callout>
   );
 }
@@ -651,7 +645,7 @@ function SessionItem({
               <TerminalSquare />
             </Button>
             <Callout error={stopping.error}>
-              <Button
+              <HostButton
                 variant="ghost"
                 size="icon"
                 className="size-8"
@@ -660,7 +654,7 @@ function SessionItem({
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >
                 <Square />
-              </Button>
+              </HostButton>
             </Callout>
           </>
         ) : null}

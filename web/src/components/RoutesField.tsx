@@ -1,6 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +14,7 @@ import { api, type Route, type Stage } from "../api";
 import { swapped } from "../order";
 import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
 import { Callout } from "./Callout";
+import { HostButton, HostSelectTrigger } from "./HostWait";
 
 /** What every part of a Stage's Routes field needs: the Stage, all Stages, and the card's saves. */
 interface RoutesContext {
@@ -112,7 +112,7 @@ function RouteRow({
       </Callout>
       <div className="flex gap-1">
         <Callout error={up.error}>
-          <Button
+          <HostButton
             variant="ghost"
             size="icon"
             className="size-10"
@@ -121,10 +121,10 @@ function RouteRow({
             onClick={() => upOrder && up.attempt(api.reorderRoutes(stage.id, upOrder))}
           >
             <ArrowUp />
-          </Button>
+          </HostButton>
         </Callout>
         <Callout error={down.error}>
-          <Button
+          <HostButton
             variant="ghost"
             size="icon"
             className="size-10"
@@ -135,10 +135,10 @@ function RouteRow({
             }
           >
             <ArrowDown />
-          </Button>
+          </HostButton>
         </Callout>
         <Callout error={removing.error}>
-          <Button
+          <HostButton
             variant="ghost"
             size="icon"
             className="size-10"
@@ -146,7 +146,7 @@ function RouteRow({
             onClick={() => removing.attempt(api.deleteRoute(route.id))}
           >
             <Trash2 />
-          </Button>
+          </HostButton>
         </Callout>
       </div>
       <Select
@@ -156,9 +156,9 @@ function RouteRow({
         }
       >
         <Callout error={going.error}>
-          <SelectTrigger aria-label="Goes to" className="w-full">
+          <HostSelectTrigger aria-label="Goes to" className="w-full">
             <SelectValue />
-          </SelectTrigger>
+          </HostSelectTrigger>
         </Callout>
         <SelectContent>
           <TargetItems stage={stage} stages={stages} />
@@ -193,9 +193,9 @@ function NewRoute({ stage, stages, saves }: RoutesContext) {
           </SelectContent>
         </Select>
         <Callout error={adding.error}>
-          <Button variant="outline" disabled={to === undefined} onClick={add}>
+          <HostButton variant="outline" disabled={to === undefined} onClick={add}>
             <Plus /> Add Route
-          </Button>
+          </HostButton>
         </Callout>
         <Input
           aria-label="New Route name"

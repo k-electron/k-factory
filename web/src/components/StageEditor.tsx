@@ -2,7 +2,6 @@ import { Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -11,7 +10,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -31,6 +29,7 @@ import { api, type Stage } from "../api";
 import { swapped } from "../order";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
+import { HostButton, HostDialogAction, useHostWait, WaitingAtLabel } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
 import { SessionPolicyField } from "./SessionPolicyField";
@@ -41,6 +40,8 @@ import { SessionPolicyField } from "./SessionPolicyField";
  * Every edit saves on its own, text when the field is left and choices as they change, and a
  * failure says why at the field and keeps what was typed (design language 3.5). Sessions
  * already running keep what they started with; only Sessions opened afterwards see a change.
+ * While the Host can't be reached every save waits for it (ticket 215): the choices, moves and
+ * Remove are off, and text left meanwhile is held and saved once the Host is back.
  */
 export function StageEditor({
   stage,
@@ -126,6 +127,7 @@ function StageEditorBody({
           <Callout error={policyAt.error}>
             <div>
               <SessionPolicyField
+                savesToHost
                 value={policy}
                 onChange={(next: SessionPolicy) =>
                   setPolicy(next, policyAt, save({ policy: next }))
@@ -152,6 +154,7 @@ function StageEditorBody({
             </SavedTextField>
           )}
           <LaunchOptionFields
+            savesToHost
             idPrefix={`stage-${stage.id}`}
             value={launch}
             onChange={(next: LaunchOptions, changed) => {
@@ -200,7 +203,10 @@ function useChosen<T>(saved: T) {
 /**
  * A text field that saves on its own when it is left, and a one-line one on Enter too (design
  * language 3.5). While it has focus it keeps what is being typed; otherwise it follows the saved
- * value. A failed save keeps the text and says why at the field.
+ * value. A failed save keeps the text and says why at the field. While the Host can't be
+ * reached it stays live for typing, but leaving it holds the text rather than sending it, says
+ * so at the end of its label's row, and saves it once the Host is back (ticket 215); until then
+ * it keeps the held text over a newer saved value, as it does while being typed in.
  */
 function SavedTextField({
   id,
@@ -220,27 +226,42 @@ function SavedTextField({
 }) {
   const [text, setText] = useState(saved);
   const typing = useRef(false);
+  // Text left while the Host was lost, to save once it is back.
+  const held = useRef(false);
   const saving = useAction();
-  // A new saved value shows, unless the Owner is typing; leaving the field never undoes it.
+  const host = useHostWait();
+  // A new saved value shows, unless the Owner is typing or text is held; leaving the field
+  // never undoes it.
   useEffect(() => {
-    if (!typing.current) setText(saved);
+    if (!typing.current && !held.current) setText(saved);
   }, [saved]);
-  const leave = () => {
-    typing.current = false;
+  const send = () => {
+    held.current = false;
     const next = multiline ? text : text.trim();
     if (next !== saved) void saving.run(() => save(next));
   };
+  const leave = () => {
+    typing.current = false;
+    if (host.waits) held.current = true;
+    else send();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it acts as the Host comes back
+  useEffect(() => {
+    if (!host.waits && held.current && !typing.current) send();
+  }, [host.waits]);
   const common = {
     id,
     value: text,
+    "aria-describedby": host.describedBy,
     onFocus: () => {
       typing.current = true;
     },
     onBlur: leave,
   };
   return (
-    <Field>
+    <Field className="relative">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <WaitingAtLabel waits={host.waits} lineId={host.lineId} />
       <Callout error={saving.error}>
         {multiline ? (
           <Textarea
@@ -286,24 +307,24 @@ function StagePlace({
       </FieldLegend>
       <div className="flex gap-2">
         <Callout error={up.error}>
-          <Button
+          <HostButton
             variant="outline"
             className="pointer-coarse:h-11"
             disabled={!upOrder}
             onClick={() => upOrder && up.attempt(api.reorderStages(upOrder))}
           >
             Move up
-          </Button>
+          </HostButton>
         </Callout>
         <Callout error={down.error}>
-          <Button
+          <HostButton
             variant="outline"
             className="pointer-coarse:h-11"
             disabled={!downOrder}
             onClick={() => downOrder && down.attempt(api.reorderStages(downOrder))}
           >
             Move down
-          </Button>
+          </HostButton>
         </Callout>
       </div>
     </FieldSet>
@@ -326,9 +347,12 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="w-fit text-destructive pointer-coarse:h-11">
+        <HostButton
+          variant="outline"
+          className="w-fit text-destructive pointer-coarse:h-11"
+        >
           <Trash2 /> Remove Stage
-        </Button>
+        </HostButton>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -342,7 +366,7 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <Callout error={removing.error}>
-            <AlertDialogAction
+            <HostDialogAction
               variant="destructive"
               disabled={removing.busy}
               onClick={async (event) => {
@@ -353,7 +377,7 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
               }}
             >
               Remove Stage
-            </AlertDialogAction>
+            </HostDialogAction>
           </Callout>
         </AlertDialogFooter>
       </AlertDialogContent>

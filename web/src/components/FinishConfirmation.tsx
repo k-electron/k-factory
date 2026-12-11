@@ -1,7 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -14,6 +13,7 @@ import { failureMessage } from "../action";
 import type { Idea } from "../api";
 import type { ConfirmFinish } from "../move";
 import { Callout } from "./Callout";
+import { HostDialogAction } from "./HostWait";
 
 const ConfirmFinishContext = createContext<ConfirmFinish | undefined>(undefined);
 
@@ -93,12 +93,12 @@ export function FinishConfirmation({
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <Callout error={failed?.stopSessions === true ? failed.error : undefined}>
-                <AlertDialogAction variant="outline" onClick={answer(true)}>
+                <HostDialogAction variant="outline" onClick={answer(true)}>
                   Stop its Sessions
-                </AlertDialogAction>
+                </HostDialogAction>
               </Callout>
               <Callout error={failed?.stopSessions === false ? failed.error : undefined}>
-                <AlertDialogAction onClick={answer(false)}>Finish</AlertDialogAction>
+                <HostDialogAction onClick={answer(false)}>Finish</HostDialogAction>
               </Callout>
             </AlertDialogFooter>
           </AlertDialogContent>
