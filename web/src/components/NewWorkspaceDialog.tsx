@@ -17,10 +17,9 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { Workspace } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { api } from "../api";
-import { folderName } from "../folders";
+import { folderName, type WorkspaceFolder } from "../folders";
 import { Callout } from "./Callout";
 import { FolderPicker } from "./FolderPicker";
 
@@ -38,7 +37,7 @@ export function NewWorkspaceDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: (workspaceId: string) => void;
   /** The Workspaces there are, whose folders the picker marks with their names. */
-  workspaces: readonly Pick<Workspace, "name" | "folder">[];
+  workspaces: readonly WorkspaceFolder[];
 }) {
   const [folder, setFolder] = useState<string>();
   const [name, setName] = useState("");

@@ -11,14 +11,15 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Item } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { FolderListing, Workspace } from "../../../src/shared/api.ts";
+import type { FolderListing } from "../../../src/shared/api.ts";
 import { failureMessage } from "../action";
 import { api } from "../api";
-import { crumbs, filtered, workspaceAt } from "../folders";
+import { crumbs, filtered, type WorkspaceFolder, workspaceAt } from "../folders";
 import { useSpinnerDue } from "../hooks";
 
 /** What the picker has shown: a listing, or why the folder couldn't be read. */
@@ -35,7 +36,7 @@ export function FolderPicker({
   onPick,
   className,
 }: {
-  workspaces: readonly Pick<Workspace, "name" | "folder">[];
+  workspaces: readonly WorkspaceFolder[];
   onPick: (folder: string | undefined) => void;
   className?: string;
 }) {
@@ -96,13 +97,14 @@ export function FolderView({
   read: Read | undefined;
   /** A move has taken over a second: a Spinner stands where the folders go. */
   waiting?: boolean;
-  workspaces: readonly Pick<Workspace, "name" | "folder">[];
+  workspaces: readonly WorkspaceFolder[];
   onGo: (folder: string) => void;
   onRetry: () => void;
   className?: string;
 }) {
   const listing = read && "listing" in read ? read.listing : undefined;
   const [filter, setFilter] = useState("");
+  const filterId = useId();
   // The filter is for the folder it was typed in.
   const shown = listing?.path;
   useEffect(() => {
@@ -112,15 +114,20 @@ export function FolderView({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <Crumbs listing={listing} onGo={onGo} />
-      <Input
-        aria-label="Filter folders"
-        placeholder="Filter folders"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+      <Field orientation="horizontal" className="gap-2">
+        <FieldLabel htmlFor={filterId} className="flex-none">
+          Filter
+        </FieldLabel>
+        <Input
+          id={filterId}
+          placeholder="Folder name"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      </Field>
       <div className="min-h-0 flex-1 overflow-y-auto rounded-md border md:h-72 md:flex-none">
         {read && "error" in read ? (
           <Alert variant="destructive" role="status" className="m-2 w-auto">
@@ -210,7 +217,7 @@ function Folders({
 }: {
   listing: FolderListing;
   filter: string;
-  workspaces: readonly Pick<Workspace, "name" | "folder">[];
+  workspaces: readonly WorkspaceFolder[];
   onGo: (folder: string) => void;
 }) {
   const id = useId();

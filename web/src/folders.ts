@@ -1,6 +1,9 @@
 /** The folder picker's own logic, with no DOM (ticket 7, design language 3.11). */
 import type { FolderListing, Workspace } from "../../src/shared/api.ts";
 
+/** A Workspace as the picker sees it: the folder it has, and its name to mark that folder by. */
+export type WorkspaceFolder = Pick<Workspace, "name" | "folder">;
+
 /** One step of the path from Home down to the folder shown. */
 export interface Crumb {
   name: string;
@@ -36,7 +39,7 @@ export function filtered(
 
 /** The Workspace whose folder is `path`, if one has it. */
 export function workspaceAt(
-  workspaces: readonly Pick<Workspace, "name" | "folder">[],
+  workspaces: readonly WorkspaceFolder[],
   path: string,
 ): string | undefined {
   return workspaces.find((workspace) => workspace.folder === path)?.name;

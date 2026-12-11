@@ -82,13 +82,13 @@ test("the picker opens beside the newest Workspace, marks its folder, filters, a
     "Workspace Alpha app",
   );
 
-  await dialog.getByLabel("Filter folders").fill("BE");
+  await dialog.getByLabel("Filter").fill("BE");
   await expect(folderRows(dialog).getByRole("button")).toHaveText(["beta"]);
 
   await breadcrumbs(dialog).getByRole("button", { name: "Home" }).click();
   await expect(folderShown(dialog)).toHaveText("Home");
   // The filter was for the folder it was typed in.
-  await expect(dialog.getByLabel("Filter folders")).toHaveValue("");
+  await expect(dialog.getByLabel("Filter")).toHaveValue("");
   await expect(folderRow(dialog, "projects")).toBeVisible();
 });
 

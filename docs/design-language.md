@@ -401,8 +401,8 @@ A new Workspace's folder is picked, not typed (ticket 7, ADR 0042).
 - **The folder shown is the one picked.** Create acts on it, and the Name field's placeholder is
   its name until the Owner types one.
 - **It opens where the next one likely is:** the folder that holds the newest Workspace, or Home.
-- **A filter** above the rows narrows them as the Owner types; it never takes the focus by
-  itself, so a phone's keyboard stays down.
+- **A filter** above the rows, its label beside it, narrows them as the Owner types; nothing in
+  the dialog takes the focus by itself, so a phone's keyboard stays down.
 - **Its states:** an empty folder says "No folders in name." A listing that takes over 1 s
   shows a Spinner where the rows go. A failed read says what happened in a status Alert where the
   rows go, with Retry (3.3).
