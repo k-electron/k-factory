@@ -597,6 +597,10 @@ only where it can't be read as meaning.
   the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
   clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
   icon and a still dot (18). A later place that shows a running Session's dot uses `LiveDot`.
+- **Settings' sections rise in on its first draw** (`SettingsSection`, ticket 246), each at its
+  place on the page, a step apart, and their titles take the Heading style. A save, a refresh
+  from the Host or a Stage's editor opening and closing starts nothing. Nothing else there is
+  decorated: Configure is rare and at a desk (4), so Settings stays the densest page.
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
   new motion (18).
