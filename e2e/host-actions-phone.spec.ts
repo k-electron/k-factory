@@ -190,3 +190,100 @@ async function stageId(name: string): Promise<string> {
   if (!stage) throw new Error(`No ${name} Stage`);
   return stage.id;
 }
+
+test("a Stage's editor waits for the Host: its moves, Remove, and its choices", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings`);
+  await page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("link", { name: /^Spec / })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Spec" });
+  await expect(editor).toBeVisible();
+  const up = editor.getByRole("button", { name: "Move up" });
+  const down = editor.getByRole("button", { name: "Move down" });
+  const remove = editor.getByRole("button", { name: "Remove Stage" });
+  const fresh = editor.getByRole("radio", { name: "Fresh" });
+  const model = editor.getByRole("combobox", { name: "Model" });
+  for (const control of [up, down, remove, fresh, model])
+    await expect(control).toBeEnabled();
+
+  // A confirmation already open waits too.
+  await remove.click();
+  const confirm = page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove Stage" });
+  let back = async () => {};
+  const goingOff = await shiftDuring(page, async () => {
+    back = await loseTheHost(page);
+  });
+  expect(goingOff).toBeLessThan(0.001);
+  await expectWaiting(confirm, confirm.getByText(WAITS));
+  await page.getByRole("alertdialog").getByRole("button", { name: "Keep it" }).click();
+
+  // The moves and Remove say it in their own box.
+  for (const control of [up, down, remove])
+    await expectWaiting(control, control.getByText(WAITS));
+  // The Session policy says it at the end of its legend's row, and neither option can be chosen.
+  const policy = editor.getByRole("group", { name: "Session policy" });
+  await expectWaiting(fresh, policy.getByText(WAITS));
+  // A Launch option is too narrow for the words: its chevron becomes the Host notice's icon.
+  await expect(model).toBeDisabled();
+  await expect(model).toHaveAccessibleDescription(/waits for the Host/i);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+
+  const comingBack = await shiftDuring(page, back);
+  expect(comingBack).toBeLessThan(0.001);
+  for (const control of [up, down, remove, fresh, model]) {
+    await expect(control).toBeEnabled();
+    await expect(control).not.toHaveAccessibleDescription(/waits for the Host/i);
+  }
+  await expect(editor.getByText(WAITS)).toHaveCount(0);
+  await fresh.click();
+  await expect.poll(async () => (await stageNamed("Spec")).policy).toBe("fresh");
+});
+
+test("a Stage's Prompt left while the Host is lost waits, keeps the text, and saves once it's back", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings`);
+  await page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("link", { name: /^Spec / })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Spec" });
+  const prompt = editor.getByRole("textbox", { name: "Prompt", exact: true });
+  await expect(prompt).toBeVisible();
+
+  const back = await loseTheHost(page);
+  // Typing is the Device's own, so the field stays live; it says its save waits.
+  await expect(prompt).toBeEditable();
+  await expect(prompt).toHaveAccessibleDescription(/waits for the Host/i);
+  // The line sits at the end of the field's label row, so the text under it keeps its room.
+  const line = editor.getByText(WAITS).first();
+  await expect(line).toBeVisible();
+  await expect(line).toHaveCSS("opacity", "1");
+  await prompt.fill("Write the spec for {{title}}.");
+  await prompt.blur();
+  // Nothing was sent, so nothing failed.
+  await expect(page.locator("[data-callout]")).toHaveCount(0);
+  await expect(prompt).toHaveValue("Write the spec for {{title}}.");
+
+  await back();
+  await expect
+    .poll(async () => (await stageNamed("Spec")).prompt)
+    .toBe("Write the spec for {{title}}.");
+  await expect(prompt).not.toHaveAccessibleDescription(/waits for the Host/i);
+  await expect(prompt).toHaveValue("Write the spec for {{title}}.");
+});
+
+/** A Stage, by its name, as the Host has it. */
+async function stageNamed(name: string) {
+  const state = await h.api<{
+    stages: { id: string; name: string; policy: string; prompt: string }[];
+  }>("GET", "/api/state");
+  const stage = state.body.stages.find((each) => each.name === name);
+  if (!stage) throw new Error(`No ${name} Stage`);
+  return stage;
+}
