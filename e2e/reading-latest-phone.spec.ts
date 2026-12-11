@@ -221,6 +221,8 @@ test("from the conversation's first page, a tap cross-fades to the latest turn",
   });
   await pause(400);
   await expect(goToLatest(page)).toBeVisible();
+  const above = reading(page).locator("[data-turn]").first();
+  const loadedAbove = (await above.textContent()) ?? "";
   const before = (await recorded(page)).length;
 
   await goToLatest(page).click();
@@ -232,7 +234,7 @@ test("from the conversation's first page, a tap cross-fades to the latest turn",
   for (const move of moves) expect(move.properties).toEqual(["opacity"]);
   await expect.poll(() => wholeInView(page, reply(page, "far below"))).toBe(true);
   // Turns loaded above stay.
-  await expect(question(page, 1)).toBeAttached();
+  await expect(above).toHaveText(loadedAbove);
   await expect(goToLatest(page)).toHaveCount(0);
 });
 
