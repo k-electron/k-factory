@@ -49,7 +49,9 @@ export function DesignPage() {
       <GoToSection.Provider value={goTo}>
         <div className={cn(scheme, "flex h-full flex-col bg-background text-foreground")}>
           <TopBar title="Design" subtitle="Settings" onBack={up} />
-          <main ref={scroller} className="flex-1 overflow-y-auto bg-background">
+          {/* What is placed out of the flow, like words for a screen reader alone, stays inside the
+            scroller, so only the content scrolls, whichever section the address names. */}
+          <main ref={scroller} className="relative flex-1 overflow-y-auto bg-background">
             <div
               ref={bar}
               data-testid="design-bar"
