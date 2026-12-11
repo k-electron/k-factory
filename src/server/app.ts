@@ -286,6 +286,13 @@ export function createApp({
     return c.body(null, 204);
   });
 
+  // A Flow's one line on when to pick it (ticket 253), edited in Settings.
+  app.patch("/api/flows/:id", async (c) => {
+    const { description } = await c.req.json<{ description?: unknown }>();
+    store.updateFlow(c.req.param("id"), { description: flowDescription(description) });
+    return c.body(null, 204);
+  });
+
   app.delete("/api/routes/:id", (c) => {
     store.deleteRoute(c.req.param("id"));
     return c.body(null, 204);
@@ -550,6 +557,13 @@ function routeTarget(to: unknown): string | null {
 function routeName(name: unknown): string {
   if (typeof name !== "string") throw new RangeError("A Route's name is text");
   return name.trim();
+}
+
+/** A Flow's line on when to pick it: one line of text, trimmed; "" for none. */
+function flowDescription(description: unknown): string {
+  if (typeof description !== "string" || /[\r\n]/.test(description))
+    throw new RangeError("A Flow's line is one line of text");
+  return description.trim();
 }
 
 /** The text of a Compose field request, checked. */

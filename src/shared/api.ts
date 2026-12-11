@@ -159,6 +159,8 @@ export interface Flow {
   id: string;
   name: string;
   color: FlowColor;
+  /** One line on when to pick it, shown where an Idea starts (ticket 253); "" when none. */
+  description: string;
   stageIds: string[];
 }
 

@@ -88,6 +88,7 @@ const flow = (id: string, stageIds: string[]): Flow => ({
   id,
   name: id.toUpperCase(),
   color: "blue",
+  description: "",
   stageIds,
 });
 
