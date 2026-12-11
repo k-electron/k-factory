@@ -78,6 +78,7 @@ export async function startServer(
     version: () => ({ running, lastUpdate: readLastUpdate(config.dataDir) }),
     transcripts,
     heartbeatMs: options.heartbeatMs,
+    claudeConfigDir: config.claudeConfigDir,
   });
 
   const server = serve({
