@@ -26,7 +26,7 @@ import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
-import { useAction, useFailureAt } from "../action";
+import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
 import { swapped } from "../order";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
@@ -128,11 +128,7 @@ function StageEditorBody({
               <SessionPolicyField
                 value={policy}
                 onChange={(next: SessionPolicy) =>
-                  setPolicy(
-                    next,
-                    (work) => policyAt.attempt(work),
-                    save({ policy: next }),
-                  )
+                  setPolicy(next, policyAt, save({ policy: next }))
                 }
                 lines={{
                   fresh: "Starts a new Claude conversation.",
@@ -160,7 +156,7 @@ function StageEditorBody({
             value={launch}
             onChange={(next: LaunchOptions, changed) => {
               setLaunchChanged(changed);
-              setLaunch(next, (work) => launchAt.attempt(work), save({ launch: next }));
+              setLaunch(next, launchAt, save({ launch: next }));
             }}
             failure={
               launchAt.error && launchChanged
@@ -171,7 +167,7 @@ function StageEditorBody({
           <FieldSeparator />
           <RoutesField stage={stage} stages={stages} saves={saves} />
           <FieldSeparator />
-          <StagePlace stage={stage} stages={stages} index={index} saves={saves} />
+          <StagePlace stages={stages} index={index} saves={saves} />
           <RemoveStage stage={stage} onRemoved={onRemoved} />
         </FieldGroup>
       </AppSheetBody>
@@ -188,13 +184,10 @@ function useChosen<T>(saved: T) {
   const savedKey = JSON.stringify(saved);
   // biome-ignore lint/correctness/useExhaustiveDependencies: savedKey stands for saved
   useEffect(() => setChosen(saved), [savedKey]);
-  const choose = (
-    next: T,
-    attempt: (work: Promise<unknown>) => void,
-    work: Promise<unknown>,
-  ) => {
+  /** Shows `next` at once while `control` runs its save, `work`. */
+  const choose = (next: T, control: FailingControl, work: Promise<unknown>) => {
     setChosen(next);
-    attempt(
+    control.attempt(
       work.catch((caught: unknown) => {
         setChosen(saved);
         throw caught;
@@ -273,12 +266,10 @@ function SavedTextField({
 
 /** Where the Stage sits in the Pipeline, and the moves one place up or down. */
 function StagePlace({
-  stage,
   stages,
   index,
   saves,
 }: {
-  stage: Stage;
   stages: Stage[];
   index: number;
   saves: ReturnType<typeof useFailureAt>;
@@ -293,9 +284,6 @@ function StagePlace({
       <FieldLegend variant="label" className="mb-0">
         Place in the Pipeline
       </FieldLegend>
-      <FieldDescription>
-        Ideas meet {stage.name} in this order when no Route says otherwise.
-      </FieldDescription>
       <div className="flex gap-2">
         <Callout error={up.error}>
           <Button
