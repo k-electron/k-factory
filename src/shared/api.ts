@@ -3,6 +3,12 @@ import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
 import type { FlowColor, SessionPolicy } from "./pipeline.ts";
 
 /** How a Workspace's last read of its Issues from GitHub went (#88). */
+/**
+ * How often the changes stream (`/api/events`) says `heartbeat` while it has nothing else to
+ * say, so a Device can tell a stream that went silent from a quiet one (ticket 171, ADR 0040).
+ */
+export const HEARTBEAT_MS = 5000;
+
 export interface WorkspaceSync {
   /** When k-factory last read the Workspace's Issues from GitHub, or null if it never has. */
   syncedAt: number | null;
