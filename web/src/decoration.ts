@@ -117,3 +117,27 @@ export const pressHandlers = {
   onPointerCancel: release,
   onPointerLeave: release,
 };
+
+/** Where something that comes and goes is: on the page, fading out of it, or gone. */
+export type Presence = "shown" | "leaving" | "gone";
+
+/**
+ * Keeps what `shown` no longer holds on the page for `close` while it fades out (ticket 248):
+ * "leaving" then, "gone" after. Draw it out of the flow while it leaves (`decor-leave`), so what
+ * takes its place moves nothing, and keep it at the same place in the tree, so it isn't drawn
+ * afresh.
+ */
+export function usePresence(shown: boolean): Presence {
+  const [was, setWas] = useState(shown);
+  const [leaving, setLeaving] = useState(false);
+  if (was !== shown) {
+    setWas(shown);
+    setLeaving(!shown);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(false), motionToken("close").duration);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  return shown ? "shown" : leaving ? "leaving" : "gone";
+}

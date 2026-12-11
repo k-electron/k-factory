@@ -431,6 +431,13 @@
     backwards;
 }
 
+/* What leaves a place fades out where it was, out of the flow, so what takes its place moves
+   nothing: an empty state as its first Workspace arrives (`usePresence`, ticket 248). */
+.decor-leave {
+  animation: motion-fade-out var(--motion-close-duration) var(--motion-close-easing) both;
+  pointer-events: none;
+}
+
 /* A loop nobody sees rests where it is (`usePauseWhenUnseen`). */
 [data-decor-unseen],
 [data-decor-unseen]::before,
