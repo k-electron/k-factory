@@ -23,6 +23,8 @@ import type { BoardLine } from "../metro";
 import type { RouteWords } from "../place";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
+import { WAITS_FOR_HOST } from "./HostWait";
+import { HostContext } from "./hostContext";
 import { LEVEL_TEXT, levelOf } from "./Meter";
 import { RouteLabel } from "./RouteLabel";
 
@@ -81,16 +83,20 @@ export function IdeaChip({
   const element = useRef<HTMLButtonElement | null>(null);
   const descriptionId = useId();
   const locked = isLocked(idea);
+  // A Move needs the Host: while it can't be reached a chip isn't picked up, and says so, though
+  // it still opens its sheet (ticket 215).
+  const waitsForHost = useContext(HostContext).lost;
   // A child waiting on another decision can't be Moved, so it can't be picked up either (#91).
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
     id: idea.id,
-    disabled: locked,
+    disabled: locked || waitsForHost,
   });
   const parked = useContext(ParkedIdea) === idea.id;
   const description = [
     flow?.name,
     parentTitle && `Child of ${parentTitle}`,
     locked && `Waits on ${waitingOnWords(idea)}`,
+    !locked && waitsForHost && WAITS_FOR_HOST,
     attention && ATTENTION_WORDS[attention],
     contextChipWords(context),
     running && "Running",
@@ -121,7 +127,10 @@ export function IdeaChip({
       // It glides wherever a render moves it on the board (ticket 188).
       data-glide={`idea:${idea.id}`}
       // Its place, then how to pick it up from the keyboard (#97).
-      aria-describedby={[description && descriptionId, attributes["aria-describedby"]]
+      aria-describedby={[
+        description && descriptionId,
+        !waitsForHost && attributes["aria-describedby"],
+      ]
         .filter(Boolean)
         .join(" ")}
       aria-current={current || undefined}

@@ -1,5 +1,4 @@
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useAction } from "../action";
 import { api } from "../api";
 import { Callout } from "./Callout";
+import { HostButton } from "./HostWait";
 
 export function NewWorkspaceDialog({
   open,
@@ -76,9 +76,9 @@ export function NewWorkspaceDialog({
           </FieldGroup>
           <DialogFooter>
             <Callout error={creating.error}>
-              <Button type="submit" disabled={creating.busy || folder.trim() === ""}>
+              <HostButton type="submit" disabled={creating.busy || folder.trim() === ""}>
                 Create Workspace
-              </Button>
+              </HostButton>
             </Callout>
           </DialogFooter>
         </form>

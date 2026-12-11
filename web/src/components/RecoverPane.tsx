@@ -20,6 +20,7 @@ import { useSpinnerDue } from "../hooks";
 import { openWithPromptTyped } from "../sessionView";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
+import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 
 /**
@@ -176,9 +177,9 @@ function Conversations({
                   </ItemContent>
                   <ItemActions>
                     <Callout error={carryOn.error}>
-                      <Button
+                      <HostButton
                         variant="outline"
-                        size="sm"
+                        className="pointer-coarse:h-11"
                         disabled={carrying.busy}
                         onClick={() =>
                           void carryOn.attempt(
@@ -189,7 +190,7 @@ function Conversations({
                         }
                       >
                         <RotateCcw /> Carry on
-                      </Button>
+                      </HostButton>
                     </Callout>
                   </ItemActions>
                 </ListRow>
@@ -256,7 +257,7 @@ function UnsavedWorkSection({
             </p>
           ) : (
             <Callout error={saving.error}>
-              <Button
+              <HostButton
                 className="w-full"
                 disabled={saving.busy}
                 onClick={() =>
@@ -266,7 +267,7 @@ function UnsavedWorkSection({
                 }
               >
                 <GitBranch /> Save to a branch
-              </Button>
+              </HostButton>
             </Callout>
           )}
         </>

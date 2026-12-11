@@ -11,7 +11,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -29,6 +28,7 @@ import { type AppState, api, type Workspace } from "../api";
 import { navigate } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
+import { HostButton } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { SkillsSetupRow } from "./SkillsSetup";
 
@@ -95,9 +95,9 @@ export function WorkspaceSettingsSheet({
           <Separator />
           <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive">
+              <HostButton variant="destructive">
                 <Trash2 /> Delete Workspace
-              </Button>
+              </HostButton>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

@@ -411,15 +411,14 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           );
         })}
         <Callout error={dismissing.error}>
-          <Button
+          <HostButton
             variant="outline"
-            size="sm"
-            className="justify-self-start"
+            className="justify-self-start pointer-coarse:h-11"
             disabled={dismissing.busy}
             onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
           >
             Dismiss
-          </Button>
+          </HostButton>
         </Callout>
       </AlertDescription>
     </Alert>
@@ -481,9 +480,9 @@ function OpenSession({
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
-        <Button onClick={open} disabled={opening.busy || workspace.missing}>
+        <HostButton onClick={open} disabled={opening.busy || workspace.missing}>
           <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
-        </Button>
+        </HostButton>
       </Callout>
     </section>
   );
@@ -574,7 +573,7 @@ function When({ at }: { at: number }) {
 function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }) {
   return (
     <Callout error={carrying.error}>
-      <Button
+      <HostButton
         variant="ghost"
         size="icon"
         className="size-8"
@@ -583,7 +582,7 @@ function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }
         onClick={() => void carrying.carryOn()}
       >
         <RotateCcw />
-      </Button>
+      </HostButton>
     </Callout>
   );
 }
@@ -658,7 +657,7 @@ function SessionItem({
               <TerminalSquare />
             </Button>
             <Callout error={stopping.error}>
-              <Button
+              <HostButton
                 variant="ghost"
                 size="icon"
                 className="size-8"
@@ -667,7 +666,7 @@ function SessionItem({
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >
                 <Square />
-              </Button>
+              </HostButton>
             </Callout>
           </>
         ) : null}
