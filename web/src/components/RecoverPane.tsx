@@ -25,7 +25,7 @@ import { api, type Idea } from "../api";
 import { conversationEndLabel } from "../ending";
 import { useSpinnerDue } from "../hooks";
 import { FROM_RECOVER } from "../ideaSheetPlace";
-import { navigate, type Route, routePath } from "../route";
+import { followLink, type Route, routePath } from "../route";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
@@ -114,8 +114,8 @@ function Reading() {
       aria-label="Reading the Idea's conversations and folder"
     >
       <Skeleton className="h-5 w-32" />
-      <Skeleton className="h-14 w-full" />
-      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-20 w-full" />
       <Skeleton className="mt-2 h-5 w-32" />
       <Skeleton className="h-14 w-full" />
     </div>
@@ -192,15 +192,7 @@ function ConversationRow({
         size="sm"
         className="-mx-2 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1"
       >
-        <a
-          href={routePath(to)}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
-              return;
-            event.preventDefault();
-            navigate(to, FROM_RECOVER);
-          }}
-        >
+        <a href={routePath(to)} onClick={followLink(to, FROM_RECOVER)}>
           <ItemContent className="min-w-0">
             <ListRowTitle className="block truncate">
               {conversation.stage || "A removed Stage"} · {conversation.model}

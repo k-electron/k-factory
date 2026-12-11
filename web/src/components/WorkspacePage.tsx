@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { useAddressedIdeaSheet } from "../ideaSheetPlace";
+import { addressedIdeaSheet } from "../ideaSheetPlace";
 import { navigate, replaceRoute } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
@@ -33,7 +33,7 @@ export function WorkspacePage({
   pane?: "recover";
 }) {
   const phone = useIsPhone();
-  const sheet = useAddressedIdeaSheet(workspace.id, ideaId, pane);
+  const sheet = addressedIdeaSheet(workspace.id, ideaId, pane);
   // An address of an Idea this board doesn't have, as once it is deleted, is the board's.
   const ideaGone =
     ideaId !== undefined &&

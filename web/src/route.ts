@@ -1,5 +1,5 @@
 /** Where the app is: the URL is the one record, so the back button and reloads just work. */
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 
 export type Route =
   | { page: "home" }
@@ -57,6 +57,18 @@ export function routePath(route: Route): string {
 export function navigate(route: Route, state: object | null = null): void {
   window.history.pushState(state, "", routePath(route));
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/**
+ * A link's click handler: a plain click goes to `route` in the app, with `state`; a modified one
+ * opens the address elsewhere, as a link does.
+ */
+export function followLink(route: Route, state: object | null = null) {
+  return (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(route, state);
+  };
 }
 
 /** Goes to `route` in place of the current history entry, so Back skips where the app was. */
