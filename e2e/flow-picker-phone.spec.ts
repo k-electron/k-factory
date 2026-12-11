@@ -55,7 +55,8 @@ test("a queued Idea offers one Flow picker on Grill and one Start, and its Title
   const sheet = await openIdea(page);
   await expect(routeButtons(page)).toHaveText(["Start Grill"]);
   await expect(sheet.getByRole("combobox", { name: "Flow" })).toHaveText(/^Grill/);
-  expect(await onFirstScreen(page, sheet.getByLabel("Title"))).toBe(true);
+  // Polled: the sheet is still sliding up as it opens.
+  await expect.poll(() => onFirstScreen(page, sheet.getByLabel("Title"))).toBe(true);
 });
 
 test("each Flow in the picker shows its colour dot, its name and its line", async ({
@@ -116,7 +117,8 @@ test("with the Flows at three times their number, the picker lists them all and 
   });
   const sheet = await openIdea(page);
   await expect(routeButtons(page)).toHaveText(["Start Grill"]);
-  expect(await onFirstScreen(page, sheet.getByLabel("Title"))).toBe(true);
+  // Polled: the sheet is still sliding up as it opens.
+  await expect.poll(() => onFirstScreen(page, sheet.getByLabel("Title"))).toBe(true);
   await sheet.getByRole("combobox", { name: "Flow" }).click();
   await expect(page.getByRole("option")).toHaveCount(24);
 });
