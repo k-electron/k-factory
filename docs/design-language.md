@@ -27,6 +27,7 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Danger    | `status-danger` (text), `destructive` (fill)                                                  | Work has failed or stopped, a meter past its last line, an action that destroys         | A warning                     |
 | Done      | `status-done` (Primer done)                                                                   | A finished Ticket, a merged PR, a Finished Session                                      | Running                       |
 | Flow      | `flow-*` (8)                                                                                  | Which Flow an Idea is on                                                                | Status                        |
+| Decor     | `decor-blue`, `decor-cyan`, `decor-pink` (Primer accent, ANSI cyan, sponsors)                 | Decoration on a surface: washes, gradients, glows, hairlines (3.12)                     | A mark; status                |
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
@@ -34,16 +35,26 @@ both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `over
 page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
 does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
+**Decor is a surface, never a mark** (24, ADR 0046). Its three hues are Primer's own and none is a
+status hue, so no wash reads as Running, Waiting, failed or done. No dot, icon, badge, status
+text, count or chip border is drawn in Decor. A wash shows a Decor hue at most at
+`decor-wash-alpha` (light 0.14, dark 0.12), the strongest blend over which foreground and muted
+text keep 4.5:1 and the Live and Attention markers 3:1 on every text surface
+(`test/contrast.test.ts`). Washes that overlap never add up past it. Gradients interpolate in
+oklch. A Flow's colour may tint a surface only where that surface means the Flow (the Idea sheet's
+header, a Pipeline miniature).
+
 ### 1.2 Type
 
-| Style     | Font and size                   | For                                                                |
-| --------- | ------------------------------- | ------------------------------------------------------------------ |
-| Title     | Geist 18 px, semibold           | The TopBar's place name                                            |
-| Heading   | Geist 16 px, medium             | A section in a page or sheet                                       |
-| Body      | Geist 16 px                     | Text, inputs (16 px stops a phone zooming in)                      |
-| Secondary | Geist 14 px, `muted-foreground` | Descriptions, subtitles, row details                               |
-| Caption   | Geist 12 px, `muted-foreground` | Counts, times, badges; the smallest size anywhere                  |
-| Code      | Monaspace Neon 13 px            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only |
+| Style     | Font and size                                        | For                                                                                  |
+| --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Display   | Geist 24 px, semibold, `tracking-display` (−0.02 em) | An empty state's title; its lead words at 600, the rest at 400 in `muted-foreground` |
+| Title     | Geist 18 px, semibold, `tracking-title` (−0.01 em)   | The TopBar's place name                                                              |
+| Heading   | Geist 16 px, medium, `tracking-title` (−0.01 em)     | A section in a page or sheet                                                         |
+| Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
+| Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
+| Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
+| Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
 
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
@@ -72,16 +83,30 @@ One code-block style everywhere. Weights are 400, 500 and 600 only.
   sheets, full for dots, pills and counts. Nothing else.
 - **Elevation:** the page is flat and borders separate it. Only what floats above the page gets a
   shadow: sheets, dialogs, popovers, menus and a chip being dragged.
+- **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
+  element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
+  static or fades by opacity; box-shadow and filter never animate. A glow in a meaning colour
+  marks a moment that already means something (a reachable Stop during a drag, a meter crossing a
+  line) and then rests (`decor-glow-once`).
+- **Lift and press:** with a mouse (`(hover: hover)`), a tappable card or chip lifts 1 px at
+  `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses in to
+  98% at `hover` (`decor-press`), which is also its under-0.1 s answer (21). Both move by
+  transform, so neither shifts the layout.
 
 ### 1.6 Motion
 
-| Token   | Duration and easing          | For                                                                                   |
-| ------- | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `open`  | 300 ms, Primer's enter curve | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
-| `close` | 200 ms, Primer's exit curve  | Anything leaving                                                                      |
-| `hover` | 100 ms                       | Hover and press feedback                                                              |
+| Token    | Duration and easing                                       | For                                                                                   |
+| -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `open`   | 300 ms, Primer's enter curve                              | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
+| `close`  | 200 ms, Primer's exit curve                               | Anything leaving                                                                      |
+| `hover`  | 100 ms                                                    | Hover and press feedback                                                              |
+| `reveal` | 450 ms, Stripe's out-curve `cubic-bezier(0.2, 1, 0.2, 1)` | Decoration rising into place: an 8 px rise with a fade, a line drawing in             |
 
-Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens.
+Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens. So is
+the **stagger**: 40 ms a step and six steps at most (`STAGGER_STEP_MS`, `STAGGER_STEPS` in
+`web/src/decoration.ts`), so a staggered list is in place within 700 ms of its first draw; the
+seventh item on arrives with the sixth. `open`, `close` and `hover` stay Primer's and keep their
+jobs; `reveal` is for decoration only.
 
 **The Owner's rule: every transition and movement has to be smooth, without exception** (principle 27, ADR 0029).
 It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 frames a second.
@@ -114,10 +139,27 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
     records the longest block and fails past 100 ms; a real phone is held to 50.
 
+**Decorative motion** (27, ADR 0046) keeps every rule above, and these:
+
+11. **Entrances on a first draw only.** A reveal or a stagger runs on a page's or sheet's first
+    draw (`useFirstDraw`), never on a refresh from the Host, a poll or a re-render. What rises is
+    tappable from the first frame.
+12. **Box-shadow, filter and background-position never animate.** A glow fades a blurred layer by
+    opacity; a moving light moves its layer by transform.
+13. **Ambient loops** move by transform and opacity only, set `will-change` only while they run,
+    pause when the page is hidden or the element is off-screen (`usePauseWhenUnseen`), and run one
+    to a page (a running Session's ripples aside, which share one clock).
+14. **Reduced motion:** a rise or a stagger becomes one fade at `close`, all together; a line
+    drawing in fades; lift and press become a colour change at `hover`; a glow still fades; a loop
+    doesn't run and shows its resting frame. Nothing goes to zero.
+
 Checked by: a source scan that bans the properties and classes above; e2e that measures layout
 shift around each action (under 0.001), records which properties animate, checks that every
 animation under reduced motion is an opacity fade longer than 0 ms, and flags long animation
-frames. These run in Chromium only. What only an iPhone can show is listed in
+frames. For decoration, the scan also bans animating box-shadow, filter and background-position
+and checks that the reduced-motion block stops every loop; e2e checks which loops run, and that
+they stop when the page is hidden and under reduced motion (`runningLoops` in `e2e/motion.ts`),
+and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These run in Chromium only. What only an iPhone can show is listed in
 `docs/research/motion-audit.md` §5, for the first real run.
 
 ### 1.7 Icons
@@ -152,7 +194,12 @@ its icon and number beside context fill, with its words in its accessible name a
 
 Pick by the job (2), then check the phone note. A hand-built component is allowed only where no
 shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar, the status
-line), and it follows shadcn's style and these tokens.
+line), and it follows shadcn's style and these tokens. Two hand-built pieces are decoration (3.12):
+an empty state's **illustration**, an SVG inside shadcn's Empty (its EmptyMedia), and a Workspace
+card's **Pipeline miniature**, one short line per Flow in its colour and a dot per Idea at its
+Stop, inside the Card. Both are `aria-hidden` pictures of what words already say, drawn with
+tokens only (Decor for washes, `border` and `muted-foreground` for lines, a Flow's colour only
+where it means that Flow), from state already loaded, with no hover-scrub.
 
 ### 2.1 Places: where content opens
 
@@ -272,7 +319,9 @@ size.
 Every list, page and panel specifies:
 
 - **First run:** what the place is for and the one action that starts it (Home: add a Workspace).
-- **Empty:** why it is empty and what fills it (an empty Idea queue offers Add Idea).
+- **Empty:** why it is empty and what fills it (an empty Idea queue offers Add Idea). A first run
+  or an empty Pipeline may carry an illustration and a Display title (1.2, 3.12); nothing else
+  does.
 - **Loading:** a Skeleton where the layout is known, a Spinner in place otherwise; nothing under
   1 s.
 - **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
@@ -412,6 +461,50 @@ A new Workspace's folder is picked, not typed (ticket 7, ADR 0042).
 - **Space and motion:** the rows have a fixed region, so moving between folders shifts nothing
   (1.6, rule 3); each new listing fades in at `open` (rule 9). On a phone the dialog fills the
   screen and the rows take what is left of it.
+
+### 3.12 Decoration (24, 26, 27, 29)
+
+The finish on every job (ADR 0046): the Owner's "pizzaz", inside Primer's colours and density,
+Geist, and light and dark. Decoration is the one thing on screen that means nothing, so it goes
+only where it can't be read as meaning.
+
+- **Where it goes:** surfaces. Page backgrounds (Home's wash), a tappable card's or chip's hover
+  and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
+  first draw of a page or sheet.
+- **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
+  notices, Callouts, AlertDialogs, the terminal and the Reading view. A Waiting Session gets no
+  new motion (18).
+- **Meaning colours keep their jobs.** Live may move only where it means Running (a running
+  dot's ripple, the light along a running Session's hairline). A glow in a meaning colour marks a
+  moment that already means something, then rests (1.5).
+- **Words still carry it.** A picture (an illustration, a Pipeline miniature) is `aria-hidden`
+  and says nothing the words don't.
+- **Text over decoration reads:** 4.5:1 at its worst backdrop pixel, in both Appearances.
+
+The building blocks, in `web/src/index.css` and `web/src/decoration.ts`, so a surface applies
+them rather than writing its own:
+
+| Name                                     | What it is                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `decor-blue`, `decor-cyan`, `decor-pink` | The Decor hues (1.1); `bg-decor-*` and friends in Tailwind                                                                      |
+| `decor-wash-alpha`                       | The most a Decor hue may show over a surface (1.1)                                                                              |
+| `motion-reveal-duration`, `-easing`      | The `reveal` token (1.6)                                                                                                        |
+| `tracking-display`, `tracking-title`     | The Display style's and the Title's and Heading's tracking (1.2)                                                                |
+| `decor-wash`                             | A wash fading down from the top in `--decor-wash-colour` (Decor blue by default) at the wash alpha                              |
+| `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion      |
+| `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                         |
+| `decor-lift`                             | Lifts 1 px at `close` under `(hover: hover)` and fades its `decor-glow` in; a colour change under reduced motion                |
+| `decor-press`                            | Presses in to 98% at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion |
+| `decor-glow`                             | The glow layer: an `aria-hidden` child, in `--decor-glow-colour` (Decor blue by default); shown by a lift, or by `data-on`      |
+| `decor-glow-once`                        | Glows once, in and out by opacity, in `--decor-glow-colour`                                                                     |
+| `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                       |
+| `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                  |
+| `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
+| `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
+| `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
+| `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
+
+Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
 
 ## 4. Voice and tone (28)
 

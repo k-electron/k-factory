@@ -165,6 +165,7 @@ Gate only on a LoAF with `blockingDuration` over 100 ms during a Move, a drag or
 - iOS Reduce Motion and "Prefer Cross-Fade Transitions" both mapping to the fade variants.
 - Touch-scroll glide in the terminal (`touchScroll.ts`) and rubber-banding at the ends of the Reading view.
 - Font swap on a cold cache over cellular.
+- Decoration's loops held for minutes (Home's wash, ripples, a running Session's hairline light): frame rate, heat and battery, and that they pause when the screen locks (ADR 0046).
 
 ## Sources
 
