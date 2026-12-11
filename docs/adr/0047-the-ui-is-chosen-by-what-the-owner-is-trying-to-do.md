@@ -36,6 +36,8 @@ The rules that follow from them:
   today's count.
 - **One primary action per view, never hidden:** not in a menu, not below the first screen on a
   phone, not only behind a gesture. Beside it at most two other actions show; more go under More.
+- **Group by job, order by use:** what belongs to one decision sits together under one label,
+  the most frequent first and in the thumb's reach, and what destroys apart at the foot (25, 19).
 - **The pattern follows the intent:** a place is a page, one thing's detail a sheet, something
   small and new a Dialog, an edit to what exists happens inline, the detail behind a value a
   Popover, and only what can't be undone an AlertDialog (§2.1).
