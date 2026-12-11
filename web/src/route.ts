@@ -106,7 +106,7 @@ let current: Route = { page: "home" };
 const listeners = new Set<() => void>();
 
 /** The app's own step while its popstate is told, with the Idea whose name it carries. */
-let own: { step: Step; idea?: string } | undefined;
+let appStep: { step: Step; idea?: string } | undefined;
 
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
@@ -120,8 +120,8 @@ if (typeof window !== "undefined") {
 
 function onPopState(event: PopStateEvent): void {
   const next = parseRoute(window.location.pathname);
-  const mine = own;
-  own = undefined;
+  const mine = appStep;
+  appStep = undefined;
   let step: Step;
   if (mine) step = mine.step;
   else {
@@ -141,7 +141,7 @@ function onPopState(event: PopStateEvent): void {
 
 /** Tells the app it has gone to `route`, by the popstate that other listeners hear too. */
 function arrive(route: Route, idea?: string): void {
-  own = { step: stepBetween(current, route), idea };
+  appStep = { step: stepBetween(current, route), idea };
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
