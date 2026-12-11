@@ -136,3 +136,82 @@ export async function longestBlockDuring(
   await page.waitForTimeout(400);
   return page.evaluate(() => (window as unknown as { __blocked: number }).__blocked);
 }
+
+/** A loop that runs now: an animation that repeats for ever (ticket 239). */
+export interface Loop {
+  /** The element's aria-label or `data-slot`, and its pseudo-element if the loop is on one. */
+  on: string;
+  /** The CSS animation's name, or a scripted one's id. */
+  name: string;
+}
+
+/**
+ * Every animation on the page that repeats for ever and is playing now, paused ones left out
+ * (design language 1.6, rule 13). A loop that runs while the page is hidden, off-screen or
+ * under reduced motion shows up here.
+ */
+export function runningLoops(page: Page): Promise<Loop[]> {
+  return page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.playState === "running" &&
+          animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
+      )
+      .map((animation) => {
+        const effect = animation.effect as KeyframeEffect;
+        const el = effect.target;
+        const label =
+          el?.getAttribute("aria-label") ||
+          el?.getAttribute("data-slot") ||
+          el?.tagName ||
+          "";
+        return {
+          on: `${label}${effect.pseudoElement ?? ""}`,
+          name: (animation as CSSAnimation).animationName ?? animation.id,
+        };
+      }),
+  );
+}
+
+/**
+ * Tells the page it is hidden, or shown again, as a phone does when the Owner switches to
+ * another app: `document.visibilityState` reads so, and `visibilitychange` fires.
+ */
+export async function setPageHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate((hidden) => {
+    const state = hidden ? "hidden" : "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => state,
+    });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+
+/**
+ * The layout shift since the page loaded, summed over every shift: for a first draw, where
+ * nothing was on the page to watch before it.
+ */
+export function shiftSinceLoad(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        new PerformanceObserver((list, observer) => {
+          observer.disconnect();
+          done(
+            list
+              .getEntries()
+              .reduce(
+                (sum, entry) => sum + (entry as unknown as { value: number }).value,
+                0,
+              ),
+          );
+        }).observe({ type: "layout-shift", buffered: true });
+        // With no shift at all the observer never reports.
+        setTimeout(() => done(0), 200);
+      }),
+  );
+}
