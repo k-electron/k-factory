@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
 import { useTranscriptPages } from "../transcriptPages";
 import { useReadersPlace } from "../useReadersPlace";
+import { FieldNoteRoom } from "./ComposeField";
 import { GoToLatest } from "./GoToLatest";
 import { OlderTurns } from "./OlderTurns";
 import { TranscriptItemView } from "./TranscriptItem";
@@ -120,12 +121,8 @@ export function ReadingView({
               </div>
             ))
           ) : null}
-          {/* Room at the foot for one line of the note over the Compose field, kept at all
-            times, so it never covers the last words and nothing moves as it comes and goes
-            (ticket 234). Sized as the note is, a line of text high, and never drawn. */}
-          <div aria-hidden className="invisible shrink-0 border-t py-1 text-sm">
-            {"\u00a0"}
-          </div>
+          {/* The foot keeps room for the note over the Compose field (ticket 234). */}
+          <FieldNoteRoom className="shrink-0" />
         </div>
       </section>
       {/* Over the conversation, after it in focus order and before the Compose field; never
