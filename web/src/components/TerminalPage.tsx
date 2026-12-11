@@ -57,6 +57,8 @@ export function TerminalPage({
   const phone = useIsPhone();
   const aboveKeyboard = useKeyboardUp(phone);
   const container = useRef<HTMLDivElement>(null);
+  // The Reading view's go-to-latest, which a Send that works calls (ticket 235).
+  const goToLatest = useRef<(() => void) | null>(null);
   const [ended, setEnded] = useState(false);
   const smartTypingOffered = useSmartTypingOffered();
   const smartTypingChosen = useSmartTypingChoice(sessionId);
@@ -276,7 +278,7 @@ export function TerminalPage({
           <div className="absolute inset-0 flex flex-col">
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
-                <ReadingView sessionId={sessionId} />
+                <ReadingView sessionId={sessionId} latest={goToLatest} />
               </Suspense>
               <WaitingNotice waiting={waiting} onAnswer={() => switchView("terminal")} />
             </div>
@@ -285,7 +287,11 @@ export function TerminalPage({
               off={!running}
               waiting={waiting}
               lineStarted={lineStarted}
-              onSent={() => setLineStarted(false)}
+              onSent={() => {
+                setLineStarted(false);
+                // The Owner's message lands in view as the Transcript records it (ticket 235).
+                goToLatest.current?.();
+              }}
             />
           </div>
         ) : null}
