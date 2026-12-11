@@ -1,7 +1,6 @@
 import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -13,7 +12,7 @@ import {
 import { useAction } from "../action";
 import { api, type Idea } from "../api";
 import { Callout } from "./Callout";
-import { HostButton, useHostWait, WAITING_WORDS_ROOM, WaitingWords } from "./HostWait";
+import { HostButton, HostDialogAction } from "./HostWait";
 
 /**
  * Deletes an Idea from its sheet, once the Owner confirms: it can't be undone. The dialog stays
@@ -21,7 +20,6 @@ import { HostButton, useHostWait, WAITING_WORDS_ROOM, WaitingWords } from "./Hos
  */
 export function DeleteIdea({ idea }: { idea: Idea }) {
   const deleting = useAction();
-  const host = useHostWait();
   return (
     <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
       {/* Deleting waits for the Host, so its confirmation can't open meanwhile (ticket 215). */}
@@ -40,20 +38,16 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
           <Callout error={deleting.error}>
-            <AlertDialogAction
+            <HostDialogAction
               variant="destructive"
-              className={WAITING_WORDS_ROOM}
-              disabled={deleting.busy || host.waits}
-              aria-describedby={host.describedBy}
+              disabled={deleting.busy}
               onClick={(event) => {
                 event.preventDefault();
                 void deleting.run(() => api.deleteIdea(idea.id));
               }}
             >
-              <WaitingWords waits={host.waits} lineId={host.lineId}>
-                Delete
-              </WaitingWords>
-            </AlertDialogAction>
+              Delete
+            </HostDialogAction>
           </Callout>
         </AlertDialogFooter>
       </AlertDialogContent>

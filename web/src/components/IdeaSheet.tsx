@@ -22,13 +22,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +58,7 @@ import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
-import { HostButton, useHostWait, WaitingWords } from "./HostWait";
+import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -245,8 +239,6 @@ function IdeaFields({
   ) => void saving.run(() => api.updateIdea(idea.id, change));
 
   const confirmFinish = useConfirmFinish();
-  // Moves wait for the Host while it can't be reached, and say so (ticket 215).
-  const host = useHostWait();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
@@ -306,21 +298,15 @@ function IdeaFields({
         <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
         <Select
           value={pickerValueOf(idea)}
-          disabled={locked || moving.busy || host.waits}
+          disabled={locked || moving.busy}
           onValueChange={(value) =>
             picking.attempt(moveIdeaTo(idea, value, confirmFinish))
           }
         >
           <Callout error={picking.error}>
-            <SelectTrigger
-              id="idea-stage"
-              className="relative w-full"
-              aria-describedby={host.describedBy}
-            >
-              <WaitingWords waits={host.waits} lineId={host.lineId} start>
-                <SelectValue />
-              </WaitingWords>
-            </SelectTrigger>
+            <HostSelectTrigger id="idea-stage" className="w-full">
+              <SelectValue />
+            </HostSelectTrigger>
           </Callout>
           <SelectContent>
             {moveTargets(idea, stages).map((target) => (

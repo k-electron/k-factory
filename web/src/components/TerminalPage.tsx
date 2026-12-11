@@ -1,5 +1,5 @@
 import { BookOpen, RotateCcw, SquareTerminal, X } from "lucide-react";
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,8 +31,7 @@ import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
 import { ContextMeter } from "./ContextMeter";
-import { HostButton } from "./HostWait";
-import { HostContext } from "./hostContext";
+import { HostButton, useHostWait } from "./HostWait";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
@@ -123,7 +122,7 @@ export function TerminalPage({
   // rather than going into the dialog (ticket 145).
   const waiting = session?.attention === "waiting";
   const carryingDraft = useAction();
-  const hostLost = useContext(HostContext).lost;
+  const hostLost = useHostWait().waits;
   const switchView = (next: SessionView) => {
     setView(next);
     carryingDraft.clear();

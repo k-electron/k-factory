@@ -1,6 +1,6 @@
 # 41. Actions that need the Host wait for it, and say so in their own box
 
-Design language §3.3 says that while the page is offline, "actions that need the Host say so beside them". Ticket 171 (ADR 0040) built the Host notice, but every action stayed live and, once tapped, failed on its own with a Callout (§3.10). Ticket 215, found in 171's review, builds §3.3's line, and this records the calls the build made.
+Design language §3.3 says that while the Host can't be reached, "actions that need the Host say so beside them". Ticket 171 (ADR 0040) built the Host notice, but every action stayed live and, once tapped, failed on its own with a Callout (§3.10). Ticket 215, found in 171's review, builds §3.3's line, and this records the calls the build made.
 
 ## Decision
 
@@ -10,7 +10,7 @@ Design language §3.3 says that while the page is offline, "actions that need th
 - **The line, in the control's own box.** Its words rise a few pixels and "Waits for the Host" fades in under them, at the caption size, inside the box. Nothing around it moves (§1.6, rule 3) and only transform and opacity animate (rule 1); the words leave at `close`. A control that says it this way is at least 9 rem wide from the start, so the line fits without the box growing. The line is also the control's accessible description, so a screen reader hears it on the control.
 - **Where there is no room in the box.** An icon button's icon fades into `ServerOff`, the Host notice's icon (§1.7), and its description is the line. Beside a field, the line sits at the field's end, over the field's own space, and is the description of the field's Add (the board's Idea queue). Under the Reading view, Send's line is the field's note, laid over the conversation's foot as the Waiting note is: "Sending waits for the Host."
 - **A chip on the board** isn't picked up while the Host is lost, and its description says "Waits for the Host" in place of how to pick it up. A tap still opens its sheet.
-- **One component.** `web/src/components/HostWait.tsx`: `HostButton` for a Button, `WaitingWords` for a picker's trigger or a dialog's confirm, `WaitingBeside` for a field, and `useHostWait` for the rest.
+- **One component.** `web/src/components/HostWait.tsx`: `HostButton` for a Button, `HostSelectTrigger` for a picker whose choice is a Move or a change, `HostDialogAction` for a confirmation's answer, `WaitingBeside` for a field, and `useHostWait` for the rest.
 
 ## Considered Options
 

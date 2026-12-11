@@ -1,6 +1,8 @@
 import { ServerOff } from "lucide-react";
 import { type ComponentProps, type ReactNode, useContext, useId } from "react";
+import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { HostContext } from "./hostContext";
 import { usePresence } from "./presence";
@@ -213,5 +215,55 @@ export function WaitingBeside({
         className="absolute inset-y-0 right-3 flex items-center text-muted-foreground text-xs"
       />
     </div>
+  );
+}
+
+/**
+ * A picker's trigger whose choice is a request to the Host, such as a Move (ticket 215): off
+ * while the Host can't be reached, its value rising over the line as a button's words do.
+ */
+export function HostSelectTrigger({
+  disabled,
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof SelectTrigger>) {
+  const { waits, lineId, describedBy } = useHostWait();
+  return (
+    <SelectTrigger
+      {...props}
+      disabled={disabled || waits}
+      aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
+      className={cn("relative", className)}
+    >
+      <WaitingWords waits={waits} lineId={lineId} start>
+        {children}
+      </WaitingWords>
+    </SelectTrigger>
+  );
+}
+
+/**
+ * A confirmation's answer that is a request to the Host, such as Delete or Finish (ticket 215):
+ * off while the Host can't be reached, saying so in its own box.
+ */
+export function HostDialogAction({
+  disabled,
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof AlertDialogAction>) {
+  const { waits, lineId, describedBy } = useHostWait();
+  return (
+    <AlertDialogAction
+      {...props}
+      disabled={disabled || waits}
+      aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
+      className={cn(WAITING_WORDS_ROOM, className)}
+    >
+      <WaitingWords waits={waits} lineId={lineId}>
+        {children}
+      </WaitingWords>
+    </AlertDialogAction>
   );
 }

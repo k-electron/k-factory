@@ -14,7 +14,7 @@ import { api, type Route, type Stage } from "../api";
 import { swapped } from "../order";
 import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
 import { Callout } from "./Callout";
-import { HostButton, useHostWait, WaitingWords } from "./HostWait";
+import { HostButton, HostSelectTrigger } from "./HostWait";
 
 /** What every part of a Stage's Routes field needs: the Stage, all Stages, and the card's saves. */
 interface RoutesContext {
@@ -96,8 +96,6 @@ function RouteRow({
   useEffect(() => setName(route.name), [route.name]);
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
-  // Changing where a Route goes waits for the Host while it can't be reached (ticket 215).
-  const host = useHostWait();
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-2">
       <Callout error={naming.error}>
@@ -153,21 +151,14 @@ function RouteRow({
       </div>
       <Select
         value={routeTargetValue(route.toStageId)}
-        disabled={host.waits}
         onValueChange={(value) =>
           going.attempt(api.updateRoute(route.id, { to: routeTargetOf(value) }))
         }
       >
         <Callout error={going.error}>
-          <SelectTrigger
-            aria-label="Goes to"
-            className="relative w-full"
-            aria-describedby={host.describedBy}
-          >
-            <WaitingWords waits={host.waits} lineId={host.lineId} start>
-              <SelectValue />
-            </WaitingWords>
-          </SelectTrigger>
+          <HostSelectTrigger aria-label="Goes to" className="w-full">
+            <SelectValue />
+          </HostSelectTrigger>
         </Callout>
         <SelectContent>
           <TargetItems stage={stage} stages={stages} />

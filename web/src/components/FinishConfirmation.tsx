@@ -1,13 +1,6 @@
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -20,7 +13,7 @@ import { failureMessage } from "../action";
 import type { Idea } from "../api";
 import type { ConfirmFinish } from "../move";
 import { Callout } from "./Callout";
-import { useHostWait, WAITING_WORDS_ROOM, WaitingWords } from "./HostWait";
+import { HostDialogAction } from "./HostWait";
 
 const ConfirmFinishContext = createContext<ConfirmFinish | undefined>(undefined);
 
@@ -100,37 +93,17 @@ export function FinishConfirmation({
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <Callout error={failed?.stopSessions === true ? failed.error : undefined}>
-                <WaitingAction variant="outline" onClick={answer(true)}>
+                <HostDialogAction variant="outline" onClick={answer(true)}>
                   Stop its Sessions
-                </WaitingAction>
+                </HostDialogAction>
               </Callout>
               <Callout error={failed?.stopSessions === false ? failed.error : undefined}>
-                <WaitingAction onClick={answer(false)}>Finish</WaitingAction>
+                <HostDialogAction onClick={answer(false)}>Finish</HostDialogAction>
               </Callout>
             </AlertDialogFooter>
           </AlertDialogContent>
         ) : null}
       </AlertDialog>
     </ConfirmFinishContext.Provider>
-  );
-}
-
-/** One of the dialog's answers, which Finishes and so waits for the Host (ticket 215). */
-function WaitingAction({
-  children,
-  ...props
-}: ComponentProps<typeof AlertDialogAction> & { children: string }) {
-  const host = useHostWait();
-  return (
-    <AlertDialogAction
-      {...props}
-      className={WAITING_WORDS_ROOM}
-      disabled={host.waits}
-      aria-describedby={host.describedBy}
-    >
-      <WaitingWords waits={host.waits} lineId={host.lineId}>
-        {children}
-      </WaitingWords>
-    </AlertDialogAction>
   );
 }
