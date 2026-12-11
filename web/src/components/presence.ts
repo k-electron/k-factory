@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
-import { motionToken } from "../glide";
+import { motionToken } from "../motion";
 
 /**
  * How far past a moment the page waits for it to be over: a reset it redraws at, or a fade it
  * unmounts after. A behaviour timing, not a motion token (design language 1.6).
  */
 export const SETTLE_MS = 50;
-
-/** The `close` motion token's length, as the page has it: shorter under reduced motion. */
-export function closeDuration(): number {
-  return motionToken("close").duration;
-}
 
 /**
  * Keeps what showed last while it fades out at `close`, so a page notice leaves smoothly
@@ -26,7 +21,10 @@ export function usePresence<T>(value: T | null): { shown: T | null; leaving: boo
   useEffect(() => {
     if (!leaving) return;
     // Gone once its fade at `close` has run.
-    const timer = setTimeout(() => setKept(null), closeDuration() + SETTLE_MS);
+    const timer = setTimeout(
+      () => setKept(null),
+      motionToken("close").duration + SETTLE_MS,
+    );
     return () => clearTimeout(timer);
   }, [leaving]);
   return { shown: value ?? kept, leaving };
