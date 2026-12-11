@@ -4,6 +4,8 @@ import {
   atEnd,
   fadeFrom,
   glideFrom,
+  goToLatestBy,
+  goToLatestShows,
   readOut,
   screensAway,
 } from "../web/src/follow.ts";
@@ -87,5 +89,43 @@ describe("a cross-fade, under reduced motion", () => {
 
   it("retargeted mid-fade carries on from where the fade is, if that is lower", () => {
     expect(fadeFrom(0.3, 40, VIEWPORT)).toBe(0.3);
+  });
+});
+
+describe("Go to latest (ticket 235)", () => {
+  it("stays hidden at the end, and within half a screen of it", () => {
+    expect(goToLatestShows(at(END), false)).toBe(false);
+    expect(goToLatestShows(at(END - 200), false)).toBe(false);
+    expect(goToLatestShows(at(END - 400), false)).toBe(false);
+  });
+
+  it("shows once the end is more than half a screen away", () => {
+    expect(goToLatestShows(at(END - 401), false)).toBe(true);
+    expect(goToLatestShows(at(0), false)).toBe(true);
+  });
+
+  it("shows nearer than that once something new is below, but never at the end", () => {
+    expect(goToLatestShows(at(END - 100), true)).toBe(true);
+    expect(goToLatestShows(at(END - 10), true)).toBe(false);
+  });
+
+  it("glides to the latest turn within two screens", () => {
+    expect(goToLatestBy(at(END - 400), false)).toBe("glide");
+    expect(goToLatestBy(at(END - 1600), false)).toBe("glide");
+  });
+
+  it("cross-fades past two screens, so it never whips through pages", () => {
+    expect(goToLatestBy(at(END - 1601), false)).toBe("cross-fade");
+    expect(goToLatestBy(at(0), false)).toBe("cross-fade");
+  });
+
+  it("cross-fades near or far under reduced motion", () => {
+    expect(goToLatestBy(at(END - 400), true)).toBe("cross-fade");
+    expect(goToLatestBy(at(0), true)).toBe("cross-fade");
+  });
+
+  it("glides from where the Owner was, up to two screens below", () => {
+    expect(glideFrom(0, 1500, VIEWPORT, 2)).toBe(1500);
+    expect(glideFrom(0, 3000, VIEWPORT, 2)).toBe(1600);
   });
 });
