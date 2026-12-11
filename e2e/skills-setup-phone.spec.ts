@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
@@ -73,7 +74,7 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   installSkill();
   await page.goto(h.base);
   await page.getByRole("button", { name: "New Workspace" }).first().click();
-  await page.getByLabel("Folder").fill(h.project);
+  await pickFolder(page.getByRole("dialog"), "projects", "alpha");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
 

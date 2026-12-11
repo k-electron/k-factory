@@ -111,6 +111,7 @@ export function HomePage({ state }: { state: AppState }) {
       <NewWorkspaceDialog
         open={creating}
         onOpenChange={setCreating}
+        workspaces={state.workspaces}
         onCreated={(id) => {
           setCreating(false);
           setCreated(id);
