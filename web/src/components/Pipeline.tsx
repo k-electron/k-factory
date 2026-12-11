@@ -33,6 +33,7 @@ import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
+import { NoIdeasYet } from "./NoIdeasYet";
 
 /**
  * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
@@ -176,6 +177,7 @@ export function Pipeline({
                 drop={{ target: { lineKey: null, stop: IDEA_QUEUE }, reach, color: null }}
               >
                 <AddIdeaForm workspaceId={workspace.id} />
+                {ideas.length === 0 ? <NoIdeasYet /> : null}
                 {queued.map(chip)}
               </Stop>
             </div>
