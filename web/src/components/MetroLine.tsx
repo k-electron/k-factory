@@ -156,10 +156,17 @@ export function Stop({
     reach === "out" && "opacity-40",
   );
   const beside = "grid min-w-0 flex-1 gap-1 self-stretch";
+  // A stop glides as one when the board moves it, carrying its chips (ticket 188).
+  const glide = `stop:${drop?.target.lineKey ?? "queue"}:${stop.id}`;
   if (folded) {
     return (
       <Collapsible asChild>
-        <section ref={setNodeRef} aria-label={stop.name} className={section}>
+        <section
+          ref={setNodeRef}
+          aria-label={stop.name}
+          data-glide={glide}
+          className={section}
+        >
           <CollapsibleTrigger
             data-stop={stop.id}
             {...marks}
@@ -176,7 +183,12 @@ export function Stop({
     );
   }
   return (
-    <section ref={setNodeRef} aria-label={stop.name} className={section}>
+    <section
+      ref={setNodeRef}
+      aria-label={stop.name}
+      data-glide={glide}
+      className={section}
+    >
       <div data-stop={stop.id} {...marks} className={pill}>
         {name}
       </div>
@@ -192,6 +204,13 @@ interface Drawn {
   line: Track;
 }
 
+/** One measured drawing of the lines: their paths and the box they are drawn in. */
+interface Drawing {
+  paths: Drawn[];
+  width: number;
+  height: number;
+}
+
 /** How far an arc bows out from the stops, by its level: across a phone's margin, or up a wide screen. */
 const COLUMN = { base: 12, step: 8 };
 const ROW = { base: 22, step: 16 };
@@ -203,8 +222,8 @@ function useDrawnTracks(
   levels: Map<Track, number>,
   axis: Axis,
   stopCount: number,
-): { paths: Drawn[]; width: number; height: number } {
-  const [drawn, setDrawn] = useState<{ paths: Drawn[]; width: number; height: number }>({
+): Drawing {
+  const [drawn, setDrawn] = useState<Drawing>({
     paths: [],
     width: 0,
     height: 0,
@@ -214,15 +233,15 @@ function useDrawnTracks(
   const measure = useCallback(() => {
     const root = box.current;
     if (!root) return;
-    const base = root.getBoundingClientRect();
     const pills = new Map<string, { l: number; t: number; r: number; b: number }>();
     for (const element of root.querySelectorAll<HTMLElement>("[data-stop]")) {
-      const r = element.getBoundingClientRect();
+      // By layout, not by what is drawn: a stop may be part way through a glide (ticket 188).
+      const { left, top } = placeIn(root, element);
       pills.set(element.dataset.stop ?? "", {
-        l: r.left - base.left,
-        t: r.top - base.top,
-        r: r.right - base.left,
-        b: r.bottom - base.top,
+        l: left,
+        t: top,
+        r: left + element.offsetWidth,
+        b: top + element.offsetHeight,
       });
     }
     const paths = lines.flatMap((line, index): Drawn[] => {
@@ -247,6 +266,19 @@ function useDrawnTracks(
     return () => observer.disconnect();
   }, [box, measure]);
   return drawn;
+}
+
+/** Where `element` sits in `root` by layout, whatever transforms are drawn on the way. */
+function placeIn(root: HTMLElement, element: HTMLElement): { left: number; top: number } {
+  let left = 0;
+  let top = 0;
+  let at: HTMLElement | null = element;
+  while (at && at !== root) {
+    left += at.offsetLeft;
+    top += at.offsetTop;
+    at = at.offsetParent as HTMLElement | null;
+  }
+  return { left, top };
 }
 
 type Box = { l: number; t: number; r: number; b: number };
@@ -292,16 +324,78 @@ function clipped(name: string, room: number): string {
   return name.length <= most ? name : `${name.slice(0, most - 1)}…`;
 }
 
-/** The lines, under the stops. The one hand-rolled piece of the line, in shadcn's tokens. */
+/**
+ * The lines, under the stops. When the stops move, the old lines fade out as the new ones fade
+ * in, over the time the stops take to glide there (ticket 188).
+ */
 function LineLayer({
   drawn,
   labels,
   mainLine,
 }: {
-  drawn: { paths: Drawn[]; width: number; height: number };
+  drawn: Drawing;
   labels: boolean;
   /** The class that colours the main line, up to Done, which stays uncoloured. */
   mainLine: string;
+}) {
+  const last = useRef(drawn);
+  const [fading, setFading] = useState<{ gone: Drawing; turn: number }>();
+  const turn = useRef(0);
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = drawn;
+    if (was.paths.length === 0 || sameLines(was, drawn)) return;
+    turn.current += 1;
+    setFading({ gone: was, turn: turn.current });
+  }, [drawn]);
+  return (
+    <>
+      {fading ? (
+        <Lines
+          key={`gone-${fading.turn}`}
+          drawn={fading.gone}
+          labels={labels}
+          mainLine={mainLine}
+          fade="out"
+          onFaded={() =>
+            setFading((now) => (now?.turn === fading.turn ? undefined : now))
+          }
+        />
+      ) : null}
+      <Lines
+        key={`lines-${turn.current}`}
+        drawn={drawn}
+        labels={labels}
+        mainLine={mainLine}
+        fade={turn.current > 0 ? "in" : undefined}
+      />
+    </>
+  );
+}
+
+function sameLines(a: Drawing, b: Drawing): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Each cross-fade's half, on the opening motion the stops glide with. */
+const FADE = {
+  in: "motion-fade-in var(--motion-open-duration) var(--motion-open-easing) both",
+  out: "motion-fade-out var(--motion-open-duration) var(--motion-open-easing) both",
+};
+
+/** One drawing of the lines. The one hand-rolled piece of the line, in shadcn's tokens. */
+function Lines({
+  drawn,
+  labels,
+  mainLine,
+  fade,
+  onFaded,
+}: {
+  drawn: Drawing;
+  labels: boolean;
+  mainLine: string;
+  fade?: "in" | "out";
+  onFaded?: () => void;
 }) {
   return (
     <svg
@@ -309,6 +403,8 @@ function LineLayer({
       className="pointer-events-none absolute top-0 left-0 overflow-visible text-muted-foreground"
       width={drawn.width}
       height={drawn.height}
+      style={fade ? { animation: FADE[fade] } : undefined}
+      onAnimationEnd={onFaded}
     >
       <defs>
         <marker

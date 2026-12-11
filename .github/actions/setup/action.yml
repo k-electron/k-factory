@@ -1,0 +1,34 @@
+# The setup every CI job shares: the checkout's own Node and pnpm, as on the Host
+# (PRINCIPLES.md 10), and the locked dependencies. pnpm's store is cached on the lockfile, so a
+# job copies packages out of the cache instead of downloading them; only the `static` job saves
+# it, so the parallel jobs don't race to write the same cache.
+name: Setup
+description: Bootstrap the checkout's Node and pnpm, then install the locked dependencies.
+inputs:
+  save-cache:
+    description: "true in the one job that saves pnpm's store"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        scripts/bootstrap.sh
+        echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
+    - id: store
+      shell: bash
+      run: echo "path=$(.runtime/bin/pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+    - if: inputs.save-cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+    - if: inputs.save-cache != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+    - shell: bash
+      run: pnpm install --frozen-lockfile

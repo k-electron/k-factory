@@ -1,6 +1,12 @@
 # Runs on pull requests to main and on main only: everything else is checked locally before a
 # push (PRINCIPLES.md 6). Ubuntu, with tmux from apt; the Mac-only install steps are checked
 # by hand on the Host.
+#
+# The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
+# minutes: a private repo's runner has 2 vCPUs, so Playwright and Vitest each get one worker
+# there, and one job running everything in series took 10 to 14 minutes (ticket 221). The
+# shards split the suites by test file; together they run every test, and each test gets the
+# same CPU as before. `check` passes only when every other job passed.
 name: CI
 
 on:
@@ -17,22 +23,65 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  static:
+    name: lint and typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          save-cache: "true"
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+  unit:
+    name: unit (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get install -y tmux
-      # The checkout's own Node and pnpm, as on the Host (PRINCIPLES.md 10).
-      - run: scripts/bootstrap.sh
-      - run: echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm test:e2e:install --with-deps
-      - run: pnpm test:e2e
+      - uses: ./.github/actions/setup
+      - run: pnpm test --shard=${{ matrix.shard }}/2
+
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get install -y tmux
+      - uses: ./.github/actions/setup
+      # Every test runs headless, which launches Chromium's headless shell, so the full
+      # Chrome for Testing isn't downloaded here.
+      - run: pnpm test:e2e:install --with-deps --only-shell
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  check:
+    if: always()
+    needs: [static, unit, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "static, unit and e2e: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done

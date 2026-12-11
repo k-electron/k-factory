@@ -12,12 +12,16 @@ export const ATTENTION_ICONS: Record<SessionAttention, LucideIcon> = {
   bell: BellRing,
 };
 
-/** What the Ideas' Sessions need, by Idea: Waiting where any of its Sessions waits, else a Bell. */
+/**
+ * What the Ideas' Sessions need, by Idea: Waiting where any of its Sessions waits, else a Bell.
+ * A Workspace Session belongs to no Idea, so it marks none (ADR 0031).
+ */
 export function attentionByIdea(
   sessions: readonly Session[],
 ): Map<string, SessionAttention> {
   const byIdea = new Map<string, SessionAttention>();
   for (const { ideaId, attention } of sessions) {
+    if (ideaId === null) continue;
     if (attention && byIdea.get(ideaId) !== "waiting") byIdea.set(ideaId, attention);
   }
   return byIdea;

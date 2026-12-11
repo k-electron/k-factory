@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { AppState, Idea } from "../api";
+import type { AppState } from "../api";
 import { useIsWide } from "../hooks";
 import { Pipeline } from "./Pipeline";
 
@@ -12,16 +12,19 @@ import { Pipeline } from "./Pipeline";
  */
 export function WithPipelinePanel({
   state,
-  idea,
+  workspaceId,
+  currentIdeaId,
   children,
 }: {
   state: AppState;
-  /** The Idea whose Session the page shows; undefined until the state has it. */
-  idea: Idea | undefined;
+  /** The Workspace of the Session the page shows; undefined until the state has it. */
+  workspaceId: string | undefined;
+  /** The Idea whose Session it is; undefined for a Workspace Session (ADR 0031). */
+  currentIdeaId: string | undefined;
   children: ReactNode;
 }) {
   const wide = useIsWide();
-  const workspace = state.workspaces.find((w) => w.id === idea?.workspaceId);
+  const workspace = state.workspaces.find((w) => w.id === workspaceId);
   return (
     <div className="flex h-dvh">
       {wide && workspace ? (
@@ -32,7 +35,7 @@ export function WithPipelinePanel({
                 state={state}
                 workspace={workspace}
                 vertical
-                currentIdeaId={idea?.id}
+                currentIdeaId={currentIdeaId}
               />
             </div>
           </ScrollArea>
