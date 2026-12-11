@@ -164,6 +164,7 @@ Gate only on a LoAF with `blockingDuration` over 100 ms during a Move, a drag or
 - Theme cross-fade when iOS switches appearance automatically while the page is open. The `theme-color` bar should change in step.
 - iOS Reduce Motion and "Prefer Cross-Fade Transitions" both mapping to the fade variants.
 - Touch-scroll glide in the terminal (`touchScroll.ts`) and rubber-banding at the ends of the Reading view.
+- The Reading view following at its end (spec #232): a glide meeting iOS's momentum scroll or its bounce at the end, whether a reader stopped short by a bounce is still followed, and the keyboard opening on iOS while the view follows.
 - Font swap on a cold cache over cellular.
 
 ## Sources
