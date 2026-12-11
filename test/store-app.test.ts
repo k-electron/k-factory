@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/server/app.ts";
 import { Changes } from "../src/server/changes.ts";
+import type { FolderBrowser } from "../src/server/folders.ts";
 import type { IssueSync } from "../src/server/issue-sync.ts";
 import type { Moves } from "../src/server/moves.ts";
 import type { Sessions } from "../src/server/sessions.ts";
@@ -302,6 +303,7 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
     issues: {} as IssueSync,
     changes,
     version: () => ({ running: null, lastUpdate: null }),
+    folders: {} as FolderBrowser,
   });
   const second = store.stages()[1];
   const response = await app.request(`/api/ideas/${idea.id}/moves`, {

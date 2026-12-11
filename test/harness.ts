@@ -118,6 +118,8 @@ export async function startHarness(
         allowedLogin: LOGIN,
         claudeProgram: resolve("test/fixtures/fake-claude.mjs"),
         claudeConfigDir,
+        // The harness's own folder stands in for Home, the folder picker's root (ticket 7).
+        folderRoot: root,
         ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
         webDir: options.webDir ?? join(root, "no-web"),
       },

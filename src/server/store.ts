@@ -870,6 +870,16 @@ export class Store {
       .all() as unknown as WorkspaceRow[];
   }
 
+  /** The folder of the Workspace added last, where the folder picker opens (ticket 7). */
+  newestWorkspaceFolder(): string | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT folder FROM workspaces ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      )
+      .get() as { folder: string } | undefined;
+    return row?.folder;
+  }
+
   workspace(id: string): WorkspaceRow {
     const row = this.db
       .prepare("SELECT id, name, folder FROM workspaces WHERE id = ?")
