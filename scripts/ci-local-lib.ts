@@ -78,6 +78,10 @@ const COUNTS: Record<string, (output: string) => Record<string, number> | undefi
   e2e: playwrightCounts,
 };
 
+/** The output without its colour codes: a runner may colour it even when told not to. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching the escape is the point.
+const plain = (output: string) => output.replace(/\u001b\[[0-9;]*m/g, "");
+
 /**
  * Runs every step, even after one fails, as CI's jobs all ran: the run passes only when each
  * step does. A step that can't start (`exec` throws) fails with the reason as its output.
@@ -95,7 +99,7 @@ export async function runCiLocal(
       ok: false,
       output: error instanceof Error ? error.message : String(error),
     }));
-    const tests = COUNTS[step.name]?.(output);
+    const tests = COUNTS[step.name]?.(plain(output));
     results.push({
       ...step,
       passed: ok,
