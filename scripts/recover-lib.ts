@@ -5,7 +5,8 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { rescueBranch, saveToBranch, transcriptState } from "../src/server/recover.ts";
+import { rescueBranch, saveToBranch } from "../src/server/recover.ts";
+import { transcriptState } from "../src/server/recover-conversations.ts";
 import { type ConversationRow, Store } from "../src/server/store.ts";
 import { disablesAdvisor, launchFlags } from "../src/shared/launch-options.ts";
 

@@ -8,7 +8,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
-import { closeTo, navigate, replaceRoute, routePath } from "../route";
+import { closeTo, followLink, navigate, replaceRoute, routePath } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceSection } from "./AppearanceSection";
@@ -88,16 +88,7 @@ function StageList({ stages }: { stages: Stage[] }) {
         return (
           <li key={stage.id}>
             <Item asChild size="sm" className="rounded-none px-1">
-              <a
-                href={routePath(route)}
-                onClick={(event) => {
-                  // A modified click opens the address elsewhere, as a link does.
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                    return;
-                  event.preventDefault();
-                  navigate(route, FROM_SETTINGS);
-                }}
-              >
+              <a href={routePath(route)} onClick={followLink(route, FROM_SETTINGS)}>
                 <ItemContent className="gap-0.5">
                   <ItemTitle className="text-base">{stage.name}</ItemTitle>
                   <ItemDescription>{stageSummary(stage)}</ItemDescription>
