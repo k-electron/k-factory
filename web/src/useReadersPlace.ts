@@ -36,19 +36,34 @@ type Place =
   | { stuck: true }
   | { stuck: false; anchor: Element; at: number; below: number };
 
-/** How far below where it is laid out `element` is drawn now, part way through a glide. */
+/** How far below where it is laid out `element` is drawn now, part way through a glide or rise. */
 function drawnBelow(element: Element | null): number {
   const transform = element ? getComputedStyle(element).transform : "none";
   return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
 }
 
-/** How far down `scroller`'s content `element` is laid out, a glide running or not. */
+/**
+ * How far below where they are laid out `element` and what holds it inside `scroller` are
+ * drawn now, all told: the content's glide (ticket 234) and the item's own rise as it lands
+ * (ticket 237).
+ */
+function drawnBelowIn(scroller: HTMLElement, element: Element): number {
+  let below = 0;
+  for (let at: Element | null = element; at && at !== scroller; at = at.parentElement)
+    below += drawnBelow(at);
+  return below;
+}
+
+/**
+ * How far down `scroller`'s content `element` is laid out, whatever glide or rise is running,
+ * so a place taken mid-rise is where the item comes to rest.
+ */
 function offsetIn(scroller: HTMLElement, element: Element): number {
   return (
     element.getBoundingClientRect().top -
     scroller.getBoundingClientRect().top +
     scroller.scrollTop -
-    drawnBelow(scroller.firstElementChild)
+    drawnBelowIn(scroller, element)
   );
 }
 
