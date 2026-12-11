@@ -27,6 +27,10 @@ test.beforeEach(async ({ context }) => {
   await context.addInitScript(`
     window.__tappedAt = 0;
     window.__rises = [];
+    window.__cut = [];
+    addEventListener("animationcancel", (event) => {
+      if (/^decor-/.test(event.animationName)) window.__cut.push(event.animationName);
+    }, true);
     addEventListener("pointerdown", (event) => { window.__tappedAt = event.timeStamp; }, true);
     addEventListener("animationstart", (event) => {
       if (!/^(decor-|motion-fade-in$)/.test(event.animationName)) return;
@@ -202,6 +206,8 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
   expect(delays).toEqual(delays.map((_, index) => 300 + Math.min(index, 5) * 40));
   const tap = await tappedAt(page);
   for (const each of all) expect(each.endsAt - tap).toBeLessThanOrEqual(300 + 700);
+  // Each rise ran to its end: none was cut short, which would be a jump.
+  expect(await page.evaluate<string[]>("window.__cut")).toEqual([]);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
