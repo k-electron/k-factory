@@ -90,6 +90,44 @@ describe("a stagger", () => {
   it("stops at six steps: the rest arrive with the sixth", () => {
     expect([6, 9, 40].map(delay)).toEqual(["200ms", "200ms", "200ms"]);
   });
+
+  it("in a sheet, waits for the sheet's open before its first step (ticket 243)", () => {
+    const after = (index: number) =>
+      (stagger(index, { after: "open" }) as Record<string, string>)["--decor-delay"];
+    expect([0, 1, 7].map(after)).toEqual([
+      "calc(var(--motion-open-duration) + 0ms)",
+      "calc(var(--motion-open-duration) + 40ms)",
+      "calc(var(--motion-open-duration) + 200ms)",
+    ]);
+  });
+});
+
+/** A sheet whose entrance waits for its open. */
+function SheetPage() {
+  page.seen.push(useFirstDraw({ after: "open" }));
+  return null;
+}
+
+describe("an entrance after a sheet's open (ticket 243)", () => {
+  const tokens = document.documentElement.style;
+  beforeEach(() => {
+    tokens.setProperty("--motion-open-duration", "300ms");
+    tokens.setProperty("--motion-reveal-duration", "450ms");
+  });
+  afterEach(() => {
+    tokens.removeProperty("--motion-open-duration");
+    tokens.removeProperty("--motion-reveal-duration");
+  });
+
+  it("keeps running until its last step has risen, after the open, then never again", () => {
+    page.seen = [];
+    act(() => root.render(createElement(SheetPage)));
+    // The last step ends at 300 + 200 + 450 ms; the entrance mustn't be cut before it.
+    act(() => vi.advanceTimersByTime(950));
+    expect(page.seen.at(-1)).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(page.seen.at(-1)).toBe(false);
+  });
 });
 
 /** The sample loop's element, once drawn. */

@@ -479,7 +479,9 @@ only where it can't be read as meaning.
   Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
   during a drag (ticket 241). An Idea chip lifts under a mouse and presses in from the first
   touch; once a hold lifts it into a drag it lets go of both, and the lifted chip starts from the
-  pressed pose (3.6, ticket 242).
+  pressed pose (3.6, ticket 242). The Idea sheet opens in its Flow's colour, a wash across its
+  header (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it
+  opens rise in once it has slid up, each at its own step in the sheet's order (ticket 243).
 - **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
   the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
   clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
@@ -515,6 +517,7 @@ them rather than writing its own:
 | `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                   |
 | `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                               |
 | `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                          |
+| `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                    |
 | `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                        |
 | `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them              |
 
