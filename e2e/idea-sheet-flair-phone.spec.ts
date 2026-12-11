@@ -1,0 +1,308 @@
+import { resolve } from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { backdropContrast } from "./colour.ts";
+import {
+  longestBlockDuring,
+  outsideTheRule,
+  recorded,
+  recordMotion,
+  shiftDuring,
+} from "./motion.ts";
+
+/**
+ * Ticket 243 (spec 238, ADR 0046): the Idea sheet opens in its Flow's colour. Its header carries
+ * a soft wash in the Idea's Flow colour (Decor blue for an Idea in the Idea queue), the text over
+ * it still reads at 4.5:1, and once the sheet has slid up its sections rise in, 40 ms apart, on
+ * opening only. The sheet's top edge only slides; nothing shifts. Phone first, Chromium only
+ * (design language 2.1, 1.6 and 3.12).
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
+  // The moment of the tap, and every entrance started inside the sheet with when it ends.
+  await context.addInitScript(`
+    window.__tappedAt = 0;
+    window.__rises = [];
+    addEventListener("pointerdown", (event) => { window.__tappedAt = event.timeStamp; }, true);
+    addEventListener("animationstart", (event) => {
+      if (!/^(decor-|motion-fade-in$)/.test(event.animationName)) return;
+      const el = event.target;
+      if (!el.closest || !el.closest('[data-slot="sheet-content"]')) return;
+      if (el.getAttribute("data-slot") === "sheet-content") return;
+      const animation = el.getAnimations().find((a) => a.animationName === event.animationName);
+      const timing = animation && animation.effect.getComputedTiming();
+      window.__rises.push({
+        name: event.animationName,
+        on: el.getAttribute("aria-label") || el.getAttribute("data-slot") || el.tagName,
+        delay: timing ? Number(timing.delay) : -1,
+        duration: timing ? Number(timing.duration) : -1,
+        endsAt: animation ? Number(animation.startTime) + Number(timing.endTime) : -1,
+      });
+    }, true);
+  `);
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+interface Rise {
+  name: string;
+  on: string;
+  delay: number;
+  duration: number;
+  /** On the document's timeline, like the tap's time stamp. */
+  endsAt: number;
+}
+
+const rises = (page: Page) => page.evaluate<Rise[]>("window.__rises");
+const tappedAt = (page: Page) => page.evaluate<number>("window.__tappedAt");
+
+/** A Workspace with "Map the moon" on the Wayfinder Flow and "Export" in the Idea queue. */
+async function workspace(page: Page) {
+  const ws = (
+    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
+  ).body.id;
+  const wayfinder = (await h.state()).flows.find((flow) => flow.name === "Wayfinder");
+  if (!wayfinder) throw new Error("the default Flows are missing Wayfinder");
+  const mapTheMoon = (
+    await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+      title: "Map the moon",
+    })
+  ).body.id;
+  await h.api("POST", `/api/ideas/${mapTheMoon}/moves`, { flowId: wayfinder.id });
+  await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Export" });
+  await page.goto(`${h.base}/w/${ws}`);
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toBeVisible();
+  return { ws, mapTheMoon, wayfinder };
+}
+
+/** Taps the Idea's chip, on the Wayfinder tab when it is on that Flow. */
+async function openSheet(page: Page, which: "Wayfinder" | "Idea queue") {
+  const title = which === "Wayfinder" ? "Map the moon" : "Export";
+  if (which === "Wayfinder") {
+    await page.getByRole("tab", { name: /Wayfinder/ }).click();
+    await expect(page.getByRole("tabpanel")).toContainText(title);
+    await page.waitForTimeout(900);
+  }
+  await page.getByRole("button", { name: title, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: title });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+const header = (sheet: Locator) => sheet.locator('[data-slot="sheet-header"]');
+
+/**
+ * The colour at the very top of the sheet's header, and the colour a wash of `hue` at the wash
+ * alpha shows over the sheet, both as the screen draws them.
+ */
+async function washAgainst(page: Page, sheet: Locator, hue: string) {
+  const top = await header(sheet).boundingBox();
+  if (!top) throw new Error("the sheet has no header");
+  await sheet.evaluate((el, hue) => {
+    const probe = document.createElement("div");
+    probe.id = "wash-probe";
+    probe.style.cssText = `position:absolute;left:0;bottom:0;width:8px;height:8px;background-color:color-mix(in oklch, ${hue} calc(var(--decor-wash-alpha) * 100%), transparent)`;
+    el.append(probe);
+  }, hue);
+  const probe = await page.locator("#wash-probe").boundingBox();
+  if (!probe) throw new Error("no probe");
+  const pixel = async (x: number, y: number) => {
+    const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("no 2d canvas");
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    }, png.toString("base64"));
+  };
+  const shown = await pixel(top.x + 12, top.y + 1);
+  const expected = await pixel(probe.x + 4, probe.y + 4);
+  await page.locator("#wash-probe").evaluate((el) => el.remove());
+  return { shown, expected };
+}
+
+const near = (one: number[], other: number[]) =>
+  one.every((channel, index) => Math.abs(channel - (other[index] ?? 0)) <= 3);
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const which of ["Wayfinder", "Idea queue"] as const) {
+    test(`in ${scheme}, an Idea ${which === "Wayfinder" ? "on the Wayfinder Flow" : "in the Idea queue"} opens in its colour, and its header reads at 4.5:1`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      const { wayfinder } = await workspace(page);
+      const sheet = await openSheet(page, which);
+      await page.waitForTimeout(1200);
+      const hue =
+        which === "Wayfinder" ? `var(--flow-${wayfinder.color})` : "var(--decor-blue)";
+      const { shown, expected } = await washAgainst(page, sheet, hue);
+      expect(near(shown, expected), `top of the header ${shown} vs ${expected}`).toBe(
+        true,
+      );
+      // The wash is there: the top isn't the plain sheet.
+      const plain = await sheet.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(`rgb(${shown.join(", ")})`).not.toBe(plain);
+
+      for (const text of [
+        header(sheet).locator('[data-slot="sheet-title"]'),
+        header(sheet).locator('[data-slot="sheet-description"]'),
+      ]) {
+        const { ratio, worst } = await backdropContrast(text);
+        expect(ratio, `${await text.textContent()} over ${worst}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+      // The title takes the Heading tracking (design language 1.2).
+      const title = header(sheet).locator('[data-slot="sheet-title"]');
+      const { spacing, size } = await title.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          spacing: Number.parseFloat(style.letterSpacing),
+          size: Number.parseFloat(style.fontSize),
+        };
+      });
+      expect(spacing).toBeCloseTo(-0.01 * size, 2);
+    });
+  }
+}
+
+test("the sections rise in after the sheet has slid up, 40 ms apart, in place within a second of the tap", async ({
+  page,
+}) => {
+  await workspace(page);
+  const sheet = await openSheet(page, "Idea queue");
+  // Tappable from the first frame: what is under the Recover button's box is the button.
+  const recover = sheet.getByRole("button", { name: "Recover" });
+  expect(
+    await recover.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+      );
+      return hit !== null && button.contains(hit);
+    }),
+  ).toBe(true);
+  await page.waitForTimeout(1200);
+  const all = (await rises(page)).filter((each) => each.name === "decor-rise");
+  expect(all.length).toBeGreaterThanOrEqual(4);
+  const delays = [...new Set(all.map((each) => each.delay))].sort((a, b) => a - b);
+  // Each after the sheet's open (300 ms), then 40 ms a step, six steps at most.
+  expect(delays).toEqual(delays.map((_, index) => 300 + Math.min(index, 5) * 40));
+  const tap = await tappedAt(page);
+  for (const each of all) expect(each.endsAt - tap).toBeLessThanOrEqual(300 + 700);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("the sheet's top edge only slides up, then holds still while the sections rise", async ({
+  page,
+}) => {
+  await workspace(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __tops: number[] };
+    w.__tops = [];
+    const until = performance.now() + 1500;
+    const frame = () => {
+      const sheet = document.querySelector('[data-slot="sheet-content"]');
+      if (sheet) w.__tops.push(sheet.getBoundingClientRect().top);
+      if (performance.now() < until) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  const shift = await shiftDuring(
+    page,
+    async () => {
+      await openSheet(page, "Idea queue");
+    },
+    1500,
+  );
+  expect(shift).toBeLessThan(0.001);
+  const tops = await page.evaluate<number[]>("window.__tops");
+  expect(tops.length).toBeGreaterThan(10);
+  const rest = tops[tops.length - 1] ?? 0;
+  // It only ever moves up, never past where it rests, and once there it stays.
+  for (let at = 1; at < tops.length; at++)
+    expect(tops[at] ?? 0).toBeLessThanOrEqual((tops[at - 1] ?? 0) + 0.5);
+  for (const top of tops) expect(top).toBeGreaterThanOrEqual(rest - 0.5);
+  const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
+  for (const top of tops.slice(arrived))
+    expect(Math.abs(top - rest)).toBeLessThanOrEqual(0.5);
+  // The sections rose after it arrived, and they only rose.
+  expect((await rises(page)).some((each) => each.name === "decor-rise")).toBe(true);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("a refresh from the Host while the sheet is open starts no animation", async ({
+  page,
+}) => {
+  const { mapTheMoon } = await workspace(page);
+  const sheet = await openSheet(page, "Wayfinder");
+  await page.waitForTimeout(1200);
+  const risesBefore = (await rises(page)).length;
+  expect(risesBefore).toBeGreaterThan(0);
+  const movesBefore = (await recorded(page)).length;
+  const shift = await shiftDuring(page, async () => {
+    // Another Device writes notes on the Idea, and adds an Idea.
+    await h.api("PATCH", `/api/ideas/${mapTheMoon}`, { notes: "Start at the poles" });
+    await expect(sheet.getByLabel("Notes")).toHaveValue("Start at the poles");
+  });
+  expect(shift).toBeLessThan(0.001);
+  expect((await rises(page)).length).toBe(risesBefore);
+  expect((await recorded(page)).slice(movesBefore)).toEqual([]);
+});
+
+test("back from Recover, the sections don't rise again", async ({ page }) => {
+  await workspace(page);
+  const sheet = await openSheet(page, "Idea queue");
+  await page.waitForTimeout(1200);
+  const before = (await rises(page)).length;
+  expect(before).toBeGreaterThan(0);
+  await sheet.getByRole("button", { name: "Recover" }).click();
+  // Recover takes the sheet's place, with its own title.
+  await page.getByRole("button", { name: "Back to the Idea" }).click();
+  await expect(sheet.getByRole("button", { name: "Recover" })).toBeVisible();
+  await page.waitForTimeout(600);
+  expect((await rises(page)).length).toBe(before);
+});
+
+test("under reduced motion the sheet fades in and its sections with it, at close", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await workspace(page);
+  await openSheet(page, "Idea queue");
+  await page.waitForTimeout(800);
+  const all = await rises(page);
+  expect(all.length).toBeGreaterThan(0);
+  for (const each of all)
+    expect(each).toEqual(
+      expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
+    );
+  const moved = await recorded(page);
+  for (const each of moved.filter((m) => m.kind !== "transition"))
+    expect({ on: each.on, properties: each.properties }).toEqual({
+      on: each.on,
+      properties: ["opacity"],
+    });
+  expect(moved.filter((each) => each.durationMs === 0)).toEqual([]);
+});
+
+test("opening the sheet blocks no frame for long", async ({ page }) => {
+  await workspace(page);
+  const blocked = await longestBlockDuring(page, async () => {
+    await openSheet(page, "Idea queue");
+    await page.waitForTimeout(1000);
+  });
+  expect(blocked).toBeLessThan(100);
+});
