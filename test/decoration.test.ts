@@ -128,6 +128,28 @@ describe("an entrance after a sheet's open (ticket 243)", () => {
     act(() => vi.advanceTimersByTime(200));
     expect(page.seen.at(-1)).toBe(false);
   });
+
+  // A busy phone can take a while to paint the sheet's first frame; its entrances start then,
+  // so the time they need counts from that frame, or the last one is cut short, a jump.
+  it("counts from the sheet's first frame, so a late first frame cuts no step short", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    page.seen = [];
+    act(() => root.render(createElement(SheetPage)));
+    // The first frame comes 300 ms after the draw.
+    act(() => vi.advanceTimersByTime(300));
+    act(() => {
+      for (const frame of frames.splice(0)) frame(performance.now());
+    });
+    act(() => vi.advanceTimersByTime(950));
+    expect(page.seen.at(-1)).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(page.seen.at(-1)).toBe(false);
+  });
 });
 
 /** The sample loop's element, once drawn. */
