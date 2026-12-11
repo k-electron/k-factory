@@ -115,7 +115,7 @@ function IdeaPanes({
       state={state}
       workspace={workspace}
       idea={idea}
-      rise={opening ? riseAt : () => ({})}
+      opening={opening}
       onRecover={() => setRecovering(true)}
     />
   );
@@ -132,13 +132,8 @@ const SECTION_STEPS = [
 ] as const;
 type Section = (typeof SECTION_STEPS)[number];
 
-/** What a section of the sheet and the Separator above it take to rise in at their step. */
-type Rise = (step: number) => { className?: string; style?: CSSProperties };
-
-const riseAt: Rise = (step) => ({
-  className: "decor-rise",
-  style: stagger(step, { after: "open" }),
-});
+/** How a section of the sheet, and the Separator above it, rise in: its class and its step. */
+type Rising = { className?: string; style?: CSSProperties };
 
 /**
  * The header's wash in the Idea's Flow colour, the colour its chip's dot shows: Decor blue for
@@ -158,13 +153,14 @@ function IdeaDetails({
   state,
   workspace,
   idea,
-  rise,
+  opening,
   onRecover,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea;
-  rise: Rise;
+  /** Whether the sheet is opening, so the sections there now rise in. */
+  opening: boolean;
   onRecover: () => void;
 }) {
   const stage = state.stages.find((s) => s.id === idea.stageId);
@@ -186,10 +182,13 @@ function IdeaDetails({
     actions: true,
   };
   const [atOpening] = useState(present);
-  const riseOf = (name: Section, className?: string) => {
-    const rising = atOpening[name] ? rise(SECTION_STEPS.indexOf(name)) : {};
-    return { className: cn(className, rising.className), style: rising.style };
-  };
+  const riseOf = (name: Section, className?: string): Rising =>
+    opening && atOpening[name]
+      ? {
+          className: cn(className, "decor-rise"),
+          style: stagger(SECTION_STEPS.indexOf(name), { after: "open" }),
+        }
+      : { className };
   const separator = (name: Section) => <Separator {...riseOf(name)} />;
 
   return (
@@ -271,9 +270,6 @@ function IdeaDetails({
     </>
   );
 }
-
-/** How a section rises in, if it does: its class and its step's delay. */
-type Rising = ReturnType<Rise>;
 
 function IdeaFields({
   rise,
