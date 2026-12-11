@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 import { GLIDE_SCREENS, glideFrom } from "./follow";
-import { crossFade, motionToken, reducedMotion } from "./motion";
+import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 import { goToBy } from "./pageSections";
 
 /**
@@ -12,14 +12,7 @@ import { goToBy } from "./pageSections";
  */
 
 /** The id a page address's fragment names, `#3.10` naming `3.10`. */
-export const placeIn = (hash: string): string =>
-  decodeURIComponent(hash.replace(/^#/, ""));
-
-/** How far below where it is laid out `element` is drawn now, part way through a glide. */
-function drawnBelow(element: Element): number {
-  const transform = getComputedStyle(element).transform;
-  return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
-}
+const placeIn = (hash: string): string => decodeURIComponent(hash.replace(/^#/, ""));
 
 export interface PageParts {
   /** What scrolls. */
@@ -34,7 +27,8 @@ export interface PageParts {
 
 /**
  * Takes the page to the address it opened at, and to one typed in while it shows; returns the
- * way to go to a place from the page itself, by its id.
+ * way to go to a place from the page itself, by its id. A place is an element with an id inside
+ * `content`; the end keeps room after the last `section` with one.
  */
 export function useGoToSection({
   scroller,
@@ -45,7 +39,7 @@ export function useGoToSection({
   const glide = useRef<Animation | undefined>(undefined);
   const fade = useRef<Animation | undefined>(undefined);
   // Where a cross-fade running now lands, so a second pick during it lands there instead.
-  const heading = useRef("");
+  const landing = useRef("");
 
   /** The scroll that would put `place` where the content starts, however far that is. */
   const reach = useCallback(
@@ -120,13 +114,13 @@ export function useGoToSection({
       const at = placeOf(id);
       if (!box || !all || at === undefined) return;
       window.history.replaceState(window.history.state, "", `#${encodeURI(id)}`);
-      heading.current = id;
+      landing.current = id;
       if (fade.current?.playState === "running") return;
       const way = goToBy(at - box.scrollTop, box.clientHeight, reducedMotion());
       if (way === "cross-fade") {
         fade.current = crossFade(all, () => {
           glide.current?.cancel();
-          box.scrollTop = placeOf(heading.current) ?? box.scrollTop;
+          box.scrollTop = placeOf(landing.current) ?? box.scrollTop;
         });
         return;
       }

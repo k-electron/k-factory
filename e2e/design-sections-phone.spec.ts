@@ -35,7 +35,7 @@ const heading = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true }).getByRole("heading", { level: 3 });
 
 /** The bar that stays at the top of the page as it scrolls: Light and Dark, and Sections. */
-const stickyBar = (page: Page) => page.getByTestId("design-bar");
+const stickyBar = (page: Page) => page.locator('[data-slot="design-bar"]');
 
 /** Where `what`'s top sits below the sticky bar's bottom, in px, once it stops moving. */
 async function belowTheBar(page: Page, what: Locator): Promise<number> {
