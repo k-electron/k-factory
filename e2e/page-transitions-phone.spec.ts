@@ -186,6 +186,21 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
   }
 });
 
+test("a Back taken while a page change is still starting lands where the address says", async ({
+  page,
+}) => {
+  const { ws } = await workspaceWithIdea();
+  await openHome(page, ws);
+  // Forward and straight back, before the first change has drawn its first frame.
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')?.click();
+    history.back();
+  });
+  await expect(page).toHaveURL(`${h.base}/`);
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("button", { name: ws.name })).toBeVisible();
+});
+
 test("opening and closing an Idea's sheet is not a page change, so it runs no transition", async ({
   page,
 }) => {
