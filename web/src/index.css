@@ -291,15 +291,18 @@
   transform-origin: center top;
 }
 
-/* A tappable card or chip lifts 1 px under a mouse and presses in under a finger. */
+/*
+ * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
+ * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
+ */
 :is(.decor-lift, .decor-press) {
-  transition-property: translate, scale, color, background-color, border-color;
+  transition-property: translate, scale, color, background-color, border-color, opacity;
   transition-duration:
     var(--motion-close-duration), var(--motion-hover-duration),
     var(--motion-hover-duration), var(--motion-hover-duration),
-    var(--motion-hover-duration);
+    var(--motion-hover-duration), var(--motion-hover-duration);
   transition-timing-function:
-    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out;
+    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out, ease-out;
 }
 @media (hover: hover) {
   .decor-lift:hover {
