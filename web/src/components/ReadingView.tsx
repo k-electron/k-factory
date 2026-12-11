@@ -77,7 +77,7 @@ export function ReadingView({
         onScroll={place.onScroll}
         className="absolute inset-0 overflow-y-auto overscroll-contain bg-background [overflow-anchor:none]"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 text-sm">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-3 py-4 text-sm">
           {page.status === "ok" && page.turns.length > 0 && !page.atStart ? (
             <OlderTurns
               root={scroller}
@@ -106,9 +106,12 @@ export function ReadingView({
                 // biome-ignore lint/suspicious/noArrayIndexKey: turns have no id of their own.
                 key={`${page.reloads} ${at - page.older}`}
                 data-turn
-                // Each item fades in as it lands: on opening, above as older turns load, and
-                // below as Claude Code writes them (ticket 143, design language 1.6).
-                className="flex flex-col gap-2 border-b pb-3 last:border-b-0 *:animate-in *:fade-in *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
+                // Turns are grouped by space, 20 px apart with no rule, their items 8 px apart
+                // (ticket 237). Each item rises 8 px as it fades in as it lands: on opening,
+                // above as older turns load, and below as Claude Code writes them, the Owner's
+                // own message coming up from the field's side (ticket 143, design language 1.6).
+                // Under reduced motion it only fades (index.css).
+                className="flex flex-col gap-2 *:animate-in *:fade-in *:slide-in-from-bottom-2 *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
               >
                 {turn.items.map((item, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: items have no id of their own.

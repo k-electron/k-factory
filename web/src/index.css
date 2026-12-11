@@ -384,4 +384,29 @@
       padding: 0.25rem 0.5rem;
     }
   }
+
+  /*
+   * The Owner's message in the Reading view (ticket 237): a bubble tinted with a soft gradient
+   * of the accent mixed into the page, about 8% at one corner and 14% at the other, under a
+   * hairline of the accent, under the Owner's allowance of decorative colour (ADR 0045). Mixed
+   * where it is drawn, so a part of a page in the other Appearance tints from its own tokens.
+   * Its words are the page's; its links are the accent drawn towards them, which reads at
+   * 4.5:1 on both tints in light and dark, where the accent alone doesn't in dark
+   * (test/contrast.test.ts).
+   */
+  .owner-message {
+    --owner-message-from: color-mix(in srgb, var(--primary) 8%, var(--background));
+    --owner-message-to: color-mix(in srgb, var(--primary) 14%, var(--background));
+    --owner-message-link: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    color: var(--foreground);
+    background-image: linear-gradient(
+      to bottom right,
+      var(--owner-message-from),
+      var(--owner-message-to)
+    );
+    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    & a {
+      color: var(--owner-message-link);
+    }
+  }
 }
