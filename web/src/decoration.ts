@@ -1,4 +1,10 @@
-import { type CSSProperties, type RefObject, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useState,
+} from "react";
 import { motionToken } from "./motion.ts";
 
 /**
@@ -62,10 +68,16 @@ export function usePauseWhenUnseen(ref: RefObject<HTMLElement | null>): void {
     const observer =
       typeof IntersectionObserver === "undefined"
         ? undefined
-        : new IntersectionObserver((entries) => {
-            for (const entry of entries) onScreen = entry.isIntersecting;
-            update();
-          });
+        : // Chromium calls an element that a scrolling ancestor clips to nothing (scrolled up
+          // under the TopBar, still inside the window) intersecting, at a ratio of 0; a
+          // threshold above 0 counts it off-screen (ticket 240).
+          new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) onScreen = entry.isIntersecting;
+              update();
+            },
+            { threshold: 0.01 },
+          );
     observer?.observe(element);
     return () => {
       document.removeEventListener("visibilitychange", update);
@@ -73,3 +85,22 @@ export function usePauseWhenUnseen(ref: RefObject<HTMLElement | null>): void {
     };
   }, [ref]);
 }
+
+const release = (event: PointerEvent<HTMLElement>) =>
+  event.currentTarget.removeAttribute("data-decor-pressed");
+
+/**
+ * The handlers that hold `data-decor-pressed` on a `decor-press` surface while a finger or pen is
+ * down on it (ticket 240). A phone's browser shows `:active` for a touch late or not at all
+ * (Safari only with a touch listener), so the press shows from the first touch this way. A
+ * scroll that starts on the surface cancels the pointer, and the press lets go.
+ */
+export const pressHandlers = {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse")
+      event.currentTarget.setAttribute("data-decor-pressed", "");
+  },
+  onPointerUp: release,
+  onPointerCancel: release,
+  onPointerLeave: release,
+};
