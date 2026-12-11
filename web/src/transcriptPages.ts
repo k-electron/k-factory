@@ -3,7 +3,32 @@ import type { TranscriptPage, TranscriptTurn } from "../../src/shared/transcript
 import { api, onTranscriptChange } from "./api";
 
 /**
- * The turns a Session's Reading view has fetched (ticket 142): the latest page as it opens,
+ * Where a Reading view's turns come from: a page of them, the latest or the one `before` a
+ * cursor, and, for a Session's conversation, which grows, the turns `since` a cursor and word
+ * that it changed (ticket 143). A past conversation, read from Recover, doesn't grow (ticket 267).
+ */
+export interface TranscriptSource {
+  page: (before?: string) => Promise<TranscriptPage>;
+  live?: {
+    since: (cursor: string) => Promise<TranscriptPage>;
+    /** Calls `heard` each time the Transcript changes; returns how to stop. */
+    onChange: (heard: () => void) => () => void;
+  };
+}
+
+/** A Session's conversation, live. */
+export function sessionTranscript(sessionId: string): TranscriptSource {
+  return {
+    page: (before) => api.transcript(sessionId, before),
+    live: {
+      since: (cursor) => api.transcriptSince(sessionId, cursor),
+      onChange: (heard) => onTranscriptChange(sessionId, heard),
+    },
+  };
+}
+
+/**
+ * The turns a Reading view has fetched (ticket 142): the latest page as it opens,
  * then each page before it as the Owner scrolls up, back to the conversation's first turn.
  * Ported from k-bench's Transcript, which learned it first. It follows the conversation live
  * (ticket 143): each time the server says the Transcript changed, the turns since the latest
@@ -79,7 +104,7 @@ function latest(page: TranscriptPage | undefined, reloads: number): Fetched {
   };
 }
 
-export function useTranscriptPages(sessionId: string): TranscriptPages {
+export function useTranscriptPages(source: TranscriptSource): TranscriptPages {
   const [fetched, setFetched] = useState<Fetched>(LOADING);
   // Which fetch of the latest page the turns come from: a new Session or a reload moves it
   // on, and an answer for an older one is dropped.
@@ -113,9 +138,9 @@ export function useTranscriptPages(sessionId: string): TranscriptPages {
         setFetched(shown);
         if (live.current.again) queueMicrotask(() => refreshNow.current());
       };
-      api.transcript(sessionId).then(show, () => show(undefined));
+      source.page().then(show, () => show(undefined));
     },
-    [sessionId],
+    [source],
   );
 
   /**
@@ -125,6 +150,8 @@ export function useTranscriptPages(sessionId: string): TranscriptPages {
    */
   const refresh = useCallback(() => {
     const now = live.current;
+    const follow = source.live;
+    if (!follow) return;
     if (now.busy) {
       now.again = true;
       return;
@@ -157,8 +184,8 @@ export function useTranscriptPages(sessionId: string): TranscriptPages {
       }
       if (now.again) queueMicrotask(() => refreshNow.current());
     };
-    api.transcriptSince(sessionId, now.since).then(merge, () => merge(undefined));
-  }, [sessionId, fetchLatest]);
+    follow.since(now.since).then(merge, () => merge(undefined));
+  }, [source, fetchLatest]);
   refreshNow.current = refresh;
 
   useEffect(() => {
@@ -170,7 +197,7 @@ export function useTranscriptPages(sessionId: string): TranscriptPages {
     };
   }, [fetchLatest]);
 
-  useEffect(() => onTranscriptChange(sessionId, () => refreshNow.current()), [sessionId]);
+  useEffect(() => source.live?.onChange(() => refreshNow.current()), [source]);
 
   const { before, reloads } = fetched;
   const loadEarlier = useCallback(() => {
@@ -200,8 +227,8 @@ export function useTranscriptPages(sessionId: string): TranscriptPages {
         };
       });
     };
-    api.transcript(sessionId, before).then(add, () => add(undefined));
-  }, [sessionId, before, reloads, fetchLatest]);
+    source.page(before).then(add, () => add(undefined));
+  }, [source, before, reloads, fetchLatest]);
 
   return {
     status: fetched.status,

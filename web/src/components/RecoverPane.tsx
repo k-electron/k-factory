@@ -1,9 +1,15 @@
-import { ArrowLeft, GitBranch, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, GitBranch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+} from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,11 +19,13 @@ import type {
   RecoverView,
   UnsavedWork,
 } from "../../../src/shared/api.ts";
-import { useAction, useFailureAt } from "../action";
+import { useAction } from "../action";
 import { ago } from "../ago";
 import { api, type Idea } from "../api";
+import { conversationEndLabel } from "../ending";
 import { useSpinnerDue } from "../hooks";
-import { openWithPromptTyped } from "../sessionView";
+import { FROM_RECOVER } from "../ideaSheetPlace";
+import { followLink, type Route, routePath } from "../route";
 import { AppSheetBody } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
@@ -50,17 +58,14 @@ export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }
       </SheetHeader>
       <AppSheetBody>
         {/* Retry reads again from scratch: a new key is a new read. */}
-        <RecoverRead
-          key={attempt}
-          ideaId={idea.id}
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
+        <RecoverRead key={attempt} idea={idea} onRetry={() => setAttempt((n) => n + 1)} />
       </AppSheetBody>
     </>
   );
 }
 
-function RecoverRead({ ideaId, onRetry }: { ideaId: string; onRetry: () => void }) {
+function RecoverRead({ idea, onRetry }: { idea: Idea; onRetry: () => void }) {
+  const ideaId = idea.id;
   const [read, setRead] = useState<RecoverView | "failed" | undefined>();
   useEffect(() => {
     let current = true;
@@ -89,7 +94,7 @@ function RecoverRead({ ideaId, onRetry }: { ideaId: string; onRetry: () => void 
   }
   return (
     <>
-      <Conversations conversations={read.conversations} ideaId={ideaId} />
+      <Conversations conversations={read.conversations} idea={idea} />
       <Separator />
       <UnsavedWorkSection changes={read.changes} ideaId={ideaId} />
     </>
@@ -109,8 +114,8 @@ function Reading() {
       aria-label="Reading the Idea's conversations and folder"
     >
       <Skeleton className="h-5 w-32" />
-      <Skeleton className="h-14 w-full" />
-      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-20 w-full" />
       <Skeleton className="mt-2 h-5 w-32" />
       <Skeleton className="h-14 w-full" />
     </div>
@@ -123,14 +128,19 @@ const TRANSCRIPT_WORDS: Record<RecoveredConversation["transcript"], string> = {
   unknown: "Transcript not known",
 };
 
+/**
+ * The Idea's conversations, newest first: going into one of many that can grow, so each is a row
+ * that opens it, read only, with the one Carry on at its foot (ADR 0047, ticket 267). Each row
+ * says enough to tell it apart: its Stage, model, when, how it ended and the start of its last
+ * reply.
+ */
 function Conversations({
   conversations,
-  ideaId,
+  idea,
 }: {
   conversations: RecoveredConversation[];
-  ideaId: string;
+  idea: Idea;
 }) {
-  const carrying = useFailureAt();
   return (
     <section className="grid gap-2" aria-label="Conversations">
       <h2 className="font-medium">Conversations</h2>
@@ -141,65 +151,88 @@ function Conversations({
       ) : (
         <>
           <p className="text-muted-foreground text-sm">
-            Newest first. Carry on opens a new Session at the Idea's Stage, in that
-            conversation.
+            Newest first. Open one to read it, and carry on in it from there, in a new
+            Session at the Idea's Stage.
           </p>
           <ItemGroup>
-            {conversations.map((conversation) => {
-              const carryOn = carrying.at(conversation.conversationId);
-              const missing = TRANSCRIPT_WORDS[conversation.transcript];
-              return (
-                <ListRow key={conversation.conversationId}>
-                  <ItemContent className="min-w-0">
-                    <ListRowTitle className="block truncate">
-                      {conversation.stage || "A removed Stage"} · {conversation.model}
-                    </ListRowTitle>
-                    <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-                      <time
-                        dateTime={new Date(conversation.seenAt).toISOString()}
-                        title={new Date(conversation.seenAt).toLocaleString()}
-                      >
-                        {ago(conversation.seenAt, Date.now())}
-                      </time>
-                      {missing ? (
-                        <Badge
-                          variant="outline"
-                          className={
-                            conversation.transcript === "missing"
-                              ? "border-status-attention text-status-attention"
-                              : undefined
-                          }
-                        >
-                          {missing}
-                        </Badge>
-                      ) : null}
-                    </span>
-                  </ItemContent>
-                  <ItemActions>
-                    <Callout error={carryOn.error}>
-                      <HostButton
-                        variant="outline"
-                        className="pointer-coarse:h-11"
-                        disabled={carrying.busy}
-                        onClick={() =>
-                          void carryOn.attempt(
-                            api
-                              .carryOnIn(ideaId, conversation.conversationId)
-                              .then((opened) => openWithPromptTyped(opened.sessionId)),
-                          )
-                        }
-                      >
-                        <RotateCcw /> Carry on
-                      </HostButton>
-                    </Callout>
-                  </ItemActions>
-                </ListRow>
-              );
-            })}
+            {conversations.map((conversation) => (
+              <ConversationRow
+                key={conversation.conversationId}
+                conversation={conversation}
+                to={{
+                  page: "conversation",
+                  workspaceId: idea.workspaceId,
+                  ideaId: idea.id,
+                  conversationId: conversation.conversationId,
+                }}
+              />
+            ))}
           </ItemGroup>
         </>
       )}
     </section>
+  );
+}
+
+function ConversationRow({
+  conversation,
+  to,
+}: {
+  conversation: RecoveredConversation;
+  to: Route;
+}) {
+  const missing = TRANSCRIPT_WORDS[conversation.transcript];
+  const ended = conversationEndLabel(conversation.ended);
+  return (
+    // A list item holding a link, so the row reads as one and opens as one: an Item drawn as the
+    // link, inset by the hover's own padding so its words line up with the heading.
+    <ListRow className="py-0">
+      <Item
+        asChild
+        size="sm"
+        className="-mx-2 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1"
+      >
+        <a href={routePath(to)} onClick={followLink(to, FROM_RECOVER)}>
+          <ItemContent className="min-w-0">
+            <ListRowTitle className="block truncate">
+              {conversation.stage || "A removed Stage"} · {conversation.model}
+            </ListRowTitle>
+            <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+              <time
+                dateTime={new Date(conversation.seenAt).toISOString()}
+                title={new Date(conversation.seenAt).toLocaleString()}
+              >
+                {ago(conversation.seenAt, Date.now())}
+              </time>
+              <Badge variant={conversation.ended === null ? "secondary" : "outline"}>
+                {ended}
+              </Badge>
+              {missing ? (
+                <Badge
+                  variant="outline"
+                  className={
+                    conversation.transcript === "missing"
+                      ? "border-status-attention text-status-attention"
+                      : undefined
+                  }
+                >
+                  {missing}
+                </Badge>
+              ) : null}
+            </span>
+            {conversation.lastReply ? (
+              <ItemDescription className="text-pretty">
+                {conversation.lastReply}
+              </ItemDescription>
+            ) : null}
+          </ItemContent>
+          <ItemActions>
+            {/* It opens in the Reading view's layout (design language 1.7). */}
+            <BookOpen className="size-4 text-muted-foreground" aria-hidden />
+          </ItemActions>
+        </a>
+      </Item>
+    </ListRow>
   );
 }
 
