@@ -7,8 +7,10 @@
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
 # minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
-# shards split the suites by test file; together they run every test. `check` passes only when
-# every other job passed.
+# shards split the suites by test file. On a pull request the `plan` job picks the tests the
+# change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
+# other jobs run or skip by it; when unsure it picks everything, and every run on main checks
+# everything. `check` passes when the plan ran and no other job failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -30,8 +32,27 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      static: ${{ steps.plan.outputs.static }}
+      unit: ${{ steps.plan.outputs.unit }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      e2e-shards: ${{ steps.plan.outputs.e2e-shards }}
+    steps:
+      # The merge commit and its first parent, today's main: the diff is what the PR changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - run: scripts/bootstrap.sh
+      - id: plan
+        run: .runtime/bin/node scripts/test-plan.ts --github
+
   static:
     name: lint and typecheck
+    needs: plan
+    if: needs.plan.outputs.static == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,6 +65,8 @@ jobs:
 
   unit:
     name: unit (${{ matrix.shard }}/2)
+    needs: plan
+    if: needs.plan.outputs.unit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -52,43 +75,60 @@ jobs:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
-      - run: pnpm test --shard=${{ matrix.shard }}/2
+      # Every test, or `vitest related` on the plan's files: `pnpm test` when it is everything.
+      - run: node scripts/test-plan.ts --github --suite unit --shard ${{ matrix.shard }}/2
 
   e2e:
-    name: e2e (${{ matrix.shard }}/4)
+    name: e2e (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        # Four shards for every spec, one for the few a change picked.
+        shard: ${{ fromJSON(needs.plan.outputs.e2e-shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
+      # Playwright's browser, cached on the lockfile, which pins Playwright.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       # Every test runs headless, which launches Chromium's headless shell, so the full
       # Chrome for Testing isn't downloaded here.
       - run: pnpm test:e2e:install --with-deps --only-shell
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+      # Every spec, or the plan's: `pnpm test:e2e` either way.
+      - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
 
   check:
     if: always()
-    needs: [static, unit, e2e]
+    needs: [plan, static, unit, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # A job the plan skipped passes; the plan itself must have run.
       - env:
+          PLAN: ${{ needs.plan.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "static, unit and e2e: $RESULTS"
+          echo "plan, static, unit and e2e: $RESULTS"
+          [ "$PLAN" = success ] || exit 1
           for result in $RESULTS; do
-            [ "$result" = success ] || exit 1
+            [ "$result" = success ] || [ "$result" = skipped ] || exit 1
           done
