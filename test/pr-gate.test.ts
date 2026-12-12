@@ -159,4 +159,15 @@ describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313
       "PR #314 moved on from 0123456 to aaaaaaa while the gate waited; run pnpm pr:gate 314 again for its new head",
     );
   });
+
+  test("a workflow with no run after 2 minutes ends the wait with exit 2, though the other still runs", async () => {
+    const github = fakeGitHub({ runs: () => [run("ci.yml", "in_progress")] });
+    const end = await waitForGate(314, github);
+    expect(end).toEqual({
+      code: 2,
+      message:
+        "OSV-Scanner has no run from the pull request on 0123456 after 2 minutes; a PR opened before GitHub CI ran on pull requests needs a push to start one",
+    });
+    expect(github.now()).toBe(2 * 60_000);
+  });
 });
