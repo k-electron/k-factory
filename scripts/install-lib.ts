@@ -60,7 +60,7 @@ export function resolveTailscaleCli(pathDirs: string[]): string | undefined {
 export interface TailscaleIdentity {
   /** The tailnet login of the user this node belongs to. */
   login: string;
-  /** This node's tailnet name, e.g. `host.tailnet.ts.net` (no trailing dot). */
+  /** This node's tailnet name, e.g. `<host>.<tailnet>.ts.net` (no trailing dot). */
   dnsName: string;
 }
 
