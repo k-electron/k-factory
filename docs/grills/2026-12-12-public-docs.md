@@ -1,4 +1,4 @@
-# Grill: public docs, kept current with the code (ADR 0049, draft)
+# Grill: public docs, kept current with the code (ADR 0049)
 
 12 Dec 2026. Grilled with `/grill-with-docs` by an agent standing in for the Owner: every answer
 below marked **(stand-in)** is the agent's, taken from VISION.md, PRINCIPLES.md, ADR 0030 (UX
@@ -10,7 +10,8 @@ until the Owner says so.
 
 ## The Owner's words
 
-Dec 12, as the repo is about to be made public (the Owner flips it; not done yet):
+Dec 12, as the repo was about to be made public (the Owner made it public later that day, and PR
+#277 merged after it):
 
 > 1. Once we go public, we can remove the caution around GitHub ci usage. Obviously we still
 >    wanna be smart with our ci strategy but no longer need the verbage to block GitHub ci or the
@@ -250,15 +251,15 @@ PR:
 
 - **Now, in parallel:** the docs rule's wiring (`docs/agents/docs.md`, pointers, PR template,
   CONTRIBUTING); the docs checks (links, images, public text); the screenshot pipeline with its
-  first picture; the pre-public scan of history, issues and PRs.
+  first picture; the scan of history, issues and PRs.
 - **After the screenshot pipeline:** the guide's index, first day, Check and Answer pages.
 - **After those, in parallel:** the README; the guide's Review, Steer and Capture pages; the
   guide's Intervene and Configure pages.
 - **After #277 merges:** the CI caution sweep (Q1).
 
 The spec is #281. Its tickets: #294 (the docs rule at every step), #295 (docs checks), #296 (the
-screenshot pipeline) and #297 (the pre-public scan) start now; #298 (guide: first day, Check,
-Answer) after #296; #299 (README) after #296 and #298; #300 (guide: Review, Steer, Capture) and
+screenshot pipeline) and #297 (the scan of what went public) start now; #298 (guide: first day,
+Check, Answer) after #296; #299 (README) after #296 and #298; #300 (guide: Review, Steer, Capture) and
 #301 (guide: Intervene, Configure) after #298; #302 (the CI caution sweep) after #276 closes
 with #277.
 
@@ -277,4 +278,16 @@ These are the Owner's to make. Each has the default this draft takes until the O
   comment, including the Owner's words quoted in them, and it can't be taken back. _Default:_ a
   ticket scans history, issues and PRs for hostnames, logins, emails, personal paths and
   anything else private before the flip, changes nothing, and reports what it finds for the
-  Owner to decide.
+  Owner to decide. **Overtaken:** the Owner made the repo public on Dec 12 before the scan ran,
+  so #297 runs after the fact: it still changes nothing and reports what it finds, and the Owner
+  decides what to take down or rewrite.
+
+## After the grill
+
+Later on Dec 12 the Owner added a rule of the same kind for clearing up:
+
+> Make branch and worktree clear up also a standard in-tandem exercise
+
+Deleting a merged PR's branch (on GitHub and locally) and removing its worktree happen with the
+merge, as one step, not as a later cleanup. ADR 0049 records it beside the docs rule,
+CONTRIBUTING.md puts it in the merge steps, and the retro asks whether it happened.

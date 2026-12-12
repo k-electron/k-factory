@@ -64,3 +64,6 @@ its head commit (`pnpm ci:local --comment <PR>`): a new commit on the PR needs a
 GitHub Actions doesn't run on pull requests (PRINCIPLES.md 6): the CI and OSV-Scanner
 workflows run after each merge to `main`, OSV-Scanner weekly too, and either can be started by
 hand. The pre-push hook still runs `pnpm check:all` before every push.
+
+A merge and its clearing up are one step (ADR 0049): the PR's branch is deleted on GitHub and
+locally, and its worktree removed, with the merge, never in a later cleanup.
