@@ -1,9 +1,8 @@
 # 48. Every Intent has a Storyboard before its screens
 
-Draft, from the grill of 12 Dec 2026 (`docs/grills/2026-12-12-intent-storyboards.md`). Five calls
+From the grill of 12 Dec 2026 (`docs/grills/2026-12-12-intent-storyboards.md`). Five calls
 there are the Owner's. The Owner answered one ("shades", call 2: "Shadows and shades"); the other
-four were not put to the Owner and take their defaults. It becomes final in the docs ticket of the
-spec that follows it.
+four were not put to the Owner, and their defaults stand until the Owner says otherwise.
 
 The Owner asked: "For each 'intent' the best visual workflow must be designed. For each action the
 perfect shadcn component. Beautiful motion and transitions and colors, glows, shades, animations,
