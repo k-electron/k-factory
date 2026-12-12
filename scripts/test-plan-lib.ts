@@ -111,12 +111,19 @@ function specsUsing(helper: string, sources: TestSources): string[] {
 interface Need {
   everything?: boolean;
   code?: boolean;
+  /** Every unit test, for app code that no import can reach any more. */
+  allUnit?: boolean;
   unit?: string[];
   e2e?: Selection;
   reason: string;
 }
 
-function need(path: string, sources: TestSources, readers: string[]): Need {
+function need(
+  path: string,
+  sources: TestSources,
+  readers: string[],
+  deleted: boolean,
+): Need {
   if (path.endsWith(".md")) {
     const readBy = readers.filter((reader) => names(sources.unit[reader] ?? "", path));
     return readBy.length > 0
@@ -131,6 +138,13 @@ function need(path: string, sources: TestSources, readers: string[]): Need {
     return { everything: true, reason: `${path}: infrastructure, so everything runs` };
   if (path === "osv-scanner.toml")
     return { reason: `${path}: OSV-Scanner runs on every PR, no test suite` };
+  if ((path.startsWith("src/") || path.startsWith("web/")) && deleted)
+    return {
+      code: true,
+      allUnit: true,
+      e2e: ALL,
+      reason: `${path}: deleted app code, so every unit test and every browser test runs`,
+    };
   if (path.startsWith("src/") || path.startsWith("web/"))
     return {
       code: true,
@@ -187,16 +201,21 @@ function union(a: Selection, b: Selection): Selection {
 }
 
 /**
- * The plan for a change of `changed` files (paths from the repo root; a rename as both paths).
- * `null` means the diff couldn't be read.
+ * The plan for a change of `changed` files (paths from the repo root; a rename as both paths),
+ * of which the change deletes `deleted`. `null` means the diff couldn't be read.
  */
-export function testPlan(changed: string[] | null, sources: TestSources): Plan {
+export function testPlan(
+  changed: string[] | null,
+  sources: TestSources,
+  deleted: readonly string[] = [],
+): Plan {
   if (changed === null)
     return everything("the changed files couldn't be read, so everything runs");
   if (changed.length === 0)
     return everything("no changed file was found, so everything runs");
   const readers = repoReaders(sources);
-  const needs = changed.map((path) => need(path, sources, readers));
+  const gone = new Set(deleted);
+  const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
   if (needs.some((each) => each.everything)) return everything(...reasons);
   const code = needs.some((each) => each.code);
@@ -205,7 +224,11 @@ export function testPlan(changed: string[] | null, sources: TestSources): Plan {
   ];
   return {
     static: code,
-    unit: unitFiles.length > 0 ? { kind: "some", files: unitFiles } : NONE,
+    unit: needs.some((each) => each.allUnit)
+      ? ALL
+      : unitFiles.length > 0
+        ? { kind: "some", files: unitFiles }
+        : NONE,
     e2e: needs.reduce<Selection>(
       (selection, each) => union(selection, each.e2e ?? NONE),
       NONE,

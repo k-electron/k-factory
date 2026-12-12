@@ -60,7 +60,10 @@ function githubPlan(): Plan {
   const event = process.env.GITHUB_EVENT_NAME ?? "";
   if (event !== "pull_request")
     return everything(`a ${event || "non-PR"} run checks everything`);
-  return testPlan(changedFiles("HEAD^1", "HEAD"), testSources());
+  const changed = changedFiles("HEAD^1", "HEAD");
+  // The checkout is the change's head, so a changed file that isn't here was deleted.
+  const deleted = (changed ?? []).filter((file) => !existsSync(join(root, file)));
+  return testPlan(changed, testSources(), deleted);
 }
 
 /** The selection without files the change deleted, which no runner can be given. */
