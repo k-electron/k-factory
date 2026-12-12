@@ -37,6 +37,14 @@ const SOURCES: TestSources = {
 
 const READERS = ["test/design-specimen.test.ts", "test/theme.test.ts"];
 
+/**
+ * A made-up reader's source that reads a whole folder of this repo. Built from its parts, so
+ * this file's own text doesn't read as reading that folder, which would run it with every
+ * change there.
+ */
+const readsFolder = (parts: string[]) =>
+  `readdirSync(join(import.meta.dirname, ${["..", ...parts].map((part) => JSON.stringify(part)).join(", ")}))`;
+
 describe("the blast-radius plan (ticket 311)", () => {
   test("a test that reads the repo by path is a repo reader, found from its source", () => {
     expect(repoReaders(SOURCES)).toEqual(READERS);
@@ -90,7 +98,7 @@ describe("the blast-radius plan (ticket 311)", () => {
     const adrs = {
       ...SOURCES,
       unit: {
-        "test/adr.test.ts": `readdirSync(join(import.meta.dirname, "..", "docs", "adr"))`,
+        "test/adr.test.ts": readsFolder(["docs", "adr"]),
       },
     };
     expect(testPlan(["docs/adr/0051-x.md", "docs/retros/x.md"], adrs).unit).toEqual({
@@ -168,7 +176,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       ...SOURCES,
       unit: {
         ...SOURCES.unit,
-        "test/e2e-scan.test.ts": `readdirSync(join(import.meta.dirname, "..", "e2e"))`,
+        "test/e2e-scan.test.ts": readsFolder(["e2e"]),
       },
     };
     for (const file of [
