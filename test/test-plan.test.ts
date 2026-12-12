@@ -1,0 +1,255 @@
+import { describe, expect, test } from "vitest";
+import {
+  EVERYTHING_FILES,
+  repoReaders,
+  suiteCommand,
+  type TestSources,
+  testPlan,
+} from "../scripts/test-plan-lib.ts";
+
+/**
+ * Ticket 311 (spec 309, ADR 0051): a change runs the tests it can affect, picked from the files
+ * it touches, and everything when unsure. The plan is a pure function of the changed files and
+ * the test sources, so each rule is checked here on made-up paths and sources.
+ */
+
+/** Made-up test sources: two that import what they test, two that read the repo as text. */
+const SOURCES: TestSources = {
+  unit: {
+    "test/route.test.ts": `import { route } from "../src/server/route.ts";\n`,
+    "test/drag.test.ts": `import { drag } from "../web/src/drag.ts";\n`,
+    "test/theme.test.ts": `const css = readFileSync(join(import.meta.dirname, "..", "web", "src", "index.css"), "utf8");\n`,
+    "test/design-specimen.test.ts": `const doc = join(import.meta.dirname, "..", "docs", "design-language.md");\n`,
+  },
+  e2e: {
+    "e2e/board.spec.ts": `import { openBoard } from "./board.ts";\n`,
+    "e2e/drag.spec.ts": `import { press } from "./motion.ts";\n`,
+    "e2e/sheet-phone.spec.ts": `import { glide } from "./glide";\n`,
+    "e2e/board.ts": `import { press } from "./motion.ts";\n`,
+    "e2e/motion.ts": `export const press = 1;\n`,
+    "e2e/glide.ts": `export const glide = 1;\n`,
+  },
+};
+
+const READERS = ["test/design-specimen.test.ts", "test/theme.test.ts"];
+
+describe("the blast-radius plan (ticket 311)", () => {
+  test("a test that reads the repo by path is a repo reader, found from its source", () => {
+    expect(repoReaders(SOURCES)).toEqual(READERS);
+    const more = {
+      ...SOURCES.unit,
+      "test/a.test.ts": `const text = readFileSync("CONTRIBUTING.md", "utf8");\n`,
+      "test/b.test.ts": `import { WEB, sourceFiles } from "./sources.ts";\n`,
+      "test/c.test.ts": `const names = readdirSync(".github/workflows");\n`,
+      "test/d.test.ts": `const root = process.cwd();\n`,
+      "test/e.test.ts": `const dist = resolve("dist/web");\n`,
+    };
+    expect(repoReaders({ ...SOURCES, unit: more })).toEqual([
+      "test/a.test.ts",
+      "test/b.test.ts",
+      "test/c.test.ts",
+      "test/d.test.ts",
+      "test/design-specimen.test.ts",
+      "test/e.test.ts",
+      "test/theme.test.ts",
+    ]);
+  });
+
+  test("Markdown is docs and runs no suite", () => {
+    const plan = testPlan(
+      ["README.md", "docs/adr/0051-x.md", "docs/retros/311-y.md"],
+      SOURCES,
+    );
+    expect(plan).toMatchObject({
+      static: false,
+      unit: { kind: "none" },
+      e2e: { kind: "none" },
+    });
+    expect(plan.reasons).toEqual([
+      "README.md: docs, no test reads it",
+      "docs/adr/0051-x.md: docs, no test reads it",
+      "docs/retros/311-y.md: docs, no test reads it",
+    ]);
+  });
+
+  test("a Markdown file that a repo reader names runs those readers", () => {
+    const plan = testPlan(["docs/design-language.md"], SOURCES);
+    expect(plan).toMatchObject({
+      static: false,
+      unit: { kind: "some", files: ["test/design-specimen.test.ts"] },
+      e2e: { kind: "none" },
+    });
+    expect(plan.reasons).toEqual([
+      "docs/design-language.md: docs read by test/design-specimen.test.ts",
+    ]);
+  });
+
+  test("config, the lockfile, workflows, hooks, scripts and test infrastructure run everything", () => {
+    for (const file of [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".node-version",
+      "tsconfig.json",
+      "web/tsconfig.json",
+      "vite.config.ts",
+      "vitest.config.ts",
+      "playwright.config.ts",
+      "biome.json",
+      "components.json",
+      ".github/workflows/ci.yml",
+      ".github/actions/setup/action.yml",
+      ".githooks/pre-push",
+      "scripts/test-plan.ts",
+      "test/harness.ts",
+      "test/sources.ts",
+      "test/fixtures/fake-claude.mjs",
+    ]) {
+      const plan = testPlan([file], SOURCES);
+      expect(plan, file).toMatchObject({
+        static: true,
+        unit: { kind: "all" },
+        e2e: { kind: "all" },
+      });
+      expect(plan.reasons, file).toEqual([`${file}: infrastructure, so everything runs`]);
+    }
+    expect(EVERYTHING_FILES).toContain("pnpm-lock.yaml");
+  });
+
+  test("the app runs the unit tests that import it, the repo readers, and every browser test", () => {
+    for (const file of ["src/server/route.ts", "web/src/drag.ts", "web/index.html"]) {
+      const plan = testPlan([file], SOURCES);
+      expect(plan, file).toMatchObject({
+        static: true,
+        unit: { kind: "some", files: [file, ...READERS] },
+        e2e: { kind: "all" },
+      });
+      expect(plan.reasons, file).toEqual([
+        `${file}: the app: unit tests that import it, the repo readers, every browser test`,
+      ]);
+    }
+  });
+
+  test("a unit test runs itself and the repo readers", () => {
+    const plan = testPlan(["test/route.test.ts"], SOURCES);
+    expect(plan).toMatchObject({
+      static: true,
+      unit: { kind: "some", files: ["test/route.test.ts", ...READERS] },
+      e2e: { kind: "none" },
+    });
+  });
+
+  test("a browser spec runs itself", () => {
+    const plan = testPlan(["e2e/drag.spec.ts"], SOURCES);
+    expect(plan).toMatchObject({
+      static: true,
+      unit: { kind: "some", files: READERS },
+      e2e: { kind: "some", files: ["e2e/drag.spec.ts"] },
+    });
+  });
+
+  test("a browser helper runs the specs that import it, directly or through other helpers", () => {
+    expect(testPlan(["e2e/motion.ts"], SOURCES).e2e).toEqual({
+      kind: "some",
+      files: ["e2e/board.spec.ts", "e2e/drag.spec.ts"],
+    });
+    // Imported without its extension.
+    expect(testPlan(["e2e/glide.ts"], SOURCES).e2e).toEqual({
+      kind: "some",
+      files: ["e2e/sheet-phone.spec.ts"],
+    });
+    expect(testPlan(["e2e/motion.ts"], SOURCES).reasons).toEqual([
+      "e2e/motion.ts: browser helper used by e2e/board.spec.ts, e2e/drag.spec.ts",
+    ]);
+  });
+
+  test("a snapshot runs its spec", () => {
+    expect(
+      testPlan(["e2e/board.spec.ts-snapshots/board-phone-linux.png"], SOURCES).e2e,
+    ).toEqual({ kind: "some", files: ["e2e/board.spec.ts"] });
+  });
+
+  test("osv-scanner.toml runs no suite, since OSV-Scanner runs on every PR", () => {
+    expect(testPlan(["osv-scanner.toml"], SOURCES)).toMatchObject({
+      static: false,
+      unit: { kind: "none" },
+      e2e: { kind: "none" },
+      reasons: ["osv-scanner.toml: OSV-Scanner runs on every PR, no test suite"],
+    });
+  });
+
+  test("a file the rules don't know runs everything", () => {
+    for (const file of [
+      "docs/screens/home.png",
+      "LICENSE",
+      "e2e/notes.txt",
+      "test/helpers.ts",
+    ]) {
+      const plan = testPlan([file], SOURCES);
+      expect(plan, file).toMatchObject({
+        static: true,
+        unit: { kind: "all" },
+        e2e: { kind: "all" },
+      });
+      expect(plan.reasons, file).toEqual([
+        `${file}: not known to the rules, so everything runs`,
+      ]);
+    }
+  });
+
+  test("a diff that can't be read, or holds no file, runs everything", () => {
+    expect(testPlan(null, SOURCES)).toMatchObject({
+      static: true,
+      unit: { kind: "all" },
+      e2e: { kind: "all" },
+      reasons: ["the changed files couldn't be read, so everything runs"],
+    });
+    expect(testPlan([], SOURCES)).toMatchObject({
+      unit: { kind: "all" },
+      reasons: ["no changed file was found, so everything runs"],
+    });
+  });
+
+  test("a change of several files runs what each needs, once", () => {
+    const plan = testPlan(
+      ["README.md", "test/route.test.ts", "e2e/drag.spec.ts", "e2e/motion.ts"],
+      SOURCES,
+    );
+    expect(plan).toMatchObject({
+      static: true,
+      unit: { kind: "some", files: ["test/route.test.ts", ...READERS] },
+      e2e: { kind: "some", files: ["e2e/board.spec.ts", "e2e/drag.spec.ts"] },
+    });
+    expect(plan.reasons).toHaveLength(4);
+    // One file that runs everything makes the whole plan everything.
+    expect(testPlan(["README.md", "package.json"], SOURCES).e2e).toEqual({ kind: "all" });
+    expect(testPlan(["e2e/drag.spec.ts", "src/server/route.ts"], SOURCES).e2e).toEqual({
+      kind: "all",
+    });
+  });
+
+  test("each suite's command: everything is ci:local's own, a selection names its files", () => {
+    const all = testPlan(null, SOURCES);
+    expect(suiteCommand(all, "unit", "1/2")).toEqual(["pnpm", "test", "--shard=1/2"]);
+    expect(suiteCommand(all, "e2e", "3/4")).toEqual(["pnpm", "test:e2e", "--shard=3/4"]);
+    const some = testPlan(["e2e/drag.spec.ts"], SOURCES);
+    expect(suiteCommand(some, "unit", "2/2")).toEqual([
+      "pnpm",
+      "exec",
+      "vitest",
+      "related",
+      "--run",
+      "--passWithNoTests",
+      "--shard=2/2",
+      ...READERS,
+    ]);
+    expect(suiteCommand(some, "e2e", "1/1")).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--shard=1/1",
+      "--pass-with-no-tests",
+      "e2e/drag.spec.ts",
+    ]);
+    expect(suiteCommand(testPlan(["README.md"], SOURCES), "unit", "1/2")).toBeNull();
+  });
+});
