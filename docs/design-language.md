@@ -51,6 +51,12 @@ Both fonts are preloaded, and each has a local fallback scaled to its width, asc
 (`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
 it does (1.6, rule 3; ticket 189).
 
+**A field the Owner types into is at least 16 px on a coarse pointer**, at any width, since a phone
+zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). shadcn's
+Input and Textarea are Body at every width, and no field sets a smaller size of its own on touch
+(`test/fields.test.ts`). A code field the Owner types into, such as a Prompt, is Monaspace Neon:
+16 px on a coarse pointer and the Code style's 13 px on a fine one (`text-code`).
+
 ### 1.3 Space, density and layout
 
 - **Scale:** 4 px steps. Inside a control 4 px; between related items 8 px; the page's edge on a
