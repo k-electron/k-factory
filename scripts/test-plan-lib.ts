@@ -175,11 +175,11 @@ function need(
     const specs = specsUsing(path, sources);
     return {
       code: true,
-      e2e: specs.length > 0 ? { kind: "some", files: specs } : NONE,
+      e2e: specs.length > 0 ? { kind: "some", files: specs } : ALL,
       reason:
         specs.length > 0
           ? `${path}: browser helper used by ${specs.join(", ")}`
-          : `${path}: browser helper no spec uses`,
+          : `${path}: browser helper no spec is found to import, so every spec runs`,
     };
   }
   return {
