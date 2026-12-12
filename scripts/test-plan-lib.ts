@@ -272,10 +272,18 @@ export function suiteCommand(
       ];
 }
 
-/** The browser shards: four for every spec, one for a few. */
+/** The most browser shards a run uses: every spec runs in this many. */
+const MAX_E2E_SHARDS = 4;
+/** Picked specs per browser shard, so a handful runs in one and many spread out. */
+const SPECS_PER_SHARD = 10;
+
+/** The browser shards: four for every spec, one per ten picked specs, up to four. */
 function e2eShards(plan: Plan): string[] {
   if (plan.e2e.kind === "none") return [];
-  const count = plan.e2e.kind === "all" ? 4 : 1;
+  const count =
+    plan.e2e.kind === "all"
+      ? MAX_E2E_SHARDS
+      : Math.min(MAX_E2E_SHARDS, Math.ceil(plan.e2e.files.length / SPECS_PER_SHARD));
   return Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
 }
 
