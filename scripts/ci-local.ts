@@ -1,9 +1,8 @@
-// `pnpm ci:local [--comment <PR>]` (ticket 250): runs what the CI and OSV-Scanner workflows run
-// after a merge to main, on this checkout as it is, and exits non-zero when any step
-// fails. With `--comment <PR>` it also posts the result on that pull request, but only from a
-// clean checkout on the PR's head commit, because that result is the merge gate
-// (CONTRIBUTING.md). Needs `scripts/bootstrap.sh` (for OSV-Scanner) and
-// `pnpm test:e2e:install` once.
+// `pnpm ci:local [--comment <PR>]` (ticket 250): runs what the CI and OSV-Scanner workflows run,
+// on this checkout as it is, and exits non-zero when any step fails. With `--comment <PR>` it
+// also posts the result on that pull request, but only from a clean checkout on the PR's head
+// commit, so the result stands for that commit. GitHub CI is the merge gate (ADR 0051). Needs
+// `scripts/bootstrap.sh` (for OSV-Scanner) and `pnpm test:e2e:install` once.
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
