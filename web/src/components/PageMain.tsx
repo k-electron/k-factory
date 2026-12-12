@@ -21,9 +21,6 @@ export function PageMain({ children }: { children: ReactNode }) {
   );
 }
 
-/** Marks the TopBar's notice slot, which `useNoticeRoom` measures. */
-export const NOTICE_SLOT = "data-notice-slot";
-
 /**
  * Keeps room at the top of `scroller` as tall as the part of it the TopBar's notices cover (ticket
  * 227). As the room grows, the content is scrolled by as much, so nothing moves by itself; it can
@@ -38,7 +35,7 @@ export const NOTICE_SLOT = "data-notice-slot";
 function useNoticeRoom(scroller: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const box = scroller.current;
-    const slot = box?.parentElement?.querySelector<HTMLElement>(`[${NOTICE_SLOT}]`);
+    const slot = box?.parentElement?.querySelector<HTMLElement>("[data-notice-slot]");
     if (!box || !slot) return;
     const style = getComputedStyle(box);
     const base = {
