@@ -174,7 +174,8 @@ function need(path: string, sources: TestSources, readers: string[]): Need {
   };
 }
 
-function everything(reasons: string[]): Plan {
+/** Every check, for `reason`. */
+export function everything(...reasons: string[]): Plan {
   return { static: true, unit: ALL, e2e: ALL, reasons };
 }
 
@@ -191,13 +192,13 @@ function union(a: Selection, b: Selection): Selection {
  */
 export function testPlan(changed: string[] | null, sources: TestSources): Plan {
   if (changed === null)
-    return everything(["the changed files couldn't be read, so everything runs"]);
+    return everything("the changed files couldn't be read, so everything runs");
   if (changed.length === 0)
-    return everything(["no changed file was found, so everything runs"]);
+    return everything("no changed file was found, so everything runs");
   const readers = repoReaders(sources);
   const needs = changed.map((path) => need(path, sources, readers));
   const reasons = needs.map((each) => each.reason);
-  if (needs.some((each) => each.everything)) return everything(reasons);
+  if (needs.some((each) => each.everything)) return everything(...reasons);
   const code = needs.some((each) => each.code);
   const unitFiles = [
     ...new Set([...needs.flatMap((each) => each.unit ?? []), ...(code ? readers : [])]),
@@ -246,4 +247,48 @@ export function suiteCommand(
         "--pass-with-no-tests",
         ...selection.files,
       ];
+}
+
+/** The browser shards: four for every spec, one for a few. */
+function e2eShards(plan: Plan): string[] {
+  if (plan.e2e.kind === "none") return [];
+  const count = plan.e2e.kind === "all" ? 4 : 1;
+  return Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
+}
+
+/** The plan job's outputs: whether each job runs, and the browser shards as a JSON list. */
+export function githubOutputs(plan: Plan): Record<string, string> {
+  return {
+    static: String(plan.static),
+    unit: String(plan.unit.kind !== "none"),
+    e2e: String(plan.e2e.kind !== "none"),
+    "e2e-shards": JSON.stringify(e2eShards(plan)),
+  };
+}
+
+function described(selection: Selection, all: string, related = ""): string {
+  if (selection.kind === "none") return "none";
+  if (selection.kind === "all") return all;
+  const files = selection.files;
+  const list =
+    files.length === 1
+      ? files[0]
+      : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
+  return `${list}${related}`;
+}
+
+/** What the plan runs and why, as Markdown for the run's summary and the terminal. */
+export function planSummary(plan: Plan): string {
+  return [
+    "## Tests picked by the blast radius of the change (ADR 0051)",
+    "",
+    `- Lint and typecheck: ${plan.static ? "run" : "skipped"}`,
+    `- Unit: ${described(plan.unit, "every test", ", with the unit tests that import them")}`,
+    `- Browser: ${described(plan.e2e, "every spec")}`,
+    "",
+    "Why:",
+    "",
+    ...plan.reasons.map((reason) => `- ${reason}`),
+    "",
+  ].join("\n");
 }
