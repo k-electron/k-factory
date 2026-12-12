@@ -63,8 +63,32 @@ function shown(page: string): string[] {
 }
 
 /** What is wrong with `root`'s `docs/screenshots/`, one line per file, saying how to fix it. */
-function screenshotProblems(_root: string): string[] {
-  return [];
+function screenshotProblems(root: string): string[] {
+  const folder = join(root, "docs", "screenshots");
+  let files: string[];
+  try {
+    files = readdirSync(folder).filter((name) => !name.startsWith("."));
+  } catch {
+    return [];
+  }
+  const onPages = new Set(pages(root).flatMap(shown));
+  return files.flatMap((name) => {
+    const path = join(folder, name);
+    const where = relative(root, path);
+    const problems: string[] = [];
+    if (!onPages.has(path)) {
+      problems.push(
+        `${where} is shown by no page: show it in README.md, docs/guide/ or docs/*.md, or drop its scene and delete it`,
+      );
+    }
+    const bytes = statSync(path).size;
+    if (bytes > MAX_BYTES) {
+      problems.push(
+        `${where} is ${Math.round(bytes / 1024)} KB, over the ${MAX_BYTES / 1024} KB limit: crop its scene or show less`,
+      );
+    }
+    return problems;
+  });
 }
 
 /** A throwaway repo with `files`, each a path and its contents. */
