@@ -204,6 +204,23 @@ describe("the blast-radius plan (ticket 311)", () => {
     ]);
   });
 
+  test("a file in e2e/ that no spec is found to import runs every spec", () => {
+    // It may be read some other way (a fixture, a dynamic import), so when unsure, it runs more.
+    const sources = {
+      ...SOURCES,
+      e2e: { ...SOURCES.e2e, "e2e/fixture.ts": `export const page = "x";\n` },
+    };
+    const plan = testPlan(["e2e/fixture.ts"], sources);
+    expect(plan).toMatchObject({
+      static: true,
+      unit: { kind: "some", files: READERS },
+      e2e: { kind: "all" },
+    });
+    expect(plan.reasons).toEqual([
+      "e2e/fixture.ts: browser helper no spec is found to import, so every spec runs",
+    ]);
+  });
+
   test("a snapshot runs its spec", () => {
     expect(
       testPlan(["e2e/board.spec.ts-snapshots/board-phone-linux.png"], SOURCES).e2e,
