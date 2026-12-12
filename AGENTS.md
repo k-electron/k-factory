@@ -27,7 +27,7 @@ Never put real hostnames, tailnet names, logins, emails or personal paths in iss
 commits, docs or screenshots. Use placeholders such as `<your-host>.<tailnet>.ts.net` and
 `you@example.com`.
 
-Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
+Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included (a push that only deletes branches runs nothing).
 The merge gate on each pull request is a `pnpm ci:local` pass posted on its head commit;
 GitHub CI runs only after the merge to `main` (`CONTRIBUTING.md`).
 

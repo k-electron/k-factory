@@ -125,6 +125,29 @@ describe("Flow and status colours in each Appearance", () => {
   }
 });
 
+/**
+ * Ticket 239 (ADR 0046): the Decor role is three of Primer's own hues that are not status hues,
+ * and a wash shows one at most at the wash alpha, so text and markers still read over it.
+ */
+const DECOR = ["--decor-blue", "--decor-cyan", "--decor-pink"];
+/** Primer's own values (fgColor-accent, color-ansi-cyan, fgColor-sponsors), light and dark. */
+const PRIMER_DECOR = {
+  light: ["#0969da", "#1b7c83", "#bf3989"],
+  dark: ["#4493f8", "#39c5cf", "#db61a2"],
+};
+const STATUS = ["--status-live", "--status-attention", "--destructive"];
+
+/** `top` at `alpha` over `bottom`, as a browser composites it: in sRGB, as stored. */
+function blend(top: string, bottom: string, alpha: number): string {
+  const channels = (hex: string) =>
+    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  const [over, under] = [channels(top), channels(bottom)];
+  return `#${over
+    .map((c, i) => Math.round(c * alpha + (under[i] ?? 0) * (1 - alpha)))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 /** The custom properties the rule for `selector`, nested anywhere in index.css, sets. */
 function ruleProperties(selector: string): Map<string, string> {
   const start = CSS.search(new RegExp(`\\n\\s*\\${selector} \\{`));
@@ -157,12 +180,119 @@ function mixed(scheme: Map<string, string>, colour: string): string {
     .join("")}`;
 }
 
+/** How finely the wash alpha is set: the strongest step of this size the bar allows. */
+const WASH_STEP = 0.02;
+
+/** Text below 4.5:1 and markers below 3:1 over each Decor hue at `alpha` on each text surface. */
+function belowBarOverWash(scheme: Map<string, string>, alpha: number): string[] {
+  const belowBar: string[] = [];
+  for (const surface of TEXT_SURFACES) {
+    for (const hue of DECOR) {
+      const backdrop = blend(value(scheme, hue), value(scheme, surface), alpha);
+      const check = (names: string[], least: number) => {
+        for (const name of names) {
+          const ratio = contrast(value(scheme, name), backdrop);
+          if (ratio < least)
+            belowBar.push(`${name} over ${hue} on ${surface}: ${ratio.toFixed(2)}`);
+        }
+      };
+      check(["--foreground", "--muted-foreground"], 4.5);
+      check(MARKERS, 3);
+    }
+  }
+  return belowBar;
+}
+
+describe("Decor colours in each Appearance", () => {
+  it("are Primer's own accent blue, cyan and sponsors pink, light and dark", () => {
+    expect(DECOR.map((name) => LIGHT.get(name))).toEqual(PRIMER_DECOR.light);
+    expect(DECOR.map((name) => DARK.get(name))).toEqual(PRIMER_DECOR.dark);
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, none is a status hue`, () => {
+      const statuses = STATUS.map((name) => value(scheme, name).toLowerCase());
+      expect(DECOR.filter((name) => statuses.includes(value(scheme, name)))).toEqual([]);
+    });
+
+    it(`in ${appearance}, text reaches 4.5:1 and markers 3:1 over every Decor wash`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      expect(alpha).toBeGreaterThan(0);
+      expect(belowBarOverWash(scheme, alpha)).toEqual([]);
+    });
+
+    // A wash fainter than the bar asks for reads as nothing, above all in dark (spec 238: the
+    // wash alpha is "set by the contrast test"), so it is the strongest step the bar allows.
+    it(`in ${appearance}, the wash alpha is the strongest the bar allows, a step of ${WASH_STEP}`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      expect(belowBarOverWash(scheme, alpha + WASH_STEP)).not.toEqual([]);
+    });
+  }
+});
+
+/** A colour as `#rrggbb`, as the screen shows it. */
+function hexOf(colour: string): string {
+  return `#${linear(colour)
+    .map((c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055))
+    .map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255))
+    .map((c) => c.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/**
+ * Ticket 243: the Idea sheet opens in its Flow's colour, a wash in the Flow's hue at the wash
+ * alpha across its header, so the title and the line under it read over the wash of every Flow.
+ */
+describe("the Idea sheet's header over its Flow's wash", () => {
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, text reaches 4.5:1 over every Flow's wash`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      const belowBar: string[] = [];
+      for (const flow of FLOWS) {
+        const backdrop = blend(
+          hexOf(value(scheme, flow)),
+          hexOf(value(scheme, "--background")),
+          alpha,
+        );
+        for (const name of ["--foreground", "--muted-foreground"]) {
+          const ratio = contrast(value(scheme, name), backdrop);
+          if (ratio < 4.5) belowBar.push(`${name} over ${flow}: ${ratio.toFixed(2)}`);
+        }
+      }
+      expect(belowBar).toEqual([]);
+    });
+  }
+});
+
 describe("the Owner's message in the Reading view (ticket 237)", () => {
   const colour = (scheme: Map<string, string>, name: string) => {
     const raw = ruleProperties(".owner-message").get(name);
     if (raw === undefined) throw new Error(`.owner-message sets no ${name}`);
     return mixed(scheme, raw);
   };
+
+  // Its tint is decoration on a surface, so it comes from the Decor role, at most at the wash
+  // alpha, like every other wash (ADR 0046); the Accent stays for actions, links and focus.
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, it is tinted with Decor blue, never past the wash alpha`, () => {
+      const alpha = Number(value(scheme, "--decor-wash-alpha"));
+      for (const stop of ["--owner-message-from", "--owner-message-to"]) {
+        const raw = ruleProperties(".owner-message").get(stop) ?? "";
+        const tint =
+          /^color-mix\(in srgb, var\(--decor-blue\) ([\d.]+)%, var\(--background\)\)$/.exec(
+            raw,
+          );
+        expect(tint, `${stop}: ${raw}`).not.toBeNull();
+        expect(Number(tint?.[1]) / 100).toBeLessThanOrEqual(alpha);
+      }
+    });
+  }
+
+  it("draws nothing in the Accent", () => {
+    const start = CSS.indexOf("\n  .owner-message {");
+    const body = CSS.slice(start, CSS.indexOf("\n  }", start));
+    expect(body).not.toContain("--primary");
+  });
 
   for (const [appearance, scheme] of Object.entries(SCHEMES)) {
     it(`in ${appearance}, its text and links reach 4.5:1 on its lightest and darkest stop`, () => {
@@ -184,4 +314,32 @@ describe("the Owner's message in the Reading view (ticket 237)", () => {
       expect(belowBar).toEqual([]);
     });
   }
+});
+
+/**
+ * Links in Claude's replies in the Reading view (ticket 141) are words, so they read at 4.5:1
+ * on every surface text sits on. The Accent's fill (`primary`, Primer's bgColor-accent-emphasis)
+ * doesn't in dark, so a link takes Primer's own link colour, fgColor-accent: `link`.
+ */
+describe("a link in the Reading view", () => {
+  it("is Primer's fgColor-accent, light and dark", () => {
+    expect(LIGHT.get("--link")).toBe("#0969da");
+    expect(DARK.get("--link")).toBe("#4493f8");
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, reaches 4.5:1 on every text surface`, () => {
+      const belowBar = TEXT_SURFACES.flatMap((surface) => {
+        const ratio = contrast(value(scheme, "--link"), value(scheme, surface));
+        return ratio < 4.5 ? [`--link on ${surface}: ${ratio.toFixed(2)}`] : [];
+      });
+      expect(belowBar).toEqual([]);
+    });
+  }
+
+  it("is how Claude's replies draw their links", () => {
+    const start = CSS.indexOf("\n  .markdown {");
+    const body = CSS.slice(start, CSS.indexOf("\n  }", start));
+    expect(/& a \{\s*color: var\(--link\);/.test(body)).toBe(true);
+  });
 });
