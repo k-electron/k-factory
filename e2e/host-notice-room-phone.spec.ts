@@ -108,3 +108,28 @@ test("with the notice gone before the Owner scrolls, the page is as it was", asy
   await scrollUp(page);
   expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
 });
+
+test("under reduced motion, the content fades back to its place as the notice goes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  const field = page.getByLabel("New Idea");
+  await expect(field).toBeVisible();
+  const before = await field.boundingBox();
+  const start = await h.down();
+  await expect(hostNotice(page)).toBeVisible();
+  await scrollUp(page);
+  await expect.poll(() => clearOfTheNotice(page, field)).toBe(true);
+
+  const going = await shiftDuring(page, async () => {
+    await start();
+    await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
+  });
+  expect(going).toBeLessThan(0.001);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+  await expect
+    .poll(async () => (await field.boundingBox())?.y)
+    .toBeCloseTo(before?.y ?? 0, 0);
+  await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
+});

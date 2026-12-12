@@ -16,6 +16,7 @@ import { isQueued } from "../place";
 import { navigate } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { PageMain } from "./PageMain";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
@@ -54,7 +55,7 @@ export function HomePage({ state }: { state: AppState }) {
           </>
         }
       />
-      <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <PageMain>
         {state.workspaces.length === 0 ? (
           <Empty>
             <EmptyHeader>
@@ -107,7 +108,7 @@ export function HomePage({ state }: { state: AppState }) {
             })}
           </ul>
         )}
-      </main>
+      </PageMain>
       <NewWorkspaceDialog
         open={creating}
         onOpenChange={setCreating}
