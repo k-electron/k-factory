@@ -1,14 +1,16 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 /**
  * Ticket 296 (ADR 0049): every docs screenshot is shown by a page and is small enough for a
@@ -21,30 +23,20 @@ const MAX_BYTES = 200 * 1024;
 
 /** The pages that show screenshots: README.md, `docs/*.md` and everything under `docs/guide/`. */
 function pages(root: string): string[] {
-  const markdown = (dir: string, deep: boolean): string[] => {
-    let entries: import("node:fs").Dirent[];
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return [];
-    }
-    return entries.flatMap((entry) => {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) return deep ? markdown(path, true) : [];
-      return entry.name.endsWith(".md") ? [path] : [];
-    });
-  };
+  const markdown = (dir: string, deep: boolean): string[] =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+          const path = join(dir, entry.name);
+          if (entry.isDirectory()) return deep ? markdown(path, true) : [];
+          return entry.name.endsWith(".md") ? [path] : [];
+        })
+      : [];
+  const readme = join(root, "README.md");
   return [
-    join(root, "README.md"),
+    ...(existsSync(readme) ? [readme] : []),
     ...markdown(join(root, "docs"), false),
     ...markdown(join(root, "docs", "guide"), true),
-  ].filter((path) => {
-    try {
-      return statSync(path).isFile();
-    } catch {
-      return false;
-    }
-  });
+  ];
 }
 
 /** Every picture a page shows, as an absolute path: Markdown images, `<img src>`, `<source srcset>`. */
@@ -65,12 +57,8 @@ function shown(page: string): string[] {
 /** What is wrong with `root`'s `docs/screenshots/`, one line per file, saying how to fix it. */
 function screenshotProblems(root: string): string[] {
   const folder = join(root, "docs", "screenshots");
-  let files: string[];
-  try {
-    files = readdirSync(folder).filter((name) => !name.startsWith("."));
-  } catch {
-    return [];
-  }
+  if (!existsSync(folder)) return [];
+  const files = readdirSync(folder).filter((name) => !name.startsWith("."));
   const onPages = new Set(pages(root).flatMap(shown));
   return files.flatMap((name) => {
     const path = join(folder, name);
@@ -91,9 +79,15 @@ function screenshotProblems(root: string): string[] {
   });
 }
 
+const plantedRoots: string[] = [];
+afterAll(() => {
+  for (const root of plantedRoots) rmSync(root, { recursive: true, force: true });
+});
+
 /** A throwaway repo with `files`, each a path and its contents. */
 function planted(files: Record<string, string | Buffer>): string {
   const root = mkdtempSync(join(tmpdir(), "kf-docs-"));
+  plantedRoots.push(root);
   for (const [path, contents] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), contents);

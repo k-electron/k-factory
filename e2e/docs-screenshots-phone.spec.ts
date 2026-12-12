@@ -58,7 +58,7 @@ const SCENES: Scene[] = [
 const CLOCK = new Date("2026-12-01T09:00:00Z");
 
 /** Where the seeded folders seem to be, in place of the harness's throwaway one: a Mac's Home. */
-const HOME = "/Users/owner";
+const PLACEHOLDER_HOME = "/Users/owner";
 
 /** How far a picture may drift before it fails: under a word's worth of a label. */
 const TOLERANCE = { maxDiffPixels: 100 };
@@ -148,7 +148,7 @@ async function placeholderHome(page: Page) {
     const response = await route.fetch();
     const type = response.headers()["content-type"] ?? "";
     if (!type.includes("application/json")) return route.fulfill({ response });
-    const body = (await response.text()).replaceAll(h.root, HOME);
+    const body = (await response.text()).replaceAll(h.root, PLACEHOLDER_HOME);
     await route.fulfill({ response, body });
   });
 }
