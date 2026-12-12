@@ -92,11 +92,14 @@ function memo<T>(make: (key: string) => T): (key: string) => T {
   };
 }
 
-/** Each line of `markdown` outside fenced code, numbered from 1, with code spans blanked. */
-function prose(markdown: string): { line: number; text: string }[] {
+/**
+ * Each line of `markdown` outside fenced code, numbered from 1: as written (`raw`) and with
+ * its code spans blanked (`text`), so a link shown as code isn't followed.
+ */
+function prose(markdown: string): { line: number; raw: string; text: string }[] {
   let fence: string | undefined;
-  return markdown.split("\n").flatMap((text, index) => {
-    const opener = /^\s{0,3}(`{3,}|~{3,})/.exec(text)?.[1];
+  return markdown.split("\n").flatMap((raw, index) => {
+    const opener = /^\s{0,3}(`{3,}|~{3,})/.exec(raw)?.[1];
     if (fence !== undefined) {
       if (opener?.[0] === fence[0] && opener.length >= fence.length) fence = undefined;
       return [];
@@ -105,9 +108,11 @@ function prose(markdown: string): { line: number; text: string }[] {
       fence = opener;
       return [];
     }
-    return [{ line: index + 1, text: text.replace(/(`+)[\s\S]*?\1/g, "") }];
+    return [{ line: index + 1, raw, text: raw.replace(CODE_SPAN, "") }];
   });
 }
+
+const CODE_SPAN = /(`+)([\s\S]*?)\1/g;
 
 /** Every relative link or image target in `markdown`, by line; external ones left out. */
 function targets(markdown: string): { line: number; target: string }[] {
@@ -137,11 +142,11 @@ function targets(markdown: string): { line: number; target: string }[] {
 function anchors(markdown: string): Set<string> {
   const seen = new Map<string, number>();
   const found = new Set<string>();
-  for (const { text } of prose(markdown)) {
+  for (const { raw, text } of prose(markdown)) {
     for (const match of text.matchAll(/\b(?:id|name)\s*=\s*["']([^"']+)["']/gi)) {
       found.add((match[1] ?? "").toLowerCase());
     }
-    const heading = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(text)?.[1];
+    const heading = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/.exec(raw)?.[1];
     if (heading === undefined) continue;
     const slug = slugOf(heading);
     const count = seen.get(slug) ?? 0;
@@ -154,9 +159,11 @@ function anchors(markdown: string): Set<string> {
 /** The slug GitHub makes from a heading's Markdown (as github-slugger does on its text). */
 function slugOf(heading: string): string {
   const text = heading
+    .replace(CODE_SPAN, "$2")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/<[^>]+>/g, "")
-    .replace(/(\*{1,2}|_{1,2})(\S(?:.*?\S)?)\1/g, "$2");
+    .replace(/(\*{1,2})(\S(?:.*?\S)?)\1/g, "$2")
+    .replace(/(?<!\w)(_{1,2})(\S(?:.*?\S)?)\1(?!\w)/g, "$2");
   return text
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
