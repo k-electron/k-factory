@@ -1,27 +1,29 @@
-# Runs after each merge to main (and by hand), never on a pull request: each PR is checked
-# locally before a push (PRINCIPLES.md 6), and `pnpm ci:local` runs these same checks on its
-# head commit as the merge gate (CONTRIBUTING.md). Ubuntu, with tmux from apt; the Mac-only
-# install steps are checked by hand on the Host.
+# The merge gate on each pull request to main, and the backstop on main after each merge
+# (ADR 0051). The Owner, Dec 12: run local tests in parallel, and it is acceptable to relax some local testing in favor of GitHub CI. The repo is public, so GitHub's standard runners cost nothing,
+# and a PR merges when this run's `check` job and OSV-Scanner's `scan` pass on its head commit
+# (CONTRIBUTING.md). Ubuntu, with tmux from apt; the Mac-only install steps are checked by hand
+# on the Host.
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
-# minutes. The shards were sized for a private repo's 2-vCPU runner, where Playwright and
-# Vitest each got one worker and one job running everything in series took 10 to 14 minutes
-# (ticket 221). A public repo's runner has 4 vCPUs, so each shard now runs Playwright with 2
-# workers and Vitest with 3; the shards stay, since the minutes are free and the split still
-# cuts the wait. They split the suites by test file; together they run every test. `check`
-# passes only when every other job passed.
+# minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
+# shards split the suites by test file; together they run every test. `check` passes only when
+# every other job passed.
 name: CI
 
-# Not on pull requests: `pnpm ci:local` is the gate there (ticket 250). After the merge, this
-# checks main itself; run it by hand from the Actions tab if needed (ticket 276).
+# On each pull request to main, as its merge gate; on main after each merge; and by hand from
+# the Actions tab (ticket 310).
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
+# A new push to a pull request cancels the run of the commit it replaced. On main each commit
+# has its own group, so every merge keeps its own verdict.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
