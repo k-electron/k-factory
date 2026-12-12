@@ -1,12 +1,13 @@
 # 49. The docs change in the same PR as the change they describe
 
-Draft, from the grill of 12 Dec 2026 (`docs/grills/2026-12-12-public-docs.md`). Three calls
-there are the Owner's; this draft takes their defaults until the Owner answers.
+From the grill of 12 Dec 2026 (`docs/grills/2026-12-12-public-docs.md`). Three calls there
+are the Owner's; their defaults stand until the Owner answers.
 
-The repo is going public, and the Owner asked for a README fit for a public repo and a user
-guide, then: once all of these artifacts are published, they must be kept current alongside development, not updated afterwards as a separate exercise. Docs written once and patched later drift the
-way the UX did before ADR 0030: each change is right on its own and the pages describe an app
-that no longer exists.
+The repo went public on 12 Dec 2026. The Owner asked for a README fit for a public repo
+and a user guide, then: once all of these artifacts are published, they must be kept current alongside development, not updated afterwards as a separate exercise. Docs written once and patched
+later drift the way the UX did before ADR 0030: each change is right on its own and the pages
+describe an app that no longer exists. Then the Owner added: branch and worktree cleanup should also become a standard task done alongside each change, not later. Merged branches and their worktrees had been left for a
+later sweep, and piled up the same way.
 
 ## Decision
 
@@ -34,7 +35,10 @@ and AGENTS.md point every session at:
      exists, and every relative link and anchor resolves;
    - no tracked text names a real host, tailnet, login, email or personal path.
 7. Each retro asks whether the docs drifted, and a drift a machine could have caught gets a
-   check in the next PR.
+   check in the next PR. It also asks whether the branch and worktree went with the merge.
+
+The same holds for clearing up: deleting a merged PR's branch, on GitHub and locally, and
+removing its worktree happen with the merge, as one step, never as a later cleanup.
 
 The guide is organised by the Owner's Jobs (`docs/ux-principles.md`, Strategy), and its
 pictures come only from the seeded harness, never from the Host.
@@ -44,6 +48,8 @@ pictures come only from the seeded harness, never from the Host.
 - **A docs pass before each release, or a docs ticket after each feature.** It is the follow-up
   exercise the Owner ruled out, and k-factory has no releases: `main` reaches the Host within
   the hour.
+- **A periodic sweep of merged branches and worktrees.** It is the same follow-up exercise,
+  for clearing up: until the sweep runs, a stale branch or worktree reads as work in flight.
 - **Screenshots taken by hand.** They go stale silently and can carry real Workspaces and paths
   into a public repo.
 - **A check that fails when UI code changes without a docs change.** Most UI changes need no new
