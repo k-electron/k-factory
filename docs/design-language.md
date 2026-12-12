@@ -20,13 +20,14 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Role      | Tokens                                                                                        | Means                                                                                   | Never                         |
 | --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
 | Neutral   | `background`, `foreground`, `card`, `popover`, `muted`, `muted-foreground`, `border`, `input` | Surfaces, text, lines                                                                   | Status                        |
-| Accent    | `primary`, `ring`                                                                             | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
+| Accent    | `primary`, `ring`, `link` (Primer `fgColor-accent`, links in words)                           | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
 | Selected  | `accent` with a `foreground` border                                                           | The current Idea, the open tab, a pressed toggle                                        | Focus                         |
 | Live      | `status-live` (Primer success)                                                                | A Session that is running                                                               | Done or finished              |
 | Attention | `status-attention`, `status-attention-muted`                                                  | Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied | Failure                       |
 | Danger    | `status-danger` (text), `destructive` (fill)                                                  | Work has failed or stopped, a meter past its last line, an action that destroys         | A warning                     |
 | Done      | `status-done` (Primer done)                                                                   | A finished Ticket, a merged PR, a Finished Session                                      | Running                       |
 | Flow      | `flow-*` (8)                                                                                  | Which Flow an Idea is on                                                                | Status                        |
+| Decor     | `decor-blue`, `decor-cyan`, `decor-pink` (Primer accent, ANSI cyan, sponsors)                 | Decoration on a surface: washes, gradients, glows, hairlines (3.12)                     | A mark; status                |
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
@@ -34,16 +35,26 @@ both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `over
 page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
 does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
+**Decor is a surface, never a mark** (24, ADR 0046). Its three hues are Primer's own and none is a
+status hue, so no wash reads as Running, Waiting, failed or done. No dot, icon, badge, status
+text, count or chip border is drawn in Decor. A wash shows a Decor hue at most at
+`decor-wash-alpha` (light 0.16, dark 0.14), the strongest blend, in steps of 0.02, over which
+foreground and muted text keep 4.5:1 and the Live and Attention markers 3:1 on every text surface
+(`test/contrast.test.ts`); a step weaker reads faint in dark. Washes that overlap never add up past it. Gradients interpolate in
+oklch. A Flow's colour may tint a surface only where that surface means the Flow (the Idea sheet's
+header, a Pipeline miniature).
+
 ### 1.2 Type
 
-| Style     | Font and size                   | For                                                                |
-| --------- | ------------------------------- | ------------------------------------------------------------------ |
-| Title     | Geist 18 px, semibold           | The TopBar's place name                                            |
-| Heading   | Geist 16 px, medium             | A section in a page or sheet                                       |
-| Body      | Geist 16 px                     | Text, inputs (16 px stops a phone zooming in)                      |
-| Secondary | Geist 14 px, `muted-foreground` | Descriptions, subtitles, row details                               |
-| Caption   | Geist 12 px, `muted-foreground` | Counts, times, badges; the smallest size anywhere                  |
-| Code      | Monaspace Neon 13 px            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only |
+| Style     | Font and size                                        | For                                                                                  |
+| --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Display   | Geist 24 px, semibold, `tracking-display` (−0.02 em) | An empty state's title; its lead words at 600, the rest at 400 in `muted-foreground` |
+| Title     | Geist 18 px, semibold, `tracking-title` (−0.01 em)   | The TopBar's place name                                                              |
+| Heading   | Geist 16 px, medium, `tracking-title` (−0.01 em)     | A section in a page or sheet                                                         |
+| Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
+| Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
+| Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
+| Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
 
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
@@ -82,16 +93,30 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   sheets, full for dots, pills and counts. Nothing else.
 - **Elevation:** the page is flat and borders separate it. Only what floats above the page gets a
   shadow: sheets, dialogs, popovers, menus and a chip being dragged.
+- **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
+  element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
+  static or fades by opacity; box-shadow and filter never animate. A glow in a meaning colour
+  marks a moment that already means something (a reachable Stop during a drag, a meter crossing a
+  line) and then rests (`decor-glow-once`).
+- **Lift and press:** with a mouse (`(hover: hover)`), a tappable card or chip lifts 1 px at
+  `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses in to
+  98% at `hover` (`decor-press`), which is also its under-0.1 s answer (21). Both move by
+  transform, so neither shifts the layout.
 
 ### 1.6 Motion
 
-| Token   | Duration and easing          | For                                                                                   |
-| ------- | ---------------------------- | ------------------------------------------------------------------------------------- |
-| `open`  | 300 ms, Primer's enter curve | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
-| `close` | 200 ms, Primer's exit curve  | Anything leaving                                                                      |
-| `hover` | 100 ms                       | Hover and press feedback                                                              |
+| Token    | Duration and easing                                       | For                                                                                   |
+| -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `open`   | 300 ms, Primer's enter curve                              | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
+| `close`  | 200 ms, Primer's exit curve                               | Anything leaving                                                                      |
+| `hover`  | 100 ms                                                    | Hover and press feedback                                                              |
+| `reveal` | 450 ms, Stripe's out-curve `cubic-bezier(0.2, 1, 0.2, 1)` | Decoration rising into place: an 8 px rise with a fade, a line drawing in             |
 
-Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens.
+Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens. So is
+the **stagger**: 40 ms a step and six steps at most (`STAGGER_STEP_MS`, `STAGGER_STEPS` in
+`web/src/decoration.ts`), so a staggered list is in place within 700 ms of its first draw; the
+seventh item on arrives with the sixth. `open`, `close` and `hover` stay Primer's and keep their
+jobs; `reveal` is for decoration only.
 
 **The Owner's rule: every transition and movement has to be smooth, without exception** (principle 27, ADR 0029).
 It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 frames a second.
@@ -128,10 +153,27 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
     records the longest block and fails past 100 ms; a real phone is held to 50.
 
+**Decorative motion** (27, ADR 0046) keeps every rule above, and these:
+
+11. **Entrances on a first draw only.** A reveal or a stagger runs on a page's or sheet's first
+    draw (`useFirstDraw`), never on a refresh from the Host, a poll or a re-render. What rises is
+    tappable from the first frame.
+12. **Box-shadow, filter and background-position never animate.** A glow fades a blurred layer by
+    opacity; a moving light moves its layer by transform.
+13. **Ambient loops** move by transform and opacity only, set `will-change` only while they run,
+    pause when the page is hidden or the element is off-screen (`usePauseWhenUnseen`), and run one
+    to a page (a running Session's ripples aside, which share one clock).
+14. **Reduced motion:** a rise or a stagger becomes one fade at `close`, all together; a line
+    drawing in fades; lift and press become a colour change at `hover`; a glow still fades; a loop
+    doesn't run and shows its resting frame. Nothing goes to zero.
+
 Checked by: a source scan that bans the properties and classes above; e2e that measures layout
 shift around each action (under 0.001), records which properties animate, checks that every
 animation under reduced motion is an opacity fade longer than 0 ms, and flags long animation
-frames. These run in Chromium only. What only an iPhone can show is listed in
+frames. For decoration, the scan also bans animating box-shadow, filter and background-position
+and checks that the reduced-motion block stops every loop; e2e checks which loops run, and that
+they stop when the page is hidden and under reduced motion (`runningLoops` in `e2e/motion.ts`),
+and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These run in Chromium only. What only an iPhone can show is listed in
 `docs/research/motion-audit.md` §5, for the first real run.
 
 ### 1.7 Icons
@@ -167,7 +209,12 @@ its icon and number beside context fill, with its words in its accessible name a
 
 Pick by the job (2), then check the phone note. A hand-built component is allowed only where no
 shadcn component carries the meaning (the Metro line, the chip, the Meter, the TopBar, the status
-line), and it follows shadcn's style and these tokens.
+line), and it follows shadcn's style and these tokens. Two hand-built pieces are decoration (3.12):
+an empty state's **illustration**, an SVG inside shadcn's Empty (its EmptyMedia), and a Workspace
+card's **Pipeline miniature**, one short line per Flow in its colour and a dot per Idea at its
+Stop, inside the Card. Both are `aria-hidden` pictures of what words already say, drawn with
+tokens only (Decor for washes, `border` and `muted-foreground` for lines, a Flow's colour only
+where it means that Flow), from state already loaded, with no hover-scrub.
 
 **From intent to UI (ADR 0047).** Every control starts from what the Owner is trying to do,
 never from what is on screen now. Answer in order: what the Owner is doing (going somewhere,
@@ -249,17 +296,17 @@ everywhere (25): Add decision picks its Flow the same way.
 
 ### 2.2 Status and feedback
 
-| Component          | Use when                                                                                                                                                                                      | Not when                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                  | Anything interactive; long text                                                       |
-| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                     | The result of a single action; ambient status. `role="status"` unless work is failing |
-| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                             | A lasting state; anything the Owner didn't just do                                    |
-| Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
-| Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                          | A level; an unknown wait                                                              |
-| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view                                                                                                      | A single control                                                                      |
-| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                           | An error or an outage (6)                                                             |
-| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                  |                                                                                       |
+| Component          | Use when                                                                                                                                                                                                              | Not when                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                                          | Anything interactive; long text                                                       |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                             | The result of a single action; ambient status. `role="status"` unless work is failing |
+| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                     | A lasting state; anything the Owner didn't just do                                    |
+| Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
+| Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                                                  | A level; an unknown wait                                                              |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                                        | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Reading view                                                                                                                              | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                   | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                          |                                                                                       |
 
 ### 2.3 Choosing and acting
 
@@ -362,7 +409,9 @@ size. Meanwhile each action that needs the Host waits for it and says so in its 
 Every list, page and panel specifies:
 
 - **First run:** what the place is for and the one action that starts it (Home: add a Workspace).
-- **Empty:** why it is empty and what fills it (an empty Idea queue offers Add Idea).
+- **Empty:** why it is empty and what fills it (an empty Idea queue offers Add Idea). A first run
+  or an empty Pipeline may carry an illustration and a Display title (1.2, 3.12); nothing else
+  does.
 - **Loading:** a Skeleton where the layout is known, a Spinner in place otherwise; nothing under
   1 s.
 - **Partly loaded or offline:** what is shown stays, marked with its age; actions that need the
@@ -399,8 +448,8 @@ Every list, page and panel specifies:
 ### 3.6 Direct manipulation and gestures (20, 23)
 
 - **Drag** is how an Idea Moves. A touch holds for 300 ms (a buzz says it lifted), the chip rides
-  above the finger and says what the drop will do, reachable Stops light in the Flow's colour and
-  the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
+  above the finger and says what the drop will do, reachable Stops light in the Flow's colour,
+  with a soft glow in it behind them (3.12), and the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
   the return all animate, and the chip never reappears where it came from (1.6, rule 7).
 - **Every drag has a tap:** the Idea sheet's Routes and Stage picker do the same Move.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
@@ -448,10 +497,10 @@ Every list, page and panel specifies:
 - The list's foot always keeps room for the line over the Compose field (ADR 0035), so it never
   covers the last words and nothing moves as it comes and goes (rule 3).
 - The Reading view reads as a conversation (ADR 0045): the Owner's messages sit on the right,
-  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `primary` mixed into
-  `background`, 8% at one corner and 14% at the other, under a hairline of `primary` at 30%; its
-  words are `foreground` and its links `primary` drawn 20% towards `foreground`, so both reach
-  4.5:1 on either tint. Claude's items sit on the left at full width, folds neutral. Turns are
+  at most 85% wide, in a bubble (radius 10 px) tinted with a gradient of `decor-blue` mixed into
+  `background`, 8% at one corner and 14% at the other (within the wash alpha, 1.1), under a
+  hairline of `decor-blue` at 30%; its words are `foreground` and its links `decor-blue` drawn 20%
+  towards `foreground`, so both reach 4.5:1 on either tint. Links in Claude's items are `link`. Claude's items sit on the left at full width, folds neutral. Turns are
   20 px apart with no rule, items 8 px apart, and each new item rises 8 px as it fades in at
   `open` (only fading under reduced motion).
 
@@ -529,6 +578,104 @@ A new Workspace's folder is picked, not typed (ticket 7, ADR 0042).
 - **Space and motion:** the rows have a fixed region, so moving between folders shifts nothing
   (1.6, rule 3); each new listing fades in at `open` (rule 9). On a phone the dialog fills the
   screen and the rows take what is left of it.
+
+### 3.12 Decoration (24, 26, 27, 29)
+
+The finish on every job (ADR 0046): the Owner's "pizzaz", inside Primer's colours and density,
+Geist, and light and dark. Decoration is the one thing on screen that means nothing, so it goes
+only where it can't be read as meaning.
+
+- **Where it goes:** surfaces. Page backgrounds (Home's wash), a tappable card's or chip's hover
+  and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
+  first draw of a page or sheet. On the Pipeline, a Metro line draws in on its first draw, the
+  Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
+  during a drag (ticket 241). An Idea chip lifts under a mouse and presses in from the first
+  touch; once a hold lifts it into a drag it lets go of both, and the lifted chip starts from the
+  pressed pose (3.6, ticket 242). The Idea sheet opens in its Flow's colour, a wash across its
+  header (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it
+  opens rise in once it has slid up, each at its own step in the sheet's order (ticket 243).
+  A Workspace card on Home pictures its Pipeline under its counts (`PipelinePicture`, ticket
+  247): a line per Flow that holds one of its Ideas, the Idea queue's dots at the start, Done at
+  each line's end, in a box of fixed height so a line coming in moves nothing. A Move glides the
+  Idea's dot to its new Stop; a Missing Workspace has no picture.
+- **Two empty states carry a picture** (3.3, ticket 248), each in EmptyMedia over a Display
+  title: Home's first run, a folder becoming a Metro line over Home's wash ("No Workspaces
+  yet"), and a new Workspace's Pipeline, an empty line waiting for a chip under the Idea queue's
+  add form, where the first chip goes ("No Ideas yet", "Drop an Idea in the queue to start its
+  Flow."; the add form is its one action). Lines that carry a shape are `muted-foreground`, at
+  3:1 over what lies behind them; a surface is `background` or `card`, and Decor shows only as a
+  wash, never stacked on Home's. A picture draws in once as it is first drawn, its pieces a
+  stagger step apart, and fades in under reduced motion. The first Workspace or Idea takes its
+  place with a fade: on the board it is a gliding piece, and on Home it fades out of the flow
+  (`decor-leave`) while the list fades in. A Workspace with no Ideas keeps its card's empty
+  picture space on Home: a card isn't an empty state.
+- **A meter marks its lines and glows once as a reading crosses one** (ticket 245). Its lines
+  are 1 px ticks in `muted-foreground` on its track, at 3:1 in both Appearances, under its fill,
+  so the next line ahead is the one in view. Its fill brightens towards its tip within its
+  level's colour (the same colour lighter in OKLCH, chroma and hue kept), so the level's colour
+  is still the one it shows. In a TopBar, a reading that rises past a line glows once
+  (`decor-glow-once`) in the new level's colour; a first reading, a page that opens past a line,
+  a reading within its level and a fall don't. The number changes as it did (ADR 0039), and the
+  compact plan meter doesn't glow.
+- **Every TopBar ends in a gradient hairline** (`decor-hairline`, ticket 244): its 1 px border is
+  the border colour at both ends and a Decor tint, blue into cyan, through its middle, drawn as
+  a border image so the bar keeps its size; its place name takes the Title tracking. On a
+  Session's page, while the Session runs and needs nothing from the Owner (the Live dot's rule),
+  a short Live highlight with a soft glow at the wash alpha travels along it (`decor-light`). It
+  fades out at `close` as the Session waits, rings, is Finished, exits or is stopped, travelling
+  on until it has faded, and fades in at `open` as it runs again. It rests while the page is
+  hidden and isn't drawn under reduced motion. Notices under the TopBar float below it as before.
+- **A running Session's dot ripples** (`LiveDot`, ticket 242): a Live ring scales out of it while
+  the Session runs and needs nothing from the Owner. Every ripple keeps the document timeline's
+  clock, so several pulse together. Finished keeps its still ring; Waiting and Bell keep their
+  icon and a still dot (18). A later place that shows a running Session's dot uses `LiveDot`.
+- **Settings' sections rise in on its first draw** (`SettingsSection`, ticket 246), each at its
+  place on the page, a step apart, and their titles take the Heading style. A save, a refresh
+  from the Host or a Stage's editor opening and closing starts nothing. Nothing else there is
+  decorated: Configure is rare and at a desk (4), so Settings stays the densest page.
+- **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
+  notices, Callouts, AlertDialogs, the terminal and the Reading view, beyond the accents ADR 0045
+  gave it (the Owner's message bubble takes its tint from Decor blue, 3.8). A Waiting Session gets
+  no new motion (18).
+- **Meaning colours keep their jobs.** Live may move only where it means Running (a running
+  dot's ripple, the light along a running Session's hairline). A glow in a meaning colour marks a
+  moment that already means something, then rests (1.5).
+- **Words still carry it.** A picture (an illustration, a Pipeline miniature) is `aria-hidden`
+  and says nothing the words don't.
+- **Text over decoration reads:** 4.5:1 at its worst backdrop pixel, in both Appearances.
+
+The building blocks, in `web/src/index.css` and `web/src/decoration.ts`, so a surface applies
+them rather than writing its own:
+
+| Name                                     | What it is                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `decor-blue`, `decor-cyan`, `decor-pink` | The Decor hues (1.1); `bg-decor-*` and friends in Tailwind                                                                       |
+| `decor-wash-alpha`                       | The most a Decor hue may show over a surface (1.1)                                                                               |
+| `motion-reveal-duration`, `-easing`      | The `reveal` token (1.6)                                                                                                         |
+| `tracking-display`, `tracking-title`     | The Display style's and the Title's and Heading's tracking (1.2)                                                                 |
+| `decor-wash`                             | A wash fading down from the top in `--decor-wash-colour` (Decor blue by default) at the wash alpha                               |
+| `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion       |
+| `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                          |
+| `decor-lift`                             | Lifts 1 px at `close` under `(hover: hover)` and fades its `decor-glow` in; a colour change under reduced motion                 |
+| `decor-press`                            | Presses in to 98% at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion  |
+| `decor-glow`                             | The glow layer: an `aria-hidden` child, in `--decor-glow-colour` (Decor blue by default); shown by a lift, or by `data-on`       |
+| `decor-glow-once`                        | Glows once, in and out by opacity, in `--decor-glow-colour`                                                                      |
+| `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                        |
+| `decor-drift`                            | A slow drift by transform, a 20 s loop, for a wash layer larger than its place                                                   |
+| `decor-travel`                           | A light that travels along its layer by transform, a 3 s loop                                                                    |
+| `decor-hairline`                         | A TopBar's lower border as a gradient: the border colour at its ends, a Decor tint through its middle                            |
+| `decor-light`                            | Holds a `decor-travel` light in Live along a hairline; fades in at `open` with `data-on`, out at `close`; not drawn when reduced |
+| `decor-glide`                            | A picture's piece glides to a new place by `translate` at `open` and fades at `close`; only fades under reduced motion           |
+| `decor-appear`                           | What a picture gains after its first draw fades in where it lands, at `close`                                                    |
+| `decor-leave`                            | What leaves a place fades out at `close`, drawn out of the flow so what takes its place moves nothing                            |
+| `useFirstDraw()`                         | True on a page's or sheet's first draw until its entrance has run, then false for every re-render                                |
+| `stagger(index)`                         | The style that delays an item's entrance by its place, 40 ms a step, six steps at most                                           |
+| `{ after: "open" }`                      | Given to `useFirstDraw` and `stagger`, an entrance waits for a sheet's open first: the Idea sheet's sections                     |
+| `usePauseWhenUnseen(ref)`                | Pauses the loops on and in an element while the page is hidden or it is off-screen (`data-decor-unseen`)                         |
+| `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them               |
+| `usePresence(shown)`                     | Keeps what goes on the page for `close` as it leaves (`leaving`), then `gone`; draw it with `decor-leave` while it leaves        |
+
+Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
 
 ## 4. Voice and tone (28)
 
