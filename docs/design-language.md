@@ -58,6 +58,12 @@ header, a Pipeline miniature).
 
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
+**A field the Owner types into is at least 16 px on a coarse pointer**, at any width, since a phone
+zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). shadcn's
+Input and Textarea are Body at every width, and no field sets a smaller size of its own on touch
+(`test/fields.test.ts`). A code field the Owner types into, such as a Prompt, is Monaspace Neon:
+16 px on a coarse pointer and the Code style's 13 px on a fine one (`text-code`).
+
 ### 1.3 Space, density and layout
 
 - **Scale:** 4 px steps. Inside a control 4 px; between related items 8 px; the page's edge on a
