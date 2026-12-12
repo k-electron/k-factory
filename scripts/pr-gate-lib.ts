@@ -28,8 +28,13 @@ const NAMES: Record<(typeof GATE_WORKFLOWS)[number], string> = {
 };
 
 export interface GateVerdict {
-  /** `fail` as soon as either failed or was cancelled; `running` while either hasn't ended. */
+  /**
+   * `fail` as soon as either failed or was cancelled; else `none` while either has no run, even
+   * if the other still runs; else `running` while either hasn't ended.
+   */
   state: "pass" | "fail" | "running" | "none";
+  /** The names of the workflows with no run on the commit from the pull request. */
+  missing: string[];
   /** One line per workflow: its name, its state and its link. */
   lines: string[];
 }
@@ -37,6 +42,7 @@ export interface GateVerdict {
 /** The gate's verdict on commit `sha`, from the runs GitHub lists for it. */
 export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
   const states = GATE_WORKFLOWS.map((path) => {
+    const name = NAMES[path];
     const latest = runs
       .filter(
         (run) =>
@@ -46,12 +52,14 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
       .at(-1);
     if (!latest)
       return {
+        name,
         state: "none" as const,
-        line: `${NAMES[path]}: no run from the pull request on ${sha.slice(0, 7)}`,
+        line: `${name}: no run from the pull request on ${sha.slice(0, 7)}`,
       };
     const ended = latest.status === "completed";
     const outcome = ended ? (latest.conclusion ?? "unknown") : latest.status;
     return {
+      name,
       state: !ended
         ? ("running" as const)
         : outcome === "success"
@@ -63,12 +71,16 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
   const all = states.map((each) => each.state);
   const state = all.includes("fail")
     ? "fail"
-    : all.includes("running")
-      ? "running"
-      : all.includes("none")
-        ? "none"
+    : all.includes("none")
+      ? "none"
+      : all.includes("running")
+        ? "running"
         : "pass";
-  return { state, lines: states.map((each) => each.line) };
+  return {
+    state,
+    missing: states.filter((each) => each.state === "none").map((each) => each.name),
+    lines: states.map((each) => each.line),
+  };
 }
 
 /** What the gate's wait needs from GitHub and the clock; `pr-gate.ts` gives it the real ones. */
@@ -122,8 +134,7 @@ export async function waitForGate(pr: number, io: GateIo): Promise<GateExit> {
     if (verdict.state === "none" && waited >= NO_RUN_MS)
       return {
         code: 2,
-        message:
-          "no run from the pull request on its head commit; a PR opened before GitHub CI ran on pull requests needs a push to start one",
+        message: `${verdict.missing.join(" and ")} ${verdict.missing.length > 1 ? "have" : "has"} no run from the pull request on ${sha.slice(0, 7)} after 2 minutes; a PR opened before GitHub CI ran on pull requests needs a push to start one`,
       };
     if (waited >= WAIT_MS) return { code: 2, message: "still running after 30 minutes" };
     await io.sleep(POLL_MS);
