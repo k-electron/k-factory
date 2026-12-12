@@ -334,8 +334,9 @@ test("an Idea's title left while the Host is lost waits, keeps the text, and sav
   await expect(title).toHaveValue("Dark mode, everywhere");
 });
 
-test("an edit held while the Host is lost outlives the sheet and a reload, and saves once it's back", async ({
+test("an edit held while the Host is lost outlives the sheet and the page, and saves once it's back", async ({
   page,
+  context,
 }) => {
   const idea = await h.api<{ id: string }>(
     "POST",
@@ -352,19 +353,17 @@ test("an edit held while the Host is lost outlives the sheet and a reload, and s
   await expect(hostNotice(page)).toBeVisible();
   await notes.fill("Follow the Device's Appearance");
   await notes.blur();
-  // Opened again while the Host is still lost, the sheet shows what is held.
+  // Closing the sheet keeps it: it is the Device's, not the field's.
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await expect(
-    page.getByRole("dialog").getByRole("textbox", { name: "Notes" }),
-  ).toHaveValue("Follow the Device's Appearance");
-  // A reload keeps it on the Device; the Host isn't asked until it answers.
-  await page.reload();
-  await expect(hostNotice(page)).toBeVisible();
+  // The page goes while the Host is still lost, as a phone drops a tab it isn't showing.
+  await page.close();
   await start();
+  // The Device kept it, and the next page to load saves it.
+  const again = await context.newPage();
+  await again.goto(`${h.base}/`);
   await expect
-    .poll(async () => (await ideaOnHost(idea.body.id)).notes, { timeout: 15_000 })
+    .poll(async () => (await ideaOnHost(idea.body.id)).notes)
     .toBe("Follow the Device's Appearance");
 });
 

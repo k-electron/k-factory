@@ -12,6 +12,7 @@ import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
 import { forgetDoneOpenOfMissing } from "./doneOpen";
+import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
 import { navigate, type Route, useRoute } from "./route";
@@ -26,6 +27,7 @@ export function App() {
   const route = useRoute();
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
+  useSaveHeldEdits(state, host.lost);
   // Once the first load has failed, what replaces it fades in rather than cutting (ticket 171).
   const failedFirst = useRef(false);
   if (!state && host.lost) failedFirst.current = true;
@@ -122,4 +124,19 @@ function useForgetGoneWorkspaces(state: AppState | undefined): void {
     forgetIdeaDraftsOfMissing(present);
     forgetDoneOpenOfMissing(present, new Set([...flows.map((f) => f.id), NO_FLOW_LINE]));
   }, [workspaces, flows]);
+}
+
+/**
+ * Saves the edits held while the Host couldn't be reached, once it answers and the state has
+ * loaded, whatever page is open (ticket 226), and drops those whose Idea, Workspace, Stage,
+ * Route or Flow has gone.
+ */
+function useSaveHeldEdits(state: AppState | undefined, lost: boolean): void {
+  useEffect(() => {
+    if (state) forgetHeldEditsOfMissing(state);
+  }, [state]);
+  const loaded = state !== undefined;
+  useEffect(() => {
+    if (loaded && !lost) void saveHeldEdits();
+  }, [loaded, lost]);
 }

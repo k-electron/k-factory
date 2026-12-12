@@ -8,7 +8,7 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,10 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
@@ -69,6 +67,7 @@ import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
+import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { TicketList } from "./TicketList";
 
@@ -240,25 +239,10 @@ function IdeaFields({
   continuedAt: (stageId: string | null | undefined) => Session | undefined;
 }) {
   const noteIds = useId();
-  const [title, setTitle] = useState(idea.title);
-  const [notes, setNotes] = useState(idea.notes);
-  const [issue, setIssue] = useState(idea.issue);
-  // Another Device may change the Idea; take its values unless this one is mid-edit.
-  useEffect(() => setTitle(idea.title), [idea.title]);
-  useEffect(() => setNotes(idea.notes), [idea.notes]);
-  useEffect(() => setIssue(idea.issue), [idea.issue]);
-
   // A failed save or Move says why at its own control, and keeps what was typed (tickets 170, 205).
   // A failed Move shows at the Route or the picker it came from (ticket 205).
   const moving = useFailureAt();
   const picking = moving.at("picker");
-  const savingTitle = useAction();
-  const savingNotes = useAction();
-  const savingIssue = useAction();
-  const save = (
-    saving: ReturnType<typeof useAction>,
-    change: { title?: string; notes?: string; issue?: string },
-  ) => void saving.run(() => api.updateIdea(idea.id, change));
 
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
@@ -349,57 +333,45 @@ function IdeaFields({
           </SelectContent>
         </Select>
       </Field>
-      <Field>
-        <FieldLabel htmlFor="idea-title">Title</FieldLabel>
-        <Callout error={savingTitle.error}>
-          <Input
-            id="idea-title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() =>
-              title.trim() && title !== idea.title && save(savingTitle, { title })
-            }
-          />
-        </Callout>
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="idea-notes">Notes</FieldLabel>
-        <Callout error={savingNotes.error}>
-          <Textarea
-            id="idea-notes"
-            rows={3}
-            placeholder="Anything Claude should know"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            onBlur={() => notes !== idea.notes && save(savingNotes, { notes })}
-          />
-        </Callout>
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="idea-issue">Issue</FieldLabel>
-        <Callout error={savingIssue.error}>
-          <Input
-            id="idea-issue"
-            placeholder="Opened when the Idea is added"
-            autoCapitalize="off"
-            value={issue}
-            onChange={(event) => setIssue(event.target.value)}
-            onBlur={() => issue !== idea.issue && save(savingIssue, { issue })}
-          />
-        </Callout>
-        {idea.issueError && (
-          <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
-        )}
-        {idea.unknownStage && (
-          <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
-        )}
-        {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
-        {idea.linkError && (
-          <FieldDescription>
-            {idea.linkError}. It tries again on the next sync.
-          </FieldDescription>
-        )}
-      </Field>
+      <SavedTextField
+        id="idea-title"
+        label="Title"
+        required
+        at={{ on: "idea", id: idea.id, field: "title" }}
+        saved={idea.title}
+      />
+      <SavedTextField
+        id="idea-notes"
+        label="Notes"
+        kind="prose"
+        placeholder="Anything Claude should know"
+        at={{ on: "idea", id: idea.id, field: "notes" }}
+        saved={idea.notes}
+      />
+      <SavedTextField
+        id="idea-issue"
+        label="Issue"
+        placeholder="Opened when the Idea is added"
+        autoCapitalize="off"
+        at={{ on: "idea", id: idea.id, field: "issue" }}
+        saved={idea.issue}
+        notes={
+          <>
+            {idea.issueError && (
+              <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
+            )}
+            {idea.unknownStage && (
+              <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
+            )}
+            {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
+            {idea.linkError && (
+              <FieldDescription>
+                {idea.linkError}. It tries again on the next sync.
+              </FieldDescription>
+            )}
+          </>
+        }
+      />
       {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
   );
