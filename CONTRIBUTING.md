@@ -67,3 +67,10 @@ run on every pull request to `main`, and a PR merges when CI's `check` job and O
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
 Before each push, the pre-push hook runs `pnpm check` (lint, typecheck, unit tests) locally
 (PRINCIPLES.md 6); the browser tests run on GitHub.
+
+On a pull request, CI runs only the tests the change can affect, by its blast radius (ticket
+311, ADR 0051): docs run nothing, a unit test or a browser spec runs itself, a change to the
+app runs the unit tests that import it, the tests that read the repo as text and every browser
+spec, and config, the lockfile, workflows, hooks, `scripts/`, test infrastructure or a file the
+rules don't know run everything. The run's summary on GitHub says what was picked and why.
+Every run on `main` runs everything.
