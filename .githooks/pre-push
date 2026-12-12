@@ -1,8 +1,19 @@
 #!/bin/sh
 # The full local suite, browser tests included, before a push (PRINCIPLES.md 6). Enable with: git config core.hooksPath .githooks
+# A push that only deletes branches carries no code, so it runs nothing: a merged branch is
+# deleted with its merge, without waiting on the suite.
 set -eu
-# A push from a worktree runs this with GIT_DIR set, and the suite's own git commands would act
-# on this repository instead of their temporary folders. Run them as from a shell.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
+updates=0
+deletes=0
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  if [ "$local_sha" = 0000000000000000000000000000000000000000 ]; then
+    deletes=$((deletes + 1))
+  else
+    updates=$((updates + 1))
+  fi
+done
+if [ "$deletes" -gt 0 ] && [ "$updates" -eq 0 ]; then
+  exit 0
+fi
 . "$(dirname "$0")/../scripts/env.sh"
 pnpm check:all
