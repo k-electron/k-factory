@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   EVERYTHING_FILES,
+  githubOutputs,
+  planSummary,
   repoReaders,
   suiteCommand,
   type TestSources,
@@ -262,5 +264,51 @@ describe("the blast-radius plan (ticket 311)", () => {
       "e2e/drag.spec.ts",
     ]);
     expect(suiteCommand(testPlan(["README.md"], SOURCES), "unit", "1/2")).toBeNull();
+  });
+
+  test("GitHub's jobs run or skip by the plan, with one browser shard for a few specs", () => {
+    expect(githubOutputs(testPlan(null, SOURCES))).toEqual({
+      static: "true",
+      unit: "true",
+      e2e: "true",
+      "e2e-shards": '["1/4","2/4","3/4","4/4"]',
+    });
+    expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
+      static: "true",
+      unit: "true",
+      e2e: "true",
+      "e2e-shards": '["1/1"]',
+    });
+    expect(githubOutputs(testPlan(["README.md"], SOURCES))).toEqual({
+      static: "false",
+      unit: "false",
+      e2e: "false",
+      "e2e-shards": "[]",
+    });
+  });
+
+  test("the run's summary says what was picked and why", () => {
+    const summary = planSummary(testPlan(["e2e/drag.spec.ts", "README.md"], SOURCES));
+    expect(summary).toBe(
+      [
+        "## Tests picked by the blast radius of the change (ADR 0051)",
+        "",
+        "- Lint and typecheck: run",
+        "- Unit: test/design-specimen.test.ts and test/theme.test.ts, with the unit tests that import them",
+        "- Browser: e2e/drag.spec.ts",
+        "",
+        "Why:",
+        "",
+        "- e2e/drag.spec.ts: a browser spec",
+        "- README.md: docs, no test reads it",
+        "",
+      ].join("\n"),
+    );
+    expect(planSummary(testPlan(null, SOURCES))).toContain(
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n",
+    );
+    expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
+      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n",
+    );
   });
 });
