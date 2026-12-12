@@ -43,10 +43,10 @@ function run(
 
 describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
   test("gates on the CI and OSV-Scanner workflows", () => {
-    expect(GATE_WORKFLOWS).toEqual([
-      ".github/workflows/ci.yml",
-      ".github/workflows/osv-scanner.yml",
-    ]);
+    expect(GATE_WORKFLOWS).toEqual({
+      ".github/workflows/ci.yml": "CI",
+      ".github/workflows/osv-scanner.yml": "OSV-Scanner",
+    });
   });
 
   test("passes when both workflows passed, and names each with its link", () => {

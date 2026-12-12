@@ -2,7 +2,7 @@
 // commit passed GitHub CI and OSV-Scanner, the merge gate. `pr-gate.ts` polls GitHub; this
 // decides, so it is tested on made-up runs (test/pr-gate.test.ts).
 
-import { ghFailure } from "./gh-lib.ts";
+import { ghFailure } from "./script-lib.ts";
 
 /** A workflow run as GitHub's REST API lists it, with the fields the gate reads. */
 export interface WorkflowRun {
@@ -18,23 +18,33 @@ export interface WorkflowRun {
   created_at: string;
 }
 
-/** The workflows whose runs on a PR's head commit gate its merge. */
-export const GATE_WORKFLOWS = [
-  ".github/workflows/ci.yml",
-  ".github/workflows/osv-scanner.yml",
-] as const;
-
-const NAMES: Record<(typeof GATE_WORKFLOWS)[number], string> = {
+/** The workflows whose runs on a PR's head commit gate its merge: each one's file, and its name. */
+export const GATE_WORKFLOWS: Record<string, string> = {
   ".github/workflows/ci.yml": "CI",
   ".github/workflows/osv-scanner.yml": "OSV-Scanner",
 };
 
+type GateState = "pass" | "fail" | "running" | "none";
+
+/** The order in which one workflow's state decides the gate's: the first that either is in. */
+const PRECEDENCE: GateState[] = ["fail", "none", "running", "pass"];
+
+function overall(states: GateState[]): GateState {
+  return PRECEDENCE.find((state) => states.includes(state)) ?? "pass";
+}
+
+/** One run's state: still going, passed, or ended in anything but success. */
+function runState(run: WorkflowRun): GateState {
+  if (run.status !== "completed") return "running";
+  return run.conclusion === "success" ? "pass" : "fail";
+}
+
 export interface GateVerdict {
   /**
-   * `fail` as soon as either ended in anything but success; else `none` while either has no run, even
-   * if the other still runs; else `running` while either hasn't ended.
+   * `fail` as soon as either ended in anything but success; else `none` while either has no
+   * run, even if the other still runs; else `running` while either hasn't ended.
    */
-  state: "pass" | "fail" | "running" | "none";
+  state: GateState;
   /** The names of the workflows with no run on the commit from the pull request. */
   missing: string[];
   /** The workflows whose run ended in anything but success, with that conclusion. */
@@ -45,8 +55,7 @@ export interface GateVerdict {
 
 /** The gate's verdict on commit `sha`, from the runs GitHub lists for it. */
 export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
-  const states = GATE_WORKFLOWS.map((path) => {
-    const name = NAMES[path];
+  const states = Object.entries(GATE_WORKFLOWS).map(([path, name]) => {
     const latest = runs
       .filter(
         (run) =>
@@ -57,33 +66,21 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
     if (!latest)
       return {
         name,
-        state: "none" as const,
+        state: "none" as GateState,
         outcome: "none",
         line: `${name}: no run from the pull request on ${sha.slice(0, 7)}`,
       };
-    const ended = latest.status === "completed";
-    const outcome = ended ? (latest.conclusion ?? "unknown") : latest.status;
+    const outcome =
+      latest.status === "completed" ? (latest.conclusion ?? "unknown") : latest.status;
     return {
       name,
       outcome,
-      state: !ended
-        ? ("running" as const)
-        : outcome === "success"
-          ? ("pass" as const)
-          : ("fail" as const),
+      state: runState(latest),
       line: `${latest.name}: ${outcome} (${latest.html_url})`,
     };
   });
-  const all = states.map((each) => each.state);
-  const state = all.includes("fail")
-    ? "fail"
-    : all.includes("none")
-      ? "none"
-      : all.includes("running")
-        ? "running"
-        : "pass";
   return {
-    state,
+    state: overall(states.map((each) => each.state)),
     missing: states.filter((each) => each.state === "none").map((each) => each.name),
     failed: states
       .filter((each) => each.state === "fail")

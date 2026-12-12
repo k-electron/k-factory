@@ -1,5 +1,23 @@
-// Why `gh` didn't answer (ticket 313), from the error `execFileSync("gh", …)` threw, so a
-// script can say it in a line and exit with a stated code instead of a stack trace.
+// What `pnpm ci:local` and `pnpm pr:gate` share (ticket 313): running `gh` on this checkout,
+// reading why it didn't answer, so a script can say it in a line and exit with a stated code
+// instead of a stack trace, and that exit.
+import { execFileSync } from "node:child_process";
+import { gitEnv } from "../src/server/git-env.ts";
+
+/**
+ * Runs `gh` in `root` and returns what it printed, trimmed. gh fills {owner}/{repo} in from the
+ * checkout's remote, so the GIT_* variables a hook sets go, as for every git command the
+ * scripts run. Throws what `execFileSync` threw; `ghFailure` reads it.
+ */
+export function gh(root: string, args: string[]): string {
+  return execFileSync("gh", args, { cwd: root, env: gitEnv(), encoding: "utf8" }).trim();
+}
+
+/** Prints `<script>: <message>` on stderr and exits with `code`. */
+export function fail(script: string, message: string, code: number): never {
+  console.error(`${script}: ${message}`);
+  process.exit(code);
+}
 
 /** What kept gh from answering. */
 export type GhProblem = "missing" | "signed-out" | "network" | "not-found" | "other";
