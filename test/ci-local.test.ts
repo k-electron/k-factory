@@ -12,6 +12,7 @@ import {
   pinnedOsvScanner,
   runCiLocal,
 } from "../scripts/ci-local-lib.ts";
+import { suiteCommand, testPlan } from "../scripts/test-plan-lib.ts";
 
 /**
  * Ticket 250: `pnpm ci:local` runs what the CI and OSV-Scanner workflows run, by hand. Since
@@ -101,11 +102,28 @@ describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
 
   test("it runs every check of ci.yml, without the shards that only split them up", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-    const checks = [...workflow.matchAll(/^\s+- run: (pnpm .+)$/gm)]
-      .map((match) =>
-        (match[1] ?? "").replace(/ --shard=\$\{\{ matrix.shard \}\}\/\d+$/, ""),
-      )
+    const runs = [...workflow.matchAll(/^\s+- run: (.+)$/gm)].map(
+      (match) => match[1] ?? "",
+    );
+    const checks = runs
+      .filter((command) => command.startsWith("pnpm "))
       .filter((command) => !command.startsWith("pnpm test:e2e:install"));
+    // The suites run through the blast-radius plan (ticket 311), which runs these commands when
+    // the change needs everything, as on every run on main.
+    const suites = runs.filter((command) =>
+      command.startsWith("node scripts/test-plan.ts --github --suite "),
+    );
+    expect(suites.map((command) => command.match(/--suite (\w+)/)?.[1])).toEqual([
+      "unit",
+      "e2e",
+    ]);
+    const everything = testPlan(null, { unit: {}, e2e: {} });
+    for (const suite of ["unit", "e2e"] as const)
+      checks.push(
+        (suiteCommand(everything, suite, "1/1") ?? [])
+          .filter((arg) => !arg.startsWith("--shard="))
+          .join(" "),
+      );
     const local = ciSteps("osv-scanner").map((step) =>
       [step.command, ...step.args].join(" "),
     );
