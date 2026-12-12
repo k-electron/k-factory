@@ -87,3 +87,7 @@ spec (deleting app code runs every unit test), a browser helper runs the specs t
 rules don't know run everything. Picked browser specs run ten to a shard, up to four. The run's
 summary on GitHub says what was picked and why.
 Every run on `main` runs everything.
+
+A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
+(the repo's delete-on-merge setting is on), and the local branch and its worktree are removed
+with the merge, never in a later cleanup.
