@@ -8,7 +8,7 @@ import { deviceValue, useDeviceValue } from "./deviceStorage.ts";
  * answers, whatever page is open by then. Each is kept on this Device until it is saved (design
  * language 3.5, 3.9), so closing the sheet or a reload loses nothing. The held edit wins over a
  * value another Device saved meanwhile: it is the Owner's latest edit here, and the field has
- * shown it as waiting to be saved all along (ADR 0041's last edit wins).
+ * shown it as waiting to be saved all along (ADR 0043).
  */
 
 /** Which saved text a field edits: what it belongs to, and which of its texts. */
@@ -43,6 +43,15 @@ export const HELD_EDIT_MAX_CHARS = 20_000;
 
 type ByKey = Readonly<Record<string, string>>;
 
+/** Each kind of saved text's fields, for reading keys back from storage. */
+const FIELDS: Readonly<Record<SavedText["on"], readonly string[]>> = {
+  idea: ["title", "notes", "issue"],
+  workspace: ["name"],
+  route: ["name"],
+  stage: ["name", "prompt", "returnPrompt"],
+  flow: ["description"],
+};
+
 /** The key a held edit is stored under: `on:field:id`, the id last since only it is free text. */
 const keyOf = (at: SavedText): string => `${at.on}:${at.field}:${at.id}`;
 
@@ -52,14 +61,6 @@ function savedTextOf(key: string): SavedText | undefined {
   const at = { on, field, id } as SavedText;
   return id && FIELDS[at.on]?.includes(at.field) ? at : undefined;
 }
-
-const FIELDS: Readonly<Record<SavedText["on"], readonly string[]>> = {
-  idea: ["title", "notes", "issue"],
-  workspace: ["name"],
-  route: ["name"],
-  stage: ["name", "prompt", "returnPrompt"],
-  flow: ["description"],
-};
 
 const held = deviceValue<ByKey>({
   name: "held-edits",
