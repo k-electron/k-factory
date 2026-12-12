@@ -2,6 +2,8 @@
 // commit passed GitHub CI and OSV-Scanner, the merge gate. `pr-gate.ts` polls GitHub; this
 // decides, so it is tested on made-up runs (test/pr-gate.test.ts).
 
+import { ghFailure } from "./gh-lib.ts";
+
 /** A workflow run as GitHub's REST API lists it, with the fields the gate reads. */
 export interface WorkflowRun {
   id: number;
@@ -111,6 +113,22 @@ export const NO_RUN_MS = 2 * 60_000;
  * the head never passes.
  */
 export async function waitForGate(pr: number, io: GateIo): Promise<GateExit> {
+  try {
+    return await poll(pr, io);
+  } catch (error) {
+    // gh's errors become a stated exit and a line; anything else is a bug, and throws.
+    if (!(error instanceof Error && ("status" in error || "code" in error))) throw error;
+    const { problem, reason } = ghFailure(error);
+    if (problem === "not-found")
+      return {
+        code: 4,
+        message: `no pull request #${pr} in this checkout's GitHub repository`,
+      };
+    return { code: 3, message: reason };
+  }
+}
+
+async function poll(pr: number, io: GateIo): Promise<GateExit> {
   const sha = io.head();
   io.log(`pr:gate: PR #${pr} at ${sha.slice(0, 7)}`);
   const started = io.now();
