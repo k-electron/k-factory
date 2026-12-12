@@ -1,4 +1,4 @@
-# Grill: a Storyboard for every Intent (ADR 0048, draft)
+# Grill: a Storyboard for every Intent (ADR 0048)
 
 12 Dec 2026. Grilled with `/grill-with-docs` by an agent standing in for the Owner: every answer
 below marked **(stand-in)** is the agent's, taken from VISION.md, PRINCIPLES.md,
@@ -184,7 +184,8 @@ Each step's decoration in a Storyboard names its elevation and shade as it names
 **10. In what order, and what runs beside the work in flight?** (stand-in)
 
 1. This grill, ADR 0048 and the glossary terms (this branch). The Owner's calls below.
-   ADR 0048 stays a draft until the spec's docs ticket makes it final.
+   ADR 0048 is accepted when this branch merges, as every ADR is; the spec's docs ticket wires it
+   into the docs.
 2. A spec, then a docs ticket: the Storyboard template and index, `docs/agents/ux.md`, AGENTS.md,
    CLAUDE.md, CONTRIBUTING.md and the design language's head pointing at Storyboards, and §1.5's
    elevation and shades (call 2).
