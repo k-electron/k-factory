@@ -8,6 +8,7 @@
 
 **Went badly**
 
+- Review found the personal-path rule taking a sentence's full stop after `/Users/owner` as part of the name, so the docs' own placeholder would have failed wherever a sentence ended on it. A planted case now ends on punctuation.
 - No pattern can catch a person's name without the repo naming it, so the retros README's use of the Owner's first name was found by reading, not by the check.
 
 **UX drift:** none; no UI change.
