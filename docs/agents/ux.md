@@ -81,7 +81,8 @@ section like any other requirement.
 
 ## Checks
 
-`pnpm check:all` runs the UX checks with everything else, locally on push and in CI: the
+`pnpm check:all` runs the UX checks with everything else, and GitHub CI runs them on each pull
+request (the source scans also run locally on push): the
 source scans in `test/theme.test.ts` and `test/motion.test.ts`, and the phone e2e for layout
 shift, motion and reduced motion. A new UX rule that a machine can check gets a check in the
 same PR.
