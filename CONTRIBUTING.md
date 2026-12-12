@@ -34,6 +34,19 @@ Host dependencies for development: tmux and git.
   isn't the PR's head. It is not the merge gate; GitHub CI is (ADR 0051). OSV-Scanner is the
   binary `scripts/bootstrap.sh` fetched into `.runtime/`, checked against its pinned SHA-256
   before every scan.
+- `pnpm pr:gate <PR>`: waits for the pull request's CI and OSV-Scanner runs on its head commit
+  (every 30 s, 30 minutes at most), prints each verdict with its link, and exits 0 only when
+  both passed on the commit that is still the PR's head. It starts nothing and posts nothing.
+  Needs `gh`, signed in. Its exit codes:
+  - 0: both workflows passed on the PR's head commit.
+  - 1: a run did not succeed (its conclusion is named: failure, cancelled, timed_out…), or the
+    PR moved on to another commit while the gate waited; run it again for the new head.
+  - 2: a workflow had no run from the pull request on the head commit 2 minutes in (it is
+    named; a push starts one), or the runs were still going after 30 minutes.
+  - 3: `gh` couldn't ask GitHub: it isn't installed, isn't signed in, can't reach GitHub, or
+    GitHub answered with an error.
+  - 4: a bad argument (not a pull request number), or no such pull request in this checkout's
+    repository.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
@@ -76,6 +89,8 @@ The merge gate on each pull request is GitHub CI (ADR 0051): the CI and OSV-Scan
 run on every pull request to `main`, and a PR merges when CI's `check` job and OSV-Scanner's
 `scan` pass on its head commit. A new push to the PR cancels the run it replaces. Both workflows
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
+`pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
+one command (ticket 313).
 Before each push, the pre-push hook runs `pnpm check` (lint, typecheck, unit tests) locally
 (PRINCIPLES.md 6); the browser tests run on GitHub.
 
