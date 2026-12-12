@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   GATE_WORKFLOWS,
@@ -6,6 +8,7 @@ import {
   type WorkflowRun,
   waitForGate,
 } from "../scripts/pr-gate-lib.ts";
+import { gitEnv } from "../src/server/git-env.ts";
 
 /**
  * Ticket 313: `pnpm pr:gate <PR>` waits for the pull request's CI and OSV-Scanner verdict on its
@@ -169,5 +172,111 @@ describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313
         "OSV-Scanner has no run from the pull request on 0123456 after 2 minutes; a PR opened before GitHub CI ran on pull requests needs a push to start one",
     });
     expect(github.now()).toBe(2 * 60_000);
+  });
+});
+
+/** What `execFileSync("gh", …)` throws when gh exits non-zero, with what gh printed. */
+function ghExited(status: number, stderr: string): Error {
+  return Object.assign(new Error(`Command failed: gh api\n${stderr}`), {
+    status,
+    stderr,
+  });
+}
+
+describe("pnpm pr:gate says why when gh can't answer (ticket 313)", () => {
+  const cases: [string, Error, number, string][] = [
+    [
+      "gh isn't installed",
+      Object.assign(new Error("spawnSync gh ENOENT"), { code: "ENOENT" }),
+      3,
+      "gh, the GitHub CLI, isn't installed or isn't on PATH",
+    ],
+    [
+      "gh isn't signed in",
+      ghExited(
+        4,
+        "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n",
+      ),
+      3,
+      "gh isn't signed in to GitHub: run gh auth login",
+    ],
+    [
+      "gh's token was refused",
+      ghExited(1, "gh: Bad credentials (HTTP 401)\n"),
+      3,
+      "gh isn't signed in to GitHub: run gh auth login",
+    ],
+    [
+      "GitHub can't be reached",
+      ghExited(
+        1,
+        "error connecting to api.github.example.test\ncheck your internet connection or https://status.example.test\n",
+      ),
+      3,
+      "couldn't reach GitHub: error connecting to api.github.example.test",
+    ],
+    [
+      "GitHub answers with an error",
+      ghExited(1, "gh: Server Error (HTTP 502)\n"),
+      3,
+      "gh failed: gh: Server Error (HTTP 502)",
+    ],
+    [
+      "there is no such pull request",
+      ghExited(1, "gh: Not Found (HTTP 404)\n"),
+      4,
+      "no pull request #314 in this checkout's GitHub repository",
+    ],
+  ];
+
+  for (const [when, error, code, message] of cases)
+    test(`when ${when}, it exits ${code} and says so`, async () => {
+      const github = fakeGitHub({ runs: () => [] });
+      github.head = () => {
+        throw error;
+      };
+      expect(await waitForGate(314, github)).toEqual({ code, message });
+    });
+
+  test("gh failing on a later poll ends the wait the same way", async () => {
+    const github = fakeGitHub({
+      runs: (ms) => {
+        if (ms >= 60_000)
+          throw ghExited(1, "error connecting to api.github.example.test\n");
+        return [run("ci.yml", "in_progress"), run("osv-scanner.yml", "in_progress")];
+      },
+    });
+    expect(await waitForGate(314, github)).toEqual({
+      code: 3,
+      message: "couldn't reach GitHub: error connecting to api.github.example.test",
+    });
+  });
+});
+
+describe("pnpm pr:gate's exit codes from the command line (ticket 313)", () => {
+  const root = resolve(import.meta.dirname, "..");
+  const gate = (args: string[], env: NodeJS.ProcessEnv = {}) =>
+    spawnSync(process.execPath, ["scripts/pr-gate.ts", ...args], {
+      cwd: root,
+      env: gitEnv(env),
+      encoding: "utf8",
+    });
+
+  test("a bad argument exits 4 with the usage", () => {
+    for (const args of [[], ["abc"], ["0"], ["3.5"]]) {
+      const result = gate(args);
+      expect(result.status).toBe(4);
+      expect(result.stderr).toBe(
+        `pr:gate: usage: pnpm pr:gate <PR>, a pull request number, not "${args[0] ?? ""}"\n`,
+      );
+    }
+  });
+
+  test("with no gh to run, it exits 3 and says so, with no stack trace", () => {
+    const result = gate(["314"], { PATH: "/nonexistent" });
+    expect(result.status).toBe(3);
+    expect(result.stderr).toBe(
+      "pr:gate: gh, the GitHub CLI, isn't installed or isn't on PATH\n",
+    );
   });
 });
