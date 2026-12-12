@@ -10,6 +10,7 @@ import {
   shiftDuring,
   shiftSinceLoad,
 } from "./motion.ts";
+import { untilGrillPromptShows } from "./session.ts";
 
 /**
  * Ticket 242 (spec 238, ADR 0046): Idea chips answer the touch, and a running Session's dot
@@ -37,7 +38,10 @@ interface Board {
   run: (title: string) => Promise<string>;
 }
 
-/** A Workspace whose Ideas go to Grill, where each opens a Session of the fake Claude Code. */
+/**
+ * A Workspace whose Ideas go to Grill, where each opens a Session of the fake Claude Code, ready
+ * for keys once `run` returns.
+ */
 async function workspace(): Promise<Board> {
   const ws = (
     await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
@@ -54,6 +58,7 @@ async function workspace(): Promise<Board> {
       { flowId: grill.id },
     );
     if (!moved.body.sessionId) throw new Error(`${title} opened no Session`);
+    await untilGrillPromptShows(h, moved.body.sessionId);
     return moved.body.sessionId;
   };
   return { ws, grill: grill.id, run };
