@@ -287,3 +287,152 @@ async function stageNamed(name: string) {
   if (!stage) throw new Error(`No ${name} Stage`);
   return stage;
 }
+
+/** An Idea, by its id, as the Host has it. */
+async function ideaOnHost(id: string) {
+  const state = await h.api<{
+    ideas: { id: string; title: string; notes: string }[];
+  }>("GET", "/api/state");
+  const idea = state.body.ideas.find((each) => each.id === id);
+  if (!idea) throw new Error(`No Idea ${id}`);
+  return idea;
+}
+
+test("an Idea's title left while the Host is lost waits, keeps the text, and saves once it's back", async ({
+  page,
+}) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    { title: "Dark mode" },
+  );
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  const title = sheet.getByRole("textbox", { name: "Title" });
+  await expect(title).toBeVisible();
+
+  let back = async () => {};
+  const goingOff = await shiftDuring(page, async () => {
+    back = await loseTheHost(page);
+  });
+  expect(goingOff).toBeLessThan(0.001);
+  // Typing is the Device's own, so the field stays live; it says its save waits.
+  await expect(title).toBeEditable();
+  await expect(title).toHaveAccessibleDescription(/waits for the Host/i);
+  await title.fill("Dark mode, everywhere");
+  await title.blur();
+  // Nothing was sent, so nothing failed.
+  await expect(page.locator("[data-callout]")).toHaveCount(0);
+  await expect(title).toHaveValue("Dark mode, everywhere");
+
+  await back();
+  await expect
+    .poll(async () => (await ideaOnHost(idea.body.id)).title)
+    .toBe("Dark mode, everywhere");
+  await expect(title).not.toHaveAccessibleDescription(/waits for the Host/i);
+  await expect(title).toHaveValue("Dark mode, everywhere");
+});
+
+test("an edit held while the Host is lost outlives the sheet and a reload, and saves once it's back", async ({
+  page,
+}) => {
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${workspaceId}/ideas`,
+    { title: "Dark mode" },
+  );
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  const notes = sheet.getByRole("textbox", { name: "Notes" });
+  await expect(notes).toBeVisible();
+
+  const start = await h.down();
+  await expect(hostNotice(page)).toBeVisible();
+  await notes.fill("Follow the Device's Appearance");
+  await notes.blur();
+  // Opened again while the Host is still lost, the sheet shows what is held.
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("textbox", { name: "Notes" }),
+  ).toHaveValue("Follow the Device's Appearance");
+  // A reload keeps it on the Device; the Host isn't asked until it answers.
+  await page.reload();
+  await expect(hostNotice(page)).toBeVisible();
+  await start();
+  await expect
+    .poll(async () => (await ideaOnHost(idea.body.id)).notes, { timeout: 15_000 })
+    .toBe("Follow the Device's Appearance");
+});
+
+test("a Workspace's name waits for the Host, and its Overrides are off", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Workspace settings" }).click();
+  const sheet = page.getByRole("dialog", { name: "Workspace settings" });
+  const name = sheet.getByRole("textbox", { name: "Name" });
+  await expect(name).toBeVisible();
+  const model = sheet.getByRole("combobox", { name: "Model" }).first();
+  await expect(model).toBeEnabled();
+
+  const back = await loseTheHost(page);
+  await expect(name).toBeEditable();
+  await expect(name).toHaveAccessibleDescription(/waits for the Host/i);
+  // An Override is a choice saved as it is made: off, as a Stage's Launch options are.
+  await expect(model).toBeDisabled();
+  await expect(model).toHaveAccessibleDescription(/waits for the Host/i);
+  await name.fill("alpha two");
+  await name.press("Enter");
+  await expect(page.locator("[data-callout]")).toHaveCount(0);
+
+  await back();
+  await expect(model).toBeEnabled();
+  await expect
+    .poll(async () => {
+      const state = await h.api<{ workspaces: { id: string; name: string }[] }>(
+        "GET",
+        "/api/state",
+      );
+      return state.body.workspaces.find((w) => w.id === workspaceId)?.name;
+    })
+    .toBe("alpha two");
+});
+
+test("a Route's name waits for the Host, said at its Routes row", async ({ page }) => {
+  await page.goto(`${h.base}/settings`);
+  await page
+    .getByRole("list", { name: "Stages" })
+    .getByRole("link", { name: /^Review / })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Review" });
+  const name = editor
+    .getByRole("list", { name: "Review Routes" })
+    .getByRole("textbox", { name: "Route name" })
+    .first();
+  await expect(name).toBeVisible();
+
+  const back = await loseTheHost(page);
+  await expect(name).toBeEditable();
+  await expect(name).toHaveAccessibleDescription(/waits for the Host/i);
+  const routes = editor.getByRole("group", { name: "Routes" });
+  await expect(routes.getByText(WAITS).first()).toBeVisible();
+  await name.fill("Merged and shipped");
+  await name.blur();
+  await expect(page.locator("[data-callout]")).toHaveCount(0);
+
+  await back();
+  await expect
+    .poll(
+      async () =>
+        (await stageNamed("Review")) as unknown as { routes: { name: string }[] },
+    )
+    .toMatchObject({
+      routes: expect.arrayContaining([
+        expect.objectContaining({ name: "Merged and shipped" }),
+      ]),
+    });
+});
