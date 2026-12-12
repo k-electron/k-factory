@@ -183,6 +183,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Context fill / Plan usage        | `Gauge` / `ChartNoAxesColumn`                      |
 | Skills setup                     | `WandSparkles`                                     |
 | A folder on the Host             | `Folder`                                           |
+| A page's Sections index          | `ListTree`                                         |
 | Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
@@ -330,7 +331,8 @@ everywhere (25): Add decision picks its Flow the same way.
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
   sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
   or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
-  page, which shows this language as the app draws it, by these section numbers (ticket 201). Opening a
+  page, which shows this language as the app draws it, by these section numbers (ticket 201), and
+  `/settings/design#3.10` one section of it (ticket 266). Opening a
   sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves
   nothing behind (ADR 0044).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
@@ -339,6 +341,12 @@ everywhere (25): Add decision picks its Flow the same way.
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
   meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.
+- **Sections of a long page.** A page the Owner comes to for one of many sections (the Design
+  page) gives each section an address by its number, and its heading links to it. A Sections index
+  of rows opens the page, each a link, under its part, with a filter (2, "Going into one of many
+  things"; 3.11); the page's sticky bar has a Sections link back to it. Going to a section
+  replaces the address, so Back and Up still leave the page in one step; it lands where the page's
+  content starts, gliding within two screens and cross-fading past them (1.6). Never a Select.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
   sits one level down, never off the phone (4).
 
