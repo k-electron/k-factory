@@ -28,7 +28,7 @@ const ALLOWED: Placeholders = {
  */
 const at = "@";
 const PRIVATE = {
-  email: `kim${at}acme.io`,
+  email: `kim${at}acme.test`,
   tailnet: ["mini", "tail1234", "ts", "net"].join("."),
   mac: ["", "Users", "kim", "code"].join("/"),
   linux: ["", "home", "kim"].join("/"),
@@ -59,7 +59,7 @@ describe("tracked text names nothing private", () => {
   it("fails a real-looking email, with its file and line", () => {
     const problems = scan(`# Setup\n\nSet the login to ${PRIVATE.email}.\n`);
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toMatch(/^docs\/setup\.md:3 private email: kim@acme\.io — /);
+    expect(problems[0]).toMatch(/^docs\/setup\.md:3 private email: kim@acme\.test — /);
   });
 
   it("fails a real-looking tailnet host", () => {
