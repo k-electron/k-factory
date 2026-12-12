@@ -27,7 +27,7 @@ The repo is public. Never put real hostnames, tailnet names, logins, emails or p
 issues, PRs, commits, docs or screenshots, and call the person "the Owner": the rules and
 placeholders are in `docs/agents/docs.md` (Public text).
 
-Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included.
+Build and test locally before pushing: the pre-push hook runs `pnpm check:all`, browser tests included (a push that only deletes branches runs nothing).
 The merge gate on each pull request is a `pnpm ci:local` pass posted on its head commit;
 GitHub CI runs only after the merge to `main` (`CONTRIBUTING.md`).
 

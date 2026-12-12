@@ -8,7 +8,7 @@ import {
   TerminalSquare,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, useEffect, useId, useState } from "react";
+import { type CSSProperties, Fragment, useEffect, useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
@@ -38,6 +39,7 @@ import { useAction, useFailureAt } from "../action";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
+import { stagger, useFirstDraw } from "../decoration";
 import {
   canCarryOn,
   endingWords,
@@ -55,7 +57,7 @@ import {
   moveOffers,
   moveTargets,
 } from "../move";
-import { moveLabel, pickerValueOf, placeLabel } from "../place";
+import { isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
@@ -125,6 +127,9 @@ function IdeaPanes({
   recovering: boolean;
   onRecover: (on: boolean) => void;
 }) {
+  // The sections rise in once the sheet has slid up, on opening only: never on a refresh from
+  // the Host, nor on coming back from Recover (ticket 243, design language 3.12).
+  const opening = useFirstDraw({ after: "open" });
   return recovering ? (
     <RecoverPane idea={idea} onBack={() => onRecover(false)} />
   ) : (
@@ -132,20 +137,52 @@ function IdeaPanes({
       state={state}
       workspace={workspace}
       idea={idea}
+      opening={opening}
       onRecover={() => onRecover(true)}
     />
   );
+}
+
+/** The sheet's sections in order: each rises at its own step, six steps in all. */
+const SECTION_STEPS = [
+  "fields",
+  "tickets",
+  "decision",
+  "session",
+  "history",
+  "actions",
+] as const;
+type Section = (typeof SECTION_STEPS)[number];
+
+/** How a section of the sheet, and the Separator above it, rise in: its class and its step. */
+type Rising = { className?: string; style?: CSSProperties };
+
+/**
+ * The header's wash in the Idea's Flow colour, the colour its chip's dot shows: Decor blue for
+ * an Idea in the Idea queue, Done or on no Flow (ticket 243, design language 3.12).
+ */
+function washOf(idea: Idea, flows: AppState["flows"]): CSSProperties {
+  const flow =
+    isQueued(idea) || idea.doneAt !== null
+      ? undefined
+      : flows.find((each) => each.id === idea.flowId);
+  return flow
+    ? ({ "--decor-wash-colour": `var(--flow-${flow.color})` } as CSSProperties)
+    : {};
 }
 
 function IdeaDetails({
   state,
   workspace,
   idea,
+  opening,
   onRecover,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea;
+  /** Whether the sheet is opening, so the sections there now rise in. */
+  opening: boolean;
   onRecover: () => void;
 }) {
   const stage = state.stages.find((s) => s.id === idea.stageId);
@@ -156,10 +193,32 @@ function IdeaDetails({
   const moves = state.moves.filter((m) => m.ideaId === idea.id);
   const opens = state.sessionOpens.filter((o) => o.ideaId === idea.id);
 
+  // The sections there when the sheet opens rise in, each with the Separator above it, at its
+  // own step in the sheet's order; one that arrives later, with new state, just shows.
+  const present = {
+    fields: true,
+    tickets: idea.tickets.length > 0,
+    decision: Boolean(idea.issue) && idea.doneAt === null,
+    session: true,
+    history: opens.length > 0 || moves.length > 0,
+    actions: true,
+  };
+  const [atOpening] = useState(present);
+  const riseOf = (name: Section, className?: string): Rising =>
+    opening && atOpening[name]
+      ? {
+          className: cn(className, "decor-rise"),
+          style: stagger(SECTION_STEPS.indexOf(name), { after: "open" }),
+        }
+      : { className };
+  const separator = (name: Section) => <Separator {...riseOf(name)} />;
+
   return (
     <>
-      <SheetHeader>
-        <SheetTitle>{idea.title}</SheetTitle>
+      {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
+      {/* Its text stops short of the Close button, so no line runs under it. */}
+      <SheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
+        <SheetTitle className="tracking-title">{idea.title}</SheetTitle>
         <SheetDescription>
           {idea.doneAt !== null
             ? "Done"
@@ -171,43 +230,50 @@ function IdeaDetails({
       </SheetHeader>
       <AppSheetBody>
         <IdeaFields
+          rise={riseOf("fields")}
           idea={idea}
           stages={state.stages}
           flows={state.flows}
           continuedAt={(stageId) => continuedSession(idea, stageId, state)}
         />
-        {idea.tickets.length > 0 ? (
+        {present.tickets ? (
           <>
-            <Separator />
-            <TicketList tickets={idea.tickets} />
+            {separator("tickets")}
+            <div {...riseOf("tickets")}>
+              <TicketList tickets={idea.tickets} />
+            </div>
           </>
         ) : null}
-        {idea.issue && idea.doneAt === null ? (
+        {present.decision ? (
           <>
-            <Separator />
-            <AddDecision idea={idea} flows={state.flows} />
+            {separator("decision")}
+            <div {...riseOf("decision")}>
+              <AddDecision idea={idea} flows={state.flows} />
+            </div>
           </>
         ) : null}
-        <Separator />
+        {separator("session")}
         {stage ? (
           <OpenSession
             key={`${idea.id}:${stage.id}`}
+            rise={riseOf("session")}
             idea={idea}
             workspace={workspace}
             stage={stage}
             last={last}
           />
         ) : (
-          <p className="text-muted-foreground text-sm">
+          <p {...riseOf("session", "text-muted-foreground text-sm")}>
             {idea.doneAt !== null
               ? "The Idea is Done. Move it back onto a Stage to open a Session for it."
               : "Move the Idea onto a Stage to open a Session for it."}
           </p>
         )}
-        {opens.length > 0 || moves.length > 0 ? (
+        {present.history ? (
           <>
-            <Separator />
+            {separator("history")}
             <History
+              rise={riseOf("history")}
               moves={moves}
               opens={opens}
               sessions={sessions}
@@ -215,8 +281,8 @@ function IdeaDetails({
             />
           </>
         ) : null}
-        <Separator />
-        <div className="grid gap-2">
+        {separator("actions")}
+        <div {...riseOf("actions", "grid gap-2")}>
           <Button variant="outline" className="w-full" onClick={onRecover}>
             <LifeBuoy /> Recover
           </Button>
@@ -228,11 +294,13 @@ function IdeaDetails({
 }
 
 function IdeaFields({
+  rise,
   idea,
   stages,
   flows,
   continuedAt,
 }: {
+  rise: Rising;
   idea: Idea;
   stages: AppState["stages"];
   flows: AppState["flows"];
@@ -269,7 +337,7 @@ function IdeaFields({
   const starts = locked ? [] : flowStarts(idea, flows);
   const childrenOpen = stillOpenWords(idea.children);
   return (
-    <FieldGroup>
+    <FieldGroup className={rise.className} style={rise.style}>
       {locked ? (
         <Alert>
           <Lock />
@@ -444,11 +512,13 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
 }
 
 function OpenSession({
+  rise,
   idea,
   workspace,
   stage,
   last,
 }: {
+  rise: Rising;
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
@@ -467,7 +537,11 @@ function OpenSession({
   const continuesRunning = policy === "continue" && last?.state === "running";
 
   return (
-    <section className="grid gap-4" aria-label="Open a Session">
+    <section
+      className={cn("grid gap-4", rise.className)}
+      style={rise.style}
+      aria-label="Open a Session"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-medium">{stage.name}: open a Session</h2>
         {last && last.state !== "stopped" ? (
@@ -525,11 +599,13 @@ function LaunchSummary({ launch }: { launch: LaunchOptions }) {
 
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 function History({
+  rise,
   moves,
   opens,
   sessions,
   stages,
 }: {
+  rise: Rising;
   moves: Move[];
   opens: SessionOpen[];
   sessions: Session[];
@@ -547,7 +623,11 @@ function History({
     [...opens].reverse().map((open) => [open.sessionId, open.id]),
   );
   return (
-    <section className="grid gap-2" aria-label="History">
+    <section
+      className={cn("grid gap-2", rise.className)}
+      style={rise.style}
+      aria-label="History"
+    >
       <h2 className="font-medium">History</h2>
       <ItemGroup>
         {events.map((event) =>
