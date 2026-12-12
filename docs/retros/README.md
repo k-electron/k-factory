@@ -1,6 +1,6 @@
 # Retros
 
-One short retro after each merged ticket: what went well, what went badly, and one change to how the next ticket is built. Karim asked for these on 10 Dec 2026.
+One short retro after each merged ticket: what went well, what went badly, and one change to how the next ticket is built. The Owner asked for these on 10 Dec 2026.
 
 Each retro also says whether the UX drifted: a call the docs didn't cover, a rule the checks missed, or a control chosen from what was on screen rather than from what the Owner is trying to do (the UI choice check in `docs/agents/ux.md`, ADR 0047). The next PR adds the missing principle, rule or check (ADR 0030).
 
