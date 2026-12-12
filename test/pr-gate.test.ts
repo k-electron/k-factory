@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { GATE_WORKFLOWS, gateVerdict, type WorkflowRun } from "../scripts/pr-gate-lib.ts";
+import {
+  GATE_WORKFLOWS,
+  type GateIo,
+  gateVerdict,
+  type WorkflowRun,
+  waitForGate,
+} from "../scripts/pr-gate-lib.ts";
 
 /**
  * Ticket 313: `pnpm pr:gate <PR>` waits for the pull request's CI and OSV-Scanner verdict on its
@@ -101,5 +107,56 @@ describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
     expect(gateVerdict([passed, failed, osv], HEAD).state).toBe("pass");
     const rerun = run("ci.yml", "in_progress", { created_at: "2026-12-12T21:40:00Z" });
     expect(gateVerdict([passed, failed, rerun, osv], HEAD).state).toBe("running");
+  });
+});
+
+/**
+ * A made-up GitHub for the wait: what the PR's head is and which runs GitHub lists, at each
+ * moment of a clock that only moves when the gate sleeps between polls.
+ */
+function fakeGitHub(at: {
+  head?: (ms: number) => string;
+  runs: (ms: number) => WorkflowRun[];
+}): GateIo & { printed: string[] } {
+  let clock = 0;
+  const printed: string[] = [];
+  return {
+    head: () => (at.head ?? (() => HEAD))(clock),
+    runs: (sha) => at.runs(clock).filter((each) => each.head_sha === sha),
+    now: () => clock,
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    log: (line) => printed.push(line),
+    printed,
+  };
+}
+
+describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313)", () => {
+  test("exits 0 once both workflows pass on the head commit", async () => {
+    const github = fakeGitHub({
+      runs: (ms) =>
+        ms < 60_000
+          ? [run("ci.yml", "in_progress"), run("osv-scanner.yml", "queued")]
+          : [run("ci.yml", "success"), run("osv-scanner.yml", "success")],
+    });
+    expect(await waitForGate(314, github)).toEqual({ code: 0 });
+  });
+
+  test("a push to the PR while it waits ends the wait with exit 1: the PR moved on", async () => {
+    const NEW = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const github = fakeGitHub({
+      // The PR moves on at the same moment the runs on its old head pass.
+      head: (ms) => (ms < 60_000 ? HEAD : NEW),
+      runs: (ms) =>
+        ms < 60_000
+          ? [run("ci.yml", "in_progress"), run("osv-scanner.yml", "in_progress")]
+          : [run("ci.yml", "success"), run("osv-scanner.yml", "success")],
+    });
+    const end = await waitForGate(314, github);
+    expect(end.code).toBe(1);
+    expect(end.message).toBe(
+      "PR #314 moved on from 0123456 to aaaaaaa while the gate waited; run pnpm pr:gate 314 again for its new head",
+    );
   });
 });
