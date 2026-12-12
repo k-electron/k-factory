@@ -58,8 +58,8 @@ the ticket's docs criteria like any other requirement.
 
 ## Checks
 
-What a machine can check runs in `pnpm check` and `pnpm check:all`, so on every push, in
-`pnpm ci:local` and in CI after each merge, and review is left with whether the words are true.
+What a machine can check runs in `pnpm check` and `pnpm check:all`, so on every push and in the
+merge gate (ADR 0051), and review is left with whether the words are true.
 `test/docs-rule.test.ts` holds this file's wiring: a section per step, the pointers to it and the
 PR template's Docs line. The spec's docs checks join it as their tickets land: links, anchors
 and images that resolve, screenshots that are shown and under their size limit, public text
@@ -69,9 +69,10 @@ as "the UI changed but the docs didn't" is not a check: most UI changes need no 
 ## Merge
 
 The merge and its clearing up are one step. The Owner: "Make branch and worktree clear up also a
-standard in-tandem exercise". With the merge, the PR's branch is deleted on GitHub and locally,
-and its worktree removed; any issue the PR closes that GitHub didn't close is closed. None of it
-waits for a later sweep.
+standard in-tandem exercise". GitHub deletes a merged PR's head branch itself (the repo's
+delete-on-merge setting is on), so with the merge the local branch is deleted and its worktree
+removed, and any issue the PR closes that GitHub didn't close is closed. None of it waits for a
+later sweep.
 
 ## Retro
 

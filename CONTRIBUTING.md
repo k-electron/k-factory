@@ -61,8 +61,9 @@ a change with nothing to say says "no docs" and why (ADR 0049). How each step ca
 rules for public text, are in `docs/agents/docs.md`.
 
 The docs are the README, `docs/setup.md`, `docs/recovery.md`, this file, and the user guide in
-`docs/guide/` with its pictures in `docs/screenshots/` as their tickets add them. Why things are as they are stays in the
-records: `GLOSSARY.md`, `docs/adr/`, `docs/ux-principles.md` and `docs/design-language.md`.
+`docs/guide/` with its pictures in `docs/screenshots/` as their tickets add them. Why things are
+as they are stays in the records: `GLOSSARY.md`, `docs/adr/`, `docs/ux-principles.md` and
+`docs/design-language.md`.
 
 ## Work flow
 
