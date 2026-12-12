@@ -22,7 +22,7 @@ const OLD = "fedcba9876543210fedcba9876543210fedcba98";
 let nextId = 1;
 function run(
   workflow: "ci.yml" | "osv-scanner.yml",
-  outcome: "success" | "failure" | "cancelled" | "in_progress" | "queued",
+  outcome: "success" | "failure" | "cancelled" | "timed_out" | "in_progress" | "queued",
   extra: Partial<WorkflowRun> = {},
 ): WorkflowRun {
   const id = nextId++;
@@ -161,6 +161,16 @@ describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313
     expect(end.message).toBe(
       "PR #314 moved on from 0123456 to aaaaaaa while the gate waited; run pnpm pr:gate 314 again for its new head",
     );
+  });
+
+  test("a run that ended in anything but success exits 1, saying it did not succeed and how it ended", async () => {
+    const github = fakeGitHub({
+      runs: () => [run("ci.yml", "timed_out"), run("osv-scanner.yml", "cancelled")],
+    });
+    expect(await waitForGate(314, github)).toEqual({
+      code: 1,
+      message: "CI did not succeed (timed_out); OSV-Scanner did not succeed (cancelled)",
+    });
   });
 
   test("a workflow with no run after 2 minutes ends the wait with exit 2, though the other still runs", async () => {
