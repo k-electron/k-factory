@@ -31,6 +31,13 @@ Host dependencies for development: tmux and git.
   test counts on that PR; it refuses from a working tree with changes or from a commit that
   isn't the PR's head. OSV-Scanner is the binary `scripts/bootstrap.sh` fetched into
   `.runtime/`, checked against its pinned SHA-256 before every scan.
+- `pnpm docs:screenshots`: makes the docs' screenshots in `docs/screenshots/` again from
+  seeded placeholder data, on a phone, light and dark. Run it when a change alters a screen a
+  picture shows (`pnpm test:e2e` fails on it with a diff image), and commit the new pictures
+  with the change. A new picture is a line in `SCENES` in
+  `e2e/docs-screenshots-phone.spec.ts`, shown by a page in
+  README.md, `docs/guide/` or `docs/*.md` and under 200 KB, or `pnpm check` fails. The
+  pictures are compared on Linux only.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
