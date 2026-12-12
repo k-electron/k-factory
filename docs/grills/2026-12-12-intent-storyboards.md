@@ -5,7 +5,8 @@ below marked **(stand-in)** is the agent's, taken from VISION.md, PRINCIPLES.md,
 `docs/ux-principles.md`, `docs/design-language.md`, ADRs 0028 to 0030, 0046 and 0047, GLOSSARY.md,
 the open `ux-audit` tickets (#254 to #264) and the Owner's words quoted here. Calls that only the
 Owner can make are listed apart at the end, each with the default this draft proposes. Nothing
-here is the Owner's answer until the Owner says so.
+here is the Owner's answer until the Owner says so. The Owner answered one of them on Dec 12
+(call 2, "shades"); the rest were not put to the Owner and take their defaults.
 
 ## The Owner's words
 
@@ -162,6 +163,11 @@ each step's decoration names its §3.12 building block. Two rules per Storyboard
   A step that needs a block §3.12 lacks adds it to the design language first (ADR 0030). Reduced
   motion stays in the checks and out of the pictures shown to the Owner.
 
+"Shades" was the one word the docs didn't settle: §1.5 keeps the page flat, so it went to the
+Owner as call 2, and the Owner answered "Shadows and shades". Elevation and tonal shades join
+decoration, inside Primer in both Appearances, and §1.5's flat rule changes as call 2 records.
+Each step's decoration in a Storyboard names its elevation and shade as it names its §3.12 block.
+
 **9. How is it held from inception?** (stand-in) The same seven points as ADR 0030, one level up:
 
 - **Grill:** names the Intents the work serves, or adds one, and records the steps it changes.
@@ -185,9 +191,11 @@ each step's decoration names its §3.12 building block. Two rules per Storyboard
 **10. In what order, and what runs beside the work in flight?** (stand-in)
 
 1. This grill, ADR 0048 and the glossary terms (this branch). The Owner's calls below.
+   ADR 0048 stays a draft until the spec's docs ticket makes it final.
 2. A spec, then a docs ticket: the Storyboard template and index, `docs/agents/ux.md`, AGENTS.md,
-   CLAUDE.md, CONTRIBUTING.md and the design language's head pointing at Storyboards.
-3. In parallel: the Storyboards, four docs tickets by Job (Check and Answer; Review and Steer;
+   CLAUDE.md, CONTRIBUTING.md and the design language's head pointing at Storyboards, and §1.5's
+   elevation and shades (call 2).
+3. In parallel: the elevation and shade tokens with their Design page section; the Storyboards, four docs tickets by Job (Check and Answer; Review and Steer;
    Capture and Intervene; Configure), each written as built, then as designed, each graded by the
    outside reviewer; and one ticket for the Storyboard e2e harness, walking Intents as built.
 4. The audit tickets, each as soon as its Intent's Storyboard merges; #257, #262 and #263 reshaped
@@ -204,24 +212,53 @@ has no line about designing the way through, and only the Owner adds principles 
 
 ## The Owner's calls
 
-Each has the default this draft uses until the Owner answers.
+Each has the default this draft proposed. Call 2 went to the Owner and is answered; the others
+were not put to the Owner, so their defaults stand until the Owner says otherwise.
 
 1. **A real iPhone.** The builder and its reviewers can't hold a phone. Will the Owner walk the
    changed Storyboards on the iPhone, and how often? Default: after each wave of merged UI work the
    builder lists the Intents that changed, each with its steps, and the Owner walks them when it
    suits; notes become tickets. Not a gate on any merge (ADR 0030 turned down a per-spec sign-off).
+   **Default stands.**
 2. **"Shades".** Design language §1.5 keeps the page flat: only what floats gets a shadow. If the
    Owner means shadows and depth on the page itself, that changes Primer's flat look, which only
-   the Owner can judge. Default: tints and depth within §1.5 as it stands (washes, glows, shadows on
-   what floats), no shadow on the flat page.
+   the Owner can judge. Proposed default: tints and depth within §1.5 as it stands (washes, glows,
+   shadows on what floats), no shadow on the flat page.
+   **Answered by the Owner, Dec 12.** Asked whether "shades" meant shadows, given that the design
+   language keeps pages flat, the Owner answered:
+
+   > Shadows and shades
+
+   So the flat-page default goes. Shadows (elevation) and tonal shades are decoration, under the
+   Owner's earlier rule for it: "Allow decorative colors, gradients, glows, motion etc. Make sure
+   it visually plays nice with our theme and color scheme." What follows is the stand-in's reading
+   of how, for ADR 0048 and the design language's §1.5:
+   - **Elevation.** Surfaces may rest above the page, not only float over it. Five levels, each a
+     token with its own light and dark value taken from Primer's shadows: resting (a card or chip
+     on the page), raised (a card lifted under a mouse), floating (popovers, menus, a Select's
+     list), overlay (sheets and dialogs) and dragged (a chip in a drag). Nothing names a shadow of
+     its own. A dark page barely shows a shadow, so in dark an elevated surface also takes a
+     lighter shade: there, height reads as much by tone as by shadow.
+   - **Shades.** Tonal steps of the neutral surfaces, each a token per Appearance from Primer's
+     own: a well set into the page, a band (a sheet's header, a group's ground) and an elevated
+     face. A surface may also shade from its colour towards a step, top-lit, in OKLCH. A shade is
+     neutral, or Decor at the wash alpha; a shade of a meaning colour is a mark and stays where
+     §1.1 puts it.
+   - **Within the rules.** Borders stay where they show a control's edge (3:1); a shadow adds
+     depth and never replaces one. Text on every shade and over every shading's worst point keeps
+     4.5:1, markers 3:1, in both Appearances, tested as the Decor blends are. Elevation and shade
+     never mark status, selection or focus (Selected stays `accent` with its border, focus stays
+     `ring`). Box-shadow never animates: a change of level fades a shadow layer by opacity while
+     the surface moves by transform (§1.6 rule 1). Page notices stay flat bands (ADR 0040), and
+     §3.12's "never" list holds for shadows and shades too.
 3. **The Intent list.** These are the Owner's goals, so the Owner confirms them, chiefly the two
    not built (be told when something needs me; capture from anywhere). Default: the eighteen above,
-   the two unbuilt ones as future Storyboards.
+   the two unbuilt ones as future Storyboards. **Default stands.**
 4. **Outside review.** Is a fresh-context agent that built nothing "outside" enough? Default: yes,
-   plus the Owner's iPhone walk in call 1.
+   plus the Owner's iPhone walk in call 1. **Default stands.**
 5. **A thirteenth principle.** Whether "every Intent has a designed way through before its
    screens" belongs in PRINCIPLES.md, which only the Owner changes. Default: it lives in
-   ux-principles and ADR 0048, not PRINCIPLES.md.
+   ux-principles and ADR 0048, not PRINCIPLES.md. **Default stands.**
 
 ## The stand-in's own calls
 

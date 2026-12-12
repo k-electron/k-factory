@@ -1,7 +1,9 @@
 # 48. Every Intent has a Storyboard before its screens
 
 Draft, from the grill of 12 Dec 2026 (`docs/grills/2026-12-12-intent-storyboards.md`). Five calls
-there are the Owner's; this draft takes their defaults until the Owner answers.
+there are the Owner's. The Owner answered one ("shades", call 2: "Shadows and shades"); the other
+four were not put to the Owner and take their defaults. It becomes final in the docs ticket of the
+spec that follows it.
 
 The Owner asked: "For each 'intent' the best visual workflow must be designed. For each action the
 perfect shadcn component. Beautiful motion and transitions and colors, glows, shades, animations,
@@ -38,6 +40,30 @@ audit were also graded only by the agent that built them.
   in the spec's first ticket, before its screens; each UI ticket names its Intent and steps and
   passes its Storyboard e2e; review checks the steps against the Storyboard; the retro asks whether
   the way through drifted.
+- **Shadows and shades are decoration.** Asked whether "shades" meant shadows, given that the
+  design language kept the page flat, the Owner answered "Shadows and shades". So the flat page
+  goes, under the Owner's rule for decoration (ADR 0046: "Make sure it visually plays nice with our
+  theme and color scheme"), and §1.5 changes from "the page is flat and borders separate it" to
+  this:
+  - **Elevation** is five levels, each a token with a light and a dark value taken from Primer's
+    own shadows: _resting_ (a card or chip on the page), _raised_ (a card lifted under a mouse),
+    _floating_ (popovers, menus, a Select's list), _overlay_ (sheets and dialogs) and _dragged_
+    (a chip in a drag). Nothing outside `components/ui/` names a shadow of its own. Since a shadow
+    barely shows on a dark page, an elevated surface in dark also takes a lighter shade.
+  - **Shades** are tonal steps of the neutral surfaces, each a token per Appearance from Primer's
+    own: _inset_ (a well set into the page), _band_ (a sheet's header, a group's ground) and
+    _raised_ (an elevated surface's face). A surface may also shade from its own colour towards a
+    step, lit from the top, in OKLCH. A shade is neutral, or Decor at the wash alpha; a shade of a
+    meaning colour is a mark and keeps to §1.1.
+  - **Within the contrast rules.** Text on every shade, and over the worst point of every
+    shading, keeps 4.5:1 and markers 3:1, in both Appearances, tested as the Decor blends are. A
+    border that shows a control's edge stays at 3:1: a shadow adds depth and never replaces it.
+  - **Never as meaning.** Elevation and shade never mark status, selection or focus: Selected
+    stays `accent` with its border, focus stays `ring`. Page notices stay flat bands (ADR 0040),
+    and §3.12's "never" list holds for shadows and shades as it does for washes and glows.
+  - **Smooth.** Box-shadow never animates: a change of level fades a pre-drawn shadow layer by
+    opacity while the surface moves by transform (§1.6 rule 1).
+  A Storyboard names each step's elevation and shade as it names its §3.12 block.
 - **An outside review.** A reviewer that built none of it, with a fresh context, gets the
   Storyboard, the docs and the saved pictures, not the code or the builder's notes, and grades each
   step. Its findings block like any review's. The Owner walks the changed Storyboards on a real
@@ -53,6 +79,12 @@ audit were also graded only by the agent that built them.
   frames drift from the app. A walk of the real app can't drift without failing.
 - **The Owner signs off each Storyboard.** ADR 0030 turned down a per-spec sign-off; the Owner asked
   to send feedback, not be a step. The iPhone walk is the Owner's, on the Owner's time.
+- **Keep the page flat ("shades" as tints only).** The grill's default, since Primer is flat and
+  §1.5 said so. The Owner answered "Shadows and shades", so depth on the page is in.
+- **Shadows of any size where a screen wants one.** Tailwind's own `shadow-md` and `shadow-lg`
+  are what floats wear today. Without levels, each screen picks its own depth and the dark
+  Appearance, where a black shadow vanishes, gets none; five tokens per Appearance hold it to
+  Primer.
 - **Close the open audit tickets into the Storyboards.** Each was found on real screens; they stay
   tickets, each naming its Intent, and the three on shared places are reshaped once their
   Intents' Storyboards are drawn.
@@ -64,5 +96,9 @@ audit were also graded only by the agent that built them.
 - `docs/agents/ux.md`, AGENTS.md, CLAUDE.md, CONTRIBUTING.md and the design language's head point at
   Storyboards in the first ticket of the spec that follows this ADR.
 - A check holds the index and the Storyboard files and e2e to one another.
+- §1.5 of the design language changes in the spec's docs ticket; the elevation and shade tokens,
+  their contrast tests and a Design page section follow in its own ticket, and what floats today
+  moves onto them. Screens take resting elevation and shades step by step, as their Storyboards
+  design them, not in one sweep.
 - Intent and Storyboard are glossary words; ADR 0047's first question is about an action, so
   `docs/agents/ux.md` renames it.
