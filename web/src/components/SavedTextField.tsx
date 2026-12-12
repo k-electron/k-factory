@@ -69,13 +69,16 @@ export function useSavedText({
     }
   };
   return {
-    value: text,
-    onChange: (event: { target: { value: string } }) => setText(event.target.value),
-    onFocus: () => {
-      typing.current = true;
+    /** The props for the Input or Textarea. */
+    field: {
+      value: text,
+      onChange: (event: { target: { value: string } }) => setText(event.target.value),
+      onFocus: () => {
+        typing.current = true;
+      },
+      onBlur: leave,
+      "aria-describedby": host.describedBy,
     },
-    onBlur: leave,
-    "aria-describedby": host.describedBy,
     /** Why the last save failed, for the field's Callout. */
     error: saving.error ?? heldFailure,
     /** Whether its save waits for the Host, and the id of the line that says so. */
@@ -113,7 +116,7 @@ export function SavedTextField({
   /** What the Owner should know about its value now, as FieldDescriptions, under it. */
   notes?: ReactNode;
 }) {
-  const { error, host, ...field } = useSavedText({
+  const { field, error, host } = useSavedText({
     at,
     saved,
     trim: kind === "line",

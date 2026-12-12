@@ -99,11 +99,7 @@ function RouteRow({
   const down = saves.at(`${route.id}-down`);
   const removing = saves.at(`${route.id}-remove`);
   const going = saves.at(`${route.id}-to`);
-  const {
-    error,
-    host: _host,
-    ...name
-  } = useSavedText({
+  const { field: name, error } = useSavedText({
     at: { on: "route", id: route.id, field: "name" },
     saved: route.name,
   });
