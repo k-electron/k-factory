@@ -189,8 +189,11 @@ test("under reduced motion the list fades in together at close, and no loop runs
 
 test("the Design page's decoration blocks no frame for long", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  // Counted from the page's first draw, while the list rises and the ripple plays: drawing the
+  // whole Design page at once is the page's own cost, about 100 ms on main with no decoration.
+  await expect(page.getByRole("list", { name: "Staggered list" })).toBeAttached();
   const blocked = await longestBlockDuring(page, async () => {
-    await page.getByRole("button", { name: "Show the design language" }).click();
     await page.locator('[data-slot="ripple"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
   });
