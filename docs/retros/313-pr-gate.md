@@ -14,6 +14,14 @@
   with a script no one could review. A rule that every merge depends on belongs in the repo
   from the start.
 
+**What review found**
+
+- The gate read the PR's head once, so a push during the wait could pass a commit that was no
+  longer the head; a workflow with no run beside one still running waited out the 30 minutes;
+  every `gh` error escaped as a stack trace; and the loop that held those decisions had no
+  test. The loop now takes a made-up GitHub in its tests, re-reads the head on each poll,
+  names the workflow with no run at 2 minutes, and states an exit code for each `gh` failure.
+
 **UX drift:** none; no screen changes.
 
 **Change**

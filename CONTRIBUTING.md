@@ -35,8 +35,17 @@ Host dependencies for development: tmux and git.
   before every scan.
 - `pnpm pr:gate <PR>`: waits for the pull request's CI and OSV-Scanner runs on its head commit
   (every 30 s, 30 minutes at most), prints each verdict with its link, and exits 0 only when
-  both passed: 1 on a failure or a cancel, 2 when no run came or the wait ran out. It starts
-  nothing and posts nothing. Needs `gh`, signed in.
+  both passed on the commit that is still the PR's head. It starts nothing and posts nothing.
+  Needs `gh`, signed in. Its exit codes:
+  - 0: both workflows passed on the PR's head commit.
+  - 1: a run did not succeed (its conclusion is named: failure, cancelled, timed_out…), or the
+    PR moved on to another commit while the gate waited; run it again for the new head.
+  - 2: a workflow had no run from the pull request on the head commit 2 minutes in (it is
+    named; a push starts one), or the runs were still going after 30 minutes.
+  - 3: `gh` couldn't ask GitHub: it isn't installed, isn't signed in, can't reach GitHub, or
+    GitHub answered with an error.
+  - 4: a bad argument (not a pull request number), or no such pull request in this checkout's
+    repository.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
