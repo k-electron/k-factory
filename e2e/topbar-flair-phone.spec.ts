@@ -11,7 +11,7 @@ import {
   setPageHidden,
   shiftDuring,
 } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, untilGrillPromptShows } from "./session.ts";
 
 /**
  * Ticket 244 (spec 238, ADR 0046): every TopBar's lower edge is a gradient hairline, from the
@@ -85,7 +85,7 @@ async function workspace(): Promise<string> {
     .body.id;
 }
 
-/** A Session of the fake Claude Code at Grill for a new Idea on the Workspace. */
+/** A Session of the fake Claude Code at Grill for a new Idea on the Workspace, ready for keys. */
 async function runningSession(title = "Alpha") {
   const ws = await workspace();
   const grill = (await h.state()).flows.find((flow) => flow.name === "Grill");
@@ -101,6 +101,7 @@ async function runningSession(title = "Alpha") {
     },
   );
   if (!moved.body.sessionId) throw new Error(`${title} opened no Session`);
+  await untilGrillPromptShows(h, moved.body.sessionId);
   return { ws, idea, session: moved.body.sessionId };
 }
 
