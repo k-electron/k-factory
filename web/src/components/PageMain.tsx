@@ -1,4 +1,5 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { crossFade, easingCurve, motionToken, reducedMotion } from "../motion";
 
 /**
@@ -6,15 +7,24 @@ import { crossFade, easingCurve, motionToken, reducedMotion } from "../motion";
  * Settings). While a notice shows in the TopBar's slot it lies over the top of this content, so
  * nothing shifts as it comes (design language 1.6, rule 3); the content gains room at its top as
  * tall as what the notice covers, so the Owner can scroll it out from under the notice (ticket
- * 227).
+ * 227). `className` adds to its own, as Home's `relative isolate` for its wash does.
  */
-export function PageMain({ children }: { children: ReactNode }) {
+export function PageMain({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   const scroller = useRef<HTMLElement>(null);
   useNoticeRoom(scroller);
   return (
     <main
       ref={scroller}
-      className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+      className={cn(
+        "flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
+        className,
+      )}
     >
       {children}
     </main>
@@ -60,9 +70,15 @@ function useNoticeRoom(scroller: RefObject<HTMLElement | null>): void {
       return Math.max(0, Math.ceil(top - box.getBoundingClientRect().top));
     };
 
-    /** Where the content ends, from the top of what scrolls, without the padding below it. */
+    /**
+     * Where the content ends, from the top of what scrolls, without the padding below it. What
+     * lies over the content out of its flow (Home's wash, an empty state leaving) is not content:
+     * the room never moves it.
+     */
     const contentEnd = (): number => {
-      const ends = [...box.children].map((child) => child.getBoundingClientRect().bottom);
+      const ends = [...box.children]
+        .filter((child) => getComputedStyle(child).position !== "absolute")
+        .map((child) => child.getBoundingClientRect().bottom);
       return (
         Math.max(box.getBoundingClientRect().top, ...ends) -
         box.getBoundingClientRect().top +

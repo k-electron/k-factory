@@ -69,9 +69,11 @@ describe("the Design page copies no value", () => {
 
   it("gives every colour the app defines a role, once", () => {
     const roles = COLOUR_ROLES.flatMap((role) => role.tokens);
-    // The radius is a shape, and shadcn's sidebar tokens colour no component the app uses.
+    // The radius is a shape, the wash alpha a strength, and shadcn's sidebar tokens colour no
+    // component the app uses.
     const colours = lightTokens().filter(
-      (token) => token !== "radius" && !token.startsWith("sidebar"),
+      (token) =>
+        !["radius", "decor-wash-alpha"].includes(token) && !token.startsWith("sidebar"),
     );
     expect([...roles].sort()).toEqual([...new Set(colours)].sort());
   });

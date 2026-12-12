@@ -1,4 +1,4 @@
-import { FolderGit2, Plus, Settings } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,17 +11,28 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
+import { stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
 import { navigate } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { FirstRunPicture } from "./EmptyPicture";
+import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
+import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
 export function HomePage({ state }: { state: AppState }) {
   const [creating, setCreating] = useState(false);
+  // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
+  const firstDraw = useFirstDraw();
+  // The first run's empty state fades out where it was as the first Workspace arrives, and the
+  // list that takes its place fades in (ticket 248).
+  const empty = usePresence(state.workspaces.length === 0);
+  const [listFadesIn] = useState(() => state.workspaces.length === 0);
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -55,14 +66,22 @@ export function HomePage({ state }: { state: AppState }) {
           </>
         }
       />
-      <PageMain>
-        {state.workspaces.length === 0 ? (
-          <Empty>
+      <PageMain className="relative isolate">
+        <HomeWash />
+        {empty === "gone" ? null : (
+          <Empty
+            inert={empty === "leaving"}
+            aria-hidden={empty === "leaving" || undefined}
+            className={cn(empty === "leaving" && "decor-leave absolute inset-x-3 top-3")}
+          >
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FolderGit2 />
+              {/* A folder becoming a Metro line, drawn in once (ticket 248). */}
+              <EmptyMedia className="max-w-full">
+                <FirstRunPicture />
               </EmptyMedia>
-              <EmptyTitle>No Workspaces yet</EmptyTitle>
+              <EmptyTitle className="font-semibold text-2xl tracking-display">
+                No Workspaces yet
+              </EmptyTitle>
               <EmptyDescription>
                 Point a Workspace at a project folder, then drop Ideas into its Idea
                 queue.
@@ -74,17 +93,31 @@ export function HomePage({ state }: { state: AppState }) {
               </Button>
             </EmptyContent>
           </Empty>
-        ) : (
-          <ul className="mx-auto grid max-w-3xl gap-2 md:grid-cols-2">
-            {state.workspaces.map((workspace) => {
+        )}
+        {state.workspaces.length === 0 ? null : (
+          <ul
+            className={cn(
+              "mx-auto grid max-w-3xl gap-2 md:grid-cols-2",
+              listFadesIn && "decor-appear",
+            )}
+          >
+            {state.workspaces.map((workspace, index) => {
               const ideas = state.ideas.filter(
                 (idea) => idea.workspaceId === workspace.id,
               );
               const inIdeaQueue = ideas.filter(isQueued).length;
               const done = ideas.filter((idea) => idea.doneAt !== null).length;
               return (
-                <li key={workspace.id}>
-                  <ButtonCard className="gap-1 py-4">
+                <li
+                  key={workspace.id}
+                  data-slot="workspace-card"
+                  className={cn(firstDraw && "decor-rise")}
+                  style={stagger(index)}
+                >
+                  {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
+                      it presses in (ticket 240, design language 1.5). */}
+                  <ButtonCard className="decor-lift decor-press gap-1 py-4">
+                    <span aria-hidden className="decor-glow" />
                     <CardHeader className="px-4">
                       <CardTitle className="flex items-center gap-2">
                         <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
@@ -102,6 +135,13 @@ export function HomePage({ state }: { state: AppState }) {
                         {ideas.length - inIdeaQueue - done} on the Pipeline
                       </CardDescription>
                     </CardHeader>
+                    {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
+                        Missing Workspace has only its Badge and words. */}
+                    {workspace.missing ? null : (
+                      <div className="mt-1 px-4">
+                        <PipelinePicture state={state} workspaceId={workspace.id} />
+                      </div>
+                    )}
                   </ButtonCard>
                 </li>
               );
