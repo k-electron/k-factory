@@ -22,7 +22,7 @@ Dec 12, as the repo was about to be made public (the Owner made it public later 
 - Once all these docs are published, they must stay current alongside development.
 - Docs are updated as part of each change, never as a separate follow-up task.
 
-Earlier, on the minutes running out (#250), the Owner decided to run CI locally instead.
+Earlier, on the minutes running out (#250): CI would therefore have to run on the local machine instead.
 PRINCIPLES.md 6, which still holds: "Build and test locally more; GitHub CI/CD on project-level
 branch merges, to avoid wasting CI."
 
