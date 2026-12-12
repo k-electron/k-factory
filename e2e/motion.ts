@@ -54,9 +54,19 @@ export async function recordMotion(context: BrowserContext) {
       const duration = animation.effect.getComputedTiming().duration;
       return typeof duration === "number" ? duration : 0;
     };
+    // A transition's own duration: the one listed at its property, or at the shorthand it is a
+    // longhand of, or at "all".
+    const transitionMs = (el, property) => {
+      const style = getComputedStyle(el);
+      const properties = style.transitionProperty.split(", ");
+      const durations = style.transitionDuration.split(", ");
+      const shorthand = property.replace(/^border-(top|right|bottom|left)-color$/, "border-color");
+      const at = [property, shorthand, "all"].map((each) => properties.indexOf(each)).find((i) => i >= 0) ?? 0;
+      return parseFloat(durations[at % durations.length]) * 1000;
+    };
     addEventListener("transitionrun", (event) => {
       window.__moved.push({ kind: "transition", on: name(event.target), properties: [event.propertyName],
-        durationMs: parseFloat(getComputedStyle(event.target).transitionDuration) * 1000 });
+        durationMs: transitionMs(event.target, event.propertyName) });
     }, true);
     addEventListener("animationstart", (event) => {
       for (const animation of event.target.getAnimations()) {
@@ -82,11 +92,19 @@ export function recorded(page: Page): Promise<Motion[]> {
   return page.evaluate("window.__moved");
 }
 
+/**
+ * A longhand of an allowed shorthand counts as the shorthand: a transition of `border-color`
+ * runs, and is reported, as its four sides.
+ */
+const allowed = (property: string) =>
+  ALLOWED.has(property) ||
+  ALLOWED.has(property.replace(/^border-(top|right|bottom|left)-color$/, "border-color"));
+
 /** Each recorded animation that changed a property outside rule 1, for a readable failure. */
 export function outsideTheRule(all: Motion[]): string[] {
   return all.flatMap((each) =>
     each.properties
-      .filter((property) => !ALLOWED.has(property))
+      .filter((property) => !allowed(property))
       .map((property) => `${each.kind} of ${property} on ${each.on}`),
   );
 }
@@ -135,4 +153,83 @@ export async function longestBlockDuring(
   await act();
   await page.waitForTimeout(400);
   return page.evaluate(() => (window as unknown as { __blocked: number }).__blocked);
+}
+
+/** A loop that runs now: an animation that repeats for ever (ticket 239). */
+export interface Loop {
+  /** The element's aria-label or `data-slot`, and its pseudo-element if the loop is on one. */
+  on: string;
+  /** The CSS animation's name, or a scripted one's id. */
+  name: string;
+}
+
+/**
+ * Every animation on the page that repeats for ever and is playing now, paused ones left out
+ * (design language 1.6, rule 13). A loop that runs while the page is hidden, off-screen or
+ * under reduced motion shows up here.
+ */
+export function runningLoops(page: Page): Promise<Loop[]> {
+  return page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.playState === "running" &&
+          animation.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
+      )
+      .map((animation) => {
+        const effect = animation.effect as KeyframeEffect;
+        const el = effect.target;
+        const label =
+          el?.getAttribute("aria-label") ||
+          el?.getAttribute("data-slot") ||
+          el?.tagName ||
+          "";
+        return {
+          on: `${label}${effect.pseudoElement ?? ""}`,
+          name: (animation as CSSAnimation).animationName ?? animation.id,
+        };
+      }),
+  );
+}
+
+/**
+ * Tells the page it is hidden, or shown again, as a phone does when the Owner switches to
+ * another app: `document.visibilityState` reads so, and `visibilitychange` fires.
+ */
+export async function setPageHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate((hidden) => {
+    const state = hidden ? "hidden" : "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => state,
+    });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+
+/**
+ * The layout shift since the page loaded, summed over every shift: for a first draw, where
+ * nothing was on the page to watch before it.
+ */
+export function shiftSinceLoad(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        new PerformanceObserver((list, observer) => {
+          observer.disconnect();
+          done(
+            list
+              .getEntries()
+              .reduce(
+                (sum, entry) => sum + (entry as unknown as { value: number }).value,
+                0,
+              ),
+          );
+        }).observe({ type: "layout-shift", buffered: true });
+        // With no shift at all the observer never reports.
+        setTimeout(() => done(0), 200);
+      }),
+  );
 }
