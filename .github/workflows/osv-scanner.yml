@@ -1,17 +1,25 @@
 # Scans pnpm-lock.yaml (dev dependencies included) for known vulnerabilities with Google's
-# OSV-Scanner (PRINCIPLES.md 5), after each merge to main and weekly, so a vulnerability
-# published after a merge is still found; `pnpm ci:local` runs the same scan on each pull
-# request. It fails the run when it finds one. Accepted findings go in osv-scanner.toml.
+# OSV-Scanner (PRINCIPLES.md 5): on each pull request to main, as part of its merge gate, after
+# each merge to main, and weekly, so a vulnerability published after a merge is still found
+# (ADR 0051). It fails the run when it finds one. Accepted findings go in osv-scanner.toml.
 name: OSV-Scanner
 
-# Not on pull requests: `pnpm ci:local` scans there as part of the merge gate (ticket 250). Run
-# by hand from the Actions tab if needed (ticket 276).
+# On each pull request to main, on main after each merge, weekly, and by hand from the Actions
+# tab (ticket 310).
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   schedule:
     - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
+
+# A new push to a pull request cancels the scan of the commit it replaced; on main and on the
+# weekly run each commit has its own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
