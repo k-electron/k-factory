@@ -10,7 +10,7 @@
 
 - The harness's folders live under a throwaway `/tmp/kf-test-…` folder, so the first pictures showed a path that changed every run and looked like a real one. The spec now shows the harness's root as `/Users/owner` in every read the page makes, the same placeholder Home the docs use; the server is untouched.
 - The board opened on the Flow of the last Idea moved (Wayfinder), not Grill, and the tap that picked Grill left a focus ring in the picture. The scene picks the tab and then drops focus.
-- The pictures had to wait for the visual flair (#275) before their baselines were final, since flair changes how every pictured screen looks.
+- The pictures had to wait for the visual flair (#275) before their baselines were final, since flair changes how every pictured screen looks. Merging main after it landed failed both pictures on the TopBar's hairline and the tabs' underline, which is the check working; `pnpm docs:screenshots` made them again.
 
 **Docs drift:** none. The README shows the board, CONTRIBUTING lists `pnpm docs:screenshots` and when to run it, in this PR.
 
