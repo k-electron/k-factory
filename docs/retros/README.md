@@ -4,4 +4,4 @@ One short retro after each merged ticket: what went well, what went badly, and o
 
 Each retro also says whether the UX drifted: a call the docs didn't cover, a rule the checks missed, or a control chosen from what was on screen rather than from what the Owner is trying to do (the UI choice check in `docs/agents/ux.md`, ADR 0047). The next PR adds the missing principle, rule or check (ADR 0030).
 
-Each retro also says whether the merged branch and its worktree were cleared up with the merge, not later (ADR 0049).
+Each retro also answers **did the docs drift?**: a page the change made untrue, a picture that no longer matches, or a change that shipped without its docs (`docs/agents/docs.md`). A stale page is fixed in the next PR, and a drift a machine could have caught gets a check there. And it says whether the merged branch and its worktree were cleared up with the merge, not later (ADR 0049).
