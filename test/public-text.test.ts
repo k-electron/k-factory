@@ -19,7 +19,7 @@ const ALLOWED: Placeholders = {
   emails: ["noreply@github.com", "noreply@anthropic.com"],
   tailnetNames: ["<your-host>.<tailnet>.ts.net", "<host>.<tailnet>.ts.net"],
   tailnetSuffix: ".example.ts.net",
-  homeNames: ["owner", "owner-old", "you", "<you>", "<name>"],
+  homeNames: ["owner", "owner-old", "<you>", "<name>"],
 };
 
 /**
