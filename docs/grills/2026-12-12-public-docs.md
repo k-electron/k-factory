@@ -154,17 +154,17 @@ linked, not repeated.
 **12. How is it organised?** (stand-in) By what the Owner does, using the seven Jobs of
 `docs/ux-principles.md` (Strategy), most frequent first, after a first-day page:
 
-| Page                     | What it covers                                                                                                   |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `README.md` (the index)  | One line per page, and how the guide's words map to the glossary                                                 |
-| `first-day.md`           | From the address setup.md prints to the first Grill: open it on a phone, add a Workspace, Skills setup, an Idea |
-| `check.md`               | Does anything need me: Home, the board, Waiting, the meters, the page title                                      |
-| `answer.md`              | Reply to a Waiting Session: the Reading view, the Compose field, the Terminal view, Smart typing                 |
-| `review.md`              | See what an agent did: the Idea's sheet, its Issue, Tickets, Child Ideas, History, past conversations           |
-| `steer.md`               | Move an Idea: Flows and Metro lines, Routes, the Stage picker, dragging, Done and Finished                       |
-| `capture.md`             | Add an Idea, notes, the Idea queue, picking a Flow                                                               |
-| `intervene.md`           | Close, Stop, Carry on, Recover, Save to a branch, the Host lost; links docs/recovery.md for the last resort       |
-| `configure.md`           | Settings: Stages, Prompts and Return Prompts, Session policy, Launch options, Routes, Flows' lines, Overrides, Appearance, the Update |
+| Page                    | What it covers                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md` (the index) | One line per page, and how the guide's words map to the glossary                                                                      |
+| `first-day.md`          | From the address setup.md prints to the first Grill: open it on a phone, add a Workspace, Skills setup, an Idea                       |
+| `check.md`              | Does anything need me: Home, the board, Waiting, the meters, the page title                                                           |
+| `answer.md`             | Reply to a Waiting Session: the Reading view, the Compose field, the Terminal view, Smart typing                                      |
+| `review.md`             | See what an agent did: the Idea's sheet, its Issue, Tickets, Child Ideas, History, past conversations                                 |
+| `steer.md`              | Move an Idea: Flows and Metro lines, Routes, the Stage picker, dragging, Done and Finished                                            |
+| `capture.md`            | Add an Idea, notes, the Idea queue, picking a Flow                                                                                    |
+| `intervene.md`          | Close, Stop, Carry on, Recover, Save to a branch, the Host lost; links docs/recovery.md for the last resort                           |
+| `configure.md`          | Settings: Stages, Prompts and Return Prompts, Session policy, Launch options, Routes, Flows' lines, Overrides, Appearance, the Update |
 
 Each page opens with the job in one sentence, then the tasks in it as headed steps, each with
 what you see, what to tap and what happens, and one or two phone screenshots, light only.
