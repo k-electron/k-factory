@@ -50,7 +50,6 @@ describe("the docs rule reaches every step (ADR 0049)", () => {
     const merge = section(DOCS_RULE, "## Merge");
     expect(merge).toMatch(/branch/);
     expect(merge).toMatch(/worktree/);
-    expect(section(DOCS_RULE, "## Retro")).toMatch(/did the docs drift\?/);
   });
 
   it("CLAUDE.md, AGENTS.md and CONTRIBUTING.md point every session at it", () => {
@@ -67,6 +66,7 @@ describe("the docs rule reaches every step (ADR 0049)", () => {
   });
 
   it("the retros ask whether the docs drifted", () => {
+    expect(section(DOCS_RULE, "## Retro")).toMatch(/did the docs drift\?/);
     expect(read("docs/retros/README.md")).toMatch(/did the docs drift\?/);
   });
 });
