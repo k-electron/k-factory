@@ -101,7 +101,13 @@ function prose(markdown: string): { line: number; raw: string; text: string }[] 
   return markdown.split("\n").flatMap((raw, index) => {
     const opener = /^\s{0,3}(`{3,}|~{3,})/.exec(raw)?.[1];
     if (fence !== undefined) {
-      if (opener?.[0] === fence[0] && opener.length >= fence.length) fence = undefined;
+      if (
+        opener !== undefined &&
+        opener[0] === fence[0] &&
+        opener.length >= fence.length
+      ) {
+        fence = undefined;
+      }
       return [];
     }
     if (opener !== undefined) {

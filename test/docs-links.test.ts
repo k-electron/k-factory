@@ -1,18 +1,15 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { gitEnv } from "../src/server/git-env.ts";
 import { brokenDocLinks } from "./docs-links.ts";
+import { ROOT, trackedFiles } from "./sources.ts";
 
 /**
  * Ticket 295: every relative link, `#anchor` and image in the docs a reader opens resolves,
  * so a broken one fails `pnpm check` instead of waiting for a reviewer. External links are
  * never fetched.
  */
-const ROOT = join(import.meta.dirname, "..");
-
 /** The pages checked: the README, the user guide and the top-level docs. */
 const isDocsPage = (path: string) =>
   path === "README.md" ||
@@ -38,10 +35,7 @@ const SETUP = "# Setup\n\n## Install on the Mac\n\nSteps.\n";
 
 describe("docs links, anchors and images resolve", () => {
   it("passes on the repo as it is", () => {
-    const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, env: gitEnv() })
-      .toString()
-      .split("\0")
-      .filter(Boolean);
+    const tracked = trackedFiles();
     expect(brokenDocLinks(ROOT, tracked, tracked.filter(isDocsPage))).toEqual([]);
   });
 

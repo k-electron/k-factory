@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { gitEnv } from "../src/server/git-env.ts";
 import { type Placeholders, privateText } from "./public-text.ts";
+import { ROOT, trackedFiles } from "./sources.ts";
 
 /**
  * Ticket 295: the repo is public, so no tracked file may name a real email, tailnet host or
@@ -23,8 +22,6 @@ const ALLOWED: Placeholders = {
   homeNames: ["owner", "owner-old", "you", "<you>", "<name>"],
 };
 
-const ROOT = join(import.meta.dirname, "..");
-
 /**
  * Private-looking strings for the planted cases, put together at run time so this file
  * doesn't hold them.
@@ -41,10 +38,7 @@ const scan = (text: string, file = "docs/setup.md") => privateText(file, text, A
 
 describe("tracked text names nothing private", () => {
   it("passes on every tracked text file as it is", () => {
-    const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, env: gitEnv() })
-      .toString()
-      .split("\0")
-      .filter(Boolean);
+    const tracked = trackedFiles();
     const problems = tracked.flatMap((file) => {
       const bytes = readFileSync(join(ROOT, file));
       return bytes.includes(0) ? [] : privateText(file, bytes.toString("utf8"), ALLOWED);

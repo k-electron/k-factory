@@ -1,5 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { gitEnv } from "../src/server/git-env.ts";
+
+/** The repo's root. */
+export const ROOT = join(import.meta.dirname, "..");
 
 /** The web app's source, which the source scans read. */
 export const WEB = join(import.meta.dirname, "..", "web", "src");
@@ -22,4 +27,12 @@ export function offenders(pattern: RegExp, files: string[]): string[] {
         pattern.test(line) ? [`${relative(WEB, file)}:${index + 1}`] : [],
       ),
   );
+}
+
+/** Every file git tracks in the repo, as a path from its root. */
+export function trackedFiles(): string[] {
+  return execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, env: gitEnv() })
+    .toString()
+    .split("\0")
+    .filter(Boolean);
 }
