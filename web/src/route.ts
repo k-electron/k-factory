@@ -71,9 +71,6 @@ export function pageOf(route: Route): string {
   }
 }
 
-/** Which way a page change goes: forward into a place, back up to where it belongs. */
-export type { Step } from "./pageTransition.ts";
-
 /** How far down each page sits under Home, which its TopBar's Up climbs. */
 const LEVEL: Record<Route["page"], number> = {
   home: 0,
