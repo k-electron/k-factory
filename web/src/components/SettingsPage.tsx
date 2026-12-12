@@ -8,6 +8,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
+import { useFirstDraw } from "../decoration";
 import { closeTo, followLink, navigate, replaceRoute, routePath } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { lastUpdateWords, runningWords } from "../version";
@@ -18,7 +19,7 @@ import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { SavedTextField } from "./SavedTextField";
-import { SettingsSection } from "./SettingsSection";
+import { SettingsFirstDraw, SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
 import { TopBar } from "./TopBar";
 
@@ -26,7 +27,8 @@ import { TopBar } from "./TopBar";
  * Settings (ticket 181): the global Pipeline's Stages as a list, each row opening that Stage's
  * editor in a sheet with its own address, and adding a Stage; then this Device's Appearance,
  * the plan's usage, the Design page and the Host's version. Sections are grouped by heading
- * and space. Changes reach Sessions opened afterwards; running ones keep what they started with.
+ * and space, and rise in on the page's first draw (ticket 246). Changes reach Sessions opened
+ * afterwards; running ones keep what they started with.
  */
 export function SettingsPage({
   state,
@@ -45,29 +47,36 @@ export function SettingsPage({
   useEffect(() => {
     if (stageId !== undefined && !open && !known) replaceRoute({ page: "settings" });
   }, [stageId, open, known]);
+  // The sections rise in once, as Settings is first drawn; a save, a refresh from the Host or
+  // a Stage's editor opening and closing starts nothing (ticket 246).
+  const firstDraw = useFirstDraw();
   return (
     <div className="flex h-full flex-col">
       <TopBar title="Settings" onBack={() => navigate({ page: "home" })} />
       <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-        <SettingsSection
-          id="stages"
-          title="Stages"
-          description="Changes apply to Sessions opened from now on. Running Sessions keep what they started with."
-        >
-          <StageList stages={state.stages} />
-          <AddStageForm />
-        </SettingsSection>
-        <SettingsSection
-          id="flows"
-          title="Flows"
-          description="Each Flow's line on when to pick it, shown when an Idea starts."
-        >
-          <FlowLines flows={state.flows} />
-        </SettingsSection>
-        <AppearanceSection />
-        <PlanUsageSection plan={state.plan} />
-        <DesignSection />
-        <VersionSection />
+        <SettingsFirstDraw.Provider value={firstDraw}>
+          <SettingsSection
+            id="stages"
+            step={0}
+            title="Stages"
+            description="Changes apply to Sessions opened from now on. Running Sessions keep what they started with."
+          >
+            <StageList stages={state.stages} />
+            <AddStageForm />
+          </SettingsSection>
+          <SettingsSection
+            id="flows"
+            step={1}
+            title="Flows"
+            description="Each Flow's line on when to pick it, shown when an Idea starts."
+          >
+            <FlowLines flows={state.flows} />
+          </SettingsSection>
+          <AppearanceSection step={2} />
+          <PlanUsageSection step={3} plan={state.plan} />
+          <DesignSection step={4} />
+          <VersionSection step={5} />
+        </SettingsFirstDraw.Provider>
       </main>
       <StageEditor
         stage={open ?? shown.current}
@@ -136,11 +145,11 @@ function stageSummary(stage: Stage): string {
  * The plan's usage, account-wide (ticket 168): both windows with their reset times, and how
  * old the reading is. Before any reading, or on a plan with no limits, it says why it is empty.
  */
-function PlanUsageSection({ plan }: { plan: AppState["plan"] }) {
+function PlanUsageSection({ step, plan }: { step: number; plan: AppState["plan"] }) {
   const now = usePlanNow(plan);
   const empty = now.fiveHour === null && now.sevenDay === null && now.limited === null;
   return (
-    <SettingsSection id="plan-usage" title="Plan usage">
+    <SettingsSection id="plan-usage" step={step} title="Plan usage">
       {empty ? (
         <p className="text-muted-foreground">
           No usage to show. It shows once a Session has replied, on a plan with usage
@@ -157,10 +166,11 @@ function PlanUsageSection({ plan }: { plan: AppState["plan"] }) {
  * The way to the Design page (ticket 201): a rare job, so one level down here (principles 4
  * and 13).
  */
-function DesignSection() {
+function DesignSection({ step }: { step: number }) {
   return (
     <SettingsSection
       id="design"
+      step={step}
       title="Design"
       description="The design language as k-factory draws it, light and dark."
     >
@@ -176,14 +186,14 @@ function DesignSection() {
 }
 
 /** The commit the Host runs and how its hourly update last went (#8). */
-function VersionSection() {
+function VersionSection({ step }: { step: number }) {
   const [version, setVersion] = useState<VersionInfo>();
   const [error, setError] = useState<string>();
   useEffect(() => {
     api.version().then(setVersion, (caught) => setError((caught as Error).message));
   }, []);
   return (
-    <SettingsSection id="version" title="Version" className="grid gap-1">
+    <SettingsSection id="version" step={step} title="Version" className="grid gap-1">
       {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
       {error && (
         <Alert variant="destructive" role="status">
