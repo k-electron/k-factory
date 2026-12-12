@@ -303,11 +303,11 @@ html[data-page-move="back"] {
 }
 
 /*
- * The first load's waiting TopBar fades away over the page beneath it (rule 9), which takes taps
- * from the start.
+ * The first load's waiting TopBar fades away over the page beneath it, which takes taps from the
+ * start: at `open`, as the content beneath fades in (rule 9).
  */
 .motion-fade-away {
-  animation: motion-fade-out var(--motion-close-duration) var(--motion-close-easing) both;
+  animation: motion-fade-out var(--motion-open-duration) var(--motion-open-easing) both;
 }
 
 /* Under reduced motion a page change only fades, at the close timing (rule 8). */
