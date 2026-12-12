@@ -1,5 +1,5 @@
-// `pnpm ci:local [--comment <PR>]` (ticket 250): while GitHub Actions is off, runs what the CI
-// and OSV-Scanner workflows ran, on this checkout as it is, and exits non-zero when any step
+// `pnpm ci:local [--comment <PR>]` (ticket 250): runs what the CI and OSV-Scanner workflows run
+// after a merge to main, on this checkout as it is, and exits non-zero when any step
 // fails. With `--comment <PR>` it also posts the result on that pull request, but only from a
 // clean checkout on the PR's head commit, because that result is the merge gate
 // (CONTRIBUTING.md). Needs `scripts/bootstrap.sh` (for OSV-Scanner) and
