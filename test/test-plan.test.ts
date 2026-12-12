@@ -143,6 +143,34 @@ describe("the blast-radius plan (ticket 311)", () => {
     }
   });
 
+  test("deleting app code runs every unit test, since no import reaches a deleted file", () => {
+    // `vitest related` can't be given a file that is gone, so the tests that imported it would
+    // never be picked; when unsure, it runs more.
+    for (const file of ["src/server/route.ts", "web/src/drag.ts"]) {
+      const plan = testPlan([file], SOURCES, [file]);
+      expect(plan, file).toMatchObject({
+        static: true,
+        unit: { kind: "all" },
+        e2e: { kind: "all" },
+      });
+      expect(plan.reasons, file).toEqual([
+        `${file}: deleted app code, so every unit test and every browser test runs`,
+      ]);
+    }
+    // One deleted file makes every unit test run, whatever else the change touches.
+    expect(
+      testPlan(
+        ["README.md", "test/route.test.ts", "src/server/route.ts", "src/server/new.ts"],
+        SOURCES,
+        ["src/server/route.ts"],
+      ).unit,
+    ).toEqual({ kind: "all" });
+    // A deleted unit test has nothing left that imports it, and needs nothing more.
+    expect(
+      testPlan(["test/route.test.ts"], SOURCES, ["test/route.test.ts"]).unit,
+    ).toEqual({ kind: "some", files: ["test/route.test.ts", ...READERS] });
+  });
+
   test("a unit test runs itself and the repo readers", () => {
     const plan = testPlan(["test/route.test.ts"], SOURCES);
     expect(plan).toMatchObject({
