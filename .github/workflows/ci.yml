@@ -1,18 +1,22 @@
-# Ran on pull requests to main and on main (now only by hand, below); everything else is checked
-# locally before a push (PRINCIPLES.md 6), and `pnpm ci:local` runs these same checks on a
-# checkout. Ubuntu, with tmux from apt; the Mac-only install steps are checked by hand on the
-# Host.
+# Runs after each merge to main (and by hand), never on a pull request: each PR is checked
+# locally before a push (PRINCIPLES.md 6), and `pnpm ci:local` runs these same checks on its
+# head commit as the merge gate (CONTRIBUTING.md). Ubuntu, with tmux from apt; the Mac-only
+# install steps are checked by hand on the Host.
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
-# minutes: a private repo's runner has 2 vCPUs, so Playwright and Vitest each get one worker
-# there, and one job running everything in series took 10 to 14 minutes (ticket 221). The
-# shards split the suites by test file; together they run every test, and each test gets the
-# same CPU as before. `check` passes only when every other job passed.
+# minutes. The shards were sized for a private repo's 2-vCPU runner, where Playwright and
+# Vitest each got one worker and one job running everything in series took 10 to 14 minutes
+# (ticket 221). A public repo's runner has 4 vCPUs, so each shard now runs Playwright with 2
+# workers and Vitest with 3; the shards stay, since the minutes are free and the split still
+# cuts the wait. They split the suites by test file; together they run every test. `check`
+# passes only when every other job passed.
 name: CI
 
-# Off until the Owner turns it back on: the account's Actions minutes ran out, so the local run
-# of the same checks is the merge gate (ticket 250). Run by hand from the Actions tab if needed.
+# Not on pull requests: `pnpm ci:local` is the gate there (ticket 250). After the merge, this
+# checks main itself; run it by hand from the Actions tab if needed (ticket 276).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
