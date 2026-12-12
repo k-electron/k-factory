@@ -113,10 +113,17 @@ describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
     const suites = runs.filter((command) =>
       command.startsWith("node scripts/test-plan.ts --github --suite "),
     );
-    expect(suites.map((command) => command.split(" ")[4])).toEqual(["unit", "e2e"]);
+    expect(suites.map((command) => command.match(/--suite (\w+)/)?.[1])).toEqual([
+      "unit",
+      "e2e",
+    ]);
     const everything = testPlan(null, { unit: {}, e2e: {} });
     for (const suite of ["unit", "e2e"] as const)
-      checks.push((suiteCommand(everything, suite, "1/1") ?? []).slice(0, -1).join(" "));
+      checks.push(
+        (suiteCommand(everything, suite, "1/1") ?? [])
+          .filter((arg) => !arg.startsWith("--shard="))
+          .join(" "),
+      );
     const local = ciSteps("osv-scanner").map((step) =>
       [step.command, ...step.args].join(" "),
     );

@@ -153,6 +153,34 @@ describe("the blast-radius plan (ticket 311)", () => {
     }
   });
 
+  test("deleting app code runs every unit test, since no import reaches a deleted file", () => {
+    // `vitest related` can't be given a file that is gone, so the tests that imported it would
+    // never be picked; when unsure, it runs more.
+    for (const file of ["src/server/route.ts", "web/src/drag.ts"]) {
+      const plan = testPlan([file], SOURCES, [file]);
+      expect(plan, file).toMatchObject({
+        static: true,
+        unit: { kind: "all" },
+        e2e: { kind: "all" },
+      });
+      expect(plan.reasons, file).toEqual([
+        `${file}: deleted app code, so every unit test and every browser test runs`,
+      ]);
+    }
+    // One deleted file makes every unit test run, whatever else the change touches.
+    expect(
+      testPlan(
+        ["README.md", "test/route.test.ts", "src/server/route.ts", "src/server/new.ts"],
+        SOURCES,
+        ["src/server/route.ts"],
+      ).unit,
+    ).toEqual({ kind: "all" });
+    // A deleted unit test has nothing left that imports it, and needs nothing more.
+    expect(
+      testPlan(["test/route.test.ts"], SOURCES, ["test/route.test.ts"]).unit,
+    ).toEqual({ kind: "some", files: ["test/route.test.ts", ...READERS] });
+  });
+
   test("a unit test runs itself and the repo readers", () => {
     const plan = testPlan(["test/route.test.ts"], SOURCES);
     expect(plan).toMatchObject({
@@ -202,6 +230,24 @@ describe("the blast-radius plan (ticket 311)", () => {
     });
     expect(testPlan(["e2e/motion.ts"], SOURCES).reasons).toEqual([
       "e2e/motion.ts: browser helper used by e2e/board.spec.ts, e2e/drag.spec.ts",
+    ]);
+  });
+
+  test("a file in e2e/ that no spec is found to import runs every spec", () => {
+    // It may be read some other way (a fixture, a dynamic import), so when unsure, it runs more.
+    const sources = {
+      ...SOURCES,
+      e2e: { ...SOURCES.e2e, "e2e/fixture.ts": `export const page = "x";\n` },
+    };
+    const plan = testPlan(["e2e/fixture.ts"], sources);
+    // Like any file in e2e/, it runs only the repo readers that name it (ticket 312).
+    expect(plan).toMatchObject({
+      static: true,
+      unit: { kind: "none" },
+      e2e: { kind: "all" },
+    });
+    expect(plan.reasons).toEqual([
+      "e2e/fixture.ts: browser helper no spec is found to import, so every spec runs",
     ]);
   });
 
@@ -315,6 +361,32 @@ describe("the blast-radius plan (ticket 311)", () => {
       e2e: "false",
       "e2e-shards": "[]",
     });
+  });
+
+  test("the picked browser specs are split across up to four shards, by how many there are", () => {
+    /** Made-up sources with `count` specs that import one helper. */
+    const using = (count: number): TestSources => ({
+      unit: {},
+      e2e: {
+        "e2e/session.ts": `export const open = 1;\n`,
+        ...Object.fromEntries(
+          Array.from({ length: count }, (_, i) => [
+            `e2e/s${String(i).padStart(2, "0")}.spec.ts`,
+            `import { open } from "./session.ts";\n`,
+          ]),
+        ),
+      },
+    });
+    const shards = (count: number) =>
+      githubOutputs(testPlan(["e2e/session.ts"], using(count)))["e2e-shards"];
+    // A handful runs in one shard; more add shards, ten specs to a shard, up to four.
+    expect(shards(1)).toBe('["1/1"]');
+    expect(shards(10)).toBe('["1/1"]');
+    expect(shards(11)).toBe('["1/2","2/2"]');
+    expect(shards(25)).toBe('["1/3","2/3","3/3"]');
+    // A change to a helper most specs use, as e2e/session.ts is.
+    expect(shards(37)).toBe('["1/4","2/4","3/4","4/4"]');
+    expect(shards(78)).toBe('["1/4","2/4","3/4","4/4"]');
   });
 
   test("the run's summary says what was picked and why", () => {

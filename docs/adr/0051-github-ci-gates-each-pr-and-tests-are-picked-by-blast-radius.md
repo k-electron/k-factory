@@ -16,7 +16,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   each pull request to `main`; a PR merges when CI's `check` job and OSV-Scanner's `scan` pass on
   its head commit. A new push cancels the run it supersedes. Both still run on `main` after every
   merge, every test, as the backstop, each merge with its own uncancelled run; OSV-Scanner weekly
-  too. The repo is public, so the runners cost nothing.
+  too. The repo is public, so the runners cost nothing. `pnpm pr:gate <PR>` waits for that
+  verdict and exits 0 only on a pass, so agents gate a merge with a script in the repo (ticket
+  313); it starts and posts nothing, since the runs already show on the PR.
 - **Local checks stay before every push, lighter.** The pre-push hook runs `pnpm check:changed
   --head <commit>` for each pushed commit (ticket 312): the blast-radius plan below for what the
   commit changes since its merge base with `origin/main` (a stale `origin/main` only widens it;
@@ -38,11 +40,14 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
     `test/harness.ts`, `test/sources.ts`, `test/fixtures/`) run everything.
   - `src/` and `web/` are the app: the unit tests that import the file (Vitest's own module
     graph, `vitest related`), the repo readers, and every browser spec, since every spec drives
-    the whole built app and no map from components to specs would stay true.
+    the whole built app and no map from components to specs would stay true. Deleting a file
+    there runs every unit test: `vitest related` can't be given a file that is gone, so the
+    tests that imported it would never be picked.
   - A unit test runs itself, with the repo readers; a browser spec runs itself; another file in
-    `e2e/` runs the specs that import it, directly or through other helpers; a snapshot runs its
-    spec. A file in `e2e/` runs only the repo readers that name it, as docs do (ticket 312): no
-    reader reads `e2e/` today, and running all of them cost a push 26 seconds.
+    `e2e/` runs the specs that import it, directly or through other helpers, and every spec when
+    none is found to (it may be read another way); a snapshot runs its spec. A file in `e2e/`
+    runs only the repo readers that name it, as docs do (ticket 312): no reader reads `e2e/`
+    today, and running all of them cost a push 26 seconds.
   - `osv-scanner.toml` runs no suite: OSV-Scanner runs on every PR anyway.
   - Anything else runs everything, and so does a diff that can't be read or is empty.
 
@@ -53,6 +58,8 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   make it look like a reader (a made-up path in a string), which only runs it more often. On GitHub the change is the merge
   commit against its first parent, exactly what the PR changes on today's `main`; a `plan` job
   writes what it picked and why to the run's summary, and the other jobs run or skip by it.
+  Every spec runs in four browser shards; picked specs run ten to a shard, up to four, so a
+  change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
   Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
   missed. Playwright's browser is cached on the lockfile.
 - **Parallel local runs take one of a few slots** (ticket 312). Two runs in different checkouts
