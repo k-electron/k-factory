@@ -93,7 +93,11 @@ export const WAIT_MS = 30 * 60_000;
 /** How long a run may take to show up after a push before the gate says there is none. */
 export const NO_RUN_MS = 2 * 60_000;
 
-/** Waits for PR `pr`'s verdict on its head commit, polling every 30 s for 30 minutes at most. */
+/**
+ * Waits for PR `pr`'s verdict on its head commit, polling every 30 s for 30 minutes at most. Each
+ * poll reads the head again: a PR that moved on ends the wait, so a commit that is no longer
+ * the head never passes.
+ */
 export async function waitForGate(pr: number, io: GateIo): Promise<GateExit> {
   const sha = io.head();
   io.log(`pr:gate: PR #${pr} at ${sha.slice(0, 7)}`);
@@ -101,6 +105,13 @@ export async function waitForGate(pr: number, io: GateIo): Promise<GateExit> {
   let shown = "";
   for (;;) {
     const verdict = gateVerdict(io.runs(sha), sha);
+    // Read after the runs, so a verdict is only ever acted on while its commit is still the head.
+    const head = io.head();
+    if (head !== sha)
+      return {
+        code: 1,
+        message: `PR #${pr} moved on from ${sha.slice(0, 7)} to ${head.slice(0, 7)} while the gate waited; run pnpm pr:gate ${pr} again for its new head`,
+      };
     const report = verdict.lines.join("\n");
     if (report !== shown) io.log(report);
     shown = report;
