@@ -16,7 +16,8 @@ import { gitEnv } from "../src/server/git-env.ts";
  * Ticket 312 (spec 309, ADR 0051): `pnpm check:changed --head <commit>`, the pre-push check,
  * runs the blast-radius plan for what that commit changes since its merge base with
  * `origin/main`. Each test builds a small repo with the plan's scripts and a stand-in `pnpm`
- * that records what it was asked to run.
+ * that records what it was asked to run. (Its made-up paths name no file of this repo, so the
+ * plan doesn't take this test for a reader of them.)
  */
 
 const SCRIPTS = ["test-plan.ts", "test-plan-lib.ts", "local-slot.ts"];
@@ -65,7 +66,7 @@ function repo() {
   commit(
     {
       "package.json": `{ "type": "module" }\n`,
-      "README.md": "# A repo\n",
+      "NOTES.md": "# A repo\n",
       "src/a.ts": "export const a = 1;\n",
       "test/a.test.ts": `import { a } from "../src/a.ts";\n`,
       "e2e/one.spec.ts": "export {};\n",
@@ -96,17 +97,20 @@ describe("pnpm check:changed (ticket 312)", () => {
   test("a docs-only push runs lint and nothing else", () => {
     const { git, commit, check } = repo();
     git("checkout", "-q", "-b", "work");
-    const head = commit({ "README.md": "# A repo, renamed\n" }, "docs");
+    const head = commit({ "NOTES.md": "# A repo, renamed\n" }, "a docs change");
     const result = check(head);
     expect(result.calls).toEqual(["lint"]);
     expect(result.status).toBe(0);
-    expect(result.output).toContain("README.md: docs, no test reads it");
+    expect(result.output).toContain("NOTES.md: docs, no test reads it");
   });
 
   test("a push of one spec runs lint, typecheck and that spec only", () => {
     const { git, commit, check } = repo();
     git("checkout", "-q", "-b", "work");
-    const head = commit({ "e2e/one.spec.ts": "export const changed = 1;\n" }, "spec");
+    const head = commit(
+      { "e2e/one.spec.ts": "export const changed = 1;\n" },
+      "a spec change",
+    );
     expect(check(head).calls).toEqual([
       "lint",
       "typecheck",
@@ -117,7 +121,7 @@ describe("pnpm check:changed (ticket 312)", () => {
   test("the change is the pushed commit's own since its merge base with origin/main", () => {
     const { git, commit, check } = repo();
     git("checkout", "-q", "-b", "work");
-    const head = commit({ "README.md": "# Docs on the branch\n" }, "docs");
+    const head = commit({ "NOTES.md": "# Docs on the branch\n" }, "a docs change");
     // main moves on with app code the branch doesn't carry: it isn't the push's change.
     git("checkout", "-q", "main");
     commit({ "src/a.ts": "export const a = 2;\n" }, "app");
@@ -129,7 +133,10 @@ describe("pnpm check:changed (ticket 312)", () => {
   test("a failing step fails the check, and the steps after it don't run", () => {
     const { git, commit, check } = repo();
     git("checkout", "-q", "-b", "work");
-    const head = commit({ "e2e/one.spec.ts": "export const changed = 1;\n" }, "spec");
+    const head = commit(
+      { "e2e/one.spec.ts": "export const changed = 1;\n" },
+      "a spec change",
+    );
     const result = check(head, { FAIL_STEP: "typecheck" });
     expect(result.calls).toEqual(["lint", "typecheck"]);
     expect(result.status).not.toBe(0);
@@ -138,7 +145,7 @@ describe("pnpm check:changed (ticket 312)", () => {
   test("without origin/main the diff can't be read, so every local check runs", () => {
     const { git, commit, check } = repo();
     git("update-ref", "-d", "refs/remotes/origin/main");
-    const head = commit({ "README.md": "# Docs\n" }, "docs");
+    const head = commit({ "NOTES.md": "# Docs\n" }, "a docs change");
     expect(check(head).calls).toEqual(["lint", "typecheck", "test"]);
   });
 });
