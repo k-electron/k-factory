@@ -22,5 +22,41 @@ export function motionToken(name: MotionToken): { duration: number; easing: stri
   };
 }
 
+/** How far below where it is laid out `element` is drawn now, part way through a glide or rise. */
+export function drawnBelow(element: Element | null): number {
+  const transform = element ? getComputedStyle(element).transform : "none";
+  return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+}
+
 /** The Owner's device asks for reduced motion: what moves fades in place (rule 8). */
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Cross-fades `content` to where `land` scrolls it, unseen (tickets 235 and 266, design language 1.6):
+ * out at `close`, the scroll set, and back in at `open`. Only opacity changes, never layout.
+ * Returns the fade running, or undefined once landed with nothing left to run.
+ */
+export function crossFade(content: Element, land: () => void): Animation | undefined {
+  const out = motionToken("close");
+  const back = motionToken("open");
+  if (out.duration <= 0) {
+    land();
+    return undefined;
+  }
+  const from = Number(getComputedStyle(content).opacity);
+  const fading = content.animate([{ opacity: from }, { opacity: 0 }], {
+    duration: out.duration,
+    easing: out.easing,
+    fill: "forwards",
+  });
+  fading.onfinish = () => {
+    land();
+    // In before the fade out lets go, so no frame shows it fully seen in between.
+    content.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: back.duration,
+      easing: back.easing,
+    });
+    fading.cancel();
+  };
+  return fading;
+}
