@@ -14,8 +14,9 @@ import {
 } from "../scripts/ci-local-lib.ts";
 
 /**
- * Ticket 250: while GitHub Actions is off, `pnpm ci:local` runs what the CI and OSV-Scanner
- * workflows ran, and its result on a PR's head commit is the merge gate.
+ * Ticket 250: `pnpm ci:local` runs what the CI and OSV-Scanner workflows run, and its result
+ * on a PR's head commit is the merge gate. The workflows run only after the merge to main
+ * (ticket 276).
  */
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -58,17 +59,23 @@ async function run(outcomes: Record<string, { ok: boolean; output?: string }>) {
   return { report, ran };
 }
 
-describe("pnpm ci:local runs what the workflows ran (ticket 250)", () => {
-  test("no workflow starts by itself: each runs only when started by hand", () => {
+describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
+  test("no workflow runs on a pull request: they run after a merge to main (ticket 276)", () => {
     // Every file in the folder, so a workflow added later is held to it too.
     const names = readdirSync(".github/workflows").filter((name) =>
       /\.ya?ml$/.test(name),
     );
     expect(names).toEqual(expect.arrayContaining(["ci.yml", "osv-scanner.yml"]));
+    const onMain = "push:\n    branches: [main]\n";
+    const expected: Record<string, string> = {
+      "ci.yml": `${onMain}  workflow_dispatch:`,
+      "osv-scanner.yml": `${onMain}  schedule:\n    - cron: "17 6 * * 1" # Mondays, 06:17 UTC\n  workflow_dispatch:`,
+    };
     for (const name of names) {
       const workflow = readFileSync(`.github/workflows/${name}`, "utf8");
+      expect(workflow, name).not.toMatch(/pull_request/);
       const triggers = workflow.match(/^on:\n((?: {2}.*\n|\n)*)/m)?.[1] ?? "";
-      expect(triggers.trim(), name).toBe("workflow_dispatch:");
+      if (name in expected) expect(triggers.trim(), name).toBe(expected[name]);
     }
   });
 
