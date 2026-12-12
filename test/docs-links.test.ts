@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { brokenDocLinks } from "./docs-links.ts";
 import { ROOT, trackedFiles } from "./sources.ts";
 
@@ -16,9 +16,15 @@ const isDocsPage = (path: string) =>
   /^docs\/guide\/.+\.md$/.test(path) ||
   /^docs\/[^/]+\.md$/.test(path);
 
+const planted: string[] = [];
+afterAll(() => {
+  for (const root of planted) rmSync(root, { recursive: true, force: true });
+});
+
 /** A throwaway repo of `files` (path to text), all tracked; returns its root. */
 function plant(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "docs-links-"));
+  planted.push(root);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
