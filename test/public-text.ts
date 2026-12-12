@@ -17,7 +17,7 @@ export type TextProblem = string;
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
 const TAILNET = /[\w<>*-]+(?:\.[\w<>*-]+)*\.ts\.net\b/g;
-const HOME = /\/(?:Users|home)\/(<[^>/\s]+>|[^/\s"'`)<>\]]+)/g;
+const PERSONAL_PATH = /\/(?:Users|home)\/(<[^>/\s]+>|[^/\s"'`)<>\]]+)/g;
 
 /** Each rule: what it finds, whether a match is allowed, and how to fix one that isn't. */
 const RULES: {
@@ -47,7 +47,7 @@ const RULES: {
   },
   {
     name: "personal path",
-    pattern: HOME,
+    pattern: PERSONAL_PATH,
     allowed: ([, name], { homeNames }) => homeNames.includes(name ?? ""),
     fix: "use a placeholder account such as /Users/owner or /home/owner",
   },
