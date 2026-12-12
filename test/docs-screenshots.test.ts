@@ -18,7 +18,7 @@ import { afterAll, describe, expect, it } from "vitest";
  */
 const REPO = join(import.meta.dirname, "..");
 
-/** The largest a docs screenshot may be, in bytes, unless its scene's spec says otherwise. */
+/** The largest a docs screenshot may be, in bytes: small enough for a phone to load. */
 const MAX_BYTES = 200 * 1024;
 
 /** The pages that show screenshots: README.md, `docs/*.md` and everything under `docs/guide/`. */
