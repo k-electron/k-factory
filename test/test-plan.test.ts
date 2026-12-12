@@ -332,6 +332,32 @@ describe("the blast-radius plan (ticket 311)", () => {
     });
   });
 
+  test("the picked browser specs are split across up to four shards, by how many there are", () => {
+    /** Made-up sources with `count` specs that import one helper. */
+    const using = (count: number): TestSources => ({
+      unit: {},
+      e2e: {
+        "e2e/session.ts": `export const open = 1;\n`,
+        ...Object.fromEntries(
+          Array.from({ length: count }, (_, i) => [
+            `e2e/s${String(i).padStart(2, "0")}.spec.ts`,
+            `import { open } from "./session.ts";\n`,
+          ]),
+        ),
+      },
+    });
+    const shards = (count: number) =>
+      githubOutputs(testPlan(["e2e/session.ts"], using(count)))["e2e-shards"];
+    // A handful runs in one shard; more add shards, ten specs to a shard, up to four.
+    expect(shards(1)).toBe('["1/1"]');
+    expect(shards(10)).toBe('["1/1"]');
+    expect(shards(11)).toBe('["1/2","2/2"]');
+    expect(shards(25)).toBe('["1/3","2/3","3/3"]');
+    // A change to a helper most specs use, as e2e/session.ts is.
+    expect(shards(37)).toBe('["1/4","2/4","3/4","4/4"]');
+    expect(shards(78)).toBe('["1/4","2/4","3/4","4/4"]');
+  });
+
   test("the run's summary says what was picked and why", () => {
     const summary = planSummary(testPlan(["e2e/drag.spec.ts", "README.md"], SOURCES));
     expect(summary).toBe(
