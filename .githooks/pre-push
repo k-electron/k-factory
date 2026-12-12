@@ -1,5 +1,7 @@
 #!/bin/sh
-# The full local suite, browser tests included, before a push (PRINCIPLES.md 6). Enable with: git config core.hooksPath .githooks
+# The local checks before a push (PRINCIPLES.md 6): lint, typecheck and the unit tests. The
+# browser suite runs on GitHub CI, the merge gate on the pull request (ADR 0051).
+# Enable with: git config core.hooksPath .githooks
 # A push that only deletes branches carries no code, so it runs nothing: a merged branch is
 # deleted with its merge, without waiting on the suite.
 set -eu
@@ -16,4 +18,4 @@ if [ "$deletes" -gt 0 ] && [ "$updates" -eq 0 ]; then
   exit 0
 fi
 . "$(dirname "$0")/../scripts/env.sh"
-pnpm check:all
+pnpm check

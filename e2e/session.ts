@@ -21,6 +21,18 @@ export async function openGrillSession(h: Harness, page: Page): Promise<string> 
 }
 
 /**
+ * Waits until the stand-in Claude Code shows the Grill Prompt in Session `sessionId`'s pane,
+ * typed in and not sent. Only then is its terminal in raw mode: a line typed sooner reaches it
+ * with Enter turned into a line feed, a new line in its input rather than a sent line (#315).
+ */
+export async function untilGrillPromptShows(
+  h: Harness,
+  sessionId: string,
+): Promise<void> {
+  await expect.poll(() => h.screen(sessionId)).toContain("/grill-with-docs");
+}
+
+/**
  * Answers the question Finish asks when the Idea's Session still runs (#84): "Finish" leaves
  * it running, "Stop its Sessions" stops it.
  */

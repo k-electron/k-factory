@@ -1,9 +1,8 @@
-// `pnpm ci:local [--comment <PR>]` (ticket 250): runs what the CI and OSV-Scanner workflows run
-// after a merge to main, on this checkout as it is, and exits non-zero when any step
-// fails. With `--comment <PR>` it also posts the result on that pull request, but only from a
-// clean checkout on the PR's head commit, because that result is the merge gate
-// (CONTRIBUTING.md). Needs `scripts/bootstrap.sh` (for OSV-Scanner) and
-// `pnpm test:e2e:install` once.
+// `pnpm ci:local [--comment <PR>]` (ticket 250): runs what the CI and OSV-Scanner workflows run,
+// on this checkout as it is, and exits non-zero when any step fails. With `--comment <PR>` it
+// also posts the result on that pull request, but only from a clean checkout on the PR's head
+// commit, so the result stands for that commit. GitHub CI is the merge gate (ADR 0051). Needs
+// `scripts/bootstrap.sh` (for OSV-Scanner) and `pnpm test:e2e:install` once.
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -19,16 +18,14 @@ import {
   pinnedOsvScanner,
   runCiLocal,
 } from "./ci-local-lib.ts";
+import { fail as failWith, gh, ghFailure } from "./script-lib.ts";
 
 const root = resolve(import.meta.dirname, "..");
 // GitHub sets CI=true for its runs: Playwright and Vitest then refuse a `.only` left in a test.
 // The GIT_* variables go, so the suite's own git commands act on their temporary folders.
 const env = gitEnv({ CI: "true", FORCE_COLOR: "0" });
 
-function fail(message: string): never {
-  console.error(`ci:local: ${message}`);
-  process.exit(2);
-}
+const fail = (message: string): never => failWith("ci:local", message, 2);
 
 const { values } = parseArgs({ options: { comment: { type: "string" } } });
 const pr = values.comment === undefined ? undefined : Number(values.comment);
@@ -38,17 +35,23 @@ if (pr !== undefined && !(Number.isInteger(pr) && pr > 0))
 const read = (command: string, args: string[]) =>
   execFileSync(command, args, { cwd: root, env, encoding: "utf8" }).trim();
 
+/** What `gh api` printed, or a stop that says why gh couldn't answer. */
+function api(args: string[], doing: string): string {
+  try {
+    return gh(root, ["api", ...args]);
+  } catch (error) {
+    return fail(`${doing}: ${ghFailure(error).reason}`);
+  }
+}
+
 /** Refuses (exits) unless the result can stand for PR `number`'s head commit. */
 function checkCommentable(number: number): string {
   const head = read("git", ["rev-parse", "HEAD"]);
   const dirty = read("git", ["status", "--porcelain"]) !== "";
-  // gh fills {owner}/{repo} in from this checkout's remote.
-  const prHead = read("gh", [
-    "api",
-    `repos/{owner}/{repo}/pulls/${number}`,
-    "--jq",
-    ".head.sha",
-  ]);
+  const prHead = api(
+    [`repos/{owner}/{repo}/pulls/${number}`, "--jq", ".head.sha"],
+    `not posting on PR #${number}`,
+  );
   const refusal = commentRefusal({ pr: number, dirty, head, prHead });
   if (refusal) fail(`not posting on PR #${number}: ${refusal}`);
   return head;
@@ -101,14 +104,16 @@ if (pr !== undefined) {
   const head = checkCommentable(pr);
   if (head !== startHead) fail(`not posting on PR #${pr}: HEAD moved during the run`);
   const body = ciComment(head, report, `${process.platform} ${process.arch}`);
-  const url = read("gh", [
-    "api",
-    `repos/{owner}/{repo}/issues/${pr}/comments`,
-    "-f",
-    `body=${body}`,
-    "--jq",
-    ".html_url",
-  ]);
+  const url = api(
+    [
+      `repos/{owner}/{repo}/issues/${pr}/comments`,
+      "-f",
+      `body=${body}`,
+      "--jq",
+      ".html_url",
+    ],
+    `not posted on PR #${pr}`,
+  );
   console.log(`ci:local: posted on PR #${pr}: ${url}`);
 }
 
