@@ -244,13 +244,23 @@ test("a Move that opens a Session is one transition: the Idea's name becomes the
   const start = page.getByRole("dialog").getByRole("button", { name: "Start Grill" });
   await expect(start).toBeVisible();
   await page.waitForTimeout(400);
-  let seen: Seen | undefined;
-  const shift = await shiftDuring(page, async () => {
-    seen = await oneTransition(page, async () => {
-      await start.click();
-      await expect(page).toHaveURL(/\/s\//);
-    });
+  // The state is read late, as on a busy Host, so the Session's page opens before the state has
+  // its Session and must name it and keep its layout as the state arrives.
+  await page.route("**/api/state", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
   });
+  let seen: Seen | undefined;
+  const shift = await shiftDuring(
+    page,
+    async () => {
+      seen = await oneTransition(page, async () => {
+        await start.click();
+        await expect(page).toHaveURL(/\/s\//);
+      });
+    },
+    2500,
+  );
   expect(seen?.move).toBe("forward");
   expect(seen?.old).toContain("idea-title");
   expect(seen?.new).toContain("idea-title");
