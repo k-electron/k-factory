@@ -75,5 +75,6 @@ GitHub Actions doesn't run on pull requests (PRINCIPLES.md 6): the CI and OSV-Sc
 workflows run after each merge to `main`, OSV-Scanner weekly too, and either can be started by
 hand. The pre-push hook still runs `pnpm check:all` before every push.
 
-A merge and its clearing up are one step (ADR 0049): the PR's branch is deleted on GitHub and
-locally, and its worktree removed, with the merge, never in a later cleanup.
+A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
+(the repo's delete-on-merge setting is on), and the local branch and its worktree are removed
+with the merge, never in a later cleanup.

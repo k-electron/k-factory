@@ -108,10 +108,11 @@ the domain deeply and use k-factory every day.
 
 ## Surface: how it looks and reads
 
-24. **Calm by default.** Neutral while all is well. Colour carries meaning only. Status colour
-    appears only when something needs the Owner or a value crosses a line; quiet marks (the live
-    dot, a Flow's colour) always sit beside a name or a shape, so colour is never the only
-    carrier.
+24. **Calm by default, colour with care.** Neutral while all is well. Status colour appears only
+    when something needs the Owner or a value crosses a line; quiet marks (the live dot, a Flow's
+    colour) always sit beside a name or a shape, so colour is never the only carrier. Decoration
+    may add colour on surfaces, from the Decor role only, and never as a mark (ADR 0046, design
+    language §3.12).
 25. **Group by space before boxes.** Proximity groups first, then a shared region. The same job
     looks the same everywhere, and size and weight follow importance.
 26. **One identity.** Primer's colours and density, Geist for the interface, Monaspace Neon for
@@ -119,9 +120,9 @@ the domain deeply and use k-factory every day.
     is its only source.
 27. **Every change moves smoothly.** The Owner's rule: every transition and movement has to be smooth, without exception. Nothing on screen jumps, snaps, shifts or flashes: not a page or view change, a sheet,
     a drag, a list change, a theme switch, loading or a reconnect. Motion explains a change, where a
-    thing came from and where it went, and is never decoration. Under reduced motion it fades
-    instead of moving, so nothing jumps there either. Design language §1.6 holds the rules and
-    the checks.
+    thing came from and where it went, or adds delight within §1.6's limits on decorative motion
+    (ADR 0046). Under reduced motion it fades instead of moving, so nothing jumps there either.
+    Design language §1.6 holds the rules and the checks.
 28. **Plain words, calm voice.** Glossary words, verbs on buttons, sentence case, no blame. An
     error says what happened and what to do next.
 29. **Accessible by construction, to WCAG 2.2 AA.** Contrast, labels, focus order, target size
