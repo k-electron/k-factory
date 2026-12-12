@@ -56,6 +56,12 @@ describe("tracked text names nothing private", () => {
     expect(scan(text)).toEqual([]);
   });
 
+  it("passes a placeholder path that ends a sentence or a clause", () => {
+    const text =
+      "Clone it under /Users/owner. Then /home/owner, /Users/<you>; and /home/owner:\n";
+    expect(scan(text)).toEqual([]);
+  });
+
   it("fails a real-looking email, with its file and line", () => {
     const problems = scan(`# Setup\n\nSet the login to ${PRIVATE.email}.\n`);
     expect(problems).toHaveLength(1);
