@@ -344,7 +344,11 @@ is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1
 notices use `role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
-pushing it down (1.6, rule 3), and only fades as it goes. While the Host can't be reached, the
+pushing it down (1.6, rule 3), and only fades as it goes. While it shows, the page's scroll area
+has room at its top as tall as what the notice covers, scrolled past as it arrives so nothing
+moves, and the Owner can scroll what it covers out from under it; as the notice goes, content
+scrolled into that room glides back up to its place at `open` (a cross-fade under reduced
+motion) before the room goes (ticket 227). While the Host can't be reached, the
 page's own notice, Waiting's over the Reading view included, fades away and comes back once the
 Host answers. On the Session page this also keeps the terminal, and so the Session, the same
 size. Meanwhile each action that needs the Host waits for it and says so in its own box (3.3).
