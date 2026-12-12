@@ -16,7 +16,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   each pull request to `main`; a PR merges when CI's `check` job and OSV-Scanner's `scan` pass on
   its head commit. A new push cancels the run it supersedes. Both still run on `main` after every
   merge, every test, as the backstop, each merge with its own uncancelled run; OSV-Scanner weekly
-  too. The repo is public, so the runners cost nothing.
+  too. The repo is public, so the runners cost nothing. `pnpm pr:gate <PR>` waits for that
+  verdict and exits 0 only on a pass, so agents gate a merge with a script in the repo (ticket
+  313); it starts and posts nothing, since the runs already show on the PR.
 - **Local checks stay before every push, lighter.** The pre-push hook runs lint, typecheck and
   the unit tests, and leaves the browser suite to GitHub. `pnpm check:all` and `pnpm ci:local`
   still run everything, by hand.
