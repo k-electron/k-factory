@@ -14,10 +14,13 @@ import {
 } from "../scripts/ci-local-lib.ts";
 
 /**
- * Ticket 250: `pnpm ci:local` runs what the CI and OSV-Scanner workflows run, and its result
- * on a PR's head commit is the merge gate. The workflows run only after the merge to main
- * (ticket 276).
+ * Ticket 250: `pnpm ci:local` runs what the CI and OSV-Scanner workflows run, by hand. Since
+ * ticket 310 the workflows run on each pull request, as its merge gate, and after each merge
+ * to main (ADR 0051).
  */
+
+/** A GitHub Actions expression, `${{ … }}`, as a workflow writes it. */
+const expr = (inner: string) => `$\{{ ${inner} }}`;
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
@@ -60,22 +63,39 @@ async function run(outcomes: Record<string, { ok: boolean; output?: string }>) {
 }
 
 describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
-  test("no workflow runs on a pull request: they run after a merge to main (ticket 276)", () => {
-    // Every file in the folder, so a workflow added later is held to it too.
+  test("every workflow runs on each pull request to main and after each merge (ticket 310)", () => {
+    // Every file in the folder, so a workflow added later is held to it too: GitHub CI on a
+    // pull request is the merge gate, and main is checked again after the merge (ADR 0051).
     const names = readdirSync(".github/workflows").filter((name) =>
       /\.ya?ml$/.test(name),
     );
     expect(names).toEqual(expect.arrayContaining(["ci.yml", "osv-scanner.yml"]));
-    const onMain = "push:\n    branches: [main]\n";
+    const gate = "pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n";
     const expected: Record<string, string> = {
-      "ci.yml": `${onMain}  workflow_dispatch:`,
-      "osv-scanner.yml": `${onMain}  schedule:\n    - cron: "17 6 * * 1" # Mondays, 06:17 UTC\n  workflow_dispatch:`,
+      "ci.yml": `${gate}  workflow_dispatch:`,
+      "osv-scanner.yml": `${gate}  schedule:\n    - cron: "17 6 * * 1" # Mondays, 06:17 UTC\n  workflow_dispatch:`,
     };
     for (const name of names) {
       const workflow = readFileSync(`.github/workflows/${name}`, "utf8");
-      expect(workflow, name).not.toMatch(/pull_request/);
+      // pull_request_target would run a fork's code with the repo's secrets.
+      expect(workflow, name).not.toMatch(/pull_request_target/);
       const triggers = workflow.match(/^on:\n((?: {2}.*\n|\n)*)/m)?.[1] ?? "";
+      expect(triggers, name).toContain(gate);
       if (name in expected) expect(triggers.trim(), name).toBe(expected[name]);
+    }
+  });
+
+  test("a new push to a pull request cancels its run, and every run on main finishes (ticket 310)", () => {
+    for (const name of ["ci.yml", "osv-scanner.yml"]) {
+      const workflow = readFileSync(`.github/workflows/${name}`, "utf8");
+      const block = workflow.match(/^concurrency:\n((?: {2}.*\n)*)/m)?.[1] ?? "";
+      // One group per pull request; on main, one per commit, so no merge loses its verdict.
+      expect(block, name).toContain(
+        `group: ${expr("github.workflow")}-${expr("github.event.pull_request.number || github.sha")}`,
+      );
+      expect(block, name).toContain(
+        `cancel-in-progress: ${expr("github.event_name == 'pull_request'")}`,
+      );
     }
   });
 
