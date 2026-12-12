@@ -19,6 +19,11 @@ const GLIDE_GHOST = "data-glide-ghost";
 interface Seen {
   element: Element;
   rect: DOMRect;
+  /**
+   * Where it was drawn as far as the glides go: its box less the slides of the elements around
+   * it that aren't marked, such as a Stop's contents rising as the line draws in (ticket 241).
+   */
+  glided: Point;
   /** The name of the nearest marked element around it, which carries it. */
   carrier: string | undefined;
 }
@@ -31,9 +36,11 @@ function look(root: HTMLElement): Map<string, Seen> {
     if (element.getClientRects().length === 0) continue;
     const name = element.getAttribute(GLIDE) ?? "";
     const carrier = element.parentElement?.closest(`[${GLIDE}]`);
+    const rect = element.getBoundingClientRect();
     seen.set(name, {
       element,
-      rect: element.getBoundingClientRect(),
+      rect,
+      glided: lessUnmarked(root, element, rect),
       carrier:
         carrier && root.contains(carrier)
           ? (carrier.getAttribute(GLIDE) ?? undefined)
@@ -42,13 +49,28 @@ function look(root: HTMLElement): Map<string, Seen> {
   }
   for (const ghost of root.querySelectorAll(`[${GLIDE_GHOST}]`)) {
     const name = ghost.getAttribute(GLIDE_GHOST) ?? "";
+    const rect = ghost.getBoundingClientRect();
     seen.set(name, {
       element: ghost,
-      rect: ghost.getBoundingClientRect(),
+      rect,
+      glided: lessUnmarked(root, ghost, rect),
       carrier: undefined,
     });
   }
   return seen;
+}
+
+/** `rect`'s corner, less the slides of the unmarked elements between `element` and `root`. */
+function lessUnmarked(root: HTMLElement, element: Element, rect: DOMRect): Point {
+  let x = rect.left;
+  let y = rect.top;
+  for (let at = element.parentElement; at && at !== root; at = at.parentElement) {
+    if (at.hasAttribute(GLIDE)) continue;
+    const slide = slideOf(at);
+    x -= slide.x;
+    y -= slide.y;
+  }
+  return { x, y };
 }
 
 /** The names a stand-in holds now: their chips stay hidden under it and don't glide yet. */
@@ -60,7 +82,7 @@ function ghosts(root: HTMLElement): Set<string> {
   );
 }
 
-/** The slides running now, each with where its element lands, so a render can leave be. */
+/** The slides running now, each with where its element settles, so a render can leave be. */
 const running = new WeakMap<Element, { animation: Animation; at: Point }>();
 
 /** A spot on the screen, in CSS pixels from the top left. */
@@ -87,16 +109,16 @@ export function landedRect(element: Element): DOMRect {
   return new DOMRect(rect.x - slide.x, rect.y - slide.y, rect.width, rect.height);
 }
 
-/** Where a marked element in `root` lands: where it is drawn, less its slides and its carriers'. */
-function landing(root: HTMLElement, seen: Seen): Point {
+/**
+ * Where a marked element in `root` settles: where it is drawn, less every slide between it and
+ * `root`, its own, its carriers' and those of the unmarked elements around it. A Stop's
+ * contents still rising as the line draws in move neither this nor `Seen.glided`, so a render
+ * during the rise leaves a running glide be rather than starting it again (issue 319).
+ */
+function settled(root: HTMLElement, seen: Seen): Point {
   let x = seen.rect.left;
   let y = seen.rect.top;
-  for (
-    let at: Element | null = seen.element;
-    at && at !== root;
-    at = at.parentElement?.closest(`[${GLIDE}]`) ?? null
-  ) {
-    if (!root.contains(at)) break;
+  for (let at: Element | null = seen.element; at && at !== root; at = at.parentElement) {
     const slide = slideOf(at);
     x -= slide.x;
     y -= slide.y;
@@ -176,12 +198,12 @@ export function useGlide(root: RefObject<HTMLElement | null>): void {
     const now = look(board);
     const held = ghosts(board);
     const reduce = reducedMotion();
-    const landed = new Map([...now].map(([name, here]) => [name, landing(board, here)]));
-    // How far from where it lands each element is drawn: what its glide has to cover.
+    const landed = new Map([...now].map(([name, here]) => [name, settled(board, here)]));
+    // How far from where it settles each element was drawn: what its glide has to cover.
     const away = new Map<string, Point>();
     for (const [name, at] of landed) {
       const then = was.get(name);
-      if (then) away.set(name, { x: then.rect.left - at.x, y: then.rect.top - at.y });
+      if (then) away.set(name, { x: then.glided.x - at.x, y: then.glided.y - at.y });
     }
     for (const [name, here] of now) {
       if (held.has(name)) continue;
@@ -192,7 +214,7 @@ export function useGlide(root: RefObject<HTMLElement | null>): void {
         if (here.carrier && was.has(here.carrier)) fadeIn(here.element);
         continue;
       }
-      // A glide still on its way to where the element lands carries on undisturbed.
+      // A glide still on its way to where the element settles carries on undisturbed.
       const going = running.get(here.element);
       if (going?.animation.playState === "running" && near(going.at, at)) continue;
       // A Stop that moves carries its chips: each slides only by its own part of the move.
