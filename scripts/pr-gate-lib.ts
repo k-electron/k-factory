@@ -31,12 +31,14 @@ const NAMES: Record<(typeof GATE_WORKFLOWS)[number], string> = {
 
 export interface GateVerdict {
   /**
-   * `fail` as soon as either failed or was cancelled; else `none` while either has no run, even
+   * `fail` as soon as either ended in anything but success; else `none` while either has no run, even
    * if the other still runs; else `running` while either hasn't ended.
    */
   state: "pass" | "fail" | "running" | "none";
   /** The names of the workflows with no run on the commit from the pull request. */
   missing: string[];
+  /** The workflows whose run ended in anything but success, with that conclusion. */
+  failed: { name: string; conclusion: string }[];
   /** One line per workflow: its name, its state and its link. */
   lines: string[];
 }
@@ -56,12 +58,14 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
       return {
         name,
         state: "none" as const,
+        outcome: "none",
         line: `${name}: no run from the pull request on ${sha.slice(0, 7)}`,
       };
     const ended = latest.status === "completed";
     const outcome = ended ? (latest.conclusion ?? "unknown") : latest.status;
     return {
       name,
+      outcome,
       state: !ended
         ? ("running" as const)
         : outcome === "success"
@@ -81,6 +85,9 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
   return {
     state,
     missing: states.filter((each) => each.state === "none").map((each) => each.name),
+    failed: states
+      .filter((each) => each.state === "fail")
+      .map((each) => ({ name: each.name, conclusion: each.outcome })),
     lines: states.map((each) => each.line),
   };
 }
@@ -148,7 +155,12 @@ async function poll(pr: number, io: GateIo): Promise<GateExit> {
     const waited = io.now() - started;
     if (verdict.state === "pass") return { code: 0 };
     if (verdict.state === "fail")
-      return { code: 1, message: "a run failed or was cancelled" };
+      return {
+        code: 1,
+        message: verdict.failed
+          .map((each) => `${each.name} did not succeed (${each.conclusion})`)
+          .join("; "),
+      };
     if (verdict.state === "none" && waited >= NO_RUN_MS)
       return {
         code: 2,
