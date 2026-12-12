@@ -88,9 +88,7 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function specsUsing(helper: string, sources: TestSources): string[] {
   const importers = (target: string) => {
     const name = target.replace(/^e2e\//, "").replace(/\.ts$/, "");
-    const imported = new RegExp(
-      `from\\s+["']\\./${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\.ts)?["']`,
-    );
+    const imported = new RegExp(`from\\s+["']\\./${literal(name)}(?:\\.ts)?["']`);
     return Object.keys(sources.e2e).filter((path) =>
       imported.test(sources.e2e[path] ?? ""),
     );
