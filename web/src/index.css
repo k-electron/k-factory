@@ -24,6 +24,9 @@
   --popover-foreground: var(--foreground);
   --primary: #0969da; /* bgColor-accent-emphasis */
   --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  /* A link in words Claude wrote (the Reading view): Primer's link colour, which reads at 4.5:1
+     on every text surface where the Accent's fill doesn't in dark (test/contrast.test.ts). */
+  --link: #0969da; /* fgColor-accent */
   --secondary: #f6f8fa; /* control-bgColor-rest */
   --secondary-foreground: var(--foreground);
   --muted: #f6f8fa; /* bgColor-muted */
@@ -58,6 +61,13 @@
   --flow-green: oklch(0.61 0.16 130);
   --flow-teal: oklch(0.61 0.105 190);
   --flow-pink: oklch(0.65 0.18 350);
+  /* Decor (ticket 239, ADR 0046): Primer hues that are no status hue, for decoration on a
+     surface only, never a mark. A wash shows one at most at the wash alpha, the strongest blend
+     over which text keeps 4.5:1 and the markers 3:1 (test/contrast.test.ts checks). */
+  --decor-blue: #0969da; /* fgColor-accent */
+  --decor-cyan: #1b7c83; /* color-ansi-cyan */
+  --decor-pink: #bf3989; /* fgColor-sponsors */
+  --decor-wash-alpha: 0.16;
   /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its
      background and text are --background and --foreground. Some equal a UI token's value, but
      they are Primer's own ANSI tokens, kept apart so the terminal can't change with the UI. */
@@ -90,6 +100,7 @@
   --popover: #151b23; /* overlay-bgColor */
   --primary: #1f6feb; /* bgColor-accent-emphasis */
   --primary-foreground: #ffffff; /* fgColor-onEmphasis */
+  --link: #4493f8; /* fgColor-accent */
   --secondary: #212830; /* control-bgColor-rest */
   --muted: #151b23; /* bgColor-muted */
   --muted-foreground: #9198a1; /* fgColor-muted */
@@ -109,6 +120,11 @@
   --flow-green: oklch(0.7 0.17 130);
   --flow-teal: oklch(0.72 0.12 190);
   --flow-pink: oklch(0.7 0.18 350);
+  /* Decor, Primer's dark values. */
+  --decor-blue: #4493f8; /* fgColor-accent */
+  --decor-cyan: #39c5cf; /* color-ansi-cyan */
+  --decor-pink: #db61a2; /* fgColor-sponsors */
+  --decor-wash-alpha: 0.14;
   /* The terminal's palette (#125): Primer's dark ANSI colours. */
   --terminal-cursor: #4493f8; /* fgColor-accent */
   --terminal-cursor-accent: #0d1117; /* bgColor-default */
@@ -156,6 +172,9 @@
  * 200 ms, and a control changes state (a hover, a toggle) in 100 ms, which is Tailwind's default
  * transition below.
  *
+ * Decoration (ticket 239, ADR 0046) adds `reveal`: something rising into place, on Stripe's
+ * out-curve, under half a second.
+ *
  * Reduced motion fades (ticket 187, ADR 0029): nothing slides, scales or rotates, and what would
  * have moved cross-fades at the close timing instead of cutting, since a cut is a jump. A
  * control's colour still changes at the hover timing.
@@ -166,11 +185,14 @@
   --motion-close-duration: 200ms;
   --motion-close-easing: cubic-bezier(0.7, 0.1, 0.75, 0.9);
   --motion-hover-duration: 100ms;
+  --motion-reveal-duration: 450ms;
+  --motion-reveal-easing: cubic-bezier(0.2, 1, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-open-duration: var(--motion-close-duration);
+    --motion-reveal-duration: var(--motion-close-duration);
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
   /* The registry writes them per state, as data-[state=open]:animate-in; a parent can write
@@ -303,6 +325,285 @@ html[data-page-move="back"] {
 }
 
 /*
+ * Decoration (ticket 239, ADR 0046, design language 1.5, 1.6 and 3.12): the classes every
+ * decorated surface applies, so none writes its own. Each moves by transform and opacity only,
+ * an entrance runs on a first draw only (`useFirstDraw` in decoration.ts), and a loop pauses
+ * while unseen (`usePauseWhenUnseen`). Unlayered, like the motion above, so a component's own
+ * transition classes can't undo them; what places a layer is in `@layer components` below, so a
+ * component's own position wins.
+ */
+
+/* Rises 8 px and fades in at reveal, after its place in a stagger (`stagger(index)`). */
+.decor-rise {
+  animation: decor-rise var(--motion-reveal-duration) var(--motion-reveal-easing)
+    var(--decor-delay, 0ms) backwards;
+}
+
+/* A line draws in along its axis, from its start. */
+.decor-grow-x,
+.decor-grow-y {
+  animation: decor-grow-x var(--motion-reveal-duration) var(--motion-reveal-easing)
+    var(--decor-delay, 0ms) backwards;
+  transform-origin: left center;
+}
+.decor-grow-y {
+  animation-name: decor-grow-y;
+  transform-origin: center top;
+}
+
+/*
+ * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
+ * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
+ */
+:is(.decor-lift, .decor-press) {
+  transition-property: translate, scale, color, background-color, border-color, opacity;
+  transition-duration:
+    var(--motion-close-duration), var(--motion-hover-duration),
+    var(--motion-hover-duration), var(--motion-hover-duration),
+    var(--motion-hover-duration), var(--motion-hover-duration);
+  transition-timing-function:
+    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out, ease-out;
+}
+@media (hover: hover) {
+  .decor-lift:hover {
+    translate: 0 -1px;
+  }
+  .decor-lift:hover > .decor-glow {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .decor-press:active,
+  .decor-press[data-decor-pressed] {
+    scale: 0.98;
+  }
+}
+
+/* Glows once, in and out by opacity: a moment that means something, then rest. */
+.decor-glow-once {
+  animation: decor-glow-once
+    calc(var(--motion-open-duration) + var(--motion-close-duration))
+    var(--motion-open-easing) both;
+}
+
+/* A ring that scales out and fades from a running dot, a 2 s loop. */
+.decor-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--decor-ripple-colour, var(--status-live));
+  opacity: 0;
+  pointer-events: none;
+  animation: decor-ripple 2s var(--motion-open-easing) infinite;
+}
+.decor-ripple:not([data-decor-unseen])::after {
+  will-change: transform, opacity;
+}
+
+/* A wash layer, larger than its place, drifts slowly: Home's mesh. */
+.decor-drift {
+  animation: decor-drift 20s ease-in-out infinite alternate;
+}
+.decor-drift:not([data-decor-unseen]) {
+  will-change: transform;
+}
+
+/* A light travels along its layer: a running Session's hairline. */
+.decor-travel {
+  animation: decor-travel 3s linear infinite;
+}
+.decor-travel:not([data-decor-unseen]) {
+  will-change: transform;
+}
+
+/*
+ * A TopBar's lower edge (ticket 244): its 1 px border, the border colour at both ends and a
+ * Decor tint, blue into cyan, through its middle. A border image, so the bar keeps its size.
+ */
+.decor-hairline {
+  border-image: linear-gradient(
+      in oklch to right,
+      var(--border) 10%,
+      color-mix(in oklch, var(--decor-blue) 60%, var(--border)) 42%,
+      color-mix(in oklch, var(--decor-cyan) 60%, var(--border)) 62%,
+      var(--border) 90%
+    )
+    1;
+}
+
+/*
+ * A running Session's light along that hairline: a short Live highlight with a soft glow over
+ * it, on a layer as wide as the bar that travels by transform. Its holder fades it in at open
+ * and out at close (`data-on`); under reduced motion it isn't drawn at all.
+ */
+.decor-light {
+  opacity: 0;
+  transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+}
+.decor-light[data-on] {
+  opacity: 1;
+  transition-duration: var(--motion-open-duration);
+}
+.decor-light > * {
+  background-image:
+    linear-gradient(
+      in oklch to right,
+      transparent 38%,
+      color-mix(in oklch, var(--status-live) 70%, transparent) 50%,
+      transparent 62%
+    ),
+    radial-gradient(
+      50% 100% at 50% 100%,
+      color-mix(
+        in oklch,
+        var(--status-live) calc(var(--decor-wash-alpha) * 100%),
+        transparent
+      ),
+      transparent
+    );
+  background-size:
+    100% 1px,
+    30% 100%;
+  background-position:
+    0 100%,
+    50% 100%;
+  background-repeat: no-repeat;
+}
+
+/*
+ * A piece of a picture glides to its new place and fades as it shows or goes: a Workspace card's
+ * Pipeline picture, its dots and lines (ticket 247).
+ */
+.decor-glide {
+  transition-property: translate, opacity;
+  transition-duration: var(--motion-open-duration), var(--motion-close-duration);
+  transition-timing-function: var(--motion-open-easing), var(--motion-open-easing);
+}
+
+/* What a picture gains after its first draw fades in where it lands. */
+.decor-appear {
+  animation: motion-fade-in var(--motion-close-duration) var(--motion-open-easing)
+    backwards;
+}
+
+/* What leaves a place fades out where it was, out of the flow, so what takes its place moves
+   nothing: an empty state as its first Workspace arrives (`usePresence`, ticket 248). */
+.decor-leave {
+  animation: motion-fade-out var(--motion-close-duration) var(--motion-close-easing) both;
+  pointer-events: none;
+}
+
+/* A loop nobody sees rests where it is (`usePauseWhenUnseen`). */
+[data-decor-unseen],
+[data-decor-unseen]::before,
+[data-decor-unseen]::after,
+[data-decor-unseen] *,
+[data-decor-unseen] *::before,
+[data-decor-unseen] *::after {
+  animation-play-state: paused;
+}
+
+@layer components {
+  /* A wash: a Decor hue at the wash alpha, fading down into its surface. */
+  .decor-wash {
+    background-image: linear-gradient(
+      in oklch to bottom,
+      color-mix(
+        in oklch,
+        var(--decor-wash-colour, var(--decor-blue)) calc(var(--decor-wash-alpha) * 100%),
+        transparent
+      ),
+      transparent
+    );
+  }
+
+  /* A glow: coloured light behind its element, never stronger than a wash. */
+  .decor-glow {
+    position: absolute;
+    inset: -0.25rem;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: color-mix(
+      in oklch,
+      var(--decor-glow-colour, var(--decor-blue)) calc(var(--decor-wash-alpha) * 100%),
+      transparent
+    );
+    filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+  }
+  .decor-glow[data-on] {
+    opacity: 1;
+  }
+  /* What holds a glow keeps it behind its own content. */
+  :where(:has(> .decor-glow)),
+  .decor-ripple {
+    position: relative;
+    isolation: isolate;
+  }
+}
+
+@keyframes decor-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes decor-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes decor-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes decor-glow-once {
+  from,
+  to {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes decor-ripple {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes decor-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) rotate(-2deg);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) rotate(2deg);
+  }
+}
+
+@keyframes decor-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/*
  * The first load's waiting TopBar fades away over the page beneath it, which takes taps from the
  * start: at `open`, as the content beneath fades in (rule 9).
  */
@@ -343,6 +644,48 @@ html[data-page-move="back"] {
   ascent-override: 91.77%;
   descent-override: 19.42%;
   line-gap-override: 9.71%;
+}
+
+/*
+ * Decoration under reduced motion (design language 1.6, rule 14): a rise, a stagger or a line
+ * drawing in becomes one fade at close, all together; lift and press become a colour change at
+ * hover; a glow still fades; a loop doesn't run and shows its resting frame. Nothing goes to 0.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .decor-rise,
+  .decor-grow-x,
+  .decor-grow-y {
+    animation-name: motion-fade-in;
+    animation-duration: var(--motion-close-duration);
+    animation-delay: 0ms;
+  }
+  @media (hover: hover) {
+    .decor-lift:hover {
+      translate: none;
+      background-color: var(--accent);
+    }
+  }
+  @media (pointer: coarse) {
+    .decor-press:active,
+    .decor-press[data-decor-pressed] {
+      scale: none;
+      background-color: var(--accent);
+    }
+  }
+  .decor-ripple::after,
+  .decor-drift,
+  .decor-travel {
+    animation-name: none;
+  }
+  /* A light that can't travel isn't drawn: standing still, it would read as a mark. */
+  .decor-light {
+    display: none;
+  }
+  /* A picture's piece doesn't glide: it is drawn afresh where it lands and fades in there. */
+  .decor-glide {
+    transition-property: opacity;
+    transition-duration: var(--motion-close-duration);
+  }
 }
 
 @theme inline {
@@ -391,6 +734,12 @@ html[data-page-move="back"] {
   --color-flow-green: var(--flow-green);
   --color-flow-teal: var(--flow-teal);
   --color-flow-pink: var(--flow-pink);
+  --color-link: var(--link);
+  --color-decor-blue: var(--decor-blue);
+  --color-decor-cyan: var(--decor-cyan);
+  --color-decor-pink: var(--decor-pink);
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
 }
 
 @layer base {
@@ -447,7 +796,7 @@ html[data-page-move="back"] {
       margin-top: 0.25em;
     }
     & a {
-      color: var(--primary);
+      color: var(--link);
       text-decoration: underline;
       text-underline-offset: 2px;
     }
@@ -487,24 +836,24 @@ html[data-page-move="back"] {
 
   /*
    * The Owner's message in the Reading view (ticket 237): a bubble tinted with a soft gradient
-   * of the accent mixed into the page, about 8% at one corner and 14% at the other, under a
-   * hairline of the accent, under the Owner's allowance of decorative colour (ADR 0045). Mixed
-   * where it is drawn, so a part of a page in the other Appearance tints from its own tokens.
-   * Its words are the page's; its links are the accent drawn towards them, which reads at
-   * 4.5:1 on both tints in light and dark, where the accent alone doesn't in dark
-   * (test/contrast.test.ts).
+   * of Decor blue mixed into the page, about 8% at one corner and 14% at the other, never past
+   * the wash alpha, under a hairline of Decor blue, under the Owner's allowance of decorative
+   * colour (ADR 0045); a tint is a surface's decoration, so it comes from Decor (ADR 0046).
+   * Mixed where it is drawn, so a part of a page in the other Appearance tints from its own
+   * tokens. Its words are the page's; its links are Decor blue drawn towards them, which reads
+   * at 4.5:1 on both tints in light and dark (test/contrast.test.ts).
    */
   .owner-message {
-    --owner-message-from: color-mix(in srgb, var(--primary) 8%, var(--background));
-    --owner-message-to: color-mix(in srgb, var(--primary) 14%, var(--background));
-    --owner-message-link: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+    --owner-message-from: color-mix(in srgb, var(--decor-blue) 8%, var(--background));
+    --owner-message-to: color-mix(in srgb, var(--decor-blue) 14%, var(--background));
+    --owner-message-link: color-mix(in srgb, var(--decor-blue) 80%, var(--foreground));
     color: var(--foreground);
     background-image: linear-gradient(
-      to bottom right,
+      in oklch to bottom right,
       var(--owner-message-from),
       var(--owner-message-to)
     );
-    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--decor-blue) 30%, transparent);
     & a {
       color: var(--owner-message-link);
     }

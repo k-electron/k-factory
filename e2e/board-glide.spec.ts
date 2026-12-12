@@ -48,6 +48,22 @@ async function board(page: Page, isMobile: boolean) {
   );
   // The Moves' sync to GitHub lands on its own time and changes the chips' lines.
   await expect(chip).not.toHaveAccessibleDescription(/Not synced yet/);
+  // The line draws in on its first draw (ticket 241): measure the chips once it is in place. A
+  // running Session's ripple loops for ever (ticket 242), so only what ends is waited for.
+  await expect
+    .poll(() =>
+      line.evaluate(
+        (el) =>
+          el
+            .getAnimations({ subtree: true })
+            .filter((each) => (each as CSSAnimation).animationName?.startsWith("decor-"))
+            .filter(
+              (each) =>
+                each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+            ).length,
+      ),
+    )
+    .toBe(0);
   return { ws, darkMode, line, chip };
 }
 

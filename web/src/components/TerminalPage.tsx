@@ -194,6 +194,9 @@ export function TerminalPage({
           }
           onBack={back}
           idea={idea?.id}
+          // The light along the hairline means Running, as the Live dot's ripple does: it goes
+          // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
+          live={running && !session?.finished && session?.attention === null}
           // One notice at a time (design language 3.2): this Session's own end outranks it,
           // and so does the Waiting notice, since Waiting needs the Owner and Limited goes by
           // itself.

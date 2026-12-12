@@ -210,6 +210,16 @@ test("a section's heading links to its own address", async ({ page }) => {
 const contentMoves = async (page: Page, from: number) =>
   (await recorded(page)).slice(from).filter((each) => each.on === "design-content");
 
+/**
+ * Once the page's content has stopped moving: the glide it is playing has played out. Going on
+ * sooner, a tap can land before the glide has drawn a frame, while the content is still drawn
+ * where it was; going back there then rightly moves nothing (ticket 307).
+ */
+const contentStill = (page: Page) =>
+  page.locator('[data-slot="design-content"]').evaluate(async (content) => {
+    await Promise.all(content.getAnimations().map((each) => each.finished));
+  });
+
 test("a near section glides there by transform at open, a far one cross-fades", async ({
   page,
 }) => {
@@ -219,6 +229,8 @@ test("a near section glides there by transform at open, a far one cross-fades", 
   await expect
     .poll(() => contentMoves(page, from))
     .toEqual([expect.objectContaining({ properties: ["transform"], durationMs: 300 })]);
+  // At 1.1 before going back up, as the Owner would be, so the way back is a glide of its own.
+  await contentStill(page);
 
   from = (await recorded(page)).length;
   await stickyBar(page).getByRole("link", { name: "Sections" }).click();
