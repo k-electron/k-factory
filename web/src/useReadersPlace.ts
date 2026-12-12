@@ -15,7 +15,7 @@ import {
   goToLatestShows,
   type Scroll,
 } from "./follow";
-import { motionToken, reducedMotion } from "./motion";
+import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 
 /*
  * Keeps the Owner's place in the Reading view (ticket 142), ported from k-bench's Transcript.
@@ -53,12 +53,6 @@ const FOLD_TOGGLED = "kf-fold-toggled";
 /** Tells the Reading view around `trigger`, a fold's line, that the Owner is toggling it. */
 export function tellFoldToggled(trigger: Element): void {
   trigger.dispatchEvent(new Event(FOLD_TOGGLED, { bubbles: true }));
-}
-
-/** How far below where it is laid out `element` is drawn now, part way through a glide or rise. */
-function drawnBelow(element: Element | null): number {
-  const transform = element ? getComputedStyle(element).transform : "none";
-  return !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
 }
 
 /**
@@ -190,36 +184,6 @@ function placeIn(scroller: HTMLElement): Place {
   if (!anchor) return { stuck: true };
   const at = offsetIn(scroller, anchor);
   return { stuck: false, anchor, at, below: contentHeight(scroller) - at };
-}
-
-/**
- * Cross-fades `content` to where `land` scrolls it, unseen (ticket 235, design language 1.6):
- * out at `close`, the scroll set, and back in at `open`. Only opacity changes, never layout.
- * Returns the fade running, or undefined once landed with nothing left to run.
- */
-function crossFade(content: Element, land: () => void): Animation | undefined {
-  const out = motionToken("close");
-  const back = motionToken("open");
-  if (out.duration <= 0) {
-    land();
-    return undefined;
-  }
-  const from = Number(getComputedStyle(content).opacity);
-  const fading = content.animate([{ opacity: from }, { opacity: 0 }], {
-    duration: out.duration,
-    easing: out.easing,
-    fill: "forwards",
-  });
-  fading.onfinish = () => {
-    land();
-    // In before the fade out lets go, so no frame shows it fully seen in between.
-    content.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: back.duration,
-      easing: back.easing,
-    });
-    fading.cancel();
-  };
-  return fading;
 }
 
 /** What the Reading view shows of the Owner's place: Go to latest, and whether it's lit. */
