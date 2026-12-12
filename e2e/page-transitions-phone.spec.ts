@@ -282,7 +282,7 @@ test("a page change keeps the main thread free", async ({ page }) => {
   expect(blocked).toBeLessThan(100);
 });
 
-test("the first load shows the TopBar at once, then the content, with no layout shift", async ({
+test("the first load shows the TopBar at once, then the content fading in at open, with no layout shift", async ({
   page,
 }) => {
   const { ws } = await workspaceWithIdea();
@@ -307,10 +307,25 @@ test("the first load shows the TopBar at once, then the content, with no layout 
   const bar = page.getByRole("banner");
   await expect(bar).toBeVisible();
   const before = await bar.boundingBox();
+  // How long what lies over the content while it waits takes to fade away, as the content
+  // fades in beneath it.
+  await page.evaluate(() => {
+    const w = window as unknown as { __fades: string[] };
+    w.__fades = [];
+    const waiting = document.querySelector("header")?.parentElement;
+    waiting?.addEventListener("animationstart", (event) => {
+      if (event.target === waiting)
+        w.__fades.push(getComputedStyle(waiting).animationDuration);
+    });
+  });
   release();
   await expect(page.getByRole("heading", { name: ws.name })).toBeVisible();
   await page.waitForTimeout(600);
   expect(await bar.boundingBox()).toEqual(before);
+  // The content fades in at `open` (design language 1.6, rule 9).
+  expect(
+    await page.evaluate(() => (window as unknown as { __fades: string[] }).__fades),
+  ).toEqual(["0.3s"]);
   expect(
     await page.evaluate(() => (window as unknown as { __shift: number }).__shift),
   ).toBeLessThan(0.001);
