@@ -93,7 +93,7 @@ function StageEditorBody({
   return (
     <>
       <SheetHeader>
-        <SheetTitle>{stage.name}</SheetTitle>
+        <SheetTitle className="tracking-title">{stage.name}</SheetTitle>
         <SheetDescription>
           {index >= 0 ? `Stage ${index + 1} of ${stages.length}` : "Removed"}
         </SheetDescription>
