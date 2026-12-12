@@ -1,0 +1,267 @@
+import { resolve } from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { SPECIMEN_SECTIONS } from "../web/src/designLanguage.ts";
+import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
+
+/**
+ * Ticket 266: every section of Settings → Design has an address by its number, a heading that
+ * links to it, and a row in the Sections index at the top of the page, which the sticky bar
+ * reaches from anywhere. Going to a section replaces the address, so Back still leaves the page
+ * in one step (principles 11, 12, 22; design language 3.1).
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+async function openDesign(page: Page) {
+  await page.goto(`${h.base}/settings`);
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  await expect(page).toHaveURL(`${h.base}/settings/design`);
+  await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
+}
+
+const index = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+
+const heading = (page: Page, name: string) =>
+  page.getByRole("region", { name, exact: true }).getByRole("heading", { level: 3 });
+
+/** The bar that stays at the top of the page as it scrolls: Light and Dark, and Sections. */
+const stickyBar = (page: Page) => page.locator('[data-slot="design-bar"]');
+
+/** Where `what`'s top sits below the sticky bar's bottom, in px, once it stops moving. */
+async function belowTheBar(page: Page, what: Locator): Promise<number> {
+  const bar = await stickyBar(page).boundingBox();
+  let last = Number.NaN;
+  await expect
+    .poll(async () => {
+      const top = (await what.boundingBox())?.y ?? Number.NaN;
+      const settled = Math.abs(top - last) < 0.5;
+      last = top;
+      return settled;
+    })
+    .toBe(true);
+  return last - ((bar?.y ?? 0) + (bar?.height ?? 0));
+}
+
+/** Where the first section sits under the bar when the page opens: every section lands there. */
+async function firstPlace(page: Page): Promise<number> {
+  return belowTheBar(page, index(page));
+}
+
+test("opening a section's address shows its heading at the top, under the sticky bar", async ({
+  page,
+}, testInfo) => {
+  await page.goto(`${h.base}/settings/design`);
+  const home = await firstPlace(page);
+  await page.goto(`${h.base}/settings/design#3.10`);
+  const target = heading(page, "3.10 Situational feedback and page notices");
+  await expect(target).toBeVisible();
+  expect(Math.abs((await belowTheBar(page, target)) - home)).toBeLessThan(2);
+  await testInfo.attach("3.10 opened by its address", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+});
+
+test("opening a section's address moves only the page's content: the TopBar and bar stay put", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  // Everything drawn and done moving before the address changes: while the folder picker
+  // example's rows fade in, they hold what a screen reader alone reads of them.
+  await expect(page.getByText("Alpha app")).toBeAttached();
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((each) => each.effect?.getComputedTiming().endTime !== Infinity)
+        .map((each) => each.finished),
+    ),
+  );
+  const before = await stickyBar(page).boundingBox();
+  await page.goto(`${h.base}/settings/design#3.11`);
+  await expect(heading(page, "3.11 Picking a folder on the Host")).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeInViewport();
+  expect((await stickyBar(page).boundingBox())?.y).toBe(before?.y);
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop)).toBe(0);
+});
+
+test("the Sections index lists every section by part, each a link to its address", async ({
+  page,
+}, testInfo) => {
+  await openDesign(page);
+  const links = index(page).getByRole("link");
+  await expect(links).toHaveCount(SPECIMEN_SECTIONS.length);
+  for (const [at, section] of SPECIMEN_SECTIONS.entries()) {
+    await expect(links.nth(at)).toHaveAccessibleName(`${section.number} ${section.name}`);
+    await expect(links.nth(at)).toHaveAttribute("href", `#${section.number}`);
+  }
+  for (const part of ["Foundations", "Components", "Patterns"])
+    await expect(index(page).getByRole("list", { name: part })).toBeVisible();
+  // It opens the page: the first screen shows it, under the bar.
+  await expect(index(page)).toBeInViewport();
+  await testInfo.attach("the Sections index", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+});
+
+test("choosing 3.2 in the Sections index brings it into view and puts it in the address", async ({
+  page,
+}, testInfo) => {
+  await openDesign(page);
+  const home = await firstPlace(page);
+  const filter = index(page).getByRole("textbox", { name: "Filter" });
+  await filter.fill("3.2");
+  const links = index(page).getByRole("link");
+  await expect(links).toHaveCount(1);
+  await testInfo.attach("filtered to 3.2", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const shift = await shiftDuring(page, () =>
+    links.getByText("3.2 Status and notices").click(),
+  );
+  await expect(page).toHaveURL(`${h.base}/settings/design#3.2`);
+  const target = heading(page, "3.2 Status and notices");
+  await expect(target).toBeInViewport();
+  expect(Math.abs((await belowTheBar(page, target)) - home)).toBeLessThan(2);
+  expect(shift).toBeLessThan(0.001);
+  await testInfo.attach("3.2 in view", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+});
+
+test("a filter that matches nothing says so, and keeps the page where it is", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const filter = index(page).getByRole("textbox", { name: "Filter" });
+  const below = page.getByRole("heading", { level: 2, name: "1. Foundations" });
+  const before = await below.boundingBox();
+  const shift = await shiftDuring(page, () => filter.fill("toast"));
+  await expect(index(page)).toContainText("No sections match “toast”.");
+  await expect(index(page).getByRole("link")).toHaveCount(0);
+  expect(shift).toBeLessThan(0.001);
+  expect((await below.boundingBox())?.y).toBe(before?.y);
+});
+
+test("Back after going to sections leaves the Design page in one step, as Up does", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const entries = () => page.evaluate<number>("history.length");
+  const opened = await entries();
+  await index(page).getByRole("link", { name: "3.10 Situational feedback" }).click();
+  await expect(page).toHaveURL(/#3\.10$/);
+  await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+  await expect(page).toHaveURL(/#sections$/);
+  await index(page).getByRole("link", { name: "1.6 Motion" }).click();
+  await expect(page).toHaveURL(/#1\.6$/);
+  expect(await entries()).toBe(opened);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+
+  // Up still goes back rather than forward once a section is in the address.
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  await index(page).getByRole("link", { name: "2.3 Choosing and acting" }).click();
+  await expect(page).toHaveURL(/#2\.3$/);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(`${h.base}/settings`);
+  expect(await entries()).toBe(opened);
+});
+
+test("Sections in the sticky bar goes back to the index from deep in the page", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design#3.11`);
+  await expect(heading(page, "3.11 Picking a folder on the Host")).toBeInViewport();
+  await expect(index(page)).not.toBeInViewport();
+  await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+  await expect(index(page)).toBeInViewport();
+  await expect(index(page).getByRole("textbox", { name: "Filter" })).not.toBeFocused();
+});
+
+test("a section's heading links to its own address", async ({ page }) => {
+  await page.goto(`${h.base}/settings/design#1.6`);
+  const link = heading(page, "1.6 Motion").getByRole("link", { name: "1.6 Motion" });
+  await expect(link).toHaveAttribute("href", "#1.6");
+  await page.goto(`${h.base}/settings/design`);
+  const home = await firstPlace(page);
+  await page.evaluate(() => document.querySelector("main")?.scrollBy(0, 1200));
+  const target = heading(page, "1.3 Space, density and layout");
+  await target.getByRole("link").click();
+  await expect(page).toHaveURL(/#1\.3$/);
+  expect(Math.abs((await belowTheBar(page, target)) - home)).toBeLessThan(2);
+});
+
+/** The scripted moves of the page's content since `from`. */
+const contentMoves = async (page: Page, from: number) =>
+  (await recorded(page)).slice(from).filter((each) => each.on === "design-content");
+
+test("a near section glides there by transform at open, a far one cross-fades", async ({
+  page,
+}) => {
+  await openDesign(page);
+  let from = (await recorded(page)).length;
+  await index(page).getByRole("link", { name: "1.1 Colour roles" }).click();
+  await expect
+    .poll(() => contentMoves(page, from))
+    .toEqual([expect.objectContaining({ properties: ["transform"], durationMs: 300 })]);
+
+  from = (await recorded(page)).length;
+  await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+  await index(page)
+    .getByRole("link", { name: "3.11 Picking a folder on the Host" })
+    .click();
+  // The glide back up to the index, then the cross-fade's two halves: out, and in.
+  await expect.poll(async () => (await contentMoves(page, from)).length).toBe(3);
+  const far = (await contentMoves(page, from)).slice(-2);
+  expect(far).toEqual([
+    expect.objectContaining({ properties: ["opacity"], durationMs: 200 }),
+    expect.objectContaining({ properties: ["opacity"], durationMs: 300 }),
+  ]);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("under reduced motion, going to a section only fades", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openDesign(page);
+  const from = (await recorded(page)).length;
+  await index(page).getByRole("link", { name: "1.2 Type" }).click();
+  await expect(page).toHaveURL(/#1\.2$/);
+  await expect.poll(async () => (await contentMoves(page, from)).length).toBe(2);
+  for (const move of await contentMoves(page, from))
+    expect(move.properties).toEqual(["opacity"]);
+});
+
+test("going to a section carries the keyboard on from its heading, and the index takes none", async ({
+  page,
+}) => {
+  await openDesign(page);
+  const filter = index(page).getByRole("textbox", { name: "Filter" });
+  await filter.fill("motion");
+  await filter.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#1\.6$/);
+  const motion = heading(page, "1.6 Motion").getByRole("link");
+  await expect(motion).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(motion).not.toBeFocused();
+  await expect(index(page).getByRole("link").first()).not.toBeFocused();
+
+  await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+  await expect(page).toHaveURL(/#sections$/);
+  await expect(filter).not.toBeFocused();
+});
