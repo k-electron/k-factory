@@ -60,7 +60,7 @@ audit were also graded only by the agent that built them.
     and §3.12's "never" list holds for shadows and shades as it does for washes and glows.
   - **Smooth.** Box-shadow never animates: a change of level fades a pre-drawn shadow layer by
     opacity while the surface moves by transform (§1.6 rule 1).
-  A Storyboard names each step's elevation and shade as it names its §3.12 block.
+  - **In a Storyboard**, each step names its elevation and shade as it names its §3.12 block.
 - **An outside review.** A reviewer that built none of it, with a fresh context, gets the
   Storyboard, the docs and the saved pictures, not the code or the builder's notes, and grades each
   step. Its findings block like any review's. The Owner walks the changed Storyboards on a real
