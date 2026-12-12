@@ -1,12 +1,16 @@
 # Scans pnpm-lock.yaml (dev dependencies included) for known vulnerabilities with Google's
-# OSV-Scanner (PRINCIPLES.md 5); it ran on pull requests to main, on main, and weekly (now only
-# by hand, below), and `pnpm ci:local` runs the same scan. It fails the run when it finds one.
-# Accepted findings go in osv-scanner.toml.
+# OSV-Scanner (PRINCIPLES.md 5), after each merge to main and weekly, so a vulnerability
+# published after a merge is still found; `pnpm ci:local` runs the same scan on each pull
+# request. It fails the run when it finds one. Accepted findings go in osv-scanner.toml.
 name: OSV-Scanner
 
-# Off until the Owner turns it back on: the account's Actions minutes ran out, so the same scan
-# runs locally as part of the merge gate (ticket 250). Run by hand from the Actions tab if needed.
+# Not on pull requests: `pnpm ci:local` scans there as part of the merge gate (ticket 250). Run
+# by hand from the Actions tab if needed (ticket 276).
 on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
 
 permissions:
