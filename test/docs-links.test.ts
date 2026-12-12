@@ -109,6 +109,20 @@ describe("docs links, anchors and images resolve", () => {
     );
   });
 
+  it("slugs a heading as GitHub does: code kept, a word's underscores kept, emphasis dropped", () => {
+    const readme = [
+      "# k-factory",
+      "",
+      "## Run `pnpm docs:screenshots` for the snake_case_name **field**",
+      "## Setup",
+      "## Setup",
+      "",
+      "[Run](#run-pnpm-docsscreenshots-for-the-snake_case_name-field),",
+      "[the first](#setup) and [the second](#setup-1).",
+    ].join("\n");
+    expect(check({ "README.md": readme })).toEqual([]);
+  });
+
   it("fails an image a page shows that doesn't exist, in Markdown or HTML", () => {
     const readme = [
       "# k-factory",
