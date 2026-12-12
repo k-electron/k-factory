@@ -70,3 +70,51 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
         : "pass";
   return { state, lines: states.map((each) => each.line) };
 }
+
+/** What the gate's wait needs from GitHub and the clock; `pr-gate.ts` gives it the real ones. */
+export interface GateIo {
+  /** The pull request's head commit, as GitHub has it now. */
+  head(): string;
+  /** The runs GitHub lists for commit `sha` from the pull request. */
+  runs(sha: string): WorkflowRun[];
+  now(): number;
+  sleep(ms: number): Promise<void>;
+  log(line: string): void;
+}
+
+/** How the gate ends: its exit code and, when it didn't pass, why. */
+export interface GateExit {
+  code: number;
+  message?: string;
+}
+
+export const POLL_MS = 30_000;
+export const WAIT_MS = 30 * 60_000;
+/** How long a run may take to show up after a push before the gate says there is none. */
+export const NO_RUN_MS = 2 * 60_000;
+
+/** Waits for PR `pr`'s verdict on its head commit, polling every 30 s for 30 minutes at most. */
+export async function waitForGate(pr: number, io: GateIo): Promise<GateExit> {
+  const sha = io.head();
+  io.log(`pr:gate: PR #${pr} at ${sha.slice(0, 7)}`);
+  const started = io.now();
+  let shown = "";
+  for (;;) {
+    const verdict = gateVerdict(io.runs(sha), sha);
+    const report = verdict.lines.join("\n");
+    if (report !== shown) io.log(report);
+    shown = report;
+    const waited = io.now() - started;
+    if (verdict.state === "pass") return { code: 0 };
+    if (verdict.state === "fail")
+      return { code: 1, message: "a run failed or was cancelled" };
+    if (verdict.state === "none" && waited >= NO_RUN_MS)
+      return {
+        code: 2,
+        message:
+          "no run from the pull request on its head commit; a PR opened before GitHub CI ran on pull requests needs a push to start one",
+      };
+    if (waited >= WAIT_MS) return { code: 2, message: "still running after 30 minutes" };
+    await io.sleep(POLL_MS);
+  }
+}
