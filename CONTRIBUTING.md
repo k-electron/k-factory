@@ -29,7 +29,8 @@ Host dependencies for development: tmux and git.
   test. Fetch `origin` first: a stale `origin/main` only widens the change. Runs take one of
   `KF_LOCAL_SLOTS` (2 by default) local slots, so parallel checkouts take turns for the CPU; a
   run that waits says so.
-- `pnpm check:all`: `pnpm check`, then the browser tests.
+- `pnpm check:all`: `pnpm check`, then the browser tests. On the pull request GitHub CI runs
+  the browser tests the change can affect (ticket 311), and on `main` every one.
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
   Needs `pnpm test:e2e:install` once.
 - `pnpm ci:local`: by hand, everything the CI and OSV-Scanner workflows run: the lockfile
@@ -41,6 +42,19 @@ Host dependencies for development: tmux and git.
   isn't the PR's head. It is not the merge gate; GitHub CI is (ADR 0051). OSV-Scanner is the
   binary `scripts/bootstrap.sh` fetched into `.runtime/`, checked against its pinned SHA-256
   before every scan.
+- `pnpm pr:gate <PR>`: waits for the pull request's CI and OSV-Scanner runs on its head commit
+  (every 30 s, 30 minutes at most), prints each verdict with its link, and exits 0 only when
+  both passed on the commit that is still the PR's head. It starts nothing and posts nothing.
+  Needs `gh`, signed in. Its exit codes:
+  - 0: both workflows passed on the PR's head commit.
+  - 1: a run did not succeed (its conclusion is named: failure, cancelled, timed_out…), or the
+    PR moved on to another commit while the gate waited; run it again for the new head.
+  - 2: a workflow had no run from the pull request on the head commit 2 minutes in (it is
+    named; a push starts one), or the runs were still going after 30 minutes.
+  - 3: `gh` couldn't ask GitHub: it isn't installed, isn't signed in, can't reach GitHub, or
+    GitHub answered with an error.
+  - 4: a bad argument (not a pull request number), or no such pull request in this checkout's
+    repository.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
@@ -48,6 +62,16 @@ Host dependencies for development: tmux and git.
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
+- Two docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
+  reviewer, and neither touches the network:
+  - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
+    `docs/guide/` and `docs/*.md` resolves to a tracked file and a heading GitHub would slug
+    to it. External links aren't fetched.
+  - `test/public-text.test.ts`: no tracked text file names a real email, `ts.net` host or
+    `/Users/` or `/home/` account. Use the placeholders (`owner@example.com`,
+    `<your-host>.<tailnet>.ts.net`, `/Users/owner`); a new one goes in the test's `ALLOWED`
+    list, in review. A hit in `docs/retros/` is redacted to a placeholder, the only edit a
+    retro gets.
 
 Demo videos of a feature aren't part of the repo: they are recorded outside it, so neither a
 PR nor CI carries them.
@@ -73,13 +97,21 @@ The merge gate on each pull request is GitHub CI (ADR 0051): the CI and OSV-Scan
 run on every pull request to `main`, and a PR merges when CI's `check` job and OSV-Scanner's
 `scan` pass on its head commit. A new push to the PR cancels the run it replaces. Both workflows
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
+`pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
+one command (ticket 313).
 Before each push, the pre-push hook runs `pnpm check:changed` for each pushed commit locally
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 
 On a pull request, CI runs only the tests the change can affect, by its blast radius (ticket
 311, ADR 0051): docs run nothing, a unit test or a browser spec runs itself, a change to the
 app runs the unit tests that import it, the tests that read the repo as text and every browser
-spec, and config, the lockfile, workflows, hooks, `scripts/`, test infrastructure or a file the
-rules don't know run everything. The run's summary on GitHub says what was picked and why.
+spec (deleting app code runs every unit test), a browser helper runs the specs that import it
+(every spec when none is found to), and config, the lockfile, workflows, hooks, `scripts/`, test
+infrastructure or a file the rules don't know run everything. Picked browser specs run ten to a
+shard, up to four. The run's summary on GitHub says what was picked and why.
 Every run on `main` runs everything. The pre-push check runs the same plan for each pushed
 commit (ticket 312), lint included, but leaves every browser spec it didn't touch to GitHub.
+
+A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
+(the repo's delete-on-merge setting is on), and the local branch and its worktree are removed
+with the merge, never in a later cleanup.

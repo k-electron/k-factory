@@ -8,7 +8,8 @@
 # minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
 # shards split the suites by test file. On a pull request the `plan` job picks the tests the
 # change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
-# other jobs run or skip by it; when unsure it picks everything, and every run on main checks
+# other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
+# test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
 # everything. `check` passes when the plan ran and no other job failed.
 name: CI
 
@@ -90,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Four shards for every spec, one for the few a change picked.
+        # Four shards for every spec; for the specs a change picked, one per ten, up to four.
         shard: ${{ fromJSON(needs.plan.outputs.e2e-shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

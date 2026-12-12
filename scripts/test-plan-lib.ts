@@ -89,9 +89,7 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function specsUsing(helper: string, sources: TestSources): string[] {
   const importers = (target: string) => {
     const name = target.replace(/^e2e\//, "").replace(/\.ts$/, "");
-    const imported = new RegExp(
-      `from\\s+["']\\./${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\.ts)?["']`,
-    );
+    const imported = new RegExp(`from\\s+["']\\./${literal(name)}(?:\\.ts)?["']`);
     return Object.keys(sources.e2e).filter((path) =>
       imported.test(sources.e2e[path] ?? ""),
     );
@@ -116,6 +114,8 @@ interface Need {
   everything?: boolean;
   static?: boolean;
   readers?: boolean;
+  /** Every unit test, for app code that no import can reach any more. */
+  allUnit?: boolean;
   unit?: string[];
   e2e?: Selection;
   reason: string;
@@ -131,7 +131,12 @@ function browserNeed(specs: Selection, why: string, readBy: string[]): Need {
   };
 }
 
-function need(path: string, sources: TestSources, readers: string[]): Need {
+function need(
+  path: string,
+  sources: TestSources,
+  readers: string[],
+  deleted: boolean,
+): Need {
   const readBy = readers.filter((reader) => names(sources.unit[reader] ?? "", path));
   if (path.endsWith(".md"))
     return readBy.length > 0
@@ -145,6 +150,14 @@ function need(path: string, sources: TestSources, readers: string[]): Need {
     return { everything: true, reason: `${path}: infrastructure, so everything runs` };
   if (path === "osv-scanner.toml")
     return { reason: `${path}: OSV-Scanner runs on every PR, no test suite` };
+  if ((path.startsWith("src/") || path.startsWith("web/")) && deleted)
+    return {
+      static: true,
+      readers: true,
+      allUnit: true,
+      e2e: ALL,
+      reason: `${path}: deleted app code, so every unit test and every browser test runs`,
+    };
   if (path.startsWith("src/") || path.startsWith("web/"))
     return {
       static: true,
@@ -183,7 +196,11 @@ function need(path: string, sources: TestSources, readers: string[]): Need {
           `${path}: browser helper used by ${specs.join(", ")}`,
           readBy,
         )
-      : browserNeed(NONE, `${path}: browser helper no spec uses`, readBy);
+      : browserNeed(
+          ALL,
+          `${path}: browser helper no spec is found to import, so every spec runs`,
+          readBy,
+        );
   }
   return {
     everything: true,
@@ -204,16 +221,21 @@ function union(a: Selection, b: Selection): Selection {
 }
 
 /**
- * The plan for a change of `changed` files (paths from the repo root; a rename as both paths).
- * `null` means the diff couldn't be read.
+ * The plan for a change of `changed` files (paths from the repo root; a rename as both paths),
+ * of which the change deletes `deleted`. `null` means the diff couldn't be read.
  */
-export function testPlan(changed: string[] | null, sources: TestSources): Plan {
+export function testPlan(
+  changed: string[] | null,
+  sources: TestSources,
+  deleted: readonly string[] = [],
+): Plan {
   if (changed === null)
     return everything("the changed files couldn't be read, so everything runs");
   if (changed.length === 0)
     return everything("no changed file was found, so everything runs");
   const readers = repoReaders(sources);
-  const needs = changed.map((path) => need(path, sources, readers));
+  const gone = new Set(deleted);
+  const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
   if (needs.some((each) => each.everything)) return everything(...reasons);
   const withReaders = needs.some((each) => each.readers);
@@ -225,7 +247,11 @@ export function testPlan(changed: string[] | null, sources: TestSources): Plan {
   ];
   return {
     static: needs.some((each) => each.static),
-    unit: unitFiles.length > 0 ? { kind: "some", files: unitFiles } : NONE,
+    unit: needs.some((each) => each.allUnit)
+      ? ALL
+      : unitFiles.length > 0
+        ? { kind: "some", files: unitFiles }
+        : NONE,
     e2e: needs.reduce<Selection>(
       (selection, each) => union(selection, each.e2e ?? NONE),
       NONE,
@@ -321,10 +347,18 @@ export function localSummary(run: LocalRun): string {
     : here;
 }
 
-/** The browser shards: four for every spec, one for a few. */
+/** The most browser shards a run uses: every spec runs in this many. */
+const MAX_E2E_SHARDS = 4;
+/** Picked specs per browser shard, so a handful runs in one and many spread out. */
+const SPECS_PER_SHARD = 10;
+
+/** The browser shards: four for every spec, one per ten picked specs, up to four. */
 function e2eShards(plan: Plan): string[] {
   if (plan.e2e.kind === "none") return [];
-  const count = plan.e2e.kind === "all" ? 4 : 1;
+  const count =
+    plan.e2e.kind === "all"
+      ? MAX_E2E_SHARDS
+      : Math.min(MAX_E2E_SHARDS, Math.ceil(plan.e2e.files.length / SPECS_PER_SHARD));
   return Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
 }
 

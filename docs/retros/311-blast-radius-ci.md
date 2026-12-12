@@ -13,6 +13,10 @@
   Session before its Claude Code read keys (#315). With CI only on `main`, nothing stopped the
   next merge; PR runs (ticket 310) now would have.
 
+**What review found:** the plan was sure where it shouldn't be: deleted app code shrank the
+unit run, an `e2e/` file no spec imports ran no spec, and many picked specs ran in one shard.
+Each now runs more or spreads out, with a test.
+
 **UX drift:** none; no screen changes.
 
 **Change**
