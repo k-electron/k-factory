@@ -31,9 +31,12 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
     `test/harness.ts`, `test/sources.ts`, `test/fixtures/`) run everything.
   - `src/` and `web/` are the app: the unit tests that import the file (Vitest's own module
     graph, `vitest related`), the repo readers, and every browser spec, since every spec drives
-    the whole built app and no map from components to specs would stay true.
+    the whole built app and no map from components to specs would stay true. Deleting a file
+    there runs every unit test: `vitest related` can't be given a file that is gone, so the
+    tests that imported it would never be picked.
   - A unit test runs itself; a browser spec runs itself; another file in `e2e/` runs the specs
-    that import it, directly or through other helpers; a snapshot runs its spec.
+    that import it, directly or through other helpers, and every spec when none is found to (it
+    may be read another way); a snapshot runs its spec.
   - `osv-scanner.toml` runs no suite: OSV-Scanner runs on every PR anyway.
   - Anything else runs everything, and so does a diff that can't be read or is empty.
 
@@ -43,6 +46,8 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   and lint and typecheck run with any code change too. On GitHub the change is the merge
   commit against its first parent, exactly what the PR changes on today's `main`; a `plan` job
   writes what it picked and why to the run's summary, and the other jobs run or skip by it.
+  Every spec runs in four browser shards; picked specs run ten to a shard, up to four, so a
+  change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
   Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
   missed. Playwright's browser is cached on the lockfile.
 - **Principle 6 holds.** It asks for local building and testing, which stays, and for GitHub CI
