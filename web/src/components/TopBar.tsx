@@ -2,7 +2,6 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { HostNotice } from "./HostNotice";
-import { NOTICE_SLOT } from "./PageMain";
 
 /**
  * The bar at the top of every page: a back button where there is somewhere to go back to. Its
@@ -42,8 +41,9 @@ export function TopBar({
         ) : null}
       </div>
       <div className="flex items-center gap-1">{actions}</div>
+      {/* Marked for PageMain, which keeps room under what it covers (ticket 227). */}
       <div
-        {...{ [NOTICE_SLOT]: "" }}
+        data-notice-slot
         className="absolute inset-x-2 top-full z-20 mt-2 grid *:col-start-1 *:row-start-1"
       >
         {notice}
