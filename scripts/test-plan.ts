@@ -87,7 +87,22 @@ function localPlan(head: string): Plan {
   } catch {
     return everything(`${head} has no merge base with origin/main, so everything runs`);
   }
-  return testPlan(changedFiles(base, head), testSources());
+  return testPlan(changedFiles(base, head), testSources(), deletedFiles(base, head));
+}
+
+/** The files `head` deletes since `base`; none if git can't say, since the diff then fails. */
+function deletedFiles(base: string, head: string): string[] {
+  try {
+    return execFileSync(
+      "git",
+      ["diff", "--name-only", "--no-renames", "--diff-filter=D", base, head],
+      { cwd: root, encoding: "utf8" },
+    )
+      .split("\n")
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 /** The selection without files the change deleted, which no runner can be given. */
