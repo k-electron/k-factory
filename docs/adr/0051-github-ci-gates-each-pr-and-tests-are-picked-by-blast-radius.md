@@ -21,8 +21,35 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   the unit tests, and leaves the browser suite to GitHub. `pnpm check:all` and `pnpm ci:local`
   still run everything, by hand.
 - **Tests are picked by blast radius** of a change, on GitHub (ticket 311) and before a push
-  (ticket 312), failing safe: when unsure, everything runs. The rules land here with those
-  tickets.
+  (ticket 312), failing safe: when unsure, everything runs. `scripts/test-plan-lib.ts` holds
+  the rules, a pure function of the changed files and the test sources; first match per file:
+  - Markdown is docs and runs no suite, unless a repo reader names it (its file name, or a
+    folder it reads whole): then those readers run.
+  - Config, the lockfile, workflows, hooks, `scripts/` and test infrastructure (`package.json`,
+    `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`, both `tsconfig.json`s, the Vite,
+    Vitest, Playwright, Biome and shadcn configs, `.github/`, `.githooks/`, `scripts/`,
+    `test/harness.ts`, `test/sources.ts`, `test/fixtures/`) run everything.
+  - `src/` and `web/` are the app: the unit tests that import the file (Vitest's own module
+    graph, `vitest related`), the repo readers, and every browser spec, since every spec drives
+    the whole built app and no map from components to specs would stay true. Deleting a file
+    there runs every unit test: `vitest related` can't be given a file that is gone, so the
+    tests that imported it would never be picked.
+  - A unit test runs itself; a browser spec runs itself; another file in `e2e/` runs the specs
+    that import it, directly or through other helpers, and every spec when none is found to (it
+    may be read another way); a snapshot runs its spec.
+  - `osv-scanner.toml` runs no suite: OSV-Scanner runs on every PR anyway.
+  - Anything else runs everything, and so does a diff that can't be read or is empty.
+
+  Repo readers are unit tests that read the repo's files by path instead of importing them
+  (`import.meta.dirname`, `./sources`, `process.cwd()`, or a file call on a quoted path), found
+  from their source on each run so a new one is never missed; they run with any code change,
+  and lint and typecheck run with any code change too. On GitHub the change is the merge
+  commit against its first parent, exactly what the PR changes on today's `main`; a `plan` job
+  writes what it picked and why to the run's summary, and the other jobs run or skip by it.
+  Every spec runs in four browser shards; picked specs run ten to a shard, up to four, so a
+  change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
+  Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
+  missed. Playwright's browser is cached on the lockfile.
 - **Principle 6 holds.** It asks for local building and testing, which stays, and for GitHub CI
   on merges to `main`, which stays. Its first wording gave the reason, that GitHub CI runs should not be spent needlessly;
   on a public repo a PR run wastes nothing, and the Owner has asked for this. The principles
