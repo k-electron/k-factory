@@ -40,6 +40,16 @@ Host dependencies for development: tmux and git.
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
+- Two docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
+  reviewer, and neither touches the network:
+  - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
+    `docs/guide/` and `docs/*.md` resolves to a tracked file and a heading GitHub would slug
+    to it. External links aren't fetched.
+  - `test/public-text.test.ts`: no tracked text file names a real email, `ts.net` host or
+    `/Users/` or `/home/` account. Use the placeholders (`owner@example.com`,
+    `<your-host>.<tailnet>.ts.net`, `/Users/owner`); a new one goes in the test's `ALLOWED`
+    list, in review. A hit in `docs/retros/` is redacted to a placeholder, the only edit a
+    retro gets.
 
 Demo videos of a feature aren't part of the repo: they are recorded outside it, so neither a
 PR nor CI carries them.
