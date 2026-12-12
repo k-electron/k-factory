@@ -110,10 +110,25 @@ const panels = (page: Page, slot: string) =>
   page.evaluate<Seen[]>(`window.__panels.filter((seen) => seen.slot === "${slot}")`);
 const scripted = async (page: Page) =>
   (await recorded(page)).filter((each) => each.kind === "script");
+/**
+ * How long a control's colour takes to change: each of its colour transitions' durations, one
+ * if they agree. A chip's 1 px lift under a mouse runs at close (ticket 242); its colour stays at
+ * hover.
+ */
 const transition = (page: Page, name: string) =>
-  page
-    .getByRole("button", { name, exact: true })
-    .evaluate((el) => getComputedStyle(el).transitionDuration);
+  page.getByRole("button", { name, exact: true }).evaluate((el) => {
+    const style = getComputedStyle(el);
+    const properties = style.transitionProperty.split(", ");
+    const durations = style.transitionDuration.split(", ");
+    const colour = properties
+      .map((property, index) => ({
+        property,
+        duration: durations[index % durations.length],
+      }))
+      .filter(({ property }) => /color$/.test(property))
+      .map(({ duration }) => duration);
+    return [...new Set(colour)].join(", ");
+  });
 
 test("a Sheet opens and closes with Primer's timings, and controls use its hover timing", async ({
   page,
