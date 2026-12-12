@@ -307,6 +307,10 @@ test("the first load shows the TopBar at once, then the content fading in at ope
   const bar = page.getByRole("banner");
   await expect(bar).toBeVisible();
   const before = await bar.boundingBox();
+  // Nothing in the content's space under a second, then a Skeleton (design language 3.3).
+  const skeleton = page.locator('[data-slot="skeleton"]').first();
+  await expect(skeleton).toBeHidden();
+  await expect(skeleton).toBeVisible({ timeout: 2000 });
   // How long what lies over the content while it waits takes to fade away, as the content
   // fades in beneath it.
   await page.evaluate(() => {
