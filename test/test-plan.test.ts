@@ -82,6 +82,17 @@ describe("the blast-radius plan (ticket 311)", () => {
     expect(plan.reasons).toEqual([
       "docs/design-language.md: docs read by test/design-specimen.test.ts",
     ]);
+    // A reader of a whole folder names every file in it.
+    const adrs = {
+      ...SOURCES,
+      unit: {
+        "test/adr.test.ts": `readdirSync(join(import.meta.dirname, "..", "docs", "adr"))`,
+      },
+    };
+    expect(testPlan(["docs/adr/0051-x.md", "docs/retros/x.md"], adrs).unit).toEqual({
+      kind: "some",
+      files: ["test/adr.test.ts"],
+    });
   });
 
   test("config, the lockfile, workflows, hooks, scripts and test infrastructure run everything", () => {
