@@ -363,7 +363,7 @@ Every list, page and panel specifies:
   icon becomes `ServerOff`, and beside a field the line sits at the field's end; a field or
   choice that saves on its own says it at the end of its label's row (3.4, ADR 0041). Text left
   in such a field meanwhile is held on the Device and saved once the Host answers, over any
-  value another Device saved meanwhile (ADR 0043).
+  value another Device saved meanwhile (ADR 0050).
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
 - **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
   offers a Move back).
@@ -389,7 +389,7 @@ Every list, page and panel specifies:
   once the thing exists.
 - A text field that is being typed into is a draft: the device keeps it until it is saved or
   sent. One left while the Host can't be reached is held on the device and saved once the Host
-  answers (ADR 0043).
+  answers (ADR 0050).
 
 ### 3.6 Direct manipulation and gestures (20, 23)
 

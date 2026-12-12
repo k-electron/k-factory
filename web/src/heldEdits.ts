@@ -8,7 +8,7 @@ import { deviceValue, useDeviceValue } from "./deviceStorage.ts";
  * answers, whatever page is open by then. Each is kept on this Device until it is saved (design
  * language 3.5, 3.9), so closing the sheet or a reload loses nothing. The held edit wins over a
  * value another Device saved meanwhile: it is the Owner's latest edit here, and the field has
- * shown it as waiting to be saved all along (ADR 0043).
+ * shown it as waiting to be saved all along (ADR 0050).
  */
 
 /** Which saved text a field edits: what it belongs to, and which of its texts. */

@@ -1,4 +1,4 @@
-# 43. An edit left while the Host is lost is held on the Device, and the held edit wins
+# 50. An edit left while the Host is lost is held on the Device, and the held edit wins
 
 ADR 0041 made actions that need the Host wait for it while it can't be reached, and held the text of a Stage's fields until it was back. Every other field that saves on its own (an Idea's title, notes and Issue, a Workspace's name, a Route's name, a Flow's line) still saved on blur and failed with a Callout, and a Workspace's Overrides, choices saved as they change, failed the same way. Ticket 226 decides what happens to such an edit, and to one another Device made meanwhile.
 
