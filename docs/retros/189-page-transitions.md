@@ -11,8 +11,11 @@
 - Chromium takes no taps while a View Transition runs, so the first load's fade had to become an overlay instead, and the e2e helpers that open a Session now wait out the 300 ms change.
 - The review found the first load's fade ran at `close`, not at `open` as design language 1.6 rule 9 says, and two acceptance lines (the panel's width from the start, the Skeleton after a second) with no test; each was fixed test-first before the merge.
 - The PR waited on #275 (visual flair), which also restyles `index.css`, and was merged after it, so both looks met only at the merge.
+- It then sat open while main gained PR-scoped GitHub CI (ADR 0051) and the public-text and docs-link checks; the final merge of main was clean, and since the PR changes app code, its GitHub run is every browser spec.
 
 **UX drift:** none. No new control: a page change is motion at the `open` and `close` tokens, Back and Up stay where they were, and design language 1.6 says how pages cross over and why fonts don't reflow.
+
+**Clear-up:** GitHub deletes the head branch on merge; the worktree and local branch go in the same step (ADR 0049).
 
 **Change**
 
