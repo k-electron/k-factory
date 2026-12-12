@@ -38,7 +38,9 @@ and AGENTS.md point every session at:
    check in the next PR. It also asks whether the branch and worktree went with the merge.
 
 The same holds for clearing up: deleting a merged PR's branch, on GitHub and locally, and
-removing its worktree happen with the merge, as one step, never as a later cleanup.
+removing its worktree happen with the merge, as one step, never as a later cleanup. GitHub
+deletes a merged PR's head branch itself (the repo's delete-on-merge setting is on), so the
+in-tandem step is removing the worktree and the local branch.
 
 The guide is organised by the Owner's Jobs (`docs/ux-principles.md`, Strategy), and its
 pictures come only from the seeded harness, never from the Host.
@@ -58,6 +60,9 @@ pictures come only from the seeded harness, never from the Host.
   what the guide is for.
 
 ## Consequences
+
+- The merge gate is moving to GitHub CI on pull requests, which another change records; where
+  this ADR says `ci:local`, read the gate that change sets.
 
 - Specs grow a Docs section and PRs a Docs line. Open specs and tickets get theirs before their
   next ticket starts.
