@@ -21,7 +21,8 @@ Host dependencies for development: tmux and git.
   login header that `tailscale serve` would; set `K_FACTORY_ALLOWED_LOGIN` to change it.
 - `pnpm check`: lint, typecheck, unit and server tests.
 - `pnpm check:all`: `pnpm check`, then the browser tests. Every push runs `pnpm check` first;
-  GitHub CI runs the browser tests on the pull request.
+  on the pull request GitHub CI runs the browser tests the change can affect (ticket 311), and
+  on `main` every one.
 - `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
   Needs `pnpm test:e2e:install` once.
 - `pnpm ci:local`: by hand, everything the CI and OSV-Scanner workflows run: the lockfile
@@ -53,6 +54,16 @@ Host dependencies for development: tmux and git.
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
 - `e2e/`: the browser, against the production build. Phone first.
+- Two docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
+  reviewer, and neither touches the network:
+  - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
+    `docs/guide/` and `docs/*.md` resolves to a tracked file and a heading GitHub would slug
+    to it. External links aren't fetched.
+  - `test/public-text.test.ts`: no tracked text file names a real email, `ts.net` host or
+    `/Users/` or `/home/` account. Use the placeholders (`owner@example.com`,
+    `<your-host>.<tailnet>.ts.net`, `/Users/owner`); a new one goes in the test's `ALLOWED`
+    list, in review. A hit in `docs/retros/` is redacted to a placeholder, the only edit a
+    retro gets.
 
 Demo videos of a feature aren't part of the repo: they are recorded outside it, so neither a
 PR nor CI carries them.
@@ -82,3 +93,12 @@ run again on `main` after each merge, OSV-Scanner weekly too, and either can be 
 one command (ticket 313).
 Before each push, the pre-push hook runs `pnpm check` (lint, typecheck, unit tests) locally
 (PRINCIPLES.md 6); the browser tests run on GitHub.
+
+On a pull request, CI runs only the tests the change can affect, by its blast radius (ticket
+311, ADR 0051): docs run nothing, a unit test or a browser spec runs itself, a change to the
+app runs the unit tests that import it, the tests that read the repo as text and every browser
+spec (deleting app code runs every unit test), a browser helper runs the specs that import it
+(every spec when none is found to), and config, the lockfile, workflows, hooks, `scripts/`, test infrastructure or a file the
+rules don't know run everything. Picked browser specs run ten to a shard, up to four. The run's
+summary on GitHub says what was picked and why.
+Every run on `main` runs everything.
