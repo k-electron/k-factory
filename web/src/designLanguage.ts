@@ -152,3 +152,16 @@ export function specimenSection(number: string): SpecimenSection {
   if (!found) throw new Error(`No design language section ${number}`);
   return found;
 }
+
+export interface SpecimenPart {
+  /** The doc's number for the part, the first number of each of its sections. */
+  number: string;
+  name: string;
+}
+
+/** Design language parts 1 to 3, which group the sections in the Design page's index. */
+export const SPECIMEN_PARTS: SpecimenPart[] = [
+  { number: "1", name: "Foundations" },
+  { number: "2", name: "Components" },
+  { number: "3", name: "Patterns" },
+];
