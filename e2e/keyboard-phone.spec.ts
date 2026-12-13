@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -115,14 +116,20 @@ test("New line starts a new line in Claude Code's input without sending", async 
   );
 });
 
-test("Paste sends the clipboard as one bracketed paste", async ({ context, page }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await keyboardUp(page);
-  await page.evaluate(`navigator.clipboard.writeText("pasted\\nlines")`);
-  // The Move pasted the Prompt first; one tap adds exactly one paste.
-  const before = h.launches()[0]?.pastes.length ?? 0;
-  await typingKeys(page).getByRole("button", { name: "Paste" }).click();
-  await eventually(async () =>
-    expect(h.launches()[0]?.pastes.slice(before)).toEqual(["pasted\rlines"]),
-  );
-});
+test(
+  "Paste sends the clipboard as one bracketed paste",
+  chromiumOnly(
+    "WebKit can't grant a page clipboard permissions, so the test can't fill the clipboard",
+  ),
+  async ({ context, page }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await keyboardUp(page);
+    await page.evaluate(`navigator.clipboard.writeText("pasted\\nlines")`);
+    // The Move pasted the Prompt first; one tap adds exactly one paste.
+    const before = h.launches()[0]?.pastes.length ?? 0;
+    await typingKeys(page).getByRole("button", { name: "Paste" }).click();
+    await eventually(async () =>
+      expect(h.launches()[0]?.pastes.slice(before)).toEqual(["pasted\rlines"]),
+    );
+  },
+);

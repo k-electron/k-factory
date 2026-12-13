@@ -372,7 +372,8 @@ test("the fonts are preloaded, and each fallback takes its font's room", async (
       monoFallback: measure('"Monaspace Fallback"'),
     };
   });
-  expect(sizes.family).toMatch(/"Geist Variable", "Geist Fallback"/);
+  // Chromium quotes a family name with a space in it, WebKit doesn't: the same list either way.
+  expect(sizes.family.replaceAll('"', "")).toMatch(/^Geist Variable, Geist Fallback\b/);
   // Within 1% of the width: a proportional font's width ratio varies a little with the text.
   expect(Math.abs(sizes.geistFallback.width / sizes.geist.width - 1)).toBeLessThan(0.01);
   expect(Math.abs(sizes.geistFallback.height - sizes.geist.height)).toBeLessThanOrEqual(

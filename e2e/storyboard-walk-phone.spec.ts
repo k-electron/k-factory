@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { chromiumOnly } from "./engines.ts";
 import { recordMotion } from "./motion.ts";
 import { type Storyboard, walk, walkName } from "./storyboard.ts";
 
@@ -132,19 +133,23 @@ test("a walk fails when a gap its Storyboard names has been closed", async ({ pa
   );
 });
 
-test("a walk fails when a move animates a property outside §1.6 rule 1", async ({
-  page,
-}) => {
-  await serve(
-    page,
-    `<div id="box" style="width: 10px; height: 4px; transition: width 200ms"></div>
+test(
+  "a walk fails when a move animates a property outside §1.6 rule 1",
+  chromiumOnly(
+    "a walk measures motion in Chromium only (e2e/storyboard.ts), so it can't see the move it should fail on",
+  ),
+  async ({ page }) => {
+    await serve(
+      page,
+      `<div id="box" style="width: 10px; height: 4px; transition: width 200ms"></div>
      <main id="one"><h1>One</h1>
       ${button("Go", "default", "document.getElementById('box').style.width = '200px'; show('two')")}</main>${TWO}`,
-  );
-  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
-    /One: the move animates only what §1.6 rule 1 allows/,
-  );
-});
+    );
+    await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
+      /One: the move animates only what §1.6 rule 1 allows/,
+    );
+  },
+);
 
 test("a default action on its way out, inert and hidden from a screen reader, isn't counted", async ({
   page,

@@ -135,7 +135,13 @@ describe("the blast-radius plan (ticket 311)", () => {
         unit: { kind: "all" },
         e2e: { kind: "all" },
       });
-      expect(plan.reasons, file).toEqual([`${file}: infrastructure, so everything runs`]);
+      // WebKit's own setup says so: it also runs the iPhone's WebKit run whole (ticket 391).
+      expect(plan.reasons, file).toHaveLength(1);
+      expect(plan.reasons[0], file).toMatch(
+        new RegExp(
+          `^${file.replace(/[.]/g, "\\.")}: infrastructure.*, so everything runs`,
+        ),
+      );
     }
     expect(EVERYTHING_FILES).toContain("pnpm-lock.yaml");
   });
@@ -329,7 +335,13 @@ describe("the blast-radius plan (ticket 311)", () => {
   test("each suite's command: everything is ci:local's own, a selection names its files", () => {
     const all = testPlan(null, SOURCES);
     expect(suiteCommand(all, "unit", "1/2")).toEqual(["pnpm", "test", "--shard=1/2"]);
-    expect(suiteCommand(all, "e2e", "3/4")).toEqual(["pnpm", "test:e2e", "--shard=3/4"]);
+    expect(suiteCommand(all, "e2e", "3/4")).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--project=phone",
+      "--project=desktop",
+      "--shard=3/4",
+    ]);
     const some = testPlan(["e2e/drag.spec.ts", "test/route.test.ts"], SOURCES);
     expect(suiteCommand(some, "unit", "2/2")).toEqual([
       "pnpm",
@@ -345,6 +357,8 @@ describe("the blast-radius plan (ticket 311)", () => {
     expect(suiteCommand(some, "e2e", "1/1")).toEqual([
       "pnpm",
       "test:e2e",
+      "--project=phone",
+      "--project=desktop",
       "--shard=1/1",
       "--pass-with-no-tests",
       "e2e/drag.spec.ts",
@@ -358,6 +372,8 @@ describe("the blast-radius plan (ticket 311)", () => {
       unit: "true",
       e2e: "true",
       "e2e-shards": '["1/4","2/4","3/4","4/4"]',
+      iphone: "true",
+      "iphone-shards": '["1/4","2/4","3/4","4/4"]',
       "claude-code": "true",
     });
     expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
@@ -365,6 +381,8 @@ describe("the blast-radius plan (ticket 311)", () => {
       unit: "false",
       e2e: "true",
       "e2e-shards": '["1/1"]',
+      iphone: "false",
+      "iphone-shards": "[]",
       "claude-code": "false",
     });
     expect(githubOutputs(testPlan(["README.md"], SOURCES))).toEqual({
@@ -372,6 +390,8 @@ describe("the blast-radius plan (ticket 311)", () => {
       unit: "false",
       e2e: "false",
       "e2e-shards": "[]",
+      iphone: "false",
+      "iphone-shards": "[]",
       "claude-code": "false",
     });
   });
@@ -439,6 +459,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "- Lint and typecheck: run",
         "- Unit: none",
         "- Browser: e2e/drag.spec.ts",
+        "- iPhone (WebKit): none",
         "- Pinned Claude Code: skipped",
         "",
         "Why:",
@@ -449,10 +470,152 @@ describe("the blast-radius plan (ticket 311)", () => {
       ].join("\n"),
     );
     expect(planSummary(testPlan(null, SOURCES))).toContain(
-      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- Pinned Claude Code: run\n",
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- iPhone (WebKit): every spec\n- Pinned Claude Code: run\n",
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
-      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- Pinned Claude Code: skipped\n",
+      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- iPhone (WebKit): none\n- Pinned Claude Code: skipped\n",
+    );
+  });
+});
+
+/**
+ * Ticket 391: the phone specs and the Storyboard walks run in WebKit on an iPhone too, in a job
+ * of their own. On a pull request it runs by blast radius: the phone specs a change touches,
+ * every one when WebKit's own setup changes, the walks for app code and other infrastructure (as
+ * before), nothing for docs or unit tests, everything when unsure; every run on main runs all.
+ */
+describe("the iPhone's WebKit run (ticket 391)", () => {
+  const PHONE: TestSources = {
+    unit: SOURCES.unit,
+    e2e: {
+      ...SOURCES.e2e,
+      "e2e/storyboard-01-catch-up.spec.ts": `import { walk } from "./storyboard.ts";\n`,
+      "e2e/storyboard.ts": `export const walk = 1;\n`,
+      "e2e/board-phone.spec.ts": `import { openBoard } from "./board.ts";\n`,
+    },
+  };
+  const iphone = (files: string[] | null, deleted: string[] = []) =>
+    testPlan(files, PHONE, deleted).iphone;
+  const WALKS = { kind: "some", files: ["e2e/storyboard-01-catch-up.spec.ts"] };
+
+  test("a phone spec or a walk runs in WebKit too; a desktop-shaped spec doesn't", () => {
+    expect(iphone(["e2e/sheet-phone.spec.ts"])).toEqual({
+      kind: "some",
+      files: ["e2e/sheet-phone.spec.ts"],
+    });
+    expect(iphone(["e2e/storyboard-01-catch-up.spec.ts"])).toEqual(WALKS);
+    expect(iphone(["e2e/drag.spec.ts"])).toEqual({ kind: "none" });
+    expect(iphone(["e2e/sheet-phone.spec.ts-snapshots/sheet-iphone-linux.png"])).toEqual({
+      kind: "some",
+      files: ["e2e/sheet-phone.spec.ts"],
+    });
+  });
+
+  test("a browser helper runs the phone specs and walks that use it in WebKit", () => {
+    expect(iphone(["e2e/board.ts"])).toEqual({
+      kind: "some",
+      files: ["e2e/board-phone.spec.ts"],
+    });
+    expect(iphone(["e2e/storyboard.ts"])).toEqual(WALKS);
+    expect(iphone(["e2e/motion.ts"])).toEqual({
+      kind: "some",
+      files: ["e2e/board-phone.spec.ts"],
+    });
+  });
+
+  test("a change to WebKit's own setup runs every spec of the iPhone project", () => {
+    for (const file of [
+      "playwright.config.ts",
+      "pnpm-lock.yaml",
+      "package.json",
+      ".github/workflows/ci.yml",
+    ]) {
+      expect(iphone([file]), file).toEqual({ kind: "all" });
+      expect(testPlan([file], PHONE).reasons, file).toEqual([
+        `${file}: infrastructure that sets up WebKit too, so everything runs, the iPhone's WebKit run whole`,
+      ]);
+    }
+  });
+
+  test("app code and other infrastructure walk the Storyboards in WebKit, as before", () => {
+    expect(iphone(["web/src/drag.ts"])).toEqual(WALKS);
+    expect(iphone(["src/server/route.ts"], ["src/server/route.ts"])).toEqual(WALKS);
+    expect(iphone(["scripts/test-plan.ts"])).toEqual(WALKS);
+    expect(iphone(["test/harness.ts", "e2e/sheet-phone.spec.ts"])).toEqual({
+      kind: "some",
+      files: ["e2e/sheet-phone.spec.ts", "e2e/storyboard-01-catch-up.spec.ts"],
+    });
+  });
+
+  test("docs, unit tests and OSV-Scanner's config run nothing in WebKit", () => {
+    expect(iphone(["README.md", "test/route.test.ts", "osv-scanner.toml"])).toEqual({
+      kind: "none",
+    });
+  });
+
+  test("when unsure, and on every run on main, the whole iPhone project runs", () => {
+    expect(iphone(null)).toEqual({ kind: "all" });
+    expect(iphone([])).toEqual({ kind: "all" });
+    expect(iphone(["LICENSE"])).toEqual({ kind: "all" });
+    expect(iphone(["e2e/fixture.ts"])).toEqual({ kind: "all" });
+    expect(everything("a push run checks everything").iphone).toEqual({ kind: "all" });
+  });
+
+  test("its job runs or skips by the plan, sharded like the e2e job", () => {
+    const outputs = (files: string[] | null) => githubOutputs(testPlan(files, PHONE));
+    expect(outputs(null)).toMatchObject({
+      iphone: "true",
+      "iphone-shards": '["1/4","2/4","3/4","4/4"]',
+    });
+    expect(outputs(["e2e/sheet-phone.spec.ts"])).toMatchObject({
+      iphone: "true",
+      "iphone-shards": '["1/1"]',
+    });
+    expect(outputs(["README.md"])).toMatchObject({
+      iphone: "false",
+      "iphone-shards": "[]",
+    });
+  });
+
+  test("each browser job runs its own projects; the local check runs every project there is", () => {
+    const all = testPlan(null, PHONE);
+    expect(suiteCommand(all, "e2e", "3/4")).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--project=phone",
+      "--project=desktop",
+      "--shard=3/4",
+    ]);
+    expect(suiteCommand(all, "iphone", "1/4")).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--project=iphone",
+      "--shard=1/4",
+    ]);
+    const some = testPlan(["e2e/sheet-phone.spec.ts"], PHONE);
+    expect(suiteCommand(some, "iphone", "1/1")).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--project=iphone",
+      "--shard=1/1",
+      "--pass-with-no-tests",
+      "e2e/sheet-phone.spec.ts",
+    ]);
+    expect(suiteCommand(testPlan(["README.md"], PHONE), "iphone", "1/1")).toBeNull();
+    expect(localRun(some).steps.at(-1)?.command).toEqual([
+      "pnpm",
+      "test:e2e",
+      "--pass-with-no-tests",
+      "e2e/sheet-phone.spec.ts",
+    ]);
+  });
+
+  test("the run's summary says what runs in WebKit", () => {
+    expect(planSummary(testPlan(["e2e/sheet-phone.spec.ts"], PHONE))).toContain(
+      "- Browser: e2e/sheet-phone.spec.ts\n- iPhone (WebKit): e2e/sheet-phone.spec.ts\n",
+    );
+    expect(planSummary(testPlan(null, PHONE))).toContain(
+      "- iPhone (WebKit): every spec\n",
     );
   });
 });
