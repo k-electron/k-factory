@@ -17,11 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import type { Idea, Workspace } from "../api";
 import { carryDraft } from "../capture";
 import { useGlide } from "../glide";
-import { useSpinnerDue } from "../hooks";
 import { replaceRoute, useStepHere } from "../route";
 import { useAddIdea } from "./AddIdeaForm";
 import { Callout } from "./Callout";
@@ -117,7 +115,6 @@ function Capture({
   const list = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
   useGlide(list);
-  const slow = useSpinnerDue(adding.busy);
   const nameOf = (id: string) => workspaces.find((each) => each.id === id)?.name ?? "";
 
   const submit = async (event: FormEvent) => {
@@ -184,17 +181,11 @@ function Capture({
         </Button>
         <HostButton
           type="submit"
+          busy={adding.busy}
           disabled={!ready}
-          aria-busy={adding.busy || undefined}
           className="pointer-coarse:h-11"
         >
-          {/* The button keeps its name while it spins; aria-busy says it is on its way. */}
-          {slow ? (
-            <Spinner role="presentation" aria-label={undefined} aria-hidden />
-          ) : (
-            <Plus />
-          )}{" "}
-          Add Idea
+          <Plus /> Add Idea
         </HostButton>
       </div>
       {/* Read out as each add lands; it stays put, so the chips under it carry the change. */}
