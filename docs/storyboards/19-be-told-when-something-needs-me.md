@@ -45,15 +45,15 @@ as-built column says so; the grill and spec that build it start from the as-desi
 
 ### Step 3: tap it, and land at the question
 
-| Part                | As built  | As designed                                                                                                                                                                                                                            |
-| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Not built | The Session page, `/s/:id`, in the view that can answer (Storyboard 3, step 2); an open k-factory tab or window is brought forward rather than a second opened                                                                         |
-| First screen        | Not built | Storyboard 3, step 2 as designed: the Idea's chip face as the TopBar's title, the question and its Answer card at the conversation's end. For an Exited or Stopped Session, its notice with Carry on and Close Session (Storyboard 11) |
-| Primary action      | Not built | Send answer (Storyboard 3)                                                                                                                                                                                                             |
-| Actions beside it   | Not built | As Storyboard 3                                                                                                                                                                                                                        |
-| Way back            | Not built | Up, to the Idea's sheet; Back leaves the app as it came                                                                                                                                                                                |
-| Decoration          | Not built | As Storyboard 3                                                                                                                                                                                                                        |
-| Elevation and shade | Not built | As Storyboard 3                                                                                                                                                                                                                        |
+| Part                | As built  | As designed                                                                                                                                                                                                                                           |
+| ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Not built | The Session page, `/s/:id`, at the question (Storyboard 3, step 2); an open k-factory tab or window is brought forward rather than a second opened                                                                                                    |
+| First screen        | Not built | Storyboard 3, step 2 as designed: the Idea's chip face as the TopBar's title, the question at the conversation's end under the "Waiting for you" notice. For an Exited or Stopped Session, its notice with Carry on and Close Session (Storyboard 11) |
+| Primary action      | Not built | Answer in terminal (Storyboard 3)                                                                                                                                                                                                                     |
+| Actions beside it   | Not built | As Storyboard 3                                                                                                                                                                                                                                       |
+| Way back            | Not built | Up, to the Idea's sheet; Back leaves the app as it came                                                                                                                                                                                               |
+| Decoration          | Not built | As Storyboard 3                                                                                                                                                                                                                                       |
+| Elevation and shade | Not built | As Storyboard 3                                                                                                                                                                                                                                       |
 
 ## The moves
 
@@ -68,10 +68,10 @@ the question, and answering it is Storyboard 3's last two steps.
 
 ## The budget
 
-| Counted from     | As built                                               | As designed                                                                   |
-| ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| The notification | Not built: the Owner has to open k-factory to find out | 1 tap to the question; 2 to the answer sent (with Storyboard 3's Send answer) |
-| Turning it on    | Not built                                              | Once per Device: Turn on (1) and the browser's Allow (1), from Home's offer   |
+| Counted from     | As built                                               | As designed                                                                                                      |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| The notification | Not built: the Owner has to open k-factory to find out | 1 tap to the question; 3 to the answer sent (Answer in terminal, then ↵ on the recommended option, Storyboard 3) |
+| Turning it on    | Not built                                              | Once per Device: Turn on (1) and the browser's Allow (1), from Home's offer                                      |
 
 ## The branches
 
