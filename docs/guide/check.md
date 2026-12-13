@@ -26,9 +26,10 @@ card to open its board.
 
 1. Under the top bar, a line says when the board last read GitHub, or what went wrong.
 2. The **Idea queue** holds the Ideas not started yet.
-3. The tabs are the Flows, each with how many Ideas are on it, and what needs you there, such
-   as **1 Waiting**. The board opens on the Flow that needs you, else the one that moved last. A
-   Flow is drawn as a **Metro line**: its Stages as stops in order, then **Done**.
+3. The tabs are the Flows with work, each with how many Ideas are on it, and what needs you
+   there, such as **1 Waiting**; the empty Flows wait under **More** at the end of the row. The
+   board opens on the Flow that needs you, else the one that moved last. A Flow is drawn as a
+   **Metro line**: its Stages as stops in order, then **Done**.
 4. Each Idea sits at its Stage as a chip. A green dot means its Session is running.
 
 ## Know when a Session needs you
