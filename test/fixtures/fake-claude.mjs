@@ -40,6 +40,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -47,10 +48,14 @@ import { join } from "node:path";
 const dir = process.env.KF_TEST_LOG;
 const log = join(dir, String(process.pid));
 const args = process.argv.slice(2);
+// Tests read this launch log while launches start (launch-log.ts) and count a launch by its
+// `.args` file, so a launch appears whole: its other files first, then `.args`, written beside
+// it and renamed into place. A reader that sees the launch sees all of it (ticket 383).
 writeFileSync(`${log}.cwd`, `${process.cwd()}\n`);
-writeFileSync(`${log}.args`, args.map((arg) => `${arg}\0`).join(""));
 writeFileSync(`${log}.advisor`, process.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL ?? "");
 writeFileSync(`${log}.noflicker`, process.env.CLAUDE_CODE_NO_FLICKER ?? "");
+writeFileSync(`${log}.args.tmp`, args.map((arg) => `${arg}\0`).join(""));
+renameSync(`${log}.args.tmp`, `${log}.args`);
 
 let conversation = "";
 let resume = false;
