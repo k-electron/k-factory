@@ -94,8 +94,10 @@ test("an Idea's chip names its Flow, and the board opens on the Flow it moved to
   await expect(chip).toHaveAccessibleDescription(/Grill/);
   await chip.click();
   await page.getByRole("dialog").getByText("Too big: chart a map").click();
-  // The Move opens the terminal; back on the board, the line is the one it moved to.
+  // The Move opens the terminal; Up goes to the Idea's sheet (ticket 400), and closing it shows
+  // the board on the line it moved to.
   await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(
     page.getByRole("tablist", { name: "Flows" }).getByRole("tab", { name: /Wayfinder/ }),
   ).toHaveAttribute("aria-selected", "true");
