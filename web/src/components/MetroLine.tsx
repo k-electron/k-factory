@@ -119,7 +119,7 @@ export function MetroLine({
 /** How many Ideas sit at a stop, or on a line. */
 export function StopCount({ count }: { count: number }) {
   return (
-    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px]">
+    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs leading-none">
       {count}
     </Badge>
   );
@@ -546,7 +546,7 @@ function Lines({
               data-line-name={line.name}
               textAnchor="middle"
               dominantBaseline="middle"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-xs"
               style={{
                 paintOrder: "stroke",
                 stroke: "var(--background)",

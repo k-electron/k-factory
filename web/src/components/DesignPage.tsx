@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { ColorScheme } from "../appearance";
 import { SPECIMEN_PARTS } from "../designLanguage";
 import { crossFadePage } from "../pageTransition";
-import { navigate } from "../route";
+import { goBack, navigate, whenBackLands } from "../route";
 import { useGoToSection } from "../useGoToSection";
 import { DesignComponents } from "./DesignComponents";
 import { DesignFoundations } from "./DesignFoundations";
@@ -38,10 +38,11 @@ export function DesignPage() {
   );
   // Up returns to Settings: back through history where Settings opened this page, so Back and
   // Up agree (design language 3.1).
-  const up = () => {
-    if (window.history.state?.from === FROM_SETTINGS.from) window.history.back();
-    else navigate({ page: "settings" });
-  };
+  const up = () =>
+    whenBackLands(() => {
+      if (window.history.state?.from === FROM_SETTINGS.from) goBack();
+      else navigate({ page: "settings" });
+    });
   const scroller = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);

@@ -45,11 +45,16 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
 ## Override a Workspace's Launch options
 
-1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet has its
-   own address, `/w/<workspace>/settings`, so a link opens it, and the phone's Back closes it.
-2. Under **Launch options for this Workspace**, each Stage's options follow the Pipeline unless
-   you pick another value here. Picking the Pipeline's value again takes the Override off.
-3. The sheet also says how Skills setup stands (**Matt's skills: set up** once done, with
+1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet, titled
+   with the Workspace's name, has its own address, `/w/<workspace>/settings`, so a link opens it,
+   and the phone's Back closes it.
+2. Under **Launch options for this Workspace**, the sheet lists only the Stages this Workspace
+   overrides; with none, it says **Every Stage follows the Pipeline.**
+3. Tap **Override a Stage** and pick the Stage, typing a few letters to filter the list if you
+   like. Its row comes with its options at the Pipeline's values, written **Pipeline (…)**; pick
+   another value for any of them. Running Sessions keep the options they started with.
+4. Picking a Pipeline value again takes that Override off, and with the Stage's last one its row.
+5. The sheet also says how Skills setup stands (**Matt's skills: set up** once done, with
    **Set up** until then) and renames the Workspace, and deletes it, after asking; the phone's Back closes
    that question onto the sheet. Its folder is never touched. Home takes the deleted Workspace's
    place, so the phone's Back from Home never opens it again.
@@ -57,5 +62,7 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 ## Updates
 
 The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
-with the reason if it failed. To update now, check the Host's status, read its logs or remove
+with the reason if it failed. While the last Update failed, Home says so in a red notice with
+its reason; **See the Update** opens Settings at the Version, and the notice goes once an
+Update works. To update now, check the Host's status, read its logs or remove
 k-factory, see [setup's Afterwards](../setup.md#afterwards).

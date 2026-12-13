@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -293,62 +294,66 @@ async function finger(page: Page, target: Locator) {
 
 const scale = (target: Locator) => target.evaluate((el) => getComputedStyle(el).scale);
 
-test("a quick tap presses a chip in, then opens its Idea sheet, shifting nothing", async ({
-  page,
-}) => {
-  const board = await workspace();
-  await board.run("Alpha");
-  await page.goto(`${h.base}/w/${board.ws}`);
-  const alpha = chip(page, "Alpha");
-  await expect(alpha).toHaveAccessibleDescription(/Running/);
-  await page.waitForTimeout(900);
-  // A phone has no hover: a chip never lifts there.
-  expect(await alpha.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
-  const { touch } = await finger(page, alpha);
-  const shift = await shiftDuring(page, async () => {
-    await touch("touchStart");
-    // The press answers within the hover timing, well before a hold would lift it.
-    await page.waitForTimeout(150);
-    expect(await scale(alpha)).toBe("0.98");
-    await touch("touchEnd");
-    await expect(page.getByRole("dialog")).toBeVisible();
-  });
-  expect(shift).toBeLessThan(0.001);
-  const pressed = (await recorded(page)).filter(
-    (each) => each.kind === "transition" && each.on === "Alpha",
-  );
-  expect(pressed.flatMap((each) => each.properties)).toContain("scale");
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-});
+test(
+  "a quick tap presses a chip in, then opens its Idea sheet, shifting nothing",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    const board = await workspace();
+    await board.run("Alpha");
+    await page.goto(`${h.base}/w/${board.ws}`);
+    const alpha = chip(page, "Alpha");
+    await expect(alpha).toHaveAccessibleDescription(/Running/);
+    await page.waitForTimeout(900);
+    // A phone has no hover: a chip never lifts there.
+    expect(await alpha.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
+    const { touch } = await finger(page, alpha);
+    const shift = await shiftDuring(page, async () => {
+      await touch("touchStart");
+      // The press answers within the hover timing, well before a hold would lift it.
+      await page.waitForTimeout(150);
+      expect(await scale(alpha)).toBe("0.98");
+      await touch("touchEnd");
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+    expect(shift).toBeLessThan(0.001);
+    const pressed = (await recorded(page)).filter(
+      (each) => each.kind === "transition" && each.on === "Alpha",
+    );
+    expect(pressed.flatMap((each) => each.properties)).toContain("scale");
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  },
+);
 
-test("a held chip lifts into a drag as before, and keeps its drag look while dragged", async ({
-  page,
-}, testInfo) => {
-  const board = await workspace();
-  await board.run("Alpha");
-  await page.goto(`${h.base}/w/${board.ws}`);
-  const alpha = chip(page, "Alpha");
-  await expect(alpha).not.toHaveAccessibleDescription(/Not synced yet/);
-  await page.waitForTimeout(900);
-  const { at, touch } = await finger(page, alpha);
-  await touch("touchStart");
-  // Under the 300 ms hold no drag has started yet: the chip is pressed in.
-  await page.waitForTimeout(200);
-  await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
-  expect(await scale(alpha)).toBe("0.98");
-  // Past it the chip lifts, as it does today: it stays in its slot, faded, at full size.
-  await expect(page.locator("[data-dragged-chip]")).toBeVisible();
-  await touch("touchMove", at.x, at.y + 20);
-  await expect.poll(() => scale(alpha)).toBe("none");
-  await expect(alpha).toHaveCSS("opacity", "0.4");
-  await testInfo.attach("dragged", {
-    body: await page.screenshot(),
-    contentType: "image/png",
-  });
-  await touch("touchMove", at.x, at.y);
-  await touch("touchEnd", at.x, at.y);
-  await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
-  await expect(alpha).toHaveCSS("opacity", "1");
-  await expect.poll(() => scale(alpha)).toBe("none");
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-});
+test(
+  "a held chip lifts into a drag as before, and keeps its drag look while dragged",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }, testInfo) => {
+    const board = await workspace();
+    await board.run("Alpha");
+    await page.goto(`${h.base}/w/${board.ws}`);
+    const alpha = chip(page, "Alpha");
+    await expect(alpha).not.toHaveAccessibleDescription(/Not synced yet/);
+    await page.waitForTimeout(900);
+    const { at, touch } = await finger(page, alpha);
+    await touch("touchStart");
+    // Under the 300 ms hold no drag has started yet: the chip is pressed in.
+    await page.waitForTimeout(200);
+    await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
+    expect(await scale(alpha)).toBe("0.98");
+    // Past it the chip lifts, as it does today: it stays in its slot, faded, at full size.
+    await expect(page.locator("[data-dragged-chip]")).toBeVisible();
+    await touch("touchMove", at.x, at.y + 20);
+    await expect.poll(() => scale(alpha)).toBe("none");
+    await expect(alpha).toHaveCSS("opacity", "0.4");
+    await testInfo.attach("dragged", {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+    await touch("touchMove", at.x, at.y);
+    await touch("touchEnd", at.x, at.y);
+    await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
+    await expect(alpha).toHaveCSS("opacity", "1");
+    await expect.poll(() => scale(alpha)).toBe("none");
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  },
+);

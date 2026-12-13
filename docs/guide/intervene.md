@@ -23,7 +23,9 @@ A Session is **Exited** when Claude Code ended by itself, and **Stopped** when t
 went away, after a restart for one.
 
 1. Its page and its row at the top of the Idea's sheet say which, and why: an exit code, or that its terminal is gone
-   and its conversation kept.
+   and its conversation kept. The page shows one notice at a time, the most urgent first: the
+   Session's end, then a lost conversation, then Waiting's. The next shows once you deal with
+   the one before.
 2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
    the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
    typed in and not sent.

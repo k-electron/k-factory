@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import { longestBlockDuring } from "./motion.ts";
 
 /**
@@ -21,8 +22,8 @@ async function renderers(browser: Browser): Promise<number[]> {
 }
 
 /**
- * Starts a task that spins until the runner has held the page off the CPU once (a gap of over
- * 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
+ * Starts a task that spins, in short turns, until the runner has held the page off the CPU once
+ * (a gap of over 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
  * 150 ms at a time, five times, as a loaded runner does: the task's frame is long by the clock,
  * though it does almost nothing. Returns whether the task saw the runner hold it.
  */
@@ -35,8 +36,13 @@ async function stallMidFrame(
   await page.evaluate(() => {
     const w = window as unknown as { __held?: boolean };
     w.__held = false;
-    setTimeout(() => {
-      const end = performance.now() + 2000;
+    // The task spins in 20 ms turns, each its own task, so however late the runner is to the
+    // first hold, the work in any one frame stays small (issue 537). A message starts the next
+    // turn at once, where a nested timer would wait 4 ms and let a hold land between turns.
+    const deadline = performance.now() + 2000;
+    const next = new MessageChannel();
+    const turn = () => {
+      const end = Math.min(performance.now() + 20, deadline);
       let last = performance.now();
       while (performance.now() < end) {
         const now = performance.now();
@@ -46,8 +52,14 @@ async function stallMidFrame(
         }
         last = now;
       }
-    }, 0);
+      if (performance.now() < deadline) next.port2.postMessage(null);
+    };
+    next.port1.onmessage = turn;
+    setTimeout(turn, 0);
   });
+  // A busy runner can be late to the first hold: the CI run that found issue 537 was about
+  // 150 ms late, and the task's work until then counted as a long frame.
+  await sleep(200);
   for (let pulse = 0; pulse < 5; pulse++) {
     for (const pid of pids) process.kill(pid, "SIGSTOP");
     await sleep(150);
@@ -58,38 +70,45 @@ async function stallMidFrame(
     page.evaluate(() => (window as unknown as { __held?: boolean }).__held === true);
 }
 
-test("a frame the runner holds off the CPU, doing little itself, is no long frame", async ({
-  page,
-  browser,
-}) => {
-  await page.setContent("<p>A page that does nothing</p>");
-  let held = async () => false;
+test(
+  "a frame the runner holds off the CPU, doing little itself, is no long frame",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page, browser }) => {
+    await page.setContent("<p>A page that does nothing</p>");
+    let held = async () => false;
 
-  const block = await longestBlockDuring(page, async () => {
-    held = await stallMidFrame(page, browser);
-  });
+    const block = await longestBlockDuring(page, async () => {
+      held = await stallMidFrame(page, browser);
+    });
 
-  expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
-  expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
-});
+    expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
+    expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
+  },
+);
 
-test("a frame that works past the bound is a long frame", async ({ page }) => {
-  await page.setContent("<p>A page that works</p>");
+test(
+  "a frame that works past the bound is a long frame",
+  chromiumOnly(
+    "only Chromium reports long animation frames and traces their work, which this test checks",
+  ),
+  async ({ page }) => {
+    await page.setContent("<p>A page that works</p>");
 
-  const block = await longestBlockDuring(page, () =>
-    page.evaluate(
-      () =>
-        new Promise<void>((done) =>
-          setTimeout(() => {
-            const end = performance.now() + 600;
-            while (performance.now() < end);
-            done();
-          }, 0),
-        ),
-    ),
-  );
+    const block = await longestBlockDuring(page, () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            setTimeout(() => {
+              const end = performance.now() + 600;
+              while (performance.now() < end);
+              done();
+            }, 0),
+          ),
+      ),
+    );
 
-  // The task spins for 600 ms by the clock. A loaded runner leaves it a third of that on the
-  // CPU at worst (two busy loops on its one core): 200 ms of work, blocking 150, past the bound.
-  expect(block, "a frame that works long blocks past 100 ms").toBeGreaterThan(100);
-});
+    // The task spins for 600 ms by the clock. A loaded runner leaves it a third of that on the
+    // CPU at worst (two busy loops on its one core): 200 ms of work, blocking 150, past the bound.
+    expect(block, "a frame that works long blocks past 100 ms").toBeGreaterThan(100);
+  },
+);
