@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
+import { ELEVATION_LEVELS } from "../designLanguage";
 
 /**
  * tailwind-merge, told that `text-code` is a font size (index.css), not a colour, and that the
@@ -9,7 +10,7 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ["code"],
-      shadow: ["resting", "raised", "floating", "overlay", "dragged"],
+      shadow: [...ELEVATION_LEVELS],
     },
   },
 });

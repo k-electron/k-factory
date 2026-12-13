@@ -32,6 +32,7 @@ export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
  * `--shade-<name>` with its top-lit shading `shade-lit-<name>`.
  */
 export const SHADE_TOKENS = ["shade-inset", "shade-band", "shade-raised"] as const;
+export type ShadeToken = (typeof SHADE_TOKENS)[number];
 
 /** Design language 1.5: the elevation levels, lowest first, each `--elevation-<name>`. */
 export const ELEVATION_LEVELS = [
@@ -53,10 +54,7 @@ export const ELEVATION_USES: Record<ElevationLevel, { name: string; use: string 
 };
 
 /** What each shade is for (design language 1.5). */
-export const SHADE_USES: Record<
-  (typeof SHADE_TOKENS)[number],
-  { name: string; use: string }
-> = {
+export const SHADE_USES: Record<ShadeToken, { name: string; use: string }> = {
   "shade-inset": { name: "Inset", use: "A well set into the page" },
   "shade-band": { name: "Band", use: "A sheet's header, a group's ground" },
   "shade-raised": { name: "Raised face", use: "What a raised surface stands on" },
