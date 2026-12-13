@@ -692,7 +692,8 @@ function SessionItem({
   return (
     <ListRow>
       <ItemContent className="min-w-0">
-        <ListRowTitle>
+        {/* On a phone the badges and the title wrap, rather than push the sheet wider (ticket 341). */}
+        <ListRowTitle className="flex-wrap">
           <Badge variant={state === "stopped" ? "outline" : "secondary"}>
             {sessionLabel(session)}
           </Badge>
@@ -705,12 +706,14 @@ function SessionItem({
             </Badge>
           ) : null}
           {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 max-w-full truncate">
             Session at {placeLabel(stages, open.stageId)}
             {open.carriedOn ? ", carried on" : ""}
             {session ? ` · ${session.launch.model}` : ""}
           </span>
         </ListRowTitle>
+        {/* The time under the title, so the row's buttons keep their place at any hour. */}
+        <When at={open.createdAt} />
         {first && session?.conversationNotFound ? (
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
@@ -719,8 +722,7 @@ function SessionItem({
           <ContextFill reading={session.context} />
         ) : null}
       </ItemContent>
-      <ItemActions>
-        <When at={open.createdAt} />
+      <ItemActions className="shrink-0">
         {session && newest && canCarryOn(session.ending) ? (
           <CarryOnButton carrying={carrying} />
         ) : null}
