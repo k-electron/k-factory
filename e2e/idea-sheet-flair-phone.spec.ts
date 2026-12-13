@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
+import { chromiumOnly } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -260,43 +261,47 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("the sheet's top edge only slides up, then holds still while the sections rise", async ({
-  page,
-}) => {
-  await workspace(page);
-  await page.evaluate(() => {
-    const w = window as unknown as { __tops: number[] };
-    w.__tops = [];
-    const until = performance.now() + 1500;
-    const frame = () => {
-      const sheet = document.querySelector('[data-slot="drawer-popup"]');
-      if (sheet) w.__tops.push(sheet.getBoundingClientRect().top);
-      if (performance.now() < until) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  });
-  const shift = await shiftDuring(
-    page,
-    async () => {
-      await openSheet(page, "Idea queue");
-    },
-    1500,
-  );
-  expect(shift).toBeLessThan(0.001);
-  const tops = await page.evaluate<number[]>("window.__tops");
-  expect(tops.length).toBeGreaterThan(10);
-  const rest = tops[tops.length - 1] ?? 0;
-  // It only ever moves up, never past where it rests, and once there it stays.
-  for (let at = 1; at < tops.length; at++)
-    expect(tops[at] ?? 0).toBeLessThanOrEqual((tops[at - 1] ?? 0) + 0.5);
-  for (const top of tops) expect(top).toBeGreaterThanOrEqual(rest - 0.5);
-  const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
-  for (const top of tops.slice(arrived))
-    expect(Math.abs(top - rest)).toBeLessThanOrEqual(0.5);
-  // The sections rose after it arrived, and they only rose.
-  expect((await rises(page)).some((each) => each.name === "decor-rise")).toBe(true);
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-});
+test(
+  "the sheet's top edge only slides up, then holds still while the sections rise",
+  chromiumOnly(
+    "in WebKit a sample read the sheet's top 444 px off a frame later, issue 540",
+  ),
+  async ({ page }) => {
+    await workspace(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __tops: number[] };
+      w.__tops = [];
+      const until = performance.now() + 1500;
+      const frame = () => {
+        const sheet = document.querySelector('[data-slot="drawer-popup"]');
+        if (sheet) w.__tops.push(sheet.getBoundingClientRect().top);
+        if (performance.now() < until) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    const shift = await shiftDuring(
+      page,
+      async () => {
+        await openSheet(page, "Idea queue");
+      },
+      1500,
+    );
+    expect(shift).toBeLessThan(0.001);
+    const tops = await page.evaluate<number[]>("window.__tops");
+    expect(tops.length).toBeGreaterThan(10);
+    const rest = tops[tops.length - 1] ?? 0;
+    // It only ever moves up, never past where it rests, and once there it stays.
+    for (let at = 1; at < tops.length; at++)
+      expect(tops[at] ?? 0).toBeLessThanOrEqual((tops[at - 1] ?? 0) + 0.5);
+    for (const top of tops) expect(top).toBeGreaterThanOrEqual(rest - 0.5);
+    const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
+    for (const top of tops.slice(arrived))
+      expect(Math.abs(top - rest)).toBeLessThanOrEqual(0.5);
+    // The sections rose after it arrived, and they only rose.
+    expect((await rises(page)).some((each) => each.name === "decor-rise")).toBe(true);
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  },
+);
 
 test("a refresh from the Host while the sheet is open starts no animation", async ({
   page,

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import { recorded, recordMotion, setPageHidden, shiftSinceLoad } from "./motion.ts";
 import { worldOf } from "./storyboard-world.ts";
 
@@ -110,19 +111,23 @@ test("the moved Idea's dot glides on Home's first draw, and not on a refresh fro
   expect(await dotGlides(page)).toEqual([]);
 });
 
-test("under reduced motion the moved Idea's dot fades in where it is", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await moveWhileAway(page);
-  await page.goBack();
-  await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
-  const dot = card(page).locator("[data-slot=pipeline-dot]");
-  await expect(dot).toHaveAttribute("data-dot-stop", "Spec");
-  await expect(dot).toHaveClass(/decor-appear/);
-  await page.waitForTimeout(600);
-  expect(await dotGlides(page)).toEqual([]);
-});
+test(
+  "under reduced motion the moved Idea's dot fades in where it is",
+  chromiumOnly(
+    "in WebKit the test can go Back before the page heard of the Move, issue 539",
+  ),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await moveWhileAway(page);
+    await page.goBack();
+    await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
+    const dot = card(page).locator("[data-slot=pipeline-dot]");
+    await expect(dot).toHaveAttribute("data-dot-stop", "Spec");
+    await expect(dot).toHaveClass(/decor-appear/);
+    await page.waitForTimeout(600);
+    expect(await dotGlides(page)).toEqual([]);
+  },
+);
 
 test("a first visit on a Device says nothing moved", async ({ page }) => {
   const world = worldOf(h);

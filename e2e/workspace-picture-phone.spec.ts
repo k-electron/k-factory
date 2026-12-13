@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { Flow } from "../src/shared/api.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import {
   outsideTheRule,
   recorded,
@@ -234,46 +235,50 @@ test("a Move glides its dot to the new Stop without a reload, a new request or a
   ).toContain("translate");
 });
 
-test("under reduced motion a moved dot fades in at its new Stop instead of gliding", async ({
-  page,
-}) => {
-  const board = await workspace();
-  const darkMode = await board.add("Dark mode", "Grill");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(h.base);
-  const card = cards(page).first();
-  await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
-  await page.waitForTimeout(500);
-  await h.api("POST", `/api/ideas/${darkMode}/moves`, { to: board.stage("Spec") });
-  await expect
-    .poll(() => drawn(card))
-    .toEqual({ lines: ["Grill"], dots: { "Grill/Spec": 1 } });
-  await page.waitForTimeout(300);
-  const dots = (await recorded(page)).filter((each) => each.on === "pipeline-dot");
-  expect(dots.length).toBeGreaterThan(0);
-  for (const dot of dots) {
-    expect(dot.properties).toEqual(["opacity"]);
-    expect(dot.durationMs).toBeGreaterThan(0);
-  }
-});
+test(
+  "under reduced motion a moved dot fades in at its new Stop instead of gliding",
+  chromiumOnly("the recorder can miss a short fade in WebKit, issue 520"),
+  async ({ page }) => {
+    const board = await workspace();
+    const darkMode = await board.add("Dark mode", "Grill");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(h.base);
+    const card = cards(page).first();
+    await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
+    await page.waitForTimeout(500);
+    await h.api("POST", `/api/ideas/${darkMode}/moves`, { to: board.stage("Spec") });
+    await expect
+      .poll(() => drawn(card))
+      .toEqual({ lines: ["Grill"], dots: { "Grill/Spec": 1 } });
+    await page.waitForTimeout(300);
+    const dots = (await recorded(page)).filter((each) => each.on === "pipeline-dot");
+    expect(dots.length).toBeGreaterThan(0);
+    for (const dot of dots) {
+      expect(dot.properties).toEqual(["opacity"]);
+      expect(dot.durationMs).toBeGreaterThan(0);
+    }
+  },
+);
 
-test("a Missing Workspace shows no picture, only its Badge and words", async ({
-  page,
-}) => {
-  const gone = join(h.root, "projects", "beta");
-  mkdirSync(gone, { recursive: true });
-  const board = await workspace(gone);
-  await board.add("Dark mode", "Grill");
-  // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
-  // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
-  // remove could find a new entry mid-walk. What is still running follows the folder away.
-  renameSync(gone, join(h.root, "moved-away"));
-  await page.goto(h.base);
-  const card = cards(page).first();
-  await expect(card.getByText("Missing", { exact: true })).toBeVisible();
-  await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
-  await expect(pictureOf(card)).toHaveCount(0);
-});
+test(
+  "a Missing Workspace shows no picture, only its Badge and words",
+  chromiumOnly("in WebKit a Missing Workspace's Badge was not found once, issue 542"),
+  async ({ page }) => {
+    const gone = join(h.root, "projects", "beta");
+    mkdirSync(gone, { recursive: true });
+    const board = await workspace(gone);
+    await board.add("Dark mode", "Grill");
+    // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
+    // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
+    // remove could find a new entry mid-walk. What is still running follows the folder away.
+    renameSync(gone, join(h.root, "moved-away"));
+    await page.goto(h.base);
+    const card = cards(page).first();
+    await expect(card.getByText("Missing", { exact: true })).toBeVisible();
+    await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
+    await expect(pictureOf(card)).toHaveCount(0);
+  },
+);
 
 test("a screen reader hears the card as before: its name, folder and counts", async ({
   page,
