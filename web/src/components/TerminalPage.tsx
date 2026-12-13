@@ -15,6 +15,7 @@ import { PLAN_LINES } from "../meters";
 import { navigate } from "../route";
 import {
   chooseView,
+  ideaOpenedHere,
   isSessionView,
   onPromptTyped,
   openingView,
@@ -81,7 +82,9 @@ export function TerminalPage({
   const [lineStarted, setLineStarted] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
-  const idea = state.ideas.find((i) => i.id === session?.ideaId);
+  // Opened by a Move, the page names its Idea before the state has the new Session (ticket 189).
+  const [openedFor] = useState(ideaOpenedHere);
+  const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
   const stage = state.stages.find((s) => s.id === session?.stageId);
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
   const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
@@ -190,6 +193,7 @@ export function TerminalPage({
                 : undefined
           }
           onBack={back}
+          idea={idea?.id}
           // The light along the hairline means Running, as the Live dot's ripple does: it goes
           // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
           live={running && !session?.finished && session?.attention === null}

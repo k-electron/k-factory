@@ -129,8 +129,8 @@ function FlowLines({ flows }: { flows: Flow[] }) {
               {flow.name}
             </>
           }
+          at={{ on: "flow", id: flow.id, field: "description" }}
           saved={flow.description}
-          save={(description) => api.updateFlow(flow.id, { description })}
         />
       ))}
     </FieldGroup>
