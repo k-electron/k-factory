@@ -61,7 +61,11 @@ export function takeSnapshot(db: DatabaseSync, dataDir: string, schema: number):
     db.exec(`VACUUM INTO '${partial.replaceAll("'", "''")}'`);
     renameSync(partial, path);
   } catch (error) {
-    rmSync(partial, { force: true });
+    try {
+      rmSync(partial, { force: true });
+    } catch {
+      // Nothing was written where nothing could be.
+    }
     throw new Error(
       `k-factory couldn't write a Snapshot of its database to ${path}, so it didn't migrate it: ${(error as Error).message}`,
     );
