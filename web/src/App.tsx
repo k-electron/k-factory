@@ -18,7 +18,7 @@ import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
 import { pageTitle } from "./pageTitle";
-import { navigate, type Route, useRoute } from "./route";
+import { homeInPlaceOf, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
 export function App() {
@@ -102,6 +102,15 @@ function Loading({
   );
 }
 
+/**
+ * A Workspace's address the state no longer has, as once it is deleted here or on another
+ * Device: Home takes the place of its entries, so Back never reaches it (ticket 436).
+ */
+function GoneWorkspace({ workspaceId }: { workspaceId: string }) {
+  useEffect(() => homeInPlaceOf(`/w/${workspaceId}`), [workspaceId]);
+  return null;
+}
+
 function Page({ state }: { state: AppState }) {
   const route = useRoute();
   switch (route.page) {
@@ -121,10 +130,7 @@ function Page({ state }: { state: AppState }) {
       );
     case "workspace": {
       const workspace = state.workspaces.find((w) => w.id === route.workspaceId);
-      if (!workspace) {
-        navigate({ page: "home" });
-        return null;
-      }
+      if (!workspace) return <GoneWorkspace workspaceId={route.workspaceId} />;
       return (
         <WorkspacePage
           state={state}
