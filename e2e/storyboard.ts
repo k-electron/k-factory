@@ -150,6 +150,9 @@ async function settled(page: Page) {
   );
 }
 
+/** The action that moves on from `step`: its own, or its primary's; none at the outcome. */
+const moveOnOf = (step: StoryboardStep): Target | null => step.next ?? step.primary;
+
 /** Holds one step to its Storyboard, as it arrives. */
 async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   const at = step.name;
@@ -171,7 +174,7 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   } else {
     expect(defaults, `${at}: no default action shows in the first screen`).toEqual([]);
   }
-  const next = step.next ?? step.primary;
+  const next = moveOnOf(step);
   if (!next) return;
   if (step.belowFirstScreen === undefined)
     await expect(
@@ -230,7 +233,7 @@ export async function walk(
         ),
       });
     }
-    const next = step.next ?? step.primary;
+    const next = moveOnOf(step);
     if (at === storyboard.steps.length - 1 || !next) break;
     await move(page, step, next);
     taps += 1;
