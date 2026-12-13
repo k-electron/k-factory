@@ -127,10 +127,29 @@ function retryWhenAwake(retry: () => void): () => void {
  */
 const RESET_AND_HOLD_FRAMES = "\x1b[!p\x1b[?2026h";
 
-const FALLBACK_FONT = "ui-monospace, Menlo, monospace";
-const FONT = `"Monaspace Neon", ${FALLBACK_FONT}`;
 const FONT_SIZE = 13;
-const FONT_PROBE = `${FONT_SIZE}px "Monaspace Neon"`;
+
+/**
+ * The terminal's font, from `--font-mono` (design language 1.2), so it can't drift from the
+ * Code style's: the stack as the token gives it, the same stack without its first family (the
+ * web font) while that loads, and the probe that asks whether it has (ticket 476, ADR 0021).
+ */
+export function terminalFont(stack: string): {
+  font: string;
+  fallback: string;
+  probe: string;
+} {
+  const families = stack
+    .split(",")
+    .map((family) => family.trim())
+    .filter(Boolean);
+  const [first = "monospace", ...rest] = families;
+  return {
+    font: families.join(", "),
+    fallback: rest.join(", ") || "monospace",
+    probe: `${FONT_SIZE}px ${first}`,
+  };
+}
 
 export interface TerminalEvents {
   /** The Session ended: there is nothing left to show. */
@@ -148,9 +167,12 @@ export function connectTerminal(
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
-  const fontLoaded = document.fonts.check(FONT_PROBE);
+  const { font, fallback, probe } = terminalFont(
+    getComputedStyle(document.documentElement).getPropertyValue("--font-mono"),
+  );
+  const fontLoaded = document.fonts.check(probe);
   const terminal = new Terminal({
-    fontFamily: fontLoaded ? FONT : FALLBACK_FONT,
+    fontFamily: fontLoaded ? font : fallback,
     fontSize: FONT_SIZE,
     cursorBlink: true,
     scrollback: 0, // tmux owns the history (ADR-0001).
@@ -207,12 +229,12 @@ export function connectTerminal(
   if (fontLoaded) connect();
   else
     void document.fonts
-      .load(FONT_PROBE)
+      .load(probe)
       // A font that fails to load still connects, at the fallback's size (ADR 0021).
       .catch(() => undefined)
       .then(() => {
         if (disposed) return;
-        terminal.options.fontFamily = FONT;
+        terminal.options.fontFamily = font;
         fit.fit();
         connect();
       });
