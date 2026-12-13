@@ -62,7 +62,8 @@ export function worldOf(h: Harness): World {
           return id;
         })
         .not.toBe("");
-      await expect.poll(() => h.screen(id)).toMatch(/\/[a-z-]+/);
+      // Every Stage's Prompt opens with its skill, typed in after the stand-in's `> `.
+      await expect.poll(() => h.screen(id)).toMatch(/> \/[a-z-]+/);
       return id;
     },
     async synced() {
