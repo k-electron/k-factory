@@ -62,8 +62,8 @@ export function worldOf(h: Harness): World {
           return id;
         })
         .not.toBe("");
-      // Every Stage's Prompt opens with its skill, typed in after the stand-in's `> `.
-      await expect.poll(() => h.screen(id)).toMatch(/> \/[a-z-]+/);
+      // The stand-in echoes the Stage's Prompt after its `> ` once it has been typed in.
+      await expect.poll(() => h.screen(id)).toMatch(/^> \S/m);
       return id;
     },
     async synced() {

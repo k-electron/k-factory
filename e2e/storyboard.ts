@@ -118,9 +118,9 @@ function locate(page: Page, target: Target): Locator {
 }
 
 /**
- * The names of the default actions (a shadcn Button in its default variant) that show in the
- * first screen as it stands: on screen, not hidden, not leaving, and not clipped away by a
- * scroller.
+ * The names of the default actions (a shadcn Button in its default variant, an AlertDialog's
+ * action among them) that show in the first screen as it stands: on screen, not hidden, not
+ * leaving, and not clipped away by a scroller.
  */
 function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -145,7 +145,11 @@ function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
       }
       return right - left > 1 && bottom - top > 1;
     };
-    return [...document.querySelectorAll('[data-slot="button"][data-variant="default"]')]
+    // An AlertDialog's action is a Button too, drawn under the dialog's own slot.
+    const defaults = ["button", "alert-dialog-action"]
+      .map((slot) => `[data-slot="${slot}"][data-variant="default"]`)
+      .join(", ");
+    return [...document.querySelectorAll(defaults)]
       .filter(shows)
       .map((el) => el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName);
   });
