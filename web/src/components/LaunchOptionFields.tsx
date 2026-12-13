@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -64,37 +64,43 @@ export function LaunchOptionFields(props: Props) {
   };
   return (
     <div className="grid grid-cols-3 gap-2">
-      {LAUNCH_OPTION_NAMES.map((option) => (
-        <Field key={option}>
-          <FieldLabel htmlFor={`${idPrefix}-${option}`}>
-            {LAUNCH_OPTION_LABELS[option]}
-          </FieldLabel>
-          <Select
-            value={value[option] ?? INHERIT}
-            onValueChange={(choice) => change(option, choice)}
-          >
-            <Callout
-              error={props.failure?.option === option ? props.failure.error : undefined}
+      {LAUNCH_OPTION_NAMES.map((option) => {
+        const global =
+          props.inherited !== undefined
+            ? `Global (${props.inherited[option]})`
+            : undefined;
+        return (
+          <Field key={option}>
+            <FieldLabel htmlFor={`${idPrefix}-${option}`}>
+              {LAUNCH_OPTION_LABELS[option]}
+            </FieldLabel>
+            <LaunchSelect
+              value={value[option] ?? INHERIT}
+              onValueChange={(choice) => change(option, choice)}
+              trigger={
+                <Callout
+                  error={
+                    props.failure?.option === option ? props.failure.error : undefined
+                  }
+                >
+                  <Trigger id={`${idPrefix}-${option}`} className="w-full">
+                    <SelectValue>{value[option] ?? global}</SelectValue>
+                  </Trigger>
+                </Callout>
+              }
             >
-              <Trigger id={`${idPrefix}-${option}`} className="w-full">
-                <SelectValue />
-              </Trigger>
-            </Callout>
-            <SelectContent>
-              {props.inherited !== undefined ? (
-                <SelectItem value={INHERIT}>
-                  Global ({props.inherited[option]})
-                </SelectItem>
+              {global !== undefined ? (
+                <SelectItem value={INHERIT}>{global}</SelectItem>
               ) : null}
               {LAUNCH_CHOICES[option].map((choice) => (
                 <SelectItem key={choice} value={choice}>
                   {choice}
                 </SelectItem>
               ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      ))}
+            </LaunchSelect>
+          </Field>
+        );
+      })}
     </div>
   );
 }
@@ -102,4 +108,34 @@ export function LaunchOptionFields(props: Props) {
 /** A Launch option's trigger, a third of a row: too narrow for the words, so its icon says it. */
 function NarrowHostTrigger(props: ComponentProps<typeof SelectTrigger>) {
   return <HostSelectTrigger {...props} narrow />;
+}
+
+/**
+ * A Launch option's Select, whose list is drawn the first time it opens and kept from then on, so
+ * its closing still runs. Drawn closed, every list's items rendered with it: a Workspace's settings
+ * draw 42 Selects at once, which held their sheet's first frame for 110 to 210 ms (ticket 430).
+ * The trigger names the value itself, as the closed list isn't there to name it.
+ */
+function LaunchSelect({
+  value,
+  onValueChange,
+  trigger,
+  children,
+}: {
+  value: string;
+  onValueChange: (choice: string) => void;
+  trigger: ReactNode;
+  children: ReactNode;
+}) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Select
+      value={value}
+      onValueChange={onValueChange}
+      onOpenChange={(open) => open && setOpened(true)}
+    >
+      {trigger}
+      {opened ? <SelectContent>{children}</SelectContent> : null}
+    </Select>
+  );
 }
