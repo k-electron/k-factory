@@ -42,7 +42,7 @@ walkStoryboard({
     },
     {
       name: "Delete, asked",
-      shows: { role: "alertdialog", name: "Delete alpha?" },
+      shows: { role: "alertdialog", name: "Delete “alpha”?" },
       // Delete Workspace is destructive, never a default (§2.3).
       primary: null,
       next: { role: "button", name: "Delete Workspace" },

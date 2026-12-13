@@ -130,7 +130,7 @@ export function FolderView({
       </Field>
       <div className="min-h-0 flex-1 overflow-y-auto rounded-md border md:h-72 md:flex-none">
         {read && "error" in read ? (
-          <Alert variant="destructive" role="status" className="m-2 w-auto">
+          <Alert variant="destructive" role="alert" className="m-2 w-auto">
             <AlertTitle>Couldn't read this folder</AlertTitle>
             <AlertDescription>
               <p>{read.error}. Retry, or go back up by a folder above.</p>

@@ -107,6 +107,38 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   await expect(page).toHaveURL(`${h.base}/w/${id}`);
 });
 
+/** How late the stand-in for a busy phone draws each page change. */
+const LATE_MS = 300;
+
+test("Create lands the board once, even while the page change is still drawing", async ({
+  page,
+}) => {
+  // A busy phone draws the page change late (issue 443): the View Transition's change runs a
+  // moment after the history entry has already moved, while Home is still on the page.
+  await page.addInitScript((late) => {
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    document.startViewTransition = ((change: () => void) =>
+      start(() => new Promise((done) => setTimeout(done, late)).then(change))) as never;
+  }, LATE_MS);
+  const id = await workspaceId();
+  mkdirSync(join(dirname(h.project), "beta"));
+  await page.goto(`${h.base}/w/${id}`);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await pickFolder(newWorkspace(page), "beta");
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  // Every page change drawn, a late second one too, before Back.
+  await page.waitForTimeout(2 * LATE_MS);
+  // Back from the new board comes Home in one step: no second entry for the same board.
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/`);
+  await expect(
+    page.getByRole("button", { name: "Workspace", exact: true }),
+  ).toBeVisible();
+});
+
 test("Create's board takes the Dialog's one entry, though Home draws again while it crosses over", async ({
   page,
 }) => {
