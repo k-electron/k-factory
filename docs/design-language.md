@@ -520,7 +520,12 @@ are "Nearing the limit" from 75% and "Limit soon" from 90%; on the Session's Top
 context fill, it shows short, as its icon and number, the stated exception to 1.7's rule (ADR
 0039). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
 rather than fails, and goes by itself once the reset time passes. An offer to set something up
-is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1). Ambient
+is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1). While it asks
+on a board with no Ideas, its action is the view's one default and the board's own create waits
+as an outline Button (3.4); once the Owner has started it and it runs, the same box says so
+("Skills setup is running") with an outline Open Session in place of its action and Not now, its
+two faces sharing one grid cell so nothing shifts as the words change (1.6, rule 3); once done,
+the place's settings sheet says so in a quiet line with `CircleCheck` (ticket 355). Ambient
 notices use `role="status"`; only failing work uses `role="alert"`. The Alert is `role="status"`
 unless told otherwise, so a notice is never an alert by forgetting, and only a danger Alert says
 `role="alert"`. Every notice has one anatomy: an icon, a title, then its words and actions; one
