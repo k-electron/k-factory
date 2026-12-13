@@ -23,6 +23,10 @@ _Avoid_: server, machine
 **Update**:
 The **Host**'s hourly move to the newest `main`, built and tested before it replaces what runs. It ends updated, up to date, or failed with a reason, and Settings shows the last one.
 
+**Snapshot**:
+A copy of k-factory's database, taken in the data folder's `backups/` before a migration runs. The last three are kept.
+_Avoid_: backup (for the file)
+
 **Device**:
 A phone, tablet or computer on the **Owner**'s tailnet with k-factory open.
 _Avoid_: client, browser
