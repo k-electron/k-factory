@@ -104,18 +104,18 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 
 ## Gaps
 
-| Step | As built                                                                        | As designed                                                                                      | Ticket           |
-| ---- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------- |
-| 1    | Home says nothing about a Waiting Session                                       | Needs-you rows with Answer                                                                       | #177             |
-| 1    | Waiting shows only on its chip, on its own Flow's tab                           | Its count rolls up to the tab, card and page title                                               | #172             |
-| 1, 2 | No Answer on the chip or row; the Session opens in the Device's last view       | Answer, opening the Session in the view that can answer, at the question                         | #178             |
-| 2    | The sheet's Waiting row is 1.8 screens down                                     | The Session row first; Answer the sheet's default while it waits                                 | #179, #257       |
-| 2, 3 | The answer is picked in the terminal with arrow keys, from a notice at the top  | The Answer card at the conversation's end, Send answer in the thumb's reach; the top notice goes | #352             |
-| 2    | The title cut short; the view switch icon-only in the corner                    | The TopBar as Storyboard 2 designs it; the view switch in words at the foot                      | #262             |
-| 2    | An ended Session's notice and Waiting's can both show                           | One notice at a time                                                                             | #174             |
-| 3    | The key row is cut at 390 px; keys under target size                            | The key row fits; 44 px keys on a coarse pointer                                                 | #262, #175       |
-| 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy    | It travels while Claude Code works                                                               | #354             |
-| 2    | Flat; no ground for the foot                                                    | The foot band                                                                                    | #351             |
+| Step | As built                                                                       | As designed                                                                                      | Ticket     |
+| ---- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ---------- |
+| 1    | Home says nothing about a Waiting Session                                      | Needs-you rows with Answer                                                                       | #177       |
+| 1    | Waiting shows only on its chip, on its own Flow's tab                          | Its count rolls up to the tab, card and page title                                               | #172       |
+| 1, 2 | No Answer on the chip or row; the Session opens in the Device's last view      | Answer, opening the Session in the view that can answer, at the question                         | #178       |
+| 2    | The sheet's Waiting row is 1.8 screens down                                    | The Session row first; Answer the sheet's default while it waits                                 | #179, #257 |
+| 2, 3 | The answer is picked in the terminal with arrow keys, from a notice at the top | The Answer card at the conversation's end, Send answer in the thumb's reach; the top notice goes | #352       |
+| 2    | The title cut short; the view switch icon-only in the corner                   | The TopBar as Storyboard 2 designs it; the view switch in words at the foot                      | #262       |
+| 2    | An ended Session's notice and Waiting's can both show                          | One notice at a time                                                                             | #174       |
+| 3    | The key row is cut at 390 px; keys under target size                           | The key row fits; 44 px keys on a coarse pointer                                                 | #262, #175 |
+| 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy   | It travels while Claude Code works                                                               | #354       |
+| 2    | Flat; no ground for the foot                                                   | The foot band                                                                                    | #351       |
 
 ## The walk
 
