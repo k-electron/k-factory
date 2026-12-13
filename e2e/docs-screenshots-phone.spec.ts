@@ -118,15 +118,17 @@ const SCENES: Scene[] = [
     name: "terminal",
     appearances: ["light"],
     async open(page, seed) {
-      // A Session opened by a Move: its Stage's Prompt typed in and left unsent.
+      // A Session opened by a Move: its Stage's Prompt typed in and left unsent. Build's Prompt
+      // is short enough that no line reaches the terminal's edge: where a long line wraps hangs
+      // on the font's measured width, which differs by a column between machines.
       const session = await h.api<{ sessionId: string }>(
         "POST",
-        `/api/ideas/${seed.ideas["Dark mode"]}/sessions`,
+        `/api/ideas/${seed.ideas["Export to CSV"]}/sessions`,
         { policy: "fresh" },
       );
       await page.goto(`${h.base}/s/${session.body.sessionId}`);
       await view(page, "Terminal").click();
-      await expect(page.locator(".xterm-rows")).toContainText("/to-spec");
+      await expect(page.locator(".xterm-rows")).toContainText("Idea: Export to CSV");
       await blur(page);
     },
   },

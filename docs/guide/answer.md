@@ -45,7 +45,7 @@ not sent, so you can finish it there.
 
 ## Use the Terminal view
 
-<img alt="A Session's Terminal view on a phone: Claude Code with the Spec Stage's Prompt typed in and not sent, and the row of extra keys at the bottom" src="../screenshots/terminal-light.png" width="300">
+<img alt="A Session's Terminal view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent, and the row of extra keys at the bottom" src="../screenshots/terminal-light.png" width="300">
 
 The Terminal view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
 
