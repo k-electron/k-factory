@@ -216,13 +216,17 @@ test("every control of the capture is a 44 px target on touch (design language 1
   const opener = page.getByRole("button", { name: "Add Idea", exact: true });
   expect((await opener.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await openCapture(page);
-  for (const control of [
-    field(page),
-    select(page),
-    capture(page).getByRole("button", { name: "Done", exact: true }),
-    capture(page).getByRole("button", { name: "Add Idea", exact: true }),
-  ])
-    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // Measured at rest: the Dialog zooms in from 95% as it opens.
+  await capture(page).evaluate((dialog) =>
+    Promise.all(dialog.getAnimations({ subtree: true }).map((each) => each.finished)),
+  );
+  for (const [name, control] of [
+    ["New Idea", field(page)],
+    ["Workspace", select(page)],
+    ["Done", capture(page).getByRole("button", { name: "Done", exact: true })],
+    ["Add Idea", capture(page).getByRole("button", { name: "Add Idea", exact: true })],
+  ] as const)
+    expect((await control.boundingBox())?.height, name).toBeGreaterThanOrEqual(44);
 });
 
 test("a slow add shows Add Idea's Spinner after a second, the words kept until it lands", async ({
