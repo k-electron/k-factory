@@ -39,6 +39,13 @@ and dropped this PR's.
   Bell's Flow goes under More with no sign on it. That is the app's, open as #535 and ranked
   next in the roadmap; the test runs on the Pixel until #535 fixes it. Compose's Send test ran
   out its 30 s once with no step named (#536, a flake until a trace says otherwise).
+- The fifth run failed three tests that had never run in WebKit before or had passed: two came
+  from PRs merged to main without the iPhone job (Workspace overrides, since you last looked),
+  which is the gap this ticket closes. Each is tagged with its issue: #538 (the Stage Combobox's
+  list may stay over the page after a pick on an iPhone, which would be the app's), #539 (the
+  test goes Back before the page heard of the Move), #540 (a sheet-top sample 444 px off).
+  ROADMAP.md and order.txt rank them right after this ticket, with #537 (a long-frame flake on
+  the Pixel, found on PR #525), and drop the issues that have closed.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 
