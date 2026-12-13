@@ -19,6 +19,9 @@
 - Standards: the class sits on the outline variant only, since the default variant has no
   border to colour; the key row's modifier toggles keep their own `border-primary`, which
   `cn` lets win. Focus stays `ring`. Nothing hard, no smells.
+- GitHub CI, first run: the guide's `reading-waiting` screenshots failed, since the Session's
+  view switch is an outline ToggleGroup too and its picked view now has the border. Made again
+  with `pnpm docs:screenshots`; running the docs screenshots before the push would have caught it.
 - Spec: both criteria met: the border is `foreground` when picked and not otherwise, in both
   Appearances, and the contrast test passes.
 
