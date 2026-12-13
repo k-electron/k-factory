@@ -6,9 +6,9 @@ import { alphaAndBeta } from "./storyboard-world.ts";
  * The walk of Storyboard 3, Answer a Waiting Session
  * (`docs/storyboards/03-answer-a-waiting-session.md`), as built: from Home, where alpha's card
  * says "1 Waiting", through alpha's board, which opens on the Waiting chip's Grill tab (ticket
- * 452), the chip's sheet and its Open terminal below the first screen, to the Reading view's
- * Answer in terminal and the key row's Enter on the recommended first option. Five taps where
- * the Storyboard as designed has three.
+ * 452), the chip's sheet and its Session row's Answer (ticket 454), into the Terminal view at
+ * the dialog, and the key row's Enter on the recommended first option. Four taps where the
+ * Storyboard as designed has three.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -19,7 +19,7 @@ walkStoryboard({
   setup: async (h) => {
     await alphaAndBeta(h);
   },
-  budget: 5,
+  budget: 4,
   steps: [
     {
       name: "Home",
@@ -38,14 +38,9 @@ walkStoryboard({
       name: "The Idea's sheet",
       shows: { role: "heading", name: "Share sheet", level: 2 },
       primary: { role: "button", name: "Move to Spec" },
-      next: { role: "button", name: "Open terminal" },
-      belowFirstScreen: 179,
-    },
-    {
-      name: "The question",
-      shows: { role: "button", name: "Answer in terminal" },
-      // While Waiting, Answer in terminal is the default and Send steps back.
-      primary: { role: "button", name: "Answer in terminal" },
+      // The Session's row leads the sheet; while it is Waiting its action is Answer, into the
+      // Terminal view where the dialog is (ticket 454, ADR 0035).
+      next: { role: "button", name: "Answer" },
     },
     {
       name: "The dialog in the terminal",

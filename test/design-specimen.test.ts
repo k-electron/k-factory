@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   COLOUR_ROLES,
   ELEVATION_LEVELS,
+  ICON_ROWS,
   MOTION_TOKENS,
   motionProperties,
   SPECIMEN_SECTIONS,
@@ -98,5 +99,36 @@ describe("the Design page follows the design language's numbers", () => {
       ([, number, name]) => `${number} ${name}`,
     );
     expect(SPECIMEN_SECTIONS.map((s) => `${s.number} ${s.name}`)).toEqual(headings);
+  });
+});
+
+describe("the Design page's icon table (ticket 439)", () => {
+  /** Design language 1.7's table, row by row: the thing, and its icons, unquoted. */
+  function docIconRows(): { thing: string; icons: string[] }[] {
+    const start = DOC.indexOf("### 1.7 Icons");
+    const section = DOC.slice(start, DOC.indexOf("\n## ", start));
+    return section
+      .split("\n")
+      .filter((line) => line.startsWith("| ") && !/^\| (Thing|-)/.test(line))
+      .map((line) => {
+        const [thing = "", icons = ""] = line
+          .split("|")
+          .slice(1, 3)
+          .map((cell) => cell.trim());
+        return {
+          thing,
+          icons: icons.split(" / ").map((each) => each.replaceAll("`", "")),
+        };
+      });
+  }
+
+  it("reads the doc's table", () => {
+    expect(docIconRows().length).toBeGreaterThan(10);
+  });
+
+  it("shows every row of the doc's table, in its order, with the same names and icons", () => {
+    expect(ICON_ROWS.map(({ thing, icons }) => ({ thing, icons: [...icons] }))).toEqual(
+      docIconRows(),
+    );
   });
 });

@@ -412,7 +412,7 @@ that answer a question (three, nine at three times), so as a Select.
 | Combobox (Popover, Command)  | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
 | Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
 | Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools                                                   | More than two levels (13)                                    |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
@@ -460,8 +460,12 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
   Session's page puts the new Session's page in its place (ticket 405).
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
-  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
-  needs the Owner.
+  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts the
+  Sessions Waiting or with a Bell across every Workspace, with no prefix at 0, and the Place is
+  what the place's heading names: Home, the Workspace, the Idea (its sheet, Recover, a past
+  conversation, its Session), Workspace settings, Settings, the Stage, Design; a Workspace
+  Session's page, Skills setup (ticket 453). A Session's TopBar ends its title with the chip's
+  Waiting or Bell icon, named in words; a Bell clears as the page views it, so it shows Waiting.
 - **Sections of a long page.** A page the Owner comes to for one of many sections (the Design
   page) gives each section an address by its number, and its heading links to it. A Sections index
   of rows opens the page, each a link, under its part, with a filter (2, "Going into one of many
@@ -477,7 +481,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 | Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count in words on the Flow tab, Workspace card and Home (3.8); page title; for Waiting, an Alert over the Reading view, Answer in terminal   |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Reading view        |
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
@@ -644,7 +648,7 @@ the browser for all this convenience features that need temporary storage."
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
-  stops are open per Workspace and Flow, the last view, a scroll
+  stops are open per Workspace and Flow, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
