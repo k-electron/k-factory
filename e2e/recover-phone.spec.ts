@@ -42,9 +42,8 @@ function checkoutWithAChange(): void {
 async function recovering(page: Page, opened?: string, loads = true) {
   const sessionId = opened ?? (await openGrillSession(h, page));
   await h.api("DELETE", `/api/sessions/${sessionId}`);
-  // Up from the Session goes to its board.
+  // Up from the Session goes to its Idea's sheet (ticket 400).
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Recover" }).click();
   await expect(sheet.getByRole("heading", { name: "Recover" })).toBeVisible();
