@@ -277,3 +277,19 @@ test("going to a section carries the keyboard on from its heading, and the index
   await expect(page).toHaveURL(/#sections$/);
   await expect(filter).not.toBeFocused();
 });
+
+test("a section chosen in the index before its part has drawn still opens (issue 407)", async ({
+  page,
+}) => {
+  // A slow phone: the parts below the first screen draw one by one in the background (ticket
+  // 284), and the Owner can tap the index before the last has drawn.
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto(`${h.base}/settings`);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  await index(page).getByRole("link", { name: "3.12 Decoration" }).click();
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+
+  await expect(page).toHaveURL(/#3\.12$/);
+  await expect(heading(page, "3.12 Decoration")).toBeInViewport();
+});
