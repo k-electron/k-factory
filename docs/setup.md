@@ -49,8 +49,11 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
 
 - **Updates** happen by themselves every hour. To update now:
   `~/Library/Application\ Support/k-factory/app/scripts/k-factory update`.
-  A new version that fails to build or test is not installed. Settings shows the running
-  commit and how the last update went, with the reason if it failed.
+  A new version that fails to build or test is not installed, and one that doesn't answer
+  within a minute of its restart is taken back out: the update goes back to the commit you had
+  and, if the new version had already changed your data, puts its Snapshot back, keeping the
+  changed database in `backups/` as a `failed-` copy. Settings shows the running commit and
+  how the last update went, with the reason if it failed.
   Before a new version changes how your data is stored, k-factory takes a **Snapshot** of
   its database in `~/Library/Application Support/k-factory/data/backups/` and keeps the last
   three. If the Snapshot can't be written (a full disk), nothing changes and the server doesn't

@@ -20,6 +20,19 @@ was missing was a way back.
   could miss it. A new install, or a database already up to date, takes none. When the Snapshot
   can't be written, nothing migrates and the server doesn't start: migrating with no way back is
   what this decision exists to prevent.
+- **An Update that doesn't answer goes back, code and data together** (ticket 331). Before,
+  the updater went back only when the build or tests failed; a restart that didn't answer left
+  the new code in place. Now, when the restarted server doesn't answer within 60 seconds (it
+  was 20, too short for a Snapshot and migrations), the updater stops the server, goes back to
+  the commit it had and builds it, and, if the database's schema moved since it read it before
+  the restart, puts back the newest Snapshot of the old schema taken since the run began. The
+  database it replaces, with its `-wal` and `-shm`, moves to `backups/` as a `failed-` copy,
+  never deleted; the last three stay. Then it starts the server and waits for an answer.
+- The outcome stays **failed** (ADR 0019), with no new UI: the reason says it went back and
+  whether the data went back too, and the old commit is running once it answers. When going
+  back fails, when there is no Snapshot to put back (older code isn't started on newer data),
+  or when the old commit doesn't answer either, the reason says so and nothing claims a commit
+  runs.
 - The Store takes it, not the updater: migrations run when the server opens the database, after
   an Update, a manual pull or a Dev restart alike, and only the Store sees all three.
 - The Snapshots live inside the data folder (PRINCIPLES.md 10), so `uninstall --purge` removes
@@ -38,6 +51,8 @@ was missing was a way back.
 ## Consequences
 
 - An Update that migrates takes a moment longer and leaves one file in `backups/`.
+- Going back loses, from the app, whatever the new version wrote before it was taken out; it
+  stays on disk in the `failed-` copy.
 - A disk too full for a Snapshot stops the start, with the reason in `server.log`.
 
 ## What lives where (the audit)

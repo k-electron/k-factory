@@ -21,7 +21,7 @@ The **Owner**'s Mac, where k-factory and every **Session** run.
 _Avoid_: server, machine
 
 **Update**:
-The **Host**'s hourly move to the newest `main`, built and tested before it replaces what runs. It ends updated, up to date, or failed with a reason, and Settings shows the last one.
+The **Host**'s hourly move to the newest `main`, built and tested before it replaces what runs, and taken back out, with its data, when it doesn't answer after the restart. It ends updated, up to date, or failed with a reason, and Settings shows the last one.
 
 **Snapshot**:
 A copy of k-factory's database, taken in the data folder's `backups/` before a migration runs. The last three are kept.
