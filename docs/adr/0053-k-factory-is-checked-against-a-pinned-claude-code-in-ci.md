@@ -27,10 +27,12 @@ program doesn't. #2 still listed `--advisor` as unchecked on the Host.
   - searches the installed program's code for each settings key, hook event, matcher and
     variable, since Claude Code ignores unknown settings and variables and no run could show
     one missing;
-  - installs Matt Pocock's plugin with the pinned Claude Code and finds each Stage skill in it.
-  Made-up names run through every one of these, and each must come back missing, so a pass
-  means the check could have seen a gap. The check refuses to run outside GitHub Actions, so it
-  never installs or runs the real program on a build box.
+  - installs Matt Pocock's plugin with the pinned Claude Code and finds each Stage skill in it;
+  - runs a made-up name through each of these, which must come back missing, so a pass means
+    the check could have seen a gap.
+
+  The check refuses to run outside GitHub Actions, so it never installs or runs the real program
+  on a build box.
 - **It runs by blast radius** (ADR 0051): on a pull request only when the change touches the list
   and pin, the check's scripts or the CI workflow (the plan's `claude-code` output); on every run
   on `main` and by hand. The gate's `check` job needs it.

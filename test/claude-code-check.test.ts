@@ -98,9 +98,9 @@ test("the skills a plugin holds are read from where their SKILL.md files are", (
   expect(
     [
       ...skillsIn([
-        "/tmp/home/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/grill-with-docs/SKILL.md",
-        "/tmp/home/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/to-spec/SKILL.md",
-        "/tmp/home/.claude/plugins/cache/official/mattpocock-skills/1.2.0/README.md",
+        "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/grill-with-docs/SKILL.md",
+        "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/to-spec/SKILL.md",
+        "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/README.md",
       ]),
     ].sort(),
   ).toEqual(["grill-with-docs", "to-spec"]);

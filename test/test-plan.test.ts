@@ -439,6 +439,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "- Lint and typecheck: run",
         "- Unit: none",
         "- Browser: e2e/drag.spec.ts",
+        "- Pinned Claude Code: skipped",
         "",
         "Why:",
         "",
@@ -448,10 +449,10 @@ describe("the blast-radius plan (ticket 311)", () => {
       ].join("\n"),
     );
     expect(planSummary(testPlan(null, SOURCES))).toContain(
-      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n",
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- Pinned Claude Code: run\n",
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
-      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n",
+      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- Pinned Claude Code: skipped\n",
     );
   });
 });
