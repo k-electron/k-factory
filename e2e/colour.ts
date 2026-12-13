@@ -39,7 +39,6 @@ export interface Backdrop {
  */
 export async function backdropContrast(text: Locator): Promise<Backdrop> {
   const page = text.page();
-  await text.scrollIntoViewIfNeeded();
   const colour = await text.evaluate((el) => getComputedStyle(el).color);
   await text.evaluate((el) => {
     el.setAttribute("data-backdrop-probe", "");
@@ -50,9 +49,10 @@ export async function backdropContrast(text: Locator): Promise<Backdrop> {
       text-shadow: none !important; transition: none !important; }`;
     document.head.append(hide);
   });
-  const box = await text.boundingBox();
-  if (!box) throw new Error("the text has no box to look behind");
-  const shot = await page.screenshot({ clip: box });
+  // The text's own screenshot, not the page's clipped to a box read a step before: Playwright
+  // scrolls it into view and reads its box in one go, so a page that moves in between (WebKit on
+  // an iPhone did, ticket 391) can't leave the box outside the picture.
+  const shot = await text.screenshot();
   await text.evaluate((el) => {
     el.removeAttribute("data-backdrop-probe");
     document.getElementById("backdrop-probe")?.remove();
