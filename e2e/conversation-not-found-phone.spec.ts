@@ -63,6 +63,11 @@ test("one notice at a time: a Session that exited says so, and its lost conversa
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
   await expect(page.getByText(NOT_FOUND)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+
+  // Nothing is lost: the Idea's History still says the conversation couldn't be found.
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  const history = page.getByRole("region", { name: "History" });
+  await expect(history).toContainText(NOT_FOUND);
 });
 
 test("one notice at a time: a lost conversation outranks Waiting, which shows once it is dismissed (ticket 174)", async ({
