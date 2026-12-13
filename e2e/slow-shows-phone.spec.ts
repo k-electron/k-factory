@@ -86,6 +86,14 @@ test("a busy button shows a Spinner after a second and not before, its words kep
   const confirm = page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Delete", exact: true });
+  // Measured once the confirmation has risen into place, not while it opens.
+  await page
+    .getByRole("alertdialog")
+    .evaluate((element) =>
+      Promise.all(
+        element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      ),
+    );
   const release = await hold(
     page,
     (url, method) => method === "DELETE" && url.pathname.includes("/api/ideas/"),

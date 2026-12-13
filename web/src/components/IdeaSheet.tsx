@@ -448,6 +448,7 @@ function IdeaMoves({
                     size="lg"
                     variant={index === 0 && !childrenOpen ? "default" : "outline"}
                     className="w-full"
+                    busy={route.busy}
                     disabled={moving.busy}
                     aria-describedby={continues ? noteId : undefined}
                     onClick={() => route.attempt(offer.take())}
@@ -577,7 +578,7 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           <HostButton
             variant="outline"
             className="justify-self-start pointer-coarse:h-11"
-            disabled={dismissing.busy}
+            busy={dismissing.busy}
             onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
           >
             Dismiss
@@ -641,7 +642,7 @@ function OpenSession({
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
-        <HostButton onClick={open} disabled={opening.busy || workspace.missing}>
+        <HostButton onClick={open} busy={opening.busy} disabled={workspace.missing}>
           <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
         </HostButton>
       </Callout>
@@ -750,7 +751,7 @@ function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }
         size="icon"
         className="size-8"
         aria-label="Carry on"
-        disabled={carrying.busy}
+        busy={carrying.busy}
         onClick={() => void carrying.carryOn()}
       >
         <RotateCcw />
@@ -834,7 +835,7 @@ function SessionItem({
                 size="icon"
                 className="size-8"
                 aria-label={state === "running" ? "Stop Session" : "Close Session"}
-                disabled={stopping.busy}
+                busy={stopping.busy}
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >
                 <Square />

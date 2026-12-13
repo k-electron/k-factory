@@ -277,7 +277,7 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
           <Callout error={removing.error}>
             <HostDialogAction
               variant="destructive"
-              disabled={removing.busy}
+              busy={removing.busy}
               onClick={async (event) => {
                 event.preventDefault();
                 if (await removing.run(() => api.deleteStage(stage.id)))
