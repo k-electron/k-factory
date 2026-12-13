@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { recordMotion } from "./motion.ts";
-import { type Storyboard, walk } from "./storyboard.ts";
+import { type Storyboard, walk, walkName } from "./storyboard.ts";
 
 /**
  * Ticket 284: the Storyboard walk (ADR 0048) holds a way through to its Storyboard. Here it
@@ -270,5 +270,12 @@ test("a walk fails when a dialog's default action shows beside the primary", asy
   await serve(page, ONE("", dialogAction("Aside", "default")) + TWO);
   await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
     "One: Go is the one default action in the first screen",
+  );
+});
+
+test("a walk of one fork of its Storyboard is named by the fork, so its pictures keep apart", () => {
+  expect(walkName(TWO_STEPS)).toBe("99-a-test-way-through");
+  expect(walkName({ ...TWO_STEPS, way: "Carry on" })).toBe(
+    "99-a-test-way-through-carry-on",
   );
 });
