@@ -107,6 +107,41 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   await expect(page).toHaveURL(`${h.base}/w/${id}`);
 });
 
+test("Create's board takes the Dialog's one entry, though Home draws again while it crosses over", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  mkdirSync(join(dirname(h.project), "beta"));
+  await page.goto(`${h.base}/w/${id}`);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await pickFolder(newWorkspace(page), "beta");
+  // A crossover whose old page takes a while to capture, as under load: Home is still drawn,
+  // and draws again when the state changes, while its board waits to cross over.
+  await page.evaluate(() => {
+    const cross = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: () => void) =>
+      cross(async () => {
+        await new Promise((done) => setTimeout(done, 1500));
+        update();
+      })) as typeof document.startViewTransition;
+  });
+  const entries = await historyLength(page);
+
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  // The state changes while the crossover waits, so Home draws again.
+  await h.api("POST", `/api/workspaces/${id}/ideas`, { title: "Drawn again" });
+  await expect(page.locator("html[data-page-move]")).toHaveCount(0, { timeout: 10_000 });
+
+  expect(
+    await historyLength(page),
+    "the board took the Dialog's entry, adding none",
+  ).toBe(entries);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/`);
+});
+
 test("opening Workspace settings over the seeded Stages blocks no frame for 100 ms", async ({
   page,
 }) => {
