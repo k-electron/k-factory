@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { basename, join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import { offenders as matching, sourceFiles, WEB } from "./sources.ts";
+
+/**
+ * Ticket 479 (#183, ux principle 25, "the same job looks and works the same everywhere"): one
+ * disclosure chevron, one section heading style and one icon for each thing.
+ */
+
+/** shadcn/ui's own files, kept as the registry ships them. */
+const VENDORED = join(WEB, "components", "ui");
+
+/** The web's own components, outside `components/ui/`. */
+const ownSources = () =>
+  sourceFiles(WEB, /\.tsx?$/).filter((file) => !file.startsWith(VENDORED));
+
+/** Each line of the web's own source that names `icon` from lucide. */
+const naming = (icon: string) => matching(new RegExp(`\\b${icon}\\b`), ownSources());
+
+describe("one icon for each thing", () => {
+  // A disclosure is `ChevronRight`, turning down as it opens (the Reading view's tool rows and
+  // Progress); a Select's own chevron lives in components/ui/.
+  it("no disclosure turns a ChevronDown", () => {
+    expect(naming("ChevronDown")).toEqual([]);
+  });
+
+  // Workspace settings opens from `SlidersHorizontal` (design language 1.7); `Settings2` looks
+  // like the app's Settings.
+  it("Workspace settings never opens from Settings2", () => {
+    expect(naming("Settings2")).toEqual([]);
+  });
+
+  // `TerminalSquare` is lucide's old name for `SquareTerminal`, the Terminal view's one icon.
+  it("the Terminal view is SquareTerminal everywhere", () => {
+    expect(naming("TerminalSquare")).toEqual([]);
+  });
+});
+
+/** The Heading style (design language 1.2): 16 px, medium, the title's tracking. */
+const HEADING = ["text-base", "font-medium", "tracking-title"];
+
+/**
+ * The Design page shows the type scale itself, its chapters at Title size and its specimens'
+ * names as the specimens they label, so its files keep their own headings.
+ */
+const isDesignPage = (file: string) => basename(file).startsWith("Design");
+
+describe("one section heading style in sheets and pages", () => {
+  it("every section heading takes the Heading style", () => {
+    const opening = /<(h2|h3)\b[^>]*>/g;
+    const off = ownSources()
+      .filter((file) => file.endsWith(".tsx") && !isDesignPage(file))
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(opening)].flatMap(([tag]) => {
+          const classes = /className="([^"]*)"/.exec(tag)?.[1]?.split(/\s+/) ?? [];
+          const missing = HEADING.filter((name) => !classes.includes(name));
+          return missing.length > 0
+            ? [`${relative(WEB, file)} ${tag} lacks ${missing}`]
+            : [];
+        }),
+      );
+    expect(off).toEqual([]);
+  });
+});
