@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { computedColour, PRIMER_BACKGROUND } from "./colour.ts";
+import { computedColour, PRIMER_BACKGROUND, PRIMER_RAISED } from "./colour.ts";
 
 /**
  * #123: the web UI takes Primer's colours and Geist, in the Appearance the Device shows: its own
@@ -90,7 +90,8 @@ for (const scheme of ["light", "dark"] as const) {
       expect(look.font, path).toMatch(/^"?Geist/);
     }
 
-    // An Idea's Sheet, opened on the board.
+    // An Idea's Sheet, opened on the board: it floats, so it stands on the raised face, a step
+    // lighter than the page in dark (ticket 283, design language 1.5).
     await page.goto(`${h.base}/w/${wsId}`);
     await page.getByRole("button", { name: "Night reading", exact: true }).click();
     const sheet = page.getByRole("dialog");
@@ -99,7 +100,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.evaluate<string>(
         `getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor`,
       ),
-    ).toBe(PRIMER_BACKGROUND[scheme]);
+    ).toBe(PRIMER_RAISED[scheme]);
   });
 }
 

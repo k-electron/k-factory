@@ -68,6 +68,23 @@
   --decor-cyan: #1b7c83; /* color-ansi-cyan */
   --decor-pink: #bf3989; /* fgColor-sponsors */
   --decor-wash-alpha: 0.16;
+  /* Elevation (ticket 283, ADR 0048, design language 1.5): how far a surface stands above the
+     page, each Primer's own shadow (primitives 10). `shadow-resting` and friends in Tailwind. */
+  --elevation-resting:
+    0px 1px 1px 0px #1f23280f, 0px 1px 3px 0px #1f23280f; /* shadow-resting-small */
+  --elevation-raised:
+    0px 1px 1px 0px #25292e1a, 0px 3px 6px 0px #25292e1f; /* shadow-resting-medium */
+  --elevation-floating:
+    0px 0px 0px 1px #d1d9e080, 0px 6px 12px -3px #25292e0a, 0px 6px 18px 0px #25292e1f; /* shadow-floating-small */
+  --elevation-overlay:
+    0px 0px 0px 1px #d1d9e0, 0px 40px 80px 0px #25292e3d; /* shadow-floating-large */
+  --elevation-dragged:
+    0px 0px 0px 1px #d1d9e0, 0px 56px 112px 0px #25292e52; /* shadow-floating-xlarge */
+  /* Shades: tonal steps of the neutral surfaces, from Primer's neutral backgrounds. Light's
+     bgColor-inset is its bgColor-muted, so the well takes the next step of the neutral scale. */
+  --shade-inset: #eff2f5; /* base.color.neutral.2, a step past bgColor-inset */
+  --shade-band: #f6f8fa; /* bgColor-muted */
+  --shade-raised: #ffffff; /* bgColor-default, the card */
   /* The terminal's palette (#125): Primer's light ANSI colours, read by xterm.js; its
      background and text are --background and --foreground. Some equal a UI token's value, but
      they are Primer's own ANSI tokens, kept apart so the terminal can't change with the UI. */
@@ -125,6 +142,22 @@
   --decor-cyan: #39c5cf; /* color-ansi-cyan */
   --decor-pink: #db61a2; /* fgColor-sponsors */
   --decor-wash-alpha: 0.14;
+  /* Elevation, Primer's dark shadows. */
+  --elevation-resting:
+    0px 1px 1px 0px #01040999, 0px 1px 3px 0px #01040999; /* shadow-resting-small */
+  --elevation-raised:
+    0px 1px 1px 0px #01040966, 0px 3px 6px 0px #010409cc; /* shadow-resting-medium */
+  --elevation-floating:
+    0px 0px 0px 1px #3d444d, 0px 6px 12px -3px #01040966, 0px 6px 18px 0px #01040966; /* shadow-floating-small */
+  --elevation-overlay:
+    0px 0px 0px 1px #3d444d, 0px 24px 48px 0px #010409; /* shadow-floating-large */
+  --elevation-dragged:
+    0px 0px 0px 1px #3d444d, 0px 32px 64px 0px #010409; /* shadow-floating-xlarge */
+  /* Shades. A dark page barely shows a shadow, so a raised face is a step lighter than the card
+     it lifts from (bgColor-muted, which the overlay shares): the next step of the scale. */
+  --shade-inset: #010409; /* bgColor-inset */
+  --shade-band: #151b23; /* bgColor-muted */
+  --shade-raised: #212830; /* base.color.neutral.3, a step past bgColor-muted */
   /* The terminal's palette (#125): Primer's dark ANSI colours. */
   --terminal-cursor: #4493f8; /* fgColor-accent */
   --terminal-cursor-accent: #0d1117; /* bgColor-default */
@@ -355,7 +388,7 @@ html[data-page-move="back"] {
  * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
  * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
  */
-:is(.decor-lift, .decor-press) {
+:is(.decor-lift, .decor-press, .elevation-lift) {
   transition-property: translate, scale, color, background-color, border-color, opacity;
   transition-duration:
     var(--motion-close-duration), var(--motion-hover-duration),
@@ -376,6 +409,33 @@ html[data-page-move="back"] {
   .decor-press:active,
   .decor-press[data-decor-pressed] {
     scale: 0.98;
+  }
+}
+
+/*
+ * A card that lifts from resting to raised under a mouse (ticket 283, design language 1.5): a
+ * shadow at the raised level, drawn beforehand on a layer of its own, fades in by opacity while
+ * the card moves 1 px by transform, so no shadow animates. Its face takes the raised face, which
+ * in dark is a step lighter.
+ */
+.elevation-lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--elevation-raised);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+}
+@media (hover: hover) {
+  .elevation-lift:hover {
+    translate: 0 -1px;
+    background-color: var(--shade-raised);
+  }
+  .elevation-lift:hover::before {
+    opacity: 1;
   }
 }
 
@@ -539,7 +599,8 @@ html[data-page-move="back"] {
   }
   /* What holds a glow keeps it behind its own content. */
   :where(:has(> .decor-glow)),
-  .decor-ripple {
+  .decor-ripple,
+  .elevation-lift {
     position: relative;
     isolation: isolate;
   }
@@ -660,7 +721,8 @@ html[data-page-move="back"] {
     animation-delay: 0ms;
   }
   @media (hover: hover) {
-    .decor-lift:hover {
+    .decor-lift:hover,
+    .elevation-lift:hover {
       translate: none;
       background-color: var(--accent);
     }
@@ -738,6 +800,14 @@ html[data-page-move="back"] {
   --color-decor-blue: var(--decor-blue);
   --color-decor-cyan: var(--decor-cyan);
   --color-decor-pink: var(--decor-pink);
+  --color-shade-inset: var(--shade-inset);
+  --color-shade-band: var(--shade-band);
+  --color-shade-raised: var(--shade-raised);
+  --shadow-resting: var(--elevation-resting);
+  --shadow-raised: var(--elevation-raised);
+  --shadow-floating: var(--elevation-floating);
+  --shadow-overlay: var(--elevation-overlay);
+  --shadow-dragged: var(--elevation-dragged);
   --tracking-display: -0.02em;
   --tracking-title: -0.01em;
 }
@@ -754,6 +824,33 @@ html[data-page-move="back"] {
   body {
     @apply bg-background text-foreground antialiased;
     overflow: hidden;
+  }
+}
+
+/*
+ * The top-lit shading (ticket 283, design language 1.5): a surface shades from its own colour
+ * towards another shade, lit from above, in OKLCH. A raised face and a band darken towards their
+ * foot; a well, set into the page, lies in its lip's shadow at the top and lightens below.
+ */
+@layer components {
+  .shade-lit {
+    background-image: linear-gradient(
+      in oklch to bottom,
+      var(--shade-lit-from, var(--shade-raised)),
+      var(--shade-lit-to, var(--shade-band))
+    );
+  }
+  .shade-lit-raised {
+    --shade-lit-from: var(--shade-raised);
+    --shade-lit-to: var(--shade-band);
+  }
+  .shade-lit-band {
+    --shade-lit-from: var(--shade-band);
+    --shade-lit-to: var(--shade-inset);
+  }
+  .shade-lit-inset {
+    --shade-lit-from: var(--shade-inset);
+    --shade-lit-to: var(--shade-band);
   }
 }
 

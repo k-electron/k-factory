@@ -124,8 +124,12 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   | `shade-raised` | An elevated surface's face         | Light: `bgColor-default`, the card. Dark: a step lighter than the surface it stands on, from Primer's neutral scale |
 
   The three shades differ in both Appearances. Where two of Primer's named backgrounds come to
-  one value (`bgColor-muted` and `overlay-bgColor` in dark), the shade takes the next step of
-  Primer's neutral scale in the same direction, so a band and a raised face never look alike.
+  one value (`bgColor-inset` and `bgColor-muted` in light, `bgColor-muted` and `overlay-bgColor`
+  in dark), the shade takes the next step of Primer's neutral scale in the same direction, so a
+  well, a band and a raised face never look alike: light's `shade-inset` is neutral 2, dark's
+  `shade-raised` neutral 3. Each shade is a colour utility (`bg-shade-band`), and its top-lit
+  shading is `shade-lit shade-lit-<shade>`: a raised face and a band darken towards their foot,
+  and a well, in its lip's shadow at the top, lightens below.
 
 - **Depth keeps every rule it sits inside:**
   - **Edges:** a border that shows a control's edge stays, at 3:1 against the surface beside it.
@@ -140,7 +144,8 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
     shadow and no shade.
   - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
     shadow layer at the next level in by opacity while the surface moves by transform (1.6,
-    rule 1), as Lift fades its glow.
+    rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
+    under a mouse, and under reduced motion only its face changes, at `hover`.
   - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
     and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its

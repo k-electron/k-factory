@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   COLOUR_ROLES,
+  ELEVATION_LEVELS,
   MOTION_TOKENS,
   motionProperties,
   SPECIMEN_SECTIONS,
@@ -63,17 +64,20 @@ describe("the Design page copies no value", () => {
     const named = [
       ...COLOUR_ROLES.flatMap((role) => role.tokens),
       ...MOTION_TOKENS.flatMap(motionProperties),
+      ...ELEVATION_LEVELS.map((level) => `elevation-${level}`),
     ];
     expect(named.filter((token) => !DEFINED.has(token))).toEqual([]);
   });
 
   it("gives every colour the app defines a role, once", () => {
     const roles = COLOUR_ROLES.flatMap((role) => role.tokens);
-    // The radius is a shape, the wash alpha a strength, and shadcn's sidebar tokens colour no
-    // component the app uses.
+    // The radius is a shape, the wash alpha a strength, an elevation a depth, and shadcn's
+    // sidebar tokens colour no component the app uses.
     const colours = lightTokens().filter(
       (token) =>
-        !["radius", "decor-wash-alpha"].includes(token) && !token.startsWith("sidebar"),
+        !["radius", "decor-wash-alpha"].includes(token) &&
+        !token.startsWith("sidebar") &&
+        !token.startsWith("elevation-"),
     );
     expect([...roles].sort()).toEqual([...new Set(colours)].sort());
   });
