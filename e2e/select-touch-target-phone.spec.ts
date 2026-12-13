@@ -33,7 +33,8 @@ test("Start's Flow picker is a 44 px target on a phone", async ({ page }) => {
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
 
   const picker = page.getByRole("dialog").getByRole("combobox", { name: "Flow" });
-  expect(await height(picker)).toBeGreaterThanOrEqual(TARGET);
+  // Polled: the Drawer opens by a transform, so mid-slide the box can read a hair under its size.
+  await expect.poll(() => height(picker)).toBeGreaterThanOrEqual(TARGET);
 });
 
 test("the Design page's Select specimens are 44 px targets on a phone", async ({
