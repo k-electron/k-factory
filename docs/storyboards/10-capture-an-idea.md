@@ -115,8 +115,8 @@ step of this one, and costs nothing here.
 
 ## The walk
 
-`e2e/storyboard-10-capture-an-idea.spec.ts` (ticket 291) walks the steps as built: Home, the
-card `alpha`, the field `New Idea`, the button `Add Idea`, and checks the chip by its title in
-the Idea queue. Its budget is 3 taps from Home and 2 from the board; it saves a picture of each
-step, light and dark, in the test output folder, never the repo. The gap tickets move it to the
-steps as designed as they build them.
+`e2e/storyboard-10-capture-an-idea.spec.ts` (#291) walks the steps as built on a phone, light and
+dark: Home, whose one default is `+ Workspace` (#260), the card `alpha`, the field `New Idea`, the
+thought typed (no tap), `Add Idea`, and the chip by its title in the Idea queue. 3 taps from Home,
+each move held to §1.6. It saves a picture of each step, light and dark, in the test output
+folder, never the repo. The gap tickets move it to the steps as designed as they build them.

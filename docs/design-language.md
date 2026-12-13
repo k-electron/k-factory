@@ -145,6 +145,11 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
     or the Waiting one by its height.
   - **Page notices stay flat:** a notice under the TopBar is a flat band (3.10, ADR 0040), with no
     shadow and no shade.
+  - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
+    `shadow-overlay`, so nothing in it takes a resting or raised shadow or a card of its own. A
+    group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
+    `shade-band`; only what floats over it again (a Select's list, a Popover, an AlertDialog)
+    takes its own level. Cards and chips rest on pages, never in sheets.
   - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
     shadow layer at the next level in by opacity while the surface moves by transform (1.6,
     rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
@@ -195,7 +200,11 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
    3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
-   forward. A sheet or pane over a page is no page change. The first load shows the TopBar at
+   forward. A sheet or pane over a page is no page change. A sheet that shows another thing in
+   its place (a Child Idea's sheet opened from its parent's, the Recover pane from the Idea's
+   details, ADR 0033) is a view change inside the sheet: the sheet stays put and its content
+   slides as pages do, forward one way and Back the other, the outgoing at `close` and the
+   incoming at `open`, its header's title the shared element. The first load shows the TopBar at
    once and cross-fades from it to the page (rule 9).
 6. **A theme switch cross-fades in one frame**, page and terminal together.
 7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
@@ -218,7 +227,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 
 11. **Entrances on a first draw only.** A reveal or a stagger runs on a page's or sheet's first
     draw (`useFirstDraw`), never on a refresh from the Host, a poll or a re-render. What rises is
-    tappable from the first frame.
+    tappable from the first frame. An e2e that taps in a sheet that has just opened waits for its
+    entrance to run first (`untilSheetRests` in `e2e/sheet.ts`): a busy runner draws a frame late,
+    and the sheet slides on between a press and its release (issue 425).
 12. **Box-shadow, filter and background-position never animate.** A glow fades a blurred layer by
     opacity; a moving light moves its layer by transform.
 13. **Ambient loops** move by transform and opacity only, set `will-change` only while they run,
@@ -241,28 +252,30 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10):
 
-| Thing                            | Icon                                               |
-| -------------------------------- | -------------------------------------------------- |
-| Waiting / Bell                   | `MessageCircleQuestion` / `BellRing`               |
-| Running / Finished               | filled dot / ringed dot                            |
-| Waits on an Issue                | `Lock`                                             |
-| Not synced yet / Not applied     | `CloudUpload` / `TriangleAlert`                    |
-| GitHub read / trouble / local    | `CloudCheck` / `CloudAlert` / `HardDrive`          |
-| Host unreachable                 | `ServerOff`                                        |
-| Ticket done / open               | `CircleCheck` / `CircleDashed`                     |
-| Carry on                         | `RotateCcw`                                        |
-| Recover / Save to a branch       | `LifeBuoy` / `GitBranch`                           |
-| Terminal view / Reading view     | `SquareTerminal` / `BookOpen`                      |
-| Start Session / Close Session    | `Play` / `Square`                                  |
-| Settings / Workspace settings    | `Settings` / `SlidersHorizontal`                   |
-| Context fill / Plan usage        | `Gauge` / `ChartNoAxesColumn`                      |
-| Skills setup                     | `WandSparkles`                                     |
-| A folder on the Host             | `Folder`                                           |
-| A page's Sections index          | `ListTree`                                         |
-| Add / Delete / Up / Close / More | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
+| Thing                             | Icon                                               |
+| --------------------------------- | -------------------------------------------------- |
+| Waiting / Bell                    | `MessageCircleQuestion` / `BellRing`               |
+| Running / Finished                | filled dot / ringed dot                            |
+| Waits on an Issue                 | `Lock`                                             |
+| Not synced yet / Not applied      | `CloudUpload` / `TriangleAlert`                    |
+| GitHub read / trouble / local     | `CloudCheck` / `CloudAlert` / `HardDrive`          |
+| Host unreachable                  | `ServerOff`                                        |
+| Ticket done / open                | `CircleCheck` / `CircleDashed`                     |
+| Carry on                          | `RotateCcw`                                        |
+| Recover / Save to a branch        | `LifeBuoy` / `GitBranch`                           |
+| Terminal view / Reading view      | `SquareTerminal` / `BookOpen`                      |
+| Start Session / Close Session     | `Play` / `Square`                                  |
+| Settings / Workspace settings     | `Settings` / `SlidersHorizontal`                   |
+| Context fill / Plan usage         | `Gauge` / `ChartNoAxesColumn`                      |
+| Skills setup                      | `WandSparkles`                                     |
+| A folder on the Host / a git repo | `Folder` / `FolderGit2`                            |
+| A drag handle                     | `GripVertical`                                     |
+| A page's Sections index           | `ListTree`                                         |
+| Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
 
-An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings and More; every
-other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
+An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
+handle, whose row's own words name what it moves and whose accessible name says so (`Move
+Review`); every other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
 its icon and number beside context fill, with its words in its accessible name and a tap away
 (3.2, ADR 0039).
 
@@ -326,6 +339,12 @@ The rules behind the rows:
 - **Group by job, order by use** (25): what belongs to one decision sits together under one
   label; the most frequent comes first and in the thumb's reach (19); what destroys sits apart at
   the foot (3.7).
+- **A pick that acts.** Where choosing the object is the whole action, the action is undone as
+  easily as it was done (a Move back, an Override set back to the Pipeline's), and the place's one
+  default Button already belongs to another action (3.4), choosing in the Select or Combobox does
+  it, with no verb Button beside it: its label names the verb (`Move to`, `Override a Stage`),
+  and each item's quiet line says what picking it does ("Opens a Session at Implement"). Anywhere
+  else the verb is one Button.
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).
@@ -335,13 +354,16 @@ The rules behind the rows:
 **Worked example: starting an Idea.** An Idea in the Idea queue is started on a Flow from its
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
 thing (start) to one of several objects (the Flows): eight with the defaults, and a set that
-grows with the product, as Decide did. The guide's row is a Select of
-the Flows, each with its dot, name and its line on when to pick it (edited in Settings), opening on Grill (the main Flow), and one default Button that names the result,
-`Start Grill`, changing with the choice. The common case stays one tap; another Flow is two more.
+grows with the product, as Decide did, so judged at three times: 24, past about ten. The guide's
+row is a Combobox of the Flows, each with its dot, name and its line on when to pick it (edited in
+Settings), opening on Grill (the main Flow), its filter above the list taking no focus by itself
+so a phone's keyboard stays down, and one default Button that names the result, `Start Grill`,
+changing with the choice. The common case stays one tap; another Flow is two more.
 Not a Button per Flow: at the 44 px target, eight Buttons and their gaps take 408 px, about half
 a phone's screen, push the Idea's title and notes out of the first screen, make every Flow look
 like the primary action, and need one more Button for each new Flow. The same job looks the same
-everywhere (25): Add decision picks its Flow the same way.
+everywhere (25): Add decision picks its Flow from the same rows, but from a smaller set, the Flows
+that answer a question (three, nine at three times), so as a Select.
 
 ### 2.1 Places: where content opens
 
@@ -410,11 +432,16 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
   sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
-  or `terminal`; `/settings` Settings, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
+  or `terminal`; `/settings` Settings, `?tab=pipeline` or `k-factory` its tab, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
   page, which shows this language as the app draws it, by these section numbers (ticket 201), and
-  `/settings/design#3.10` one section of it (ticket 266). Opening a
+  `/settings/design#3.10` one section of it (ticket 266); `/capture` opens Home with the capture's
+  Dialog over it, for a bookmark or a home-screen shortcut: Home takes the address's place as `/`
+  and the Dialog is a step over it, so Done or Back leaves Home and nothing behind (ticket 433). Opening a
   sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves
-  nothing behind (ADR 0044).
+  nothing behind (ADR 0044). A Dialog or AlertDialog opened over a place adds a history entry with
+  no address of its own, so the phone's Back closes it onto the place, as its Cancel does; its own
+  action goes back past that entry before it lands, so history never keeps a closed Dialog (ticket
+  402's New Workspace).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree; otherwise it puts the parent in the
   current entry's place, so history never grows by Up (ticket 400). A view or tab switched within
@@ -424,8 +451,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   up to Home; a sheet or pane goes to the page under it (an Idea's sheet to its board, Recover to
   the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
   page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
-  Session to its board. Closing a Session from its page lands where its Up goes, in its place;
-  Carry on from its page puts the new Session's page in its place (ticket 405).
+  Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
+  Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
+  Session's page puts the new Session's page in its place (ticket 405).
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
   meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.
@@ -456,7 +484,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                      |
 | Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh |
 | Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                |
-| A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert                                                                                                                                                            |
+| A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                        |
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                 |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
@@ -522,8 +550,11 @@ Every list, page and panel specifies:
 - Editing an existing thing saves on its own: text on blur or Enter, choices on change. No Save
   buttons, so every edit behaves the same. A failure keeps the text and shows a Callout on the
   field (3.10).
-- Creating a new thing is a Dialog or an inline form with one default Button; it clears only
-  once the thing exists.
+- Creating a new thing is a Dialog or an inline form with one Button that names what it makes: the
+  default where creating is what the view is for (Add Idea on a board, a Dialog's own action), an
+  outline Button where the view is for something else (New Stage under Settings' Stages, New
+  Route in a Stage's editor), since a view has one default (3.4). It clears only once the thing
+  exists.
 - A text field that is being typed into is a draft: the device keeps it until it is saved or
   sent. One left while the Host can't be reached is held on the device and saved once the Host
   answers (ADR 0050).
@@ -717,7 +748,10 @@ only where it can't be read as meaning.
 - **Settings' sections rise in on its first draw** (`SettingsSection`, ticket 246), each at its
   place on the page, a step apart, and their titles take the Heading style. A save, a refresh
   from the Host or a Stage's editor opening and closing starts nothing. Nothing else there is
-  decorated: Configure is rare and at a desk (4), so Settings stays the densest page.
+  decorated: Configure is rare and at a desk (4), so Settings stays the densest page. Its Tabs'
+  underline slides to the picked tab at `open` as the Flow tabs' does, in `foreground` rather
+  than a Flow's colour: that is motion saying where the pick went (1.6, rule 1), not decoration,
+  so it holds here too.
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view, beyond the accents ADR 0045
   gave it (the Owner's message bubble takes its tint from Decor blue, 3.8). A Waiting Session gets

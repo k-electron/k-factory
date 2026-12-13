@@ -19,7 +19,9 @@ import {
  * the move to the next step is smooth (§1.6 rules 1, 3 and 5, measured in Chromium). It counts
  * the taps against the Storyboard's budget and saves a picture of each step, outside the repo.
  *
- * A walk file is one call: `walkStoryboard({ intent, slug, lands, budget, steps })`.
+ * A walk file is one call: `walkStoryboard({ intent, slug, lands, budget, steps })`. A step may
+ * have the Owner type into a field before its move, which is no tap, and a walk may land on a
+ * place the Host makes in its setup, such as a Workspace's board (ticket 289).
  */
 
 /** Something on the page, found as a screen reader finds it: by its role and its name. */
@@ -52,6 +54,14 @@ export interface StoryboardStep {
    * walk move to the step as designed.
    */
   belowFirstScreen?: number;
+  /**
+   * Where the gap shows only on a phone narrower than this, in CSS px, as the terminal's key
+   * row is cut at 390 px and fits on a Pixel 7; on a wider phone the action is in the first
+   * screen.
+   */
+  belowFirstScreenUnder?: number;
+  /** What the Owner types at this step, before its move on: typing is no tap. */
+  types?: { into: Target; text: string };
 }
 
 /** A Storyboard's walk: its Intent, where the Owner lands, its steps and its tap budget. */
@@ -60,8 +70,16 @@ export interface Storyboard {
   intent: number;
   /** The slug of its Storyboard file, `NN-slug.md`. */
   slug: string;
-  /** The address the Owner lands on, where the budget is counted from. */
-  lands: string;
+  /**
+   * The fork of the way through this walk takes, where its Storyboard draws more than one (such
+   * as Storyboard 11's Carry on): each fork is a walk of its own, named by it.
+   */
+  way?: string;
+  /**
+   * The address the Owner lands on, where the budget is counted from; or how to read it from the
+   * Host once `setup` has run, for a place it made, such as `/w/:id`.
+   */
+  lands: string | ((h: Harness) => Promise<string>);
   /** Taps from where the Owner lands to the outcome, as the Storyboard counts them. */
   budget: number;
   steps: StoryboardStep[];
@@ -93,6 +111,10 @@ const slugOf = (name: string) =>
 
 const twoDigits = (intent: number) => String(intent).padStart(2, "0");
 
+/** A walk's name, `NN-slug` or `NN-slug-way`: its tests' and its pictures folder's. */
+export const walkName = ({ intent, slug, way }: Storyboard): string =>
+  [twoDigits(intent), slug, ...(way ? [slugOf(way)] : [])].join("-");
+
 function locate(page: Page, target: Target): Locator {
   const scope = target.within
     ? page.getByRole("navigation", { name: target.within, exact: true })
@@ -105,9 +127,9 @@ function locate(page: Page, target: Target): Locator {
 }
 
 /**
- * The names of the default actions (a shadcn Button in its default variant) that show in the
- * first screen as it stands: on screen, not hidden, not leaving, and not clipped away by a
- * scroller.
+ * The names of the default actions (a shadcn Button in its default variant, an AlertDialog's
+ * action among them) that show in the first screen as it stands: on screen, not hidden, not
+ * leaving, and not clipped away by a scroller.
  */
 function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -132,7 +154,11 @@ function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
       }
       return right - left > 1 && bottom - top > 1;
     };
-    return [...document.querySelectorAll('[data-slot="button"][data-variant="default"]')]
+    // An AlertDialog's action is a Button too, drawn under the dialog's own slot.
+    const defaults = ["button", "alert-dialog-action"]
+      .map((slot) => `[data-slot="${slot}"][data-variant="default"]`)
+      .join(", ");
+    return [...document.querySelectorAll(defaults)]
       .filter(shows)
       .map((el) => el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName);
   });
@@ -178,16 +204,21 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   }
   const next = moveOnOf(step);
   if (!next) return;
-  if (step.belowFirstScreen === undefined)
+  const width = page.viewportSize()?.width ?? 0;
+  const gapHere =
+    step.belowFirstScreen !== undefined &&
+    (step.belowFirstScreenUnder === undefined || width < step.belowFirstScreenUnder);
+  if (!gapHere)
     await expect(
       locate(page, next),
       `${at}: ${next.name}, which moves on, shows in the first screen`,
     ).toBeInViewport({ ratio: 1, timeout });
+  // Below the first screen, or cut at its edge: anything short of wholly in it.
   else
     await expect(
       locate(page, next),
       `${at}: ${next.name} still sits below the first screen, as gap ticket ${step.belowFirstScreen} says`,
-    ).not.toBeInViewport({ timeout });
+    ).not.toBeInViewport({ ratio: 1, timeout });
 }
 
 /** Takes the move on from `step`, one tap, held to §1.6 where Chromium can measure it. */
@@ -212,13 +243,24 @@ async function move(page: Page, step: StoryboardStep, next: Target) {
   );
 }
 
+/** Types what the Owner types at `step` into its field, which is no tap. */
+async function type(page: Page, step: StoryboardStep, timeout: number) {
+  if (!step.types) return;
+  const field = locate(page, step.types.into);
+  await expect(
+    field,
+    `${step.name}: the Owner types into ${step.types.into.name}`,
+  ).toBeVisible({ timeout });
+  await field.fill(step.types.text);
+}
+
 /**
  * Walks `storyboard` from where the Owner lands: holds each step, pictures it, and takes the
  * move on, one tap. Fails at the first step that drifts from the Storyboard.
  */
 export async function walk(
   page: Page,
-  storyboard: Storyboard,
+  storyboard: Storyboard & { lands: string },
   options: WalkOptions,
 ): Promise<{ taps: number }> {
   const timeout = options.timeout ?? 10_000;
@@ -226,6 +268,7 @@ export async function walk(
   let taps = 0;
   for (const [at, step] of storyboard.steps.entries()) {
     await holdStep(page, step, timeout);
+    await type(page, step, timeout);
     if (options.pictures) {
       mkdirSync(options.pictures.dir, { recursive: true });
       await page.screenshot({
@@ -247,11 +290,12 @@ export async function walk(
 /**
  * Defines the walk of `storyboard`: once in light and once in dark, against a Host of its own,
  * each step pictured under the test output folder as
- * `storyboards/<project>/NN-slug/<step>-<scheme>.png`.
+ * `storyboards/<project>/<walk name>/<step>-<scheme>.png`.
  */
 export function walkStoryboard(storyboard: Storyboard): void {
-  const named = `${twoDigits(storyboard.intent)}-${storyboard.slug}`;
-  test.describe(`Storyboard ${storyboard.intent}`, () => {
+  const named = walkName(storyboard);
+  const way = storyboard.way ? `, ${storyboard.way}` : "";
+  test.describe(`Storyboard ${storyboard.intent}${way}`, () => {
     let h: Harness;
 
     test.beforeEach(async ({ context }) => {
@@ -268,18 +312,26 @@ export function walkStoryboard(storyboard: Storyboard): void {
     for (const scheme of ["light", "dark"] as const)
       test(`walks ${named} in ${scheme}`, async ({ page }, testInfo) => {
         await page.emulateMedia({ colorScheme: scheme });
-        await walk(page, storyboard, {
-          base: h.base,
-          pictures: {
-            dir: join(
-              testInfo.project.outputDir,
-              "storyboards",
-              testInfo.project.name,
-              named,
-            ),
-            scheme,
+        const lands =
+          typeof storyboard.lands === "string"
+            ? storyboard.lands
+            : await storyboard.lands(h);
+        await walk(
+          page,
+          { ...storyboard, lands },
+          {
+            base: h.base,
+            pictures: {
+              dir: join(
+                testInfo.project.outputDir,
+                "storyboards",
+                testInfo.project.name,
+                named,
+              ),
+              scheme,
+            },
           },
-        });
+        );
       });
   });
 }

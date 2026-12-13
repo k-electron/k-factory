@@ -11,7 +11,14 @@ Each Storyboard is one file, `NN-slug.md`: the Intent's number in two digits, th
 name. It follows [the template](template.md). A link below whose file isn't written yet is the
 file the Storyboard will have; the ticket beside it draws it. The walk that steps through it on a
 phone is `e2e/storyboard-NN-slug.spec.ts`: one call to the walk helper, `e2e/storyboard.ts`,
-with the steps and budget of its as-built column. Storyboard 18 is the worked example.
+with the steps and budget of its as-built column. Storyboard 18 is the worked example. A step may
+have the Owner type into a field, which is no tap (Storyboard 4's reply), and a walk may land on
+a place its setup makes, such as a Workspace's board; the made-up Workspaces, Ideas and Sessions
+the Storyboards were walked with are made in `e2e/storyboard-world.ts`. A step's default action
+is a Button in its default variant, an AlertDialog's action among them (Storyboard 9's Finish).
+Where a move in the way through breaks §1.6, the walk stops at the step before it, and its
+Storyboard's walk section names the gap ticket it waits on. Where a Storyboard forks (Storyboard
+11's Redirect it and Carry on), each fork is a walk of its own, named by its `way`.
 
 ## Intents
 
@@ -41,10 +48,10 @@ with the steps and budget of its as-built column. Storyboard 18 is the worked ex
 Intents not built yet, drawn as designed before any screen for them (the grill's call 3). Each is
 marked not built until its screens arrive.
 
-| #   | Job     | Intent                                                      | Why it isn't built                                      | Storyboard                                                                     | Drawn in |
-| --- | ------- | ----------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
-| 19  | Check   | Be told when something needs me, outside the app            | ux-principles 18 leaves Web Push open                   | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
-| 20  | Capture | Capture an Idea from anywhere, not only a Workspace's board | Capture works only from a Workspace's board (Intent 10) | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                     | #287     |
+| #   | Job     | Intent                                                      | Why it isn't built                                                         | Storyboard                                                                     | Drawn in |
+| --- | ------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
+| 19  | Check   | Be told when something needs me, outside the app            | ux-principles 18 leaves Web Push open                                      | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
+| 20  | Capture | Capture an Idea from anywhere, not only a Workspace's board | Home and the capture Dialog over it; from a Session page, the board (#434) | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                     | #287     |
 
 ## Not Intents
 
