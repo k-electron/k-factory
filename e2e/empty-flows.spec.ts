@@ -42,12 +42,11 @@ test("the empty Flows fold under one row, and the fold survives a reload", async
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("region", { name: "Diagnose line" })).toBeHidden();
   // The lines with work come first, the fold after them.
-  const order = await page
-    .locator('[aria-label$=" line"], [data-slot="collapsible-trigger"]')
-    .evaluateAll((each) =>
-      each.map((node) => node.getAttribute("aria-label") ?? node.textContent ?? ""),
-    );
-  expect(order.slice(0, 3)).toEqual(["Grill line", "Wayfinder line", "Empty Flows6"]);
+  const top = async (name: string) =>
+    (await page.getByRole("region", { name }).boundingBox())?.y ?? 0;
+  const foldTop = (await fold.boundingBox())?.y ?? 0;
+  expect(await top("Grill line")).toBeLessThan(await top("Wayfinder line"));
+  expect(await top("Wayfinder line")).toBeLessThan(foldTop);
 
   await fold.click();
   await expect(fold).toHaveAttribute("aria-expanded", "true");

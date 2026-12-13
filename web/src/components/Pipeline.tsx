@@ -1,4 +1,10 @@
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
@@ -6,6 +12,8 @@ import { attentionByIdea, needsYouByFlow } from "../attention";
 import { useFirstDraw } from "../decoration";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
+import { setEmptyFlowsOpen, useEmptyFlowsOpen } from "../emptyFlowsOpen";
+import { type FlowTabLine, hasWork } from "../flowTabs";
 import { type IdeaSheetPlace, useLocalIdeaSheet } from "../ideaSheetPlace";
 import { contextByIdea } from "../meters";
 import {
@@ -25,7 +33,7 @@ import { FlowDot } from "./FlowDot";
 import { FlowTabs } from "./FlowTabs";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
-import { MetroLine, Stop } from "./MetroLine";
+import { MetroLine, Stop, StopCount } from "./MetroLine";
 import { NoIdeasYet } from "./NoIdeasYet";
 
 /** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
@@ -113,6 +121,7 @@ export function Pipeline({
   }, [currentFlow]);
   const openIdea = ideas.find((idea) => idea.id === place.ideaId);
   const doneOpenLines = useDoneOpenLines(workspace.id);
+  const emptyOpen = useEmptyFlowsOpen(workspace.id);
 
   const activeOn = (line: BoardLine) =>
     ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
@@ -128,6 +137,12 @@ export function Pipeline({
   const attention = attentionByIdea(state.sessions);
   // What needs the Owner on each line, in words on its tab (ticket 452).
   const needsByFlow = needsYouByFlow(state.sessions, ideas);
+  // What a line's tab, and whether it has work, go by (ticket 499).
+  const tabLine = (line: BoardLine): FlowTabLine => ({
+    key: lineKey(line),
+    active: activeOn(line),
+    needs: needsByFlow.get(line.id),
+  });
   const context = contextByIdea(state.sessions);
   const flowOf = new Map(lines.map((line) => [line.id, line]));
   const chipFlow = (idea: Idea) =>
@@ -170,6 +185,25 @@ export function Pipeline({
     </>
   );
 
+  // On a wide screen every line shows; the empty ones fold under one row after those with
+  // work, open or folded on this Device (ticket 500).
+  const busyLines = lines.filter((line) => hasWork(tabLine(line)));
+  const emptyLines = lines.filter((line) => !hasWork(tabLine(line)));
+  const lineSection = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
+    <section
+      key={lineKey(line)}
+      aria-label={`${line.name} line`}
+      data-flow-color={line.color ?? undefined}
+      data-glide={`line:${lineKey(line)}`}
+      className="grid gap-1"
+    >
+      <h3 className="flex items-center gap-1.5 px-2 font-medium text-base tracking-title">
+        {lineName(line)}
+      </h3>
+      <div className="overflow-x-auto">{metroLine(line, reach)}</div>
+    </section>
+  );
+
   return (
     <FinishConfirmation sessions={state.sessions}>
       <BoardDrag
@@ -196,13 +230,7 @@ export function Pipeline({
             </div>
             {vertical ? (
               <Tabs value={shown} onValueChange={pick} data-glide="flows">
-                <FlowTabs
-                  lines={lines}
-                  shown={shown}
-                  onPick={pick}
-                  active={activeOn}
-                  needs={(line) => needsByFlow.get(line.id)}
-                />
+                <FlowTabs lines={lines} shown={shown} onPick={pick} tabLine={tabLine} />
                 {lines.map((line) => (
                   <TabsContent
                     key={lineKey(line)}
@@ -217,20 +245,30 @@ export function Pipeline({
                 ))}
               </Tabs>
             ) : (
-              lines.map((line) => (
-                <section
-                  key={lineKey(line)}
-                  aria-label={`${line.name} line`}
-                  data-flow-color={line.color ?? undefined}
-                  data-glide={`line:${lineKey(line)}`}
-                  className="grid gap-1"
-                >
-                  <h3 className="flex items-center gap-1.5 px-2 font-medium text-base tracking-title">
-                    {lineName(line)}
-                  </h3>
-                  <div className="overflow-x-auto">{metroLine(line, reach)}</div>
-                </section>
-              ))
+              <>
+                {busyLines.map((line) => lineSection(line, reach))}
+                {emptyLines.length > 0 ? (
+                  <Collapsible
+                    open={emptyOpen}
+                    onOpenChange={(open) => setEmptyFlowsOpen(workspace.id, open)}
+                    // It glides with the board, so a line coming or going moves it smoothly.
+                    data-glide="empty-flows"
+                    className="grid gap-4"
+                  >
+                    <CollapsibleTrigger className="flex min-h-9 w-fit items-center gap-2 rounded-md px-2 text-left text-muted-foreground text-sm pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90">
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 transition-transform"
+                      />
+                      <span className="font-medium">Empty Flows</span>
+                      <StopCount count={emptyLines.length} />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="grid gap-4">
+                      {emptyLines.map((line) => lineSection(line, reach))}
+                    </CollapsibleContent>
+                  </Collapsible>
+                ) : null}
+              </>
             )}
           </div>
         )}

@@ -18,3 +18,11 @@ export async function showFlow(page: Page, name: string): Promise<void> {
     "true",
   );
 }
+
+/** Opens a wide screen's fold of empty Flows (ticket 500), so every line is drawn. */
+export async function openEmptyFlows(page: Page): Promise<void> {
+  const fold = page.getByRole("button", { name: /^Empty Flows/ });
+  await expect(fold).toBeVisible();
+  if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+}
