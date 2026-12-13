@@ -58,6 +58,9 @@ test("with twenty queued Ideas the last five show, and the Flow tabs are on the 
   await expect(chipsIn(queue)).toHaveCount(5);
   expect(await titlesIn(queue)).toEqual([16, 17, 18, 19, 20].map(title));
   await expect(queue.getByRole("button", { name: "Show all 20" })).toBeVisible();
+  // The well has the room: its pill says its whole name beside a two-digit count.
+  const name = queue.locator("[data-stop] span").filter({ hasText: "Idea queue" });
+  expect(await name.evaluate((span) => span.scrollWidth <= span.clientWidth)).toBe(true);
 
   const tabs = await box(page.getByRole("tablist", { name: "Flows" }));
   const screen = page.viewportSize();
