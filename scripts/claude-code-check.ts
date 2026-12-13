@@ -204,7 +204,7 @@ show(
   (skillFiles.length > 0 ? skillFiles : installed).join("\n"),
   40,
 );
-const skills = skillsIn(skillFiles);
+const skills = skillsIn(SKILLS_PLUGIN, skillFiles);
 for (const skill of [...CLAUDE_CODE_INPUTS.skills, MADE_UP.skill]) {
   const madeUp = skill === MADE_UP.skill;
   results.push({
