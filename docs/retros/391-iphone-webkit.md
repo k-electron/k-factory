@@ -18,6 +18,11 @@ jobs now install their browser past a third-party apt source that is down.
   about nine minutes, and the runs' artifacts can't be fetched from here, only their logs.
 - A first fix for the meter's ticks, centring the line without a transform, passed Chromium at
   3x and broke it at the Pixel's 2.625x; it was taken back and became #510.
+- The PR's own run failed once in WebKit on a text's backdrop: the page screenshot clipped to
+  the text's box fell outside the picture, because the box was read a step after the scroll.
+  `backdropContrast` now takes the text's own screenshot, which scrolls and reads its box in
+  one go. A local run with all seven specs that use it also missed the running dot's ripple
+  once under load; alone it passed five times and CI never showed it, so no issue.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 
