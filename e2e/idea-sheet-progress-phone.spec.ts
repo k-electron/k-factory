@@ -107,6 +107,8 @@ test("a folded Children list stays folded on this Device", async ({ page }) => {
 
   await page.reload();
   sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "Search" })).toBeVisible();
+  await untilSheetRests(page);
   await expect(sheet.getByRole("button", { name: /^Children/ })).toHaveAttribute(
     "aria-expanded",
     "false",
