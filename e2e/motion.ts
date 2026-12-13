@@ -285,7 +285,7 @@ async function keepWorkFor(context: BrowserContext) {
   const browser = context.browser();
   // Only Chromium traces its work, as only it reports long animation frames.
   if (browser?.browserType().name() !== "chromium") return;
-  await keepWork(browser);
+  if (!(await keepWork(browser))) return;
   context.once("close", () => {
     void stopKeepingWork(browser);
   });
@@ -336,6 +336,8 @@ async function readBlocks(page: Page, until?: number): Promise<number> {
     w.__blocks?.disconnect();
     return w.__longFrames.filter((frame) => until === undefined || frame.start < until);
   }, until);
+  // No long frame, nothing to count: the trace keeps recording undisturbed.
+  if (frames.length === 0) return 0;
   return Math.max(0, ...(await blockingByWork(page, frames)));
 }
 
