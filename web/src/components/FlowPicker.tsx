@@ -97,7 +97,7 @@ export function FlowSelect({
   const picked = flows.find((each) => each.id === value);
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger id={id} className="w-full pointer-coarse:h-11">
+      <SelectTrigger id={id} className="w-full pointer-coarse:data-[size=default]:h-11">
         <SelectValue>
           {picked ? (
             <>
