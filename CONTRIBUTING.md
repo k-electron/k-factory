@@ -37,7 +37,9 @@ Host dependencies for development: tmux and git.
   too (ticket 391). Needs `pnpm test:e2e:install` once; without WebKit it says so and runs in
   Chromium only, and GitHub's run runs WebKit. One project alone: `pnpm test:e2e
   --project=iphone [<spec>]` (or `phone`, `desktop`). Linux needs WebKit's system libraries
-  too: `pnpm test:e2e:install --with-deps`, which asks for `sudo`.
+  too: `pnpm test:e2e:install --with-deps`, which asks for `sudo`. On GitHub a failed browser
+  test's error context, the page as a screen reader reads it at the failure, is printed into
+  its job's log by `scripts/print-failures.sh`, a group per test (issue 536).
 - `pnpm ci:local`: by hand, everything the CI and OSV-Scanner workflows run: the lockfile
   check, lint, typecheck, the unit tests, the browser tests and OSV-Scanner over
   `pnpm-lock.yaml` (an accepted finding goes in `osv-scanner.toml`). It fails when any step
