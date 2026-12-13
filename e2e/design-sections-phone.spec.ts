@@ -4,6 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { SPECIMEN_SECTIONS } from "../web/src/designLanguage.ts";
 import { chromiumOnly, THROUGH_CDP, WHEEL } from "./engines.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
+import { pageChanged } from "./session.ts";
 
 /**
  * Ticket 266: every section of Settings → Design has an address by its number, a heading that
@@ -28,6 +29,8 @@ async function openDesign(page: Page) {
   await page.getByRole("button", { name: "Show the design language" }).click();
   await expect(page).toHaveURL(`${h.base}/settings/design`);
   await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
+  // The heading is there as the page crosses over; a tap lands only once it has (ticket 189).
+  await pageChanged(page);
 }
 
 const index = (page: Page) => page.getByRole("navigation", { name: "Sections" });
@@ -221,6 +224,7 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
 
   // Up still goes back rather than forward once a section is in the address.
   await page.getByRole("button", { name: "Show the design language" }).click();
+  await pageChanged(page);
   await index(page).getByRole("link", { name: "2.3 Choosing and acting" }).click();
   await expect(page).toHaveURL(/#2\.3$/);
   await page.getByRole("button", { name: "Back" }).click();
