@@ -16,8 +16,11 @@ shadcn's Base UI Combobox needs nothing more, as ADR 0055 foresaw.
 **Went badly**
 
 - The first Red asked for the filter as a textbox; Base UI gives it the `combobox` role, as the
-  ARIA pattern says. And a name of "Flow" also matched "Filter the Flows" while the list closed,
-  so the tests that read the trigger with the list open ask for it exactly.
+  ARIA pattern says. And the filter was first named "Filter the Flows", which a query for the
+  picker named "Flow" also matched while the list was still closing: GitHub's loaded runner
+  failed `a failed start says why at Start` on it. The filter is now named "Filter", as the
+  app's other filters are. Repeated runs also showed the 44 px check reading 43.99998 px while
+  the Drawer was still sliding up; it now polls until the sheet settles, as its neighbours do.
 - Two primitive libraries in one sheet need each other's rules: Escape on a wide screen closed
   the whole Sheet with the list open until the Sheet learnt to leave Escape to an open list.
 

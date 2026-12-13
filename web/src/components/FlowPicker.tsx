@@ -128,7 +128,7 @@ function FlowCombobox({
         </ComboboxValue>
       </ComboboxTrigger>
       <ComboboxContent aria-label="Flows">
-        <ComboboxInput placeholder="Filter" aria-label="Filter the Flows" />
+        <ComboboxInput placeholder="Filter" aria-label="Filter" />
         <ComboboxEmpty>No Flow matches</ComboboxEmpty>
         <ComboboxList>
           {(each: Flow) => (
