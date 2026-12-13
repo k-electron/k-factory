@@ -57,5 +57,7 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 ## Updates
 
 The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
-with the reason if it failed. To update now, check the Host's status, read its logs or remove
+with the reason if it failed. While the last Update failed, Home says so in a red notice with
+its reason; **See the Update** opens Settings at the Version, and the notice goes once an
+Update works. To update now, check the Host's status, read its logs or remove
 k-factory, see [setup's Afterwards](../setup.md#afterwards).
