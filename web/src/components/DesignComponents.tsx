@@ -413,7 +413,10 @@ function ChoosingAndActing() {
       </Example>
       <Example name="Select" note="One of many, or where space is short.">
         <Select defaultValue="spec">
-          <SelectTrigger aria-label="Stage" className="w-48 pointer-coarse:data-[size=default]:h-11">
+          <SelectTrigger
+            aria-label="Stage"
+            className="w-48 pointer-coarse:data-[size=default]:h-11"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent className={scheme}>
