@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { Session } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
-import { ATTENTION_WORDS } from "../attention";
+import { ATTENTION_WORDS, answerPlace, answerWords } from "../attention";
 import {
   canCarryOn,
   endingWords,
@@ -42,7 +42,6 @@ export function SessionRow({
   const carrying = useCarryOn(session.id);
   const stopping = useAction();
   const { state } = session;
-  const waiting = session.attention === "waiting";
   const why =
     session.ending && canCarryOn(session.ending) ? endingWords(session.ending) : "";
   const reading = { page: "terminal", sessionId: session.id, view: "reading" } as const;
@@ -108,17 +107,9 @@ export function SessionRow({
             <Button
               variant="outline"
               className="pointer-coarse:h-11"
-              onClick={() =>
-                navigate(
-                  waiting
-                    ? { page: "terminal", sessionId: session.id, view: "terminal" }
-                    : { page: "terminal", sessionId: session.id },
-                  null,
-                  idea,
-                )
-              }
+              onClick={() => navigate(answerPlace(session), null, idea)}
             >
-              <TerminalSquare /> {waiting ? "Answer" : "Open Session"}
+              <TerminalSquare /> {answerWords(session)}
             </Button>
           </>
         )}
