@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { pageOf, parseRoute, routePath, stepBetween } from "../web/src/route.ts";
+import {
+  pageOf,
+  parseRoute,
+  routePath,
+  sessionParent,
+  stepBetween,
+} from "../web/src/route.ts";
 
 describe("Settings' addresses (ticket 181)", () => {
   test("a Stage's editor has its own address under Settings", () => {
@@ -103,5 +109,23 @@ describe("which page a place is, and which way a step goes (ticket 189)", () => 
       ),
     ).toBe("forward");
     expect(stepBetween({ page: "settings" }, board)).toBe("forward");
+  });
+});
+
+describe("a Session's parent place, where its Up goes (ticket 400)", () => {
+  test("an Idea's Session goes up to its Idea's sheet over its board", () => {
+    expect(sessionParent({ workspaceId: "w1", ideaId: "i1" })).toEqual({
+      page: "workspace",
+      workspaceId: "w1",
+      ideaId: "i1",
+    });
+  });
+
+  test("a Workspace Session goes up to its board, and one with neither to Home", () => {
+    expect(sessionParent({ workspaceId: "w1" })).toEqual({
+      page: "workspace",
+      workspaceId: "w1",
+    });
+    expect(sessionParent({})).toEqual({ page: "home" });
   });
 });
