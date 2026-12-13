@@ -254,7 +254,7 @@ export function Pipeline({
                   data-glide={`line:${lineKey(line)}`}
                   className="grid gap-1"
                 >
-                  <h3 className="flex items-center gap-1.5 px-2 font-medium text-sm">
+                  <h3 className="flex items-center gap-1.5 px-2 font-medium text-base tracking-title">
                     {lineName(line)}
                   </h3>
                   <div className="overflow-x-auto">{metroLine(line, reach)}</div>
