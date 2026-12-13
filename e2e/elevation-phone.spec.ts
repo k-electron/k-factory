@@ -155,3 +155,27 @@ test("a card doesn't lift on a phone, which has no hover, and switching Appearan
   expect(blocked).toBeLessThan(100);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
+
+test("a dialog's words read on its raised face when the Design page shows the other Appearance", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const other = (await page
+    .locator("html")
+    .evaluate((el) => el.classList.contains("dark")))
+    ? "Light"
+    : "Dark";
+  await page
+    .getByRole("radiogroup", { name: "Shown in" })
+    .getByRole("radio", { name: other })
+    .click();
+  await page
+    .getByRole("region", { name: "2.3 Choosing and acting", exact: true })
+    .getByRole("button", { name: "Delete Idea" })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(400);
+  const { ratio } = await backdropContrast(dialog.getByRole("heading"));
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
