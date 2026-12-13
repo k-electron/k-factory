@@ -263,6 +263,7 @@ export function Pipeline({
         workspace={workspace}
         idea={openIdea}
         onOpenChange={(open) => !open && place.close()}
+        onOpenIdea={place.openInPlace}
         recovering={place.recovering}
         onRecover={place.recover}
       />
