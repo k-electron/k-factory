@@ -4,18 +4,18 @@
  * back, has the database as it was. Only the last few are kept, and they live inside the data
  * folder, so `uninstall --purge` removes them with the rest (PRINCIPLES.md 10).
  */
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 /** How many Snapshots stay; the oldest goes first. */
-export const SNAPSHOTS_KEPT = 3;
+const SNAPSHOTS_KEPT = 3;
 
 const FOLDER = "backups";
 const SNAPSHOT = /^before-schema-\d+-(\d{4}-\d\d-\d\dT[\d-]+Z)\.db$/;
 
 /** The folder the Snapshots are in. */
-export function snapshotsFolder(dataDir: string): string {
+function snapshotsFolder(dataDir: string): string {
   return join(dataDir, FOLDER);
 }
 
@@ -49,28 +49,24 @@ function snapshotsIn(dataDir: string): Snapshot[] {
 /**
  * Writes a consistent copy of `db`, which has had `schema` migrations, to the folder, then keeps
  * only the last few. `VACUUM INTO` copies what the WAL holds too, which a file copy would miss.
- * Throws when the copy can't be written; the caller must then not migrate.
+ * The copy gets its Snapshot name only once it is whole, so a write cut short (a full disk) is
+ * never taken for one. Throws when the copy can't be written; the caller must then not migrate.
  */
-export function takeSnapshot(
-  db: DatabaseSync,
-  dataDir: string,
-  schema: number,
-  at: number = Date.now(),
-): string {
-  const path = join(
-    snapshotsFolder(dataDir),
-    `before-schema-${schema}-${stampOf(at)}.db`,
-  );
+export function takeSnapshot(db: DatabaseSync, dataDir: string, schema: number): void {
+  const folder = snapshotsFolder(dataDir);
+  const path = join(folder, `before-schema-${schema}-${stampOf(Date.now())}.db`);
+  const partial = `${path}.partial`;
   try {
-    mkdirSync(snapshotsFolder(dataDir), { recursive: true });
-    db.exec(`VACUUM INTO '${path.replaceAll("'", "''")}'`);
+    mkdirSync(folder, { recursive: true });
+    db.exec(`VACUUM INTO '${partial.replaceAll("'", "''")}'`);
+    renameSync(partial, path);
   } catch (error) {
+    rmSync(partial, { force: true });
     throw new Error(
       `k-factory couldn't write a Snapshot of its database to ${path}, so it didn't migrate it: ${(error as Error).message}`,
     );
   }
   for (const old of snapshotsIn(dataDir).slice(0, -SNAPSHOTS_KEPT)) {
-    rmSync(join(snapshotsFolder(dataDir), old.name), { force: true });
+    rmSync(join(folder, old.name), { force: true });
   }
-  return path;
 }
