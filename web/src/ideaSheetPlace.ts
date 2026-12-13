@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closeTo, navigate, upTo } from "./route";
+import { closeTo, navigate, type Route, upTo } from "./route";
 
 /**
  * Where an Idea's sheet is open, and the steps in and out of it: the Idea's details, then its
@@ -26,13 +26,15 @@ const FROM_BOARD = { from: "board" } as const;
  */
 type FromIdea = { from: "idea"; board: boolean };
 
-/** The Idea sheet on a Workspace's board, kept in its address. */
+/**
+ * The Idea sheet on a Workspace's board, kept in its address under the board's own, with the
+ * Flow tab it shows (ticket 401).
+ */
 export function addressedIdeaSheet(
-  workspaceId: string,
+  board: Extract<Route, { page: "workspace" }>,
   ideaId: string | undefined,
   pane: "recover" | undefined,
 ): IdeaSheetPlace {
-  const board = { page: "workspace", workspaceId } as const;
   return {
     ideaId,
     recovering: ideaId !== undefined && pane === "recover",
