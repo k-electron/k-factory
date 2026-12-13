@@ -67,9 +67,15 @@ merge gate (ADR 0051), and review is left with whether the words are true:
 - `test/docs-rule.test.ts`: this file's wiring: a section per step, the pointers to it and the PR
   template's Docs line.
 
-The screenshot checks join them with their ticket (#296): pictures that fail when the UI no
-longer looks like them, and every picture shown by a page and under its size limit. A heuristic
-such as "the UI changed but the docs didn't" is not a check: most UI changes need no new words.
+- `test/docs-screenshots.test.ts`: every picture in `docs/screenshots/` is shown by a page and
+  under 200 KB.
+- `e2e/docs-screenshots-phone.spec.ts`, in `pnpm test:e2e`: each picture is a visual baseline of
+  its scene, made from seeded placeholder data, so a change that alters a pictured screen fails
+  with a diff image until `pnpm docs:screenshots` makes the picture again in the same PR. It
+  compares on Linux only.
+
+A heuristic such as "the UI changed but the docs didn't" is not a check: most UI changes need no
+new words.
 
 ## Merge
 
