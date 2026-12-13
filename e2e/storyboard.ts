@@ -179,6 +179,13 @@ async function settled(page: Page) {
 /** The action that moves on from `step`: its own, or its primary's; none at the outcome. */
 const moveOnOf = (step: StoryboardStep): Target | null => step.next ?? step.primary;
 
+/**
+ * Wholly in the first screen. Not 1: a target placed by a transform, as a menu's row is under
+ * Radix's popper, reads 0.9999999 on a phone's 2.625 pixel ratio from float rounding alone
+ * (ticket 434), while a cut of a hundredth of a pixel off a 44 px row still reads under this.
+ */
+const WHOLLY = 1 - 1e-6;
+
 /** Holds one step to its Storyboard, as it arrives. */
 async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   const at = step.name;
@@ -190,7 +197,7 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
     await expect(
       locate(page, step.primary),
       `${at}: its primary action, ${step.primary.name}, shows in the first screen`,
-    ).toBeInViewport({ ratio: 1, timeout });
+    ).toBeInViewport({ ratio: WHOLLY, timeout });
   }
   await settled(page);
   const defaults = await defaultActionsInFirstScreen(page);
@@ -212,13 +219,13 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
     await expect(
       locate(page, next),
       `${at}: ${next.name}, which moves on, shows in the first screen`,
-    ).toBeInViewport({ ratio: 1, timeout });
+    ).toBeInViewport({ ratio: WHOLLY, timeout });
   // Below the first screen, or cut at its edge: anything short of wholly in it.
   else
     await expect(
       locate(page, next),
       `${at}: ${next.name} still sits below the first screen, as gap ticket ${step.belowFirstScreen} says`,
-    ).not.toBeInViewport({ ratio: 1, timeout });
+    ).not.toBeInViewport({ ratio: WHOLLY, timeout });
 }
 
 /** Takes the move on from `step`, one tap, held to §1.6 where Chromium can measure it. */
