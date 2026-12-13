@@ -410,7 +410,7 @@ that answer a question (three, nine at three times), so as a Select.
 | Combobox (Popover, Command)  | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
 | Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
 | Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools                                                   | More than two levels (13)                                    |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
@@ -646,7 +646,7 @@ the browser for all this convenience features that need temporary storage."
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
-  stops are open per Workspace and Flow, the last view, a scroll
+  stops are open per Workspace and Flow, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;

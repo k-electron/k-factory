@@ -9,7 +9,7 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 13, Settle with GitHub (`docs/storyboards/13-settle-with-github.md`), as
  * built: on the board, the chip whose notes edit GitHub overruled (described "A change wasn't
  * applied"); its sheet, whose first Route stays its default while the note and its `Dismiss` sit
- * below the first screen (gap 363). One tap to the note. `Dismiss` takes the note away at once,
+ * in the first screen, right under the Session row's place (ticket 454). One tap to the note. `Dismiss` takes the note away at once,
  * moving what is under it up, a layout shift (gap 363 folds it away), so the walk stops at the
  * sheet until 363 is done.
  */
@@ -52,7 +52,6 @@ walkStoryboard({
       shows: { role: "heading", name: "Dark mode", level: 2 },
       primary: { role: "button", name: "Move to Tickets" },
       next: { role: "button", name: "Dismiss" },
-      belowFirstScreen: 363,
     },
   ],
 });

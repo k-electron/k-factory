@@ -6,7 +6,7 @@ be lost, so each step says what it keeps. The words in bold are defined in the
 
 ## Stop or close a Session
 
-- **From the Idea's sheet:** in **History**, the newest Session's row has a square button:
+- **From the Idea's sheet:** its latest Session's row, at the top, has a square button:
   **Stop Session** while it runs, **Close Session** once Claude Code has exited. Either ends it
   on purpose, and it reads **Closed**.
 - **From the Session's page,** once Claude Code has exited, the notice offers **Close**, which
@@ -22,7 +22,7 @@ To redirect a running Session rather than end it, type to it: see [Answer](answe
 A Session is **Exited** when Claude Code ended by itself, and **Stopped** when tmux or the Host
 went away, after a restart for one.
 
-1. Its page and its History row say which, and why: an exit code, or that its terminal is gone
+1. Its page and its row at the top of the Idea's sheet say which, and why: an exit code, or that its terminal is gone
    and its conversation kept.
 2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
    the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
