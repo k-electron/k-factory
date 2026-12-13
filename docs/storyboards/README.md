@@ -48,10 +48,10 @@ Storyboard's walk section names the gap ticket it waits on. Where a Storyboard f
 Intents not built yet, drawn as designed before any screen for them (the grill's call 3). Each is
 marked not built until its screens arrive.
 
-| #   | Job     | Intent                                                      | Why it isn't built                                                         | Storyboard                                                                     | Drawn in |
-| --- | ------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
-| 19  | Check   | Be told when something needs me, outside the app            | ux-principles 18 leaves Web Push open                                      | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
-| 20  | Capture | Capture an Idea from anywhere, not only a Workspace's board | Home and the capture Dialog over it; from a Session page, the board (#434) | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                     | #287     |
+| #   | Job     | Intent                                                      | Why it isn't built                                        | Storyboard                                                                     | Drawn in |
+| --- | ------- | ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
+| 19  | Check   | Be told when something needs me, outside the app            | ux-principles 18 leaves Web Push open                     | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
+| 20  | Capture | Capture an Idea from anywhere, not only a Workspace's board | Home, the Session page and the capture Dialog over either | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                     | #287     |
 
 ## Not Intents
 

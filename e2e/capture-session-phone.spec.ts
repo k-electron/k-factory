@@ -125,5 +125,8 @@ test("More's menu floats at shadow-floating, and its rows and button are 44 px o
   await menu.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
-  expect((await addRow(page).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // Its laid-out height: under the popper's transform its box reads 43.999996 on a phone's 2.625
+  // pixel ratio from float rounding alone.
+  const rowHeight = await addRow(page).evaluate((row) => getComputedStyle(row).height);
+  expect(Number.parseFloat(rowHeight)).toBeGreaterThanOrEqual(44);
 });
