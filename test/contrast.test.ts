@@ -85,7 +85,10 @@ function contrast(one: string, other: string): number {
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
 const MARKERS = ["--status-live", "--status-attention"];
-/** Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included. */
+/**
+ * Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included, and
+ * the shades what floats and what sits in a well or band stand on (ticket 283).
+ */
 const SURFACES = [
   "--background",
   "--card",
@@ -93,6 +96,9 @@ const SURFACES = [
   "--popover",
   "--secondary",
   "--accent",
+  "--shade-inset",
+  "--shade-band",
+  "--shade-raised",
 ];
 /** Where words sit: pages, cards, Sheets and Dialogs. */
 const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover"];
@@ -342,4 +348,121 @@ describe("a link in the Reading view", () => {
     const body = CSS.slice(start, CSS.indexOf("\n  }", start));
     expect(/& a \{\s*color: var\(--link\);/.test(body)).toBe(true);
   });
+});
+
+/**
+ * Ticket 283 (spec 280, ADR 0048, design language 1.5): the Owner's ask for shadows as well as shading. Five
+ * elevation levels and three shades, each a token with a light and a dark value from Primer's
+ * own (primitives 10, the version the theme's colours come from), so depth plays nicely with
+ * the theme.
+ */
+const PRIMER_SHADOWS = {
+  light: {
+    resting: "0px 1px 1px 0px #1f23280f, 0px 1px 3px 0px #1f23280f",
+    raised: "0px 1px 1px 0px #25292e1a, 0px 3px 6px 0px #25292e1f",
+    floating:
+      "0px 0px 0px 1px #d1d9e080, 0px 6px 12px -3px #25292e0a, 0px 6px 18px 0px #25292e1f",
+    overlay: "0px 0px 0px 1px #d1d9e0, 0px 40px 80px 0px #25292e3d",
+    dragged: "0px 0px 0px 1px #d1d9e0, 0px 56px 112px 0px #25292e52",
+  },
+  dark: {
+    resting: "0px 1px 1px 0px #01040999, 0px 1px 3px 0px #01040999",
+    raised: "0px 1px 1px 0px #01040966, 0px 3px 6px 0px #010409cc",
+    floating:
+      "0px 0px 0px 1px #3d444d, 0px 6px 12px -3px #01040966, 0px 6px 18px 0px #01040966",
+    overlay: "0px 0px 0px 1px #3d444d, 0px 24px 48px 0px #010409",
+    dragged: "0px 0px 0px 1px #3d444d, 0px 32px 64px 0px #010409",
+  },
+};
+/**
+ * Primer's neutral backgrounds. Where two named ones meet (light's bgColor-inset is its
+ * bgColor-muted; dark's card and overlay are both bgColor-muted), the shade takes the next step
+ * of Primer's neutral scale away from the page (light neutral 2, dark neutral 3).
+ */
+const PRIMER_SHADES = {
+  light: { inset: "#eff2f5", band: "#f6f8fa", raised: "#ffffff" },
+  dark: { inset: "#010409", band: "#151b23", raised: "#212830" },
+};
+const LEVELS = Object.keys(PRIMER_SHADOWS.light);
+const SHADES = Object.keys(PRIMER_SHADES.light);
+
+/** Each top-lit shading index.css draws (`.shade-lit-<shade>`): its top and bottom stops. */
+function shadings(scheme: Map<string, string>): Map<string, [string, string]> {
+  const found = new Map<string, [string, string]>();
+  for (const [, shade = "", body = ""] of CSS.matchAll(
+    /\n\s*\.shade-lit-([\w-]+) \{([^}]*)\}/g,
+  )) {
+    const stop = (name: string) => {
+      const raw = new RegExp(`--shade-lit-${name}:\\s*([^;]+);`).exec(body)?.[1] ?? "";
+      return value(scheme, /^var\((--[\w-]+)\)$/.exec(raw.trim())?.[1] ?? raw);
+    };
+    found.set(shade, [stop("from"), stop("to")]);
+  }
+  return found;
+}
+
+describe("shadows and shades in each Appearance (ticket 283)", () => {
+  it("every level and shade is Primer's own, light and dark", () => {
+    for (const appearance of ["light", "dark"] as const) {
+      const rule = appearance === "light" ? LIGHT : DARK;
+      expect(
+        Object.fromEntries(LEVELS.map((l) => [l, rule.get(`--elevation-${l}`)])),
+      ).toEqual(PRIMER_SHADOWS[appearance]);
+      expect(
+        Object.fromEntries(SHADES.map((s) => [s, rule.get(`--shade-${s}`)])),
+      ).toEqual(PRIMER_SHADES[appearance]);
+    }
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, the three shades differ and none is a status hue`, () => {
+      const shades = SHADES.map((s) => value(scheme, `--shade-${s}`).toLowerCase());
+      expect(new Set(shades).size).toBe(3);
+      const statuses = [...STATUS, ...MARKERS].map((n) => value(scheme, n).toLowerCase());
+      expect(shades.filter((shade) => statuses.includes(shade))).toEqual([]);
+    });
+
+    it(`in ${appearance}, no shadow is drawn in a status hue`, () => {
+      const statuses = [...STATUS, ...MARKERS].map((n) =>
+        value(scheme, n).toLowerCase().slice(1, 7),
+      );
+      const inStatus = LEVELS.filter((level) =>
+        statuses.some((hue) => value(scheme, `--elevation-${level}`).includes(hue)),
+      );
+      expect(inStatus).toEqual([]);
+    });
+
+    it(`in ${appearance}, each shade has a top-lit shading, from it towards another shade`, () => {
+      const lit = shadings(scheme);
+      expect([...lit.keys()].sort()).toEqual([...SHADES].sort());
+      const shades = SHADES.map((s) => value(scheme, `--shade-${s}`));
+      for (const [shade, [from, to]] of lit) {
+        expect(from, shade).toBe(value(scheme, `--shade-${shade}`));
+        expect(shades, shade).toContain(to);
+        expect(to, shade).not.toBe(from);
+      }
+    });
+
+    it(`in ${appearance}, text reaches 4.5:1 and markers 3:1 on every shade and shading stop`, () => {
+      const backdrops = new Map<string, string>(
+        SHADES.map((s) => [`--shade-${s}`, value(scheme, `--shade-${s}`)]),
+      );
+      for (const [shade, [top, bottom]] of shadings(scheme)) {
+        backdrops.set(`shade-lit-${shade}'s top`, top);
+        backdrops.set(`shade-lit-${shade}'s bottom`, bottom);
+      }
+      const belowBar: string[] = [];
+      for (const [where, backdrop] of backdrops) {
+        const check = (names: string[], least: number) => {
+          for (const name of names) {
+            const ratio = contrast(value(scheme, name), backdrop);
+            if (ratio < least) belowBar.push(`${name} on ${where}: ${ratio.toFixed(2)}`);
+          }
+        };
+        check(["--foreground", "--muted-foreground"], 4.5);
+        check(MARKERS, 3);
+      }
+      expect(belowBar).toEqual([]);
+    });
+  }
 });

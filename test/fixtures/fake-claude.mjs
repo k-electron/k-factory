@@ -149,9 +149,15 @@ function send() {
   // Text in the terminal palette's red, for checking the palette the terminal draws in (#125).
   if (line === "/red") process.stdout.write("\x1b[31mred-mark\x1b[0m\r\n");
   // The pane's size as the line is read, asked of the terminal itself rather than waiting
-  // for the resize signal (#52).
+  // for the resize signal (#52). Node's getWindowSize() is the size the last SIGWINCH
+  // reported, and keys can arrive before it (ticket 318); `stty size` asks the terminal.
   if (line === "/size") {
-    const [cols, rows] = process.stdout.getWindowSize();
+    const [rows, cols] = execFileSync("stty", ["size"], {
+      stdio: ["inherit", "pipe", "ignore"],
+      encoding: "utf8",
+    })
+      .trim()
+      .split(" ");
     process.stdout.write(`size: ${cols}x${rows}\r\n`);
   }
   if (line === "/emoji") {
