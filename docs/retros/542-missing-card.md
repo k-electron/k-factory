@@ -34,6 +34,11 @@ when it starts after the folder is gone: a race of its own. Killing the stand-in
 - Spec: the test passes untagged, in the phone project over 18 runs here; the iphone project
   runs it on GitHub.
 
+**What the gate found:** the first iphone run failed elsewhere, on the Design page's ripple: it
+read no running ripple on the read straight after the page showed again, where Chromium reads one.
+The ripple is back within a frame there too; the test now waits up to 500 ms for it, as the
+off-screen half of the same test already did. It can't fail in Chromium, so its Red is that run.
+
 **UX drift:** none; the app is unchanged.
 
 **Did the docs drift?** No guide covers the test. ROADMAP.md and `order.txt` change together.
