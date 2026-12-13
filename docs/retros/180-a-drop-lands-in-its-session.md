@@ -17,7 +17,7 @@ opened, while the same drop on the board stayed put, leaving the Owner to find t
 - The keyboard drag's test also asserted that the page stays on the board. It wasn't in the
   Red; the Green run found it.
 
-**What review found**
+**What review found** (a self-review of the diff, which is mostly a deletion)
 
 - Kept: a drop's spoken line, "Dark mode: Merged, to Retro.", no longer reads once the page
   moves to the Session; the Session's page names the Idea and its Stage, as after a Route.
