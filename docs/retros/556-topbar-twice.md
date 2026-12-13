@@ -31,3 +31,14 @@ goes with the merge.
 **Change**
 
 - A test of a fade-out over a live page also taps during the fade.
+
+## What the gate found
+
+The first iPhone run failed the Move test in `e2e/motion-phone.spec.ts`: the chip had a 2 px
+slide before the Move's own (#558). A diagnostic run in WebKit, ten times, showed the test moves
+the chip about 600 ms after the page loads, while the board's first draw (the line growing in,
+the Stops rising) still runs, so a render in that window can glide the chip by a part of the
+rise. That case has its own test, a Move during the draw-in. **Call:** a 2 px glide over 300 ms
+can't be seen, so the app stays as it is; the Move test now waits for the first draw to end,
+and says so first (Red, then Green), so it measures the Move alone. It was fixed here, not run
+again.
