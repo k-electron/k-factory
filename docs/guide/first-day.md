@@ -11,8 +11,8 @@ add a Workspace, set up Matt Pocock's skills, add an Idea and start it.
 2. On an iPhone, tap Share, then **Add to Home Screen**. k-factory then opens full screen from
    its icon, like an app.
 
-You land on **Home**, which lists your Workspaces. On the first day it has none: tap
-**New Workspace**.
+You land on **Home**, which opens on what needs you across your Workspaces, then lists them.
+On the first day it has none: tap **New Workspace**.
 
 ## Add a Workspace
 
