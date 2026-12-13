@@ -44,6 +44,7 @@ import {
   motionProperties,
   SHADE_TOKENS,
   SHADE_USES,
+  type ShadeToken,
 } from "../designLanguage";
 import { cssTimeInMs, reducedMotion } from "../motion";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
@@ -329,7 +330,7 @@ const LEVEL_CLASSES: Record<ElevationLevel, string> = {
 };
 
 /** Design language 1.5's shades, flat and with their top-lit shading. */
-const SHADE_CLASSES: Record<(typeof SHADE_TOKENS)[number], [string, string]> = {
+const SHADE_CLASSES: Record<ShadeToken, [string, string]> = {
   "shade-inset": ["bg-shade-inset", "shade-lit shade-lit-inset"],
   "shade-band": ["bg-shade-band", "shade-lit shade-lit-band"],
   "shade-raised": ["bg-shade-raised", "shade-lit shade-lit-raised"],
