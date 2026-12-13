@@ -112,7 +112,6 @@ on the board the chip's mark and the status line's words are gone too.
 | 1    | Nothing outside the chip says a change wasn't applied: not the status line, another Flow's tab, the card or Home | The GitHub status line names it with a link to the Idea; Home's Workspace card lists it                  | #364   |
 | 2    | The note is last in the fields, below the first screen; the first Route is the sheet's default meanwhile         | The note first in the body, Keep GitHub's the default while it shows                                     | #363   |
 | 2    | `Dismiss`, and `Yours was:` to copy by hand                                                                      | Keep GitHub's and Use mine (Move back for a place), the two values side by side, Replace notes confirmed | #363   |
-| 2    | An Idea's sheet scrolls sideways on a 390 px phone once its History has a Session row                            | Never wider than the phone                                                                               | #341   |
 | 3    | The note goes at once                                                                                            | It folds away, what's under it moving up with it                                                         | #363   |
 | 2    | The sheet wears Tailwind's shadow                                                                                | `shadow-overlay`, `shade-raised` in dark                                                                 | #283   |
 
