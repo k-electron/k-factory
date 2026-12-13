@@ -144,3 +144,14 @@ test("a walk fails when a move animates a property outside §1.6 rule 1", async 
     /One: the move animates only what §1.6 rule 1 allows/,
   );
 });
+
+test("a default action on its way out, inert and hidden from a screen reader, isn't counted", async ({
+  page,
+}) => {
+  // As Home's empty state leaves while the first Workspace's card arrives.
+  await serve(
+    page,
+    ONE("", `<div inert aria-hidden="true">${button("Leaving", "default")}</div>`) + TWO,
+  );
+  expect((await walk(page, TWO_STEPS, options())).taps).toBe(1);
+});
