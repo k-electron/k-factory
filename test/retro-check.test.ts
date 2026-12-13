@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -75,5 +75,21 @@ describe("node scripts/retro-check.ts", () => {
 
   test("exits 0 when the retro is there", () => {
     expect(run("Closes #387", ["387-retro-check.md"]).status).toBe(0);
+  });
+});
+
+describe("CI", () => {
+  test("runs the retro check on each pull request, and the gate's check job needs it", () => {
+    const workflow = readFileSync(
+      resolve(import.meta.dirname, "../.github/workflows/ci.yml"),
+      "utf8",
+    );
+    const job = workflow
+      .split(/\n(?= {2}\w)/)
+      .find((part) => part.startsWith("  retros:"));
+    expect(job).toContain("if: github.event_name == 'pull_request'");
+    expect(job).toMatch(/PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}/);
+    expect(job).toContain("scripts/retro-check.ts");
+    expect(workflow).toMatch(/needs: \[[^\]]*\bretros\b[^\]]*\]/);
   });
 });
