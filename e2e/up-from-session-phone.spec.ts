@@ -1,8 +1,14 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { longestBlockDuring, outsideTheRule, recorded, recordMotion } from "./motion.ts";
-import { openGrillSession, pageChanged, showTerminal } from "./session.ts";
+import {
+  longestBlockFromEntrance,
+  longestBlockWhileCrossing,
+  outsideTheRule,
+  recorded,
+  recordMotion,
+} from "./motion.ts";
+import { openGrillSession, showTerminal } from "./session.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
@@ -118,7 +124,8 @@ const LONGEST_BLOCK_MS = 100;
 
 /**
  * Takes Up from the Session's page to its Idea's sheet, and returns the longest frame the move
- * blocked for and whether the sheet was drawn while the page still crossed over.
+ * blocked for while something moved (the page crossing over, then the sheet sliding up, §1.6
+ * rule 10) and whether the sheet was drawn while the page still crossed over.
  */
 async function upToTheSheet(page: Page, title: string) {
   await expect(sheet(page)).toHaveCount(0);
@@ -130,15 +137,13 @@ async function upToTheSheet(page: Page, title: string) {
       w.__sheetWhileCrossing = document.documentElement.hasAttribute("data-page-move");
     }).observe(document, { childList: true, subtree: true });
   });
-  const block = await longestBlockDuring(page, async () => {
-    await up(page).tap();
-    await expect(sheet(page).getByRole("heading", { name: title })).toBeVisible();
-  });
-  await pageChanged(page);
+  const crossing = await longestBlockWhileCrossing(page, () => up(page).tap());
+  const sliding = await longestBlockFromEntrance(page, '[role="dialog"]');
+  await expect(sheet(page).getByRole("heading", { name: title })).toBeVisible();
   const whileCrossing = await page.evaluate(
     () => (window as unknown as { __sheetWhileCrossing?: boolean }).__sheetWhileCrossing,
   );
-  return { block, whileCrossing };
+  return { block: Math.max(crossing, sliding), whileCrossing };
 }
 
 test("Up from a Session with a conversation crosses over to the board, then the sheet slides up over it", async ({
@@ -153,6 +158,7 @@ test("Up from a Session with a conversation crosses over to the board, then the 
   const session = await world.sessionOf(sharing);
   await h.send(session, "/grill-questions");
   await expect.poll(() => h.screen(session)).toContain("> ");
+  await page.goto(`${h.base}/w/${alpha}`);
   await page.goto(`${h.base}/s/${session}`);
   await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
 
