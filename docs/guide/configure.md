@@ -44,7 +44,8 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
 ## Override a Workspace's Launch options
 
-1. On a Workspace's board, tap the **Workspace settings** button at the top.
+1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet has its
+   own address, `/w/<workspace>/settings`, so a link opens it, and the phone's Back closes it.
 2. Under **Launch options for this Workspace**, each Stage's options follow the Pipeline unless
    you pick another value here. Picking the Pipeline's value again takes the Override off.
 3. The sheet also renames the Workspace, and deletes it, after asking. Its folder is never
