@@ -303,6 +303,55 @@
 }
 
 /*
+ * The phone's sheet, a Base UI Drawer (ticket 404), moves by transition rather than animation:
+ * it slides up at the opening timing, and down at the closing one, sooner after a quick flick.
+ * Under the finger it follows at once. With reduced motion it fades in place, and a swipe that
+ * lets it go fades it out from where it is.
+ */
+:is([data-slot="drawer-popup"], [data-slot="drawer-overlay"]) {
+  transition-duration: var(--motion-open-duration);
+  transition-timing-function: var(--motion-open-easing);
+  &[data-swiping] {
+    transition-duration: 0s;
+  }
+  &[data-ending-style] {
+    transition-duration: var(--motion-close-duration);
+    transition-timing-function: var(--motion-close-easing);
+  }
+  &[data-ending-style][data-swipe-dismiss] {
+    transition-duration: calc(
+      var(--drawer-swipe-strength, 1) *
+      var(--motion-close-duration)
+    );
+  }
+}
+
+/*
+ * At rest the sheet carries no transform, and no layer of its own: WebKit maps a clip through a
+ * transformed ancestor a 64th of a pixel short, cutting the edge of what it holds (Storyboards 2
+ * and 3). It moves by transform only while it opens, closes or follows a finger.
+ */
+[data-slot="drawer-popup"][data-open]:not(
+  [data-starting-style],
+  [data-ending-style],
+  [data-swiping]
+) {
+  transform: none;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="drawer-popup"] {
+    --closed-transform: none;
+    transition-property: opacity;
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+    }
+  }
+}
+
+/*
  * A Flow tab's line fades in where the last one was (ticket 188). Radix swaps the panels in one
  * frame, so the old line can't fade out first; the new one comes up at the closing timing.
  */
@@ -851,6 +900,8 @@ html[data-page-fade]::view-transition-new(root) {
   body {
     @apply bg-background text-foreground antialiased;
     overflow: hidden;
+    /* So the phone sheet's overlay covers the screen in iOS Safari (shadcn's Drawer, ticket 404). */
+    position: relative;
   }
 }
 

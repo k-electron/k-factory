@@ -15,6 +15,7 @@ import type {
   Move,
   NotApplied,
   PlanUsage,
+  PullRequest,
   Route,
   RouteChange,
   SessionOpen,
@@ -342,6 +343,10 @@ Open the tickets as sub-issues of {{issue}}.'
     number       INTEGER NOT NULL,
     PRIMARY KEY (folder, number)
   );
+  `,
+  `
+  -- The pull request that closes an Idea's Issue (ticket 456), as last read: JSON, or NULL for none.
+  ALTER TABLE ideas ADD COLUMN pull_request TEXT;
   `,
 ];
 
@@ -1430,6 +1435,14 @@ export class Store {
       .run(JSON.stringify(read.tickets), JSON.stringify(read.children), id);
   }
 
+  /** Keeps the pull request that closes the Idea's Issue, or that none does, as last read (ticket 456). */
+  setPullRequest(id: string, pull: PullRequest | null): void {
+    this.idea(id);
+    this.db
+      .prepare("UPDATE ideas SET pull_request = ? WHERE id = ?")
+      .run(pull === null ? null : JSON.stringify(pull), id);
+  }
+
   /**
    * Adds a child Idea under `parentId` at the start of `flowId` (#91), and counts it on the
    * parent; a read of the parent's sub-issues keeps counting it while it goes under (#159).
@@ -1998,7 +2011,7 @@ function limitOfRow(row: PlanRow): PlanUsage["limited"] {
 /** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
 const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -2082,6 +2095,10 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     children: JSON.parse(row.children as string) as ChildCount,
     waitingOn: JSON.parse(row.waiting_on as string) as IssueSummary[],
     linkError: row.link_error as string,
+    pullRequest:
+      row.pull_request === null
+        ? null
+        : (JSON.parse(row.pull_request as string) as PullRequest),
     updatedAt: row.updated_at as number,
   };
 }
