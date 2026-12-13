@@ -258,6 +258,45 @@ test("a deleted Idea's Issue is closed as not planned, and the Idea stays delete
   expect(await ideaOf(number)).toBeUndefined();
 });
 
+/** GitHub can't be reached until `back` is called. */
+function offline() {
+  const silent = join(h.project, "gh-silent");
+  writeFileSync(silent, "");
+  return { back: () => rmSync(silent, { force: true }) };
+}
+
+test("an Idea deleted while GitHub can't be reached stays deleted, and its Issue closes on a later sync (ticket 332)", async () => {
+  const { id, number } = await added();
+  const github = offline();
+  await h.api("DELETE", `/api/ideas/${id}`);
+  await sync(); // runs after the close, which fails
+  github.back();
+
+  await sync();
+  expect(await ideaOf(number)).toBeUndefined();
+  expect(readRepo(h.project).issues[0]).toMatchObject({
+    state: "closed",
+    stateReason: "not_planned",
+  });
+  await sync();
+  expect(await ideaOf(number)).toBeUndefined();
+});
+
+test("an Idea deleted just before a restart stays deleted, and its Issue still closes (ticket 332)", async () => {
+  const { id, number } = await added();
+  const github = offline();
+  await h.api("DELETE", `/api/ideas/${id}`);
+  await h.restart();
+  github.back();
+
+  await sync();
+  expect(await ideaOf(number)).toBeUndefined();
+  expect(readRepo(h.project).issues[0]).toMatchObject({
+    state: "closed",
+    stateReason: "not_planned",
+  });
+});
+
 test("an Idea added while a sync reads GitHub is added once", async () => {
   await added(); // The repo has its idea label, so opening an Issue is one call.
   // The read waits; the Idea's Issue reaches GitHub before the read and k-factory after it.
