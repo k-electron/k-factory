@@ -155,3 +155,16 @@ test("a default action on its way out, inert and hidden from a screen reader, is
   );
   expect((await walk(page, TWO_STEPS, options())).taps).toBe(1);
 });
+
+test("a walk waits for a step's primary action that arrives after its heading", async ({
+  page,
+}) => {
+  // As Home's TopBar draws `+ Workspace` once the Host has answered, after the page's heading.
+  await serve(
+    page,
+    `<main id="one"><h1>One</h1></main>${TWO}
+     <script>setTimeout(() => document.getElementById("one").insertAdjacentHTML("beforeend",
+       ${JSON.stringify(button("Go", "default", "show('two')"))}), 300)</script>`,
+  );
+  expect((await walk(page, TWO_STEPS, options())).taps).toBe(1);
+});
