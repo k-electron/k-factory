@@ -407,3 +407,57 @@ test("with reduced motion, a page change fades in place", async ({ page }) => {
   }
   expect(topBarStaysPut(seen)).toBe(true);
 });
+
+test("picking Dark on the Design page cross-fades it in one View Transition: only opacity, nothing shifts, and a fade at close under reduced motion", async ({
+  page,
+}) => {
+  // Issue 398 (design language 1.6, rules 6 and 8): a theme switch cross-fades, never cuts.
+  await page.goto(`${h.base}/settings/design`);
+  await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
+  await page.waitForTimeout(400);
+  const shownIn = page.getByRole("radiogroup", { name: "Shown in" });
+  for (const [scheme, reduced] of [
+    ["Dark", false],
+    ["Light", true],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
+    const current = (await shownIn.getByRole("radio", { name: "Dark" }).isChecked())
+      ? "Dark"
+      : "Light";
+    // Start from the other scheme, so each pick is a switch.
+    if (current === scheme)
+      await shownIn
+        .getByRole("radio", { name: scheme === "Dark" ? "Light" : "Dark" })
+        .click();
+    await page.waitForTimeout(400);
+    let seen: Seen | undefined;
+    const shift = await shiftDuring(page, async () => {
+      seen = await oneTransition(page, () =>
+        shownIn.getByRole("radio", { name: scheme }).click(),
+      );
+    });
+    expect(seen?.move, scheme).toBeNull();
+    const pictures = (seen?.animations ?? []).filter((each) =>
+      /::view-transition-(?:old|new)\(root\)/.test(each.pseudo),
+    );
+    expect(pictures.map((each) => each.pseudo).sort(), scheme).toEqual([
+      "::view-transition-new(root)",
+      "::view-transition-old(root)",
+    ]);
+    for (const each of pictures) {
+      const moved = new Set(
+        each.frames.flatMap((frame) =>
+          Object.keys(frame).filter(
+            (key) => !["offset", "easing", "composite", "computedOffset"].includes(key),
+          ),
+        ),
+      );
+      expect([...moved], `${scheme} ${each.pseudo}`).toEqual(["opacity"]);
+    }
+    const duration = (pseudo: string) =>
+      pictures.find((each) => each.pseudo === pseudo)?.duration;
+    expect(duration("::view-transition-old(root)"), scheme).toBe(200);
+    expect(duration("::view-transition-new(root)"), scheme).toBe(reduced ? 200 : 300);
+    expect(shift, scheme).toBeLessThan(0.001);
+  }
+});

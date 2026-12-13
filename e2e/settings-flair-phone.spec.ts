@@ -219,3 +219,18 @@ test("under reduced motion the sections fade in together at close", async ({ pag
   );
   expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
 });
+
+test("Settings' TopBar names k-factory under its title", async ({ page }) => {
+  // Issue 398 (design language 3.1, principle 16): a place's subtitle says what it belongs to.
+  await page.goto(`${h.base}/settings`);
+  const bar = page.locator('[data-slot="topbar"]');
+  const title = bar.getByRole("heading", { level: 1, name: "Settings" });
+  await expect(title).toBeVisible();
+  const subtitle = bar.getByText("k-factory", { exact: true });
+  await expect(subtitle).toBeVisible();
+  const [above, under] = [await title.boundingBox(), await subtitle.boundingBox()];
+  expect(under?.y ?? 0).toBeGreaterThanOrEqual(
+    (above?.y ?? 0) + (above?.height ?? 0) - 1,
+  );
+  await expect(page).toHaveTitle("Settings · k-factory");
+});
