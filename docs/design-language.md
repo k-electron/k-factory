@@ -58,6 +58,10 @@ header, a Pipeline miniature).
 
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
+Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
+(`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
+it does (1.6, rule 3; ticket 189).
+
 **A field the Owner types into is at least 16 px on a coarse pointer**, at any width, since a phone
 zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). shadcn's
 Input and Textarea are Body at every width, and no field sets a smaller size of its own on touch
@@ -130,7 +134,11 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
    and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
    other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
-   Where the browser animates a swipe back itself, the app doesn't animate again.
+   Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
+   3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
+   Back and every step up towards Home (the TopBar's Up included) go back, everything else
+   forward. A sheet or pane over a page is no page change. The first load shows the TopBar at
+   once and cross-fades from it to the page (rule 9).
 6. **A theme switch cross-fades in one frame**, page and terminal together.
 7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
    drag's return all animate. A dropped item never reappears where it came from.
@@ -391,7 +399,11 @@ is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1
 notices use `role="status"`; only failing work uses `role="alert"`.
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
-pushing it down (1.6, rule 3), and only fades as it goes. While the Host can't be reached, the
+pushing it down (1.6, rule 3), and only fades as it goes. While it shows, the page's scroll area
+has room at its top as tall as what the notice covers, scrolled past as it arrives so nothing
+moves, and the Owner can scroll what it covers out from under it; as the notice goes, content
+scrolled into that room glides back up to its place at `open` (a cross-fade under reduced
+motion) before the room goes (ticket 227). While the Host can't be reached, the
 page's own notice, Waiting's over the Reading view included, fades away and comes back once the
 Host answers. On the Session page this also keeps the terminal, and so the Session, the same
 size. Meanwhile each action that needs the Host waits for it and says so in its own box (3.3).
@@ -410,7 +422,9 @@ Every list, page and panel specifies:
   Host say so beside them. While the Host notice shows, each is off and keeps its words, which
   rise a little as "Waits for the Host" fades in under them inside its own box; an icon button's
   icon becomes `ServerOff`, and beside a field the line sits at the field's end; a field or
-  choice that saves on its own says it at the end of its label's row (3.4, ADR 0041).
+  choice that saves on its own says it at the end of its label's row (3.4, ADR 0041). Text left
+  in such a field meanwhile is held on the Device and saved once the Host answers, over any
+  value another Device saved meanwhile (ADR 0050).
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
 - **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
   offers a Move back).
@@ -435,7 +449,8 @@ Every list, page and panel specifies:
 - Creating a new thing is a Dialog or an inline form with one default Button; it clears only
   once the thing exists.
 - A text field that is being typed into is a draft: the device keeps it until it is saved or
-  sent.
+  sent. One left while the Host can't be reached is held on the device and saved once the Host
+  answers (ADR 0050).
 
 ### 3.6 Direct manipulation and gestures (20, 23)
 
@@ -510,13 +525,14 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
-  the Idea exists, which Done stops are open per Workspace and Flow, the last view, a scroll
+  the Idea exists, edits held while the Host can't be reached until they save, which Done
+  stops are open per Workspace and Flow, the last view, a scroll
   place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
 - Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
-  `COMPOSE_DRAFT_MAX_CHARS` and `IDEA_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+  `COMPOSE_DRAFT_MAX_CHARS`, `IDEA_DRAFT_MAX_CHARS` and `HELD_EDIT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
   the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
   Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.

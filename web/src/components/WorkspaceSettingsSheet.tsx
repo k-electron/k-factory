@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { LaunchOption } from "../../../src/shared/launch-options.ts";
@@ -30,6 +29,7 @@ import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
+import { SavedTextField } from "./SavedTextField";
 import { SkillsSetupRow } from "./SkillsSetup";
 
 /**
@@ -48,9 +48,6 @@ export function WorkspaceSettingsSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [name, setName] = useState(workspace.name);
-  useEffect(() => setName(workspace.name), [workspace.name]);
-  const renaming = useAction();
   const deleting = useAction();
 
   return (
@@ -63,21 +60,13 @@ export function WorkspaceSettingsSheet({
           </SheetDescription>
         </SheetHeader>
         <AppSheetBody>
-          <Field>
-            <FieldLabel htmlFor="workspace-rename">Name</FieldLabel>
-            <Callout error={renaming.error}>
-              <Input
-                id="workspace-rename"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                onBlur={() =>
-                  name.trim() &&
-                  name !== workspace.name &&
-                  void renaming.run(() => api.renameWorkspace(workspace.id, name))
-                }
-              />
-            </Callout>
-          </Field>
+          <SavedTextField
+            id="workspace-rename"
+            label="Name"
+            required
+            at={{ on: "workspace", id: workspace.id, field: "name" }}
+            saved={workspace.name}
+          />
           <SkillsSetupRow workspace={workspace} />
           <Separator />
           <FieldSet>
@@ -145,6 +134,7 @@ function StageOverrides({
     <Field>
       <FieldLabel>{stage.name}</FieldLabel>
       <LaunchOptionFields
+        savesToHost
         idPrefix={`override-${stage.id}`}
         inherited={stage.launch}
         value={workspace.overrides[stage.id] ?? {}}

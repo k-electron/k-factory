@@ -20,6 +20,7 @@ import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
@@ -65,7 +66,7 @@ export function HomePage({ state }: { state: AppState }) {
           </>
         }
       />
-      <main className="relative isolate flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <PageMain className="relative isolate">
         <HomeWash />
         {empty === "gone" ? null : (
           <Empty
@@ -147,7 +148,7 @@ export function HomePage({ state }: { state: AppState }) {
             })}
           </ul>
         )}
-      </main>
+      </PageMain>
       <NewWorkspaceDialog
         open={creating}
         onOpenChange={setCreating}

@@ -67,6 +67,17 @@ async function scrollAboveEnd(page: Page, above: number | "half a screen") {
   await pause(150);
 }
 
+/** Waits until every animation in the Reading view has ended: its items' rises and its glides. */
+async function risesLanded(page: Page) {
+  await reading(page).evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((each) => each.finished.catch(() => {})),
+    ),
+  );
+}
+
 /** The glides the Reading view's turns ran: scripted transforms. */
 const glides = (motion: Motion[]) =>
   motion.filter(
@@ -143,6 +154,9 @@ test("half a screen up, what the Owner reads stays put as a turn lands", async (
 }) => {
   const sessionId = await openLong(page);
   await scrollAboveEnd(page, "half a screen");
+  // The opening's items rise as they land (ticket 237); the place is read once they're at rest
+  // (issue 325), as a slow runner can still be part way up 150 ms after the scroll.
+  await risesLanded(page);
   const before = await topItem(page);
 
   await h.send(sessionId, "a turn while reading back");

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,7 +14,8 @@ import { api, type Route, type Stage } from "../api";
 import { swapped } from "../order";
 import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
 import { Callout } from "./Callout";
-import { HostButton, HostSelectTrigger } from "./HostWait";
+import { HostButton, HostSelectTrigger, useHostWait, WaitingAtLabel } from "./HostWait";
+import { useSavedText } from "./SavedTextField";
 
 /** What every part of a Stage's Routes field needs: the Stage, all Stages, and the card's saves. */
 interface RoutesContext {
@@ -30,10 +31,13 @@ interface RoutesContext {
  */
 export function RoutesField({ stage, stages, saves }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
+  // A Route's name saves on its own; its row has no room, so the legend's row says it waits.
+  const host = useHostWait();
   return (
     <FieldSet className="gap-3">
-      <FieldLegend variant="label" className="mb-0">
+      <FieldLegend variant="label" className="relative mb-0 w-full">
         Routes
+        <WaitingAtLabel waits={host.waits} lineId={host.lineId} />
       </FieldLegend>
       <FieldDescription>
         The Moves an Idea here offers first. Every Stage can still be picked.
@@ -46,6 +50,7 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
               stage={stage}
               stages={stages}
               saves={saves}
+              waitingLine={host.describedBy}
               upOrder={swapped(order, index, -1)}
               downOrder={swapped(order, index, 1)}
             />
@@ -80,34 +85,37 @@ function RouteRow({
   saves,
   upOrder,
   downOrder,
+  waitingLine,
 }: RoutesContext & {
   route: Route;
+  /** The id of the Routes row's line while its name's save waits for the Host. */
+  waitingLine: string | undefined;
   /** The Stage's Route order with this one a place higher; undefined for the first. */
   upOrder: string[] | undefined;
   /** The Stage's Route order with this one a place lower; undefined for the last. */
   downOrder: string[] | undefined;
 }) {
-  const naming = saves.at(`${route.id}-name`);
   const up = saves.at(`${route.id}-up`);
   const down = saves.at(`${route.id}-down`);
   const removing = saves.at(`${route.id}-remove`);
   const going = saves.at(`${route.id}-to`);
-  const [name, setName] = useState(route.name);
-  useEffect(() => setName(route.name), [route.name]);
+  const { field: name, error } = useSavedText({
+    at: { on: "route", id: route.id, field: "name" },
+    saved: route.name,
+  });
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-      <Callout error={naming.error}>
+      <Callout error={error}>
         <Input
+          {...name}
           aria-label="Route name"
+          aria-describedby={waitingLine}
           placeholder={fallback}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={() =>
-            name.trim() !== route.name &&
-            naming.attempt(api.updateRoute(route.id, { name: name.trim() }))
-          }
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
         />
       </Callout>
       <div className="flex gap-1">

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cssTimeInMs } from "../web/src/motion.ts";
+import { cssTimeInMs, easingCurve } from "../web/src/motion.ts";
 import { offenders, sourceFiles, WEB } from "./sources.ts";
 
 /**
@@ -235,5 +235,22 @@ describe("a motion token's length", () => {
 
   it("reads a missing token as no time at all", () => {
     expect(cssTimeInMs("")).toBe(0);
+  });
+});
+
+describe("a motion token's curve, for motion a script steps through (ticket 227)", () => {
+  it("follows CSS's cubic-bezier, from 0 to 1", () => {
+    // CSS's `ease` is cubic-bezier(0.25, 0.1, 0.25, 1); halfway through it is at 0.8024.
+    const ease = easingCurve("cubic-bezier(0.25, 0.1, 0.25, 1)");
+    expect(ease(0)).toBe(0);
+    expect(ease(1)).toBe(1);
+    expect(ease(0.5)).toBeCloseTo(0.8024, 3);
+    // A curve symmetric about its middle is halfway there halfway through.
+    expect(easingCurve("cubic-bezier(0.42, 0, 0.58, 1)")(0.5)).toBeCloseTo(0.5, 4);
+  });
+
+  it("is a straight line for anything else", () => {
+    expect(easingCurve("linear")(0.3)).toBeCloseTo(0.3, 6);
+    expect(easingCurve("")(0.7)).toBeCloseTo(0.7, 6);
   });
 });

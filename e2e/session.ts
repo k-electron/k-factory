@@ -16,7 +16,20 @@ export async function openGrillSession(h: Harness, page: Page): Promise<string> 
   await page.getByRole("option", { name: "Grill" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
+  await pageChanged(page);
   return new URL(page.url()).pathname.split("/").at(-1) ?? "";
+}
+
+/**
+ * Waits until the stand-in Claude Code shows the Grill Prompt in Session `sessionId`'s pane,
+ * typed in and not sent. Only then is its terminal in raw mode: a line typed sooner reaches it
+ * with Enter turned into a line feed, a new line in its input rather than a sent line (#315).
+ */
+export async function untilGrillPromptShows(
+  h: Harness,
+  sessionId: string,
+): Promise<void> {
+  await expect.poll(() => h.screen(sessionId)).toContain("/grill-with-docs");
 }
 
 /**
@@ -40,4 +53,14 @@ export async function showTerminal(page: Page): Promise<void> {
     .getByRole("radio", { name: "Terminal" });
   await terminal.click();
   await expect(terminal).toBeChecked();
+}
+
+/**
+ * Waits for a page change's View Transition to finish (ticket 189): while it runs, the browser
+ * draws the pages' pictures, and a touch or a raw pointer goes to neither page.
+ */
+export async function pageChanged(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => !document.documentElement.hasAttribute("data-page-move"),
+  );
 }
