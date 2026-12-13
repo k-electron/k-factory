@@ -35,6 +35,8 @@ const chosenView = deviceValue<SessionView | null>({
 interface OpenedEntry {
   promptTyped?: true;
   ideaId?: string;
+  /** The Workspace a Workspace Session was opened for, such as Skills setup's (ticket 355). */
+  workspaceId?: string;
 }
 
 const entry = (): OpenedEntry => {
@@ -58,6 +60,18 @@ export function openWithPromptTyped(
   const go = inPlace ? replacePlace : navigate;
   go({ page: "terminal", sessionId }, { promptTyped: true, ideaId }, ideaId);
 }
+
+/**
+ * Goes to a Workspace Session just opened with its Prompt typed, such as Skills setup's. The
+ * entry names its Workspace, so the page draws its TopBar whole before the state has the new
+ * Session, and nothing in it shifts as it arrives (ticket 355, design language 1.6 rule 3).
+ */
+export function openWorkspaceSessionTyped(sessionId: string, workspaceId: string): void {
+  navigate({ page: "terminal", sessionId }, { promptTyped: true, workspaceId });
+}
+
+/** The Workspace a Workspace Session's page was opened for, from its history entry. */
+export const workspaceOpenedHere = (): string | undefined => entry().workspaceId;
 
 /**
  * The Idea a Session's page was opened for, from its history entry: the page can name it before
