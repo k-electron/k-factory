@@ -7,9 +7,9 @@ import { installSetupSkill, worldOf } from "./storyboard-world.ts";
 /**
  * The walk of Storyboard 14, Set up a Workspace (`docs/storyboards/14-set-up-a-workspace.md`), as
  * built: Home's `+ Workspace` (gap 260), the New Workspace Dialog, and the folder gamma, where
- * `Create Workspace` still names no folder (gap 261). Two taps. Create lands on a board that holds
- * two default Buttons, the offer's Set up and Add Idea (gap 355), so the walk stops in the Dialog
- * until 355 is done; then it goes on through Create, Set up and ↵, 5 taps.
+ * `Create Workspace` still names no folder (gap 261); Create lands on the new board, whose one
+ * default is the offer's Set up (ticket 355), and Set up opens Skills setup's Session with its
+ * command typed, sent by the key row's Enter. 5 taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -25,7 +25,7 @@ walkStoryboard({
     // A project folder with no Workspace yet, beside alpha's and beta's.
     mkdirSync(join(h.root, "projects", "gamma"), { recursive: true });
   },
-  budget: 2,
+  budget: 5,
   steps: [
     {
       name: "Home",
@@ -43,6 +43,26 @@ walkStoryboard({
       // The folder's name, the Breadcrumb's last crumb; Create still names no folder (gap 261).
       shows: { role: "link", name: "gamma" },
       primary: { role: "button", name: "Create Workspace" },
+    },
+    {
+      name: "The new board, and the offer to set up",
+      shows: { role: "heading", name: "gamma", level: 1 },
+      // Add Idea waits as an outline Button until the offer is answered (ticket 355).
+      primary: { role: "button", name: "Set up" },
+    },
+    {
+      name: "Skills setup's Session",
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
+      next: { role: "button", name: "Enter" },
+      // The key row is cut at the right on a 390 px phone; on the Pixel 7 it fits (gap 262).
+      belowFirstScreen: 262,
+      belowFirstScreenUnder: 412,
+    },
+    {
+      name: "Skills setup runs",
+      shows: { role: "heading", name: "Skills setup", level: 1 },
+      primary: null,
     },
   ],
 });
