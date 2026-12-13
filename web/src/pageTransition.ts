@@ -66,6 +66,25 @@ export function changePage(apply: () => void, step: Step, idea?: string): void {
     });
 }
 
+/**
+ * Calls `then` once the page has crossed over: when the page change running now has run, or at
+ * the next frame where none runs. What opens over a page that has just arrived, as an Idea's
+ * sheet reached by Up (ticket 422), draws then rather than in the crossover's frames, which it
+ * held for 100 to 380 ms on a phone. Returns what calls it off.
+ */
+export function afterPageChange(then: () => void): () => void {
+  let off = false;
+  const call = () => {
+    if (!off) then();
+  };
+  if (running)
+    void running.finished.catch(() => {}).finally(() => requestAnimationFrame(call));
+  else requestAnimationFrame(call);
+  return () => {
+    off = true;
+  };
+}
+
 /** The last element on the page matching `selector` that is drawn: a sheet's over the board's. */
 function lastShown(selector: string): HTMLElement | null {
   const all = [...document.querySelectorAll<HTMLElement>(selector)];
