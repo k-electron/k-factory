@@ -10,11 +10,13 @@ mostly on a phone, in one or two taps from where you land.
 
 The Session's page opens on the view you used last on this Device. On a phone, the first time,
 that is the Reading view. The two buttons at the top right switch between the **Reading view**
-and the **Terminal view**; your choice is kept on this Device.
+and the **Terminal view**; your choice is kept on this Device. Each switch is a step: the
+phone's Back returns to the view before. The address names the view (`?view=reading` or
+`?view=terminal`), so a link opens the Session in that view, whatever this Device chose last.
 
 The arrow at the top left goes up to the Idea's sheet over its board, and the phone's Back goes
-where you came from. Opened from the sheet, both take you back to it, and neither adds a step to
-the phone's history.
+where you came from. Opened from the sheet, both take you back to it, past any view you switched,
+and neither adds a step to the phone's history.
 
 ## Read the conversation
 

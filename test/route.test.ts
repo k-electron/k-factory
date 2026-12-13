@@ -129,3 +129,55 @@ describe("a Session's parent place, where its Up goes (ticket 400)", () => {
     expect(sessionParent({})).toEqual({ page: "home" });
   });
 });
+
+describe("a Session's view and a board's Flow tab in the address (ticket 401)", () => {
+  test("a Session's view is its address's ?view=, and any other value is no view", () => {
+    expect(parseRoute("/s/s1?view=reading")).toEqual({
+      page: "terminal",
+      sessionId: "s1",
+      view: "reading",
+    });
+    expect(parseRoute("/s/s1?view=terminal")).toEqual({
+      page: "terminal",
+      sessionId: "s1",
+      view: "terminal",
+    });
+    expect(parseRoute("/s/s1?view=sideways")).toEqual({
+      page: "terminal",
+      sessionId: "s1",
+    });
+    expect(routePath({ page: "terminal", sessionId: "s1", view: "reading" })).toBe(
+      "/s/s1?view=reading",
+    );
+  });
+
+  test("a board's Flow tab is its address's ?flow=, kept under a sheet and its Recover pane", () => {
+    const board = { page: "workspace", workspaceId: "w1", flow: "f1" } as const;
+    expect(parseRoute("/w/w1?flow=f1")).toEqual(board);
+    expect(routePath(board)).toBe("/w/w1?flow=f1");
+    expect(parseRoute("/w/w1/i/i1?flow=f1")).toEqual({ ...board, ideaId: "i1" });
+    expect(routePath({ ...board, ideaId: "i1" })).toBe("/w/w1/i/i1?flow=f1");
+    expect(parseRoute("/w/w1/i/i1/recover?flow=f1")).toEqual({
+      ...board,
+      ideaId: "i1",
+      pane: "recover",
+    });
+    expect(routePath({ ...board, ideaId: "i1", pane: "recover" })).toBe(
+      "/w/w1/i/i1/recover?flow=f1",
+    );
+  });
+
+  test("an address with neither is the place alone, as before", () => {
+    expect(parseRoute("/w/w1?flow=")).toEqual({ page: "workspace", workspaceId: "w1" });
+    expect(routePath({ page: "terminal", sessionId: "s1" })).toBe("/s/s1");
+  });
+
+  test("a view or a Flow tab is the same page as the place without it", () => {
+    expect(pageOf({ page: "terminal", sessionId: "s1", view: "reading" })).toBe(
+      pageOf({ page: "terminal", sessionId: "s1" }),
+    );
+    expect(pageOf({ page: "workspace", workspaceId: "w1", flow: "f1" })).toBe(
+      pageOf({ page: "workspace", workspaceId: "w1" }),
+    );
+  });
+});

@@ -7,7 +7,8 @@ because a Move back undoes it. The words in bold are defined in the [glossary](.
 
 Each Flow is one of Matt Pocock's flows, drawn as a **Metro line** in its own colour: its Stages
 as stops in order, then **Done**. On a phone the board shows one line at a time; the tabs above
-it switch lines and say how many Ideas each has.
+it switch lines and say how many Ideas each has. Each tab is a step of its own: the phone's Back
+returns to the line before, and the address keeps the line, so a link opens the board on it.
 
 - An arc beside the line is a Route that skips a stop or goes back; a back one is dashed.
 - A Stage on several Flows, like Review, is an interchange: an Idea keeps its Flow through it.

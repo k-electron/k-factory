@@ -2,6 +2,16 @@
 import { type MouseEvent, useSyncExternalStore } from "react";
 import { changePage, type Step } from "./pageTransition.ts";
 
+/** The two views of a Session (ticket 141). */
+export type SessionView = "reading" | "terminal";
+
+export const isSessionView = (value: unknown): value is SessionView =>
+  value === "reading" || value === "terminal";
+
+/**
+ * A place, with what its address keeps of the page beside where it is (ticket 401): a board's
+ * Flow tab, kept under a sheet or pane over it, and a Session's view.
+ */
 export type Route =
   | { page: "home" }
   /** Settings, with one Stage's editor open over it where `stageId` is given (ticket 181). */
@@ -12,20 +22,40 @@ export type Route =
    * A Workspace's board, with an Idea's sheet open over it where `ideaId` is given, showing its
    * Recover pane where `pane` is (ticket 267).
    */
-  | { page: "workspace"; workspaceId: string; ideaId?: string; pane?: "recover" }
+  | {
+      page: "workspace";
+      workspaceId: string;
+      ideaId?: string;
+      pane?: "recover";
+      flow?: string;
+    }
   /** A past conversation of an Idea, read from Recover (ticket 267). */
   | { page: "conversation"; workspaceId: string; ideaId: string; conversationId: string }
-  | { page: "terminal"; sessionId: string };
+  | { page: "terminal"; sessionId: string; view?: SessionView };
 
-export function parseRoute(pathname: string): Route {
+/** The place an address names: its path, then the query that keeps a view or a Flow tab. */
+export function parseRoute(address: string): Route {
+  const [pathname = "", query] = address.split("?");
+  const params = new URLSearchParams(query);
   const [, kind, id, detail, ideaId, pane, conversationId] = pathname.split("/");
   if (kind === "w" && id) {
-    if (detail !== "i" || !ideaId) return { page: "workspace", workspaceId: id };
-    if (pane !== "recover") return { page: "workspace", workspaceId: id, ideaId };
-    if (!conversationId) return { page: "workspace", workspaceId: id, ideaId, pane };
+    const flow = params.get("flow");
+    const board = {
+      page: "workspace",
+      workspaceId: id,
+      ...(flow ? { flow } : {}),
+    } as const;
+    if (detail !== "i" || !ideaId) return board;
+    if (pane !== "recover") return { ...board, ideaId };
+    if (!conversationId) return { ...board, ideaId, pane };
     return { page: "conversation", workspaceId: id, ideaId, conversationId };
   }
-  if (kind === "s" && id) return { page: "terminal", sessionId: id };
+  if (kind === "s" && id) {
+    const view = params.get("view");
+    return isSessionView(view)
+      ? { page: "terminal", sessionId: id, view }
+      : { page: "terminal", sessionId: id };
+  }
   if (kind === "settings") {
     if (id === "design") return { page: "design" };
     if (id === "stages" && detail) return { page: "settings", stageId: detail };
@@ -43,14 +73,15 @@ export function routePath(route: Route): string {
     case "design":
       return "/settings/design";
     case "workspace": {
+      const flow = route.flow ? `?flow=${encodeURIComponent(route.flow)}` : "";
       const board = `/w/${route.workspaceId}`;
-      if (!route.ideaId) return board;
-      return `${board}/i/${route.ideaId}${route.pane ? `/${route.pane}` : ""}`;
+      if (!route.ideaId) return `${board}${flow}`;
+      return `${board}/i/${route.ideaId}${route.pane ? `/${route.pane}` : ""}${flow}`;
     }
     case "conversation":
       return `/w/${route.workspaceId}/i/${route.ideaId}/recover/${route.conversationId}`;
     case "terminal":
-      return `/s/${route.sessionId}`;
+      return `/s/${route.sessionId}${route.view ? `?view=${route.view}` : ""}`;
   }
 }
 
@@ -110,9 +141,21 @@ const listeners = new Set<() => void>();
 /** The app's own step while its popstate is told, with the Idea whose name it carries. */
 let appStep: { step: Step; idea?: string } | undefined;
 
+/** The address the page is at: its path and the query that keeps a view or a Flow tab. */
+const here = (): string => window.location.pathname + window.location.search;
+
+/** An address's path: the place, whatever view or Flow tab it shows. */
+const placeOf = (address: string): string => address.split("?")[0] ?? address;
+
+/**
+ * Where Up goes once the Back it took out of a place's own steps lands, as out of a Session's
+ * view switches before putting its parent in its place (ticket 401).
+ */
+let upAfterBack: Route | undefined;
+
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
-  current = parseRoute(window.location.pathname);
+  current = parseRoute(here());
   addressed = current;
   const loaded = entryIndex(window.history.state);
   if (loaded === undefined)
@@ -123,7 +166,16 @@ if (typeof window !== "undefined") {
 
 function onPopState(event: PopStateEvent): void {
   const from = addressed;
-  addressed = parseRoute(window.location.pathname);
+  if (upAfterBack) {
+    const parent = upAfterBack;
+    upAfterBack = undefined;
+    window.history.replaceState(
+      { at: entryIndex(window.history.state), openedFrom: openedFromHere() },
+      "",
+      routePath(parent),
+    );
+  }
+  addressed = parseRoute(here());
   const mine = appStep;
   appStep = undefined;
   let step: Step;
@@ -155,17 +207,44 @@ function arrive(route: Route, idea?: string): void {
  * that Idea's name on this page becomes the next page's title as it opens (ticket 189).
  */
 export function navigate(route: Route, state: object | null = null, idea?: string): void {
-  const openedFrom = window.location.pathname;
+  const address = routePath(route);
+  // A step within one place, as a switch of view or Flow tab, keeps what the place was opened
+  // from and counts itself, so Up can go back past the place's own steps (ticket 401).
+  const within = placeOf(address) === placeOf(here()) ? stepsWithinHere() + 1 : 0;
+  const opened = within
+    ? { openedFrom: openedFromHere(), within }
+    : { openedFrom: here() };
   at += 1;
-  window.history.pushState({ ...state, at, openedFrom }, "", routePath(route));
+  window.history.pushState({ ...state, at, ...opened }, "", address);
   arrive(route, idea);
+}
+
+/**
+ * Goes to a view or a tab of the place as a step of its own (ticket 401), unless the address is
+ * there already, as when one tap reaches a tab both by its press and by its focus.
+ */
+export function stepWithin(route: Route): void {
+  if (routePath(route) !== here()) navigate(route);
+}
+
+/** The current history entry's state, or nothing where the app didn't add it. */
+function entryState(): Record<string, unknown> {
+  const state: unknown = window.history.state;
+  return typeof state === "object" && state !== null
+    ? (state as Record<string, unknown>)
+    : {};
 }
 
 /** The address the current history entry was opened from, where the app added it (ticket 400). */
 function openedFromHere(): string | undefined {
-  const state: unknown = window.history.state;
-  if (typeof state !== "object" || state === null || !("openedFrom" in state)) return;
-  return typeof state.openedFrom === "string" ? state.openedFrom : undefined;
+  const { openedFrom } = entryState();
+  return typeof openedFrom === "string" ? openedFrom : undefined;
+}
+
+/** How many of its place's own steps, as switches of view, came before the current entry. */
+function stepsWithinHere(): number {
+  const { within } = entryState();
+  return typeof within === "number" ? within : 0;
 }
 
 /**
@@ -188,13 +267,20 @@ export function replaceRoute(route: Route): void {
 }
 
 /**
- * Goes up to `parent` without growing history (design language 3.1): by Back where the current
- * entry was opened from `parent`, so Up and the phone's Back agree; otherwise by putting `parent`
- * in the current entry's place, so Back from there goes where this place was opened from.
+ * Goes up to `parent` without growing history (design language 3.1): by Back, past the place's
+ * own steps, where it was opened from `parent`, so Up and the phone's Back agree; otherwise by
+ * putting `parent` in the place's first entry, so Back from there goes where it was opened from.
  */
 export function upTo(parent: Route): void {
-  if (openedFromHere() === routePath(parent)) window.history.back();
-  else replaceRoute(parent);
+  const within = stepsWithinHere();
+  const openedFrom = openedFromHere();
+  if (openedFrom !== undefined && placeOf(openedFrom) === placeOf(routePath(parent)))
+    window.history.go(-(within + 1));
+  else if (within > 0) {
+    // Back out of the place's own steps first, so Back from the parent never lands in it.
+    upAfterBack = parent;
+    window.history.go(-within);
+  } else replaceRoute(parent);
 }
 
 /**
