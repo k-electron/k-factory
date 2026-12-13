@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { recorded, recordMotion, shiftDuring } from "./motion.ts";
+import { recorded, recordMotion, setPageHidden, shiftSinceLoad } from "./motion.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
@@ -54,20 +54,37 @@ const dotGlides = async (page: Page) =>
       each.properties.includes("translate"),
   );
 
-test("a Move made after the Owner left shows on Home's card, and goes once the board was looked at", async ({
+test("a Move made after the Owner left the board shows on Home's card, and goes once the board was looked at", async ({
   page,
 }) => {
-  await moveWhileAway(page);
-  const shift = await shiftDuring(page, async () => {
-    await page.goBack();
-    await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
-  });
-  // The line is there from the card's first draw: nothing shifts as it shows (§1.6 rule 3).
-  expect(shift).toBeLessThan(0.001);
+  const world = worldOf(h);
+  const alpha = await world.workspace("alpha");
+  const darkMode = await world.idea(alpha, "Dark mode");
+  await world.move(darkMode, "Grill", "Grill");
+  await world.synced();
+  const board = `${h.base}/w/${alpha}`;
+  const settings = `${h.base}/settings`;
+  const away = async (move: () => Promise<void>) => {
+    await page.goto(settings);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await move();
+    await world.synced();
+  };
 
-  await card(page).getByRole("button", { name: "alpha" }).click();
-  await expect(page).toHaveURL(/\/w\//);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.goto(board);
+  await expect(page.getByRole("heading", { name: "alpha", level: 1 })).toBeVisible();
+  await away(() => world.move(darkMode, "Spec", "Grill"));
+  await page.goto(h.base);
+  await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
+  // The line is there from the card's first draw: nothing shifts as it shows (§1.6 rule 3).
+  expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
+
+  // Only the board sees the next Move, and its look clears the line.
+  await away(() => world.move(darkMode, "Build", "Grill"));
+  await page.goto(board);
+  await expect(page.getByRole("heading", { name: "alpha", level: 1 })).toBeVisible();
+  await page.goto(settings);
+  await page.goto(h.base);
   await expect(card(page)).toContainText("on the Pipeline");
   await expect(card(page)).not.toContainText(SINCE);
 });
@@ -117,4 +134,38 @@ test("a first visit on a Device says nothing moved", async ({ page }) => {
   await page.goto(h.base);
   await expect(card(page)).toContainText("on the Pipeline");
   await expect(card(page)).not.toContainText(SINCE);
+});
+
+test("a Move while Home is open glides its dot and adds no line", async ({ page }) => {
+  const world = worldOf(h);
+  const alpha = await world.workspace("alpha");
+  const darkMode = await world.idea(alpha, "Dark mode");
+  await world.move(darkMode, "Grill", "Grill");
+  await world.synced();
+  await page.goto(h.base);
+  const dot = card(page).locator("[data-slot=pipeline-dot]");
+  await expect(dot).toHaveAttribute("data-dot-stop", "Grill");
+  await world.move(darkMode, "Spec", "Grill");
+  await expect(dot).toHaveAttribute("data-dot-stop", "Spec");
+  await page.waitForTimeout(600);
+  await expect(card(page)).not.toContainText(SINCE);
+});
+
+test("coming back to Home after the phone was locked says what moved meanwhile", async ({
+  page,
+}) => {
+  const world = worldOf(h);
+  const alpha = await world.workspace("alpha");
+  const darkMode = await world.idea(alpha, "Dark mode");
+  await world.move(darkMode, "Grill", "Grill");
+  await world.synced();
+  await page.goto(h.base);
+  await expect(card(page)).toContainText("on the Pipeline");
+  await setPageHidden(page, true);
+  await world.move(darkMode, "Spec", "Grill");
+  await world.synced();
+  await expect.poll(async () => (await h.state()).moves.length).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(500);
+  await setPageHidden(page, false);
+  await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
 });
