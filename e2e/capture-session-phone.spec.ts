@@ -130,3 +130,25 @@ test("More's menu floats at shadow-floating, and its rows and button are 44 px o
   const rowHeight = await addRow(page).evaluate((row) => getComputedStyle(row).height);
   expect(Number.parseFloat(rowHeight)).toBeGreaterThanOrEqual(44);
 });
+
+test("a tap outside closes More and changes nothing, and the page answers taps after the capture", async ({
+  page,
+}) => {
+  const { session } = await sessionInAlpha(page);
+  await page.goto(`${h.base}/s/${session}`);
+  await more(page).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  // The TopBar's arrow lies outside the menu: the tap only closes it (Storyboard 11, step 2).
+  await page.getByRole("button", { name: "Back", exact: true }).tap();
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page).toHaveURL(`${h.base}/s/${session}`);
+
+  await more(page).click();
+  await addRow(page).click();
+  await capture(page).getByRole("button", { name: "Done", exact: true }).click();
+  await expect(capture(page)).toBeHidden();
+  // Nothing the menu or the Dialog set is left holding the page.
+  await expect(page.locator("body")).not.toHaveCSS("pointer-events", "none");
+  await more(page).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+});
