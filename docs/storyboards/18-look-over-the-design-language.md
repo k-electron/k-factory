@@ -76,12 +76,12 @@ step 4 is the outcome.
 
 ## The moves
 
-| From step | To step  | The Owner's action       | §1.6 rule                                                                                                                                                        | Shared element (the thread)           | As built, if it differs                         |
-| --------- | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------- |
-| 1         | 2        | Settings                 | 5, pages cross over: the page slides forward, Home out at `close` and Settings in at `open`; then 11, Settings' sections rise at `reveal` on its first draw only | The TopBar, which stays put           | Same                                            |
-| 2         | 3        | Show the design language | 5, pages cross over; 10, no frame blocks                                                                                                                         | The TopBar, its title now Design      | Same                                            |
-| 3         | 4        | 1.1 Colour roles         | Going to a place on a long page: glides within two screens, cross-fades past them (§3.1, ticket 266)                                                             | The sticky bar, which stays put       | Same                                            |
-| 3 or 4    | the same | Light or Dark            | 6, a theme switch cross-fades in one frame, the specimens with the page; 8, a fade at `close` under reduced motion                                               | The sticky bar, its pick now Selected | Same                                            |
+| From step | To step  | The Owner's action       | §1.6 rule                                                                                                                                                        | Shared element (the thread)           | As built, if it differs |
+| --------- | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------- |
+| 1         | 2        | Settings                 | 5, pages cross over: the page slides forward, Home out at `close` and Settings in at `open`; then 11, Settings' sections rise at `reveal` on its first draw only | The TopBar, which stays put           | Same                    |
+| 2         | 3        | Show the design language | 5, pages cross over; 10, no frame blocks                                                                                                                         | The TopBar, its title now Design      | Same                    |
+| 3         | 4        | 1.1 Colour roles         | Going to a place on a long page: glides within two screens, cross-fades past them (§3.1, ticket 266)                                                             | The sticky bar, which stays put       | Same                    |
+| 3 or 4    | the same | Light or Dark            | 6, a theme switch cross-fades in one frame, the specimens with the page; 8, a fade at `close` under reduced motion                                               | The sticky bar, its pick now Selected | Same                    |
 
 **One thread:** the TopBar and the Design page's sticky bar stay put through every move; the
 Design page's TopBar names Settings under its title, so the page says whose it is. **The outcome
