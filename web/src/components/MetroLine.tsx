@@ -146,6 +146,7 @@ export function Stop({
   count,
   fold,
   drop,
+  well = false,
   children,
 }: {
   stop: MetroStop;
@@ -157,6 +158,11 @@ export function Stop({
   fold?: Fold;
   /** Where the stop takes a dropped chip; none takes no drop. */
   drop?: StopDrop;
+  /**
+   * The Idea queue on a one-column board (ticket 517): one full-width well, its pill on top and
+   * what sits there under it, at the full width.
+   */
+  well?: boolean;
   children: ReactNode;
 }) {
   const reach = drop ? drop.reach(drop.target) : "idle";
@@ -212,7 +218,11 @@ export function Stop({
   );
   const section = cn(
     "relative flex gap-2 transition-opacity",
-    axis === "row" ? "w-40 shrink-0 flex-col items-center" : "items-start",
+    well
+      ? "flex-col items-stretch rounded-lg bg-shade-inset p-2"
+      : axis === "row"
+        ? "w-40 shrink-0 flex-col items-center"
+        : "items-start",
     reach === "out" && "opacity-40",
   );
   const beside = "grid min-w-0 flex-1 gap-1 self-stretch";
