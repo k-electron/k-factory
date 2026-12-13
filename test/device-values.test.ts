@@ -192,3 +192,28 @@ describe("edits held while the Host is lost (ticket 226)", () => {
     });
   });
 });
+
+describe("the last look at each Workspace (#350)", () => {
+  const look = { moveAt: 10, sessionAt: 5, running: ["s1"] };
+
+  it("outlives a reload, kept with a version, and a damaged look is dropped", async () => {
+    localStorage.setItem(
+      "k-factory.last-look",
+      JSON.stringify({ v: 1, value: { w1: look, w2: { moveAt: "soon" } } }),
+    );
+    const looks = await import("../web/src/lastLook.ts");
+    expect(looks.lastLooks()).toEqual({ w1: look });
+  });
+
+  it("goes with its Workspace", async () => {
+    localStorage.setItem(
+      "k-factory.last-look",
+      JSON.stringify({ v: 1, value: { w1: look, w2: look } }),
+    );
+    const looks = await import("../web/src/lastLook.ts");
+    looks.forgetLooksOfMissing(new Set(["w1"]));
+    expect(stored("k-factory.last-look")).toEqual({ v: 1, value: { w1: look } });
+    looks.forgetLooksOfMissing(new Set());
+    expect(localStorage.getItem("k-factory.last-look")).toBeNull();
+  });
+});

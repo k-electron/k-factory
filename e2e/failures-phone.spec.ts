@@ -151,6 +151,8 @@ test("a failed Workspace override says why", async ({ page }) => {
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
   const sheet = page.getByRole("dialog");
+  await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
+  await page.getByRole("option").first().click();
   await failing(page, "PUT", /\/api\/workspaces\/[^/]+\/overrides\/[^/]+$/);
   await sheet.getByLabel("Model").first().click();
   await page.getByRole("option").nth(1).click();

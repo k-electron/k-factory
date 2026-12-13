@@ -365,6 +365,9 @@ The rules behind the rows:
   open a Dialog (3.5).
 - **Check it on a phone** with the set at three times its size: the place's own content and its
   primary action stay in the first screen (5, 1.3).
+- **Side by side only where each value shows whole.** Several Selects for one thing (a Stage's
+  Launch options) stack one a row, each its label above, on a phone, and sit side by side from
+  768 px, so no value is cut.
 
 **Worked example: starting an Idea.** An Idea in the Idea queue is started on a Flow from its
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
@@ -409,20 +412,20 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.3 Choosing and acting
 
-| Component                    | Use when                                                                                                                        | Not when                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                            | A second action in the same view                             |
-| Button, outline or secondary | Other actions (Go to latest over the Reading view)                                                                              |                                                              |
-| Button, ghost                | Icon or dense actions inside a row                                                                                              | The only way to do something important                       |
-| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                            | The button that opens that dialog (outline with danger text) |
-| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
-| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                         | A setting                                                    |
-| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                      | Many options                                                 |
-| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                             | Two or three fixed options, which show (22); past about ten  |
-| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
-| Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
-| Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
+| Component                    | Use when                                                                                                                                                                            | Not when                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                | A second action in the same view                             |
+| Button, outline or secondary | Other actions (Go to latest over the Reading view)                                                                                                                                  |                                                              |
+| Button, ghost                | Icon or dense actions inside a row                                                                                                                                                  | The only way to do something important                       |
+| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                | The button that opens that dialog (outline with danger text) |
+| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance                                                     | Switching between different content                          |
+| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                                                                             | A setting                                                    |
+| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                                                                          | Many options                                                 |
+| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                                                                                 | Two or three fixed options, which show (22); past about ten  |
+| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types; for a pick that acts, an outline Button naming the verb opens it (Override a Stage) | About ten or fewer, which a Select shows                     |
+| Switch                       | An on/off setting that applies at once                                                                                                                                              | Inside a form with a Save                                    |
+| Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                                                                              | A setting that applies at once                               |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                                                                       | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
@@ -510,9 +513,10 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
 One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
-outranks them all, on every page. On the Session page, its own end (Exited, Stopped, a lost
-conversation) outranks Waiting's notice over the Reading view, which outranks Limited, since
-Waiting needs the Owner and Limited goes by itself. A failed action's Callout floats at its
+outranks them all, on every page. On the Session page, its own end (Stopped, Exited, its terminal gone) outranks a lost
+conversation, which outranks Waiting's notice over the Reading view, which outranks Limited,
+since Waiting needs the Owner and Limited goes by itself (ticket 174). On Home, a failed
+Update outranks Limited for the same reason (ticket 176). A failed action's Callout floats at its
 control and doesn't count against that, and neither does Go to latest (3.8). Context fill is
 the share of the model's whole window (`total_input_tokens` over `context_window_size`), the
 same for every model. Plan usage's words
@@ -627,6 +631,18 @@ Every list, page and panel specifies:
   line. A phone's board opens on the address's tab, else the line with a Session Waiting, else
   one with a Bell, in the board's order, else the line that moved last; it never switches by
   itself once open (ticket 452).
+- Under its counts, a card says what moved since this Device last showed the Workspace, in the
+  Caption style (1.2): "Since you last looked: 2 Moves, 1 Idea Done, 1 Session Exited". It counts
+  Moves of its Ideas (into Done counts as Done, not planned as a Move), its Ideas' Sessions
+  started, and those that Exited or Stopped; Closed is the Owner's own act, and Workspace
+  Sessions are left out. A look is what the Device saw, stamped by the Host (the newest Move and
+  Session start and the running Sessions), never its own clock. Home and a board take a look
+  after each draw while the page is visible, so what moved while the phone was locked shows when
+  it comes back. The words are counted once a visit and held, so nothing shifts under the Owner
+  (1.6, rule 3); with nothing moved, or on a Device's first visit, there is no line. On the
+  first draw only (rule 11), after the card has risen, each moved Idea's dot glides from its old
+  Stop to its new one (`decor-glide`); under reduced motion it fades in where it is (rule 8).
+  The board says nothing of it (ticket 350).
 - A phone's board gives a tab only to the Flows with work (an Idea on it not Done, or a Session
   that needs the Owner) and the Flow shown, in the board's order, as many as fit its width; the
   board measures them. Short of room the shown Flow keeps its tab first, then a Flow with a
@@ -699,14 +715,14 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
   the Idea exists, edits held while the Host can't be reached until they save, which Done
   stops are open per Workspace and Flow, whether a wide board's empty Flows are open per
   Workspace, which Idea sheet folds are folded, the last view, a scroll
-  place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
+  place, a notice dismissed on this device, the last look at each Workspace (3.8). Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
 - Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
   `COMPOSE_DRAFT_MAX_CHARS`, `IDEA_DRAFT_MAX_CHARS` and `HELD_EDIT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
-  the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
+  the Session is gone, a Workspace's Idea draft, open Done stops and last look once the Workspace (or that
   Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.
 - Never a secret: no token, password or key goes in browser storage.
 - All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read
