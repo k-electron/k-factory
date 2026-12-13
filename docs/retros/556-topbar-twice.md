@@ -42,3 +42,16 @@ rise. That case has its own test, a Move during the draw-in. **Call:** a 2 px gl
 can't be seen, so the app stays as it is; the Move test now waits for the first draw to end,
 and says so first (Red, then Green), so it measures the Move alone. It was fixed here, not run
 again.
+
+The second iPhone run failed the Sections test in `e2e/design-sections-phone.spec.ts`: its first
+section tap after opening Design changed nothing, the second sighting of issue 555. Its
+`openDesign` taps Show the design language right after the page loads, which is just the moment
+this PR fixes, so Design's page change now runs where before it was skipped. A tap during a page
+change's View Transition goes to neither page (ticket 189), and the test tapped as soon as the
+heading showed, while the page still crossed over. In ten WebKit runs on the diagnostic branch
+every tap came after the transition ended, and each landed. **Call:** that is how a View
+Transition works, so the app stays as it is. The test now waits for the page change to end, as
+`pageChanged` in `e2e/session.ts` does for the Session page, and first checked that it hadn't
+(Red, then Green). #555 leaves the order.
+
+**Change:** a test that taps on a page it just opened waits for the page change to end.
