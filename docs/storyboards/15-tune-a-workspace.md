@@ -68,15 +68,15 @@ and its first field, in the first screen, is where the Owner acts.
 
 ### Step 4: Home, without it
 
-| Part                | As built                                                                          | As designed                                                                                                                                        |
-| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Home, `/`                                                                         | Same                                                                                                                                               |
-| First screen        | The other Workspaces' cards; the deleted one simply isn't there                   | The deleted Workspace's card where it was, leaving: it fades out at `close` and the cards below glide up into its place (§1.6 rule 4, lists glide) |
-| Primary action      | Opening a Workspace (Intent 1)                                                    | Same: this Intent is done                                                                                                                          |
-| Actions beside it   | As Storyboard 14's step 1 as built                                                | As Storyboard 14's step 1 as designed                                                                                                              |
-| Way back            | Back returns to the deleted Workspace's settings, which finds no Workspace (#436) | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                  |
-| Decoration          | Home's wash                                                                       | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
-| Elevation and shade | Cards at `shadow-resting` (#399)                                                  | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
+| Part                | As built                                                                                          | As designed                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Home, `/`                                                                                         | Same                                                                                                                                               |
+| First screen        | The other Workspaces' cards; the deleted one simply isn't there                                   | The deleted Workspace's card where it was, leaving: it fades out at `close` and the cards below glide up into its place (§1.6 rule 4, lists glide) |
+| Primary action      | Opening a Workspace (Intent 1)                                                                    | Same: this Intent is done                                                                                                                          |
+| Actions beside it   | As Storyboard 14's step 1 as built                                                                | As Storyboard 14's step 1 as designed                                                                                                              |
+| Way back            | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436) | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                  |
+| Decoration          | Home's wash                                                                                       | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
+| Elevation and shade | Cards at `shadow-resting` (#399)                                                                  | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
 
 ## The moves
 
@@ -129,7 +129,6 @@ keep them.
 | 2    | The sheet's top edge can move as its content changes                                          | Fixed heights on a phone, scrolling inside                                                     | #191   |
 | 2, 3 | shadcn's own shadows                                                                          | `shadow-overlay`, `shade-band` header, `shadow-floating` lists                                 | #356   |
 | 2    | Set up is a default Button in the sheet                                                       | An outline Button; the sheet has no default                                                    | #355   |
-| 4    | Back after Delete returns to the deleted Workspace's settings                                 | Home in its place; Back never reaches it                                                       | #436   |
 | 2    | An Override's three Selects in one row, their values cut on a phone                           | Stacked one a row on a phone                                                                   | #357   |
 | 4    | The deleted card isn't drawn                                                                  | It leaves where it was and the cards below glide up                                            | #358   |
 

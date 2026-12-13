@@ -1,10 +1,11 @@
 import { Settings2 } from "lucide-react";
-import { useEffect } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { addressedIdeaSheet, FROM_BOARD } from "../ideaSheetPlace";
+import { afterPageChange } from "../pageTransition";
 import { closeTo, navigate, replaceRoute, stepWithin } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
@@ -42,7 +43,10 @@ export function WorkspacePage({
 }) {
   const phone = useIsPhone();
   const board = { page: "workspace", workspaceId: workspace.id, flow } as const;
-  const sheet = addressedIdeaSheet(board, ideaId, pane);
+  // Arriving at a sheet's address, as by Up from a Session, the board crosses over first and the
+  // sheet slides up over it once it has (ticket 422, design language §1.6 rule 5).
+  const crossedOver = useCrossedOver();
+  const sheet = addressedIdeaSheet(board, crossedOver ? ideaId : undefined, pane);
   const tab: FlowTabPlace = {
     shown: flow,
     show: (key) => stepWithin({ ...board, flow: key }),
@@ -115,4 +119,15 @@ export function WorkspacePage({
       />
     </div>
   );
+}
+
+/**
+ * False while the page arrives, true once it has crossed over (`afterPageChange`): drawn in the
+ * page change's frames, the board and an open sheet together held a frame for 140 to 255 ms
+ * headless (ticket 422).
+ */
+function useCrossedOver(): boolean {
+  const [crossed, setCrossed] = useState(false);
+  useEffect(() => afterPageChange(() => startTransition(() => setCrossed(true))), []);
+  return crossed;
 }
