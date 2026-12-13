@@ -67,10 +67,12 @@ Host dependencies for development: tmux and git.
 ## Tests
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
-  `test/fixtures/fake-claude.mjs` standing in for Claude Code. `test/fixtures/fake-gh.mjs`
-  stands in for GitHub, keeping each project's repo in `.fake-github.json` in its folder.
-  Tests read that file without the fake's lock, so every writer replaces it whole: written
-  beside it, then renamed over it.
+  `test/fixtures/fake-claude.mjs` standing in for Claude Code. It logs each launch, and tests
+  read that log (`test/fixtures/launch-log.ts`) while launches start, counting a launch by its
+  `.args` file, so `.args` is written last, beside its place and renamed in: a launch appears
+  whole. `test/fixtures/fake-gh.mjs` stands in for GitHub, keeping each project's repo in
+  `.fake-github.json` in its folder. Tests read that file without the fake's lock, so every
+  writer replaces it whole: written beside it, then renamed over it.
 - `e2e/`: the browser, against the production build. Phone first. A spec that drags a chip
   lets go only once the chip in the air says what the drop does, and drops on a stop clear of
   the board's bottom fifth, where a held chip scrolls the board.
