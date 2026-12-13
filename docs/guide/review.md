@@ -45,7 +45,8 @@ Prototype or Research
 ## Read its History and past conversations
 
 - **History**, near the bottom of the sheet, lists the Idea's Moves and each time a Session was
-  opened for it, in order, with the Route's name where one was taken.
+  opened for it, in order, with the Route's name where one was taken. Each row's time reads as
+  minutes or hours ago within a day, then as its date and time ("12 Dec, 09:30").
 - The running Session's row opens its page: read what the agent said in the Reading view (see
   [Answer](answer.md)).
 - **Recover** lists every conversation the Idea has had, newest first, each with its Stage, its
