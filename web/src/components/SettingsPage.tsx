@@ -53,7 +53,11 @@ export function SettingsPage({
   const firstDraw = useFirstDraw();
   return (
     <div className="flex h-full flex-col">
-      <TopBar title="Settings" onBack={() => navigate({ page: "home" })} />
+      <TopBar
+        title="Settings"
+        subtitle="k-factory"
+        onBack={() => navigate({ page: "home" })}
+      />
       <PageMain>
         <SettingsFirstDraw.Provider value={firstDraw}>
           <SettingsSection

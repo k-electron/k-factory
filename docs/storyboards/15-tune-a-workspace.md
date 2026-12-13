@@ -76,7 +76,7 @@ and its first field, in the first screen, is where the Owner acts.
 | Actions beside it   | As Storyboard 14's step 1 as built                              | As Storyboard 14's step 1 as designed                                                                                                              |
 | Way back            | None                                                            | Same                                                                                                                                               |
 | Decoration          | Home's wash                                                     | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
-| Elevation and shade | Cards on `shadow-sm`                                            | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
+| Elevation and shade | Cards at `shadow-resting` (#399)                                | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
 
 ## The moves
 

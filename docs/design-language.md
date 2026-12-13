@@ -417,7 +417,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   nothing behind (ADR 0044).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree; otherwise it puts the parent in the
-  current entry's place, so history never grows by Up (ticket 400). The phone's Back always
+  current entry's place, so history never grows by Up (ticket 400). A view or tab switched within
+  a place is that place's own step: Up goes back past it, and never leaves it behind the parent
+  (ticket 401). The phone's Back always
   undoes the last step. Each place's parent: Home has none; Settings and a Workspace's board go
   up to Home; a sheet or pane goes to the page under it (an Idea's sheet to its board, Recover to
   the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
@@ -429,7 +431,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 - **Sections of a long page.** A page the Owner comes to for one of many sections (the Design
   page) gives each section an address by its number, and its heading links to it. A Sections index
   of rows opens the page, each a link, under its part, with a filter (2, "Going into one of many
-  things"; 3.11); the page's sticky bar has a Sections link back to it. Going to a section
+  things"; 3.11). The index flows with the page, with no scroller of its own (2.4): a filter
+  shortens it, and what was below glides up (1.6, rule 4). The page's sticky bar has a Sections
+  link back to it, and its Light and Dark cross-fade the page (1.6, rule 6). Going to a section
   replaces the address, so Back and Up still leave the page in one step; it lands where the page's
   content starts, gliding within two screens and cross-fading past them (1.6). Never a Select.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job

@@ -32,7 +32,7 @@ item and then on the whole page.
 | Actions beside it   | As Storyboard 14's step 1                                                 | Same                                                                                                                                                                                                                           |
 | Way back            | None                                                                      | Same                                                                                                                                                                                                                           |
 | Decoration          | Home's wash                                                               | Same; none on the notice (§3.12, "never")                                                                                                                                                                                      |
-| Elevation and shade | Cards on `shadow-sm`                                                      | Cards at `shadow-resting`; the notice a flat band (§1.5)                                                                                                                                                                       |
+| Elevation and shade | Cards at `shadow-resting` (#399)                                          | Cards at `shadow-resting`; the notice a flat band (§1.5)                                                                                                                                                                       |
 
 ### Step 2: Settings, picking the k-factory tab
 
@@ -100,7 +100,6 @@ a failed Update, the notice brings the Owner there in one tap.
 | 1    | A failed Update shows only in Settings             | Home's notice with See the Update                                                           | #176   |
 | 2, 3 | Appearance and Version three screens down one page | The k-factory tab, Appearance and Version in its first screen; the Device remembers the tab | #359   |
 | 3    | An Appearance switch's parts may fade on their own | One View Transition, page and terminal together                                             | #192   |
-| 1    | Home's cards on `shadow-sm`                        | `shadow-resting`                                                                            | #356   |
 
 ## The walk
 

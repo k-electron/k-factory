@@ -35,6 +35,14 @@ import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
 import { NoIdeasYet } from "./NoIdeasYet";
 
+/** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
+export interface FlowTabPlace {
+  /** The line's key the address names, if any. */
+  shown: string | undefined;
+  /** Shows that line's tab as a step of its own, which the phone's Back undoes. */
+  show: (key: string) => void;
+}
+
 /**
  * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
  * each Idea as a chip at its stop on its own Flow's line. Tapping a chip opens the Idea's sheet.
@@ -45,7 +53,8 @@ import { NoIdeasYet } from "./NoIdeasYet";
  * dragged along their lines (#96). A line draws in on the board's first draw and when its tab is
  * first shown, and the selected tab's underline glides between tabs in its Flow's colour
  * (ticket 241). `sheet` says where the Idea sheet is, which the board keeps in its address
- * (ticket 267); without it the sheet is the Pipeline's own.
+ * (ticket 267), and `tab` which line's tab shows, kept there too (ticket 401); without them each
+ * is the Pipeline's own.
  */
 export function Pipeline({
   state,
@@ -53,12 +62,14 @@ export function Pipeline({
   vertical,
   currentIdeaId,
   sheet,
+  tab,
 }: {
   state: AppState;
   workspace: Workspace;
   vertical: boolean;
   currentIdeaId?: string;
   sheet?: IdeaSheetPlace;
+  tab?: FlowTabPlace;
 }) {
   const ownSheet = useLocalIdeaSheet();
   const place = sheet ?? ownSheet;
@@ -71,7 +82,7 @@ export function Pipeline({
   // The current Idea's Flow, while it's on one: its line is the one to show.
   const currentFlow =
     ideas.find((idea) => idea.id === currentIdeaId)?.flowId ?? undefined;
-  const [shown, setShown] = useState(
+  const [ownShown, setShown] = useState(
     () =>
       currentFlow ??
       lineToOpen(
@@ -86,12 +97,18 @@ export function Pipeline({
   const firstDraw = useFirstDraw();
   const shownBefore = useRef(new Set<string>());
   const [entering, setEntering] = useState<string>();
+  // The tab the address keeps, while the board has its line; else the one it opened on.
+  const shown =
+    tab?.shown !== undefined && lines.some((line) => lineKey(line) === tab.shown)
+      ? tab.shown
+      : ownShown;
   useEffect(() => {
     shownBefore.current.add(shown);
   }, [shown]);
   const pick = (key: string) => {
     setEntering(shownBefore.current.has(key) ? undefined : key);
-    setShown(key);
+    if (tab) tab.show(key);
+    else setShown(key);
   };
   // The panel stays beside the terminal as the current Idea moves onto another Flow.
   useEffect(() => {
