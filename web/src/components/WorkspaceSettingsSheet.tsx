@@ -1,3 +1,4 @@
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import {
@@ -18,7 +19,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  ComboboxTrigger,
 } from "@/components/ui/combobox";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
@@ -42,8 +42,8 @@ import { SavedTextField } from "./SavedTextField";
 import { SkillsSetupRow } from "./SkillsSetup";
 
 /**
- * A Workspace's own settings, titled with its name (ticket 357): its name, Skills setup while it
- * isn't done, the Stages whose Launch options it overrides, delete.
+ * A Workspace's own settings, titled with its name (ticket 357): its name, how Skills setup
+ * stands, the Stages whose Launch options it overrides, delete.
  * Each change that fails says why at its own field (tickets 170, 205).
  */
 export function WorkspaceSettingsSheet({
@@ -79,7 +79,7 @@ export function WorkspaceSettingsSheet({
             at={{ on: "workspace", id: workspace.id, field: "name" }}
             saved={workspace.name}
           />
-          <SkillsSetupRow workspace={workspace} />
+          <SkillsSetupRow workspace={workspace} sessions={state.sessions} />
           <Separator />
           <Overrides state={state} workspace={workspace} />
           <Separator />
@@ -195,13 +195,14 @@ function OverrideAStage({
       itemToStringLabel={(stage) => stage.name}
       onValueChange={(stage) => stage && onPick(stage)}
     >
-      <ComboboxTrigger
+      {/* An action that opens a list, so a Button in place of the Select-like trigger. */}
+      <ComboboxPrimitive.Trigger
         aria-label="Override a Stage"
         render={<HostButton variant="outline" className="w-full pointer-coarse:h-11" />}
       >
         <Plus /> Override a Stage
-      </ComboboxTrigger>
-      <ComboboxContent initialFocus={(openedBy) => openedBy !== "touch"}>
+      </ComboboxPrimitive.Trigger>
+      <ComboboxContent>
         <ComboboxInput placeholder="Filter Stages" aria-label="Filter Stages" />
         <ComboboxEmpty>No Stage matches.</ComboboxEmpty>
         <ComboboxList>
