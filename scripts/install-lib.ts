@@ -52,23 +52,14 @@ export function findPrerequisites(dirs: string[]): {
 
 /**
  * The Host's Claude Code, read from what `claude --version` printed (null when it couldn't run),
- * beside the pinned version k-factory is checked against (ADR 0053). The Host keeps running its
- * own; `differs` says when the two aren't the same release.
+ * beside the pinned version k-factory is checked against (ADR 0053). Sessions run the Host's own
+ * Claude Code, newer or not, so the line only names both and never warns (ADR 0054, issue 414).
  */
-export function claudeCodeOnHost(versionOutput: string | null): {
-  differs: boolean;
-  line: string;
-} {
+export function claudeCodeOnHost(versionOutput: string | null): string {
   const version = versionOutput === null ? null : versionOf(versionOutput);
   if (version === CLAUDE_CODE_VERSION)
-    return {
-      differs: false,
-      line: `${version}, the version k-factory is checked against`,
-    };
-  return {
-    differs: true,
-    line: `${version ?? "version unknown"}; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
-  };
+    return `${version}, the version k-factory is checked against`;
+  return `${version ?? "version unknown"}, k-factory is checked against ${CLAUDE_CODE_VERSION}`;
 }
 
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */

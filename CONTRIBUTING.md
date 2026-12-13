@@ -107,9 +107,10 @@ PR nor CI carries them.
 
 Build from shadcn/ui components in `web/src/components/ui/` (PRINCIPLES.md 11). To add one,
 copy it from the shadcn/ui registry (`new-york-v4`) and change its `cn` import to
-`@/lib/utils`. The Drawer is the one exception: it is shadcn's Base UI Drawer, copied from
-`base-nova` (`ui.shadcn.com/r/styles/base-nova/drawer.json`), since the Radix style's is built
-on the unmaintained `vaul` (ADR 0055); `shadcn add drawer` here would bring that one. A new
+`@/lib/utils`. The Drawer and the Combobox are the exceptions: they are shadcn's Base UI ones,
+copied from `base-nova` (`ui.shadcn.com/r/styles/base-nova/drawer.json`, `combobox.json`), since
+the Radix style's Drawer is built on the unmaintained `vaul` and its Combobox needs `cmdk`
+(ADR 0055); `shadcn add drawer` or `shadcn add combobox` here would bring those. A new
 dependency is the Owner's call: ADR 0055 records the Owner's approval of `@base-ui/react`.
 Check every change on a phone-sized screen first (PRINCIPLES.md 9).
 

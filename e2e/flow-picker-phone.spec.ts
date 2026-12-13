@@ -1,6 +1,9 @@
 /**
  * Ticket 253 (ADR 0047): an Idea in the Idea queue starts on a Flow picked from one list, with
  * one Start button whose words follow the pick, rather than a button per Flow. Phone first.
+ * Ticket 438: the list is a Combobox, since the Flows pass about ten at three times their number
+ * (design language §2, the worked example): its filter sits above the list and takes no focus
+ * when a tap opens it, so a phone's keyboard stays down.
  */
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -77,6 +80,36 @@ test("each Flow in the picker shows its colour dot, its name and its line", asyn
       .evaluate((dot) => getComputedStyle(dot).backgroundColor);
   const colours = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(dotColour));
   expect(new Set(colours).size).toBe(8);
+});
+
+test("a tap opens the Flows with the keyboard down, and typing in the filter narrows them", async ({
+  page,
+}) => {
+  const sheet = await openIdea(page);
+  await expect(sheet.getByRole("combobox", { name: "Flow" })).toHaveText(/^Grill/);
+  await expect(routeButtons(page)).toHaveText(["Start Grill"]);
+  await sheet.getByRole("combobox", { name: "Flow" }).tap();
+  await expect(page.getByRole("option")).toHaveCount(8);
+  const filter = page.getByRole("combobox", { name: "Filter", exact: true });
+  await expect(filter).toBeVisible();
+  // Nothing the Owner can type into has focus, so a phone shows no keyboard.
+  await expect(filter).not.toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.activeElement?.matches("input, textarea") ?? false,
+    ),
+  ).toBe(false);
+  await filter.tap();
+  await filter.fill("diag");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.getByRole("option", { name: /^Diagnose\b/ }).tap();
+  await expect(routeButtons(page)).toHaveText(["Start Diagnose"]);
+  await expect(sheet.getByRole("combobox", { name: "Flow", exact: true })).toHaveText(
+    /^Diagnose/,
+  );
+  // The pick closed the list and left the sheet open.
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(sheet).toBeVisible();
 });
 
 test("picking Small makes it Start Small, which starts the Small Flow with its Prompt typed", async ({
