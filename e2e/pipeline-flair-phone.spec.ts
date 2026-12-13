@@ -79,6 +79,9 @@ async function board(page: Page) {
     if (flowId) await h.api("POST", `/api/ideas/${id}/moves`, { flowId });
     return id;
   };
+  // An Idea on Diagnose, so it has a tab beside Grill's to switch to (ticket 499); first, so
+  // the board still opens on Grill, the Flow that moved last.
+  await add("Crash on launch", diagnose.id);
   const darkMode = await add("Dark mode", grill.id);
   await add("Search", grill.id);
   await add("Export");
