@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
@@ -900,7 +900,8 @@ describe("Sessions", () => {
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    rmSync(other, { recursive: true });
+    // Moved away in one step (issue 346): the new Idea's Issue is still opening in the folder.
+    renameSync(other, join(h.root, "moved-away"));
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
     const moved = await move(created.id, (await stage("Grill")).id);
     expect(moved.status).toBe(200);
@@ -917,7 +918,8 @@ describe("Sessions", () => {
     mkdirSync(other);
     const ws = await workspace(other);
     const created = await idea(ws.id);
-    rmSync(other, { recursive: true });
+    // Moved away in one step (issue 346): the new Idea's Issue is still opening in the folder.
+    renameSync(other, join(h.root, "moved-away"));
     writeFileSync(other, "not a folder");
     expect((await h.state()).workspaces[0]?.missing).toBe(true);
     expect((await move(created.id, (await stage("Grill")).id)).body.sessionId).toBeNull();
