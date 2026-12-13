@@ -17,3 +17,13 @@ it back. A test in `test/ci-setup.test.ts` holds the build's bootstrap line to t
 
 - An install made before this keeps its old `.runtime/osv-scanner-*` folder until uninstall,
   which removes the whole app folder. It is a few megabytes and changes nothing the Owner sees.
+
+## CI on this PR
+
+Red twice, on files this change doesn't touch:
+
+- The host-lost docs screenshot threw `ECONNREFUSED`: its placeholder-Home route asked the
+  stopped Host itself, so a poll in flight when the scene stopped the Host failed the test and
+  never reached the page. The route now refuses such a read as the Host would (Red, then Green).
+- A long-frame helper's own test counted a runner stall as 101 ms of work. Filed as #537, to be
+  ranked in the roadmap with the next PR that changes the order.

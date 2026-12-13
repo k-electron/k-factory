@@ -493,7 +493,10 @@ async function placeholderHome(page: Page) {
       .url()
       .replaceAll(encodeURIComponent(PLACEHOLDER_HOME), encodeURIComponent(h.root))
       .replaceAll(PLACEHOLDER_HOME, h.root);
-    const response = await route.fetch({ url });
+    // A Host that is down refuses the read, as it would the page's own: the host-lost scene
+    // stops it on purpose, and a poll can be in flight when it does.
+    const response = await route.fetch({ url }).catch(() => undefined);
+    if (!response) return route.abort("connectionrefused");
     const type = response.headers()["content-type"] ?? "";
     if (!type.includes("application/json")) return route.fulfill({ response });
     const body = (await response.text()).replaceAll(h.root, PLACEHOLDER_HOME);
