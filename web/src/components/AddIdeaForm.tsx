@@ -42,8 +42,17 @@ export function useAddIdea(workspaceId: string) {
   };
 }
 
-/** Drops an Idea into the board's Idea queue with one line. Notes can come later. */
-export function AddIdeaForm({ workspaceId }: { workspaceId: string }) {
+/**
+ * Drops an Idea into the board's Idea queue with one line. Notes can come later. `quiet` draws
+ * Add as an outline Button, where another action is the view's one default (ticket 355).
+ */
+export function AddIdeaForm({
+  workspaceId,
+  quiet = false,
+}: {
+  workspaceId: string;
+  quiet?: boolean;
+}) {
   const { title, setTitle, add, adding, host, ready } = useAddIdea(workspaceId);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -65,6 +74,7 @@ export function AddIdeaForm({ workspaceId }: { workspaceId: string }) {
         lineBeside={host.lineId}
         type="submit"
         size="icon"
+        variant={quiet ? "outline" : "default"}
         aria-label="Add Idea"
         busy={adding.busy}
         disabled={!ready}

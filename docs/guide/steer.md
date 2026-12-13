@@ -25,6 +25,10 @@ returns to the line before, and the address keeps the line, so a link opens the 
    under a Route says which
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
 
+On a phone the sheet rises from the bottom; swipe it down, or tap Close, to put it away. A
+swipe that starts in the sheet's content scrolls it until it is back at the top
+([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
+
 Routes are offered first, but any Move is allowed
 ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
 The History keeps the Route's name.
