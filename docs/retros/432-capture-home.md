@@ -20,6 +20,9 @@
   for Home now.
 - A neighbour spec (Back after creating a Workspace) fails about one run in four on main too;
   filed #443 rather than retried.
+- CI caught what the local runs missed: Add Idea arriving with the first Workspace pushed
+  `+ Workspace` and Settings aside, a shift the empty state's spec measures (0.0015 against
+  0.001). The button now keeps its place unseen while there is nowhere to add.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
@@ -47,3 +50,5 @@ the merge.
 
 - When a grill places a control in a shared bar (a TopBar, a foot band), read every open
   Storyboard and ticket that places one there first, and count the slots.
+- A control that comes and goes with the state runs the specs of the state change it rides on
+  (here the first Workspace's) before pushing, not only its own.

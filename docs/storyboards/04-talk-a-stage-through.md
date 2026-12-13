@@ -111,7 +111,6 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 | 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
 | 1→4   | Up draws the board and the sheet in one frame of 140 to 255 ms                           | Up crosses over with no frame blocking 100 ms (§1.6)                             | #422       |
 | 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
-| 1     | "No messages yet"                                                                        | §4's words for what shows here                                                   | #184       |
 | 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
 
 ## The walk
