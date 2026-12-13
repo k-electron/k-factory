@@ -265,7 +265,9 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Host unreachable                  | `ServerOff`                                        |
 | Ticket done / open                | `CircleCheck` / `CircleDashed`                     |
 | Carry on                          | `RotateCcw`                                        |
-| Recover / Save to a branch        | `LifeBuoy` / `GitBranch`                           |
+| Recover / a branch                | `LifeBuoy` / `GitBranch`                           |
+| PR open / merged / closed         | `GitPullRequest` / `GitMerge` / `GitPullRequestClosed` |
+| Opens GitHub in a new tab         | `ExternalLink`                                     |
 | Terminal view / Reading view      | `SquareTerminal` / `BookOpen`                      |
 | Start Session / Close Session     | `Play` / `Square`                                  |
 | Settings / Workspace settings     | `Settings` / `SlidersHorizontal`                   |
