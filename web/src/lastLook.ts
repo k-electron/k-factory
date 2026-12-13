@@ -40,12 +40,23 @@ const looks = deviceValue<Looks>({
 /** The looks kept now, outside a render. */
 export const lastLooks = (): Looks => looks.get();
 
+/** The looks kept, but only those of Workspaces in `present`. */
+function lookedAt(present: ReadonlySet<string>): Record<string, Look> {
+  return Object.fromEntries(
+    Object.entries(looks.get()).filter(([id]) => present.has(id)),
+  );
+}
+
+/** Drops the looks of Workspaces that have gone (design language 3.9). */
+export function forgetLooksOfMissing(present: ReadonlySet<string>): void {
+  const kept = lookedAt(present);
+  if (Object.keys(kept).length !== Object.keys(looks.get()).length) looks.set(kept);
+}
+
 /** Keeps what `state` shows of each of `workspaceIds` as its look, and drops gone Workspaces'. */
 function keepLooks(state: AppState, workspaceIds: readonly string[]): void {
   const present = new Set(state.workspaces.map((workspace) => workspace.id));
-  const next: Record<string, Look> = {};
-  for (const [id, look] of Object.entries(looks.get()))
-    if (present.has(id)) next[id] = look;
+  const next = lookedAt(present);
   for (const id of workspaceIds) if (present.has(id)) next[id] = lookAt(state, id);
   looks.set(next);
 }
