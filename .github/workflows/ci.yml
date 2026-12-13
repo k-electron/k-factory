@@ -101,11 +101,12 @@ jobs:
           fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
-      # Playwright's browser, cached on the lockfile, which pins Playwright.
+      # Playwright's browsers, cached on the lockfile, which pins Playwright, and on which
+      # browsers there are: Chromium, and WebKit for the Storyboard walks (ticket 284).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       # Every test runs headless, which launches Chromium's headless shell, so the full
       # Chrome for Testing isn't downloaded here.
       - run: pnpm test:e2e:install --with-deps --only-shell
@@ -116,6 +117,15 @@ jobs:
         with:
           name: playwright-results-${{ strategy.job-index }}
           path: test-results/
+          retention-days: 7
+      # Each Storyboard walk's pictures of its steps, light and dark, for the outside review
+      # (ADR 0048); kept here, never in the repo.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: storyboard-pictures-${{ strategy.job-index }}
+          path: test-results/storyboards/
+          if-no-files-found: ignore
           retention-days: 7
 
   # Each pull request that closes a ticket adds its retro (ticket 387): the body names the
