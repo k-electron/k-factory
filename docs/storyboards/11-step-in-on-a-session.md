@@ -77,7 +77,7 @@ it. No empty step: no confirmation of a Close, which Carry on undoes.
 From step 1, the Owner taps the Compose field, types and taps Send (Storyboard 4 draws the
 field). The message lands at the foot of the Reading view in the Owner's bubble and the view
 follows it into view (§3.8); the Session runs on, its Live light still travelling. As built and as
-designed: the same, 2 taps. While Waiting, the Answer card answers the question (Storyboard 3).
+designed: the same, 2 taps. While Waiting, the question is answered in the terminal (Storyboard 3).
 
 ### Carry on: from the Exited or Stopped notice
 
@@ -128,7 +128,7 @@ starts once it runs.
 | Loading     | The Session's page draws its TopBar at once (rule 5's first load); More is live from the first frame, since its rows need only the Session's Idea, which is already loaded                                                                                                                                                   |
 | Failed      | A Close that fails shows a Callout at More (§3.10), saying why, and the Owner stays on the Session's page. A failed Carry on shows its Callout at Carry on (ticket 170)                                                                                                                                                      |
 | Offline     | The Host lost: its notice outranks the Session's own (§3.2), which fades away until the Host answers. Up and More's Recover… stay live (they open places); Close Session is off, its row saying "Waits for the Host" under its words (ADR 0041). Send waits the same way, and what is typed is held on the Device (ADR 0050) |
-| Waiting     | The Reading view ends in the question and its Answer card, with Send answer (Storyboard 3); More and Close Session work as on a running Session. Stepping in by answering is Storyboard 3's way through                                                                                                                      |
+| Waiting     | The Reading view ends in the question, under the "Waiting for you" notice with Answer in terminal (Storyboard 3); More and Close Session work as on a running Session. Stepping in by answering is Storyboard 3's way through                                                                                                |
 | Wide screen | From 1024 px the Pipeline panel sits beside the Session (as built), its chip of this Idea Selected; a drag there Moves the Idea (Storyboard 6). The TopBar's More is the same, so a phone loses nothing (principle 5). A lost conversation on a wide screen is Storyboard 12's                                               |
 
 ## Gaps
