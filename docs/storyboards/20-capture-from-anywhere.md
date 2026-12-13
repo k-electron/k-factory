@@ -7,9 +7,8 @@ wherever the Owner is, in the same few taps, without leaving what they were look
 sets out the parts; the design language (`docs/design-language.md`) and the UX philosophy
 (`docs/ux-principles.md`) are the rules each part answers to.
 
-**Status:** not built (a future Storyboard, drawn as designed only). Nothing here has a screen, a
-walk or a ticket yet: the Owner picks it up when it is wanted, and its spec's first ticket files
-the gaps.
+**Status:** not built (a future Storyboard, drawn as designed only). Nothing here has a screen or a
+walk yet; #369 builds it, starting with a short grill on what this leaves open.
 
 ## The Intent
 
@@ -29,15 +28,15 @@ There is no as built: each step is drawn as designed only.
 
 ### Step 1: open the capture
 
-| Part                | As designed                                                                                                                                                                                                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Home, `/`, or the Session page, `/w/:id/s/:session`. The address `/capture` opens the capture over Home, for a bookmark or a home-screen shortcut                                                                                                                                 |
-| First screen        | On Home: the TopBar with an **Add Idea** icon Button (`Plus`, an icon alone, §1.7) at its trailing edge, once New Workspace has moved under the Workspace cards (ticket 260, §3.8). On the Session page: the TopBar as ticket 285 designs it, with **Add Idea…** in its More menu |
-| Primary action      | **Add Idea** (Button, ghost, icon, `aria-label="Add Idea"`) on Home; the **Add Idea…** row (DropdownMenuItem, `Plus`) in More on the Session page, since Send stays that page's one primary                                                                                       |
-| Actions beside it   | Everything already on the page; nothing moves for it                                                                                                                                                                                                                              |
-| Way back            | Nothing to go back from yet                                                                                                                                                                                                                                                       |
-| Decoration          | The icon Button's press (`decor-press`)                                                                                                                                                                                                                                           |
-| Elevation and shade | The TopBar as it is; the More menu at `shadow-floating`, `shade-raised` in dark                                                                                                                                                                                                   |
+| Part                | As designed                                                                                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Home, `/`, or the Session page, `/s/:id`. The address `/capture` opens the capture over Home, for a bookmark or a home-screen shortcut                                                                                                                                              |
+| First screen        | On Home: the TopBar with an **Add Idea** icon Button (`Plus`, an icon alone, §1.7) at its trailing edge, once New Workspace has moved under the Workspace cards (ticket 260, §3.8). On the Session page: the TopBar as Storyboard 2 designs it, with **Add Idea…** in its More menu |
+| Primary action      | **Add Idea** (Button, ghost, icon, `aria-label="Add Idea"`) on Home; the **Add Idea…** row (DropdownMenuItem, `Plus`) in More on the Session page, since Send stays that page's one primary                                                                                         |
+| Actions beside it   | Everything already on the page; nothing moves for it                                                                                                                                                                                                                                |
+| Way back            | Nothing to go back from yet                                                                                                                                                                                                                                                         |
+| Decoration          | The icon Button's press (`decor-press`)                                                                                                                                                                                                                                             |
+| Elevation and shade | The TopBar as it is; the More menu at `shadow-floating`, `shade-raised` in dark                                                                                                                                                                                                     |
 
 ADR 0047's check: a create action with no list under it on this page, so an icon Button in the
 TopBar ("A create action sits under its list" holds on the board, where the list is; here there is
@@ -104,20 +103,21 @@ unchanged, under the Dialog.
 
 ## The branches
 
-| State       | What the Owner sees, and the way on                                                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Empty       | No Workspace yet: the Add Idea Button isn't on Home; Home's own empty state leads to New Workspace (Storyboard 14)                                                       |
-| Loading     | Adding takes a moment: Add Idea shows its Spinner and stays where it is; the field keeps the words until the add lands                                                   |
-| Failed      | The add fails: a Callout under the field says why (§3.10), the words stay in the field and Add Idea tries again                                                          |
-| Offline     | The Host lost: the Dialog still opens and keeps the words as a draft; Add Idea is off, saying "Waits for the Host" (ADR 0041), and goes on its own once the Host is back |
-| Waiting     | A Session Waiting while the Dialog is up: the Dialog doesn't hide it; once it closes, the Waiting mark shows where it was (Storyboards 1 and 3)                          |
-| Wide screen | The Dialog centred at a phone's width, not stretched; a keyboard shortcut opens it from anywhere (ticket 186)                                                            |
+| State       | What the Owner sees, and the way on                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Empty       | No Workspace yet: the Add Idea Button isn't on Home; Home's own empty state leads to New Workspace (Storyboard 14)                                                                                                                                       |
+| Loading     | Adding takes a moment: Add Idea shows its Spinner and stays where it is; the field keeps the words until the add lands                                                                                                                                   |
+| Failed      | The add fails: a Callout under the field says why (§3.10), the words stay in the field and Add Idea tries again                                                                                                                                          |
+| Offline     | The Host lost: the Dialog still opens and keeps the words as a draft; Add Idea is off, saying "Waits for the Host" (ADR 0041). Once the Host answers, the Owner taps Add Idea: an add isn't held and sent by itself, since it creates (as Storyboard 10) |
+| Waiting     | A Session Waiting while the Dialog is up: the Dialog doesn't hide it; once it closes, the Waiting mark shows where it was (Storyboards 1 and 3)                                                                                                          |
+| Wide screen | The Dialog centred at a phone's width, not stretched; a key opens it from anywhere, one more in ticket 186's list of keys                                                                                                                                |
 
 ## Gaps
 
-None ticketed: this Storyboard is not built, and spec #280 leaves it out of scope. The spec that
-builds it files each step as a ticket, blocked by ticket 260 (New Workspace under the cards) and
-#285's TopBar.
+| Step    | As built                                                                          | As designed                                                                                              | Ticket     |
+| ------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
+| 1, 2, 3 | Not built: an Idea is added only from a Workspace's board                         | Add Idea on Home's TopBar and in the Session page's More, a Dialog with the Workspace picked, `/capture` | #369       |
+| 1       | Home's TopBar holds a filled `+ Workspace`; the Session page's TopBar has no More | New Workspace under the cards; More in the Session page's TopBar                                         | #260, #263 |
 
 ## The walk
 
