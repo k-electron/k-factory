@@ -24,7 +24,6 @@ import {
   lineToOpen,
   NO_FLOW_LINE,
 } from "../metro";
-import { landIn } from "../move";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { BoardDrag } from "./BoardDrag";
@@ -35,6 +34,7 @@ import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
 import { NoIdeasYet } from "./NoIdeasYet";
+import { QueueDragHint } from "./QueueDragHint";
 
 /** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
 export interface FlowTabPlace {
@@ -214,8 +214,6 @@ export function Pipeline({
         stages={state.stages}
         lines={new Map(lines.map((line) => [lineKey(line), line]))}
         chipFlow={chipFlow}
-        // Beside a terminal, it switches to the Session a drop opens; the board stays put (#94).
-        land={currentIdeaId === undefined ? () => {} : landIn}
       >
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">
@@ -228,6 +226,7 @@ export function Pipeline({
               >
                 <AddIdeaForm workspaceId={workspace.id} quiet={quietAdd} />
                 {ideas.length === 0 ? <NoIdeasYet /> : null}
+                {queued.length > 0 ? <QueueDragHint /> : null}
                 {queued.map(chip)}
               </Stop>
             </div>
