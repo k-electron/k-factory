@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import {
+  holdUpFirstDraw,
   longestBlockFromEntrance,
   longestBlockWhileCrossing,
   outsideTheRule,
@@ -147,8 +148,12 @@ async function upToTheSheet(page: Page, title: string) {
 }
 
 test("Up from a Session with a conversation crosses over to the board, then the sheet slides up over it", async ({
+  context,
   page,
 }) => {
+  // A loaded runner holds up the board's first draw, which comes before the crossover moves
+  // (design language 1.6, rule 10): the check counts the crossover from its first frame.
+  await holdUpFirstDraw(context, '[data-glide^="stop:"]');
   // Storyboard 4, step 1 to 4: a Grill's turn ends on its questions, in plain text.
   const world = worldOf(h);
   const alpha = await world.workspace("alpha");
