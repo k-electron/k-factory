@@ -123,6 +123,9 @@ jobs:
       - run: pnpm test:e2e:install --with-deps --only-shell
       # The Pixel 7 and desktop projects: every spec, or the plan's.
       - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
+      # Each failure's error context into the log, which can be read where artifacts can't.
+      - run: scripts/print-failures.sh
+        if: failure()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -169,6 +172,9 @@ jobs:
       - run: pnpm test:e2e:install --with-deps --only-shell
       # The iPhone project: every phone spec and walk, or the plan's.
       - run: node scripts/test-plan.ts --github --suite iphone --shard ${{ matrix.shard }}
+      # Each failure's error context into the log, which can be read where artifacts can't.
+      - run: scripts/print-failures.sh
+        if: failure()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
