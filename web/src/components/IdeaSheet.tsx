@@ -55,13 +55,7 @@ import {
   moveOffers,
   moveTargets,
 } from "../move";
-import {
-  ideaFlow,
-  ideaWhere,
-  moveLabel,
-  pickerValueOf,
-  placeLabel,
-} from "../place";
+import { ideaFlow, ideaWhere, moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";

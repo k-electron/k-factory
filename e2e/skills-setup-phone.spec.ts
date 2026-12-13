@@ -29,12 +29,32 @@ const TITLE = "Set up Matt's skills for this repo";
 const BODY =
   "The Stages' Prompts use them. Setup asks a few questions in the terminal, then writes the skills' config.";
 
-const offer = (page: Page): Locator =>
-  page.getByRole("status").filter({ hasText: TITLE });
+/** The notice's face that shows: it keeps both, the other hidden for its size (ticket 355). */
+const shownFace = (page: Page, words: string): Locator =>
+  page.getByRole("status").filter({
+    has: page.locator('[aria-hidden="false"]').getByText(words, { exact: true }),
+  });
 
-/** The row in the Workspace settings sheet that keeps the offer. */
-const settingsRow = (page: Page): Locator =>
-  page.getByRole("dialog").getByRole("group", { name: "Matt's skills: not set up" });
+const offer = (page: Page): Locator => shownFace(page, TITLE);
+
+/** The offer once Set up has started Skills setup's Session, which still runs (ticket 355). */
+const RUNNING = "Skills setup is running";
+
+const running = (page: Page): Locator => shownFace(page, RUNNING);
+
+/** The row in the Workspace settings sheet that keeps the offer, or says how setup stands. */
+const settingsRow = (page: Page, name = "Matt's skills: not set up"): Locator =>
+  page.getByRole("dialog").getByRole("group", { name });
+
+/** The names of the default (filled) Buttons that show on the page (design language 3.4). */
+function defaultButtons(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[data-slot="button"][data-variant="default"]')]
+      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+      .filter((el) => !el.closest('[inert], [aria-hidden="true"]'))
+      .map((el) => el.getAttribute("aria-label") || el.textContent?.trim() || ""),
+  );
+}
 
 function write(path: string, text: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -95,10 +115,76 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   const launch = h.launches().at(-1);
   expect(launch?.input ?? "").not.toContain("\r");
 
-  // Until setup has run, the offer is still there.
+  // Back on the board, the offer says setup is under way, and Open Session goes back to it
+  // (ticket 355).
+  const sessionId = sessionOf(page);
   await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
+  await expect(running(page)).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+  await expect(running(page).getByRole("button", { name: "Set up" })).toHaveCount(0);
+  await expect(running(page).getByRole("button", { name: "Not now" })).toHaveCount(0);
+  const open = running(page).getByRole("button", { name: "Open Session", exact: true });
+  await expect(open).toHaveAttribute("data-variant", "outline");
+  expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // Add Idea is the board's one default again once the offer is answered.
+  expect(await defaultButtons(page)).toEqual(["Add Idea"]);
+  await open.click();
+  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Skills setup");
+});
+
+test("a new board with the offer has one default Button, Set up; Add Idea waits as outline", async ({
+  page,
+}) => {
+  installSkill();
+  await page.goto(await workspaceAt());
   await expect(offer(page)).toBeVisible();
+  expect(await defaultButtons(page)).toEqual(["Set up"]);
+  await expect(page.getByRole("button", { name: "Add Idea" })).toHaveAttribute(
+    "data-variant",
+    "outline",
+  );
+  // Answered by Not now, Add Idea is the default again.
+  await offer(page).getByRole("button", { name: "Not now" }).click();
+  await expect(offer(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add Idea" })).toHaveAttribute(
+    "data-variant",
+    "default",
+  );
+});
+
+test("the offer's words change in place, with no layout shift, as setup starts and ends", async ({
+  page,
+}) => {
+  installSkill();
+  const address = await workspaceAt();
+  const workspaceId = address.split("/").at(-1) ?? "";
+  await page.goto(address);
+  await expect(offer(page)).toBeVisible();
+  const before = await offer(page).boundingBox();
+
+  // Set up from another Device: this board hears of it and changes its words where they are.
+  let sessionId = "";
+  const starting = await shiftDuring(page, async () => {
+    const { body } = await h.api<{ sessionId: string }>(
+      "POST",
+      `/api/workspaces/${workspaceId}/skills-setup`,
+    );
+    sessionId = body.sessionId;
+    await expect(running(page)).toBeVisible();
+  });
+  expect(starting).toBeLessThan(0.001);
+  expect((await running(page).boundingBox())?.height).toBeCloseTo(before?.height ?? 0, 0);
+
+  // Setup ends without writing its marks: the offer asks again, in the same place.
+  const ending = await shiftDuring(page, async () => {
+    await h.send(sessionId, "/exit");
+    await expect(offer(page)).toBeVisible({ timeout: 10_000 });
+  });
+  expect(ending).toBeLessThan(0.001);
+  const moved = (await recorded(page)).filter((each) => each.on !== "body");
+  expect(outsideTheRule(moved)).toEqual([]);
 });
 
 test("once setup has written its marks, the offer and its settings row are gone", async ({
@@ -119,6 +205,11 @@ test("once setup has written its marks, the offer and its settings row are gone"
   await expect(offer(page)).toHaveCount(0);
   await openSettings(page);
   await expect(settingsRow(page)).toHaveCount(0);
+  // Settings says it is done where Set up was (ticket 355).
+  await expect(settingsRow(page, "Matt's skills: set up")).toBeVisible();
+  await expect(
+    settingsRow(page, "Matt's skills: set up").locator("svg.lucide-circle-check"),
+  ).toBeVisible();
 });
 
 test("Not now hides the offer on every Device, and settings still offers Set up", async ({
@@ -149,6 +240,10 @@ test("Not now hides the offer on every Device, and settings still offers Set up"
 
   await openSettings(page);
   await expect(settingsRow(page)).toBeVisible();
+  // An outline Button: the sheet has no default (Storyboard 15, ticket 355).
+  await expect(
+    settingsRow(page).getByRole("button", { name: "Set up", exact: true }),
+  ).toHaveAttribute("data-variant", "outline");
   await settingsRow(page).getByRole("button", { name: "Set up", exact: true }).click();
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("/setup-matt-pocock-skills");
@@ -215,7 +310,7 @@ test("a Session Limited by the plan outranks the offer", async ({ page }) => {
   await expect(offer(page)).toHaveCount(0);
 });
 
-test("no offer, and no settings row, without the skill, with the folder missing, or once set up", async ({
+test("no offer, and no Set up row, without the skill, with the folder missing, or once set up", async ({
   page,
 }) => {
   // The skill isn't on the Host.
@@ -243,6 +338,7 @@ test("no offer, and no settings row, without the skill, with the folder missing,
   await expect(offer(page)).toHaveCount(0);
   await openSettings(page);
   await expect(settingsRow(page)).toHaveCount(0);
+  await expect(settingsRow(page, "Matt's skills: set up")).toBeVisible();
 });
 
 test("under reduced motion the offer only fades, in and out", async ({ page }) => {
