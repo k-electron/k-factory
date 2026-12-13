@@ -41,21 +41,21 @@ const ALLOWED_SHADOWS = [
 ];
 
 describe("depth comes from the elevation tokens", () => {
-  it("no web source outside components/ui names a shadow of its own", () => {
+  // Issue 399: shadcn's own files keep the rule too, so a control stands flat on its surface,
+  // its edge its border, and a vendored card rests at `shadow-resting`.
+  it("no web source, components/ui included, names a shadow of its own", () => {
     const own = new RegExp(OWN_SHADOW.source, "g");
-    const found = sourceFiles(WEB, /\.tsx?$/)
-      .filter((file) => !file.startsWith(VENDORED))
-      .flatMap((file) =>
-        readFileSync(file, "utf8")
-          .split("\n")
-          .flatMap((line, at) =>
-            // Words in a comment, such as "a static shadow", name no class.
-            [...(/^\s*(?:\*|\/\/|\/\*)/.test(line) ? [] : line.matchAll(own))]
-              .map(([shadow]) => shadow)
-              .filter((shadow) => !ALLOWED_SHADOWS.includes(shadow))
-              .map((shadow) => `${relative(WEB, file)}:${at + 1} ${shadow}`),
-          ),
-      );
+    const found = sourceFiles(WEB, /\.tsx?$/).flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, at) =>
+          // Words in a comment, such as "a static shadow", name no class.
+          [...(/^\s*(?:\*|\/\/|\/\*)/.test(line) ? [] : line.matchAll(own))]
+            .map(([shadow]) => shadow)
+            .filter((shadow) => !ALLOWED_SHADOWS.includes(shadow))
+            .map((shadow) => `${relative(WEB, file)}:${at + 1} ${shadow}`),
+        ),
+    );
     expect(found).toEqual([]);
   });
 
