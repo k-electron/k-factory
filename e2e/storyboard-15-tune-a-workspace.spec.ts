@@ -4,9 +4,12 @@ import { installSetupSkill, worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 15, Tune a Workspace (`docs/storyboards/15-tune-a-workspace.md`), as
- * built: the board, with Workspace settings in its first screen; the sheet, titled with the
- * Workspace's name, with Set up its one default (gap 355) and Delete Workspace in its first screen,
- * since it lists only the Overrides (ticket 357); the AlertDialog, whose
+      // Its title is the Workspace's name (ticket 357).
+      shows: { role: "dialog", name: "alpha" },
+      // Not now was said, so the sheet offers Set up, as an outline Button: the sheet has no
+      // default (ticket 355).
+      primary: null,
+      // Only the Overrides above it, none here (ticket 357).
  * Delete Workspace is destructive, so no default; and Home without the Workspace. 3 taps.
  */
 test.describe.configure({ timeout: 90_000 });
@@ -36,8 +39,9 @@ walkStoryboard({
       name: "Workspace settings",
       // Its title is the Workspace's name (ticket 357).
       shows: { role: "dialog", name: "alpha" },
-      // Not now was said, so the sheet offers Set up, a default Button (gap 355).
-      primary: { role: "button", name: "Set up" },
+      // Not now was said, so the sheet offers Set up, as an outline Button: the sheet has no
+      // default (ticket 355).
+      primary: null,
       // Only the Overrides above it, none here (ticket 357).
       next: { role: "button", name: "Delete Workspace" },
     },
