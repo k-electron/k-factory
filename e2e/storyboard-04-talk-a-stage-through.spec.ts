@@ -6,10 +6,10 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 4, Talk a Stage through (`docs/storyboards/04-talk-a-stage-through.md`),
  * as built, from a Grill Session's Reading view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
- * terminal, Enter on the recommended first option, then Reading again: 3). Five taps in all.
- * The way out to Move on (Up to the Idea's sheet, then its first Route: 2) joins the walk once
- * its moves hold §1.6: Up draws in one long frame (ticket 422), and the sheet redrew as a Move
- * left it (ticket 419).
+ * terminal, Enter on the recommended first option, then Reading again: 3), and the way out, Up
+ * (labelled Back, gap 262) to the Idea's sheet over its board, whose first Route is its default:
+ * six taps to the Move. The Route itself joins the walk once the sheet holds still as a Move
+ * leaves it (gap 419).
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -31,7 +31,7 @@ walkStoryboard({
     await h.send(session, "/grill-questions");
     await expect.poll(() => h.screen(session)).toContain("> ");
   },
-  budget: 5,
+  budget: 6,
   steps: [
     {
       name: "The questions in plain text",
@@ -72,6 +72,14 @@ walkStoryboard({
       name: "Back in the conversation",
       shows: { role: "region", name: "Reading view" },
       primary: { role: "button", name: "Send" },
+      // Up, its arrow still labelled Back (gap 262).
+      next: { role: "button", name: "Back" },
+    },
+    {
+      name: "The Idea's sheet",
+      shows: { role: "heading", name: "Share sheet", level: 2 },
+      // Claude Code has handed the turn back: the first Route is the sheet's default.
+      primary: { role: "button", name: "Move to Spec" },
     },
   ],
 });
