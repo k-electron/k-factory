@@ -48,6 +48,9 @@ async function stallMidFrame(
       }
     }, 0);
   });
+  // A busy runner can be late to the first hold: the CI run that found issue 537 was about
+  // 150 ms late, and the task's work until then counted as a long frame.
+  await sleep(200);
   for (let pulse = 0; pulse < 5; pulse++) {
     for (const pid of pids) process.kill(pid, "SIGSTOP");
     await sleep(150);
