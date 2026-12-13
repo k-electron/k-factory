@@ -113,16 +113,16 @@ the hairline says whether it is still working.
 
 ## Gaps
 
-| Step | As built                                                                                    | As designed                                                                                 | Ticket     |
-| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
-| 2    | The sheet opens on its fields; the Session is in History, 1.8 screens down; no latest reply | The Session row first, with its latest reply                                                | #179       |
-| 2    | Two default Buttons; three controls to one Session; the manual open always open             | One default by the Session's state; one way to the Session; the manual open folded          | #257       |
-| 1–3  | A Session idle at its input looks like one at work                                          | Working, or the turn handed back, in the dot, the light and words                           | #354       |
-| 3    | The title cut to a word; the view switch icon-only, 36 px, in the top corner                | The chip face as the title on up to two lines; Reading and Terminal in words at the foot    | #262       |
-| 3    | Back goes to the board; More holds only Add Idea…                                           | Up to the Idea's sheet; More with Recover… and Close Session                                | #262, #263 |
-| 3    | A notice or a view switch can move the Session                                              | The Session page holds still                                                                | #190       |
-| 2    | Row icons at 32 px                                                                          | 44 px on a coarse pointer                                                                   | #175       |
-| 2, 3 | Flat but for shadcn's shadows                                                               | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351       |
+| Step | As built                                                                                                                        | As designed                                                                                 | Ticket     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
+| 2    | The sheet opens on its fields; the Session is in History, 1.8 screens down; no latest reply                                     | The Session row first, with its latest reply                                                | #179       |
+| 2    | Two default Buttons; three controls to one Session; the manual open always open                                                 | One default by the Session's state; one way to the Session; the manual open folded          | #257       |
+| 1–3  | A Session idle at its input looks like one at work                                                                              | Working, or the turn handed back, in the dot, the light and words                           | #354       |
+| 3    | The title cut to a word; the view switch icon-only, 36 px, in the top corner                                                    | The chip face as the title on up to two lines; Reading and Terminal in words at the foot    | #262       |
+| 3    | Back goes to the board; More holds only Add Idea…, beside the view switch's two icons, three icon actions where §3.1 allows two | Up to the Idea's sheet; More with Recover… and Close Session; the view switch at the foot   | #262, #263 |
+| 3    | A notice or a view switch can move the Session                                                                                  | The Session page holds still                                                                | #190       |
+| 2    | Row icons at 32 px                                                                                                              | 44 px on a coarse pointer                                                                   | #175       |
+| 2, 3 | Flat but for shadcn's shadows                                                                                                   | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351       |
 
 ## The walk
 

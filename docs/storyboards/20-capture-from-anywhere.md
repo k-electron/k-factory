@@ -133,4 +133,5 @@ unchanged, under the Dialog.
 `e2e/storyboard-20-capture-from-anywhere.spec.ts`, one walk per way in. From Home: 2 taps, at the
 budget; its first step's default is still `+ Workspace` (gap 260). From the bookmark: 1 tap, at the
 budget, landing at `/` with the Dialog over Home. From a Session page: 3 taps, at the budget, with
-Send still the page's one default under the open menu.
+the menu modal while it is up, so no default shows under it, and a tap outside it only
+closes it.
