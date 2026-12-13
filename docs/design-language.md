@@ -572,7 +572,11 @@ Every list, page and panel specifies:
 - A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and
   labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
   request lands and shows a failure inside it.
-- A busy control is disabled and shows a Spinner after 1 s; what the Owner typed stays.
+- A busy control is off at once and tells a screen reader it is on its way (`aria-busy`). After
+  1 s a Spinner shows just before its words, which stay, so nothing moves; an icon button's icon
+  turns into the Spinner. Of a group that shares one request, such as an Idea's Routes, only the
+  one pressed spins; the others are off. What the Owner typed stays. A wait whose layout is known
+  shows a Skeleton of it after 1 s instead (2.2).
 - A control whose action needs the Host is off while the Host can't be reached, and says it
   waits for the Host (3.3); it is never left to fail. What only the Device does stays live.
 

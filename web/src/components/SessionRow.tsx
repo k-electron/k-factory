@@ -83,7 +83,7 @@ export function SessionRow({
             <HostButton
               variant="outline"
               className="pointer-coarse:h-11"
-              disabled={carrying.busy}
+              busy={carrying.busy}
               onClick={() => void carrying.carryOn()}
             >
               <RotateCcw /> Carry on
@@ -98,7 +98,7 @@ export function SessionRow({
                 size="icon"
                 className="pointer-coarse:size-11"
                 aria-label={state === "running" ? "Stop Session" : "Close Session"}
-                disabled={stopping.busy}
+                busy={stopping.busy}
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >
                 <Square />

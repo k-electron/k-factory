@@ -103,7 +103,11 @@ export function NewWorkspaceDialog({
           </FieldGroup>
           <DialogFooter>
             <Callout error={creating.error}>
-              <HostButton type="submit" disabled={creating.busy || folder === undefined}>
+              <HostButton
+                type="submit"
+                busy={creating.busy}
+                disabled={folder === undefined}
+              >
                 Create Workspace
               </HostButton>
             </Callout>
