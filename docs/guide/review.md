@@ -74,5 +74,5 @@ The agent's branch and pull request are in the Workspace's repo on GitHub, besid
 Issue. Once the pull request says it closes the Issue ("Closes #43" in its description), the
 sheet's **On GitHub** rows lead to both: tap **PR** to review it there as you would any pull
 request, or the branch to browse its code. k-factory reads them on each sync with GitHub
-([ADR 0055](../adr/0055-an-ideas-pull-request-is-the-one-that-closes-its-issue.md)); if several
+([ADR 0056](../adr/0056-an-ideas-pull-request-is-the-one-that-closes-its-issue.md)); if several
 pull requests close it, the sheet shows an open one first, then a merged one.
