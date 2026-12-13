@@ -124,13 +124,18 @@ export function outsideTheRule(all: Motion[]): string[] {
 /**
  * The layout shift `act` causes, summed over every shift and not only those CLS counts: the
  * Owner's rule covers shifts right after a tap too. Under 0.001 means nothing moved.
+ *
+ * It starts watching once the page has drawn two frames, so a change laid out before `act` but
+ * drawn after the watch began, as a field that grew under typing is on a loaded runner, isn't
+ * counted as the act's (#494).
  */
 export async function shiftDuring(
   page: Page,
   act: () => Promise<void>,
   settleMs = 600,
 ): Promise<number> {
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
     const w = window as unknown as { __shift: number };
     w.__shift = 0;
     new PerformanceObserver((list) => {
