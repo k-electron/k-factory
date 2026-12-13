@@ -11,7 +11,8 @@
 # change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
 # other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
 # test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
-# everything. `check` passes when the plan ran and no other job failed.
+# everything. `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
+# `check` passes when the plan ran and no other job failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -117,9 +118,23 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # Each pull request that closes a ticket adds its retro (ticket 387): the body names the
+  # tickets, the merge commit holds docs/retros/. Skipped on main, where each PR was checked.
+  retros:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/bootstrap.sh
+      # The body goes in through the environment, never into the script's text.
+      - env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: .runtime/bin/node scripts/retro-check.ts
+
   check:
     if: always()
-    needs: [plan, static, unit, e2e]
+    needs: [plan, static, unit, e2e, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -128,7 +143,7 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "plan, static, unit and e2e: $RESULTS"
+          echo "plan, static, unit, e2e and retros: $RESULTS"
           [ "$PLAN" = success ] || exit 1
           for result in $RESULTS; do
             [ "$result" = success ] || [ "$result" = skipped ] || exit 1
