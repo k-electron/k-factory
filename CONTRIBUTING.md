@@ -144,6 +144,11 @@ shard, up to four. The run's summary on GitHub says what was picked and why.
 Every run on `main` runs everything. The pre-push check runs the same plan for each pushed
 commit (ticket 312), lint included, but leaves every browser spec it didn't touch to GitHub.
 
+CI's `retros` job fails a pull request whose body closes a ticket (`Closes #n`) but which adds
+no retro named for one of the tickets it closes, `docs/retros/<n>-<slug>.md`, n padded to three
+digits (ticket 387, `scripts/retro-check.ts`). The `check` job needs it, so `pnpm pr:gate`
+waits on it too. A PR that closes no ticket, such as a config change, needs none.
+
 A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
 (the repo's delete-on-merge setting is on), and the local branch and its worktree are removed
 with the merge, never in a later cleanup.
