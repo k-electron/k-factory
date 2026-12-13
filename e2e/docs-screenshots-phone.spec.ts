@@ -236,6 +236,16 @@ const SCENES: Scene[] = [
       await page.getByRole("tab", { name: /^Grill/ }).click();
       await blur(page);
       await h.down();
+      // A read that goes out while the Host is down is refused, as it would be without the
+      // placeholder Home in the way: the page learns the Host is gone, and nothing throws.
+      expect(
+        await page.evaluate(() =>
+          fetch("/api/state").then(
+            () => "answered",
+            () => "refused",
+          ),
+        ),
+      ).toBe("refused");
       await expect(hostNotice(page)).toContainText("Last read just now");
     },
   },
