@@ -144,3 +144,21 @@ test("with reduced motion, the sheet fades in and a swipe closes it, and it neve
   );
   expect(panel.flatMap((each) => each.properties)).toContain("opacity");
 });
+
+test("at rest a phone's sheet carries no transform, so WebKit cuts nothing in it by a fraction of a pixel", async ({
+  page,
+}) => {
+  // Storyboards 2 and 3 failed in WebKit with Open Session and Answer "in view" at a ratio of
+  // 0.9999: WebKit maps a clip through a transformed sheet a 64th of a pixel short. The sheet
+  // moves by transform only while it opens, closes or follows a finger.
+  const { chip } = await board(page);
+  const sheet = await openSheet(page, chip);
+  await expect
+    .poll(() =>
+      sheet.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { transform: style.transform, willChange: style.willChange };
+      }),
+    )
+    .toEqual({ transform: "none", willChange: "auto" });
+});
