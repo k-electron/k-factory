@@ -49,7 +49,9 @@ test("with no Overrides, the sheet says every Stage follows the Pipeline, Delete
   await page.goto(`${h.base}/w/${id}/settings`);
   const sheet = sheetOf(page);
   await expect(sheet.getByText("Every Stage follows the Pipeline.")).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Override a Stage" })).toBeInViewport();
+  await expect(
+    sheet.getByRole("combobox", { name: "Override a Stage" }),
+  ).toBeInViewport();
   await expect(sheet.getByRole("button", { name: "Delete Workspace" })).toBeInViewport({
     ratio: 1,
   });
@@ -67,7 +69,7 @@ test("picking Build adds its row; sonnet saves an Override; the Pipeline's value
   await page.goto(`${h.base}/w/${id}/settings`);
   const sheet = sheetOf(page);
 
-  await sheet.getByRole("button", { name: "Override a Stage" }).click();
+  await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
   await page.getByRole("option", { name: /^Build\b/ }).click();
   const row = rowOf(sheet, "Build");
   await expect(row).toBeVisible();
@@ -83,7 +85,7 @@ test("picking Build adds its row; sonnet saves an Override; the Pipeline's value
   await expect.poll(() => overridesOf(id)).toEqual({ [build.id]: { model: other } });
 
   // Build is no longer offered, since it has its row.
-  await sheet.getByRole("button", { name: "Override a Stage" }).click();
+  await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
   await expect(page.getByRole("option", { name: /^Grill\b/ })).toBeVisible();
   await expect(page.getByRole("option", { name: /^Build\b/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
