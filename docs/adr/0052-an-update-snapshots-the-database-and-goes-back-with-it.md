@@ -20,6 +20,11 @@ was missing was a way back.
   could miss it. A new install, or a database already up to date, takes none. When the Snapshot
   can't be written, nothing migrates and the server doesn't start: migrating with no way back is
   what this decision exists to prevent.
+- **A database newer than the code is refused** (ticket 330). When `user_version` is above
+  the number of migrations the code knows, the Store throws before any Snapshot or migration,
+  naming both schemas, `backups/` and docs/setup.md, and the server prints that one line and
+  exits 1. Not a read-only mode: every page writes, and a half-working app is worse than a
+  clear stop. The phone shows the Host as unreachable (ADR 0040); the log says why.
 - The Store takes it, not the updater: migrations run when the server opens the database, after
   an Update, a manual pull or a Dev restart alike, and only the Store sees all three.
 - The Snapshots live inside the data folder (PRINCIPLES.md 10), so `uninstall --purge` removes
