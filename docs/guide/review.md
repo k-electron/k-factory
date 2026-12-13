@@ -8,20 +8,28 @@ that it went well. The words in bold are defined in the [glossary](../../GLOSSAR
 
 On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
 
-<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, with Move to Review at the top, its Stage, Title, Notes and Issue, and three Tickets, one ticked, one open and one locked while it waits on another" src="../screenshots/idea-sheet-light.png" width="300">
+<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then Move to Review, its Stage, and its Tickets folded under their count, 1 of 3 done" src="../screenshots/idea-sheet-light.png" width="300">
 
-From the top:
+It is in the order you use it, what the agent did first:
 
 1. Its title, Stage and Workspace.
-2. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)).
-3. **Stage**, **Title** and **Notes**, which you can change here.
-4. **Issue**: the number of its Issue in the Workspace's repo on GitHub, where its spec and
-   discussion live.
+2. **Its latest Session**: whether it is running, waiting for you or has ended, its Stage and
+   model, and the first three lines of the agent's latest reply. **Read more** opens the whole
+   conversation in the Reading view; **Open Session** opens its page (**Answer** while it is
+   waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
+   on this row too.
+3. A change that wasn't applied, if GitHub kept its own value (see [Intervene](intervene.md)).
+4. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
+   and the **Stage** picker.
+5. Its progress: its Tickets and its Child Ideas (below).
+6. **Title**, **Notes** and **Issue**: the number of its Issue in the Workspace's repo on
+   GitHub, where its spec and discussion live.
 
 ## Check its Tickets
 
-When the agent has split the work into sub-issues, the sheet lists them as **Tickets**, in
-GitHub's order, with how many are done
+When the agent has split the work into sub-issues, the sheet lists them as **Tickets**, under
+its Routes, in GitHub's order, with how many are done. Tap **Tickets** to fold the list to its
+count; this phone or laptop remembers it for every Idea
 ([ADR 0015](../adr/0015-an-ideas-tickets-are-read-from-its-issues-sub-issues.md)).
 
 - A ticked Ticket is closed on GitHub.
@@ -39,6 +47,9 @@ Prototype or Research
 
 - The parent's chip says how many of its children are done, and its sheet how many are still
   open.
+- The parent's sheet lists its children under **Children**, with GitHub's count, under its
+  Tickets: each row shows the child's Flow, where it is and what it waits on. Tap a row to open
+  that child's sheet. Close goes back to the board. Fold the list as you fold the Tickets.
 - A child's chip names its parent. One blocked by an open issue is locked, and its sheet says
   what it waits on; it can be Moved once that issue closes.
 
@@ -47,8 +58,8 @@ Prototype or Research
 - **History**, near the bottom of the sheet, lists the Idea's Moves and each time a Session was
   opened for it, in order, with the Route's name where one was taken. Each row's time reads as
   minutes or hours ago within a day, then as its date and time ("12 Dec, 09:30").
-- The running Session's row opens its page: read what the agent said in the Reading view (see
-  [Answer](answer.md)).
+- The latest Session's controls are on its row at the top of the sheet; History keeps the
+  record, with controls only for an older Session.
 - **Recover** lists every conversation the Idea has had, newest first, each with its Stage, its
   state and its last reply. Open one to read it in the Reading view, and carry on in it from
   there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
