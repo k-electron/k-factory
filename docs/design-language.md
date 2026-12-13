@@ -44,8 +44,8 @@ stands on the `status-attention-muted` wash, its icon and title in `status-atten
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
 destroying button's. A notice in danger is failing work and says `role="alert"`, so a warning drawn
 in danger fails `test/theme.test.ts`. Overlays dim the page with one `overlay` token, black at
-50% in both Appearances, so a dialog over a sheet stands apart in dark too (ticket 476; the Sheet
-takes it with #404). A part of a
+50% in both Appearances, so a dialog over a sheet stands apart in dark too: the Dialog, the
+AlertDialog, the Sheet and the phone's swipe-down Drawer all take it (tickets 476 and 404). A part of a
 page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
 does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
