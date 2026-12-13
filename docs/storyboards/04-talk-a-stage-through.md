@@ -85,11 +85,11 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## The budget
 
-| Counted from                      | As built                                                                                       | As designed                                                                                                                                   |
-| --------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Session page, per plain turn  | 2 taps: the field (1), Send (1), and the typing                                                | 2 taps: the field (1), Send (1), and the typing                                                                                               |
-| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1); 3 on the recommended first option, with no ↓              | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
-| The Session page, to Move on      | 3 taps: Back (1), the chip (1), the Route (1), plus a tab when the board opens on another Flow | 2 taps: Up (1), the Route (1)                                                                                                                 |
+| Counted from                      | As built                                                                                                                        | As designed                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Session page, per plain turn  | 2 taps: the field (1), Send (1), and the typing                                                                                 | 2 taps: the field (1), Send (1), and the typing                                                                                               |
+| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1); 3 on the recommended first option, with no ↓ | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
+| The Session page, to Move on      | 3 taps: Back (1), the chip (1), the Route (1), plus a tab when the board opens on another Flow                                  | 2 taps: Up (1), the Route (1)                                                                                                                 |
 
 ## The branches
 
