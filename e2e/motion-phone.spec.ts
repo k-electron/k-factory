@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -177,25 +178,27 @@ test("a Move carries the chip down from Grill to Spec, moving only its transform
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("a Move while the line still draws in carries the chip in one slide, whatever renders after it", async ({
-  page,
-}) => {
-  // Everything that animates plays at a tenth of its speed, so the line's Stops are still
-  // rising when the Move lands, and the renders that follow it (its Session, its sync) come
-  // while they rise (#316).
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
-  const { move } = await board(page);
-  await move("Spec");
-  const moved = page
-    .getByRole("region", { name: "Spec", exact: true })
-    .getByRole("button", { name: "Faster sync", exact: true });
-  await expect(moved).toHaveAccessibleDescription(/Not synced yet/);
-  await expect(moved).not.toHaveAccessibleDescription(/Not synced yet/);
-  const chipSlides = (await scripted(page)).filter((each) => each.on === "Faster sync");
-  expect(chipSlides).toHaveLength(1);
-});
+test(
+  "a Move while the line still draws in carries the chip in one slide, whatever renders after it",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // Everything that animates plays at a tenth of its speed, so the line's Stops are still
+    // rising when the Move lands, and the renders that follow it (its Session, its sync) come
+    // while they rise (#316).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+    const { move } = await board(page);
+    await move("Spec");
+    const moved = page
+      .getByRole("region", { name: "Spec", exact: true })
+      .getByRole("button", { name: "Faster sync", exact: true });
+    await expect(moved).toHaveAccessibleDescription(/Not synced yet/);
+    await expect(moved).not.toHaveAccessibleDescription(/Not synced yet/);
+    const chipSlides = (await scripted(page)).filter((each) => each.on === "Faster sync");
+    expect(chipSlides).toHaveLength(1);
+  },
+);
 
 test("opening and closing a Sheet moves only transform, opacity and colour, and shifts nothing", async ({
   page,

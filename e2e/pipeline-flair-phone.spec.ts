@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour, PRIMER_BACKGROUND } from "./colour.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import {
   holdUpFirstDraw,
   longestBlockDuring,
@@ -334,126 +335,131 @@ const allFaded = (line: Locator) =>
     .evaluateAll((all) => all.every((glow) => getComputedStyle(glow).opacity === "0"));
 
 for (const end of ["drop", "cancel"] as const) {
-  test(`while a chip is held, reachable Stops glow in the Flow's colour; a ${end} fades the glow`, async ({
-    page,
-  }) => {
-    const { grill, line } = await board(page);
-    await page.waitForTimeout(900);
-    const chip = page.getByRole("button", { name: "Dark mode", exact: true });
-    await expect(chip).not.toHaveAccessibleDescription(/Not synced yet/);
-    const spec = line
-      .getByRole("region", { name: "Spec", exact: true })
-      .locator("[data-stop]");
-    let ended = async () => {};
-    const shift = await shiftDuring(page, async () => {
-      const held = await holdAndCarry(page, chip, spec);
-      ended = held[end];
-      await expect(spec).toHaveAttribute("data-reachable", "");
-    });
-    expect(shift).toBeLessThan(0.001);
-    const during = await glows(line);
-    // Only the reachable Stops glow, and some don't: the rest dim as before (3.6).
-    expect(during.filter((each) => each.reachable).length).toBeGreaterThan(0);
-    expect(during.filter((each) => !each.reachable).length).toBeGreaterThan(0);
-    for (const each of during) expect(each.on, `${each.stop}`).toBe(each.reachable);
-    const lit = line.locator('[data-slot="reach-glow"][data-on]').first();
-    await expect(lit).toHaveCSS("opacity", "1");
-    expect(await lit.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-      await computedColour(
-        page,
-        `color-mix(in oklch, var(--flow-${grill.color}) calc(var(--decor-wash-alpha) * 100%), transparent)`,
-      ),
-    );
+  test(
+    `while a chip is held, reachable Stops glow in the Flow's colour; a ${end} fades the glow`,
+    chromiumOnly(THROUGH_CDP),
+    async ({ page }) => {
+      const { grill, line } = await board(page);
+      await page.waitForTimeout(900);
+      const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+      await expect(chip).not.toHaveAccessibleDescription(/Not synced yet/);
+      const spec = line
+        .getByRole("region", { name: "Spec", exact: true })
+        .locator("[data-stop]");
+      let ended = async () => {};
+      const shift = await shiftDuring(page, async () => {
+        const held = await holdAndCarry(page, chip, spec);
+        ended = held[end];
+        await expect(spec).toHaveAttribute("data-reachable", "");
+      });
+      expect(shift).toBeLessThan(0.001);
+      const during = await glows(line);
+      // Only the reachable Stops glow, and some don't: the rest dim as before (3.6).
+      expect(during.filter((each) => each.reachable).length).toBeGreaterThan(0);
+      expect(during.filter((each) => !each.reachable).length).toBeGreaterThan(0);
+      for (const each of during) expect(each.on, `${each.stop}`).toBe(each.reachable);
+      const lit = line.locator('[data-slot="reach-glow"][data-on]').first();
+      await expect(lit).toHaveCSS("opacity", "1");
+      expect(await lit.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+        await computedColour(
+          page,
+          `color-mix(in oklch, var(--flow-${grill.color}) calc(var(--decor-wash-alpha) * 100%), transparent)`,
+        ),
+      );
 
-    await ended();
-    await expect.poll(() => allFaded(line)).toBe(true);
-    const glowMoves = (await recorded(page)).filter((each) => each.on === "reach-glow");
-    expect(glowMoves.length).toBeGreaterThan(0);
-    for (const move of glowMoves) expect(move.properties).toEqual(["opacity"]);
-    expect(outsideTheRule(await recorded(page))).toEqual([]);
-  });
+      await ended();
+      await expect.poll(() => allFaded(line)).toBe(true);
+      const glowMoves = (await recorded(page)).filter((each) => each.on === "reach-glow");
+      expect(glowMoves.length).toBeGreaterThan(0);
+      for (const move of glowMoves) expect(move.properties).toEqual(["opacity"]);
+      expect(outsideTheRule(await recorded(page))).toEqual([]);
+    },
+  );
 }
 
-test("under reduced motion the line fades in together at close, the underline cross-fades and the glow fades", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { line } = await board(page);
-  await page.waitForTimeout(500);
-  const all = await entered(page);
-  expect(all.length).toBeGreaterThan(0);
-  for (const each of all)
-    expect(each).toEqual(
-      expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
-    );
+test(
+  "under reduced motion the line fades in together at close, the underline cross-fades and the glow fades",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { line } = await board(page);
+    await page.waitForTimeout(500);
+    const all = await entered(page);
+    expect(all.length).toBeGreaterThan(0);
+    for (const each of all)
+      expect(each).toEqual(
+        expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
+      );
 
-  // No underline slides: each tab's own underline cross-fades at close.
-  await expect(underline(page)).toBeHidden();
-  const diagnose = page.getByRole("tab", { name: /Diagnose/ });
-  await diagnose.click();
-  await expect(page.getByRole("tabpanel")).toContainText("Diagnose");
-  const after = () =>
-    diagnose.evaluate((el) => {
-      const style = getComputedStyle(el, "::after");
-      return {
-        opacity: style.opacity,
-        property: style.transitionProperty,
-        duration: style.transitionDuration,
-      };
-    });
-  await expect
-    .poll(after)
-    .toEqual({ opacity: "1", property: "opacity", duration: "0.2s" });
-  expect(await shownShare(page, "selected tab")).toBe(1);
+    // No underline slides: each tab's own underline cross-fades at close.
+    await expect(underline(page)).toBeHidden();
+    const diagnose = page.getByRole("tab", { name: /Diagnose/ });
+    await diagnose.click();
+    await expect(page.getByRole("tabpanel")).toContainText("Diagnose");
+    const after = () =>
+      diagnose.evaluate((el) => {
+        const style = getComputedStyle(el, "::after");
+        return {
+          opacity: style.opacity,
+          property: style.transitionProperty,
+          duration: style.transitionDuration,
+        };
+      });
+    await expect
+      .poll(after)
+      .toEqual({ opacity: "1", property: "opacity", duration: "0.2s" });
+    expect(await shownShare(page, "selected tab")).toBe(1);
 
-  await page.getByRole("tab", { name: /Grill/ }).click();
-  await expect(line).toContainText("Search");
-  await page.waitForTimeout(500);
-  const held = await holdAndCarry(
-    page,
-    page.getByRole("button", { name: "Dark mode", exact: true }),
-    line.getByRole("region", { name: "Spec", exact: true }),
-  );
-  await expect(page.locator('[data-slot="reach-glow"][data-on]').first()).toHaveCSS(
-    "opacity",
-    "1",
-  );
-  await held.cancel();
-  await expect.poll(() => allFaded(line)).toBe(true);
-  const moved = await recorded(page);
-  for (const each of moved.filter((m) => m.kind !== "transition"))
-    expect({ on: each.on, properties: each.properties }).toEqual({
-      on: each.on,
-      properties: ["opacity"],
-    });
-  expect(moved.filter((each) => each.durationMs === 0)).toEqual([]);
-});
-
-test("the line's first draw, a tab switch and a drag block no frame for long", async ({
-  page,
-  context,
-}) => {
-  // The page's own first draw held up for 150 ms, as a loaded runner holds it (issue 337): a
-  // long frame before the line rises is the page's cost, not the draw-in's.
-  await holdUpFirstDraw(context, "[data-entrance]");
-  const { line } = await board(page);
-  // Counted from the line's first entrance, while it rises: the page's own start and first
-  // render, before anything moves, are not the draw-in's.
-  const whileItRises = await longestBlockFromEntrance(page, "[data-entrance]");
-  expect(whileItRises).toBeLessThan(100);
-  await page.waitForTimeout(900);
-  const blocked = await longestBlockDuring(page, async () => {
-    await page.getByRole("tab", { name: /Diagnose/ }).click();
-    await page.waitForTimeout(800);
     await page.getByRole("tab", { name: /Grill/ }).click();
     await expect(line).toContainText("Search");
+    await page.waitForTimeout(500);
     const held = await holdAndCarry(
       page,
       page.getByRole("button", { name: "Dark mode", exact: true }),
       line.getByRole("region", { name: "Spec", exact: true }),
     );
-    await page.waitForTimeout(300);
+    await expect(page.locator('[data-slot="reach-glow"][data-on]').first()).toHaveCSS(
+      "opacity",
+      "1",
+    );
     await held.cancel();
-  });
-  expect(blocked).toBeLessThan(100);
-});
+    await expect.poll(() => allFaded(line)).toBe(true);
+    const moved = await recorded(page);
+    for (const each of moved.filter((m) => m.kind !== "transition"))
+      expect({ on: each.on, properties: each.properties }).toEqual({
+        on: each.on,
+        properties: ["opacity"],
+      });
+    expect(moved.filter((each) => each.durationMs === 0)).toEqual([]);
+  },
+);
+
+test(
+  "the line's first draw, a tab switch and a drag block no frame for long",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page, context }) => {
+    // The page's own first draw held up for 150 ms, as a loaded runner holds it (issue 337): a
+    // long frame before the line rises is the page's cost, not the draw-in's.
+    await holdUpFirstDraw(context, "[data-entrance]");
+    const { line } = await board(page);
+    // Counted from the line's first entrance, while it rises: the page's own start and first
+    // render, before anything moves, are not the draw-in's.
+    const whileItRises = await longestBlockFromEntrance(page, "[data-entrance]");
+    expect(whileItRises).toBeLessThan(100);
+    await page.waitForTimeout(900);
+    const blocked = await longestBlockDuring(page, async () => {
+      await page.getByRole("tab", { name: /Diagnose/ }).click();
+      await page.waitForTimeout(800);
+      await page.getByRole("tab", { name: /Grill/ }).click();
+      await expect(line).toContainText("Search");
+      const held = await holdAndCarry(
+        page,
+        page.getByRole("button", { name: "Dark mode", exact: true }),
+        line.getByRole("region", { name: "Spec", exact: true }),
+      );
+      await page.waitForTimeout(300);
+      await held.cancel();
+    });
+    expect(blocked).toBeLessThan(100);
+  },
+);

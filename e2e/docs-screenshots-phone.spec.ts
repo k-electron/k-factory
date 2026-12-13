@@ -5,6 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { gitEnv } from "../src/server/git-env.ts";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
 
@@ -492,23 +493,25 @@ async function placeholderHome(page: Page) {
 
 for (const scene of SCENES) {
   for (const appearance of scene.appearances) {
-    test(`the ${scene.name} screenshot in ${appearance} matches the docs`, async ({
-      page,
-    }) => {
-      const ids = await seed();
-      await page.clock.setFixedTime(CLOCK);
-      await page.emulateMedia({ colorScheme: appearance, reducedMotion: "reduce" });
-      await placeholderHome(page);
-      await scene.open(page, ids);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
-        ...TOLERANCE,
-        ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
-        animations: "disabled",
-        caret: "hide",
-        // At the phone's own pixel density, so the README's picture is sharp on a phone too.
-        scale: "device",
-      });
-    });
+    test(
+      `the ${scene.name} screenshot in ${appearance} matches the docs`,
+      chromiumOnly("the docs' pictures are drawn in Chromium on a Pixel 7"),
+      async ({ page }) => {
+        const ids = await seed();
+        await page.clock.setFixedTime(CLOCK);
+        await page.emulateMedia({ colorScheme: appearance, reducedMotion: "reduce" });
+        await placeholderHome(page);
+        await scene.open(page, ids);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
+          ...TOLERANCE,
+          ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
+          animations: "disabled",
+          caret: "hide",
+          // At the phone's own pixel density, so the README's picture is sharp on a phone too.
+          scale: "device",
+        });
+      },
+    );
   }
 }
