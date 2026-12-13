@@ -18,7 +18,7 @@ import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
-import { isQueued } from "../place";
+import { ideaWhere, isQueued } from "../place";
 import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
 import {
   chooseView,
@@ -99,7 +99,6 @@ export function TerminalPage({
   // Opened by a Move, the page names its Idea before the state has the new Session (ticket 189).
   const [openedFor] = useState(ideaOpenedHere);
   const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
-  const stage = state.stages.find((s) => s.id === session?.stageId);
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
   const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
   const ownWorkspace = session?.workspaceId
@@ -206,8 +205,11 @@ export function TerminalPage({
           // The Idea sheet header's words, so the thread reads the same (ticket 262); the model
           // is in the context meter's Popover.
           subtitle={
-            idea && stage
-              ? [`${stage.name} stage`, workspace?.name, session?.finished && "Finished"]
+            idea && workspace
+              ? [
+                  ideaWhere(state.stages, idea, workspace.name),
+                  session?.finished && "Finished",
+                ]
                   .filter(Boolean)
                   .join(" · ")
               : ownWorkspace?.name

@@ -46,6 +46,22 @@ export function placeLabel(
   return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
 }
 
+/**
+ * Where an Idea is and whose it is, as its sheet's header and its Session's TopBar both say it
+ * (ticket 262), so the thread reads the same: "Review stage · alpha", "In the Idea queue · alpha"
+ * or "Done · alpha".
+ */
+export function ideaWhere(
+  stages: readonly Stage[],
+  idea: Pick<Idea, "stageId" | "doneAt">,
+  workspaceName: string,
+): string {
+  const stage = stages.find((each) => each.id === idea.stageId);
+  const where =
+    idea.doneAt !== null ? "Done" : stage ? `${stage.name} stage` : "In the Idea queue";
+  return `${where} · ${workspaceName}`;
+}
+
 /** A stop read aloud while a chip is dragged (#97): a Stage's name, Done, or the Idea queue. */
 export function spokenStop(stages: Stage[], stop: string): string {
   if (stop === DONE) return "Done";

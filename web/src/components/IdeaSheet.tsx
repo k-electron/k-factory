@@ -55,7 +55,7 @@ import {
   moveOffers,
   moveTargets,
 } from "../move";
-import { isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
+import { ideaWhere, isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
@@ -286,12 +286,7 @@ function IdeaDetails({
           </span>
         </AppSheetTitle>
         <AppSheetDescription>
-          {idea.doneAt !== null
-            ? "Done"
-            : stage
-              ? `${stage.name} stage`
-              : "In the Idea queue"}{" "}
-          · {workspace.name}
+          {ideaWhere(state.stages, idea, workspace.name)}
         </AppSheetDescription>
       </AppSheetHeader>
       <AppSheetBody>
