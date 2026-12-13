@@ -55,7 +55,8 @@ adds or changes. Then, for each thing the Owner will see or do, record in the gr
   grow (UI choice, above).
 
 ADR 0047's questions (UI choice, above) are answered inside each step. Answer from the docs,
-VISION.md and the Owner's words where they settle it, as with any grill question. A question neither settles goes to the Owner only if it is theirs to judge.
+VISION.md and the Owner's words where they settle it, as with any grill question. A question
+neither settles goes to the Owner only if it is theirs to judge.
 
 ## Spec (`/to-spec`)
 
@@ -86,9 +87,8 @@ A spec written before ADR 0030 gets its UX section before its next ticket starts
 Each UI ticket names its Intent and the steps of its Storyboard it builds, and its acceptance
 criteria include that Storyboard's walk passing at its budget. A ticket that changes a Storyboard
 comes before the tickets that build its screens. Its acceptance criteria also include the UX
-checks that apply to it, by number:
-principle, design language rule, and the automated check that proves it (layout shift,
-properties that move, reduced motion, phone first). Each new or changed control names its UI
+checks that apply to it, by number: principle, design language rule, and the automated check
+that proves it (layout shift, properties that move, reduced motion, phone first). Each new or changed control names its UI
 choice: the guide's row, and the primary action still in the first screen on a phone with its
 set at three times its size. Demo videos aren't part of the repo, so
 acceptance criteria don't ask for one.
@@ -147,9 +147,8 @@ that steps through it on a phone, in WebKit at an iPhone's width as well as Chro
 tap budget and each step's primary action in the first screen, and runs the motion checks on each
 move; a check holds the index, the files and the walks to one another (lenient, allowing a row
 whose file isn't written yet, until every built Intent is drawn). `pnpm check:all` runs the
-UX checks with everything else, and GitHub CI runs them on each pull
-request (the source scans also run locally on push): the
-source scans in `test/theme.test.ts` and `test/motion.test.ts`, and the phone e2e for layout
+UX checks with everything else, and GitHub CI runs them on each pull request (the source scans
+also run locally on push): the source scans in `test/theme.test.ts` and `test/motion.test.ts`, and the phone e2e for layout
 shift, motion and reduced motion. A new UX rule that a machine can check gets a check in the
 same PR.
 
@@ -158,6 +157,6 @@ same PR.
 Each retro after a merge answers one more question: **did the UX drift?** That includes a
 control chosen from what was on screen rather than from its Action (UI choice, above), and the
 way through drifting: a step added, a tap more, a thread broken. Where the outside review ran,
-the retro says what it caught. If the
-change needed a call the docs didn't cover, or broke a rule the checks missed, the retro says so
-and the next PR adds the principle, the rule or the check.
+the retro says what it caught. If the change needed a call the docs didn't cover, or broke a
+rule the checks missed, the retro says so and the next PR adds the principle, the rule or the
+check.
