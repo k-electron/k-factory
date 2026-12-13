@@ -107,7 +107,11 @@ PR nor CI carries them.
 
 Build from shadcn/ui components in `web/src/components/ui/` (PRINCIPLES.md 11). To add one,
 copy it from the shadcn/ui registry (`new-york-v4`) and change its `cn` import to
-`@/lib/utils`. Check every change on a phone-sized screen first (PRINCIPLES.md 9).
+`@/lib/utils`. The Drawer is the one exception: it is shadcn's Base UI Drawer, copied from
+`base-nova` (`ui.shadcn.com/r/styles/base-nova/drawer.json`), since the Radix style's is built
+on the unmaintained `vaul` (ADR 0055); `shadcn add drawer` here would bring that one. A new
+dependency is the Owner's call: ADR 0055 records the Owner's approval of `@base-ui/react`.
+Check every change on a phone-sized screen first (PRINCIPLES.md 9).
 
 Every UI change follows `docs/ux-principles.md` and `docs/design-language.md`, from the grill
 on (`docs/agents/ux.md`). Each screen starts from the Storyboard of the Intent it serves, in

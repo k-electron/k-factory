@@ -30,7 +30,6 @@ import {
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
@@ -60,7 +59,14 @@ import { isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
-import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
@@ -68,6 +74,7 @@ import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
 import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -100,7 +107,7 @@ export function IdeaSheet({
   onRecover: (on: boolean) => void;
 }) {
   return (
-    <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
+    <AppSheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
         {idea ? (
           <IdeaPanes
@@ -114,7 +121,7 @@ export function IdeaSheet({
           />
         ) : null}
       </AppSheetContent>
-    </Sheet>
+    </AppSheet>
   );
 }
 
@@ -178,13 +185,14 @@ function IdeaPanes({
 }
 
 /**
- * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did, then where it
- * goes next, its progress, its fields, then the rarer parts. Those there as the sheet opens rise
- * in this order, a stagger step apart.
+ * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did and where
+ * that is on GitHub (ticket 456), then where it goes next, its progress, its fields, then the
+ * rarer parts. Those there as the sheet opens rise in this order, a stagger step apart.
  */
 const SECTION_STEPS = [
   "session",
   "note",
+  "github",
   "moves",
   "progress",
   "fields",
@@ -242,6 +250,7 @@ function IdeaDetails({
   const present: Record<Section, boolean> = {
     session: last !== undefined,
     note: idea.notApplied.length > 0,
+    github: idea.pullRequest !== null,
     moves: true,
     progress: idea.tickets.length > 0 || idea.children.total > 0 || childIdeas.length > 0,
     fields: true,
@@ -269,22 +278,22 @@ function IdeaDetails({
     <>
       {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
       {/* Its text stops short of the Close button, so no line runs under it. */}
-      <SheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
-        <SheetTitle className="tracking-title">
+      <AppSheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
+        <AppSheetTitle className="tracking-title">
           {/* Sized to its words: a Move's page change carries them to the Session's title. */}
           <span data-idea-title={idea.id} className="inline-block max-w-full">
             {idea.title}
           </span>
-        </SheetTitle>
-        <SheetDescription>
+        </AppSheetTitle>
+        <AppSheetDescription>
           {idea.doneAt !== null
             ? "Done"
             : stage
               ? `${stage.name} stage`
               : "In the Idea queue"}{" "}
           · {workspace.name}
-        </SheetDescription>
-      </SheetHeader>
+        </AppSheetDescription>
+      </AppSheetHeader>
       <AppSheetBody>
         {last ? (
           <SessionRow session={last} stages={state.stages} {...riseOf("session")} />
@@ -295,6 +304,12 @@ function IdeaDetails({
             <div {...riseOf("note")}>
               <NotAppliedNote idea={idea} />
             </div>
+          </>
+        ) : null}
+        {idea.pullRequest ? (
+          <>
+            {separator("github")}
+            <OnGitHub pull={idea.pullRequest} {...riseOf("github")} />
           </>
         ) : null}
         {separator("moves")}
@@ -554,6 +569,11 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
   return (
     <Alert variant="attention" role="status">
       <TriangleAlert />
+      <AlertTitle>
+        {idea.notApplied.length === 1
+          ? "A change wasn't applied"
+          : `${idea.notApplied.length} changes weren't applied`}
+      </AlertTitle>
       <AlertDescription className="gap-2">
         {idea.notApplied.map((edit) => {
           const { text, yours } = notAppliedWords(edit);
