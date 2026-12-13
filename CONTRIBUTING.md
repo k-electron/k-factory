@@ -68,7 +68,9 @@ Host dependencies for development: tmux and git.
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
   `test/fixtures/fake-claude.mjs` standing in for Claude Code.
-- `e2e/`: the browser, against the production build. Phone first.
+- `e2e/`: the browser, against the production build. Phone first. A spec that takes a
+  Workspace's folder away renames it out of place rather than removing it: work started
+  earlier may still be writing there (the fake gh keeps its repo file in the folder).
 - Three docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
   reviewer, and none touches the network:
   - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
