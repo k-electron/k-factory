@@ -7,8 +7,8 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 11, Step in on a Session (`docs/storyboards/11-step-in-on-a-session.md`),
  * as built, on the one fork of its way through that holds to it today. Redirect it: the Compose
  * field, a redirect that wraps typed (no tap), Send, the field giving its height back by a glide;
- * two taps. Carry on waits on gap 427 (Send stays a second default beside Carry on), and Close it, the
- * main line, on gap 422 (Up to the Idea's sheet takes one long frame now and then).
+ * two taps. Carry on waits on gap 427 (Send stays a second default beside Carry on), and Close it,
+ * the main line, on ticket 263, which builds its steps as designed.
  */
 test.describe.configure({ timeout: 90_000 });
 
