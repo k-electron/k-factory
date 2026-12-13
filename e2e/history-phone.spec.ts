@@ -56,10 +56,12 @@ test("the History lists Moves and Session opens in order, and another Device see
     await expect(time).toHaveText(/^(?:just now|\d+ min ago)$/);
   // Each row is shadcn's own Item (principle 11), not a hand-built one.
   await expect(history.locator('[data-slot="item"][role="listitem"]')).toHaveCount(4);
-  // One Session, opened at Grill and carried on at Spec: its controls show once, on its
-  // newest open.
-  await expect(history.getByRole("button", { name: "Stop Session" })).toHaveCount(1);
+  // One Session, opened at Grill and carried on at Spec: the latest, so its controls are on
+  // its row at the top of the sheet, and History keeps the record (ticket 454).
+  await expect(history.getByRole("button")).toHaveCount(0);
   await expect(
-    history.getByRole("listitem").last().getByRole("button", { name: "Stop Session" }),
+    page
+      .getByRole("region", { name: "Session", exact: true })
+      .getByRole("button", { name: "Stop Session" }),
   ).toBeVisible();
 });

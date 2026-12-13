@@ -1,5 +1,4 @@
 import { CircleCheck, CircleDashed, Lock } from "lucide-react";
-import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ItemActions,
@@ -11,31 +10,22 @@ import {
 import { cn } from "@/lib/utils";
 import type { Ticket } from "../../../src/shared/api.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
-import { ticketCount, ticketWords } from "../tickets";
+import { ticketWords } from "../tickets";
 import { ListRow, ListRowTitle } from "./ListRow";
 
 /**
  * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
  * open issue blocks it, with what it waits on. It only shows them: a Ticket is closed on GitHub,
- * by the agent working it or the Owner, and each one links there.
+ * by the agent working it or the Owner, and each one links there. The Idea sheet's Progress
+ * folds them under their count (ticket 455).
  */
-export function TicketList({ tickets }: { tickets: Ticket[] }) {
-  const headingId = useId();
-  const count = ticketCount(tickets);
+export function TicketRows({ tickets }: { tickets: Ticket[] }) {
   return (
-    <section aria-labelledby={headingId} className="grid gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 id={headingId} className="font-medium text-sm">
-          Tickets
-        </h3>
-        <span className="text-muted-foreground text-xs">{count?.short}</span>
-      </div>
-      <ItemGroup aria-label="Tickets">
-        {tickets.map((ticket) => (
-          <TicketRow key={ticket.number} ticket={ticket} />
-        ))}
-      </ItemGroup>
-    </section>
+    <ItemGroup aria-label="Tickets">
+      {tickets.map((ticket) => (
+        <TicketRow key={ticket.number} ticket={ticket} />
+      ))}
+    </ItemGroup>
   );
 }
 
