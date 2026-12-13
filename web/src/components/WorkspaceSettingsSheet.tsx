@@ -93,20 +93,20 @@ export function WorkspaceSettingsSheet({
             }}
           >
             <AlertDialogTrigger asChild>
-              <HostButton variant="destructive">
+              <HostButton variant="outline" className="text-destructive">
                 <Trash2 /> Delete Workspace
               </HostButton>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete {workspace.name}?</AlertDialogTitle>
+                <AlertDialogTitle>Delete “{workspace.name}”?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Its Ideas go too, and their running Sessions end. The folder on your Mac
+                  Its Ideas go too, and their running Sessions end. The folder on the Host
                   is never touched.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
                 <Callout error={deleting.error}>
                   <AlertDialogAction
                     variant="destructive"
