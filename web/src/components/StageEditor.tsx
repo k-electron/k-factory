@@ -11,14 +11,20 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
 import { swapped } from "../order";
 import { useStepHere } from "../route";
-import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
@@ -48,15 +54,10 @@ export function StageEditor({
   onClose: () => void;
 }) {
   return (
-    <Sheet open={open} onOpenChange={(next) => next || onClose()}>
+    <AppSheet open={open} onOpenChange={(next) => next || onClose()}>
       {/* Focus goes to the sheet, not its Name field, so a phone's keyboard stays down until
           the Owner taps a field: most visits only read or pick. */}
-      <AppSheetContent
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus();
-        }}
-      >
+      <AppSheetContent focusSheet>
         {stage ? (
           // Keyed, so another Stage's editor starts with none of this one's typing.
           <StageEditorBody
@@ -67,7 +68,7 @@ export function StageEditor({
           />
         ) : null}
       </AppSheetContent>
-    </Sheet>
+    </AppSheet>
   );
 }
 
@@ -93,12 +94,12 @@ function StageEditorBody({
 
   return (
     <>
-      <SheetHeader>
-        <SheetTitle className="tracking-title">{stage.name}</SheetTitle>
-        <SheetDescription>
+      <AppSheetHeader>
+        <AppSheetTitle className="tracking-title">{stage.name}</AppSheetTitle>
+        <AppSheetDescription>
           {index >= 0 ? `Stage ${index + 1} of ${stages.length}` : "Removed"}
-        </SheetDescription>
-      </SheetHeader>
+        </AppSheetDescription>
+      </AppSheetHeader>
       <AppSheetBody>
         <FieldGroup>
           <SavedTextField

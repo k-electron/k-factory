@@ -55,7 +55,7 @@ async function openSheet(page: Page, chip: Locator): Promise<Locator> {
 /** A finger drawn down the screen from `(x, y)` by `by` px, as touch events. */
 async function swipeDown(page: Page, x: number, y: number, by: number) {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, at?: number) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: at === undefined ? [] : [{ x, y: at }],

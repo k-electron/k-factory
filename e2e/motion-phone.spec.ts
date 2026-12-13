@@ -36,19 +36,25 @@ test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await recordMotion(context);
-  // Records each Sheet and Dialog as it appears and as it opens or closes.
+  // Records each Sheet and Dialog as it appears and as it opens or closes. A Dialog animates,
+  // with Radix's open or closed state; the phone's sheet, a Base UI Drawer, transitions as it
+  // starts or ends (ticket 404).
   await context.addInitScript(`
-    const PANELS = ["sheet-content", "dialog-content"];
+    const PANELS = ["drawer-popup", "dialog-content"];
     window.__panels = [];
+    const stateOf = (el) =>
+      el.getAttribute("data-state") ??
+      (el.hasAttribute("data-ending-style") ? "closed" : el.hasAttribute("data-open") ? "open" : null);
     const note = (el) => {
       const slot = el.getAttribute("data-slot");
       if (!PANELS.includes(slot)) return;
       const style = getComputedStyle(el);
+      const drawer = slot === "drawer-popup";
       window.__panels.push({
         slot,
-        state: el.getAttribute("data-state"),
-        duration: style.animationDuration,
-        easing: style.animationTimingFunction,
+        state: stateOf(el),
+        duration: drawer ? style.transitionDuration : style.animationDuration,
+        easing: drawer ? style.transitionTimingFunction : style.animationTimingFunction,
         top: el.getBoundingClientRect().top,
       });
     };
@@ -66,7 +72,7 @@ test.beforeEach(async ({ context }) => {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["data-state"],
+      attributeFilter: ["data-state", "data-open", "data-ending-style"],
     });
   `);
 });
@@ -140,7 +146,7 @@ test("a Sheet opens and closes with Primer's timings, and controls use its hover
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  const seen = await panels(page, "sheet-content");
+  const seen = await panels(page, "drawer-popup");
   expect(seen.find((each) => each.state === "open")).toMatchObject(PRIMER.open);
   expect(seen.find((each) => each.state === "closed")).toMatchObject(PRIMER.close);
 });
@@ -223,7 +229,7 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
   await chip.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
-  const first = (await panels(page, "sheet-content"))[0];
+  const first = (await panels(page, "drawer-popup"))[0];
   expect(first?.duration).toBe(PRIMER.close.duration);
   const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
   expect(first?.top).toBeCloseTo(settled, 0);
@@ -236,8 +242,18 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
   await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
 
   const all = await recorded(page);
+  // The phone's sheet fades by transition (ticket 404), at close, and only fades.
+  const sheetFades = all.filter((one) => one.on === "drawer-popup");
+  expect(sheetFades).not.toEqual([]);
+  for (const each of sheetFades)
+    expect({ properties: each.properties, ms: each.durationMs }).toEqual({
+      properties: ["opacity"],
+      ms: 200,
+    });
   // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
-  for (const each of all.filter((one) => one.kind === "transition"))
+  for (const each of all.filter(
+    (one) => one.kind === "transition" && one.on !== "drawer-popup",
+  ))
     expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
   const animations = all.filter((each) => each.kind !== "transition");
   expect(animations).not.toEqual([]);

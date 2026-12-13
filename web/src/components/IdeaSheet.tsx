@@ -23,7 +23,6 @@ import {
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
@@ -53,7 +52,14 @@ import { isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
-import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
@@ -93,7 +99,7 @@ export function IdeaSheet({
   onRecover: (on: boolean) => void;
 }) {
   return (
-    <Sheet open={idea !== undefined} onOpenChange={onOpenChange}>
+    <AppSheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
         {idea ? (
           <IdeaPanes
@@ -107,7 +113,7 @@ export function IdeaSheet({
           />
         ) : null}
       </AppSheetContent>
-    </Sheet>
+    </AppSheet>
   );
 }
 
@@ -236,22 +242,22 @@ function IdeaDetails({
     <>
       {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
       {/* Its text stops short of the Close button, so no line runs under it. */}
-      <SheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
-        <SheetTitle className="tracking-title">
+      <AppSheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
+        <AppSheetTitle className="tracking-title">
           {/* Sized to its words: a Move's page change carries them to the Session's title. */}
           <span data-idea-title={idea.id} className="inline-block max-w-full">
             {idea.title}
           </span>
-        </SheetTitle>
-        <SheetDescription>
+        </AppSheetTitle>
+        <AppSheetDescription>
           {idea.doneAt !== null
             ? "Done"
             : stage
               ? `${stage.name} stage`
               : "In the Idea queue"}{" "}
           · {workspace.name}
-        </SheetDescription>
-      </SheetHeader>
+        </AppSheetDescription>
+      </AppSheetHeader>
       <AppSheetBody>
         {last ? (
           <SessionRow session={last} stages={state.stages} {...riseOf("session")} />
