@@ -21,8 +21,8 @@ async function renderers(browser: Browser): Promise<number[]> {
 }
 
 /**
- * Starts a task that spins until the runner has held the page off the CPU once (a gap of over
- * 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
+ * Starts a task that spins, in short turns, until the runner has held the page off the CPU once
+ * (a gap of over 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
  * 150 ms at a time, five times, as a loaded runner does: the task's frame is long by the clock,
  * though it does almost nothing. Returns whether the task saw the runner hold it.
  */
@@ -35,8 +35,13 @@ async function stallMidFrame(
   await page.evaluate(() => {
     const w = window as unknown as { __held?: boolean };
     w.__held = false;
-    setTimeout(() => {
-      const end = performance.now() + 2000;
+    // The task spins in 20 ms turns, each its own task, so however late the runner is to the
+    // first hold, the work in any one frame stays small (issue 537). A message starts the next
+    // turn at once, where a nested timer would wait 4 ms and let a hold land between turns.
+    const deadline = performance.now() + 2000;
+    const next = new MessageChannel();
+    const turn = () => {
+      const end = Math.min(performance.now() + 20, deadline);
       let last = performance.now();
       while (performance.now() < end) {
         const now = performance.now();
@@ -46,7 +51,10 @@ async function stallMidFrame(
         }
         last = now;
       }
-    }, 0);
+      if (performance.now() < deadline) next.port2.postMessage(null);
+    };
+    next.port1.onmessage = turn;
+    setTimeout(turn, 0);
   });
   // A busy runner can be late to the first hold: the CI run that found issue 537 was about
   // 150 ms late, and the task's work until then counted as a long frame.
