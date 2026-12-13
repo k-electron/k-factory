@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { ColorScheme } from "../appearance";
+import { SPECIMEN_PARTS } from "../designLanguage";
 import { navigate } from "../route";
 import { useGoToSection } from "../useGoToSection";
 import { DesignComponents } from "./DesignComponents";
@@ -44,7 +45,7 @@ export function DesignPage() {
   const content = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const goTo = useGoToSection({ scroller, bar, content, end });
-  const parts = useDrawnParts(PARTS.length);
+  const parts = useDrawnParts(SPECIMEN_PARTS.length);
   return (
     <SpecimenScheme.Provider value={scheme}>
       <GoToSection.Provider value={goTo}>
@@ -93,11 +94,14 @@ export function DesignPage() {
               className="mx-auto grid max-w-2xl grid-cols-1 gap-5 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
             >
               <DesignIndex />
-              {PARTS.slice(0, parts).map(({ number, name, Sections }) => (
-                <Part key={number} number={number} name={name}>
-                  <Sections />
-                </Part>
-              ))}
+              {SPECIMEN_PARTS.slice(0, parts).map(({ number, name }) => {
+                const Sections = SECTIONS_OF[number];
+                return (
+                  <Part key={number} number={number} name={name}>
+                    {Sections && <Sections />}
+                  </Part>
+                );
+              })}
             </div>
             <div ref={end} aria-hidden />
           </main>
@@ -107,12 +111,12 @@ export function DesignPage() {
   );
 }
 
-/** The doc's three parts, in order, each with its sections. */
-const PARTS = [
-  { number: "1", name: "Foundations", Sections: DesignFoundations },
-  { number: "2", name: "Components", Sections: DesignComponents },
-  { number: "3", name: "Patterns", Sections: DesignPatterns },
-];
+/** The doc's three parts, in order, each with what draws its sections. */
+const SECTIONS_OF: Record<string, () => ReactNode> = {
+  "1": DesignFoundations,
+  "2": DesignComponents,
+  "3": DesignPatterns,
+};
 
 /**
  * How many of the page's parts are drawn. Opening the page renders it whole inside the page
