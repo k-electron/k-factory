@@ -49,6 +49,6 @@ The History keeps the Route's name.
 2. If the Idea still has a running Session, k-factory asks first:
    - **Finish** leaves the Session running, marked **Finished**.
    - **Stop its Sessions** stops them too. A later Move can still continue the conversation.
-   - **Cancel** changes nothing.
+   - **Cancel**, or the phone's Back, changes nothing and leaves the Idea's sheet open.
 3. The Idea leaves the line for **Done**, folded at its end with a count: tap it to see them.
    Its Issue is closed as completed, and it keeps its History. A Move brings it back.
