@@ -21,8 +21,11 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** alpha, with Ideas on Grill (2), Wayfinder (1) and Decide (1), as #258 measured. */
-async function busyBoard(): Promise<{ workspace: string; queued: string }> {
+/**
+ * alpha, with Ideas on Grill (2), Wayfinder (1) and Decide (1), as #258 measured, or without
+ * Decide's where `decide` is false.
+ */
+async function busyBoard(decide = true): Promise<{ workspace: string; queued: string }> {
   const world = worldOf(h);
   const workspace = await world.workspace("alpha");
   const queued = await world.idea(workspace, "Price alerts");
@@ -33,7 +36,8 @@ async function busyBoard(): Promise<{ workspace: string; queued: string }> {
     "Chart",
     "Wayfinder",
   );
-  await world.move(await world.idea(workspace, "Which index?"), "Decide", "Decide");
+  if (decide)
+    await world.move(await world.idea(workspace, "Which index?"), "Decide", "Decide");
   await world.synced();
   return { workspace, queued };
 }
@@ -95,14 +99,13 @@ test("More lists the other Flows, and picking one shows its line and its address
   await menu.getByRole("menuitem", { name: /^Diagnose/ }).click();
   const diagnose = flows.find((each) => each.name === "Diagnose")?.id ?? "";
   await expect(page).toHaveURL(`${h.base}/w/${workspace}?flow=${diagnose}`);
-  // While shown it has a tab, in the board's order.
+  // While shown it has a tab, in the board's order; a 412 px phone has room for three beside
+  // More, so Decide, the least busy, waits under More meanwhile.
   await expect(page.getByRole("tab", { name: /^Diagnose/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await expect
-    .poll(() => tabNames(page))
-    .toEqual(["Grill", "Wayfinder", "Diagnose", "Decide"]);
+  await expect.poll(() => tabNames(page)).toEqual(["Grill", "Wayfinder", "Diagnose"]);
   await expect(page.getByRole("tabpanel")).toContainText("Diagnose");
   // Back undoes it, and the empty Flow goes back under More.
   await page.goBack();
@@ -110,13 +113,11 @@ test("More lists the other Flows, and picking one shows its line and its address
 });
 
 test("an Idea moving onto an empty Flow gives that Flow a tab", async ({ page }) => {
-  const { workspace, queued } = await busyBoard();
+  const { workspace, queued } = await busyBoard(false);
   await page.goto(`${h.base}/w/${workspace}`);
-  await expect.poll(() => tabNames(page)).toEqual(["Grill", "Wayfinder", "Decide"]);
+  await expect.poll(() => tabNames(page)).toEqual(["Grill", "Wayfinder"]);
   await worldOf(h).move(queued, "Triage", "Triage");
-  await expect
-    .poll(() => tabNames(page))
-    .toEqual(["Grill", "Wayfinder", "Triage", "Decide"]);
+  await expect.poll(() => tabNames(page)).toEqual(["Grill", "Wayfinder", "Triage"]);
   expect(await scrollsSideways(page)).toBe(false);
 });
 
@@ -141,11 +142,13 @@ test("with twelve Flows and four holding work, the tabs don't scroll sideways", 
     });
   });
   await page.goto(`${h.base}/w/${workspace}`);
-  await expect(page.getByRole("tab", { name: /^Small/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^Grill/ })).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
   expect(await allInView(page)).toBe(true);
+  // Three fit beside More: Small, shown as it moved last, Grill, the busiest, and Wayfinder,
+  // ahead of Decide by the board's order; Decide waits under More with its count.
+  await expect.poll(() => tabNames(page)).toEqual(["Grill", "Small", "Wayfinder"]);
   await page.getByRole("button", { name: "More Flows" }).click();
-  await expect(page.getByRole("menuitem")).toHaveCount(
-    12 - (await page.getByRole("tablist", { name: "Flows" }).getByRole("tab").count()),
-  );
+  await expect(page.getByRole("menuitem")).toHaveCount(9);
+  await expect(page.getByRole("menuitem", { name: /^Decide/ })).toHaveText(/Decide\s*1/);
 });

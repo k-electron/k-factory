@@ -55,7 +55,7 @@ test("the Flow shown keeps its tab, in its place, though it holds nothing", () =
       room: 412,
       moreWidth: 80,
     }).tabs,
-  ).toEqual(["grill", "wayfinder", "triage"]);
+  ).toEqual(["grill", "wayfinder", "triage", "decide"]);
 });
 
 test("with every Flow holding work and room for all, there is no More", () => {

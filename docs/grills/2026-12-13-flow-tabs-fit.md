@@ -35,16 +35,18 @@ is the frame (ADR 0048): "Tabs that fit the width, the rest under a DropdownMenu
 4. **What if the Flows with work don't fit?** The row never scrolls sideways and never wraps.
    **(call)** The board measures its tabs and keeps as many as fit beside `More`, by priority:
    the shown Flow, then each Flow with a Session Waiting, then with a Bell, then by Idea count,
-   ties by the board's order. The rest go under More. On a phone the usual case (three or four
-   Flows with work) fits whole; with twelve Flows and four holding work the row still doesn't
-   scroll. A Flow that needs the Owner keeps its tab ahead of any busier one (principle 17).
-5. **What is More?** A DropdownMenu trigger after the tabs: `Ellipsis` and the word `More`,
-   named "More Flows" for a screen reader. **(call)** The word stays though §1.7 allows More
-   as an icon alone, because nothing told the Owner the old row scrolled: the word says there
-   is more to see. It sits beside the tab list, not in it, as a tablist holds only tabs
-   (WAI-ARIA). It shows only when a Flow has no tab. Its rows (44 px on a phone, §2.1) are
-   every Flow without a tab, in the board's order, each its dot, name and Idea count, and its
-   Waiting or Bell words where it has them (only when more Flows need the Owner than fit).
+   ties by the board's order. The rest go under More. On a Pixel 7 three Flows with work fit
+   beside More (Grill, Wayfinder and Decide, as the ticket measured); a fourth waits under More
+   with its count, and with twelve Flows and four holding work the row still doesn't scroll. A
+   Flow that needs the Owner keeps its tab ahead of any busier one (principle 17).
+5. **What is More?** A DropdownMenu opened by a ghost icon Button, `Ellipsis`, after the tabs,
+   named "More Flows" for a screen reader. **(call)** The icon alone, which §1.7 allows for More:
+   the ticket offered `Ellipsis` with a word, but on a Pixel 7 the word cost the third Flow with
+   work its tab (the row has 388 px; Grill, Wayfinder and Decide take 315). It sits beside the
+   tab list, not in it, as a tablist holds only tabs (WAI-ARIA). It shows only when a Flow has
+   no tab. Its rows (44 px on a phone, §2.1) are every Flow without a tab, in the board's order,
+   each its dot, name and Idea count, and its Waiting or Bell words where it has them (only when
+   more Flows need the Owner than fit).
 6. **What does picking one do?** It shows that Flow's line, as a tab does: a step of its own the
    phone's Back undoes, with `?flow=` in the address (§3.1, ticket 401). While shown, the Flow
    has a tab in its board-order place and the underline glides to it; once the Owner picks
