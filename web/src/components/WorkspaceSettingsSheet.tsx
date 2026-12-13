@@ -2,7 +2,6 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -27,7 +26,7 @@ import { type AppState, api, type Workspace } from "../api";
 import { homeInPlaceOf, useStepHere } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
-import { HostButton } from "./HostWait";
+import { HostButton, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { SavedTextField } from "./SavedTextField";
 import { SkillsSetupRow } from "./SkillsSetup";
@@ -108,9 +107,9 @@ export function WorkspaceSettingsSheet({
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep it</AlertDialogCancel>
                 <Callout error={deleting.error}>
-                  <AlertDialogAction
+                  <HostDialogAction
                     variant="destructive"
-                    disabled={deleting.busy}
+                    busy={deleting.busy}
                     onClick={async (event) => {
                       event.preventDefault();
                       if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
@@ -118,7 +117,7 @@ export function WorkspaceSettingsSheet({
                     }}
                   >
                     Delete Workspace
-                  </AlertDialogAction>
+                  </HostDialogAction>
                 </Callout>
               </AlertDialogFooter>
             </AlertDialogContent>

@@ -86,7 +86,8 @@ export function ComposeField({
             variant={waiting ? "outline" : "default"}
             className="min-h-11"
             lineBeside={host.lineId}
-            disabled={off || waiting || sending.busy || draft.trim() === ""}
+            busy={sending.busy}
+            disabled={off || waiting || draft.trim() === ""}
           >
             Send
           </HostButton>
