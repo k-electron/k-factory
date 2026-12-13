@@ -14,8 +14,8 @@ Updated Dec 13, 2026.
 
 | Rank | Issue | Type   | Phase       | Title                                                                                                    |
 | ---: | ----- | ------ | ----------- | -------------------------------------------------------------------------------------------------------- |
-|    1 | #542  | flake  | pre-handoff | Flaky check: the Missing Workspace test can read Home's Needs you row as its card                        |
-|    2 | #538  | bug    | pre-handoff | In WebKit, the Stage Combobox's list can stay over Workspace settings after a pick                       |
+|    1 | #552  | flake  | pre-handoff | Flaky in WebKit: the capture's typed Idea was gone when Enter was pressed after picking a Workspace      |
+|    2 | #553  | flake  | pre-handoff | Flaky in WebKit: Done stayed folded after a tap just after the Idea sheet closed                         |
 |    3 | #540  | flake  | pre-handoff | Flaky in WebKit: the Idea sheet's top edge read 502 px a frame after 58 px                               |
 |    4 | #259  | spec   | pre-handoff | A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue              |
 |    5 | #517  | ticket | pre-handoff | On a phone the Idea queue is one full-width well, Add under its chips                                    |
