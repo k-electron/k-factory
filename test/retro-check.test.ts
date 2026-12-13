@@ -19,6 +19,10 @@ describe("the tickets a pull request closes", () => {
     ).toEqual([7, 9, 10, 11, 42]);
   });
 
+  test("are read when GitHub's optional colon follows the closing word", () => {
+    expect(closedTickets("Fixes: #12\nCloses:#13")).toEqual([12, 13]);
+  });
+
   test("are none when the body only mentions issues", () => {
     expect(closedTickets("Part of #5. Spec: #280. See #12.")).toEqual([]);
     expect(closedTickets("")).toEqual([]);
