@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import type { AppState } from "../src/shared/api.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { chromiumOnly } from "./engines.ts";
 import { recorded, recordMotion, setPageHidden, shiftSinceLoad } from "./motion.ts";
 import { worldOf } from "./storyboard-world.ts";
 
@@ -46,9 +46,23 @@ async function moveWhileAway(page: Page) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await route.continue();
   });
+  const heard = heardAt(page, darkMode, "Spec");
   await world.move(darkMode, "Spec", "Grill");
   await world.synced();
+  // The page has read the Move before the Owner comes Back, as it would have long before a
+  // person's thumb got there; WebKit on a busy runner can take longer to hear of it (issue 539).
+  await heard;
   return { alpha, darkMode };
+}
+
+/** Resolves once the page reads a state with the Idea `idea` at the Stage named `stage`. */
+function heardAt(page: Page, idea: string, stage: string) {
+  return page.waitForResponse(async (response) => {
+    if (new URL(response.url()).pathname !== "/api/state") return false;
+    const state = (await response.json()) as AppState;
+    const at = state.stages.find((each) => each.name === stage)?.id;
+    return state.ideas.some((each) => each.id === idea && each.stageId === at);
+  });
 }
 
 /** The dots' translate transitions recorded since the page loaded. */
@@ -116,23 +130,19 @@ test("the moved Idea's dot glides on Home's first draw, and not on a refresh fro
   expect(await dotGlides(page)).toEqual([]);
 });
 
-test(
-  "under reduced motion the moved Idea's dot fades in where it is",
-  chromiumOnly(
-    "in WebKit the test can go Back before the page heard of the Move, issue 539",
-  ),
-  async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await moveWhileAway(page);
-    await page.goBack();
-    await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
-    const dot = card(page).locator("[data-slot=pipeline-dot]");
-    await expect(dot).toHaveAttribute("data-dot-stop", "Spec");
-    await expect(dot).toHaveClass(/decor-appear/);
-    await page.waitForTimeout(600);
-    expect(await dotGlides(page)).toEqual([]);
-  },
-);
+test("under reduced motion the moved Idea's dot fades in where it is", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await moveWhileAway(page);
+  await page.goBack();
+  await expect(card(page)).toContainText(`${SINCE}: 1 Move`);
+  const dot = card(page).locator("[data-slot=pipeline-dot]");
+  await expect(dot).toHaveAttribute("data-dot-stop", "Spec");
+  await expect(dot).toHaveClass(/decor-appear/);
+  await page.waitForTimeout(600);
+  expect(await dotGlides(page)).toEqual([]);
+});
 
 test("a first visit on a Device says nothing moved", async ({ page }) => {
   const world = worldOf(h);
