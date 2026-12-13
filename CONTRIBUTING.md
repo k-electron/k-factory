@@ -10,7 +10,7 @@ scripts/bootstrap.sh     # once, and after .node-version, packageManager or
 . scripts/env.sh         # in each shell: puts .runtime/bin first on PATH
 pnpm install
 pnpm test:e2e:install    # once: Playwright's Chromium, and WebKit for the
-                         # Storyboard walks, into .runtime/
+                         # iPhone project, into .runtime/
 git config core.hooksPath .githooks   # runs pnpm check:changed before each push
 ```
 
@@ -32,10 +32,12 @@ Host dependencies for development: tmux and git.
   run that waits says so.
 - `pnpm check:all`: `pnpm check`, then the browser tests. On the pull request GitHub CI runs
   the browser tests the change can affect (ticket 311), and on `main` every one.
-- `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright, and
-  walks each Storyboard (ADR 0048) in WebKit at an iPhone's size too. Needs
-  `pnpm test:e2e:install` once; without WebKit it says so and walks in Chromium only, and
-  GitHub's run walks in both.
+- `pnpm test:e2e`: builds, then drives the UI with Playwright on a Pixel 7 and on desktop in
+  Chromium, and runs every phone spec and Storyboard walk (ADR 0048) in WebKit on an iPhone 14
+  too (ticket 391). Needs `pnpm test:e2e:install` once; without WebKit it says so and runs in
+  Chromium only, and GitHub's run runs WebKit. One project alone: `pnpm test:e2e
+  --project=iphone [<spec>]` (or `phone`, `desktop`). Linux needs WebKit's system libraries
+  too: `pnpm test:e2e:install --with-deps`, which asks for `sudo`.
 - `pnpm ci:local`: by hand, everything the CI and OSV-Scanner workflows run: the lockfile
   check, lint, typecheck, the unit tests, the browser tests and OSV-Scanner over
   `pnpm-lock.yaml` (an accepted finding goes in `osv-scanner.toml`). It fails when any step
@@ -83,7 +85,12 @@ Host dependencies for development: tmux and git.
   `error: unknown option` and fires only listed hook events, and `test/claude-code.test.ts`
   fails when a launch passes, or a default Stage prompt types, anything the list lacks. A new
   flag, setting, hook, variable or Stage skill goes on the list first.
-- `e2e/`: the browser, against the production build. Phone first. A spec that drags a chip
+- `e2e/`: the browser, against the production build. Phone first. A phone spec runs in WebKit
+  too, so it drives the page as both engines allow: a tap or a locator's own scroll, not
+  Chrome's DevTools protocol or a mouse wheel. A test that can't run in WebKit passes
+  `chromiumOnly(why)` from `e2e/engines.ts`; a failure that is the app's in WebKit is fixed, or
+  gets its issue named in the why. Motion is measured in Chromium: in WebKit the long-frame and
+  layout-shift checks read nothing. A spec that drags a chip
   lets go only once the chip in the air says what the drop does, and drops on a stop clear of
   the board's bottom fifth, where a held chip scrolls the board.
 - A test that takes a Workspace's folder away renames it out of place rather than removing it:

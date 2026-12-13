@@ -7,18 +7,21 @@ import { defineConfig, devices, webkit } from "@playwright/test";
  * `pnpm test:e2e` builds first. Mobile web is the primary target (PRINCIPLES.md 9), so the
  * phone project runs every spec; desktop runs the ones not named `*-phone`.
  *
- * The Storyboard walks (`storyboard-NN-slug.spec.ts`, ADR 0048) run on the Pixel 7 in Chromium,
- * where motion is measured, and in WebKit at an iPhone's 390 px, close to the phone the Owner
- * uses. `pnpm test:e2e:install` installs both browsers; GitHub's runs and `pnpm ci:local` (both
- * set CI) always run WebKit, and fail if it is missing. A checkout without WebKit installed
- * runs the rest and says so, leaving WebKit to GitHub's run of the pull request.
+ * The Owner's phone is an iPhone, so every phone spec and Storyboard walk
+ * (`storyboard-NN-slug.spec.ts`, ADR 0048) also runs in WebKit on an iPhone 14, 390 px (ticket
+ * 391); motion is measured on the Pixel 7 in Chromium. A test WebKit can't run says why with
+ * `chromiumOnly` (e2e/engines.ts) and is left out there. `pnpm test:e2e:install` installs both
+ * browsers; GitHub's runs and `pnpm ci:local` (both set CI) always run WebKit, and fail if it is
+ * missing. A checkout without WebKit installed runs the rest and says so, leaving WebKit to
+ * GitHub's run of the pull request.
  */
+const PHONE = /-phone\.spec\.ts$/;
 const WALK = /storyboard-\d{2}-[a-z0-9-]+\.spec\.ts$/;
 const withWebKit = !!process.env.CI || existsSync(webkit.executablePath());
 // Said once, by the run, not again by each worker.
 if (!withWebKit && process.env.TEST_WORKER_INDEX === undefined)
   console.log(
-    "playwright: WebKit isn't installed here (pnpm test:e2e:install), so the Storyboard walks run in Chromium only; GitHub's run walks them in WebKit too.",
+    "playwright: WebKit isn't installed here (pnpm test:e2e:install), so the phone specs and Storyboard walks run in Chromium only; GitHub's run runs them in WebKit too.",
   );
 
 export default defineConfig({
@@ -38,11 +41,18 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
     {
       name: "desktop",
-      testIgnore: [/-phone\.spec\.ts/, WALK],
+      testIgnore: [PHONE, WALK],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
     },
     ...(withWebKit
-      ? [{ name: "iphone", testMatch: WALK, use: { ...devices["iPhone 14"] } }]
+      ? [
+          {
+            name: "iphone",
+            testMatch: [PHONE, WALK],
+            grepInvert: /@chromium-only/,
+            use: { ...devices["iPhone 14"] },
+          },
+        ]
       : []),
   ],
 });
