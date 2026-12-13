@@ -159,14 +159,16 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   await expect(locate(page, step.shows), `${at}: the step shows`).toBeInViewport({
     timeout,
   });
+  if (step.primary) {
+    // The primary first: a place can draw it after its heading, once the Host has answered.
+    await expect(
+      locate(page, step.primary),
+      `${at}: its primary action, ${step.primary.name}, shows in the first screen`,
+    ).toBeInViewport({ ratio: 1, timeout });
+  }
   await settled(page);
   const defaults = await defaultActionsInFirstScreen(page);
   if (step.primary) {
-    const primary = locate(page, step.primary);
-    await expect(
-      primary,
-      `${at}: its primary action, ${step.primary.name}, shows in the first screen`,
-    ).toBeInViewport({ ratio: 1, timeout });
     expect(
       defaults,
       `${at}: ${step.primary.name} is the one default action in the first screen`,
