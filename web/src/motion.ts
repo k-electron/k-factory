@@ -98,3 +98,27 @@ export function easingCurve(easing: string): (t: number) => number {
     return at(y1, y2, s);
   };
 }
+
+/**
+ * Runs `change`, which moves `elements` in the page's layout, and slides each from where it was
+ * drawn to where it lands, by transform at `close`, so nothing jumps and the browser counts no
+ * layout shift (design language 1.6 rules 3 and 4): a field giving back the height a message grew
+ * it by, and what rides on it (ticket 428). Under reduced motion each fades in where it lands.
+ */
+export function glideThrough(elements: Element[], change: () => void): void {
+  const before = elements.map((element) => element.getBoundingClientRect().top);
+  change();
+  const { duration, easing } = motionToken("close");
+  if (duration <= 0) return;
+  const reduce = reducedMotion();
+  elements.forEach((element, at) => {
+    const by = (before[at] ?? 0) - element.getBoundingClientRect().top;
+    if (Math.abs(by) < 0.5) return;
+    element.animate(
+      reduce
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ transform: `translateY(${by}px)` }, { transform: "none" }],
+      { duration, easing },
+    );
+  });
+}

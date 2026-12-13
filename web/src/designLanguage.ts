@@ -107,7 +107,7 @@ export const COLOUR_ROLES: ColourRole[] = [
   {
     name: "Done",
     means: "A finished Ticket, a merged PR, a Finished Session",
-    tokens: [],
+    tokens: ["status-done"],
   },
   {
     name: "Flow",
