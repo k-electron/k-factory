@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openEmptyFlows, showFlow } from "./flows.ts";
 
 /**
  * #96: Idea chips are dragged along the Metro lines, by mouse on a wide screen and by a long
@@ -152,6 +153,8 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   await page.setViewportSize({ width: 1280, height: 1200 });
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
+  // Diagnose holds nothing yet, so its line is under the empty Flows' fold (ticket 500).
+  await openEmptyFlows(page);
   const line = page.getByRole("region", { name: "Diagnose line" });
   expect(await inScrollingBand(page, pill(line, "Diagnose"))).toBe(false);
   const { drop } = await mouseDrag(page, chip(page), pill(line, "Diagnose"));
@@ -194,6 +197,7 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   test.skip(isMobile, "by mouse on a wide screen");
   const wsId = await workspaceWithIdea("Review");
   await page.goto(`${h.base}/w/${wsId}`);
+  await openEmptyFlows(page);
   const grill = page.getByRole("region", { name: "Grill line" });
   const wayfinder = page.getByRole("region", { name: "Wayfinder line" });
   const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
@@ -235,7 +239,7 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   test.skip(!isMobile, "by touch on a phone");
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("tab", { name: /Diagnose/ }).click();
+  await showFlow(page, "Diagnose");
   const line = page.getByRole("tabpanel");
   await touchDrag(page, chip(page), pill(line, "Diagnose"), 600, "Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
