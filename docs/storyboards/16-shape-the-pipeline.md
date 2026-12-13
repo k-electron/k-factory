@@ -65,15 +65,15 @@ space is short (§2.3, Select).
 
 ### Step 4: Settings again, with the change
 
-| Part                | As built                                                                      | As designed                                                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | `/settings`                                                                   | `/settings`, the Pipeline tab                                                                                                                               |
-| First screen        | The list as it was scrolled; a changed row's line already reads the new value | The same list, scrolled as it was, with the Stage's row in view: its line reads the new Session policy and model; after a reorder, the row at its new place |
-| Primary action      | Another Stage's row                                                           | Same: this Intent is done, or goes on with another Stage                                                                                                    |
-| Actions beside it   | As step 2                                                                     | As step 2                                                                                                                                                   |
-| Way back            | Up to Home                                                                    | Same                                                                                                                                                        |
-| Decoration          | None                                                                          | None                                                                                                                                                        |
-| Elevation and shade | None                                                                          | As step 2                                                                                                                                                   |
+| Part                | As built                                                                                                                    | As designed                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | `/settings`                                                                                                                 | `/settings`, the Pipeline tab                                                                                                                               |
+| First screen        | The list as it was scrolled; a changed row's line already reads the new value                                               | The same list, scrolled as it was, with the Stage's row in view: its line reads the new Session policy and model; after a reorder, the row at its new place |
+| Primary action      | Another Stage's row; scrolled to Review's row, the first screen also holds New Stage's `Add Stage`, a default Button (#359) | Same: this Intent is done, or goes on with another Stage                                                                                                    |
+| Actions beside it   | As step 2                                                                                                                   | As step 2                                                                                                                                                   |
+| Way back            | Up to Home                                                                                                                  | Same                                                                                                                                                        |
+| Decoration          | None                                                                                                                        | None                                                                                                                                                        |
+| Elevation and shade | None                                                                                                                        | As step 2                                                                                                                                                   |
 
 ## The moves
 
@@ -128,7 +128,10 @@ Typing isn't counted. A rare job, so it may take more than three taps (principle
 
 ## The walk
 
-`e2e/storyboard-16-shape-the-pipeline.spec.ts` (#292) walks it from Home on a 390 px phone in
-WebKit and Chromium: fixing a Prompt at 4 taps, moving a Stage by drag at 2 and by Place at 4,
-adding a Route at 5. It saves each step's picture, light and dark, in the test output folder,
-never the repo.
+`e2e/storyboard-16-shape-the-pipeline.spec.ts` (#292) walks fixing Review's Prompt as built on a
+phone, light and dark: Home's Settings, the Stages' list, Review's row below the first screen
+(#359), its editor, and the Prompt edited (no tap), which saves on its own. 3 taps, each move held
+to §1.6. Close, the fourth, returns to the list scrolled to Review, where `Add Stage`, a default
+Button, sits whole in a Pixel 7's first screen and cut at a 390 px phone's edge (#359), so the walk
+ends in the editor until #359 is done. It saves a picture of each step, light and dark, in the test
+output folder, never the repo. The gap tickets move it to the steps as designed as they build them.

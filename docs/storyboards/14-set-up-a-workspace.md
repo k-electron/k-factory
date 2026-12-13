@@ -135,6 +135,10 @@ Typing a Name is optional and isn't counted.
 
 ## The walk
 
-`e2e/storyboard-14-set-up-a-workspace.spec.ts` (the walk ticket, #292) walks it from Home on a
-390 px phone in WebKit and Chromium at the 5-tap budget: Add, a folder row, Create, Set up, ↵.
-It saves each step's picture, light and dark, in the test output folder, never the repo.
+`e2e/storyboard-14-set-up-a-workspace.spec.ts` (#292) walks the steps as built on a phone, light
+and dark: Home's `+ Workspace` (#260), the New Workspace Dialog, and the folder gamma, the
+Breadcrumb's last crumb, where `Create Workspace` still names no folder (#261). 2 taps. Create lands
+on a board holding two default Buttons, the offer's Set up and Add Idea (#355), so the walk stops in
+the Dialog until #355 is done; then it goes on through Create, Set up and ↵, 5 taps. The setup
+skill is on the walk's Host, so the offer shows. It saves a picture of each step, light and dark,
+in the test output folder, never the repo.
