@@ -21,6 +21,11 @@ Dec 2026, at origin/main `8806dc9`, from seeded data.
 | Cost of a mistake | Very high: work in flight can be lost, and a Session closed by a mis-tap stops the agent. Close is undone by Carry on, which goes on in the same conversation (ADR 0026), so nothing is confirmed (principle 9), but Close sits apart from the frequent controls |
 | Lands on          | The Session's page, `/s/:id`, where the Owner watches. The budget is counted from there                                                                                                                                                                          |
 
+An exited or stopped Session is also found from Home: an Idea's Session that ended by itself is
+a Needs-you row there, `Exited` or `Stopped` in words, after the Waiting ones, and its Open
+Session lands on the Session's page, where its notice offers Carry on and Close Session (ticket
+472; Storyboard 1, step 1).
+
 Rescuing a conversation or work that Carry on can't reach is Intent 12
 ([12-recover.md](12-recover.md)). Answering a Waiting Session is Intent 3, and talking a Stage
 through is Intent 4: a redirect uses their Compose field and adds nothing to it.
