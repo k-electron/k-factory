@@ -10,7 +10,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
-import { attentionByIdea } from "../attention";
+import { attentionByIdea, needsYouByFlow } from "../attention";
 import { useFirstDraw } from "../decoration";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
@@ -33,6 +33,7 @@ import { FlowDot } from "./FlowDot";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
+import { NeedsYouWords } from "./NeedsYou";
 import { NoIdeasYet } from "./NoIdeasYet";
 
 /** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
@@ -48,8 +49,9 @@ export interface FlowTabPlace {
  * each Idea as a chip at its stop on its own Flow's line. Tapping a chip opens the Idea's sheet.
  * `vertical` runs the lines top to bottom and shows one at a time, picked by name (a phone's
  * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
- * Session is open beside it, else of the Idea that moved last; otherwise every line is a row,
- * left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
+ * Session is open beside it, else the line that needs the Owner (ticket 452), else of the Idea
+ * that moved last, each tab saying in words what needs the Owner on its line; otherwise every
+ * line is a row, left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
  * dragged along their lines (#96). A line draws in on the board's first draw and when its tab is
  * first shown, and the selected tab's underline glides between tabs in its Flow's colour
  * (ticket 241). `sheet` says where the Idea sheet is, which the board keeps in its address
@@ -89,6 +91,7 @@ export function Pipeline({
         ideas,
         state.moves,
         lines.map((line) => line.id),
+        state.sessions,
       ) ??
       NO_FLOW_LINE,
   );
@@ -132,6 +135,8 @@ export function Pipeline({
     state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
   );
   const attention = attentionByIdea(state.sessions);
+  // What needs the Owner on each line, in words on its tab (ticket 452).
+  const needsByFlow = needsYouByFlow(state.sessions, ideas);
   const context = contextByIdea(state.sessions);
   const flowOf = new Map(lines.map((line) => [line.id, line]));
   const chipFlow = (idea: Idea) =>
@@ -218,6 +223,7 @@ export function Pipeline({
                     >
                       {lineName(line)}
                       <StopCount count={activeOn(line)} />
+                      <NeedsYouWords needs={needsByFlow.get(line.id)} />
                     </TabsTrigger>
                   ))}
                   <TabUnderline

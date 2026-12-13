@@ -157,6 +157,9 @@ const placeOf = (address: string): string => address.split("?")[0] ?? address;
  */
 let placeAfterBack: { route: Route; state: object | null; idea?: string } | undefined;
 
+/** What runs once the Back out of a step with no address has landed (ticket 435). */
+let afterStepBack: (() => void) | undefined;
+
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
   current = parseRoute(here());
@@ -172,6 +175,8 @@ function onPopState(event: PopStateEvent): void {
   const from = addressed;
   const taking = placeAfterBack;
   placeAfterBack = undefined;
+  const then = afterStepBack;
+  afterStepBack = undefined;
   if (taking) {
     at = entryIndex(window.history.state) ?? at;
     window.history.replaceState(
@@ -201,6 +206,7 @@ function onPopState(event: PopStateEvent): void {
   // has already shown the page coming (design language 1.6, rule 5).
   if (pageOf(addressed) === pageOf(from) || event.hasUAVisualTransition) apply();
   else changePage(apply, step, mine?.idea);
+  then?.();
 }
 
 /** Tells the app it has gone to `route`, by the popstate that other listeners hear too. */
@@ -333,21 +339,32 @@ export function sessionParent({
 }
 
 /**
- * A step with no address of its own, as a Dialog over a page (ticket 402, Storyboard 14): `show`
- * adds a history entry at the same address marked `step`, so the phone's Back undoes it, and
- * `close` goes back from it, so its own control leaves nothing behind.
+ * A step with no address of its own, as a Dialog over a page (ticket 402, Storyboard 14) or an
+ * AlertDialog over a sheet (ticket 435): `show` adds a history entry at the same address marked
+ * `step`, so the phone's Back undoes it; `close` goes back from it, so its own control leaves
+ * nothing behind; and `leave` goes back past it before `then` runs, so the step's own action
+ * lands with no closed Dialog left in history (design language 3.1).
  */
 export function useStepHere(step: string): {
   shown: boolean;
   show: () => void;
   close: () => void;
+  leave: (then?: () => void) => void;
 } {
   const shown = useSyncExternalStore(subscribe, () => entryState().step === step);
+  const atStep = () => entryState().step === step;
   return {
     shown,
     show: () => navigate(parseRoute(here()), { step }),
     close: () => {
-      if (entryState().step === step) window.history.back();
+      if (atStep()) window.history.back();
+    },
+    leave: (then) => {
+      if (!atStep()) then?.();
+      else {
+        afterStepBack = then;
+        window.history.back();
+      }
     },
   };
 }
