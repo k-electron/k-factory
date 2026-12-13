@@ -14,11 +14,10 @@ const STORYBOARDS = join(ROOT, "docs", "storyboards");
 
 /**
  * Built Intents whose walk comes in its own ticket, after their Storyboard is drawn. Each walk
- * ticket takes its Intents off this list as it adds their walks.
+ * ticket takes its Intents off this list as it adds their walks; since ticket 292 every built
+ * Intent has its walk, so the list is empty.
  */
-const WALKS_TO_COME: Record<number, number> = {
-  ...Object.fromEntries([14, 15, 16, 17].map((intent) => [intent, 292])),
-};
+const WALKS_TO_COME: Record<number, number> = {};
 
 const INDEX = `
 ## Intents
