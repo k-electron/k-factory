@@ -45,10 +45,10 @@ export function AppSheet({
             // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
             // drawn outside it: a press in it is that layer's, and so is Escape while one is
             // open, which closes it and leaves the sheet, as one Radix layer over another does.
-            const layers =
+            const belongsToALayer =
               (details.reason === "outside-press" && inALayer(details.event.target)) ||
               (details.reason === "escape-key" && aLayerIsOpen());
-            if (layers) {
+            if (belongsToALayer) {
               details.cancel();
               return;
             }
@@ -72,17 +72,20 @@ export function AppSheet({
  */
 const LAYER =
   "[data-radix-popper-content-wrapper], [role=listbox], [role=menu], [role=dialog], [role=alertdialog]";
-const OUTSIDE_THE_SHEET = (layer: Element) => layer.closest(DRAWER) === null;
 const DRAWER = '[data-slot="drawer-popup"]';
+
+function outsideTheSheet(layer: Element): boolean {
+  return layer.closest(DRAWER) === null;
+}
 
 function inALayer(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   const layer = target.closest(LAYER);
-  return layer !== null && OUTSIDE_THE_SHEET(layer);
+  return layer !== null && outsideTheSheet(layer);
 }
 
 function aLayerIsOpen(): boolean {
-  return [...document.querySelectorAll(LAYER)].some(OUTSIDE_THE_SHEET);
+  return [...document.querySelectorAll(LAYER)].some(outsideTheSheet);
 }
 
 /**
@@ -146,7 +149,10 @@ export function AppSheetHeader({ className, ...props }: React.ComponentProps<"di
   );
 }
 
-export function AppSheetTitle({ className, children }: React.ComponentProps<"h2">) {
+/** What the sheet's title and description take: their words, and classes on top of the slot's. */
+type SheetText = { className?: string; children?: React.ReactNode };
+
+export function AppSheetTitle({ className, children }: SheetText) {
   const drawer = React.useContext(IsDrawer);
   return drawer ? (
     <DrawerTitle data-slot="sheet-title" className={className}>
@@ -157,7 +163,7 @@ export function AppSheetTitle({ className, children }: React.ComponentProps<"h2"
   );
 }
 
-export function AppSheetDescription({ className, children }: React.ComponentProps<"p">) {
+export function AppSheetDescription({ className, children }: SheetText) {
   const drawer = React.useContext(IsDrawer);
   return drawer ? (
     <DrawerDescription data-slot="sheet-description" className={className}>
