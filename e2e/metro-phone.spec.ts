@@ -66,8 +66,14 @@ test("the line picker names each Flow with its count, and switches lines", async
 }) => {
   await board(page);
   const picker = page.getByRole("tablist", { name: "Flows" });
-  await expect(picker.getByRole("tab")).toHaveText([
-    /Grill\s*2/,
+  // Only the Flow with work has a tab; every other Flow is a row under More (ticket 499).
+  await expect(picker.getByRole("tab")).toHaveText([/Grill\s*2/]);
+  await expect(picker.getByRole("tab", { name: /Grill/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("button", { name: "More Flows" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText([
     /Small\s*0/,
     /Wayfinder\s*0/,
     /Triage\s*0/,
@@ -76,11 +82,7 @@ test("the line picker names each Flow with its count, and switches lines", async
     /Research\s*0/,
     /Decide\s*0/,
   ]);
-  await expect(picker.getByRole("tab", { name: /Grill/ })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await picker.getByRole("tab", { name: /Wayfinder/ }).click();
+  await page.getByRole("menuitem", { name: /Wayfinder/ }).click();
   await expect(stop(page, "Chart")).toBeVisible();
   await expect(stop(page, "Grill")).toHaveCount(0);
   await expect(stop(page, "Idea queue")).toBeVisible();

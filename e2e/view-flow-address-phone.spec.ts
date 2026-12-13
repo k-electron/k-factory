@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { showFlow } from "./flows.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -113,7 +114,8 @@ test("switching the Flow tab adds a step, Back returns to the tab before, and a 
   await page.goto(`${h.base}/w/${workspaceId}`);
   await expect(flowTab(page, /Grill/)).toHaveAttribute("aria-selected", "true");
 
-  await flowTab(page, /Wayfinder/).click();
+  // Wayfinder holds nothing, so it waits under More (ticket 499).
+  await showFlow(page, "Wayfinder");
   await expect(page).toHaveURL(`${h.base}/w/${workspaceId}?flow=${wayfinder}`);
   await expect(flowTab(page, /Wayfinder/)).toHaveAttribute("aria-selected", "true");
 
