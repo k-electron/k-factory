@@ -105,7 +105,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "reading-waiting",
-    appearances: ["light"],
+    appearances: ["light", "dark"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Reading").click();
@@ -144,7 +144,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "idea-sheet",
-    appearances: ["light"],
+    appearances: ["light", "dark"],
     async open(page, seed) {
       await addTickets(seed);
       await openSheet(page, seed, "Grill", "Export to CSV");
