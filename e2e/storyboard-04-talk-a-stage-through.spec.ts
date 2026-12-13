@@ -7,7 +7,7 @@ import { worldOf } from "./storyboard-world.ts";
  * as built, from a Grill Session's Reading view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
  * terminal, Enter on the recommended first option, then Reading again: 3), and the way out to
- * Move on (Back to the board, the chip, the Route: 3). Eight taps in all.
+ * Move on (Up to the Idea's sheet, then its first Route: 2). Seven taps in all.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -29,7 +29,7 @@ walkStoryboard({
     await h.send(session, "/grill-questions");
     await expect.poll(() => h.screen(session)).toContain("> ");
   },
-  budget: 8,
+  budget: 7,
   steps: [
     {
       name: "The questions in plain text",
@@ -67,13 +67,8 @@ walkStoryboard({
       name: "Back in the conversation",
       shows: { role: "region", name: "Reading view" },
       primary: { role: "button", name: "Send" },
+      // Up, still labelled Back (gap 262), goes to the Idea's sheet over its board (ticket 400).
       next: { role: "button", name: "Back" },
-    },
-    {
-      name: "The board",
-      shows: { role: "heading", name: "alpha", level: 1 },
-      primary: { role: "button", name: "Add Idea" },
-      next: { role: "button", name: "Share sheet" },
     },
     {
       name: "The Idea's sheet",
