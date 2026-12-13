@@ -175,19 +175,32 @@ export async function longestBlockDuring(
 
 /**
  * The longest main-thread block, in ms, of the animation frames while a page change crosses over:
- * from `act` until its View Transition has run (design language 1.6 rules 5 and 10). What the
- * page draws once it has landed, before anything moves again, is its own cost and is not counted,
- * as a page's first draw isn't; an entrance it starts then is measured from its first frame with
- * `longestBlockFromEntrance` (ticket 422).
+ * from its View Transition's first frame until it has run (design language 1.6 rules 5 and 10).
+ * The new page's own first draw, in the frame before the crossover moves, is not counted, as a
+ * page's first draw isn't; nor is what it draws once it has landed, before anything moves again:
+ * an entrance it starts then is measured from its first frame with `longestBlockFromEntrance`
+ * (ticket 422).
  */
 export async function longestBlockWhileCrossing(
   page: Page,
   act: () => Promise<void>,
 ): Promise<number> {
   await page.evaluate(() => {
-    const w = window as unknown as { __crossedAt?: number };
+    const w = window as unknown as { __crossedAt?: number; __movesFrom?: number };
     const root = document.documentElement;
     w.__crossedAt = undefined;
+    w.__movesFrom = undefined;
+    // The crossover moves from the frame after the new page is drawn: its transition's `ready`.
+    const cross = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: () => void) => {
+      document.startViewTransition = cross;
+      const change = cross(update);
+      void change.ready.then(
+        () => (w.__movesFrom = performance.now()),
+        () => {},
+      );
+      return change;
+    }) as typeof document.startViewTransition;
     let crossing = false;
     new MutationObserver((_, watching) => {
       if (root.hasAttribute("data-page-move")) crossing = true;
@@ -203,9 +216,12 @@ export async function longestBlockWhileCrossing(
     () => (window as unknown as { __crossedAt?: number }).__crossedAt,
   );
   const until = (await crossed.jsonValue()) as number;
+  const from = await page.evaluate(
+    () => (window as unknown as { __movesFrom?: number }).__movesFrom,
+  );
   // A frame is reported once it has ended.
   await page.waitForTimeout(400);
-  return readBlocks(page, until);
+  return readBlocks(page, until, from);
 }
 
 /** How long an entrance takes at most: in place within 700 ms (design language 1.6). */
@@ -271,22 +287,26 @@ async function watchBlocks(page: Page, since?: number) {
 
 /**
  * The longest block kept since `watchBlocks`, which then stops keeping; given `until`, of the
- * frames that started before it.
+ * frames that started before it, and given `from`, of those that started at it or after.
  */
-function readBlocks(page: Page, until?: number): Promise<number> {
-  return page.evaluate((until) => {
-    const w = window as unknown as {
-      __blockedFrames: { start: number; blocking: number }[];
-      __blocks?: PerformanceObserver;
-    };
-    w.__blocks?.disconnect();
-    return Math.max(
-      0,
-      ...w.__blockedFrames
-        .filter((frame) => until === undefined || frame.start < until)
-        .map((frame) => frame.blocking),
-    );
-  }, until);
+function readBlocks(page: Page, until?: number, from?: number): Promise<number> {
+  return page.evaluate(
+    ({ until, from }) => {
+      const w = window as unknown as {
+        __blockedFrames: { start: number; blocking: number }[];
+        __blocks?: PerformanceObserver;
+      };
+      w.__blocks?.disconnect();
+      return Math.max(
+        0,
+        ...w.__blockedFrames
+          .filter((frame) => until === undefined || frame.start < until)
+          .filter((frame) => from === undefined || frame.start >= from)
+          .map((frame) => frame.blocking),
+      );
+    },
+    { until, from },
+  );
 }
 
 /** A loop that runs now: an animation that repeats for ever (ticket 239). */
