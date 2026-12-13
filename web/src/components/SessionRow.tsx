@@ -54,18 +54,7 @@ export function SessionRow({
       style={style}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <Badge variant={state === "stopped" ? "outline" : "secondary"}>
-          {sessionLabel(session)}
-        </Badge>
-        {session.attention ? (
-          <Badge
-            variant="outline"
-            className="border-status-attention text-status-attention"
-          >
-            {ATTENTION_WORDS[session.attention]}
-          </Badge>
-        ) : null}
-        {session.finished ? <Badge variant="outline">Finished</Badge> : null}
+        <SessionBadges session={session} marks />
         <span className="min-w-0 max-w-full truncate">
           Session at {placeLabel(stages, session.stageId)} · {session.launch.model}
         </span>
@@ -151,4 +140,35 @@ export function plainOf(text: string): string {
     )
     .filter((line) => line.trim() !== "")
     .join("\n");
+}
+
+/**
+ * A Session's state in a badge, and with `marks` what it needs and whether it finished: on the
+ * sheet's Session row, and on a History row for the Session's newest open.
+ */
+export function SessionBadges({
+  session,
+  marks,
+}: {
+  session: Session | undefined;
+  marks: boolean;
+}) {
+  return (
+    <>
+      <Badge
+        variant={(session?.state ?? "stopped") === "stopped" ? "outline" : "secondary"}
+      >
+        {sessionLabel(session)}
+      </Badge>
+      {marks && session?.attention ? (
+        <Badge
+          variant="outline"
+          className="border-status-attention text-status-attention"
+        >
+          {ATTENTION_WORDS[session.attention]}
+        </Badge>
+      ) : null}
+      {marks && session?.finished ? <Badge variant="outline">Finished</Badge> : null}
+    </>
+  );
 }

@@ -42,7 +42,7 @@ export function addressedIdeaSheet(
     recovering: ideaId !== undefined && pane === "recover",
     open: (id) => navigate({ ...board, ideaId: id }, FROM_BOARD),
     // In place of this sheet's entry, its mark kept, so Close and Back still go to the board
-    // (ticket 455; #403 gives a child's sheet an entry of its own).
+    // (ticket 455; ticket 403 gives a child's sheet an entry of its own).
     openInPlace: (id) => replaceRoute({ ...board, ideaId: id }, window.history.state),
     close: () => {
       const mark = window.history.state as typeof FROM_BOARD | FromIdea | null;
