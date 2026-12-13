@@ -1,6 +1,6 @@
-// What `pnpm ci:local` runs and what it reports (ticket 250). It runs what
-// .github/workflows/ci.yml and osv-scanner.yml run after a merge to main, and its result on a
-// PR's head commit is the merge gate (CONTRIBUTING.md). `ci-local.ts` gives it the real processes; this
+// What `pnpm ci:local` runs and what it reports (ticket 250). It runs, by hand, what
+// .github/workflows/ci.yml and osv-scanner.yml run; GitHub CI on the pull request is the merge
+// gate (ADR 0051). `ci-local.ts` gives it the real processes; this
 // decides the steps, the verdict and the PR comment, so it is tested on any machine
 // (test/ci-local.test.ts).
 import { createHash } from "node:crypto";
