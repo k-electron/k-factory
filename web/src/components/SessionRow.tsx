@@ -152,12 +152,7 @@ export function SessionBadges({
         {sessionLabel(session)}
       </Badge>
       {marks && session?.attention ? (
-        <Badge
-          variant="outline"
-          className="border-status-attention text-status-attention"
-        >
-          {ATTENTION_WORDS[session.attention]}
-        </Badge>
+        <Badge variant="attention">{ATTENTION_WORDS[session.attention]}</Badge>
       ) : null}
       {marks && session?.finished ? <Badge variant="outline">Finished</Badge> : null}
     </>
