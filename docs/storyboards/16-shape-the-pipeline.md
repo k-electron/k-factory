@@ -130,7 +130,8 @@ Typing isn't counted. A rare job, so it may take more than three taps (principle
 
 `e2e/storyboard-16-shape-the-pipeline.spec.ts` (#292) walks fixing Review's Prompt as built on a
 phone, light and dark: Home's Settings, the Stages' list, Review's row below the first screen
-(#359), its editor, the Prompt edited (no tap), and Close back to Settings, where `Add Stage` is
-the first screen's default. 4 taps, each move held to §1.6. It saves a picture of each step, light
-and dark, in the test output folder, never the repo. The gap tickets move it to the steps as
-designed as they build them.
+(#359), its editor, and the Prompt edited (no tap), which saves on its own. 3 taps, each move held
+to §1.6. Close, the fourth, returns to the list scrolled to Review, where `Add Stage`, a default
+Button, sits whole in a Pixel 7's first screen and cut at a 390 px phone's edge (#359), so the walk
+ends in the editor until #359 is done. It saves a picture of each step, light and dark, in the test
+output folder, never the repo. The gap tickets move it to the steps as designed as they build them.
