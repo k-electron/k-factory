@@ -19,7 +19,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** A Workspace with "Search", whose Issue has three decisions under it, one done, one waiting. */
+/** A Workspace with "Search", whose Issue has three decisions under it, one closed, one waiting. */
 async function parentWithChildren(): Promise<{ ws: string; index: number }> {
   const ws = (
     await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
@@ -72,13 +72,15 @@ test("a parent's sheet lists its Child Ideas, and a child's row opens its sheet"
   const fold = sheet.getByRole("button", { name: /^Children/ });
   await expect(fold).toHaveText(/Children\s*1 of 3 done/);
   await expect(fold).toHaveAttribute("aria-expanded", "true");
+  // GitHub's count of every child, and a row for each on the board: the closed one never
+  // became an Idea.
   const children = sheet.getByRole("list", { name: "Children" });
-  await expect(children.getByRole("listitem")).toHaveCount(3);
+  await expect(children.getByRole("listitem")).toHaveCount(2);
   const ranking = children.getByRole("button", { name: /^How should results rank\?/ });
   await expect(ranking).toContainText(`Waits on #${index} Which index?`);
-  await expect(
-    children.getByRole("button", { name: /^How do others rank\?/ }),
-  ).toContainText("Done");
+  await expect(children.getByRole("button", { name: /^Which index\?/ })).toContainText(
+    "Decide",
+  );
 
   await ranking.click();
   await expect(

@@ -68,12 +68,12 @@ import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
 import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
 import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { SessionRow } from "./SessionRow";
-import { TicketList } from "./TicketList";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -85,6 +85,7 @@ export function IdeaSheet({
   workspace,
   idea,
   onOpenChange,
+  onOpenIdea,
   recovering,
   onRecover,
 }: {
@@ -92,6 +93,8 @@ export function IdeaSheet({
   workspace: Workspace;
   idea: Idea | undefined;
   onOpenChange: (open: boolean) => void;
+  /** Opens another Idea's sheet in this one's place: a Child Idea's, from Progress. */
+  onOpenIdea: (ideaId: string) => void;
   /** Whether Recover shows in place of the details, and the step into or out of it. */
   recovering: boolean;
   onRecover: (on: boolean) => void;
@@ -105,6 +108,7 @@ export function IdeaSheet({
             state={state}
             workspace={workspace}
             idea={idea}
+            onOpenIdea={onOpenIdea}
             recovering={recovering}
             onRecover={onRecover}
           />
@@ -119,12 +123,14 @@ function IdeaPanes({
   state,
   workspace,
   idea,
+  onOpenIdea,
   recovering,
   onRecover,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea;
+  onOpenIdea: (ideaId: string) => void;
   recovering: boolean;
   onRecover: (on: boolean) => void;
 }) {
@@ -139,6 +145,7 @@ function IdeaPanes({
       workspace={workspace}
       idea={idea}
       opening={opening}
+      onOpenIdea={onOpenIdea}
       onRecover={() => onRecover(true)}
     />
   );
@@ -153,7 +160,7 @@ const SECTION_STEPS = [
   "session",
   "note",
   "moves",
-  "tickets",
+  "progress",
   "fields",
   "decision",
   "open",
@@ -184,6 +191,7 @@ function IdeaDetails({
   workspace,
   idea,
   opening,
+  onOpenIdea,
   onRecover,
 }: {
   state: AppState;
@@ -191,6 +199,7 @@ function IdeaDetails({
   idea: Idea;
   /** Whether the sheet is opening, so the sections there now rise in. */
   opening: boolean;
+  onOpenIdea: (ideaId: string) => void;
   onRecover: () => void;
 }) {
   const stage = state.stages.find((s) => s.id === idea.stageId);
@@ -200,6 +209,7 @@ function IdeaDetails({
   const last = sessions[0];
   const moves = state.moves.filter((m) => m.ideaId === idea.id);
   const opens = state.sessionOpens.filter((o) => o.ideaId === idea.id);
+  const childIdeas = state.ideas.filter((each) => each.parentId === idea.id);
 
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
@@ -207,7 +217,7 @@ function IdeaDetails({
     session: last !== undefined,
     note: idea.notApplied.length > 0,
     moves: true,
-    tickets: idea.tickets.length > 0,
+    progress: idea.tickets.length > 0 || idea.children.total > 0 || childIdeas.length > 0,
     fields: true,
     decision: Boolean(idea.issue) && idea.doneAt === null,
     open: true,
@@ -269,12 +279,17 @@ function IdeaDetails({
           flows={state.flows}
           continuedAt={(stageId) => continuedSession(idea, stageId, state)}
         />
-        {present.tickets ? (
+        {present.progress ? (
           <>
-            {separator("tickets")}
-            <div {...riseOf("tickets")}>
-              <TicketList tickets={idea.tickets} />
-            </div>
+            {separator("progress")}
+            <Progress
+              {...riseOf("progress")}
+              idea={idea}
+              childIdeas={childIdeas}
+              flows={state.flows}
+              stages={state.stages}
+              onOpenIdea={onOpenIdea}
+            />
           </>
         ) : null}
         {separator("fields")}
