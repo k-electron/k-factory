@@ -1,5 +1,5 @@
 import { ListTree } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, startTransition, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,7 @@ export function DesignPage() {
   const content = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const goTo = useGoToSection({ scroller, bar, content, end });
+  const parts = useDrawnParts(PARTS.length);
   return (
     <SpecimenScheme.Provider value={scheme}>
       <GoToSection.Provider value={goTo}>
@@ -92,15 +93,11 @@ export function DesignPage() {
               className="mx-auto grid max-w-2xl grid-cols-1 gap-5 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
             >
               <DesignIndex />
-              <Part number="1" name="Foundations">
-                <DesignFoundations />
-              </Part>
-              <Part number="2" name="Components">
-                <DesignComponents />
-              </Part>
-              <Part number="3" name="Patterns">
-                <DesignPatterns />
-              </Part>
+              {PARTS.slice(0, parts).map(({ number, name, Sections }) => (
+                <Part key={number} number={number} name={name}>
+                  <Sections />
+                </Part>
+              ))}
             </div>
             <div ref={end} aria-hidden />
           </main>
@@ -108,6 +105,28 @@ export function DesignPage() {
       </GoToSection.Provider>
     </SpecimenScheme.Provider>
   );
+}
+
+/** The doc's three parts, in order, each with its sections. */
+const PARTS = [
+  { number: "1", name: "Foundations", Sections: DesignFoundations },
+  { number: "2", name: "Components", Sections: DesignComponents },
+  { number: "3", name: "Patterns", Sections: DesignPatterns },
+];
+
+/**
+ * How many of the page's parts are drawn. Opening the page renders it whole inside the page
+ * transition's one frame, which is too long a frame for the whole specimen (§1.6, ticket 284):
+ * so the page opens with its bar and Sections index, the first screen, and each part follows in
+ * a transition of its own, below the first screen and in the background. Opened at a section's
+ * address, every part draws at once, so the page can land there.
+ */
+function useDrawnParts(all: number): number {
+  const [drawn, setDrawn] = useState(() => (window.location.hash ? all : 0));
+  useEffect(() => {
+    if (drawn < all) startTransition(() => setDrawn(drawn + 1));
+  }, [drawn, all]);
+  return drawn;
 }
 
 /** One of the doc's three parts, with its sections under it. */
