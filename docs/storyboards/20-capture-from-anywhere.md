@@ -41,9 +41,9 @@ There is no as built: each step is drawn as designed only.
 
 ADR 0047's check: a create action with no list under it on this page, so an icon Button in the
 TopBar ("A create action sits under its list" holds on the board, where the list is; here there is
-none). It is not Home's default Button: opening a Workspace stays Home's one loud control
-(Storyboard 1, ticket 260), since checking comes up more often than capturing, and an icon in the
-TopBar is one tap from anywhere on Home. On the Session page it is a menu row, a rare action beside
+none). It is not Home's default Button: that is the top Needs-you row's action, or none when nothing
+needs the Owner (Storyboard 1), since checking comes before capturing, and an icon in the TopBar
+is one tap from anywhere on Home. On the Session page it is a menu row, a rare action beside
 the page's own (decision guide: "Doing other things to one thing", three or more: More, a
 DropdownMenu).
 
