@@ -15,9 +15,10 @@ with touch, light and dark; the WebKit walk is the walk ticket's (#292).
 | Cost of a mistake | Low: an Appearance is picked again; reading the Version changes nothing                                                                                                                                               |
 | Lands on          | Home (`/`); for a failed Update, Home's notice about it                                                                                                                                                               |
 
-**One thread:** Settings' **k-factory** tab, named the same in the tab, the notice's link and the
-address (`/settings?tab=k-factory`); and the Appearance's name ("Dark"), on the picked item and
-then on the whole page.
+**One thread:** Settings' **k-factory** tab, named the same in the tab and the address
+(`/settings?tab=k-factory`); from a failed Update, the word "Update", from the notice's
+`See the Update` to the Version's last Update; and the Appearance's name ("Dark"), on the picked
+item and then on the whole page.
 
 ## The steps
 
