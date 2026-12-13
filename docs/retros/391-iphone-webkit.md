@@ -48,6 +48,12 @@ and dropped this PR's.
   the Pixel, found on PR #525), and drop the issues that have closed.
 - The sixth run failed one: Home's Workspace picture under reduced motion, where the recorder
   missed the dot's short fade, as #520 already says of WebKit. Tagged with #520 like the others.
+- The seventh run failed two on the iPhone and one on the Pixel. The line's draw-in read its
+  later Stops' delays as -1, the same recorder miss as #520 (a delayed rise ended before WebKit
+  sent its event), so both scheme variants carry #520's tag. A Missing Workspace's Badge was not
+  found once; it is new as #542 and tagged, ranked seventh in place of #537, which closed. The
+  Pixel's failure was #538's test closing the sheet on Escape, so #538 is likely not WebKit's
+  alone; it did not repeat locally in 84 runs, and the next push is its one re-run.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 

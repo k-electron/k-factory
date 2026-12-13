@@ -20,7 +20,7 @@ Updated Dec 13, 2026.
 |    4 | #538  | bug    | pre-handoff | In WebKit, the Stage Combobox's list can stay over Workspace settings after a pick                       |
 |    5 | #539  | flake  | pre-handoff | Flaky in WebKit: Home's since-you-last-looked test goes Back before the page heard of the Move           |
 |    6 | #540  | flake  | pre-handoff | Flaky in WebKit: the Idea sheet's top edge read 502 px a frame after 58 px                               |
-|    7 | #537  | flake  | pre-handoff | Flaky check: the long-frame helper's own test counted a runner stall as 101 ms of work                   |
+|    7 | #542  | flake  | pre-handoff | Flaky in WebKit: a Missing Workspace's Badge wasn't found once on the iPhone                             |
 |    8 | #259  | spec   | pre-handoff | A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue              |
 |    9 | #517  | ticket | pre-handoff | On a phone the Idea queue is one full-width well, Add under its chips                                    |
 |   10 | #518  | ticket | pre-handoff | A long Idea queue folds to the newest five, remembered per Device                                        |
