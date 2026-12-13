@@ -40,7 +40,9 @@ is the frame (ADR 0048): "Tabs that fit the width, the rest under a DropdownMenu
    with its count, and with twelve Flows and four holding work the row still doesn't scroll. A
    Flow that needs the Owner keeps its tab ahead of any busier one (principle 17).
 5. **What is More?** A DropdownMenu opened by a ghost icon Button, `Ellipsis`, after the tabs,
-   named "More Flows" for a screen reader. **(call)** The icon alone, which §1.7 allows for More:
+   named "More Flows" for a screen reader, holding the row's end, so a tab that comes at the end
+   of the row moves nothing (§1.6; Storyboard 8's new decision adds a Decide tab under its sheet).
+   **(call)** The icon alone, which §1.7 allows for More:
    the ticket offered `Ellipsis` with a word, but on a Pixel 7 the word cost the third Flow with
    work its tab (the row has 388 px; Grill, Wayfinder and Decide take 315). It sits beside the
    tab list, not in it, as a tablist holds only tabs (WAI-ARIA). It shows only when a Flow has

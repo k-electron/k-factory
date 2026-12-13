@@ -33,8 +33,8 @@ const MORE_GUESS = 48;
  * A phone's Flow tabs (ticket 499, #258, Storyboard 1 step 2): only the Flows with work and the
  * one shown have tabs, in the board's order, as many as fit the width; every other Flow is a row
  * under More, a DropdownMenu opened by an `Ellipsis` icon Button (design language 1.7) beside the
- * tab list (a tablist holds only tabs). Each tab and row
- * shows its Flow's dot, name and Idea count, and what needs the Owner in words (ticket 452).
+ * tab list (a tablist holds only tabs). Each tab and row shows its Flow's dot, name and Idea
+ * count, and what needs the Owner in words (ticket 452).
  * Picking a row shows its line as picking a tab does. The row never scrolls sideways: it
  * measures its tabs and keeps those that fit (`flowTabs`). More keeps the row's end, so a tab
  * that comes at the end of the row moves nothing (design language 1.6).
@@ -97,14 +97,17 @@ export function FlowTabs({
     return () => observer.disconnect();
   }, []);
 
-  const lineName = (line: BoardLine) => (
-    <>
-      <FlowDot color={line.color} />
-      {line.name}
-      <StopCount count={tabLine(line).active} />
-      <NeedsYouWords needs={tabLine(line).needs} />
-    </>
-  );
+  const lineName = (line: BoardLine) => {
+    const { active, needs } = tabLine(line);
+    return (
+      <>
+        <FlowDot color={line.color} />
+        {line.name}
+        <StopCount count={active} />
+        <NeedsYouWords needs={needs} />
+      </>
+    );
+  };
 
   return (
     <div ref={row} className="flex w-full min-w-0 items-center gap-1">
