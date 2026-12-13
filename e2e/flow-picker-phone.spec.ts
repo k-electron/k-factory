@@ -90,7 +90,7 @@ test("a tap opens the Flows with the keyboard down, and typing in the filter nar
   await expect(routeButtons(page)).toHaveText(["Start Grill"]);
   await sheet.getByRole("combobox", { name: "Flow" }).tap();
   await expect(page.getByRole("option")).toHaveCount(8);
-  const filter = page.getByRole("textbox", { name: "Filter the Flows" });
+  const filter = page.getByRole("combobox", { name: "Filter the Flows" });
   await expect(filter).toBeVisible();
   // Nothing the Owner can type into has focus, so a phone shows no keyboard.
   await expect(filter).not.toBeFocused();
@@ -104,7 +104,9 @@ test("a tap opens the Flows with the keyboard down, and typing in the filter nar
   await expect(page.getByRole("option")).toHaveCount(1);
   await page.getByRole("option", { name: /^Diagnose\b/ }).tap();
   await expect(routeButtons(page)).toHaveText(["Start Diagnose"]);
-  await expect(sheet.getByRole("combobox", { name: "Flow" })).toHaveText(/^Diagnose/);
+  await expect(sheet.getByRole("combobox", { name: "Flow", exact: true })).toHaveText(
+    /^Diagnose/,
+  );
   // The pick closed the list and left the sheet open.
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await expect(sheet).toBeVisible();

@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-react";
 import * as React from "react";
+import { ComboboxContainer } from "@/components/ui/combobox";
 import {
   Drawer,
   DrawerClose,
@@ -104,6 +105,7 @@ export function AppSheetContent({
 }) {
   const drawer = React.useContext(IsDrawer);
   const popup = React.useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
   if (drawer) {
     return (
       <DrawerContent
@@ -123,6 +125,7 @@ export function AppSheetContent({
   }
   return (
     <SheetContent
+      ref={setSheet}
       side="right"
       className={cn("max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg", className)}
       onOpenAutoFocus={
@@ -134,7 +137,8 @@ export function AppSheetContent({
           : undefined
       }
     >
-      {children}
+      {/* A Combobox's list is drawn inside the Sheet, within its focus trap and pointer lock. */}
+      <ComboboxContainer.Provider value={sheet}>{children}</ComboboxContainer.Provider>
     </SheetContent>
   );
 }
