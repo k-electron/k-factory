@@ -5,20 +5,22 @@ and it takes no taps: each page answers it as it opens.
 
 ## See every Workspace at a glance
 
-<img alt="Home on a phone: two Workspace cards, alpha and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
+<img alt="Home on a phone: two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
 
-**Home** lists your Workspaces. Each card shows its folder, how many Ideas wait in its Idea
+**Home** lists your Workspaces. A card whose Sessions need you leads with it in words, such as
+**1 Waiting** or **2 Bells**. Each card then shows its folder, how many Ideas wait in its Idea
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
 card to open its board.
 
 ## Read a Workspace's board
 
-<img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Metro line with an Idea at Grill waiting for you, one at Spec and one at Build" src="../screenshots/board-light.png" width="300">
+<img alt="A Workspace's board on a phone: the Idea queue, the Grill tab saying 1 Waiting, then the Grill Flow's Metro line with an Idea at Grill waiting for you, one at Spec and one at Build" src="../screenshots/board-light.png" width="300">
 
 1. Under the top bar, a line says when the board last read GitHub, or what went wrong.
 2. The **Idea queue** holds the Ideas not started yet.
-3. The tabs are the Flows, each with how many Ideas are on it. A Flow is drawn as a
-   **Metro line**: its Stages as stops in order, then **Done**.
+3. The tabs are the Flows, each with how many Ideas are on it, and what needs you there, such
+   as **1 Waiting**. The board opens on the Flow that needs you, else the one that moved last. A
+   Flow is drawn as a **Metro line**: its Stages as stops in order, then **Done**.
 4. Each Idea sits at its Stage as a chip. A green dot means its Session is running.
 
 ## Know when a Session needs you
@@ -27,7 +29,8 @@ A Session needs you when Claude Code has stopped partway through a turn for you:
 prompt, a question, or a plan to approve. That is **Waiting**.
 
 - A Waiting Idea's chip shows a question mark, and its sheet's Session row says **Waiting for
-  you**.
+  you**. Its Flow's tab and its Workspace's card count it too, so you see it without opening
+  anything.
 - A Session whose program rang the terminal bell while you weren't looking says **Rang the
   bell**. Viewing the Session clears it.
 - Waiting doesn't end when you look; it ends when you answer or Claude Code carries on. To

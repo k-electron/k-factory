@@ -474,7 +474,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 | Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title; for Waiting, an Alert over the Reading view with Answer in terminal              |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count in words on the Flow tab, Workspace card and Home (3.8); page title; for Waiting, an Alert over the Reading view, Answer in terminal   |
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
@@ -587,7 +587,12 @@ Every list, page and panel specifies:
 ### 3.8 Collections
 
 - Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
-- A Workspace card shows what needs the Owner first, then its counts.
+- A Workspace card shows what needs the Owner first, then its counts: one line under its name,
+  "1 Waiting · 1 Bell", each count of Sessions with its icon (1.7) in the Attention colour, and
+  no line when nothing needs the Owner (ticket 452). A Flow tab ends with the same words for its
+  line. A phone's board opens on the address's tab, else the line with a Session Waiting, else
+  one with a Bell, in the board's order, else the line that moved last; it never switches by
+  itself once open (ticket 452).
 - A create action sits under its list, in the thumb's reach (19).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
