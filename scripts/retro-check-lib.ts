@@ -2,8 +2,8 @@
 // each merge, so a pull request that closes a ticket must add, or already have, a retro in
 // `docs/retros/` named for one of the tickets it closes. Pure, so it is tested without GitHub.
 
-/** GitHub's closing words before an issue number: close, closes, closed, fix…, resolve…. */
-const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/gi;
+/** GitHub's closing words before an issue number, colon optional: close, fixes, resolved…. */
+const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s*#(\d+)\b/gi;
 
 /** The tickets a pull request's body closes, in order, each once. */
 export function closedTickets(body: string): number[] {
