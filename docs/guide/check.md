@@ -31,6 +31,9 @@ prompt, a question, or a plan to approve. That is **Waiting**.
 - A Waiting Idea's chip shows a question mark, and its sheet's Session row says **Waiting for
   you**. Its Flow's tab and its Workspace's card count it too, so you see it without opening
   anything.
+- The page title counts every Session that needs you, as **(1) Home · k-factory**, so another
+  browser tab or your phone's app switcher shows it too. A Session's own page ends its title
+  with the question mark while it waits.
 - A Session whose program rang the terminal bell while you weren't looking says **Rang the
   bell**. Viewing the Session clears it.
 - Waiting doesn't end when you look; it ends when you answer or Claude Code carries on. To
