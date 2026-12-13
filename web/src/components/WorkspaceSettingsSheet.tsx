@@ -93,7 +93,7 @@ export function WorkspaceSettingsSheet({
             }}
           >
             <AlertDialogTrigger asChild>
-              <HostButton variant="outline" className="text-destructive">
+              <HostButton variant="outline" className="text-status-danger">
                 <Trash2 /> Delete Workspace
               </HostButton>
             </AlertDialogTrigger>
