@@ -179,3 +179,27 @@ test("a dialog's words read on its raised face when the Design page shows the ot
   const { ratio } = await backdropContrast(dialog.getByRole("heading"));
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
+
+test("the Design page's Sections Button and Filter field stand flat, light and dark", async ({
+  page,
+}) => {
+  // Issue 399 (design language 1.5, Edges): a control is no surface above the page, so its edge
+  // is its border and it casts no shadow of its own.
+  await page.goto(`${h.base}/settings/design`);
+  const sections = page
+    .locator('[data-slot="design-bar"]')
+    .getByRole("link", { name: "Sections" });
+  const filter = page.getByRole("navigation", { name: "Sections" }).getByLabel("Filter");
+  for (const scheme of SCHEMES) {
+    await page
+      .getByRole("radiogroup", { name: "Shown in" })
+      .getByRole("radio", { name: scheme })
+      .click();
+    for (const control of [sections, filter])
+      await expect
+        .poll(() => control.evaluate((el) => getComputedStyle(el).boxShadow), {
+          message: scheme,
+        })
+        .toBe("none");
+  }
+});
