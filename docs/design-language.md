@@ -432,7 +432,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
   or `terminal`; `/settings` Settings, `?tab=pipeline` or `k-factory` its tab, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
   page, which shows this language as the app draws it, by these section numbers (ticket 201), and
-  `/settings/design#3.10` one section of it (ticket 266). Opening a
+  `/settings/design#3.10` one section of it (ticket 266); `/capture` opens Home with the capture's
+  Dialog over it, for a bookmark or a home-screen shortcut: Home takes the address's place as `/`
+  and the Dialog is a step over it, so Done or Back leaves Home and nothing behind (ticket 433). Opening a
   sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves
   nothing behind (ADR 0044). A Dialog or AlertDialog opened over a place adds a history entry with
   no address of its own, so the phone's Back closes it onto the place, as its Cancel does; its own
