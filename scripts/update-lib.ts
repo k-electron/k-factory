@@ -141,7 +141,14 @@ async function goBack(steps: UpdateSteps, moved: Moved): Promise<never> {
     { from, to, reason: `${noAnswer}, and going back to ${from} failed` },
   );
   const migrated = steps.schema() !== schema;
-  if (migrated && !steps.putBackData(schema, startedAt))
+  const putBack =
+    migrated &&
+    attempt(() => steps.putBackData(schema, startedAt), {
+      from,
+      to,
+      reason: `${noAnswer}, and putting back its data from before the update failed`,
+    });
+  if (migrated && !putBack)
     throw failed(
       `and going back to ${from} needs its data from before the update, but no Snapshot of it was found`,
     );

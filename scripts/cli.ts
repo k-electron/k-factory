@@ -10,7 +10,7 @@
 // place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
 // on the tailnet with `tailscale serve`. Nothing else on the Mac changes (PRINCIPLES.md 10).
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -318,7 +318,13 @@ async function update(): Promise<void> {
           build(false);
         },
         restart: async () => {
-          if (!loaded(SERVER_LABEL)) return true;
+          if (!loaded(SERVER_LABEL)) {
+            // Not installed (a Dev checkout): nothing to restart. Installed but stopped (an
+            // earlier go-back that couldn't start it): start it on the new commit.
+            if (!existsSync(plistOf(SERVER_LABEL))) return true;
+            execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+            return answersWithin(serverAnswers, RESTART_SECONDS);
+          }
           execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
           return answersWithin(serverAnswers, RESTART_SECONDS);
         },
