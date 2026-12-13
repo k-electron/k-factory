@@ -12,7 +12,7 @@ import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { PLAN_LINES } from "../meters";
-import { navigate } from "../route";
+import { sessionParent, upTo } from "../route";
 import {
   chooseView,
   ideaOpenedHere,
@@ -91,10 +91,9 @@ export function TerminalPage({
   const ownWorkspace = session?.workspaceId
     ? state.workspaces.find((w) => w.id === session.workspaceId)
     : undefined;
-  const back = () =>
-    workspaceId
-      ? navigate({ page: "workspace", workspaceId })
-      : navigate({ page: "home" });
+  // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
+  // does closing it here, in place of the Session's entry (Storyboard 11, step 3).
+  const back = () => upTo(sessionParent({ workspaceId, ideaId: idea?.id }));
 
   // When Claude Code exits, connect again to show the copy of its pane the server keeps:
   // tmux redraws a dead pane badly when the terminal resizes, and its last words could go.
