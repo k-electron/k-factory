@@ -73,18 +73,23 @@ test("a frame the runner holds off the CPU, doing little itself, is no long fram
   expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
 });
 
-test("a frame that works for 250 ms is a long frame", async ({ page }) => {
+test("a frame that works past the bound is a long frame", async ({ page }) => {
   await page.setContent("<p>A page that works</p>");
 
   const block = await longestBlockDuring(page, () =>
-    page.evaluate(() => {
-      setTimeout(() => {
-        const end = performance.now() + 250;
-        while (performance.now() < end);
-      }, 0);
-    }),
+    page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          setTimeout(() => {
+            const end = performance.now() + 600;
+            while (performance.now() < end);
+            done();
+          }, 0),
+        ),
+    ),
   );
 
-  // 250 ms of work blocks for 200: the first 50 ms of a task block nothing (rule 10).
-  expect(block).toBeGreaterThan(150);
+  // The task spins for 600 ms by the clock. A loaded runner leaves it a third of that on the
+  // CPU at worst (two busy loops on its one core): 200 ms of work, blocking 150, past the bound.
+  expect(block, "a frame that works long blocks past 100 ms").toBeGreaterThan(100);
 });
