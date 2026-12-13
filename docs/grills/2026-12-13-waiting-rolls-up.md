@@ -67,11 +67,9 @@ the Flow. Storyboards 1 and 3 are the frame (ADR 0048); this grill settles what 
    `Settings`; a Stage's editor, the Stage's name; the Design page, `Design`. Before the state
    arrives, the route's name where it doesn't come from the state, else `k-factory` alone. It is
    one function of the route and the state, set in one place, so no page can forget it.
-10. **Does it move?** Each count's words fade in as they come (§1.6 rule 1); as they go they
-    leave at once, as a tab's Idea count changes today. **(call)** A fade out would hold the
-    words out of the flow for `close`, which a tab and a card line have no room for; the tab's
-    width changes only as words come or go.
-    No decoration: the icons are marks (§3.12, "Where it never goes").
+10. **Does it move?** No. The words and icons are marks, where decoration never goes (§3.12),
+    and a Waiting Session gets no new motion (principle 18): they come and go at once, as a
+    tab's Idea count changes today, and the tab's width changes only as words come or go.
 11. **An ADR or a glossary word?** Neither. It is cheap to undo, so it fails the "hard to
     reverse" test, and it adds no thing to the model: Waiting and Bell are the glossary's.
 
