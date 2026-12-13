@@ -18,7 +18,7 @@ import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
-import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
+import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
@@ -33,6 +33,7 @@ export function HomePage({ state }: { state: AppState }) {
   // Capture from Home, without walking to a board (ticket 432, Storyboard 20).
   const capturing = useCaptureStep();
   const likely = likelyWorkspace(state.workspaces);
+  useCaptureAddress(likely !== undefined);
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
