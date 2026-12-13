@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../hooks";
+import { SheetLayers } from "./sheetLayers";
 
 /** Whether the sheet around a part is a phone's Drawer rather than a wider screen's Sheet. */
 const IsDrawer = React.createContext(false);
@@ -36,18 +37,22 @@ export function AppSheet({
   children: React.ReactNode;
 }) {
   const phone = useIsPhone();
+  useLayerAtEscape(open);
   return (
     <IsDrawer.Provider value={phone}>
       {phone ? (
         <Drawer
           open={open}
           onOpenChange={(next, details) => {
-            // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
+            // A Select, menu, Callout, Combobox or Alert Dialog opened from the sheet is a layer
             // drawn outside it: a press in it is that layer's, and so is Escape while one is
             // open, which closes it and leaves the sheet, as one Radix layer over another does.
+            // Escape is judged by what was open as it was pressed: a Base UI Combobox has
+            // closed itself by the time the Drawer hears it, by its key or its close watcher.
             const belongsToALayer =
               (details.reason === "outside-press" && inALayer(details.event.target)) ||
-              (details.reason === "escape-key" && aLayerIsOpen());
+              ((details.reason === "escape-key" || details.reason === "close-watcher") &&
+                (aLayerIsOpen() || layerOpenAtEscape));
             if (belongsToALayer) {
               details.cancel();
               return;
@@ -66,12 +71,41 @@ export function AppSheet({
   );
 }
 
+/** Whether a layer was open when Escape was last pressed, read before any layer heard it. */
+let layerOpenAtEscape = false;
+
+/**
+ * While a sheet is open, notes at each Escape, before anything else hears it, whether one of its
+ * layers was open, so the sheet leaves that Escape to the layer (ticket 357).
+ */
+function useLayerAtEscape(open: boolean) {
+  React.useEffect(() => {
+    if (!open) return;
+    let clear: ReturnType<typeof setTimeout> | undefined;
+    const note = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      layerOpenAtEscape = aLayerIsOpen();
+      clearTimeout(clear);
+      clear = setTimeout(() => {
+        layerOpenAtEscape = false;
+      }, 100);
+    };
+    window.addEventListener("keydown", note, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", note, { capture: true });
+      clearTimeout(clear);
+      layerOpenAtEscape = false;
+    };
+  }, [open]);
+}
+
 /**
  * The layers a sheet opens over itself, drawn outside it: Radix's Select, menus and Popover (a
- * Callout is one) in their popper, an item-aligned Select's list, and its dialogs.
+ * Callout is one) in their popper, an item-aligned Select's list, its dialogs, and a Base UI
+ * Combobox's popup.
  */
 const LAYER =
-  "[data-radix-popper-content-wrapper], [role=listbox], [role=menu], [role=dialog], [role=alertdialog]";
+  '[data-radix-popper-content-wrapper], [role=listbox], [role=menu], [role=dialog], [role=alertdialog], [data-slot="combobox-content"]';
 const DRAWER = '[data-slot="drawer-popup"]';
 
 function outsideTheSheet(layer: Element): boolean {
@@ -104,6 +138,7 @@ export function AppSheetContent({
 }) {
   const drawer = React.useContext(IsDrawer);
   const popup = React.useRef<HTMLDivElement>(null);
+  const layers = React.useRef<HTMLDivElement>(null);
   if (drawer) {
     return (
       <DrawerContent
@@ -111,9 +146,12 @@ export function AppSheetContent({
         className={className}
         initialFocus={focusSheet ? popup : true}
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {children}
-        </div>
+        <SheetLayers.Provider value={layers}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {children}
+          </div>
+        </SheetLayers.Provider>
+        <div ref={layers} data-slot="sheet-layers" />
         <DrawerClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
@@ -125,6 +163,14 @@ export function AppSheetContent({
     <SheetContent
       side="right"
       className={cn("max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg", className)}
+      // A Combobox's popup is a Base UI layer the Radix Sheet doesn't know: a press in it, or
+      // the Escape that closes it, is the popup's (ticket 357).
+      onInteractOutside={(event) => {
+        if (inALayer(event.target)) event.preventDefault();
+      }}
+      onEscapeKeyDown={(event) => {
+        if (layerOpenAtEscape) event.preventDefault();
+      }}
       onOpenAutoFocus={
         focusSheet
           ? (event) => {
@@ -134,7 +180,8 @@ export function AppSheetContent({
           : undefined
       }
     >
-      {children}
+      <SheetLayers.Provider value={layers}>{children}</SheetLayers.Provider>
+      <div ref={layers} data-slot="sheet-layers" />
     </SheetContent>
   );
 }
