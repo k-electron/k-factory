@@ -59,7 +59,28 @@ async function centre(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Presses the mouse on `from` and carries it to `to`, holding it there until `drop`. */
+/**
+ * Whether `stop` sits in the band along the board's bottom edge where a chip held over it scrolls
+ * the board: dnd-kit's auto-scroll, within a fifth of the board's height of its edge. The board
+ * then carries the stop out from under a pointer that waits there (issue 344).
+ */
+async function inScrollingBand(page: Page, stop: Locator): Promise<boolean> {
+  const board = await page
+    .locator('[data-slot="scroll-area-viewport"]')
+    .filter({ has: stop })
+    .boundingBox();
+  if (!board) throw new Error("no board");
+  return (await centre(stop)).y > board.y + board.height - board.height / 5;
+}
+
+/** The words over the chip in the air: what a drop where it is would do. */
+const airWords = (page: Page) => page.locator("div:has(> [data-dragged-chip]) > p");
+
+/**
+ * Presses the mouse on `from` and carries it to `to`, holding it there until `drop`, which lets
+ * go once the chip in the air `says` what the drop does, as the Owner would (issue 344): the drop
+ * lands where the board last showed the chip, which may lag the pointer on a busy machine.
+ */
 async function mouseDrag(page: Page, from: Locator, to: Locator) {
   const a = await centre(from);
   await page.mouse.move(a.x, a.y);
@@ -67,11 +88,25 @@ async function mouseDrag(page: Page, from: Locator, to: Locator) {
   await page.mouse.move(a.x + 12, a.y + 4, { steps: 4 });
   const b = await centre(to);
   await page.mouse.move(b.x, b.y, { steps: 12 });
-  return { drop: () => page.mouse.up() };
+  return {
+    drop: async (says: string) => {
+      await expect(airWords(page)).toHaveText(says);
+      await page.mouse.up();
+    },
+  };
 }
 
-/** A finger pressed on `from` for `holdMs`, then moved to `to` and lifted. */
-async function touchDrag(page: Page, from: Locator, to: Locator, holdMs: number) {
+/**
+ * A finger pressed on `from` for `holdMs`, then moved to `to` and lifted: once the chip in the air
+ * `says` what the drop does, when it was held long enough to pick the chip up.
+ */
+async function touchDrag(
+  page: Page,
+  from: Locator,
+  to: Locator,
+  holdMs: number,
+  says?: string,
+) {
   const cdp = await page.context().newCDPSession(page);
   const a = await centre(from);
   const b = await centre(to);
@@ -89,6 +124,7 @@ async function touchDrag(page: Page, from: Locator, to: Locator, holdMs: number)
       a.y + ((b.y - a.y) * step) / 12,
     );
   }
+  if (says) await expect(airWords(page)).toHaveText(says);
   await touch("touchEnd", b.x, b.y);
 }
 
@@ -97,13 +133,15 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  // Diagnose is the fifth line; a taller window keeps it on screen without scrolling mid-drag.
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  // Diagnose is the fifth line; a window this tall keeps its stop on screen and clear of the band
+  // along the board's bottom edge where a held chip scrolls the board (issue 344).
+  await page.setViewportSize({ width: 1280, height: 1200 });
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
   const line = page.getByRole("region", { name: "Diagnose line" });
+  expect(await inScrollingBand(page, pill(line, "Diagnose"))).toBe(false);
   const { drop } = await mouseDrag(page, chip(page), pill(line, "Diagnose"));
-  await drop();
+  await drop("Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   expect((await darkMode()).stageId).toBe(diagnose.stageIds[0]);
@@ -126,7 +164,7 @@ test("dragging from Review to Build records the Changes requested Route", async 
   await page.goto(`${h.base}/w/${wsId}`);
   const grill = page.getByRole("region", { name: "Grill line" });
   const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
-  await drop();
+  await drop("Changes requested → Build");
   await expect
     .poll(async () => (await h.state()).moves.at(-1)?.routeName)
     .toBe("Changes requested");
@@ -146,13 +184,10 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   await expect(pill(grill, "Spec")).toHaveAttribute("data-reachable", "");
   await expect(pill(grill, "Review")).not.toHaveAttribute("data-reachable");
   await expect(pill(wayfinder, "Build")).not.toHaveAttribute("data-reachable");
-  // The others dim, and the chip in the air says what the drop does.
+  // The others dim, and the chip in the air says what the drop does: `drop` waits for its words.
   await expect(pill(grill, "Review")).toHaveAttribute("data-dimmed", "");
   await expect(pill(grill, "Build")).not.toHaveAttribute("data-dimmed");
-  await expect(
-    page.getByText("Changes requested → Build", { exact: true }),
-  ).toBeVisible();
-  await drop();
+  await drop("Changes requested → Build");
   await expect(pill(grill, "Review")).not.toHaveAttribute("data-dimmed");
   await expect(pill(grill, "Spec")).not.toHaveAttribute("data-reachable");
 });
@@ -166,7 +201,7 @@ test("dropping a chip on the Idea queue takes it back off the Pipeline", async (
   await page.goto(`${h.base}/w/${wsId}`);
   const queue = page.getByRole("region", { name: "Idea queue", exact: true });
   const { drop } = await mouseDrag(page, chip(page), queue.locator("[data-stop]"));
-  await drop();
+  await drop("Back to the Idea queue");
   await expect.poll(async () => (await darkMode()).stageId).toBeNull();
   await expect(queue.getByRole("button", { name: "Dark mode" })).toBeVisible();
 });
@@ -180,7 +215,7 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   await page.goto(`${h.base}/w/${wsId}`);
   await page.getByRole("tab", { name: /Diagnose/ }).click();
   const line = page.getByRole("tabpanel");
-  await touchDrag(page, chip(page), pill(line, "Diagnose"), 600);
+  await touchDrag(page, chip(page), pill(line, "Diagnose"), 600, "Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   await expect(
