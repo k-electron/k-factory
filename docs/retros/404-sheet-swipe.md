@@ -19,6 +19,12 @@
   `animationstart` or `data-state` needed telling about `data-starting-style` and
   `data-ending-style`; one (the reduced-motion fade) missed the Drawer's overlay at first.
 
+- GitHub's first run failed Storyboards 2 and 3 in WebKit, which isn't installed here: Open
+  Session and Answer were "in view" at a ratio of 0.9999, a cut that grew with each button's
+  width, as WebKit maps a clip through the Drawer's lasting `translate3d` a 64th of a pixel
+  short. At rest the sheet now carries no transform and no layer of its own (a Red test pins
+  it). The docs' sheet screenshots were retaken: the Drawer's rounded top corners.
+
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
 - Standards: a function named like a constant (`OUTSIDE_THE_SHEET`) and a vague boolean
@@ -38,3 +44,5 @@ Storyboards 4 and 15, and ADR 0055.
 
 - A new primitive library brings its own motion model: grep the motion specs for the old
   library's attributes before Green, not after the first red run.
+- A panel that stays transformed at rest is a WebKit risk: let motion transform it only while
+  it moves.
