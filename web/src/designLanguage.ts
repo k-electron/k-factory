@@ -153,6 +153,36 @@ export interface SpecimenSection {
   name: string;
 }
 
+/**
+ * Design language 1.7's icon table as the Design page shows it, row by row: the thing, and its
+ * icons by lucide name, or a status dot (tickets 201, 439).
+ */
+export const ICON_ROWS = [
+  { thing: "Waiting / Bell", icons: ["MessageCircleQuestion", "BellRing"] },
+  { thing: "Running / Finished", icons: ["filled dot", "ringed dot"] },
+  { thing: "Waits on an Issue", icons: ["Lock"] },
+  { thing: "Not synced yet / Not applied", icons: ["CloudUpload", "TriangleAlert"] },
+  {
+    thing: "GitHub read / trouble / local",
+    icons: ["CloudCheck", "CloudAlert", "HardDrive"],
+  },
+  { thing: "Ticket done / open", icons: ["CircleCheck", "CircleDashed"] },
+  { thing: "Carry on", icons: ["RotateCcw"] },
+  { thing: "A folder on the Host", icons: ["Folder"] },
+  { thing: "Recover / Save to a branch", icons: ["LifeBuoy", "GitBranch"] },
+  { thing: "Terminal view / Reading view", icons: ["SquareTerminal", "BookOpen"] },
+  { thing: "Start Session / Close Session", icons: ["Play", "Square"] },
+  { thing: "Settings / Workspace settings", icons: ["Settings", "SlidersHorizontal"] },
+  { thing: "Context fill / Plan usage", icons: ["Gauge", "ChartNoAxesColumn"] },
+  {
+    thing: "Add / Delete / Up / Close / More",
+    icons: ["Plus", "Trash2", "ArrowLeft", "X", "Ellipsis"],
+  },
+] as const satisfies readonly { thing: string; icons: readonly string[] }[];
+
+/** An icon the Design page's 1.7 table names. */
+export type IconName = (typeof ICON_ROWS)[number]["icons"][number];
+
 /** Design language sections 1 to 3, as the page heads them. */
 export const SPECIMEN_SECTIONS: SpecimenSection[] = [
   { number: "1.1", name: "Colour roles" },
