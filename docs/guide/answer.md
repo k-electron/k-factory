@@ -1,0 +1,60 @@
+# Answer
+
+Reply to a Session that is Waiting, so its agent doesn't sit idle. You do it many times a day,
+mostly on a phone, in one or two taps from where you land.
+
+## Open the Session
+
+1. On the board, tap the Idea whose chip shows a question mark (see [Check](check.md)).
+2. In its sheet, tap the terminal button on its Session's row.
+
+The Session's page opens on the view you used last on this Device. On a phone, the first time,
+that is the Reading view. The two buttons at the top right switch between the **Reading view**
+and the **Terminal view**; your choice is kept on this Device.
+
+## Read the conversation
+
+<img alt="A Waiting Session in the Reading view on a phone: a Waiting for you notice with Answer in terminal above Claude's first Grill question and its recommendation, and the Compose field at the bottom, with Send off" src="../screenshots/reading-waiting-light.png" width="300">
+
+The Reading view shows the Session's conversation as a page, with Markdown. Tool calls and
+thinking are folded: tap one to open it. It opens on the latest turns, loads older ones as you
+scroll up, and new turns land as Claude Code writes them. Scrolled up, **Go to latest** takes
+you back to the end, and says when new turns have landed below.
+
+## Answer a question in the terminal
+
+Claude Code asks permission, its own questions and plans in its terminal dialogs, so while a
+Session is Waiting, the Reading view says **Waiting for you** at the top.
+
+1. Tap **Answer in terminal**. The Terminal view opens on the question.
+2. Pick the answer with the arrow keys and tap ↵, or type it.
+
+**Send** under the Reading view is off while Waiting, so a message can't answer a dialog by
+accident; a draft you typed stays in the field.
+
+## Reply in the Compose field
+
+When Claude Code has finished its turn and asked you something in plain text, as a Grill does:
+
+1. Type your reply in **Message Claude Code** at the bottom of the Reading view. Enter starts a
+   new line.
+2. Tap **Send**. Your message goes into Claude Code's input and is sent, and the field clears.
+
+A draft outlives a reload. Switching to the Terminal view carries it into Claude Code's input,
+not sent, so you can finish it there.
+
+## Use the Terminal view
+
+<img alt="A Session's Terminal view on a phone: Claude Code with the Spec Stage's Prompt typed in and not sent, and the row of extra keys at the bottom" src="../screenshots/terminal-light.png" width="300">
+
+The Terminal view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
+
+- With the keyboard down, a row of extra keys gives what a phone keyboard lacks: Esc, Tab,
+  ⇧Tab, ^C, the arrows and ↵ (Enter).
+- With the keyboard up, a shorter row sits above it: Esc, Tab, ⇧⏎ (a new line in Claude Code's
+  input, without sending), ↵, the arrows and Paste.
+- On an iPhone, **Smart typing** lets you type into the Session with autocorrect, suggestions
+  and swipe typing. It is on by default; its switch in the keys row turns it off for this
+  Session on this Device.
+- If the connection drops, as it does when a phone sleeps, the terminal says **Reconnecting…**.
+  What you type meanwhile is kept and sent once it is back.

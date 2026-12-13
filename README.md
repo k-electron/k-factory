@@ -18,6 +18,7 @@ phone. Reachable only on your tailnet.
 - **Configuration**: edit the Pipeline globally; override model, effort and advisor per
   Workspace. Running Sessions are never changed.
 
-Read [VISION.md](VISION.md) and [PRINCIPLES.md](PRINCIPLES.md). To install on the Mac, follow
+To use it, read the [user guide](docs/guide/README.md). Read [VISION.md](VISION.md) and
+[PRINCIPLES.md](PRINCIPLES.md). To install on the Mac, follow
 [docs/setup.md](docs/setup.md); when something goes wrong, [docs/recovery.md](docs/recovery.md).
 To work on it, see [CONTRIBUTING.md](CONTRIBUTING.md).
