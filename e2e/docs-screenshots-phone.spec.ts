@@ -1,9 +1,12 @@
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { gitEnv } from "../src/server/git-env.ts";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { folderShown, pickFolder } from "./folders.ts";
+import { hostNotice } from "./host.ts";
 
 /**
  * Ticket 296 (ADR 0049): the docs' screenshots, made from seeded placeholder data and checked
@@ -184,6 +187,65 @@ const SCENES: Scene[] = [
       await page.getByPlaceholder("Drop an Idea…").fill("Price alerts");
     },
   },
+  {
+    name: "recover",
+    appearances: ["light"],
+    async open(page, seed) {
+      // Closed, as Recover is for work whose Session can't Carry on, in a checkout with work
+      // not yet committed, for Save to a branch.
+      await h.api("DELETE", `/api/sessions/${seed.waiting}`);
+      checkoutWithAChange();
+      await openSheet(page, seed, "Grill", "Share sheet");
+      await page
+        .getByRole("dialog", { name: "Share sheet" })
+        .getByRole("button", { name: "Recover" })
+        .click();
+      const sheet = page.getByRole("dialog", { name: "Recover" });
+      await expect(
+        sheet.getByRole("region", { name: "Conversations" }).getByRole("listitem"),
+      ).toHaveCount(1);
+      await expect(
+        sheet
+          .getByRole("region", { name: "Unsaved work" })
+          .getByRole("button", { name: "Save to a branch" }),
+      ).toBeVisible();
+      await blur(page);
+    },
+  },
+  {
+    name: "host-lost",
+    appearances: ["light"],
+    async open(page, seed) {
+      await page.goto(`${h.base}/w/${seed.alpha}`);
+      await page.getByRole("tab", { name: /^Grill/ }).click();
+      await blur(page);
+      await h.down();
+      await expect(hostNotice(page)).toContainText("Last read just now");
+    },
+  },
+  {
+    name: "settings",
+    appearances: ["light"],
+    async open(page) {
+      await page.goto(`${h.base}/settings`);
+      await expect(
+        page.getByRole("list", { name: "Stages" }).getByRole("listitem").first(),
+      ).toContainText("Grill");
+    },
+  },
+  {
+    name: "stage-editor",
+    appearances: ["light"],
+    async open(page) {
+      await page.goto(`${h.base}/settings`);
+      await page.getByRole("link", { name: /^Spec/ }).click();
+      const editor = page.getByRole("dialog", { name: "Spec" });
+      await expect(editor.getByLabel("Return Prompt")).toBeVisible();
+      // The sheet's slide in is over before the picture.
+      await expect.poll(() => editor.evaluate((el) => el.getAnimations().length)).toBe(0);
+      await blur(page);
+    },
+  },
 ];
 
 /**
@@ -199,6 +261,21 @@ async function openSheet(page: Page, seed: Seed, flow: string, title: string) {
   expect(
     await sheet.evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
+}
+
+/** Makes the alpha Workspace's folder a git checkout with one commit and one change not committed. */
+function checkoutWithAChange() {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: h.project, env: gitEnv() });
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Owner");
+  git("config", "user.email", "owner@example.invalid");
+  // The stand-in GitHub keeps its Issues in the folder.
+  writeFileSync(join(h.project, ".gitignore"), ".fake-github.json*\n");
+  writeFileSync(join(h.project, "share.md"), "# Share sheet\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "Start");
+  writeFileSync(join(h.project, "share.md"), "# Share sheet\n\nOn each Idea's sheet.\n");
 }
 
 /** Moves Idea `id` to the Stage named `stage`, on the Flow named `flow`, as a drag would. */
@@ -357,18 +434,20 @@ async function seed(): Promise<Seed> {
     .poll(async () => (await h.state()).ideas.filter((each) => each.unsynced).length)
     .toBe(0);
 
-  // The Waiting one: its Session's stand-in `claude` asks the Owner a question.
-  const session = await h.api<{ sessionId: string }>(
-    "POST",
-    `/api/ideas/${waiting}/sessions`,
-    {
-      policy: "fresh",
-    },
-  );
-  await expect.poll(() => h.screen(session.body.sessionId)).toContain("/grill-with-docs");
+  // The Waiting one: the Session its Move to Grill opened, whose stand-in `claude` asks the
+  // Owner a question. Its own, so its Idea has one conversation, as the Owner's would.
+  let sessionId = "";
+  await expect
+    .poll(async () => {
+      sessionId =
+        (await h.state()).sessions.find((each) => each.ideaId === waiting)?.id ?? "";
+      return sessionId;
+    })
+    .not.toBe("");
+  await expect.poll(() => h.screen(sessionId)).toContain("/grill-with-docs");
   // A made-up Grill turn for the Reading view, ending on the question it waits on.
-  await h.send(session.body.sessionId, "/transcript grill");
-  return { ...ids, ideas, waiting: session.body.sessionId };
+  await h.send(sessionId, "/transcript grill");
+  return { ...ids, ideas, waiting: sessionId };
 }
 
 /**

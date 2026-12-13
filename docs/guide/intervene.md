@@ -1,0 +1,74 @@
+# Intervene
+
+Close a Session, redirect it, Carry on or rescue its work. You do it now and then, and work can
+be lost, so each step says what it keeps. The words in bold are defined in the
+[glossary](../../GLOSSARY.md).
+
+## Stop or close a Session
+
+- **From the Idea's sheet:** in **History**, the newest Session's row has a square button:
+  **Stop Session** while it runs, **Close Session** once Claude Code has exited. Either ends it
+  on purpose, and it reads **Closed**.
+- **From the Session's page,** once Claude Code has exited, the notice offers **Close**, which
+  goes back to the board.
+- A **Closed** Session doesn't come back by itself. Moving the Idea to a **Continue** Stage, or
+  opening a Session there, carries on its conversation.
+
+To redirect a running Session rather than end it, type to it: see [Answer](answer.md).
+
+## Carry on a Stopped or Exited Session
+
+A Session is **Exited** when Claude Code ended by itself, and **Stopped** when tmux or the Host
+went away, after a restart for one.
+
+1. Its page and its History row say which, and why: an exit code, or that its terminal is gone
+   and its conversation kept.
+2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
+   the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
+   typed in and not sent.
+3. Read it, edit it if you like, and send it. The old Session is **Closed**, so it carries on
+   once
+   ([ADR 0026](../adr/0026-sessions-are-not-switched-in-place-and-a-stopped-one-carries-on.md)).
+
+## Recover an Idea's work
+
+When Carry on can't help, open the Idea's sheet and tap **Recover** at its foot
+([ADR 0033](../adr/0033-recover-is-a-pane-in-the-idea-sheet.md)).
+
+<img alt="Recover on a phone for the Share sheet Idea: one Closed Grill conversation with how its last reply began, and Unsaved work listing share.md as Changed above a Save to a branch button" src="../screenshots/recover-light.png" width="300">
+
+- **Conversations** lists every conversation the Idea has had, newest first, each with its
+  Stage, its state and how its last reply began. Open one to read it in the Reading view, then
+  tap **Carry on** at its foot: it goes on in a new Session at the Idea's Stage.
+- **Unsaved work** lists what the Workspace folder hasn't committed. **Save to a branch**
+  commits all of it, new files included, to a new `rescue/` branch, and says its name. Your
+  working tree, staged changes and current branch stay as they were.
+
+Either can come first. If k-factory's page won't load at all, `scripts/k-factory recover` on the
+Host prints the same conversations and the command that saves the work: see
+[recovery](../recovery.md).
+
+## When the Host can't be reached
+
+<img alt="A Workspace's board on a phone under the notice Can't reach the Host, Last read just now, The page updates by itself once the Host answers" src="../screenshots/host-lost-light.png" width="300">
+
+- The page keeps what it last showed, under **Can't reach the Host** with how old it is. The
+  notice can't be dismissed, and goes by itself once the Host answers
+  ([ADR 0040](../adr/0040-losing-the-host-is-a-notice-with-the-datas-age.md)).
+- What needs the Host is off meanwhile and says **Waits for the Host**: Moves, adding, Send,
+  Carry on, Close, Stop, Save to a branch and the rest
+  ([ADR 0041](../adr/0041-actions-that-need-the-host-wait-for-it-in-their-own-box.md)).
+  Opening sheets and pages, switching views and Appearance still work.
+- Text you leave in a field, like a title, notes or a Prompt, is kept on this Device and saved
+  once the Host is back
+  ([ADR 0050](../adr/0050-an-edit-left-while-the-host-is-lost-is-held-on-the-device.md)).
+- If nothing loaded at all, tap **Retry**. If the Host stays away, see
+  [recovery](../recovery.md#k-factorys-page-doesnt-load).
+
+## Not synced yet and Not applied
+
+- **Not synced yet:** a change made on the board while GitHub couldn't be reached. The Idea's
+  chip and sheet say so, and the next sync writes it to the Issue. Nothing to do.
+- **A change wasn't applied:** GitHub changed the same thing first, so GitHub's value is kept.
+  The Idea's sheet says which change and why, and for a title or notes edit shows your text, so
+  you can put it back by hand. Tap **Dismiss** once you've read it.
