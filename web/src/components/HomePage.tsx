@@ -50,9 +50,12 @@ export function HomePage({ state }: { state: AppState }) {
   // Skills setup; before that, its address would find no Workspace and come back Home.
   const [created, setCreated] = useState<string>();
   const arrived = created !== undefined && state.workspaces.some((w) => w.id === created);
-  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut.
+  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut. Once, and
+  // then forgotten: Home can still be drawn as the board's page change runs, and the Dialog's
+  // step going would otherwise open the board a second time (issue 443).
   useEffect(() => {
     if (!arrived || !created) return;
+    setCreated(undefined);
     const board = { page: "workspace", workspaceId: created } as const;
     if (creating.shown) replaceRoute(board);
     else navigate(board);
