@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
-import type { Move, Stage } from "../src/shared/api.ts";
-import { isBackRoute, moveLabel, routesOffered, routeWords } from "../web/src/place.ts";
+import type { Idea, Move, Stage } from "../src/shared/api.ts";
+import {
+  ideaWhere,
+  isBackRoute,
+  moveLabel,
+  routesOffered,
+  routeWords,
+} from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -115,5 +121,19 @@ describe("the Routes an Idea is offered at its Stage (#100)", () => {
       ],
     };
     expect(ids(routesOffered(grill, ["g", "s"]))).toEqual(["spec", "map", "prototype"]);
+  });
+});
+
+describe("where an Idea is, in the words of its sheet's header and its Session's TopBar (ticket 262)", () => {
+  const idea = (stageId: string | null, doneAt: number | null = null) =>
+    ({ stageId, doneAt }) as Pick<Idea, "stageId" | "doneAt">;
+
+  test("at a Stage, its name and 'stage', then the Workspace", () => {
+    expect(ideaWhere(stages, idea("r"), "alpha")).toBe("Review stage · alpha");
+  });
+
+  test("in the Idea queue or Done, says so", () => {
+    expect(ideaWhere(stages, idea(null), "alpha")).toBe("In the Idea queue · alpha");
+    expect(ideaWhere(stages, idea("b", 1), "alpha")).toBe("Done · alpha");
   });
 });
