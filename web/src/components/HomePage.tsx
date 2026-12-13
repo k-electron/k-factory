@@ -77,19 +77,23 @@ export function HomePage({ state }: { state: AppState }) {
               <Settings />
             </Button>
             {/* Home's TopBar Add, at its trailing edge: capture comes up several times a day
-                (ticket 369's grill, question 4). With no Workspace there is nowhere to add. */}
-            {likely ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Add Idea"
-                className="decor-press pointer-coarse:size-11"
-                {...pressHandlers}
-                onClick={capturing.show}
-              >
-                <Plus />
-              </Button>
-            ) : null}
+                (ticket 369's grill, question 4). With no Workspace there is nowhere to add, so it
+                keeps its place unseen: the first Workspace brings it without moving the others. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Add Idea"
+              className={cn(
+                "decor-press pointer-coarse:size-11",
+                likely ? null : "invisible",
+              )}
+              disabled={!likely}
+              aria-hidden={!likely || undefined}
+              {...pressHandlers}
+              onClick={capturing.show}
+            >
+              <Plus />
+            </Button>
           </>
         }
       />
