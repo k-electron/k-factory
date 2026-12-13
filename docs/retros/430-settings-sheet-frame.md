@@ -22,7 +22,8 @@
   main too. Back from a new Workspace's board stayed on the board: Home drew again while the
   crossover captured, the Dialog's entry already replaced, and opened the board a second time.
   A crossover held for 1.5 s with a state change during it shows that every time; the board now
-  opens once.
+  opens once. Issue 443 (#451) fixed the same thing on main meanwhile, so the merge keeps main's
+  fix in `HomePage` and both tests, which come at it from two sides.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
