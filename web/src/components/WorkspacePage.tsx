@@ -12,7 +12,7 @@ import { GithubStatusLine } from "./GithubStatusLine";
 import { PageMain } from "./PageMain";
 import { type FlowTabPlace, Pipeline } from "./Pipeline";
 import { LimitedNotice, PlanMeter, usePlanNow } from "./PlanMeter";
-import { SkillsSetupNotice } from "./SkillsSetup";
+import { offerWaits, SkillsSetupNotice } from "./SkillsSetup";
 import { TopBar } from "./TopBar";
 import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
 
@@ -60,6 +60,12 @@ export function WorkspacePage({
   }, [ideaGone, workspace.id, flow]);
   // The offer to set up Matt's skills is the page's lowest notice: Limited outranks it.
   const limited = Boolean(usePlanNow(state.plan).limited);
+  // While the offer asks on a board with no Ideas, its Set up is the one default and Add Idea
+  // waits as an outline Button (ticket 355, design language 3.4).
+  const quietAdd =
+    !limited &&
+    offerWaits(workspace, state.sessions) &&
+    !state.ideas.some((idea) => idea.workspaceId === workspace.id);
   useGithubSync(workspace.id);
   return (
     <div className="flex h-full flex-col">
@@ -70,7 +76,11 @@ export function WorkspacePage({
         notice={
           <>
             <LimitedNotice plan={state.plan} />
-            <SkillsSetupNotice workspace={workspace} outranked={limited} />
+            <SkillsSetupNotice
+              workspace={workspace}
+              sessions={state.sessions}
+              outranked={limited}
+            />
           </>
         }
         actions={
@@ -96,6 +106,7 @@ export function WorkspacePage({
             vertical
             sheet={sheet}
             tab={tab}
+            quietAdd={quietAdd}
           />
         </PageMain>
       ) : (
@@ -106,6 +117,7 @@ export function WorkspacePage({
               workspace={workspace}
               vertical={false}
               sheet={sheet}
+              quietAdd={quietAdd}
             />
           </main>
           <ScrollBar orientation="horizontal" />

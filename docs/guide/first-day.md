@@ -36,7 +36,9 @@ The Stages' Prompts use Matt Pocock's skills, and each repo needs their config o
    **Set up**.
 2. A Session opens in the Workspace's folder with `/setup-matt-pocock-skills` typed in. Send it
    (the Enter key, ↵, under the terminal) and answer its few questions there.
-3. Once it has written its config, the notice goes. **Not now** hides it on every Device; the
+3. Back on the board while it runs, the notice says **Skills setup is running**, and **Open
+   Session** goes back to it. Once it has written its config, the notice goes and Workspace
+   settings says **Matt's skills: set up**. **Not now** hides the offer on every Device; the
    Workspace settings sheet still offers it.
 
 If the notice doesn't show, the skills plugin isn't installed on the Host: see
