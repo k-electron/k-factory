@@ -106,6 +106,11 @@ function specsUsing(helper: string, sources: TestSources): string[] {
   return [...seen].filter((path) => path.endsWith(".spec.ts")).sort();
 }
 
+/** Where the docs' screenshots live, the spec that makes them and the unit check over them. */
+const DOCS_SCREENSHOTS = "docs/screenshots";
+const DOCS_SCREENSHOTS_SPEC = "e2e/docs-screenshots-phone.spec.ts";
+const DOCS_SCREENSHOTS_CHECK = "test/docs-screenshots.test.ts";
+
 /**
  * What one changed file needs. `everything` wins over the rest; `static` is lint and typecheck,
  * `readers` every repo reader.
@@ -187,6 +192,14 @@ function need(
       { kind: "some", files: [snapshot[1]] },
       `${path}: a snapshot of ${snapshot[1]}`,
       readBy,
+    );
+  // A docs screenshot is the baseline of the spec that makes it (ticket 296), and the check that
+  // every picture is shown and small enough runs with it.
+  if (path.startsWith(`${DOCS_SCREENSHOTS}/`))
+    return browserNeed(
+      { kind: "some", files: [DOCS_SCREENSHOTS_SPEC] },
+      `${path}: a docs screenshot made by ${DOCS_SCREENSHOTS_SPEC}`,
+      [...new Set([...readBy, DOCS_SCREENSHOTS_CHECK])].sort(),
     );
   if (/^e2e\/[^/]+\.ts$/.test(path)) {
     const specs = specsUsing(path, sources);

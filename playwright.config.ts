@@ -12,7 +12,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: [["list"]],
   timeout: 30_000,
-  expect: { timeout: 10_000 },
+  expect: {
+    timeout: 10_000,
+    // The docs' screenshots are the only visual baselines, kept where the docs show them
+    // (ticket 296): `pnpm docs:screenshots` writes them.
+    toHaveScreenshot: { pathTemplate: "docs/screenshots/{arg}{ext}" },
+  },
   outputDir: "test-results",
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },
