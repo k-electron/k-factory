@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import { stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
-import { navigate } from "../route";
+import { navigate, replaceRoute, useStepHere } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
@@ -26,7 +26,8 @@ import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
 export function HomePage({ state }: { state: AppState }) {
-  const [creating, setCreating] = useState(false);
+  // The New Workspace Dialog is a step the phone's Back undoes (ticket 402, Storyboard 14).
+  const creating = useStepHere("new-workspace");
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
@@ -39,9 +40,13 @@ export function HomePage({ state }: { state: AppState }) {
   // Skills setup; before that, its address would find no Workspace and come back Home.
   const [created, setCreated] = useState<string>();
   const arrived = created !== undefined && state.workspaces.some((w) => w.id === created);
+  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut.
   useEffect(() => {
-    if (arrived && created) navigate({ page: "workspace", workspaceId: created });
-  }, [arrived, created]);
+    if (!arrived || !created) return;
+    const board = { page: "workspace", workspaceId: created } as const;
+    if (creating.shown) replaceRoute(board);
+    else navigate(board);
+  }, [arrived, created, creating.shown]);
 
   return (
     <div className="flex h-full flex-col">
@@ -60,7 +65,7 @@ export function HomePage({ state }: { state: AppState }) {
             >
               <Settings />
             </Button>
-            <Button size="sm" onClick={() => setCreating(true)}>
+            <Button size="sm" onClick={creating.show}>
               <Plus /> Workspace
             </Button>
           </>
@@ -88,7 +93,7 @@ export function HomePage({ state }: { state: AppState }) {
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={creating.show}>
                 <Plus /> New Workspace
               </Button>
             </EmptyContent>
@@ -150,13 +155,11 @@ export function HomePage({ state }: { state: AppState }) {
         )}
       </PageMain>
       <NewWorkspaceDialog
-        open={creating}
-        onOpenChange={setCreating}
+        open={creating.shown}
+        onOpenChange={(open) => (open ? creating.show() : creating.close())}
         workspaces={state.workspaces}
-        onCreated={(id) => {
-          setCreating(false);
-          setCreated(id);
-        }}
+        // The Dialog stays until the Workspace exists, then the board takes its place.
+        onCreated={setCreated}
       />
     </div>
   );
