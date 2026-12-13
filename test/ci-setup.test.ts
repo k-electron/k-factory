@@ -170,3 +170,19 @@ describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
     expect(readdirSync(aside).sort()).toEqual(["docker.list", "microsoft-prod.list"]);
   });
 });
+
+/**
+ * Ticket 508: the Host's install and each update build with `scripts/cli.ts`'s `build()`. The
+ * Host never runs OSV-Scanner (only a development checkout's `pnpm ci:local` does), so it keeps
+ * none, and a refused download can't fail an update (principle 10: light on the host).
+ */
+describe("the Host's build", () => {
+  test("bootstraps without OSV-Scanner", () => {
+    const cli = readFileSync(join(ROOT, "scripts/cli.ts"), "utf8");
+    const build = cli.slice(cli.indexOf("function build("));
+    const bootstrap = build
+      .split("\n")
+      .find((line) => line.includes("scripts/bootstrap.sh"));
+    expect(bootstrap).toContain('"--no-osv-scanner"');
+  });
+});

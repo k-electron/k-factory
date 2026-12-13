@@ -10,7 +10,9 @@
 # change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
 # other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
 # test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
-# everything. `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
+# everything. `e2e` drives Chromium on a Pixel 7 and on desktop; `iphone` runs the phone specs
+# and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request only those the
+# change can affect, and the walks with any app change. `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
 # workflow changes, and every run on main runs it. `check` passes when the plan ran and no other
@@ -44,6 +46,8 @@ jobs:
       unit: ${{ steps.plan.outputs.unit }}
       e2e: ${{ steps.plan.outputs.e2e }}
       e2e-shards: ${{ steps.plan.outputs.e2e-shards }}
+      iphone: ${{ steps.plan.outputs.iphone }}
+      iphone-shards: ${{ steps.plan.outputs.iphone-shards }}
       claude-code: ${{ steps.plan.outputs.claude-code }}
     steps:
       # The merge commit and its first parent, today's main: the diff is what the PR changes.
@@ -104,8 +108,8 @@ jobs:
           fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
-      # Playwright's browsers, cached on the lockfile, which pins Playwright, and on which
-      # browsers there are: Chromium, and WebKit for the Storyboard walks (ticket 284).
+      # Playwright's browsers, cached on the lockfile, which pins Playwright. The same install
+      # as the iphone job's, so both share one cache.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/ms-playwright
@@ -116,7 +120,7 @@ jobs:
       # Every test runs headless, which launches Chromium's headless shell, so the full
       # Chrome for Testing isn't downloaded here.
       - run: pnpm test:e2e:install --with-deps --only-shell
-      # Every spec, or the plan's: `pnpm test:e2e` either way.
+      # The Pixel 7 and desktop projects: every spec, or the plan's.
       - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -130,6 +134,50 @@ jobs:
         if: always()
         with:
           name: storyboard-pictures-${{ strategy.job-index }}
+          path: test-results/storyboards/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The phone specs and Storyboard walks in WebKit on an iPhone 14 (ticket 391), the engine of
+  # the Owner's phone. On a pull request the plan picks them by blast radius: the phone specs
+  # the change touches, every one when WebKit's own setup changes, the walks for app code and
+  # other infrastructure; every run on main runs them all.
+  iphone:
+    name: iphone (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.iphone == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.iphone-shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - run: sudo apt-get install -y tmux
+      - uses: ./.github/actions/setup
+      # Playwright's browsers, installed and cached as the e2e job's are (ticket 489's apt step
+      # included).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: sudo scripts/ci-apt-sources.sh
+      - run: pnpm test:e2e:install --with-deps --only-shell
+      # The iPhone project: every phone spec and walk, or the plan's.
+      - run: node scripts/test-plan.ts --github --suite iphone --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-iphone-results-${{ strategy.job-index }}
+          path: test-results/
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: storyboard-pictures-iphone-${{ strategy.job-index }}
           path: test-results/storyboards/
           if-no-files-found: ignore
           retention-days: 7
@@ -166,7 +214,7 @@ jobs:
 
   check:
     if: always()
-    needs: [plan, static, unit, e2e, claude-code, retros]
+    needs: [plan, static, unit, e2e, iphone, claude-code, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -175,7 +223,7 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "plan, static, unit, e2e, claude-code and retros: $RESULTS"
+          echo "plan, static, unit, e2e, iphone, claude-code and retros: $RESULTS"
           [ "$PLAN" = success ] || exit 1
           for result in $RESULTS; do
             [ "$result" = success ] || [ "$result" = skipped ] || exit 1

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -177,25 +178,27 @@ test("a Move carries the chip down from Grill to Spec, moving only its transform
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("a Move while the line still draws in carries the chip in one slide, whatever renders after it", async ({
-  page,
-}) => {
-  // Everything that animates plays at a tenth of its speed, so the line's Stops are still
-  // rising when the Move lands, and the renders that follow it (its Session, its sync) come
-  // while they rise (#316).
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
-  const { move } = await board(page);
-  await move("Spec");
-  const moved = page
-    .getByRole("region", { name: "Spec", exact: true })
-    .getByRole("button", { name: "Faster sync", exact: true });
-  await expect(moved).toHaveAccessibleDescription(/Not synced yet/);
-  await expect(moved).not.toHaveAccessibleDescription(/Not synced yet/);
-  const chipSlides = (await scripted(page)).filter((each) => each.on === "Faster sync");
-  expect(chipSlides).toHaveLength(1);
-});
+test(
+  "a Move while the line still draws in carries the chip in one slide, whatever renders after it",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // Everything that animates plays at a tenth of its speed, so the line's Stops are still
+    // rising when the Move lands, and the renders that follow it (its Session, its sync) come
+    // while they rise (#316).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 });
+    const { move } = await board(page);
+    await move("Spec");
+    const moved = page
+      .getByRole("region", { name: "Spec", exact: true })
+      .getByRole("button", { name: "Faster sync", exact: true });
+    await expect(moved).toHaveAccessibleDescription(/Not synced yet/);
+    await expect(moved).not.toHaveAccessibleDescription(/Not synced yet/);
+    const chipSlides = (await scripted(page)).filter((each) => each.on === "Faster sync");
+    expect(chipSlides).toHaveLength(1);
+  },
+);
 
 test("opening and closing a Sheet moves only transform, opacity and colour, and shifts nothing", async ({
   page,
@@ -218,75 +221,79 @@ test("opening and closing a Sheet moves only transform, opacity and colour, and 
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("with reduced motion, a Sheet fades in place and a Move fades rather than slides", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { chip, move } = await board(page);
-  // A control's colour still changes at the hover timing: that is feedback, not movement.
-  expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
+test(
+  "with reduced motion, a Sheet fades in place and a Move fades rather than slides",
+  chromiumOnly("the recorder can miss a short fade in WebKit, issue 520"),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { chip, move } = await board(page);
+    // A control's colour still changes at the hover timing: that is feedback, not movement.
+    expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
 
-  await chip.click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  const first = (await panels(page, "drawer-popup"))[0];
-  expect(first?.duration).toBe(PRIMER.close.duration);
-  const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
-  expect(first?.top).toBeCloseTo(settled, 0);
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
+    await chip.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    const first = (await panels(page, "drawer-popup"))[0];
+    expect(first?.duration).toBe(PRIMER.close.duration);
+    const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
+    expect(first?.top).toBeCloseTo(settled, 0);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
 
-  await move("Spec");
-  const fade = async () =>
-    (await scripted(page)).find((each) => each.on === "Faster sync");
-  await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
+    await move("Spec");
+    const fade = async () =>
+      (await scripted(page)).find((each) => each.on === "Faster sync");
+    await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
 
-  const all = await recorded(page);
-  // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
-  const DRAWER = ["drawer-popup", "drawer-overlay"];
-  const sheetFades = all.filter((one) => DRAWER.includes(one.on));
-  expect(sheetFades).not.toEqual([]);
-  for (const each of sheetFades)
-    expect({ properties: each.properties, ms: each.durationMs }).toEqual({
-      properties: ["opacity"],
-      ms: 200,
-    });
-  // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
-  for (const each of all.filter(
-    (one) => one.kind === "transition" && !DRAWER.includes(one.on),
-  ))
-    expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
-  const animations = all.filter((each) => each.kind !== "transition");
-  expect(animations).not.toEqual([]);
-  for (const each of animations) {
-    expect({ on: each.on, properties: each.properties }).toEqual({
-      on: each.on,
-      properties: ["opacity"],
-    });
-    expect(each.durationMs).toBeGreaterThan(0);
-  }
-});
+    const all = await recorded(page);
+    // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
+    const DRAWER = ["drawer-popup", "drawer-overlay"];
+    const sheetFades = all.filter((one) => DRAWER.includes(one.on));
+    expect(sheetFades).not.toEqual([]);
+    for (const each of sheetFades)
+      expect({ properties: each.properties, ms: each.durationMs }).toEqual({
+        properties: ["opacity"],
+        ms: 200,
+      });
+    // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
+    for (const each of all.filter(
+      (one) => one.kind === "transition" && !DRAWER.includes(one.on),
+    ))
+      expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
+    const animations = all.filter((each) => each.kind !== "transition");
+    expect(animations).not.toEqual([]);
+    for (const each of animations) {
+      expect({ on: each.on, properties: each.properties }).toEqual({
+        on: each.on,
+        properties: ["opacity"],
+      });
+      expect(each.durationMs).toBeGreaterThan(0);
+    }
+  },
+);
 
-test("a shift counts only what moves during the act, not a change drawn just before it (#494)", async ({
-  page,
-}) => {
-  await page.setContent(
-    `<div id="grows" style="height: 40px"></div><p style="height: 200px; margin: 0">Below</p>`,
-  );
-  const grow = () =>
-    page.evaluate(() => {
-      const grows = document.getElementById("grows") as HTMLElement;
-      grows.style.height = `${grows.offsetHeight + 80}px`;
-    });
+test(
+  "a shift counts only what moves during the act, not a change drawn just before it (#494)",
+  chromiumOnly("it reads layout shifts, which WebKit doesn't report"),
+  async ({ page }) => {
+    await page.setContent(
+      `<div id="grows" style="height: 40px"></div><p style="height: 200px; margin: 0">Below</p>`,
+    );
+    const grow = () =>
+      page.evaluate(() => {
+        const grows = document.getElementById("grows") as HTMLElement;
+        grows.style.height = `${grows.offsetHeight + 80}px`;
+      });
 
-  // Laid out now and drawn in the next frame, as a field that grew under typing is on a loaded
-  // runner while the check starts.
-  await page.evaluate(() =>
-    requestAnimationFrame(() => {
-      (document.getElementById("grows") as HTMLElement).style.height = "120px";
-    }),
-  );
-  expect(await shiftDuring(page, async () => {}, 100), "drawn before the act").toBe(0);
+    // Laid out now and drawn in the next frame, as a field that grew under typing is on a loaded
+    // runner while the check starts.
+    await page.evaluate(() =>
+      requestAnimationFrame(() => {
+        (document.getElementById("grows") as HTMLElement).style.height = "120px";
+      }),
+    );
+    expect(await shiftDuring(page, async () => {}, 100), "drawn before the act").toBe(0);
 
-  expect(await shiftDuring(page, grow, 100), "moved during the act").toBeGreaterThan(0);
-});
+    expect(await shiftDuring(page, grow, 100), "moved during the act").toBeGreaterThan(0);
+  },
+);
