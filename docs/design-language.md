@@ -471,8 +471,13 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
   Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
   Session's page puts the new Session's page in its place (ticket 405).
-- **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
-  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts the
+- **TopBar.** Up (its arrow, labelled "Up" on every page), the place's name on up to two lines,
+  never cut to a word, its subtitle (what it belongs to), and on the right its meters and at most
+  two icon actions. A Session's page shows its Idea's chip face as the name (its Flow's dot, its
+  title, its marks), "Build stage · alpha" under it as the Idea's sheet says it, and its view
+  switch in words in a band at the foot of both views, under the Compose field or the key row;
+  the key row keeps its space under the Reading view, so a switch never resizes the Session
+  (ticket 262). The page title is `(n) Place · k-factory`, where n counts the
   Sessions Waiting or with a Bell across every Workspace, with no prefix at 0, and the Place is
   what the place's heading names: Home, the Workspace, the Idea (its sheet, Recover, a past
   conversation, its Session), Workspace settings, Settings, the Stage, Design; a Workspace
@@ -518,7 +523,8 @@ the share of the model's whole window (`total_input_tokens` over `context_window
 same for every model. Plan usage's words
 are "Nearing the limit" from 75% and "Limit soon" from 90%; on the Session's TopBar, beside
 context fill, it shows short, as its icon and number, the stated exception to 1.7's rule (ADR
-0039). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
+0039); on a phone, context fill then shows short too, so the Idea's name keeps its room (ticket
+262). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
 rather than fails, and goes by itself once the reset time passes. An offer to set something up
 is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1). Ambient
 notices use `role="status"`; only failing work uses `role="alert"`. The Alert is `role="status"`

@@ -129,7 +129,7 @@ Typing a Name is optional and isn't counted.
 | 1, 2 | Cards and the Dialog on Tailwind's shadows; the rows region flat                           | `shadow-resting`, `shadow-raised`, `shadow-overlay`; the rows region a `shade-inset` well                                               | #356       |
 | 3    | Set up and Add Idea both default on a new board                                            | Set up the one default while the offer shows; Add Idea outline until it is answered                                                     | #355       |
 | 4    | Back on the board while setup runs, the offer asks again; when it is done, nothing says so | "Skills setup is running" with Open Session; "Matt's skills: set up" in Workspace settings                                              | #355       |
-| 4    | The key row cut at 390 px, ↵ at its right edge                                             | The key row fits, ↵ whole, its keys 44 px on touch                                                                                      | #262, #175 |
+| 4    | The key row fits at 390 px, but its keys are narrower than the target | Its keys 44 px on touch | #175 |
 
 ## The walk
 

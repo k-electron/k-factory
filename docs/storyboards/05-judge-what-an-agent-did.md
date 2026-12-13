@@ -119,7 +119,6 @@ Principle 12: review takes one or two taps from where the Owner lands.
 | 2    | Two default Buttons                                             | One: the verdict, or Open Session or Answer while the Session needs it  | #257, #354 |
 | 2    | Ticket links about 16 px; the History row's icons 32 px         | Whole rows as targets, 44 px on a coarse pointer                        | #175       |
 | 2    | The header's ground is the sheet's; nothing groups the evidence | The header on `shade-band`; On GitHub's rows on one `shade-band` ground | #351       |
-| 3    | Opens in the Device's last view; the title cut                  | Read more opens the Reading view at the latest turn                     | #262       |
 
 ## The walk
 

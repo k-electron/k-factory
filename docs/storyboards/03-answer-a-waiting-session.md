@@ -112,9 +112,8 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 | ---- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- |
 | 1, 2 | No Answer on the chip; Home's row's Answer opens the Terminal view, skipping the question in the Reading view | Answer, opening the Session at the question                                 | #178       |
 | 2    | The Session row's Answer is outline; the first Route stays the default                                        | Answer the sheet's default while it waits                                   | #257       |
-| 2    | The title cut short; the view switch icon-only in the corner                                                  | The TopBar as Storyboard 2 designs it; the view switch in words at the foot | #262       |
 | 2    | An ended Session's notice and Waiting's can both show                                                         | One notice at a time                                                        | #174       |
-| 3    | The key row is cut at 390 px; keys under target size                                                          | The key row fits; 44 px keys on a coarse pointer                            | #262, #175 |
+| 3    | The key row fits at 390 px, but its keys are narrower than the target | 44 px keys on a coarse pointer | #175 |
 | 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy                                  | It travels while Claude Code works                                          | #354       |
 | 2    | Flat; no ground for the foot                                                                                  | The foot band                                                               | #351       |
 
@@ -123,5 +122,4 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 `e2e/storyboard-03-answer-a-waiting-session.spec.ts` (#289) walks the as-built column on the
 recommended first option, at 2 taps: Home's top Needs-you row's Answer (ticket 471), which opens
 the Terminal view at the dialog, and the key row's Enter, after which the Session runs again. It pictures each step in light and dark under the test
-output folder, never the repo. On a 390 px phone it holds the key row's Enter as cut at the right edge while #262 is open; on
-the Pixel 7 the row fits. As designed it is 3 taps, through the Reading view at the question (#178), and the walk then checks Home's row goes.
+output folder, never the repo. The key row fits a 390 px phone whole (ticket 262). As designed it is 3 taps, through the Reading view at the question (#178), and the walk then checks Home's row goes.

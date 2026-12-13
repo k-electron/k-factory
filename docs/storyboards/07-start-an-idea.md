@@ -132,7 +132,6 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 | 2, 3 | The Flow picker is a Select of eight                            | A Combobox, the Flows past about ten at three times          | #438   |
 | 3    | The list at shadcn's `shadow-md`                                | `shadow-floating`                                            | #283   |
 | 2, 4 | Start now and then redraws the sheet before the page leaves it  | The sheet holds still until the page crosses                 | #419   |
-| 4    | No Flow colour on the TopBar                                    | The TopBar shows the chip face in its Flow's colour          | #262   |
 | 5    | Back on the board, the chip is just there                       | It glides from the Idea queue to its Flow's first Stop, once | #365   |
 
 ## The walk
