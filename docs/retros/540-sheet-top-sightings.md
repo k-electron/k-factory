@@ -16,6 +16,12 @@ top, which sheet element was read, and when. It also fails if a sample reads a s
 a sheet drawn again, which a jump like 58 to 502 would most likely be. The check is as strict as
 before. The issue waits for a second sighting, ranked beside issue 536.
 
+**Also here:** the gate failed once on another WebKit test, Done after a sheet closed (issue 553).
+That test, and the capture test that turned main red (issue 552), each passed 8 of 8 in WebKit on a
+diagnostic run with their events logged. Both now wait for a second sighting beside issue 536. A
+Sections link tap lost on that same run is ranked first as issue 555, since a lost tap would be
+the app's.
+
 **What went well:** the diagnostic branch read the WebKit samples without touching main.
 
 **What went badly:** the first diagnostic run passed six of six, and I nearly took that as
