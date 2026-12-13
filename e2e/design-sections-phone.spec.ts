@@ -204,6 +204,8 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
   page,
 }) => {
   await openDesign(page);
+  // A tap while the page change still crosses over goes to neither page (ticket 189, issue 555).
+  expect(await page.locator("html[data-page-move]").count()).toBe(0);
   const entries = () => page.evaluate<number>("history.length");
   const opened = await entries();
   await index(page).getByRole("link", { name: "3.10 Situational feedback" }).click();
