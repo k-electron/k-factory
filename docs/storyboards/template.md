@@ -28,15 +28,15 @@ doesn't differ says "Same".
 
 ### Step 1: its name
 
-| Part                | As built                                                     | As designed |
-| ------------------- | ------------------------------------------------------------ | ----------- |
-| Place and address   | Page, sheet, pane, Dialog or view, and its URL               |             |
-| First screen        | What a 390 px phone shows, top to bottom, before any scroll  |             |
-| Primary action      | The one default action, its words, and where it sits         |             |
-| Actions beside it   | Each: what it does, its guide row (§2), its shadcn component |             |
-| Way back            | Back, Up or undo, and where it lands                         |             |
-| Decoration          | The §3.12 building block, or none                            |             |
-| Elevation and shade | The §1.5 level and shade of each surface on the step         |             |
+| Part                | As built                                                                                                                              | As designed |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Place and address   | Page, sheet, pane, Dialog or view, and its URL                                                                                        |             |
+| First screen        | What a 390 px phone shows, top to bottom, before any scroll                                                                           |             |
+| Primary action      | The step's one primary action, its words, where it sits, and whether it is the default Button (a rare job's stays quiet, principle 4) |             |
+| Actions beside it   | Each: what it does, its guide row (§2), its shadcn component                                                                          |             |
+| Way back            | Back, Up or undo, and where it lands                                                                                                  |             |
+| Decoration          | The §3.12 building block, or none                                                                                                     |             |
+| Elevation and shade | The §1.5 level and shade of each surface on the step                                                                                  |             |
 
 Each action beside the primary is checked by ADR 0047's questions (`docs/agents/ux.md`, UI
 choice): the Action, the set and whether it grows, the row, the primary, no empty step.
