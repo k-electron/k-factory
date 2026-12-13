@@ -9,24 +9,29 @@ import {
   CloudUpload,
   Ellipsis,
   Folder,
+  FolderGit2,
   Gauge,
   GitBranch,
+  GripVertical,
   HardDrive,
   LifeBuoy,
+  ListTree,
   Lock,
   type LucideIcon,
   Play,
   Plus,
   RotateCcw,
+  ServerOff,
   Settings,
   SlidersHorizontal,
   Square,
   SquareTerminal,
   Trash2,
   TriangleAlert,
+  WandSparkles,
   X,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ATTENTION_ICONS } from "../attention";
@@ -38,6 +43,8 @@ import {
   ELEVATION_LEVELS,
   ELEVATION_USES,
   type ElevationLevel,
+  ICON_ROWS,
+  type IconName,
   MOTION_TOKENS,
   MOTION_USES,
   type MotionToken,
@@ -154,9 +161,13 @@ export function DesignFoundations() {
       </Specimen>
       <Specimen number="1.7">
         <ul className="grid gap-1">
-          {ICONS.map(({ thing, icons }) => (
+          {ICON_ROWS.map(({ thing, icons }) => (
             <li key={thing} className="flex min-h-9 items-center gap-3 text-sm">
-              <span className="flex w-28 shrink-0 gap-2">{icons}</span>
+              <span className="flex w-28 shrink-0 gap-2">
+                {icons.map((name) => (
+                  <Fragment key={name}>{ICON_OF[name]}</Fragment>
+                ))}
+              </span>
               {thing}
             </li>
           ))}
@@ -568,115 +579,44 @@ function Slot({ children }: { children: ReactNode }) {
 }
 
 const icon = (Icon: LucideIcon) => <Icon aria-hidden className="size-4" />;
-const WaitingIcon = ATTENTION_ICONS.waiting;
-const BellIcon = ATTENTION_ICONS.bell;
 
-/** Design language 1.7: one icon for one thing. */
-const ICONS: { thing: string; icons: ReactNode }[] = [
-  {
-    thing: "Waiting / Bell",
-    icons: (
-      <>
-        {icon(WaitingIcon)}
-        {icon(BellIcon)}
-      </>
-    ),
-  },
-  {
-    thing: "Running / Finished",
-    icons: (
-      <>
-        <span className="m-1 size-2 rounded-full bg-status-live" />
-        <span className="m-1 size-2 rounded-full ring-2 ring-status-live" />
-      </>
-    ),
-  },
-  { thing: "Waits on an Issue", icons: icon(Lock) },
-  {
-    thing: "Not synced yet / Not applied",
-    icons: (
-      <>
-        {icon(CloudUpload)}
-        {icon(TriangleAlert)}
-      </>
-    ),
-  },
-  {
-    thing: "GitHub read / trouble / local",
-    icons: (
-      <>
-        {icon(CloudCheck)}
-        {icon(CloudAlert)}
-        {icon(HardDrive)}
-      </>
-    ),
-  },
-  {
-    thing: "Ticket done / open",
-    icons: (
-      <>
-        {icon(CircleCheck)}
-        {icon(CircleDashed)}
-      </>
-    ),
-  },
-  { thing: "Carry on", icons: icon(RotateCcw) },
-  { thing: "A folder on the Host", icons: icon(Folder) },
-  {
-    thing: "Recover / Save to a branch",
-    icons: (
-      <>
-        {icon(LifeBuoy)}
-        {icon(GitBranch)}
-      </>
-    ),
-  },
-  {
-    thing: "Terminal view / Reading view",
-    icons: (
-      <>
-        {icon(SquareTerminal)}
-        {icon(BookOpen)}
-      </>
-    ),
-  },
-  {
-    thing: "Start Session / Close Session",
-    icons: (
-      <>
-        {icon(Play)}
-        {icon(Square)}
-      </>
-    ),
-  },
-  {
-    thing: "Settings / Workspace settings",
-    icons: (
-      <>
-        {icon(Settings)}
-        {icon(SlidersHorizontal)}
-      </>
-    ),
-  },
-  {
-    thing: "Context fill / Plan usage",
-    icons: (
-      <>
-        {icon(Gauge)}
-        {icon(ChartNoAxesColumn)}
-      </>
-    ),
-  },
-  {
-    thing: "Add / Delete / Up / Close / More",
-    icons: (
-      <>
-        {icon(Plus)}
-        {icon(Trash2)}
-        {icon(ArrowLeft)}
-        {icon(X)}
-        {icon(Ellipsis)}
-      </>
-    ),
-  },
-];
+/**
+ * Each icon the 1.7 table names, drawn as the app draws it: Waiting and Bell from the app's own
+ * attention icons, a Session's state as its dot.
+ */
+const ICON_OF: Record<IconName, ReactNode> = {
+  MessageCircleQuestion: icon(ATTENTION_ICONS.waiting),
+  BellRing: icon(ATTENTION_ICONS.bell),
+  "filled dot": <span className="m-1 size-2 rounded-full bg-status-live" />,
+  "ringed dot": <span className="m-1 size-2 rounded-full ring-2 ring-status-live" />,
+  Lock: icon(Lock),
+  CloudUpload: icon(CloudUpload),
+  TriangleAlert: icon(TriangleAlert),
+  CloudCheck: icon(CloudCheck),
+  CloudAlert: icon(CloudAlert),
+  HardDrive: icon(HardDrive),
+  ServerOff: icon(ServerOff),
+  CircleCheck: icon(CircleCheck),
+  CircleDashed: icon(CircleDashed),
+  RotateCcw: icon(RotateCcw),
+  Folder: icon(Folder),
+  LifeBuoy: icon(LifeBuoy),
+  GitBranch: icon(GitBranch),
+  SquareTerminal: icon(SquareTerminal),
+  BookOpen: icon(BookOpen),
+  Play: icon(Play),
+  Square: icon(Square),
+  Settings: icon(Settings),
+  SlidersHorizontal: icon(SlidersHorizontal),
+  Gauge: icon(Gauge),
+  ChartNoAxesColumn: icon(ChartNoAxesColumn),
+  WandSparkles: icon(WandSparkles),
+  FolderGit2: icon(FolderGit2),
+  GripVertical: icon(GripVertical),
+  ListTree: icon(ListTree),
+  Plus: icon(Plus),
+  Trash2: icon(Trash2),
+  ArrowLeft: icon(ArrowLeft),
+  X: icon(X),
+  Ellipsis: icon(Ellipsis),
+};

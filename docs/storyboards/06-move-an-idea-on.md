@@ -77,14 +77,14 @@ their number.
 
 ## The moves
 
-| From step | To step | The Owner's action                 | §1.6 rule                                                            | Shared element (the thread)                                                                          | As built, if it differs                                     |
-| --------- | ------- | ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 1         | 2       | Tap the chip                       | A sheet opens at `open`; no page change (rule 5's last line)         | The chip's Flow colour and title become the sheet's header                                           | Same                                                        |
-| 2         | 2       | Open Move to                       | Its list opens at `open`, closes at `close` (rule 2)                 | The current place, the trigger's value                                                               | Same                                                        |
-| 2         | 3       | The first Route, or a Move to item | 5: a Move that opens a Session runs as one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the subtitle names the new Stage | The subtitle names the Stage the Session opened at          |
-| 1         | 3       | A drop on a Stop                   | 7: the chip drops into its slot; then 5, forward, into the Session   | The chip itself, then its title on the TopBar                                                        | The drop stays on the board (#180)                          |
-| 3         | 2       | Up or Back                         | 5: back                                                              | The TopBar's title carries back to the sheet's                                                       | Same (ticket 400); Up now and then in one long frame (#422) |
-| 2         | 4       | Close the sheet                    | The sheet closes at `close`; then 4: the chip glides to its new Stop | The chip                                                                                             | No glide: the chip is already there                         |
+| From step | To step | The Owner's action                 | §1.6 rule                                                            | Shared element (the thread)                                                                          | As built, if it differs                                                       |
+| --------- | ------- | ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1         | 2       | Tap the chip                       | A sheet opens at `open`; no page change (rule 5's last line)         | The chip's Flow colour and title become the sheet's header                                           | Same                                                                          |
+| 2         | 2       | Open Move to                       | Its list opens at `open`, closes at `close` (rule 2)                 | The current place, the trigger's value                                                               | Same                                                                          |
+| 2         | 3       | The first Route, or a Move to item | 5: a Move that opens a Session runs as one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the subtitle names the new Stage | The subtitle names the Stage the Session opened at                            |
+| 1         | 3       | A drop on a Stop                   | 7: the chip drops into its slot; then 5, forward, into the Session   | The chip itself, then its title on the TopBar                                                        | The drop stays on the board (#180)                                            |
+| 3         | 2       | Up or Back                         | 5: back                                                              | The TopBar's title carries back to the sheet's                                                       | Same (ticket 400); the sheet slides up once the board has crossed over (#422) |
+| 2         | 4       | Close the sheet                    | The sheet closes at `close`; then 4: the chip glides to its new Stop | The chip                                                                                             | No glide: the chip is already there                                           |
 
 A Move that opens no Session (to the Idea queue) stays in the sheet, whose header changes in place,
 and the chip glides under it.
@@ -124,7 +124,6 @@ Principle 12: a common job takes at most three.
 | 2    | "Stage": a flat list of every Stage, no Flow named, nothing saying a Session opens        | "Move to", a Combobox grouped by Flow, the Flow it goes onto named, a Session's opening said                                 | #254       |
 | 3    | The TopBar names the Stage the Session opened at ("Review"), not the one the Move reached | The subtitle names the Idea's Stage now ("Retro stage · alpha")                                                              | #262       |
 | 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it       | The sheet holds still until the page crosses                                                                                 | #419       |
-| 3    | Up draws the board and the sheet in one long frame, now and then                          | Up returns to the sheet smoothly                                                                                             | #422       |
 | 4    | Back on the board, the chip is just there                                                 | It glides from the Stop it left to its new one, once                                                                         | #365       |
 
 ## The walk
@@ -133,5 +132,5 @@ Principle 12: a common job takes at most three.
 the chip at Review opens its sheet, whose first Route, `Merged → Retro`, is its one default
 Button. One tap to the verdict. The Route into the carried-on Session now and then redraws the sheet
 before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419
-is done; then it takes the Route into the Terminal view, 2 taps. The way back waits on #422 and
+is done; then it takes the Route into the Terminal view, 2 taps. The way back waits on
 #365. Each step's picture, light and dark, goes to the test output folder, never the repo.

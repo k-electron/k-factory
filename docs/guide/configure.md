@@ -41,6 +41,7 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
 - **Move up** and **Move down** change its place in the Pipeline. **Remove Stage** asks first:
   its Prompt, Launch options and Overrides go, and a Stage that holds Ideas can't be removed.
+  While it asks, the phone's Back closes the question and leaves the editor open.
 
 ## Override a Workspace's Launch options
 
@@ -48,8 +49,9 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
    own address, `/w/<workspace>/settings`, so a link opens it, and the phone's Back closes it.
 2. Under **Launch options for this Workspace**, each Stage's options follow the Pipeline unless
    you pick another value here. Picking the Pipeline's value again takes the Override off.
-3. The sheet also renames the Workspace, and deletes it, after asking. Its folder is never
-   touched.
+3. The sheet also renames the Workspace, and deletes it, after asking; the phone's Back closes
+   that question onto the sheet. Its folder is never touched. Home takes the deleted Workspace's
+   place, so the phone's Back from Home never opens it again.
 
 ## Updates
 

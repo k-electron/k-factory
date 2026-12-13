@@ -9,7 +9,7 @@ import { worldOf } from "./storyboard-world.ts";
  * field, a one-line redirect typed (no tap), Send; two taps. A redirect that wraps moves the page
  * on Send as the field gives its height back (gap 428), so the walk sends one line until 428 is
  * done. Carry on waits on gap 427 (Send stays a second default beside Carry on), and Close it, the
- * main line, on gap 422 (Up to the Idea's sheet takes one long frame now and then).
+ * main line, on ticket 263, which builds its steps as designed.
  */
 test.describe.configure({ timeout: 90_000 });
 

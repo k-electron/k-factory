@@ -24,7 +24,7 @@ import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/u
 import type { LaunchOption } from "../../../src/shared/launch-options.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Workspace } from "../api";
-import { navigate } from "../route";
+import { homeInPlaceOf, useStepHere } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
@@ -49,6 +49,8 @@ export function WorkspaceSettingsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const deleting = useAction();
+  // Delete's question is a step the phone's Back closes, onto these settings (ticket 435).
+  const askingDelete = useStepHere("delete-workspace");
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -82,7 +84,14 @@ export function WorkspaceSettingsSheet({
             </FieldGroup>
           </FieldSet>
           <Separator />
-          <AlertDialog onOpenChange={(open) => open || deleting.clear()}>
+          <AlertDialog
+            open={askingDelete.shown}
+            onOpenChange={(open) => {
+              if (open) return askingDelete.show();
+              askingDelete.close();
+              deleting.clear();
+            }}
+          >
             <AlertDialogTrigger asChild>
               <HostButton variant="destructive">
                 <Trash2 /> Delete Workspace
@@ -105,7 +114,7 @@ export function WorkspaceSettingsSheet({
                     onClick={async (event) => {
                       event.preventDefault();
                       if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
-                        navigate({ page: "home" });
+                        homeInPlaceOf(`/w/${workspace.id}`);
                     }}
                   >
                     Delete Workspace
