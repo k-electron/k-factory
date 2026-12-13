@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closeTo, navigate, type Route, replaceRoute, upTo } from "./route";
+import { closeTo, navigate, type Route, upTo } from "./route";
 
 /**
  * Where an Idea's sheet is open, and the steps in and out of it: the Idea's details, then its
@@ -23,10 +23,26 @@ export interface IdeaSheetPlace {
 export const FROM_BOARD = { from: "board" } as const;
 
 /**
- * The Recover entry's mark: opened from the Idea's details, and whether those were opened from
- * the board, so closing the whole sheet goes back past both.
+ * The mark of an entry stepped to within the sheet: Recover from the Idea's details ("idea"), or
+ * a Child Idea's sheet from its parent's ("parent", ticket 403). `toBoard` counts the entries back
+ * to the board the sheet was opened from, 0 where it wasn't, so closing the whole sheet goes back
+ * past them all.
  */
-type FromIdea = { from: "idea"; board: boolean };
+type WithinSheet = { from: "idea" | "parent"; toBoard: number };
+
+/** How many entries back the board is from the sheet's current entry, 0 where it isn't there. */
+function entriesToBoard(): number {
+  const mark = window.history.state as typeof FROM_BOARD | WithinSheet | null;
+  if (mark?.from === FROM_BOARD.from) return 1;
+  if (mark?.from !== "idea" && mark?.from !== "parent") return 0;
+  return typeof mark.toBoard === "number" && mark.toBoard > 0 ? mark.toBoard : 0;
+}
+
+/** The mark of an entry stepped to from the current one within the sheet. */
+function withinSheet(from: WithinSheet["from"]): WithinSheet {
+  const back = entriesToBoard();
+  return { from, toBoard: back > 0 ? back + 1 : 0 };
+}
 
 /**
  * The Idea sheet on a Workspace's board, kept in its address under the board's own, with the
@@ -41,24 +57,17 @@ export function addressedIdeaSheet(
     ideaId,
     recovering: ideaId !== undefined && pane === "recover",
     open: (id) => navigate({ ...board, ideaId: id }, FROM_BOARD),
-    // In place of this sheet's entry, its mark kept, so Close and Back still go to the board
-    // (ticket 455; ticket 403 gives a child's sheet an entry of its own).
-    openInPlace: (id) => replaceRoute({ ...board, ideaId: id }, window.history.state),
+    // A step of its own, so Back returns to the parent's sheet (ticket 403, Storyboard 8).
+    openInPlace: (id) => navigate({ ...board, ideaId: id }, withinSheet("parent")),
     close: () => {
-      const mark = window.history.state as typeof FROM_BOARD | FromIdea | null;
-      if (mark?.from === "board") window.history.back();
-      else if (mark?.from === "idea" && mark.board) window.history.go(-2);
+      const back = entriesToBoard();
+      if (back > 0) window.history.go(-back);
       else upTo(board);
     },
     recover: (on) => {
       if (!ideaId) return;
-      if (on) {
-        const mark: FromIdea = {
-          from: "idea",
-          board: window.history.state?.from === FROM_BOARD.from,
-        };
-        navigate({ ...board, ideaId, pane: "recover" }, mark);
-      } else closeTo({ ...board, ideaId }, "idea");
+      if (on) navigate({ ...board, ideaId, pane: "recover" }, withinSheet("idea"));
+      else closeTo({ ...board, ideaId }, "idea");
     },
   };
 }
