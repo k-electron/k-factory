@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openEmptyFlows } from "./flows.ts";
 
 /** #95: on a wide screen the Metro line runs left to right, with Route names on its arcs. */
 let h: Harness;
@@ -23,6 +24,8 @@ test("on a wide screen each Flow is a row of its own, left to right, in its colo
     folder: h.project,
   });
   await page.goto(`${h.base}/w/${ws.body.id}`);
+  // A new Workspace's Flows are all empty, folded under one row (ticket 500).
+  await openEmptyFlows(page);
   const { flows } = await h.state();
   let above = -1;
   for (const flow of flows) {
