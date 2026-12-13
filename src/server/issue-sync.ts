@@ -177,7 +177,7 @@ export class IssueSync {
         }
         const now = this.openIdeas(workspaceId);
         const parents = new Set(now.map((idea) => idea.parentId));
-        const subIssueFailure = await this.readSubIssues([
+        const subIssueFailure = await this.readSubIssuesAndPulls([
           ...now,
           ...this.store
             .ideas()
@@ -234,7 +234,9 @@ export class IssueSync {
    * Idea keeps what it had after that, and so does one whose read failed. Says which Issue's
    * read failed first, and why, if one did.
    */
-  private async readSubIssues(ideas: Idea[]): Promise<{ error: string } | undefined> {
+  private async readSubIssuesAndPulls(
+    ideas: Idea[],
+  ): Promise<{ error: string } | undefined> {
     let failed: { error: string } | undefined;
     for (const idea of ideas) {
       const issue = this.issueOf(idea);

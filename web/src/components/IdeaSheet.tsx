@@ -148,8 +148,7 @@ function IdeaPanes({
 /**
  * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did and where
  * that is on GitHub (ticket 456), then where it goes next, its progress, its fields, then the
- * rarer parts. Those there as the sheet opens rise
- * in this order, a stagger step apart.
+ * rarer parts. Those there as the sheet opens rise in this order, a stagger step apart.
  */
 const SECTION_STEPS = [
   "session",
