@@ -50,8 +50,8 @@ export interface FlowTabPlace {
  * `vertical` runs the lines top to bottom and shows one at a time, picked by name (a phone's
  * board, and the panel beside a wide screen's terminal), opening on the line of the Idea whose
  * Session is open beside it, else the line that needs the Owner (ticket 452), else of the Idea
- * that moved last; each tab says in words what needs the Owner on its line; otherwise every line is a row,
- * left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
+ * that moved last, each tab saying in words what needs the Owner on its line; otherwise every
+ * line is a row, left to right. `currentIdeaId` marks the Idea whose Session is open beside it. Chips are
  * dragged along their lines (#96). A line draws in on the board's first draw and when its tab is
  * first shown, and the selected tab's underline glides between tabs in its Flow's colour
  * (ticket 241). `sheet` says where the Idea sheet is, which the board keeps in its address

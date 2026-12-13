@@ -87,10 +87,20 @@ export function needsYouCount(sessions: readonly Session[]): number {
   return sessions.filter((session) => session.attention !== null).length;
 }
 
-/** Each count in words, Waiting first as it outranks a Bell: "1 Waiting", "2 Bells". */
-export function needsYouWords({ waiting, bell }: NeedsYou): string[] {
-  return [
-    waiting > 0 && `${waiting} Waiting`,
-    bell > 0 && `${bell} ${bell === 1 ? "Bell" : "Bells"}`,
-  ].filter((words): words is string => Boolean(words));
+/** Each count there is, with its words, Waiting first as it outranks a Bell. */
+export function needsYouCounts(
+  needs: NeedsYou,
+): { kind: SessionAttention; words: string }[] {
+  const words: Record<SessionAttention, (count: number) => string> = {
+    waiting: (count) => `${count} Waiting`,
+    bell: (count) => `${count} ${count === 1 ? "Bell" : "Bells"}`,
+  };
+  return (["waiting", "bell"] as const)
+    .filter((kind) => needs[kind] > 0)
+    .map((kind) => ({ kind, words: words[kind](needs[kind]) }));
+}
+
+/** Each count in words, Waiting first: "1 Waiting", "2 Bells". */
+export function needsYouWords(needs: NeedsYou): string[] {
+  return needsYouCounts(needs).map(({ words }) => words);
 }
