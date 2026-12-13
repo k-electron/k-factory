@@ -122,7 +122,6 @@ Principle 12: a common job takes at most three.
 | 1    | Chips flat; a dragged chip on `shadow-lg`                                                 | `shadow-resting`, `shadow-raised`, `shadow-dragged`                                                                          | #351, #283 |
 | 2    | One Button per Route, two default Buttons in the sheet                                    | The first Route default, one outline beside it, the rest in Move to; one default for the whole sheet, by what the Idea needs | #257, #254 |
 | 2    | "Stage": a flat list of every Stage, no Flow named, nothing saying a Session opens        | "Move to", a Combobox grouped by Flow, the Flow it goes onto named, a Session's opening said                                 | #254       |
-| 3    | The TopBar names the Stage the Session opened at ("Review"), not the one the Move reached | The subtitle names the Idea's Stage now ("Retro stage · alpha")                                                              | #262       |
 | 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it       | The sheet holds still until the page crosses                                                                                 | #419       |
 | 4    | Back on the board, the chip is just there                                                 | It glides from the Stop it left to its new one, once                                                                         | #365       |
 

@@ -9,12 +9,14 @@ mostly on a phone, in one or two taps from where you land.
 2. In its sheet, tap the terminal button on its Session's row.
 
 The Session's page opens on the view you used last on this Device. On a phone, the first time,
-that is the Reading view. The two buttons at the top right switch between the **Reading view**
-and the **Terminal view**; your choice is kept on this Device. Each switch is a step: the
+that is the Reading view. **Reading** and **Terminal**, at the foot of the page under the Compose
+field or the terminal's keys, switch between the **Reading view** and the **Terminal view**;
+your choice is kept on this Device. A switch changes nothing else: the terminal keeps its size. Each switch is a step: the
 phone's Back returns to the view before. The address names the view (`?view=reading` or
 `?view=terminal`), so a link opens the Session in that view, whatever this Device chose last.
 
-The arrow at the top left goes up to the Idea's sheet over its board, and the phone's Back goes
+The top of the page names the Idea, its Stage and its Workspace, as its sheet does; the model is
+in the context meter's details. The arrow at the top left, **Up**, goes to the Idea's sheet over its board, and the phone's Back goes
 where you came from. Opened from the sheet, both take you back to it, past any view you switched,
 and neither adds a step to the phone's history.
 
