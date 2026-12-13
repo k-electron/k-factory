@@ -557,7 +557,10 @@ export function ConfirmDelete() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" className="w-fit text-destructive pointer-coarse:h-11">
+        <Button
+          variant="outline"
+          className="w-fit text-status-danger pointer-coarse:h-11"
+        >
           Delete Idea
         </Button>
       </AlertDialogTrigger>

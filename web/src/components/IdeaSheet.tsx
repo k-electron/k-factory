@@ -5,10 +5,17 @@ import {
   Play,
   RotateCcw,
   Square,
-  TerminalSquare,
+  SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
-import { type CSSProperties, Fragment, useId, useState } from "react";
+import {
+  type CSSProperties,
+  createContext,
+  Fragment,
+  useContext,
+  useId,
+  useState,
+} from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -111,6 +118,12 @@ export function IdeaSheet({
   );
 }
 
+/**
+ * Runs a Move taken on the sheet, holding the sheet as the Owner pressed it until the Move
+ * fails, ends without leaving, or the page change takes the sheet away (ticket 419).
+ */
+const HoldWhileMoving = createContext((work: Promise<unknown>) => work);
+
 /** The Idea's details, or Recover in their place: sheets are never stacked (design language). */
 function IdeaPanes({
   state,
@@ -130,17 +143,37 @@ function IdeaPanes({
   // The sections rise in once the sheet has slid up, on opening only: never on a refresh from
   // the Host, nor on coming back from Recover (ticket 243, design language 3.12).
   const opening = useFirstDraw({ after: "open" });
+  // While a Move taken here is under way, the moved Idea can arrive before its answer: the
+  // sheet keeps what it showed, so nothing on it moves as the page leaves (§1.6 rule 5).
+  const [held, setHeld] = useState<{ state: AppState; idea: Idea }>();
+  const shown = held ?? { state, idea };
+  const holdWhile = (work: Promise<unknown>) => {
+    const from = window.location.pathname;
+    setHeld({ state, idea });
+    return work.then(
+      () => {
+        // A Move that lands goes to the Session's page: the sheet leaves as it was.
+        if (window.location.pathname === from) setHeld(undefined);
+      },
+      (caught: unknown) => {
+        setHeld(undefined);
+        throw caught;
+      },
+    );
+  };
   return recovering ? (
     <RecoverPane idea={idea} onBack={() => onRecover(false)} />
   ) : (
-    <IdeaDetails
-      state={state}
-      workspace={workspace}
-      idea={idea}
-      opening={opening}
-      onOpenIdea={onOpenIdea}
-      onRecover={() => onRecover(true)}
-    />
+    <HoldWhileMoving.Provider value={holdWhile}>
+      <IdeaDetails
+        state={shown.state}
+        workspace={workspace}
+        idea={shown.idea}
+        opening={opening}
+        onOpenIdea={onOpenIdea}
+        onRecover={() => onRecover(true)}
+      />
+    </HoldWhileMoving.Provider>
   );
 }
 
@@ -337,6 +370,20 @@ function IdeaDetails({
   );
 }
 
+/** The sheet's Moves, each run while the sheet holds as the Owner pressed it (ticket 419). */
+function heldWhileMoving(
+  moving: ReturnType<typeof useFailureAt>,
+  holdWhile: (work: Promise<unknown>) => Promise<unknown>,
+): ReturnType<typeof useFailureAt> {
+  return {
+    ...moving,
+    at: (key) => {
+      const control = moving.at(key);
+      return { ...control, attempt: (work) => control.attempt(holdWhile(work)) };
+    },
+  };
+}
+
 /** Where the Idea goes next: what holds it, its Routes and the Stage picker (Storyboard 6). */
 function IdeaMoves({
   rise,
@@ -355,7 +402,7 @@ function IdeaMoves({
   const noteIds = useId();
   // A failed save or Move says why at its own control, and keeps what was typed (tickets 170, 205).
   // A failed Move shows at the Route or the picker it came from (ticket 205).
-  const moving = useFailureAt();
+  const moving = heldWhileMoving(useFailureAt(), useContext(HoldWhileMoving));
   const picking = moving.at("picker");
 
   const confirmFinish = useConfirmFinish();
@@ -505,7 +552,7 @@ function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
 function NotAppliedNote({ idea }: { idea: Idea }) {
   const dismissing = useAction();
   return (
-    <Alert variant="destructive">
+    <Alert variant="attention" role="status">
       <TriangleAlert />
       <AlertDescription className="gap-2">
         {idea.notApplied.map((edit) => {
@@ -568,7 +615,9 @@ function OpenSession({
       aria-label="Open a Session"
     >
       {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
-      <h2 className="font-medium">{stage.name}: open a Session</h2>
+      <h2 className="font-medium text-base tracking-title">
+        {stage.name}: open a Session
+      </h2>
       <SessionPolicyField
         value={policy}
         onChange={setPolicy}
@@ -646,7 +695,7 @@ function History({
       style={rise.style}
       aria-label="History"
     >
-      <h2 className="font-medium">History</h2>
+      <h2 className="font-medium text-base tracking-title">History</h2>
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (
@@ -774,7 +823,7 @@ function SessionItem({
                 )
               }
             >
-              <TerminalSquare />
+              <SquareTerminal />
             </Button>
             <Callout error={stopping.error}>
               <HostButton
