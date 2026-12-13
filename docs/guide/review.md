@@ -19,10 +19,12 @@ It is in the order you use it, what the agent did first:
    waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
    on this row too.
 3. A change that wasn't applied, if GitHub kept its own value (see [Intervene](intervene.md)).
-4. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
+4. **On GitHub**, once a pull request closes the Idea's Issue: its **branch** and its **PR**,
+   with the PR's state (Open, Merged or Closed). Each row opens GitHub in a new tab.
+5. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
    and the **Stage** picker.
-5. Its progress: its Tickets and its Child Ideas (below).
-6. **Title**, **Notes** and **Issue**: the number of its Issue in the Workspace's repo on
+6. Its progress: its Tickets and its Child Ideas (below).
+7. **Title**, **Notes** and **Issue**: the number of its Issue in the Workspace's repo on
    GitHub, where its spec and discussion live.
 
 ## Check its Tickets
@@ -69,4 +71,8 @@ Prototype or Research
 ## Look at the code on GitHub
 
 The agent's branch and pull request are in the Workspace's repo on GitHub, beside the Idea's
-Issue. Review them there as you would any pull request.
+Issue. Once the pull request says it closes the Issue ("Closes #43" in its description), the
+sheet's **On GitHub** rows lead to both: tap **PR** to review it there as you would any pull
+request, or the branch to browse its code. k-factory reads them on each sync with GitHub
+([ADR 0055](../adr/0055-an-ideas-pull-request-is-the-one-that-closes-its-issue.md)); if several
+pull requests close it, the sheet shows an open one first, then a merged one.
