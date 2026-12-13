@@ -20,5 +20,6 @@ The design language (§2.1) and Storyboards 2, 5, 6, 7, 9, 15 and 16 draw a phon
 ## Consequences
 
 - Two primitive libraries ship: Radix for most components, Base UI for the Drawer. A component that needs Base UI later (shadcn's Base UI Combobox needs no `cmdk`) can come from `base-nova` the same way, with its own ADR line.
+- **The Combobox (ticket 438)** is shadcn's Base UI Combobox from `base-nova`, its filter inside its list (Base UI's "input inside popup") and fitted as the Select is: the trigger 44 px on a phone, the list at `shadow-floating` on the raised face. Base UI focuses the filter when the list opens from a mouse or keys and the list itself when a touch opens it, so a phone's keyboard stays down. Opened from a wide screen's Radix Sheet, its list is drawn inside the Sheet (`ComboboxContainer`), within the Sheet's focus trap and pointer lock, and Escape while it is open closes only the list. No new dependency.
 - `pnpm dlx shadcn add drawer` in this repo would bring the `vaul` Drawer: the Drawer is copied from `base-nova` by hand (CONTRIBUTING, UI).
 - A Radix layer opened from a phone's sheet relies on `AppSheet`'s check; a new kind of layer (one not drawn as a Radix popper, `dialog`, `alertdialog`, `listbox` or `menu`) needs adding there.
