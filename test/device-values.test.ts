@@ -127,3 +127,68 @@ describe("open Done stops (ticket 185)", () => {
     expect(stored("k-factory.done-open")).toEqual({ v: 1, value: { w1: ["f2"] } });
   });
 });
+
+describe("edits held while the Host is lost (ticket 226)", () => {
+  const title = { on: "idea", id: "i1", field: "title" } as const;
+  const notes = { on: "idea", id: "i1", field: "notes" } as const;
+  const workspaceName = { on: "workspace", id: "w1", field: "name" } as const;
+
+  it("outlive a reload, kept with a version, and an emptied field is an edit too", async () => {
+    const held = await import("../web/src/heldEdits.ts");
+    held.holdEdit(title, "Dark mode, everywhere");
+    held.holdEdit(notes, "");
+    expect(stored("k-factory.held-edits")).toEqual({
+      v: 1,
+      value: { "idea:title:i1": "Dark mode, everywhere", "idea:notes:i1": "" },
+    });
+
+    vi.resetModules();
+    const reloaded = await import("../web/src/heldEdits.ts");
+    expect(reloaded.heldEdit(title)).toBe("Dark mode, everywhere");
+    expect(reloaded.heldEdit(notes)).toBe("");
+    expect(reloaded.heldEdit(workspaceName)).toBeUndefined();
+  });
+
+  it("are saved to the Host, each once, and a failed one stays held with why", async () => {
+    const sent: { method: string; url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      sent.push({
+        method: init.method ?? "GET",
+        url,
+        body: JSON.parse(String(init.body)),
+      });
+      return url.startsWith("/api/workspaces")
+        ? new Response(JSON.stringify({ error: "That name is taken" }), { status: 409 })
+        : new Response("{}", { status: 200 });
+    });
+    const held = await import("../web/src/heldEdits.ts");
+    held.holdEdit(title, "Dark mode, everywhere");
+    held.holdEdit(workspaceName, "beta");
+    await Promise.all([held.saveHeldEdits(), held.saveHeldEdits()]);
+    expect(sent).toEqual([
+      { method: "PATCH", url: "/api/ideas/i1", body: { title: "Dark mode, everywhere" } },
+      { method: "PATCH", url: "/api/workspaces/w1", body: { name: "beta" } },
+    ]);
+    expect(held.heldEdit(title)).toBeUndefined();
+    expect(held.heldEdit(workspaceName)).toBe("beta");
+    expect(held.heldFailure(workspaceName)).toBe("That name is taken");
+    vi.unstubAllGlobals();
+  });
+
+  it("go with what they belong to", async () => {
+    const held = await import("../web/src/heldEdits.ts");
+    held.holdEdit(title, "Dark mode, everywhere");
+    held.holdEdit(workspaceName, "beta");
+    held.holdEdit({ on: "route", id: "r1", field: "name" }, "Needs work");
+    held.forgetHeldEditsOfMissing({
+      ideas: [],
+      workspaces: [{ id: "w1" }],
+      stages: [{ id: "s1", routes: [{ id: "r1" }] }],
+      flows: [],
+    });
+    expect(stored("k-factory.held-edits")).toEqual({
+      v: 1,
+      value: { "workspace:name:w1": "beta", "route:name:r1": "Needs work" },
+    });
+  });
+});

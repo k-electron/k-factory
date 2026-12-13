@@ -418,7 +418,9 @@ Every list, page and panel specifies:
   Host say so beside them. While the Host notice shows, each is off and keeps its words, which
   rise a little as "Waits for the Host" fades in under them inside its own box; an icon button's
   icon becomes `ServerOff`, and beside a field the line sits at the field's end; a field or
-  choice that saves on its own says it at the end of its label's row (3.4, ADR 0041).
+  choice that saves on its own says it at the end of its label's row (3.4, ADR 0041). Text left
+  in such a field meanwhile is held on the Device and saved once the Host answers, over any
+  value another Device saved meanwhile (ADR 0050).
 - **Failed:** what happened, in plain words, and the next step (Retry, or where to look).
 - **Finished:** the result and what comes next (an Exited Session offers Carry on; a Done Idea
   offers a Move back).
@@ -443,7 +445,8 @@ Every list, page and panel specifies:
 - Creating a new thing is a Dialog or an inline form with one default Button; it clears only
   once the thing exists.
 - A text field that is being typed into is a draft: the device keeps it until it is saved or
-  sent.
+  sent. One left while the Host can't be reached is held on the device and saved once the Host
+  answers (ADR 0050).
 
 ### 3.6 Direct manipulation and gestures (20, 23)
 
@@ -518,13 +521,14 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
-  the Idea exists, which Done stops are open per Workspace and Flow, the last view, a scroll
+  the Idea exists, edits held while the Host can't be reached until they save, which Done
+  stops are open per Workspace and Flow, the last view, a scroll
   place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
 - Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
-  `COMPOSE_DRAFT_MAX_CHARS` and `IDEA_DRAFT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
+  `COMPOSE_DRAFT_MAX_CHARS`, `IDEA_DRAFT_MAX_CHARS` and `HELD_EDIT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
   the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
   Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.
