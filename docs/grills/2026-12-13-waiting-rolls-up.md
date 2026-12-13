@@ -8,8 +8,8 @@ the agent made are marked **(call)**.
 
 ## The Intent
 
-Intent 1, Catch up (Check), steps 1 and 2, and Intent 3, Answer a Waiting Session (Answer), step
-1. Many times a day, on a phone, a short visit; a Waiting Session missed costs hours of an idle
+Intent 1, Catch up (Check), steps 1 and 2, and Intent 3, Answer a Waiting Session (Answer), its
+first step. Many times a day, on a phone, a short visit; a Waiting Session missed costs hours of an idle
 agent (ux principles, Strategy). Principle 17: "Whatever a Session needs shows on its chip, then
 on its Flow tab, its Workspace card, Home and the page title, so nothing has to be opened to find
 it." Today it shows on the chip alone, so Storyboard 1's as-built walk takes 4 taps and a guess at
