@@ -124,10 +124,10 @@ unchanged, under the Dialog.
 
 ## Gaps
 
-| Step | As built                                                            | As designed                                                                   | Ticket     |
-| ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| 1    | No Add Idea in the Session page's More                              | Add Idea… in the Session page's More                                          | #434       |
-| 1    | Home's TopBar holds a filled `+ Workspace`, Home's one default      | New Workspace under the cards; Home's TopBar with Settings and Add Idea alone | #260       |
+| Step | As built                                                       | As designed                                                                   | Ticket |
+| ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------ |
+| 1    | No Add Idea in the Session page's More                         | Add Idea… in the Session page's More                                          | #434   |
+| 1    | Home's TopBar holds a filled `+ Workspace`, Home's one default | New Workspace under the cards; Home's TopBar with Settings and Add Idea alone | #260   |
 
 ## The walk
 
