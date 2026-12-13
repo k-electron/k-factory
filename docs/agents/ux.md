@@ -115,8 +115,10 @@ waits for a session that can; the builder never grades its own Storyboard in its
 
 **What it gets, and nothing else:** the Storyboard file, `docs/ux-principles.md`,
 `docs/design-language.md`, and the pictures the Storyboard's walk saved of each step, light and
-dark. Never the code, the diff, the PR's description or the builder's notes, so what it grades is
-what shows.
+dark (`test-results/storyboards/<project>/NN-slug/` after `pnpm test:e2e`, the `iphone` project
+for WebKit and `phone` for Chromium; on GitHub, each e2e job's `storyboard-pictures` artifact).
+Never the code, the diff, the PR's description or the builder's notes, so what it grades is what
+shows.
 
 **The brief:** "You are reviewing one Storyboard of k-factory, the Owner's phone-first app, from
 the Storyboard, the two docs and the pictures only. For each step, grade each of these pass or
