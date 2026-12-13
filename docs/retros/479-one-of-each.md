@@ -13,7 +13,7 @@ A ticket of #183, grilled with #182 in `docs/grills/2026-12-13-colour-and-compon
 
 **Went badly**
 
-- Ten docs screenshots change (the TopBar's icon is in most of them, the headings in the Idea
+- Twelve docs screenshots change (the TopBar's icon is in most of them, the headings in the Idea
   sheet and Recover). One of them, Host lost, was also remade by the ticket before this one, so
   they were made again after merging main rather than carried through the merge.
 
@@ -24,8 +24,10 @@ sub-agent tool here)
   at each heading (Duplicated Code); a heading component would also have to carry the wide
   board's dot and the Idea sheet's words, and the test already holds the three in one place. The
   Design page's own headings stay out of the rule, since that page shows the type scale itself.
-- Spec: every criterion met. The ban on `ChevronDown` covers every use outside
-  `components/ui/`, not only disclosures: nothing else used it, and a Select's chevron is vendored.
+- Spec: every criterion met. Main brought Home's Needs you list (ticket 471) with a small muted
+  heading while this was open; the test caught it on the merge and it takes the Heading style too.
+  The ban on `ChevronDown` covers every use outside `components/ui/`, not only disclosures:
+  nothing else used it, and a Select's chevron is vendored.
 
 **UX drift:** none left for these three.
 
