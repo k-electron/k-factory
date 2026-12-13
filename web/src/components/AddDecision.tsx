@@ -51,7 +51,8 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
       <HostButton
         variant="outline"
         className="w-full"
-        disabled={adding.busy || title.trim() === "" || flowId === ""}
+        busy={adding.busy}
+        disabled={title.trim() === "" || flowId === ""}
         onClick={() => void add()}
       >
         <Plus />

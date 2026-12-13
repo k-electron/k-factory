@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openEmptyFlows, showFlow } from "./flows.ts";
 
 /**
  * #96: Idea chips are dragged along the Metro lines, by mouse on a wide screen and by a long
@@ -40,6 +41,20 @@ async function darkMode() {
   const idea = (await h.state()).ideas.find((i) => i.title === "Dark mode");
   if (!idea) throw new Error("no Dark mode");
   return idea;
+}
+
+/** The id of Dark mode's newest Session, once its Move has opened one. */
+async function sessionOfDarkMode() {
+  const { id } = await darkMode();
+  let sessionId = "";
+  await expect
+    .poll(async () => {
+      const sessions = (await h.state()).sessions.filter((each) => each.ideaId === id);
+      sessionId = sessions.at(-1)?.id ?? "";
+      return sessionId;
+    })
+    .not.toBe("");
+  return sessionId;
 }
 
 async function flowNamed(name: string) {
@@ -138,6 +153,8 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   await page.setViewportSize({ width: 1280, height: 1200 });
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
+  // Diagnose holds nothing yet, so its line is under the empty Flows' fold (ticket 500).
+  await openEmptyFlows(page);
   const line = page.getByRole("region", { name: "Diagnose line" });
   expect(await inScrollingBand(page, pill(line, "Diagnose"))).toBe(false);
   const { drop } = await mouseDrag(page, chip(page), pill(line, "Diagnose"));
@@ -145,7 +162,10 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   expect((await darkMode()).stageId).toBe(diagnose.stageIds[0]);
-  // The drop opens the Stage's Session, but the page stays on the board (#94).
+  // The drop opens the Stage's Session and lands in it, as a Route does (ticket 180); Back
+  // returns to the board.
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
+  await page.goBack();
   await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
   await expect(
     line.getByRole("region", { name: "Diagnose", exact: true }).getByRole("button", {
@@ -177,6 +197,7 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   test.skip(isMobile, "by mouse on a wide screen");
   const wsId = await workspaceWithIdea("Review");
   await page.goto(`${h.base}/w/${wsId}`);
+  await openEmptyFlows(page);
   const grill = page.getByRole("region", { name: "Grill line" });
   const wayfinder = page.getByRole("region", { name: "Wayfinder line" });
   const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
@@ -188,6 +209,9 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   await expect(pill(grill, "Review")).toHaveAttribute("data-dimmed", "");
   await expect(pill(grill, "Build")).not.toHaveAttribute("data-dimmed");
   await drop("Changes requested → Build");
+  // The Move opens Build's Session and lands in it (ticket 180); back on the board, nothing is lit.
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
+  await page.goBack();
   await expect(pill(grill, "Review")).not.toHaveAttribute("data-dimmed");
   await expect(pill(grill, "Spec")).not.toHaveAttribute("data-reachable");
 });
@@ -204,6 +228,8 @@ test("dropping a chip on the Idea queue takes it back off the Pipeline", async (
   await drop("Back to the Idea queue");
   await expect.poll(async () => (await darkMode()).stageId).toBeNull();
   await expect(queue.getByRole("button", { name: "Dark mode" })).toBeVisible();
+  // A Move that opens no Session stays on the board (ticket 180).
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
 });
 
 test("a long press on a phone picks a chip up and drops it on the line's stop", async ({
@@ -213,18 +239,21 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   test.skip(!isMobile, "by touch on a phone");
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("tab", { name: /Diagnose/ }).click();
+  await showFlow(page, "Diagnose");
   const line = page.getByRole("tabpanel");
   await touchDrag(page, chip(page), pill(line, "Diagnose"), 600, "Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
+  // The drop lands in the Session it opened (ticket 180), and Back returns to the board on the
+  // tab picked, which its address keeps (ticket 401).
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
   await expect(
     line
       .getByRole("region", { name: "Diagnose", exact: true })
       .getByRole("button", { name: "Dark mode" }),
   ).toBeVisible();
-  // The drop stays on the board (#94), on the tab picked, which its address keeps (ticket 401).
-  await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
 });
 
 test("a quick swipe over a chip on a phone moves nothing, and a short tap opens its sheet", async ({
