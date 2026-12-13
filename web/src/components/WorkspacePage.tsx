@@ -8,6 +8,7 @@ import { addressedIdeaSheet } from "../ideaSheetPlace";
 import { navigate, replaceRoute } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
+import { PageMain } from "./PageMain";
 import { Pipeline } from "./Pipeline";
 import { LimitedNotice, PlanMeter, usePlanNow } from "./PlanMeter";
 import { SkillsSetupNotice } from "./SkillsSetup";
@@ -73,9 +74,9 @@ export function WorkspacePage({
       />
       <GithubStatusLine workspace={workspace} />
       {phone ? (
-        <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <PageMain>
           <Pipeline state={state} workspace={workspace} vertical sheet={sheet} />
-        </main>
+        </PageMain>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <main className="h-full p-3">

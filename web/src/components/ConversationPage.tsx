@@ -72,7 +72,7 @@ export function ConversationPage({
             onClick={() =>
               void carrying.run(async () => {
                 const opened = await api.carryOnIn(ideaId, conversationId);
-                openWithPromptTyped(opened.sessionId);
+                openWithPromptTyped(opened.sessionId, ideaId);
               })
             }
           >
