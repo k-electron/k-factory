@@ -88,6 +88,17 @@ size of its set, today and as it grows, by the decision guide at the head of the
 language's §2 (ADR 0047). A new pattern, component job or token goes into the design language
 before any code uses it. Review treats a broken principle or rule as a blocking violation.
 
+## Docs
+
+A change that alters what a reader of the docs would see or do ships its docs in the same PR, and
+a change with nothing to say says "no docs" and why (ADR 0049). How each step carries it, and the
+rules for public text, are in `docs/agents/docs.md`.
+
+The docs are the README, `docs/setup.md`, `docs/recovery.md`, this file, and the user guide in
+`docs/guide/` with its pictures in `docs/screenshots/` as their tickets add them. Why things are
+as they are stays in the records: `GLOSSARY.md`, `docs/adr/`, `docs/ux-principles.md` and
+`docs/design-language.md`.
+
 ## Work flow
 
 The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). Whatever reaches
