@@ -7,8 +7,12 @@ wherever the Owner is, in the same few taps, without leaving what they were look
 sets out the parts; the design language (`docs/design-language.md`) and the UX philosophy
 (`docs/ux-principles.md`) are the rules each part answers to.
 
-**Status:** not built (a future Storyboard, drawn as designed only). Nothing here has a screen or a
-walk yet; #369 builds it, starting with a short grill on what this leaves open.
+**Status:** as designed (gaps open). From Home it is built and walked (#432): the TopBar's Add
+Idea, the Dialog and the added chips; `/capture` (#433) and the Session page's More (#434) are to
+come. #369's grill
+(`docs/grills/2026-12-13-capture-from-anywhere.md`) settled what this left open: `/capture` is the
+Dialog's address over Home, the Select's likely Workspace, Home's TopBar Add going to Add Idea
+rather than New Workspace, and More arriving on the Session page with Add Idea… as its first row.
 
 ## The Intent
 
@@ -24,19 +28,20 @@ walk yet; #369 builds it, starting with a short grill on what this leaves open.
 
 ## The steps
 
-There is no as built: each step is drawn as designed only.
+Each step is drawn as designed; from Home it is built as drawn (#432), with `+ Workspace` still in
+Home's TopBar before Settings until #260 moves it under the cards.
 
 ### Step 1: open the capture
 
-| Part                | As designed                                                                                                                                                                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Home, `/`, or the Session page, `/s/:id`. The address `/capture` opens the capture over Home, for a bookmark or a home-screen shortcut                                                                                                                                              |
-| First screen        | On Home: the TopBar with an **Add Idea** icon Button (`Plus`, an icon alone, §1.7) at its trailing edge, once New Workspace has moved under the Workspace cards (ticket 260, §3.8). On the Session page: the TopBar as Storyboard 2 designs it, with **Add Idea…** in its More menu |
-| Primary action      | **Add Idea** (Button, ghost, icon, `aria-label="Add Idea"`) on Home; the **Add Idea…** row (DropdownMenuItem, `Plus`) in More on the Session page, since Send stays that page's one primary                                                                                         |
-| Actions beside it   | Everything already on the page; nothing moves for it                                                                                                                                                                                                                                |
-| Way back            | Nothing to go back from yet                                                                                                                                                                                                                                                         |
-| Decoration          | The icon Button's press (`decor-press`)                                                                                                                                                                                                                                             |
-| Elevation and shade | The TopBar as it is; the More menu at `shadow-floating`, `shade-raised` in dark                                                                                                                                                                                                     |
+| Part                | As designed                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Home, `/`, or the Session page, `/s/:id`. The address `/capture` opens the capture over Home, for a bookmark or a home-screen shortcut                                                                                                                                                                                                                                                                                             |
+| First screen        | On Home with a Workspace: the TopBar with an **Add Idea** icon Button (`Plus`, an icon alone, §1.7) at its trailing edge, after Settings; New Workspace is an outline Button under the Workspace cards (ticket 260, §3.8; the grill, question 4). On the Session page: the TopBar as Storyboard 2 designs it, with **Add Idea…** as the first row of its More menu (More arrives with this Intent; ticket 263 adds its other rows) |
+| Primary action      | **Add Idea** (Button, ghost, icon, `aria-label="Add Idea"`) on Home; the **Add Idea…** row (DropdownMenuItem, `Plus`) in More on the Session page, since Send stays that page's one primary                                                                                                                                                                                                                                        |
+| Actions beside it   | Everything already on the page; nothing moves for it                                                                                                                                                                                                                                                                                                                                                                               |
+| Way back            | Nothing to go back from yet                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Decoration          | The icon Button's press (`decor-press`)                                                                                                                                                                                                                                                                                                                                                                                            |
+| Elevation and shade | The TopBar as it is; the More menu at `shadow-floating`, `shade-raised` in dark                                                                                                                                                                                                                                                                                                                                                    |
 
 ADR 0047's check: a create action with no list under it on this page, so an icon Button in the
 TopBar ("A create action sits under its list" holds on the board, where the list is; here there is
@@ -51,15 +56,15 @@ DropdownMenu).
 
 ### Step 2: type the Idea, pick its Workspace, add it
 
-| Part                | As designed                                                                                                                                                                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Place and address   | A Dialog over the page the Owner was on; the address doesn't change (it is no page)                                                                                                                                                                                                                                                        |
-| First screen        | The Dialog's title `Add an Idea`; the **New Idea** Input (`Drop an Idea…`), focused, so the phone's keyboard is up; under it the **Workspace** Select, on the Workspace of the Session page, or on Home the Workspace the Owner last added to; **Add Idea** (Button, default, `Plus`). All of it sits above the keyboard on a 390 px phone |
-| Primary action      | **Add Idea** (Button, default), or Enter on the keyboard: the Idea goes to the foot of the picked Workspace's Idea queue                                                                                                                                                                                                                   |
-| Actions beside it   | **Workspace** (Select of the Workspaces, on the likely one; past about ten a Combobox, so typing finds one: decision guide "Doing one thing to one of several objects", four or more or can grow)                                                                                                                                          |
-| Way back            | Close (×) in the Dialog's corner, Escape, a tap outside, or Back: the Dialog closes and the page is as it was. A half-typed Idea stays as that Workspace's draft (as the board's field keeps one), so nothing typed is lost                                                                                                                |
-| Decoration          | None in the Dialog, a working surface (§3.12)                                                                                                                                                                                                                                                                                              |
-| Elevation and shade | The Dialog at `shadow-overlay`, `shade-raised` in dark, over a dimmed page                                                                                                                                                                                                                                                                 |
+| Part                | As designed                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Place and address   | A Dialog over the page the Owner was on; the address doesn't change (it is no page)                                                                                                                                                                                                                                                                                                                                |
+| First screen        | The Dialog's title `Add an Idea`; the **New Idea** Input (`Drop an Idea…`), focused, so the phone's keyboard is up; under it the **Workspace** Select, on the Workspace of the Session page, or on Home the Workspace this Device last added an Idea to (from here or a board), else the first Workspace card on Home; **Add Idea** (Button, default, `Plus`). All of it sits above the keyboard on a 390 px phone |
+| Primary action      | **Add Idea** (Button, default), or Enter on the keyboard: the Idea goes to the foot of the picked Workspace's Idea queue                                                                                                                                                                                                                                                                                           |
+| Actions beside it   | **Workspace** (Select of the Workspaces, on the likely one: decision guide "Doing one thing to one of several objects", four or more or can grow; past about ten a Combobox, once the repo has one, the grill's question 8). Switching it takes the typed words along to the picked Workspace's draft, after any draft it had; with the field empty it shows the picked Workspace's draft                          |
+| Way back            | Close (×) in the Dialog's corner, Escape, a tap outside, or Back: the Dialog closes and the page is as it was. A half-typed Idea stays as that Workspace's draft (as the board's field keeps one), so nothing typed is lost                                                                                                                                                                                        |
+| Decoration          | None in the Dialog, a working surface (§3.12)                                                                                                                                                                                                                                                                                                                                                                      |
+| Elevation and shade | The Dialog at `shadow-overlay`, `shade-raised` in dark, over a dimmed page                                                                                                                                                                                                                                                                                                                                         |
 
 ADR 0047's check: "Creating something small", one to three fields with no list under them here:
 a Dialog. Its one action is the default Button; the Workspace is a Select that opens on the likely
@@ -67,22 +72,24 @@ one, so the common case asks nothing more. No empty step, since the Select is al
 
 ### Step 3: added, and ready for the next
 
-| Part                | As designed                                                                                                                                                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | The same Dialog                                                                                                                                                                                                                  |
-| First screen        | The field cleared and still focused; under the Workspace Select, `Added to alpha's Idea queue` and the Idea's chip, as it is on the board (`shadow-resting`); each further Idea added joins the list, newest first, five at most |
-| Primary action      | **Add Idea** again, for the next thought                                                                                                                                                                                         |
-| Actions beside it   | A tap on an added chip opens its Idea's sheet over its Workspace's board (`/w/:id/i/:idea`), for the Owner who wants to say more; **Done** (Button, outline) closes the Dialog                                                   |
-| Way back            | Done, Close, Escape or Back: the Owner is on the page they started from, unchanged                                                                                                                                               |
-| Decoration          | The new chip fades in at the top of the list, as a chip lands on the board (Storyboard 10): no glow, since a new Idea is no moment to mark (§1.5, Glow)                                                                          |
-| Elevation and shade | As step 2                                                                                                                                                                                                                        |
+| Part                | As designed                                                                                                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | The same Dialog                                                                                                                                                                                                                                                                       |
+| First screen        | The field cleared and still focused; under the Workspace Select, `Added to alpha's Idea queue` (a status, read out) and the Idea's chip, as it is on the board (`shadow-resting`), its Workspace's name beside it; each further Idea added joins the list, newest first, five at most |
+| Primary action      | **Add Idea** again, for the next thought                                                                                                                                                                                                                                              |
+| Actions beside it   | A tap on an added chip opens its Idea's sheet over its Workspace's board (`/w/:id/i/:idea`) in the Dialog's place in history, for the Owner who wants to say more; **Done** (Button, outline) closes the Dialog                                                                       |
+| Way back            | Done, Close, Escape or Back: the Owner is on the page they started from, unchanged                                                                                                                                                                                                    |
+| Decoration          | The new chip fades in at the top of the list, as a chip lands on the board (Storyboard 10): no glow, since a new Idea is no moment to mark (§1.5, Glow)                                                                                                                               |
+| Elevation and shade | As step 2                                                                                                                                                                                                                                                                             |
 
 ### Outside k-factory
 
 k-factory is a web app on the Owner's phone. A web app can't add itself to the phone's share
 sheet or long-press menu reliably today, so there is no capture from another app's text. The way
 in from outside is the address `/capture`, kept as a bookmark or added to the home screen: it opens
-Home with the capture's Dialog up, and Done leaves the Owner on Home.
+Home with the capture's Dialog up, `/` in the address's place and the Dialog a step over it, so
+Done, Close or Back leaves the Owner on Home at `/`. With no Workspace yet it opens Home's first
+run, with no Dialog.
 
 ## The moves
 
@@ -108,7 +115,7 @@ unchanged, under the Dialog.
 
 | State       | What the Owner sees, and the way on                                                                                                                                                                                                                      |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Empty       | No Workspace yet: the Add Idea Button isn't on Home; Home's own empty state leads to New Workspace (Storyboard 14)                                                                                                                                       |
+| Empty       | No Workspace yet: the Add Idea Button isn't on Home, and `/capture` opens Home without the Dialog; Home's own empty state leads to New Workspace (Storyboard 14)                                                                                         |
 | Loading     | Adding takes a moment: Add Idea shows its Spinner and stays where it is; the field keeps the words until the add lands                                                                                                                                   |
 | Failed      | The add fails: a Callout under the field says why (§3.10), the words stay in the field and Add Idea tries again                                                                                                                                          |
 | Offline     | The Host lost: the Dialog still opens and keeps the words as a draft; Add Idea is off, saying "Waits for the Host" (ADR 0041). Once the Host answers, the Owner taps Add Idea: an add isn't held and sent by itself, since it creates (as Storyboard 10) |
@@ -117,11 +124,12 @@ unchanged, under the Dialog.
 
 ## Gaps
 
-| Step    | As built                                                                          | As designed                                                                                              | Ticket     |
-| ------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
-| 1, 2, 3 | Not built: an Idea is added only from a Workspace's board                         | Add Idea on Home's TopBar and in the Session page's More, a Dialog with the Workspace picked, `/capture` | #369       |
-| 1       | Home's TopBar holds a filled `+ Workspace`; the Session page's TopBar has no More | New Workspace under the cards; More in the Session page's TopBar                                         | #260, #263 |
+| Step | As built                                                            | As designed                                                                   | Ticket     |
+| ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| 1    | No Add Idea in the Session page's More; `/capture` opens plain Home | Add Idea… in the Session page's More; `/capture` opens the Dialog over Home   | #434, #433 |
+| 1    | Home's TopBar holds a filled `+ Workspace`, Home's one default      | New Workspace under the cards; Home's TopBar with Settings and Add Idea alone | #260       |
 
 ## The walk
 
-`e2e/storyboard-20-capture-from-anywhere.spec.ts` comes with its screens.
+`e2e/storyboard-20-capture-from-anywhere.spec.ts`, one walk per way in. From Home: 2 taps, at the
+budget; its first step's default is still `+ Workspace` (gap 260).

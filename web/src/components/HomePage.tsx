@@ -13,10 +13,12 @@ import {
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
-import { stagger, useFirstDraw, usePresence } from "../decoration";
+import { likelyWorkspace } from "../capture";
+import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
@@ -28,6 +30,9 @@ import { TopBar } from "./TopBar";
 export function HomePage({ state }: { state: AppState }) {
   // The New Workspace Dialog is a step the phone's Back undoes (ticket 402, Storyboard 14).
   const creating = useStepHere("new-workspace");
+  // Capture from Home, without walking to a board (ticket 432, Storyboard 20).
+  const capturing = useCaptureStep();
+  const likely = likelyWorkspace(state.workspaces);
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
@@ -57,6 +62,11 @@ export function HomePage({ state }: { state: AppState }) {
         actions={
           <>
             <PlanMeter plan={state.plan} />
+            {/* Until New Workspace moves under the cards (ticket 260), kept apart from Add
+                Idea so the two pluses aren't side by side. */}
+            <Button size="sm" onClick={creating.show}>
+              <Plus /> Workspace
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -65,8 +75,23 @@ export function HomePage({ state }: { state: AppState }) {
             >
               <Settings />
             </Button>
-            <Button size="sm" onClick={creating.show}>
-              <Plus /> Workspace
+            {/* Home's TopBar Add, at its trailing edge: capture comes up several times a day
+                (ticket 369's grill, question 4). With no Workspace there is nowhere to add, so it
+                keeps its place unseen: the first Workspace brings it without moving the others. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Add Idea"
+              className={cn(
+                "decor-press pointer-coarse:size-11",
+                likely ? null : "invisible",
+              )}
+              disabled={!likely}
+              aria-hidden={!likely || undefined}
+              {...pressHandlers}
+              onClick={capturing.show}
+            >
+              <Plus />
             </Button>
           </>
         }
@@ -154,6 +179,9 @@ export function HomePage({ state }: { state: AppState }) {
           </ul>
         )}
       </PageMain>
+      {likely ? (
+        <CaptureDialog workspaces={state.workspaces} workspaceId={likely} />
+      ) : null}
       <NewWorkspaceDialog
         open={creating.shown}
         onOpenChange={(open) => (open ? creating.show() : creating.close())}
