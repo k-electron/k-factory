@@ -121,8 +121,9 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 
 ## The walk
 
-`e2e/storyboard-03-answer-a-waiting-session.spec.ts` (#289): lands on Home with a Session Waiting
-on a question with options, answers it in the terminal, and checks the Session runs again and
-Home's row goes; holds the budget (3 taps as designed, 7 as built), the primary action in the
-first screen at each step and the title's crossing; saves each step's picture in light and dark
-under the test output folder, never the repo.
+`e2e/storyboard-03-answer-a-waiting-session.spec.ts` (#289) walks the as-built column on the
+recommended first option, at 6 taps: Home, alpha (opening on Wayfinder), the Grill tab, the
+Waiting chip, the sheet's Open terminal (held below the first screen while #179 is open), the
+Reading view's Answer in terminal (the default while Waiting; Send steps back) and the key row's
+Enter, after which the Session runs again. It pictures each step in light and dark under the test
+output folder, never the repo. As designed it is 3 taps, and the walk then checks Home's row goes.
