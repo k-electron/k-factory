@@ -78,12 +78,12 @@ verdict is one action on the one Idea, a set of Routes that grows with the Owner
 
 ## The moves
 
-| From step | To step | The Owner's action | §1.6 rule                                                                                | Shared element (the thread)                                                         | As built, if it differs                                                  |
-| --------- | ------- | ------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 1         | 2       | Tap the chip       | A sheet opens at `open`, sliding up from the bottom; no page change (rule 5's last line) | The chip's Flow colour washes the sheet's header; its title is the sheet's title    | Same                                                                     |
-| 2         | 3       | Read more          | 5: a page change, forward                                                                | The sheet's title carries to the Session's TopBar, and stays put as the page slides | Reached by the History's 32 px icon, 1.5 screens down; the same crossing |
-| 3         | 2       | Up                 | 5: back, the other way                                                                   | The TopBar's title carries back to the sheet's                                      | Same (ticket 400); now and then in one long frame (#422)                 |
-| 2         | 4       | The PR's row       | None in k-factory: a new tab                                                             | The PR's number, on the row and on GitHub                                           | No way there                                                             |
+| From step | To step | The Owner's action | §1.6 rule                                                                                | Shared element (the thread)                                                         | As built, if it differs                                                       |
+| --------- | ------- | ------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1         | 2       | Tap the chip       | A sheet opens at `open`, sliding up from the bottom; no page change (rule 5's last line) | The chip's Flow colour washes the sheet's header; its title is the sheet's title    | Same                                                                          |
+| 2         | 3       | Read more          | 5: a page change, forward                                                                | The sheet's title carries to the Session's TopBar, and stays put as the page slides | Reached by the History's 32 px icon, 1.5 screens down; the same crossing      |
+| 3         | 2       | Up                 | 5: back, the other way                                                                   | The TopBar's title carries back to the sheet's                                      | Same (ticket 400); the sheet slides up once the board has crossed over (#422) |
+| 2         | 4       | The PR's row       | None in k-factory: a new tab                                                             | The PR's number, on the row and on GitHub                                           | No way there                                                                  |
 
 **One thread:** the Idea's Flow dot and title go from the chip to the sheet's header to the
 Session's TopBar and back; on GitHub the Issue's and PR's numbers are the ones its rows showed.
@@ -122,7 +122,6 @@ Principle 12: review takes one or two taps from where the Owner lands.
 | 2    | Ticket links about 16 px; the History row's icons 32 px                               | Whole rows as targets, 44 px on a coarse pointer                        | #175       |
 | 2    | The header's ground is the sheet's; nothing groups the evidence                       | The header on `shade-band`; On GitHub's rows on one `shade-band` ground | #351       |
 | 3    | Opens in the Device's last view; the title cut                                        | Read more opens the Reading view at the latest turn                     | #262       |
-| 3    | Up draws the board and the sheet in one long frame, now and then                      | Up returns to the sheet smoothly                                        | #422       |
 | 4    | No way to the PR                                                                      | The PR's row opens it                                                   | #179       |
 
 ## The walk
@@ -131,8 +130,8 @@ Principle 12: review takes one or two taps from where the Owner lands.
 and dark: the chip, with three Tickets on its Issue (two of them open, so they stand in the Idea
 queue as Child Ideas too), opens the sheet, where "2 children are still open" leaves no default
 Button and the Session's Open terminal sits in History below the first screen (gaps 257 and 179);
-Open terminal opens the Reading view. Two taps to the whole conversation. Up back to the sheet
-waits on #422's long frame. Each step's picture, light and dark, goes to the test output folder,
+Open terminal opens the Reading view. Two taps to the whole conversation, and a third, Up
+(labelled Back), back to the sheet for the verdict. Each step's picture, light and dark, goes to the test output folder,
 never the repo. As designed, the walk holds the latest reply, the On GitHub rows and the verdict in
 the sheet's first screen, with its world at three times its Routes, Tickets and Child Ideas as
 well as at today's, Read more into the Reading view, and Up back to the sheet.
