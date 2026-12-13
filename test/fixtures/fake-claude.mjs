@@ -23,6 +23,9 @@
 // `/transcript SECTION` adds a made-up section instead of a turn (see SECTIONS), and `/clear`
 // starts a new conversation, as Claude Code's does. All of it is made up: no real names,
 // hosts, paths or logins.
+// It takes only the flags in k-factory's list of the Claude Code inputs it relies on
+// (src/server/claude-code.ts), ending as Claude Code does with `error: unknown option` on any
+// other, and fires only the hook events that list names (ticket 411).
 // Like Claude Code it runs the `statusLine` command in `--settings` (ticket 166) with its JSON
 // on stdin, pretty-printed as the docs show it: once the conversation starts, and after each
 // reply. Each reply adds 16,000 tokens of context, 10% of a made-up 160,000-token
@@ -44,6 +47,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { CLAUDE_CODE_INPUTS } from "../../src/server/claude-code.ts";
 
 const dir = process.env.KF_TEST_LOG;
 const log = join(dir, String(process.pid));
@@ -71,6 +75,12 @@ for (let i = 0; i < args.length; i++) {
   } else if (arg === "--session-id") conversation = args[++i];
   else if (arg === "--settings") settings = args[++i];
   else if (["--model", "--effort", "--advisor"].includes(arg)) i++;
+  // Only the flags k-factory's list names (ticket 411): any other is turned away with Claude
+  // Code's own words, so no test can pass on a flag the real program would refuse.
+  if (arg.startsWith("--") && !CLAUDE_CODE_INPUTS.flags.includes(arg)) {
+    process.stderr.write(`error: unknown option '${arg}'\n`);
+    process.exit(1);
+  }
 }
 const saved = join(dir, `conversation-${conversation}`);
 if (resume && !existsSync(saved)) {
@@ -439,6 +449,9 @@ function statusLineEnv() {
  * matches the tool, with the event's JSON on stdin.
  */
 function runHooks(event, payload) {
+  // Only the events k-factory's list names, which CI checks the real Claude Code has (ticket 411).
+  if (!CLAUDE_CODE_INPUTS.hookEvents.includes(event))
+    throw new Error(`the stand-in fires ${event}, which the list doesn't name`);
   const groups = JSON.parse(settings).hooks?.[event] ?? [];
   // A tool's events match on its name; `StopFailure` matches on its error type.
   const matched = payload.tool_name ?? payload.error ?? "";
