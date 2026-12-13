@@ -54,7 +54,7 @@ export function Callout({
         align="start"
         collisionPadding={8}
         className={cn(
-          "flex w-auto max-w-[min(20rem,calc(100vw-2rem))] items-start gap-2 border-destructive/50 p-3 text-destructive",
+          "flex w-auto max-w-[min(20rem,calc(100vw-2rem))] items-start gap-2 border-status-danger/50 p-3 text-status-danger",
           className,
         )}
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -69,7 +69,7 @@ export function Callout({
           variant="ghost"
           size="icon"
           aria-label="Dismiss"
-          className="-m-1.5 size-7 text-destructive pointer-coarse:-m-3 pointer-coarse:size-11"
+          className="-m-1.5 size-7 text-status-danger pointer-coarse:-m-3 pointer-coarse:size-11"
           onClick={dismiss}
         >
           <X />

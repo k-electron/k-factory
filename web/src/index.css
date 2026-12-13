@@ -50,6 +50,10 @@
   --status-live: #1a7f37; /* fgColor-success */
   /* The marker of a Session that needs the Owner: Waiting or a Bell (#5). */
   --status-attention: #9a6700; /* fgColor-attention */
+  /* The wash an attention notice or badge stands on (ticket 474). */
+  --status-attention-muted: #fff8c5; /* bgColor-attention-muted */
+  /* Words and marks for work that failed or stopped; `destructive` is its fill (ticket 474). */
+  --status-danger: #d1242f; /* fgColor-danger */
   /* Each Flow's line and dot (#95). Light keeps each hue, darker and inside sRGB, so every line
      reaches 3:1 on every light surface (#126; test/contrast.test.ts checks). */
   --flow-blue: oklch(0.55 0.17 255);
@@ -128,6 +132,9 @@
   --sidebar: #010409; /* bgColor-inset */
   --status-live: #3fb950; /* fgColor-success */
   --status-attention: #d29922; /* fgColor-attention */
+  /* bgColor-attention-muted, #bb800926, written solid as it shows over the page. */
+  --status-attention-muted: #272215;
+  --status-danger: #f85149; /* fgColor-danger */
   /* Each Flow's line and dot, as first tuned for dark (#95). */
   --flow-blue: oklch(0.65 0.17 255);
   --flow-sky: oklch(0.82 0.1 225);
@@ -851,6 +858,8 @@ html[data-page-fade]::view-transition-new(root) {
   --color-sidebar: var(--sidebar);
   --color-status-live: var(--status-live);
   --color-status-attention: var(--status-attention);
+  --color-status-attention-muted: var(--status-attention-muted);
+  --color-status-danger: var(--status-danger);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);
   --color-flow-purple: var(--flow-purple);

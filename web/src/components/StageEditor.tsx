@@ -259,7 +259,7 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
       <AlertDialogTrigger asChild>
         <HostButton
           variant="outline"
-          className="w-fit text-destructive pointer-coarse:h-11"
+          className="w-fit text-status-danger pointer-coarse:h-11"
         >
           <Trash2 /> Remove Stage
         </HostButton>
