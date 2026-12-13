@@ -44,7 +44,7 @@ ticket is closed.
 Storyboard 1 change with the code. The home screenshot doesn't change, as the seeded Device has
 no look.
 
-**Branch and worktree:** cleared with the merge.
+**Branch and worktree:** they go with the merge.
 
 **One change for next time:** before review, check every "while the Owner watches" call against
 a locked phone and a wrapped line, the two places this one went wrong.
