@@ -172,6 +172,12 @@ describe("an update run (#8)", () => {
     expect(record).not.toHaveProperty("running");
   });
 
+  /** A database the new version migrated: one schema before the restart, the next after. */
+  const migrating = () => {
+    let schema = 24;
+    return () => schema++;
+  };
+
   const boom = () => {
     throw new Error("boom");
   };
@@ -204,6 +210,11 @@ describe("an update run (#8)", () => {
       [
         { restart: async () => false, stop: boom },
         "the server did not answer after moving to def5678, and going back to abc1234 failed",
+        undefined,
+      ],
+      [
+        { restart: async () => false, schema: migrating(), putBackData: boom },
+        "the server did not answer after moving to def5678, and putting back its data from before the update failed",
         undefined,
       ],
       [
