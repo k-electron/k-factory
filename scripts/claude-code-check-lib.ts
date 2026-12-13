@@ -100,11 +100,6 @@ export function skillsIn(paths: readonly string[]): Set<string> {
   );
 }
 
-/** The version `claude --version` prints, or null. */
-export function versionOf(output: string): string | null {
-  return output.match(/^(\d+\.\d+\.\d+)/m)?.[1] ?? null;
-}
-
 /** One thing checked. */
 export interface CheckResult {
   what: string;

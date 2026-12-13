@@ -31,6 +31,7 @@ import {
   CLAUDE_CODE_PACKAGE,
   CLAUDE_CODE_VERSION,
   SKILLS_PLUGIN,
+  versionOf,
 } from "../src/server/claude-code.ts";
 import {
   type CheckResult,
@@ -40,7 +41,6 @@ import {
   refusal,
   report,
   skillsIn,
-  versionOf,
 } from "./claude-code-check-lib.ts";
 
 if (process.env.GITHUB_ACTIONS !== "true") {

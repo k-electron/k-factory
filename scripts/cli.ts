@@ -62,6 +62,12 @@ function claudeVersionOutput(claude: string): string | null {
   return ran.status === 0 ? ran.stdout : null;
 }
 
+/** The Host's Claude Code on PATH beside the pinned one (ADR 0053), or null when there's none. */
+function claudeCodeOnPath(): { path: string; differs: boolean; line: string } | null {
+  const path = findPrerequisites(pathDirs).found.claude;
+  return path ? { path, ...claudeCodeOnHost(claudeVersionOutput(path)) } : null;
+}
+
 function succeeds(command: string, args: string[]): boolean {
   return spawnSync(command, args, { stdio: "ignore" }).status === 0;
 }
@@ -366,8 +372,7 @@ async function update(): Promise<void> {
   const stamp = new Date(record.at).toISOString();
   if (record.outcome === "failed") fail(`${stamp} update failed: ${record.reason}`);
   // The Host's Claude Code, when it isn't the release k-factory is checked against (ADR 0053).
-  const claude = findPrerequisites(pathDirs).found.claude;
-  const onHost = claudeCodeOnHost(claude ? claudeVersionOutput(claude) : null);
+  const onHost = claudeCodeOnPath() ?? claudeCodeOnHost(null);
   console.log(
     `${
       record.outcome === "updated"
@@ -401,9 +406,9 @@ async function status(): Promise<void> {
       console.log(`tailnet  ${(error as Error).message}`);
     }
   }
-  const claude = findPrerequisites(pathDirs).found.claude;
+  const claude = claudeCodeOnPath();
   console.log(
-    `claude   ${claude ? `${claude} (${claudeCodeOnHost(claudeVersionOutput(claude)).line})` : "not found on PATH"}`,
+    `claude   ${claude ? `${claude.path} (${claude.line})` : "not found on PATH"}`,
   );
   console.log(`logs     ${logDir}`);
 }
