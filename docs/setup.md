@@ -13,7 +13,11 @@ brew install tmux gh
 
 - **Tailscale**: the Mac app, signed in to your tailnet, with HTTPS certificates turned on for
   the tailnet (admin console, DNS, HTTPS Certificates).
-- **Claude Code**: `claude` on your PATH and signed in (run `claude` once).
+- **Claude Code**: `claude` on your PATH and signed in (run `claude` once). k-factory runs
+  your own Claude Code and leaves its updates to it. CI checks k-factory against one pinned
+  Claude Code release (ADR 0053); install and `k-factory status` show your version beside it,
+  and the update log notes when they differ. A newer Claude Code usually works; if a Session
+  won't start after Claude Code updates, the pinned release is the one known to work.
 - **GitHub CLI**: `gh auth login`. k-factory uses it to open each Idea's Issue in its
   Workspace's repo, and install stops if `gh` isn't signed in.
 
@@ -59,7 +63,8 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
   three. If the Snapshot can't be written (a full disk), nothing changes and the server doesn't
   start; the log says why. A version older than your data won't start on it: see
   [When the data is newer than the code](#when-the-data-is-newer-than-the-code).
-- **Status**: `scripts/k-factory status` in the clone.
+- **Status**: `scripts/k-factory status` in the clone, with your Claude Code's version beside
+  the pinned one.
 - **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
 - **Recovery**: when Carry on can't help or k-factory's page doesn't load, see
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
