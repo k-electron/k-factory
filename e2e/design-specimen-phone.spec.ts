@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { SPECIMEN_SECTIONS } from "../web/src/designLanguage.ts";
-import { PRIMER_BACKGROUND } from "./colour.ts";
+import { PRIMER_BACKGROUND, PRIMER_RAISED } from "./colour.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 
 /**
@@ -90,10 +90,9 @@ test("Light and Dark change the Design page only, its Dialogs included", async (
   await page.getByRole("button", { name: "Open a Dialog" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  // A dialog floats, so in dark it stands on the raised face, a step lighter than the page
-  // (ticket 283, design language 1.5): Primer's neutral 3.
+  // A dialog floats, so in dark it stands on the raised face (ticket 283, design language 1.5).
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgb(33, 40, 48)",
+    PRIMER_RAISED.dark,
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
