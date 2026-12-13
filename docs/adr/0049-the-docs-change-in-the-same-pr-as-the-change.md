@@ -63,8 +63,8 @@ pictures come only from the seeded harness, never from the Host.
 
 ## Consequences
 
-- The merge gate is moving to GitHub CI on pull requests: ADR 0051 (PR #314). Where this ADR
-  says `ci:local`, read the gate ADR 0051 sets.
+- The merge gate is GitHub CI on pull requests (ADR 0051). Where this ADR says `ci:local`,
+  read the gate ADR 0051 sets.
 - Specs grow a Docs section and PRs a Docs line. Open specs and tickets get theirs before their
   next ticket starts.
 - A UI change that alters a pictured screen carries new pictures, so the PR shows its visual

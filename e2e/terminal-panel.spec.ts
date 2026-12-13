@@ -2,6 +2,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 let h: Harness;
@@ -148,4 +149,36 @@ test("a drop in the panel switches the terminal beside it to the Session the Mov
   await expect(page).not.toHaveURL(before);
   await expect(page).toHaveURL(/\/s\//);
   await expect(panel(page)).toBeVisible();
+});
+
+test("a Move into the terminal on a wide screen keeps the Pipeline's width from the start, so nothing shifts", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const start = page.getByRole("dialog").getByRole("button", { name: "Start Grill" });
+  await expect(start).toBeVisible();
+  await page.waitForTimeout(400);
+  // The state is read late, as on a busy Host: the terminal's page opens before the state has
+  // its Session (ticket 189).
+  await page.route("**/api/state", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const shift = await shiftDuring(
+    page,
+    async () => {
+      await start.click();
+      await expect(page).toHaveURL(/\/s\//);
+      await expect(panel(page)).toHaveCSS("width", "320px");
+    },
+    2500,
+  );
+  await expect(panel(page).locator("[aria-current='true']")).toContainText("Dark mode");
+  expect(shift).toBeLessThan(0.001);
 });

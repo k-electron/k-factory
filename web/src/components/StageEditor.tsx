@@ -103,15 +103,15 @@ function StageEditorBody({
           <SavedTextField
             id={`stage-name-${stage.id}`}
             label="Name"
+            at={{ on: "stage", id: stage.id, field: "name" }}
             saved={stage.name}
-            save={(name) => save({ name })}
           />
           <SavedTextField
             id={`stage-prompt-${stage.id}`}
             label="Prompt"
-            multiline
+            kind="code"
+            at={{ on: "stage", id: stage.id, field: "prompt" }}
             saved={stage.prompt}
-            save={(prompt) => save({ prompt })}
           >
             It can use {"{{title}}"}, {"{{notes}}"} and {"{{issue}}"} from the Idea.
           </SavedTextField>
@@ -136,9 +136,9 @@ function StageEditorBody({
             <SavedTextField
               id={`stage-return-prompt-${stage.id}`}
               label="Return Prompt"
-              multiline
+              kind="code"
+              at={{ on: "stage", id: stage.id, field: "returnPrompt" }}
               saved={stage.returnPrompt}
-              save={(returnPrompt) => save({ returnPrompt })}
             >
               Typed instead of the Prompt when an Idea comes back here in the same
               conversation. Leave it empty to type the Prompt again.

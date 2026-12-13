@@ -22,7 +22,7 @@ Dec 12, as the repo was about to be made public (the Owner made it public later 
 > 4. Once all these artifacts are published, they should be kept up to date in tandem with
 >    development and not as a follow up exercise.
 
-Earlier, on the minutes running out (#250), the Owner decided to run CI locally instead.
+Earlier, on the minutes running out (#250): "So we'll just have to run CI locally."
 PRINCIPLES.md 6, which still holds: "Build and test locally more; GitHub CI/CD on project-level
 branch merges, to avoid wasting CI."
 

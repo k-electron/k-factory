@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { type AppState, useAppState } from "./api";
 import { ConversationPage } from "./components/ConversationPage";
 import { DesignPage } from "./components/DesignPage";
@@ -12,42 +13,86 @@ import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
 import { forgetDoneOpenOfMissing } from "./doneOpen";
+import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
+import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
 import { navigate, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
-
-/** A page fading in at `open` (design language 1.6, rule 9). */
-const FADE_IN =
-  "h-full animate-in fade-in-0 duration-(--motion-open-duration) ease-(--motion-open-easing)";
 
 export function App() {
   const { state, host } = useAppState();
   const route = useRoute();
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
-  // Once the first load has failed, what replaces it fades in rather than cutting (ticket 171).
-  const failedFirst = useRef(false);
-  if (!state && host.lost) failedFirst.current = true;
+  useSaveHeldEdits(state, host.lost);
+  // The first load's waiting TopBar lies over the page until it has faded away (ticket 189).
+  const [waiting, setWaiting] = useState(true);
   return (
     <HostContext value={host}>
       <HostAnnouncement />
-      {state ? (
-        // A wrapper only for the fade; otherwise it lays nothing out.
-        <div className={failedFirst.current ? FADE_IN : "contents"}>
-          <Page state={state} />
-        </div>
-      ) : host.lost ? (
-        // The first load failed: the Host notice says so and offers Retry (design language 3.3).
-        <div className={`flex flex-col ${FADE_IN}`}>
-          <TopBar title="k-factory" />
-        </div>
-      ) : (
-        <div className="flex h-full items-center justify-center">
-          <Spinner className="size-6" />
-        </div>
-      )}
+      {state ? <Page state={state} /> : null}
+      {waiting ? (
+        <Loading
+          route={route}
+          lost={host.lost}
+          loaded={state !== undefined}
+          onGone={() => setWaiting(false)}
+        />
+      ) : null}
     </HostContext>
+  );
+}
+
+/** Each place's name before the state has arrived, where it doesn't come from the state. */
+const WAITING_TITLE: Partial<Record<Route["page"], string>> = {
+  settings: "Settings",
+  design: "Design",
+};
+
+/**
+ * The first load: the TopBar at once, then a Skeleton in the content's space after a second
+ * (design language 3.3). Once `loaded`, it fades away over the page, which is already laid out
+ * and takes taps beneath it, so the page cross-fades in with its TopBar staying put (ticket 189,
+ * design language 1.6 rule 9). Where the first load fails, the Host notice under the TopBar says
+ * so and offers Retry, and the Skeleton goes, as nothing is on its way (ticket 171).
+ */
+function Loading({
+  route,
+  lost,
+  loaded,
+  onGone,
+}: {
+  route: Route;
+  lost: boolean;
+  loaded: boolean;
+  onGone: () => void;
+}) {
+  const due = useSpinnerDue(!lost && !loaded);
+  return (
+    <div
+      aria-hidden={loaded || undefined}
+      inert={loaded}
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col bg-background",
+        loaded && "motion-fade-away pointer-events-none",
+      )}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) onGone();
+      }}
+    >
+      <TopBar title={WAITING_TITLE[route.page] ?? "k-factory"} />
+      <div className="grid gap-3 p-4">
+        {due ? (
+          <>
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -122,4 +167,19 @@ function useForgetGoneWorkspaces(state: AppState | undefined): void {
     forgetIdeaDraftsOfMissing(present);
     forgetDoneOpenOfMissing(present, new Set([...flows.map((f) => f.id), NO_FLOW_LINE]));
   }, [workspaces, flows]);
+}
+
+/**
+ * Saves the edits held while the Host couldn't be reached, once it answers and the state has
+ * loaded, whatever page is open (ticket 226), and drops those whose Idea, Workspace, Stage,
+ * Route or Flow has gone.
+ */
+function useSaveHeldEdits(state: AppState | undefined, lost: boolean): void {
+  useEffect(() => {
+    if (state) forgetHeldEditsOfMissing(state);
+  }, [state]);
+  const loaded = state !== undefined;
+  useEffect(() => {
+    if (loaded && !lost) void saveHeldEdits();
+  }, [loaded, lost]);
 }
