@@ -3,7 +3,9 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour, PRIMER_BACKGROUND } from "./colour.ts";
 import {
+  holdUpFirstDraw,
   longestBlockDuring,
+  longestBlockFromEntrance,
   outsideTheRule,
   recorded,
   recordMotion,
@@ -429,23 +431,16 @@ test("under reduced motion the line fades in together at close, the underline cr
 
 test("the line's first draw, a tab switch and a drag block no frame for long", async ({
   page,
+  context,
 }) => {
+  // The page's own first draw held up for 150 ms, as a loaded runner holds it (issue 337): a
+  // long frame before the line rises is the page's cost, not the draw-in's.
+  await holdUpFirstDraw(context, "[data-entrance]");
   const { line } = await board(page);
-  const firstDraw = await page.evaluate(
-    () =>
-      new Promise<number>((done) => {
-        let most = 0;
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries())
-            most = Math.max(
-              most,
-              (entry as unknown as { blockingDuration: number }).blockingDuration,
-            );
-        }).observe({ type: "long-animation-frame", buffered: true });
-        setTimeout(() => done(most), 200);
-      }),
-  );
-  expect(firstDraw).toBeLessThan(100);
+  // Counted from the line's first entrance, while it rises: the page's own start and first
+  // render, before anything moves, are not the draw-in's.
+  const whileItRises = await longestBlockFromEntrance(page, "[data-entrance]");
+  expect(whileItRises).toBeLessThan(100);
   await page.waitForTimeout(900);
   const blocked = await longestBlockDuring(page, async () => {
     await page.getByRole("tab", { name: /Diagnose/ }).click();
