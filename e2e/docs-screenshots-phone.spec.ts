@@ -5,6 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { gitEnv } from "../src/server/git-env.ts";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { showFlow } from "./flows.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
 
@@ -269,7 +270,7 @@ const SCENES: Scene[] = [
  */
 async function openSheet(page: Page, seed: Seed, flow: string, title: string) {
   await page.goto(`${h.base}/w/${seed.alpha}`);
-  await page.getByRole("tab", { name: new RegExp(`^${flow}`) }).click();
+  await showFlow(page, flow);
   await page.getByRole("button", { name: title, exact: true }).click();
   const sheet = page.getByRole("dialog", { name: title });
   await expect(sheet).toBeVisible();
