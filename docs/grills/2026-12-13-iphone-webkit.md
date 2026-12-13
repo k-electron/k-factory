@@ -60,12 +60,19 @@ the phone specs run only in Chromium on a Pixel 7.
    with apt's own error. The e2e shards use it too, which closes #489.
 7. **What about a spec that can't run in WebKit?** It is tagged `@chromium-only` with its reason,
    through `chromiumOnly(why)` from `e2e/engines.ts`, and the `iphone` project leaves tagged
-   tests out. The reason is required, so a tag can't be added without one. Never a skip that
-   hides a WebKit failure the Owner would meet on the phone: a failure that is the app's gets
-   fixed.
-8. **Which reasons count?** **(call)** Only what WebKit can't do for the test, not what the app
-   does wrong there: driving touch or a slow CPU through Chrome's DevTools protocol, and the
-   docs' pictures, which are drawn in Chromium on the Pixel 7.
+   tests out. The reason is required, so a tag can't be added without one. A failure that is
+   the test's (an assumption about one engine or one screen) is fixed in the test.
+8. **Which reasons count?** **(call)** What WebKit can't do for the test, not what the app does
+   wrong there: driving touch or a slow CPU through Chrome's DevTools protocol, a mouse wheel
+   (mobile WebKit has none), clipboard permissions, Chromium's long-frame tracing, a test about a
+   phone that isn't an iPhone, and the docs' pictures, drawn in Chromium on the Pixel 7. **(call)**
+   A failure that is WebKit's and needs work of its own gets an issue, and its test's reason
+   names it until that issue removes the tag: the Chromium run of the test is unchanged, and
+   holding the whole project back for it would leave every other phone spec untested in WebKit.
+   The first run found two, #509 (a section's address) and #510 (the plan meter's ticks).
+   **(call)** The long-frame and layout-shift checks read nothing in WebKit, as the Storyboard
+   walks already have it: the flows still run there, and motion is measured in Chromium.
+
 9. **Does the local check change?** No. A pushed phone spec runs in every project the checkout
    has, so in WebKit too where WebKit is installed; the full project stays GitHub's.
 10. **Which docs change?** CONTRIBUTING.md (how to run the iPhone project locally), ADR 0051 (the
