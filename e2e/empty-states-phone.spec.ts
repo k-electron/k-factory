@@ -62,9 +62,29 @@ const entrances = (page: Page) =>
           duration: Number(timing?.duration),
           endTime: Number(timing?.endTime),
           iterations: Number(timing?.iterations),
+          playState: animation.playState,
         };
       }),
   );
+
+/**
+ * Waits until every entrance on an empty state's picture has finished, however late the engine
+ * started it: WebKit can start a CSS animation a few frames after Chromium does, so a fixed wait
+ * can catch it still running (ticket 391).
+ */
+const drawn = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) =>
+          (animation.effect as KeyframeEffect).target?.matches(
+            '[data-slot="empty-picture"], [data-slot="empty-picture"] *',
+          ),
+        )
+        .map((animation) => animation.finished),
+    );
+  });
 
 /** The style of an empty state's title, as the Display style sets it (design language 1.2). */
 const typeOf = (title: Locator) =>
@@ -277,8 +297,12 @@ for (const [place, open] of [
     }
     // It draws in a step at a time.
     expect(new Set(drawing.map((each) => each.delay)).size).toBeGreaterThan(1);
-    await page.waitForTimeout(900);
-    expect(await entrances(page)).toEqual([]);
+    // Once drawn, nothing on it runs again. A finished entrance that holds its last frame is
+    // still listed by WebKit, so only one that is still playing counts.
+    await drawn(page);
+    expect(
+      (await entrances(page)).filter((each) => each.playState !== "finished"),
+    ).toEqual([]);
     expect(
       (await runningLoops(page)).filter((loop) => loop.on.startsWith("empty")),
     ).toEqual([]);
