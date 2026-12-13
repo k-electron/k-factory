@@ -1,5 +1,5 @@
 /**
- * What moved in a Workspace since this Device last showed it (#350, design language 3.8 and
+ * What moved in a Workspace since this Device last showed it (ticket 350, design language 3.8 and
  * 3.9). A look records what the Device saw, not the Device's clock: Moves and Sessions carry the
  * Host's time, and the two clocks can differ. Pure, so Home and the tests share it.
  */
@@ -115,7 +115,7 @@ export function sinceWords(since: SinceLook): string | null {
 /**
  * The state as the look saw the Workspace's Ideas' places: each Idea that Moved since stands
  * where it was before the first of those Moves (the Idea queue, a Stage on its Flow's line, or
- * Done), so the card's picture can glide it from there (#350). `state` itself when nothing moved.
+ * Done), so the card's picture can glide it from there (ticket 350). `state` itself when nothing moved.
  */
 export function thenState(
   state: AppState,
