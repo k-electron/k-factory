@@ -113,23 +113,21 @@ the hairline says whether it is still working.
 
 ## Gaps
 
-| Step | As built                                                                                    | As designed                                                                                 | Ticket     |
-| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
-| 2    | The sheet opens on its fields; the Session is in History, 1.8 screens down; no latest reply | The Session row first, with its latest reply                                                | #179       |
-| 2    | Two default Buttons; three controls to one Session; the manual open always open             | One default by the Session's state; one way to the Session; the manual open folded          | #257       |
-| 1–3  | A Session idle at its input looks like one at work                                          | Working, or the turn handed back, in the dot, the light and words                           | #354       |
-| 3    | The title cut to a word; the view switch icon-only, 36 px, in the top corner                | The chip face as the title on up to two lines; Reading and Terminal in words at the foot    | #262       |
-| 3    | Back goes to the board; no way to the Session's other actions                               | Up to the Idea's sheet; More with Recover… and Close Session                                | #262, #263 |
-| 3    | A notice or a view switch can move the Session                                              | The Session page holds still                                                                | #190       |
-| 2    | Row icons at 32 px                                                                          | 44 px on a coarse pointer                                                                   | #175       |
-| 2, 3 | Flat but for shadcn's shadows                                                               | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351       |
+| Step | As built                                                                        | As designed                                                                                 | Ticket     |
+| ---- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
+| 2    | Two default Buttons; three controls to one Session; the manual open always open | One default by the Session's state; one way to the Session; the manual open folded          | #257       |
+| 1–3  | A Session idle at its input looks like one at work                              | Working, or the turn handed back, in the dot, the light and words                           | #354       |
+| 3    | The title cut to a word; the view switch icon-only, 36 px, in the top corner    | The chip face as the title on up to two lines; Reading and Terminal in words at the foot    | #262       |
+| 3    | Back goes to the board; no way to the Session's other actions                   | Up to the Idea's sheet; More with Recover… and Close Session                                | #262, #263 |
+| 3    | A notice or a view switch can move the Session                                  | The Session page holds still                                                                | #190       |
+| 2    | Row icons at 32 px                                                              | 44 px on a coarse pointer                                                                   | #175       |
+| 2, 3 | Flat but for shadcn's shadows                                                   | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351       |
 
 ## The walk
 
 `e2e/storyboard-02-watch-a-session.spec.ts` (#289) walks the as-built column, at 2 taps: it lands
 on alpha's board with "Export to CSV" running at Build, taps its chip, and from the sheet (its
-default `Move to Review`, for Storyboard 6) taps History's Open terminal, which it holds below the
-first screen while #179 is open, to the Reading view, whose default is Send. It pictures each step
-in light and dark under the test output folder, never the repo. The glance at the latest reply in
-the sheet and the title's crossing come with the as-designed column (#179, #262): 1 tap to the
-glance, 2 to the Reading view.
+default `Move to Review`, for Storyboard 6) taps the Session row's Open Session, first in the
+sheet with the latest reply since ticket 454, to the Reading view, whose default is Send. It
+pictures each step in light and dark under the test output folder, never the repo. 1 tap to the
+glance, 2 to the Reading view; the title's crossing comes with #262.

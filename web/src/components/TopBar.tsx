@@ -80,7 +80,7 @@ export function TopBar({
       {/* Marked for PageMain, which keeps room under what it covers (ticket 227). */}
       <div
         data-notice-slot
-        className="absolute inset-x-2 top-full z-20 mt-2 grid *:col-start-1 *:row-start-1"
+        className="absolute inset-x-0 top-full z-20 grid *:col-start-1 *:row-start-1"
       >
         {notice}
         <HostNotice />

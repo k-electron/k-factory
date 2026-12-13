@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closeTo, navigate, type Route, upTo } from "./route";
+import { closeTo, navigate, type Route, replaceRoute, upTo } from "./route";
 
 /**
  * Where an Idea's sheet is open, and the steps in and out of it: the Idea's details, then its
@@ -12,6 +12,8 @@ export interface IdeaSheetPlace {
   ideaId: string | undefined;
   recovering: boolean;
   open: (ideaId: string) => void;
+  /** Shows another Idea's sheet in this one's place, as a Child Idea's from its parent's. */
+  openInPlace: (ideaId: string) => void;
   close: () => void;
   /** Steps into Recover, or back out of it to the Idea's details. */
   recover: (on: boolean) => void;
@@ -39,6 +41,9 @@ export function addressedIdeaSheet(
     ideaId,
     recovering: ideaId !== undefined && pane === "recover",
     open: (id) => navigate({ ...board, ideaId: id }, FROM_BOARD),
+    // In place of this sheet's entry, its mark kept, so Close and Back still go to the board
+    // (ticket 455; ticket 403 gives a child's sheet an entry of its own).
+    openInPlace: (id) => replaceRoute({ ...board, ideaId: id }, window.history.state),
     close: () => {
       const mark = window.history.state as typeof FROM_BOARD | FromIdea | null;
       if (mark?.from === "board") window.history.back();
@@ -69,6 +74,10 @@ export function useLocalIdeaSheet(): IdeaSheetPlace {
     ideaId,
     recovering,
     open: (id) => {
+      setRecovering(false);
+      setIdeaId(id);
+    },
+    openInPlace: (id) => {
       setRecovering(false);
       setIdeaId(id);
     },

@@ -110,7 +110,7 @@ on the board the chip's mark and the status line's words are gone too.
 | 1, 2 | The chip's mark and the note are in the danger colour, the note a `role="alert"`                                 | The attention colour, `role="status"` (§1.1: Not applied is Attention)                                   | #182   |
 | 1    | GitHub that can't be read is in the danger colour                                                                | The attention colour                                                                                     | #176   |
 | 1    | Nothing outside the chip says a change wasn't applied: not the status line, another Flow's tab, the card or Home | The GitHub status line names it with a link to the Idea; Home's Workspace card lists it                  | #364   |
-| 2    | The note is last in the fields, below the first screen; the first Route is the sheet's default meanwhile         | The note first in the body, Keep GitHub's the default while it shows                                     | #363   |
+| 2    | The note leads the body (ticket 454), but the first Route stays the sheet's default meanwhile                    | Keep GitHub's the default while it shows                                                                 | #363   |
 | 2    | `Dismiss`, and `Yours was:` to copy by hand                                                                      | Keep GitHub's and Use mine (Move back for a place), the two values side by side, Replace notes confirmed | #363   |
 | 3    | The note goes at once                                                                                            | It folds away, what's under it moving up with it                                                         | #363   |
 | 2    | The sheet wears Tailwind's shadow                                                                                | `shadow-overlay`, `shade-raised` in dark                                                                 | #283   |
@@ -119,8 +119,8 @@ on the board the chip's mark and the status line's words are gone too.
 
 `e2e/storyboard-13-settle-with-github.spec.ts` (#291) walks the steps as built on a phone, light
 and dark: an Idea whose notes edit GitHub overruled, its chip (described `A change wasn't
-applied`), and its sheet, whose first Route stays the default while the note and `Dismiss` sit
-below the first screen (#363). 1 tap. `Dismiss` takes the note away at once and what is under it
+applied`), and its sheet, whose first Route stays the default while the note and `Dismiss` lead
+its body, in the first screen (ticket 454). 1 tap. `Dismiss` takes the note away at once and what is under it
 moves up (#363 folds it away), so the walk stops at the sheet until #363 is done; then `Dismiss`
 is its second tap. It saves a picture of each step, light and dark, in the test output folder,
 never the repo. The gap tickets move it to the steps as designed.
