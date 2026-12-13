@@ -47,7 +47,7 @@ walkStoryboard({
     },
     {
       name: "The question",
-      shows: { role: "status", name: "Waiting for you" },
+      shows: { role: "button", name: "Answer in terminal" },
       // While Waiting, Answer in terminal is the default and Send steps back.
       primary: { role: "button", name: "Answer in terminal" },
     },
