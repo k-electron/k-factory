@@ -91,12 +91,21 @@ export function findNames(code: Uint8Array, names: readonly string[]): Set<strin
   return found;
 }
 
-/** The skills named by the `SKILL.md` files under a `skills/` folder among `paths`. */
-export function skillsIn(paths: readonly string[]): Set<string> {
+/**
+ * The skills of `plugin` (`name@marketplace`) named by the `SKILL.md` files among `paths`: those
+ * under a `skills/` folder in Claude Code's copy of that plugin, where it installs it. The
+ * marketplace's own copy holds other plugins' skills, which don't count.
+ */
+export function skillsIn(plugin: string, paths: readonly string[]): Set<string> {
+  const [name, marketplace] = plugin.split("@");
+  const installed = `/plugins/cache/${marketplace}/${name}/`;
   return new Set(
-    paths.flatMap(
-      (path) => path.match(/(?:^|\/)skills\/(?:[^/]+\/)*?([^/]+)\/SKILL\.md$/)?.[1] ?? [],
-    ),
+    paths
+      .filter((path) => path.includes(installed))
+      .flatMap(
+        (path) =>
+          path.match(/(?:^|\/)skills\/(?:[^/]+\/)*?([^/]+)\/SKILL\.md$/)?.[1] ?? [],
+      ),
   );
 }
 
