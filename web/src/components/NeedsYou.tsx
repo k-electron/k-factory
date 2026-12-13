@@ -1,6 +1,28 @@
-import { Fragment } from "react";
+import { type CSSProperties, Fragment, useId } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { ATTENTION_ICONS, type NeedsYou, needsYouCounts } from "../attention";
+import type { AppState } from "../api";
+import {
+  ATTENTION_ICONS,
+  ATTENTION_WORDS,
+  answerPlace,
+  answerWords,
+  type NeedsYou,
+  type NeedsYouRow,
+  needsYouCounts,
+} from "../attention";
+import { pressHandlers } from "../decoration";
+import { navigate } from "../route";
+import { FlowDot } from "./FlowDot";
 
 /**
  * What needs the Owner somewhere, rolled up from its Sessions (ticket 452, principle 17): each
@@ -38,5 +60,106 @@ export function NeedsYouWords({
         );
       })}
     </span>
+  );
+}
+
+/**
+ * Home's Needs you list (ticket 471, Storyboards 1 and 3): one row per Session that needs the
+ * Owner across every Workspace, most urgent first. Each row is the Idea's chip face (its Flow's
+ * dot, title and attention icon) over its Stage and Workspace, and its action's word at its end,
+ * whose hit area is the whole row (2.4, going into one of many things that grow with data). The
+ * top row's action is Home's one default Button (3.4); the rest are outline. With no rows, one
+ * calm line says nothing needs the Owner (principles 12, 24). Resting with the cards, never above
+ * them (1.5); its icons are marks and take no motion of their own (3.12).
+ */
+export function NeedsYouList({
+  state,
+  rows,
+  className,
+  style,
+}: {
+  state: AppState;
+  rows: readonly NeedsYouRow[];
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const heading = useId();
+  if (rows.length === 0)
+    return (
+      <p className={cn("px-1 text-muted-foreground text-sm", className)} style={style}>
+        Nothing needs you.
+      </p>
+    );
+  return (
+    <section
+      aria-labelledby={heading}
+      className={cn("grid gap-1.5", className)}
+      style={style}
+    >
+      <h2 id={heading} className="px-1 font-medium text-muted-foreground text-sm">
+        Needs you
+      </h2>
+      <Card className="gap-0 py-1">
+        <ItemGroup aria-labelledby={heading}>
+          {rows.map((row, index) => (
+            <NeedsYouItem
+              key={row.session.id}
+              row={row}
+              state={state}
+              primary={index === 0}
+            />
+          ))}
+        </ItemGroup>
+      </Card>
+    </section>
+  );
+}
+
+function NeedsYouItem({
+  row,
+  state,
+  primary,
+}: {
+  row: NeedsYouRow;
+  state: AppState;
+  primary: boolean;
+}) {
+  const { session, idea, workspace } = row;
+  const Icon = ATTENTION_ICONS[row.kind];
+  const flow = state.flows.find((each) => each.id === idea?.flowId);
+  const stage = state.stages.find((each) => each.id === session.stageId);
+  const where = [stage ? `${stage.name} stage` : null, workspace.name]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Item
+      role="listitem"
+      size="sm"
+      className="decor-press relative cursor-pointer flex-nowrap gap-3 px-3 py-2 hover:bg-accent/40"
+      {...pressHandlers}
+    >
+      <ItemContent className="min-w-0">
+        <ItemTitle className="w-auto min-w-0 font-normal">
+          {idea ? <FlowDot color={flow?.color ?? null} /> : null}
+          {/* The Idea's name flies from the row to the Session's TopBar (Storyboard 1's thread). */}
+          <span data-idea-title={idea?.id} className="min-w-0 truncate">
+            {idea ? idea.title : "Skills setup"}
+          </span>
+          <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />
+          <span className="sr-only">{ATTENTION_WORDS[row.kind]}</span>
+        </ItemTitle>
+        <ItemDescription className="truncate">{where}</ItemDescription>
+      </ItemContent>
+      <ItemActions className="shrink-0">
+        {/* The whole row is this Button's target, so the row has one control (2.4). */}
+        <Button
+          variant={primary ? "default" : "outline"}
+          className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
+          onClick={() => navigate(answerPlace(session), null, idea?.id)}
+        >
+          {answerWords(session)}
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }
