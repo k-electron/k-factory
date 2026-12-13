@@ -84,7 +84,7 @@ function contrast(one: string, other: string): number {
 }
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
-const MARKERS = ["--status-live", "--status-attention"];
+const MARKERS = ["--status-live", "--status-attention", "--status-danger"];
 /**
  * Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included, and
  * the shades what floats and what sits in a well or band stand on (ticket 283).
@@ -465,4 +465,27 @@ describe("shadows and shades in each Appearance (ticket 283)", () => {
       expect(belowBar).toEqual([]);
     });
   }
+});
+
+/**
+ * Ticket 474 (#182, design language 1.1): an attention notice or badge is drawn on Primer's
+ * attention wash (bgColor-attention-muted), its icon and title in the attention colour and its
+ * description muted, and each still reads.
+ */
+describe("the attention wash", () => {
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, attention, foreground and muted words read on it at 4.5:1`, () => {
+      const wash = value(scheme, "--status-attention-muted");
+      const belowBar = ["--status-attention", "--foreground", "--muted-foreground"]
+        .map((name) => [name, contrast(value(scheme, name), wash)] as const)
+        .filter(([, ratio]) => ratio < 4.5)
+        .map(([name, ratio]) => `${name}: ${ratio.toFixed(2)}`);
+      expect(belowBar).toEqual([]);
+    });
+  }
+
+  it("is set in light and in dark", () => {
+    expect(LIGHT.has("--status-attention-muted")).toBe(true);
+    expect(DARK.has("--status-attention-muted")).toBe(true);
+  });
 });

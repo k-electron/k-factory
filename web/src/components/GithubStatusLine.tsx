@@ -15,7 +15,7 @@ export function GithubStatusLine({ workspace }: { workspace: Workspace }) {
       aria-label="GitHub"
       className={cn(
         "flex shrink-0 items-center gap-1.5 border-b px-4 py-1 text-muted-foreground text-xs",
-        status.kind === "trouble" && "text-destructive",
+        status.kind === "trouble" && "text-status-attention",
       )}
     >
       <Icon aria-hidden className="size-3.5 shrink-0" />
