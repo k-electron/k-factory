@@ -43,6 +43,7 @@ test("only the Flows with work have tabs, in the board's order; the rest go unde
   ).toEqual({
     tabs: ["grill", "wayfinder", "decide"],
     more: ["small", "triage", "diagnose", "prototype", "research"],
+    moreNeeds: { waiting: 0, bell: 0 },
   });
 });
 
@@ -68,7 +69,11 @@ test("with every Flow holding work and room for all, there is no More", () => {
       room: 412,
       moreWidth: 80,
     }),
-  ).toEqual({ tabs: ["grill", "small", "wayfinder"], more: [] });
+  ).toEqual({
+    tabs: ["grill", "small", "wayfinder"],
+    more: [],
+    moreNeeds: { waiting: 0, bell: 0 },
+  });
 });
 
 test("short of room, the shown Flow, then Waiting, then a Bell, then the busiest keep a tab", () => {
