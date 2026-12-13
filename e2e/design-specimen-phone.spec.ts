@@ -90,8 +90,10 @@ test("Light and Dark change the Design page only, its Dialogs included", async (
   await page.getByRole("button", { name: "Open a Dialog" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  // A dialog floats, so in dark it stands on the raised face, a step lighter than the page
+  // (ticket 283, design language 1.5): Primer's neutral 3.
   expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    PRIMER_BACKGROUND.dark,
+    "rgb(33, 40, 48)",
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
