@@ -78,6 +78,8 @@ export const COLOUR_ROLES: ColourRole[] = [
       "muted-foreground",
       "border",
       "input",
+      // What a dialog dims the page with (ticket 476).
+      "overlay",
       ...SHADE_TOKENS,
     ],
   },
