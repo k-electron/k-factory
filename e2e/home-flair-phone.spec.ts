@@ -170,7 +170,7 @@ test("Home's first draw shifts nothing and blocks no frame for long", async ({
   await page.goto(`${h.base}/settings`);
   const blocked = await longestBlockDuring(page, async () => {
     // Back to Home within the app: Home's first draw, watched from before it starts.
-    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Up", exact: true }).click();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
     await page.waitForTimeout(800);
   });

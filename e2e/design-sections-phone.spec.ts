@@ -216,7 +216,7 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
   await page.getByRole("button", { name: "Show the design language" }).click();
   await index(page).getByRole("link", { name: "2.3 Choosing and acting" }).click();
   await expect(page).toHaveURL(/#2\.3$/);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/settings`);
   expect(await entries()).toBe(opened);
 });

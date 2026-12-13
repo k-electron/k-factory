@@ -62,7 +62,7 @@ walkStoryboard({
       // None for this Intent; the view's own default is Send, off until there is text.
       primary: { role: "button", name: "Send" },
       // Up, its arrow still labelled Back (gap 262).
-      next: { role: "button", name: "Back" },
+      next: { role: "button", name: "Up" },
     },
     {
       name: "Back at the sheet",

@@ -39,7 +39,7 @@ test("with the keyboard up the page fits what is visible, with the typing keys a
   const visible = await keyboardUp(page);
   await expect(typingKeys(page)).toBeVisible();
   await expect(page.getByRole("group", { name: "Extra keys" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Up", exact: true })).toHaveCount(0);
 
   const keys = await typingKeys(page).boundingBox();
   if (!keys) throw new Error("not on screen");
@@ -70,7 +70,7 @@ test("closing the keyboard brings back the header and the extra keys", async ({
   await page.evaluate(`window.__viewport({ height: window.innerHeight, offsetTop: 0 })`);
   await expect(typingKeys(page)).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Extra keys" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Up", exact: true })).toBeVisible();
 });
 
 test("rotating the phone with the keyboard up keeps the keyboard-up layout", async ({

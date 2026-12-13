@@ -33,7 +33,7 @@ walkStoryboard({
       // screen (ticket 452), though Wayfinder moved last.
       shows: { role: "button", name: "Share sheet" },
       primary: { role: "button", name: "Add Idea" },
-      next: { role: "button", name: "Back" },
+      next: { role: "button", name: "Up" },
     },
     {
       name: "Home again",
