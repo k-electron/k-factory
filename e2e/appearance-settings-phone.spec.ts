@@ -82,3 +82,24 @@ test("Follow the phone tracks the phone again", async ({ page }) => {
     appearance(page).getByRole("radio", { name: "Follow the phone" }),
   ).toBeChecked();
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the picked Appearance is Selected, accent with a foreground border, in ${scheme}`, async ({
+    page,
+  }) => {
+    // Ticket 441, design language 1.1: Selected is `accent` with a `foreground` border.
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(`${h.base}/settings`);
+    const choices = appearance(page);
+    await expect(choices.getByRole("radio", { name: "Follow the phone" })).toBeChecked();
+    const foreground = await page.evaluate<string>(
+      "getComputedStyle(document.body).color",
+    );
+    const border = (name: string) =>
+      choices
+        .getByRole("radio", { name })
+        .evaluate((element) => getComputedStyle(element).borderTopColor);
+    await expect.poll(() => border("Follow the phone")).toBe(foreground);
+    expect(await border("Light")).not.toBe(foreground);
+  });
+}
