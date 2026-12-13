@@ -1,0 +1,90 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { longestBlockDuring } from "./motion.ts";
+
+/**
+ * Issue 481: what the long-frame checks count (design language 1.6 rule 10). Rule 10 is about
+ * the work the page does on its main thread in a frame. A loaded runner also takes the CPU away
+ * from the page partway through a frame, which makes that frame long by the clock while the page
+ * did little; GitHub's runners did, and Up's checks failed at 136 to 152 ms on frames that took
+ * 15 ms of work. So a check counts a frame's main-thread work, not its time on the clock.
+ */
+
+/** The page's renderer processes, which a loaded runner can hold off the CPU. */
+async function renderers(browser: Browser): Promise<number[]> {
+  const cdp = await browser.newBrowserCDPSession();
+  const { processInfo } = (await cdp.send("SystemInfo.getProcessInfo")) as {
+    processInfo: { type: string; id: number }[];
+  };
+  await cdp.detach();
+  return processInfo.filter((each) => each.type === "renderer").map((each) => each.id);
+}
+
+/**
+ * Starts a task that spins until the runner has held the page off the CPU once (a gap of over
+ * 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
+ * 150 ms at a time, five times, as a loaded runner does: the task's frame is long by the clock,
+ * though it does almost nothing. Returns whether the task saw the runner hold it.
+ */
+async function stallMidFrame(
+  page: Page,
+  browser: Browser,
+): Promise<() => Promise<boolean>> {
+  // Found first, so the task's own work before the first hold stays small.
+  const pids = await renderers(browser);
+  await page.evaluate(() => {
+    const w = window as unknown as { __held?: boolean };
+    w.__held = false;
+    setTimeout(() => {
+      const end = performance.now() + 2000;
+      let last = performance.now();
+      while (performance.now() < end) {
+        const now = performance.now();
+        if (now - last > 100) {
+          w.__held = true;
+          return;
+        }
+        last = now;
+      }
+    }, 0);
+  });
+  for (let pulse = 0; pulse < 5; pulse++) {
+    for (const pid of pids) process.kill(pid, "SIGSTOP");
+    await sleep(150);
+    for (const pid of pids) process.kill(pid, "SIGCONT");
+    await sleep(2);
+  }
+  return () =>
+    page.evaluate(() => (window as unknown as { __held?: boolean }).__held === true);
+}
+
+test("a frame the runner holds off the CPU, doing little itself, is no long frame", async ({
+  page,
+  browser,
+}) => {
+  await page.setContent("<p>A page that does nothing</p>");
+  let held = async () => false;
+
+  const block = await longestBlockDuring(page, async () => {
+    held = await stallMidFrame(page, browser);
+  });
+
+  expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
+  expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
+});
+
+test("a frame that works for 250 ms is a long frame", async ({ page }) => {
+  await page.setContent("<p>A page that works</p>");
+
+  const block = await longestBlockDuring(page, () =>
+    page.evaluate(() => {
+      setTimeout(() => {
+        const end = performance.now() + 250;
+        while (performance.now() < end);
+      }, 0);
+    }),
+  );
+
+  // 250 ms of work blocks for 200: the first 50 ms of a task block nothing (rule 10).
+  expect(block).toBeGreaterThan(150);
+});
