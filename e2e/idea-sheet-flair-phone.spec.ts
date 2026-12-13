@@ -245,8 +245,10 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
     (a, b) => a - b,
   );
   // Each after the sheet's open (300 ms), then 40 ms a step in the sheet's order, six steps at
-  // most: an Idea in the Idea queue has no tickets or History, so their steps stay empty.
-  expect(delays).toEqual([300, 380, 420, 500]);
+  // most, over the sections there (ticket 454): an Idea in the Idea queue has no Session row,
+  // Tickets or History, so its Moves, fields, Add decision, "open a Session" and foot rise one
+  // step apart.
+  expect(delays).toEqual([300, 340, 380, 420, 460]);
   // In place within the open and 700 ms, counted from the sheet's first frame: how soon that
   // frame comes after a tap follows the machine's load headless, and is the open's, not this.
   const opened = await openedAt(page);
