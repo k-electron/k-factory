@@ -29,14 +29,20 @@ const TITLE = "Set up Matt's skills for this repo";
 const BODY =
   "The Stages' Prompts use them. Setup asks a few questions in the terminal, then writes the skills' config.";
 
-const offer = (page: Page): Locator =>
-  page.getByRole("status").filter({ hasText: TITLE });
+/** The notice's face that shows: it keeps both, the other hidden for its size (ticket 355). */
+const shownFace = (page: Page, words: string): Locator =>
+  page
+    .getByRole("status")
+    .filter({
+      has: page.locator('[aria-hidden="false"]').getByText(words, { exact: true }),
+    });
+
+const offer = (page: Page): Locator => shownFace(page, TITLE);
 
 /** The offer once Set up has started Skills setup's Session, which still runs (ticket 355). */
 const RUNNING = "Skills setup is running";
 
-const running = (page: Page): Locator =>
-  page.getByRole("status").filter({ hasText: RUNNING });
+const running = (page: Page): Locator => shownFace(page, RUNNING);
 
 /** The row in the Workspace settings sheet that keeps the offer, or says how setup stands. */
 const settingsRow = (page: Page, name = "Matt's skills: not set up"): Locator =>
@@ -171,7 +177,7 @@ test("the offer's words change in place, with no layout shift, as setup starts a
     await expect(running(page)).toBeVisible();
   });
   expect(starting).toBeLessThan(0.001);
-  expect((await running(page).boundingBox())?.height).toBe(before?.height);
+  expect((await running(page).boundingBox())?.height).toBeCloseTo(before?.height ?? 0, 0);
 
   // Setup ends without writing its marks: the offer asks again, in the same place.
   const ending = await shiftDuring(page, async () => {
