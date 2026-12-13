@@ -11,11 +11,37 @@ This project uses pnpm, from the checkout's own toolchain: `scripts/bootstrap.sh
 
 ## Workflow
 
-All work runs through Matt Pocock's skills (github.com/mattpocock/skills), in this order:
-`/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement` or `/implement-spec` (driving `/tdd`),
-`/code-review`, then a pull request into `main`; `/triage` sorts incoming issues. Nothing goes straight to
-`main`. The skills'
-per-repo setup is in `CLAUDE.md` under "Agent skills".
+Work runs through Matt Pocock's skills (github.com/mattpocock/skills), on one of three routes
+sized by the Owner's rule: "small, very tightly defined change that cannot be overengineered -
+direct. feature size work - grill flow. larger and more complex work - wayfinder".
+
+- **Direct:** an issue, then `/tdd` (a Red commit before each Green), `/code-review`, a pull
+  request with its docs and its retro. The Owner: "Realistically, the direct route seems useful
+  only when fixing something that the feature dev process missed or got wrong. Or like a config
+  change or something." Direct skips the grill, nothing else: every UI and UX rule below still
+  holds.
+- **Grill flow,** for a feature: `/grill-with-docs`, `/to-spec`, `/to-tickets`, then
+  `/implement` or `/implement-spec` (driving `/tdd`), `/code-review` and a pull request per
+  ticket.
+- **Wayfinder,** for larger and more complex work: `/wayfinder` maps it as decision tickets and
+  resolves them one at a time.
+
+`/triage` sorts incoming issues and labels each with its route (`size:direct`, `size:feature`,
+`size:large`). Nothing goes straight to `main`. The skills' per-repo setup is in `CLAUDE.md`
+under "Agent skills".
+
+How the work is run:
+
+- **Grills run without the Owner.** The agent answers each question from `VISION.md`,
+  `PRINCIPLES.md`, the docs and the ADRs, and lists its calls in a "Calls" section of the PR.
+  Only a monumental decision is escalated: the agent stops and asks the Owner.
+- **Work runs in parallel at three levels:** local checks beside GitHub CI; unrelated work in
+  separate worktrees, one per branch; and one `/implement-spec` agent per ticket. Two grills that
+  would decide the same thing are flagged and settled before both start.
+- **A retro after each merge,** in `docs/retros/<issue>-<slug>.md`, in the same PR
+  (`docs/retros/README.md`).
+- **Report only checkable state:** a PR's number, its head commit and its CI verdict, never an
+  intention such as "pushing now".
 
 ## Conventions
 
