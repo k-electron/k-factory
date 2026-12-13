@@ -12,6 +12,28 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 /** GitHub's links to a source line (`#L12`, `#L12-L20`), which no heading makes. */
 const LINE_ANCHOR = /^L\d+(?:-L\d+)?$/;
 
+/** The pages a reader opens, as repo paths: the README, the user guide and the top-level docs. */
+export const isDocsPage = (path: string): boolean =>
+  path === "README.md" ||
+  /^docs\/guide\/.+\.md$/.test(path) ||
+  /^docs\/[^/]+\.md$/.test(path);
+
+/**
+ * Every image `pages` (repo paths, read from `root`) show or link, as repo paths: Markdown
+ * images, `<img src>` and `<source srcset>`. A path written only as prose or code isn't shown.
+ */
+export function imagesShown(root: string, pages: readonly string[]): Set<string> {
+  return new Set(
+    pages.flatMap((page) =>
+      targets(readFileSync(posix.join(root, page), "utf8")).flatMap(({ target }) => {
+        const path = decode(target.split("#", 1)[0]?.split("?")[0] ?? "");
+        const resolved = IMAGE.test(path) ? resolve(page, path) : undefined;
+        return resolved === undefined ? [] : [resolved];
+      }),
+    ),
+  );
+}
+
 /**
  * Each relative link, `#anchor` and image in `pages` (repo paths) that doesn't resolve
  * against `tracked`, the repo's tracked files, read from `root`.
