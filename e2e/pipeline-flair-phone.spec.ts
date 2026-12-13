@@ -430,6 +430,14 @@ test("under reduced motion the line fades in together at close, the underline cr
 test("the line's first draw, a tab switch and a drag block no frame for long", async ({
   page,
 }) => {
+  // The page's own start held up for 150 ms, as a loaded runner holds it (issue 337): a long
+  // frame before the line rises is the page's cost, not the draw-in's.
+  await page.context().addInitScript(`
+    addEventListener("DOMContentLoaded", () => {
+      const end = performance.now() + 150;
+      while (performance.now() < end);
+    });
+  `);
   const { line } = await board(page);
   const firstDraw = await page.evaluate(
     () =>
