@@ -6,7 +6,8 @@ import { usePresence } from "./presence";
 
 /**
  * A page notice's look and motion (design language 3.2, 3.10): a flat Alert band, in the
- * attention colour unless it is an offer, that slides in at `open` as it arrives and only fades
+ * attention colour unless it is an offer, or in danger's for work that failed (a failed Update,
+ * ticket 176), that slides in at `open` as it arrives and only fades
  * at `close` as it goes, then leaves the page. Where it sits is its place's call: the TopBar's
  * notice slot, where it is a band the page's full width with square ends and its one border at
  * its foot, and no shadow or shade (1.5, ticket 437); or over the Reading view, set in as a box.
@@ -17,6 +18,12 @@ import { usePresence } from "./presence";
  * Notices that cross over share one grid cell, so each keeps its own height rather than
  * stretching to the other's, which would move its words as the other one goes.
  */
+const VARIANT = {
+  attention: "attention",
+  neutral: "default",
+  danger: "destructive",
+} as const;
+
 export function PageNotice<T>({
   about,
   isHostNotice = false,
@@ -33,10 +40,16 @@ export function PageNotice<T>({
   isHostNotice?: boolean;
   /** Another of its place's notices is showing and wins, so this one waits. */
   outranked?: boolean;
-  /** `status` to announce it as it arrives; none where a region of its own does that. */
-  role?: "status";
-  /** `neutral` for an offer, which needs nothing from the Owner soon (design language 1.1). */
-  tone?: "attention" | "neutral";
+  /**
+   * `status` to announce it as it arrives, `alert` for work that failed; none where a region of
+   * its own does that.
+   */
+  role?: "status" | "alert";
+  /**
+   * `neutral` for an offer, which needs nothing from the Owner soon; `danger` for work that
+   * failed (design language 1.1).
+   */
+  tone?: "attention" | "neutral" | "danger";
   /** Edge to edge under the TopBar; false for a notice set in over a view (Waiting's). */
   band?: boolean;
   className?: string;
@@ -49,7 +62,7 @@ export function PageNotice<T>({
   if (shown === null) return null;
   return (
     <Alert
-      variant={tone === "attention" ? "attention" : "default"}
+      variant={VARIANT[tone]}
       role={role}
       data-state={leaving ? "closed" : "open"}
       inert={leaving}

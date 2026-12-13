@@ -113,7 +113,6 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 | 1, 2 | No Answer on the chip; Home's row's Answer opens the Terminal view, skipping the question in the Reading view | Answer, opening the Session at the question                                 | #178       |
 | 2    | The Session row's Answer is outline; the first Route stays the default                                        | Answer the sheet's default while it waits                                   | #257       |
 | 2    | The title cut short; the view switch icon-only in the corner                                                  | The TopBar as Storyboard 2 designs it; the view switch in words at the foot | #262       |
-| 2    | An ended Session's notice and Waiting's can both show                                                         | One notice at a time                                                        | #174       |
 | 3    | The key row is cut at 390 px; keys under target size                                                          | The key row fits; 44 px keys on a coarse pointer                            | #262, #175 |
 | 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy                                  | It travels while Claude Code works                                          | #354       |
 | 2    | Flat; no ground for the foot                                                                                  | The foot band                                                               | #351       |
