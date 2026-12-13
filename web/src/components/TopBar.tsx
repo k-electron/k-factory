@@ -1,6 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { SessionAttention } from "../../../src/shared/api.ts";
+import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { usePauseWhenUnseen } from "../decoration";
 import { motionToken } from "../motion";
 import { HostNotice } from "./HostNotice";
@@ -17,7 +19,8 @@ import { HostNotice } from "./HostNotice";
  * opens.
  *
  * Its lower edge is a gradient hairline (ticket 244, design language 3.12). With `live`, a
- * running Session's page, a light in the Live colour travels along it.
+ * running Session's page, a light in the Live colour travels along it. With `attention`, a
+ * Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453).
  */
 export function TopBar({
   title,
@@ -27,6 +30,7 @@ export function TopBar({
   notice,
   idea,
   live,
+  attention,
 }: {
   title: string;
   subtitle?: string;
@@ -37,6 +41,8 @@ export function TopBar({
   idea?: string;
   /** True while this page's Session runs and needs nothing from the Owner. */
   live?: boolean;
+  /** What this page's Session needs from the Owner, marked at the title's end. */
+  attention?: SessionAttention | null;
 }) {
   return (
     <header
@@ -51,15 +57,18 @@ export function TopBar({
         <div className="w-2" />
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate font-semibold leading-tight tracking-title">
-          {/* Sized to its words, so an Idea's name landing here scales rather than stretches. */}
-          <span
-            data-lands-idea={idea}
-            className="inline-block max-w-full truncate align-top"
-          >
-            {title}
-          </span>
-        </h1>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h1 className="min-w-0 truncate font-semibold leading-tight tracking-title">
+            {/* Sized to its words, so an Idea's name landing here scales rather than stretches. */}
+            <span
+              data-lands-idea={idea}
+              className="inline-block max-w-full truncate align-top"
+            >
+              {title}
+            </span>
+          </h1>
+          {attention ? <AttentionMark attention={attention} /> : null}
+        </div>
         {subtitle ? (
           <p className="truncate text-muted-foreground text-xs leading-tight">
             {subtitle}
@@ -109,5 +118,22 @@ function HairlineLight({ on }: { on: boolean }) {
     >
       {travels ? <div className="decor-travel absolute inset-0" /> : null}
     </div>
+  );
+}
+
+/**
+ * The chip's mark at the end of a Session's title (Storyboard 2's TopBar): its icon in the
+ * Attention colour, named in words, and still, as marks are (design language 3.12).
+ */
+function AttentionMark({ attention }: { attention: SessionAttention }) {
+  const Icon = ATTENTION_ICONS[attention];
+  return (
+    <Icon
+      role="img"
+      aria-hidden={false}
+      aria-label={ATTENTION_WORDS[attention]}
+      data-slot="topbar-attention"
+      className="size-4 shrink-0 text-status-attention"
+    />
   );
 }
