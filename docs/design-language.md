@@ -389,6 +389,10 @@ everywhere (25): Add decision picks its Flow the same way.
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
 | Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line  | Other text entry: only here does the place stand as label |
 
+An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
+title truncating on its own line; in a row with buttons, its time is a caption under the title, so
+the buttons keep their place at the row's end at any hour (ticket 341).
+
 ## 3. Patterns
 
 ### 3.1 Navigation and wayfinding (10, 11, 16)
