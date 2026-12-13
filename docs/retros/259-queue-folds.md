@@ -24,7 +24,12 @@ twenty Ideas, so the fold was judged by what the Owner sees, not by a count of c
 the theme test: two comments wrote issue numbers with a hash, which the hex-colour check reads as
 a colour. Comments in `web/src` now say "ticket N". After the merge with main, the Host notice
 test found the chip it expected under the notice no longer there, as the drag line now is; it
-checks that line instead.
+checks that line instead. The demo showed the queue's pill cut to `Idea que… 12` at its fixed
+112 px; in the well it now grows to its whole name (Red, then Green).
+
+**Did the UX drift?** No step was added to Storyboard 10 or 1; Add moved under the chips as
+designed. **Did the docs drift?** The guide, Storyboards 1, 7 and 10, the design language and the
+board screenshots change here. The branch and its worktree are cleared with the merge.
 
 ## Reviews
 
