@@ -75,9 +75,10 @@ Every Session page, in both views, for Storyboards 2, 3 and 4, and for Close Ses
 | Actions          | The view switch, two icon-only toggles                                                                                                 | **More**, a ghost icon Button (`Ellipsis`, allowed alone by §1.7) opening a DropdownMenu of the Session's other actions, 44 px rows on a phone (guide: other things to one thing, three or more or can grow → More, §2.1): Recover…, a separator, Close Session in danger text (Storyboards 11 and 12 draw them; #263). The view switch moves to the foot |
 | Lower edge       | The gradient hairline, the Live light along it                                                                                         | Same, the light while it works (#354)                                                                                                                                                                                                                                                                                                                     |
 
-The TopBar has no default Button: each Intent's primary on the Session page sits at the foot, in
-the thumb's reach (principle 19): Send (Storyboard 4), Send answer or Answer in terminal
-(Storyboard 3).
+The TopBar has no default Button: each Intent's primary on the Session page sits below it: Send
+at the foot, in the thumb's reach (principle 19, Storyboard 4); while Waiting, Answer in terminal
+in the notice over the conversation, since every dialog is answered in the terminal (Storyboard 3,
+ADR 0035).
 
 ## The moves
 
@@ -107,7 +108,7 @@ the hairline says whether it is still working.
 | Loading     | The Reading view's first page: a Skeleton of turns after 1 s, then the turns fade in at `open` (§1.6 rule 9, #183); the sheet's latest reply keeps its three lines' room                                                          |
 | Failed      | The transcript can't be read: what happened and Retry, in the Reading view (#184). The Session Exited or Stopped: one notice with Carry on and Close Session (Storyboard 11, #174)                                                |
 | Offline     | Can't reach the Host: the flat attention band, the turns kept with their age (ADR 0040); the view switch stays live (it is the Device's), Send waits for the Host (ADR 0041). The terminal says Reconnecting… after 400 ms (#190) |
-| Waiting     | The chip and the TopBar's title show the Waiting icon; the Session's Reading view ends in the question and its Answer card (Storyboard 3)                                                                                         |
+| Waiting     | The chip and the TopBar's title show the Waiting icon; the Session's Reading view ends in the question, under the "Waiting for you" notice with Answer in terminal (Storyboard 3)                                                 |
 | Wide screen | From 1024 px the board's Pipeline sits beside the Session (#59), the Idea's chip Selected there; the sheet opens from the right. The view switch is at the foot as on a phone, so the same job looks the same (principle 25)      |
 
 ## Gaps
