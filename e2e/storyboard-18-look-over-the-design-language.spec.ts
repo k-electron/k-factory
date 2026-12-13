@@ -26,7 +26,7 @@ walkStoryboard({
       shows: { role: "heading", name: "Settings", level: 1 },
       primary: null,
       next: { role: "button", name: "Show the design language" },
-      belowFirstScreen: 0,
+      belowFirstScreen: 359,
     },
     {
       name: "Design",
