@@ -655,7 +655,11 @@ Every list, page and panel specifies:
   Session Waiting, then with a Bell, then the busiest. Every other Flow is a row under More, an
   `Ellipsis` icon Button at the row's end opening a DropdownMenu of 44 px rows, each the Flow's
   dot, name and count; picking one shows its line as a tab does, a step with its `?flow=`, and
-  gives it a tab while shown. A tab comes and goes with no motion of its own, and More holds the
+  gives it a tab while shown. When a Flow under More needs the Owner, as a Bell on a second Flow
+  does on a 390 px iPhone, More says so: its Button shows what needs the Owner under it in words,
+  the attention icon and count beside the `Ellipsis` ("1 Bell"), and its name says it too
+  ("More Flows, 1 Bell"), so nothing that needs the Owner hides in a closed menu (principle
+  17, issue 535). A tab comes and goes with no motion of its own, and More holds the
   row's end, so a tab added at the end moves nothing (ticket 499). On a wide screen the lines
   with work come first and the empty Flows fold under one row, "Empty Flows" and their count,
   folded until opened and remembered per Workspace (ticket 500).
