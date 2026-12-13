@@ -44,7 +44,7 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   await expect(page.getByText("Nothing needs you.")).toHaveCount(0);
 
   await answer.click();
-  await expect(page).toHaveURL(new RegExp(`/terminal/${session}`));
+  await expect(page).toHaveURL(new RegExp(`/s/${session}\\?view=terminal`));
   await expect(
     page.getByRole("heading", { name: "Share sheet", level: 1 }),
   ).toBeVisible();

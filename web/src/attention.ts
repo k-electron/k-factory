@@ -1,7 +1,14 @@
 /** What a Session needs from the Owner, in words and per Idea (#5, ADR 0020). */
 import { BellRing, type LucideIcon, MessageCircleQuestion } from "lucide-react";
-import type { Idea, Session, SessionAttention } from "../../src/shared/api.ts";
+import type {
+  AppState,
+  Idea,
+  Session,
+  SessionAttention,
+  Workspace,
+} from "../../src/shared/api.ts";
 import { isQueued } from "./place.ts";
+import type { Route } from "./route.ts";
 
 export const ATTENTION_WORDS: Record<SessionAttention, string> = {
   waiting: "Waiting for you",
@@ -103,4 +110,61 @@ export function needsYouCounts(
 /** Each count in words, Waiting first: "1 Waiting", "2 Bells". */
 export function needsYouWords(needs: NeedsYou): string[] {
   return needsYouCounts(needs).map(({ words }) => words);
+}
+
+/** Why a Session has a row on Home (ticket 471): Waiting outranks a Bell. */
+export type NeedsYouKind = "waiting" | "bell";
+
+/** One row of Home's Needs you list: a Session, with the Idea and Workspace it names. */
+export interface NeedsYouRow {
+  kind: NeedsYouKind;
+  session: Session;
+  /** Its Idea; none for a Workspace Session, such as Skills setup's (ADR 0031). */
+  idea: Idea | undefined;
+  workspace: Workspace;
+}
+
+const KIND_ORDER: readonly NeedsYouKind[] = ["waiting", "bell"];
+
+/**
+ * What needs the Owner across every Workspace, one row per Session, for Home (ticket 471,
+ * Storyboard 1): Waiting first, then Bells; within a kind, Home's order of Workspaces, then the
+ * oldest Session first, since the Host doesn't record when a wait began.
+ */
+export function needsYouRows(
+  state: Pick<AppState, "sessions" | "ideas" | "workspaces">,
+): NeedsYouRow[] {
+  const ideas = new Map(state.ideas.map((idea) => [idea.id, idea]));
+  const workspaceOrder = new Map(state.workspaces.map((each, index) => [each.id, index]));
+  const rows: NeedsYouRow[] = [];
+  for (const session of state.sessions) {
+    if (!session.attention) continue;
+    const idea = session.ideaId === null ? undefined : ideas.get(session.ideaId);
+    const workspaceId = idea?.workspaceId ?? session.workspaceId;
+    const workspace = state.workspaces.find((each) => each.id === workspaceId);
+    if (!workspace || (session.ideaId !== null && !idea)) continue;
+    rows.push({ kind: session.attention, session, idea, workspace });
+  }
+  const order = (row: NeedsYouRow) => workspaceOrder.get(row.workspace.id) ?? 0;
+  return rows.sort(
+    (a, b) =>
+      KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+      order(a) - order(b) ||
+      a.session.createdAt - b.session.createdAt,
+  );
+}
+
+/**
+ * Where a Session's Answer or Open Session goes (tickets 454, 471): a Waiting Session's page in
+ * the Terminal view, where every dialog is answered (ADR 0035); any other in the Device's view.
+ */
+export function answerPlace(session: Session): Route {
+  return session.attention === "waiting"
+    ? { page: "terminal", sessionId: session.id, view: "terminal" }
+    : { page: "terminal", sessionId: session.id };
+}
+
+/** The word on a Session's Answer or Open Session, the same on Home and in the Idea's sheet. */
+export function answerWords(session: Session): string {
+  return session.attention === "waiting" ? "Answer" : "Open Session";
 }
