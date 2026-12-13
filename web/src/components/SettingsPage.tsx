@@ -17,6 +17,7 @@ import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
 import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
+import { PageMain } from "./PageMain";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { SavedTextField } from "./SavedTextField";
 import { SettingsFirstDraw, SettingsSection } from "./SettingsSection";
@@ -53,7 +54,7 @@ export function SettingsPage({
   return (
     <div className="flex h-full flex-col">
       <TopBar title="Settings" onBack={() => navigate({ page: "home" })} />
-      <main className="flex-1 overflow-y-auto p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <PageMain>
         <SettingsFirstDraw.Provider value={firstDraw}>
           <SettingsSection
             id="stages"
@@ -77,7 +78,7 @@ export function SettingsPage({
           <DesignSection step={4} />
           <VersionSection step={5} />
         </SettingsFirstDraw.Provider>
-      </main>
+      </PageMain>
       <StageEditor
         stage={open ?? shown.current}
         stages={state.stages}
