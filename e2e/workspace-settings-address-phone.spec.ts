@@ -3,10 +3,13 @@ import { dirname, join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { pickFolder } from "./folders.ts";
+import { longestBlockDuring, outsideTheRule, recorded, recordMotion } from "./motion.ts";
 
 /**
  * Ticket 402 (spec #173): Workspace settings is a sheet at `/w/:id/settings` (Storyboard 15,
- * step 2), and the phone's Back closes the New Workspace Dialog (Storyboard 14, step 2).
+ * step 2), and the phone's Back closes the New Workspace Dialog (Storyboard 14, step 2). Ticket
+ * 430: the sheet slides up with no frame blocking 100 ms, its Stages' Launch option Selects drawn
+ * without their lists until each opens.
  */
 
 let h: Harness;
@@ -14,6 +17,7 @@ let h: Harness;
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
 });
 
 test.afterEach(async () => {
@@ -101,4 +105,45 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   // And Back from Home goes to the board before, past both Dialogs.
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/w/${id}`);
+});
+
+test("opening Workspace settings over the seeded Stages blocks no frame for 100 ms", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  expect((await h.state()).stages.length).toBeGreaterThanOrEqual(14);
+  await page.goto(`${h.base}/w/${id}`);
+  await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
+
+  const blocked = await longestBlockDuring(page, async () => {
+    await page.getByRole("button", { name: "Workspace settings" }).tap();
+    await expect(settingsSheet(page)).toBeVisible();
+  });
+
+  expect(blocked, "no frame of the sheet's opening blocks 100 ms").toBeLessThan(100);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("a Stage's Override shows the Pipeline's value until one is chosen, and saves the choice", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+  await page.goto(`${h.base}/w/${id}/settings`);
+  const model = settingsSheet(page).locator(`#override-${grill?.id}-model`);
+  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+
+  await model.click();
+  await page.getByRole("option", { name: "haiku", exact: true }).click();
+
+  await expect(model).toHaveText("haiku");
+  await expect
+    .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
+    .toEqual({ [grill?.id ?? ""]: { model: "haiku" } });
+  await model.click();
+  await page.getByRole("option", { name: `Global (${grill?.launch.model})` }).click();
+  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+  await expect
+    .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
+    .toEqual({});
 });
