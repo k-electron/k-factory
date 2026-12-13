@@ -23,8 +23,9 @@ sub-agent tool here)
 
 - Standards: nothing hard. Kept: the overlay is set once in the light rule, not again in dark,
   since its value is the same in both and every token is set in the light rule (§1.1). The Sheet's
-  own overlay still names black at 50%: the Sheet is #404's, moving to the Drawer, which takes the
-  token there.
+  own overlay still named black at 50%, left for #404's Drawer to take the token. #404 merged
+  (PR #485) with its Drawer's backdrop on black at 50% too, so the merge of main gave the Sheet
+  and the Drawer the token here, test first, and the test now holds all four overlays.
 - Spec: every criterion met. The count Badge grows from 16 to 20 px to hold Caption, as the grill
   said; inline code takes the 6 px radius too (question 8).
 
@@ -36,6 +37,9 @@ sub-agent tool here)
 show a stop's count are made again. The branch and worktree go with the merge.
 
 **Change**
+
+- When a ticket leaves a piece to another ticket, say so on that ticket too, so the hand-over is
+  not lost if the other merges first.
 
 - When code reads a CSS variable at run time, check the built CSS for it in the same step as the
   test, not after.
