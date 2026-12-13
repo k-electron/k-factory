@@ -16,6 +16,8 @@ export interface Plan {
   unit: Selection;
   /** Browser specs. */
   e2e: Selection;
+  /** The check against the pinned Claude Code (ticket 412, ADR 0053). */
+  claudeCode: boolean;
   /** Why, one line per changed file. */
   reasons: string[];
 }
@@ -47,6 +49,20 @@ export const EVERYTHING_FILES = [
   "test/harness.ts",
   "test/sources.ts",
   "test/fixtures/",
+];
+
+/**
+ * The files a change to which can move the check against the pinned Claude Code: the list and
+ * pin, what its probes are built from, the check itself, and the workflow that runs it. A launch
+ * that adds an input has to add it to the list (test/claude-code.test.ts), so these suffice.
+ */
+export const CLAUDE_CODE_FILES = [
+  "src/server/claude-code.ts",
+  "src/server/claude-launch.ts",
+  "src/shared/launch-options.ts",
+  "scripts/claude-code-check.ts",
+  "scripts/claude-code-check-lib.ts",
+  ".github/workflows/ci.yml",
 ];
 
 const NONE: Selection = { kind: "none" };
@@ -223,7 +239,7 @@ function need(
 
 /** Every check, for `reason`. */
 export function everything(...reasons: string[]): Plan {
-  return { static: true, unit: ALL, e2e: ALL, reasons };
+  return { static: true, unit: ALL, e2e: ALL, claudeCode: true, reasons };
 }
 
 function union(a: Selection, b: Selection): Selection {
@@ -250,7 +266,9 @@ export function testPlan(
   const gone = new Set(deleted);
   const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
-  if (needs.some((each) => each.everything)) return everything(...reasons);
+  const claudeCode = changed.some((path) => CLAUDE_CODE_FILES.includes(path));
+  if (needs.some((each) => each.everything))
+    return { ...everything(...reasons), claudeCode };
   const withReaders = needs.some((each) => each.readers);
   const unitFiles = [
     ...new Set([
@@ -269,6 +287,7 @@ export function testPlan(
       (selection, each) => union(selection, each.e2e ?? NONE),
       NONE,
     ),
+    claudeCode,
     reasons,
   };
 }
@@ -382,6 +401,7 @@ export function githubOutputs(plan: Plan): Record<string, string> {
     unit: String(plan.unit.kind !== "none"),
     e2e: String(plan.e2e.kind !== "none"),
     "e2e-shards": JSON.stringify(e2eShards(plan)),
+    "claude-code": String(plan.claudeCode),
   };
 }
 
@@ -404,6 +424,7 @@ export function planSummary(plan: Plan): string {
     `- Lint and typecheck: ${plan.static ? "run" : "skipped"}`,
     `- Unit: ${described(plan.unit, "every test", ", with the unit tests that import them")}`,
     `- Browser: ${described(plan.e2e, "every spec")}`,
+    `- Pinned Claude Code: ${plan.claudeCode ? "run" : "skipped"}`,
     "",
     "Why:",
     "",
