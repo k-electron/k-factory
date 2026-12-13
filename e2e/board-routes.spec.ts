@@ -5,6 +5,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openEmptyFlows } from "./flows.ts";
 
 let h: Harness;
 
@@ -31,6 +32,8 @@ test("each Route is drawn with its name, and a Route back to an earlier Stage is
     folder: h.project,
   });
   await page.goto(`${h.base}/w/${ws.body.id}`);
+  // A new Workspace's Flows are all empty, folded under one row (ticket 500).
+  await openEmptyFlows(page);
 
   for (const [name, kind] of [
     // Small's line runs Grill → Implement along this Route (#100).
