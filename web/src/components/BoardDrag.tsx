@@ -28,7 +28,7 @@ import {
 import { stopUnder, toNextStop } from "../dragSensing";
 import { landedRect, type Point, useGlide } from "../glide";
 import type { BoardLine } from "../metro";
-import { type Land, takeDrop } from "../move";
+import { takeDrop } from "../move";
 import { pickerValueOf, type RouteWords, spokenStop } from "../place";
 import { Callout, type Measurable } from "./Callout";
 import { useConfirmFinish } from "./FinishConfirmation";
@@ -79,15 +79,14 @@ function pointOf(event: Event | null): { x: number; y: number } | undefined {
  * Lets the board's Idea chips be dragged onto the stops (#96): pressed and moved a little with
  * a mouse, or held a moment on a phone so that a quick swipe still scrolls. While a chip is
  * dragged the stops it could land on light up, the others dim, and the chip in the air says what
- * the drop does; a drop makes that Move. The page stays where it is: `land` gets the Session
- * the Move opened (#94). `lines` are the board's lines by the key MetroLine gives its stops.
+ * the drop does; a drop makes that Move, and lands in the Session it opened, as a Route does
+ * (ticket 180). `lines` are the board's lines by the key MetroLine gives its stops.
  */
 export function BoardDrag({
   ideas,
   stages,
   lines,
   chipFlow,
-  land,
   children,
 }: {
   ideas: Idea[];
@@ -95,7 +94,6 @@ export function BoardDrag({
   lines: Map<string, BoardLine>;
   /** The line a chip shows, as IdeaChip takes it. */
   chipFlow: (idea: Idea) => BoardLine | null;
-  land: Land;
   children: (reach: (target: DropTarget) => Reach) => ReactNode;
 }) {
   const confirmFinish = useConfirmFinish();
@@ -192,7 +190,7 @@ export function BoardDrag({
     setOver(undefined);
     setFailed(undefined);
     const spot = park(idea, false);
-    takeDrop(idea, drop, confirmFinish, land).then(
+    takeDrop(idea, drop, confirmFinish).then(
       () => setTimeout(() => unpark(spot), LANDING_MS),
       (failure: unknown) => {
         unpark(spot);
