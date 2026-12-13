@@ -50,10 +50,13 @@ export function HomePage({ state }: { state: AppState }) {
   // Skills setup; before that, its address would find no Workspace and come back Home.
   const [created, setCreated] = useState<string>();
   const arrived = created !== undefined && state.workspaces.some((w) => w.id === created);
-  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut.
+  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut. Once: Home
+  // can draw again before the board crosses over, the Dialog's entry already gone, and opening
+  // it again would add a second entry for it.
   useEffect(() => {
     if (!arrived || !created) return;
     const board = { page: "workspace", workspaceId: created } as const;
+    setCreated(undefined);
     if (creating.shown) replaceRoute(board);
     else navigate(board);
   }, [arrived, created, creating.shown]);
