@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,6 +33,26 @@ import { AddedChip } from "./IdeaChip";
  * step 2): `show` opens it so the phone's Back closes it, as the New Workspace Dialog does.
  */
 export const useCaptureStep = () => useStepHere("capture");
+
+/** The address that opens the capture over Home, for a bookmark or a home-screen shortcut. */
+export const CAPTURE_ADDRESS = "/capture";
+
+/**
+ * Opens the capture where the app was opened at `/capture` (ticket 433, Storyboard 20, Outside
+ * k-factory): Home takes the address's place, so it reads `/`, and the capture is a step over it,
+ * so Done, Close or Back leaves Home with nothing behind. With nowhere to add (no Workspace),
+ * Home alone. The address already reads as Home (`parseRoute`), so no place is added.
+ */
+export function useCaptureAddress(canCapture: boolean): void {
+  const step = useCaptureStep();
+  // Once, as Home first draws with the state loaded.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on landing
+  useEffect(() => {
+    if (window.location.pathname !== CAPTURE_ADDRESS) return;
+    replaceRoute({ page: "home" });
+    if (canCapture) step.show();
+  }, []);
+}
 
 /** The most Ideas the capture lists as added, newest first (Storyboard 20, step 3). */
 const ADDED_SHOWN = 5;
