@@ -64,6 +64,7 @@ export function Pipeline({
   currentIdeaId,
   sheet,
   tab,
+  quietAdd = false,
 }: {
   state: AppState;
   workspace: Workspace;
@@ -71,6 +72,8 @@ export function Pipeline({
   currentIdeaId?: string;
   sheet?: IdeaSheetPlace;
   tab?: FlowTabPlace;
+  /** Add Idea waits as an outline Button, as while the offer to set up asks (ticket 355). */
+  quietAdd?: boolean;
 }) {
   const ownSheet = useLocalIdeaSheet();
   const place = sheet ?? ownSheet;
@@ -195,7 +198,7 @@ export function Pipeline({
                 count={queued.length}
                 drop={{ target: { lineKey: null, stop: IDEA_QUEUE }, reach, color: null }}
               >
-                <AddIdeaForm workspaceId={workspace.id} />
+                <AddIdeaForm workspaceId={workspace.id} quiet={quietAdd} />
                 {ideas.length === 0 ? <NoIdeasYet /> : null}
                 {queued.map(chip)}
               </Stop>
