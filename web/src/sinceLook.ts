@@ -46,7 +46,7 @@ function movesSince(state: AppState, ideaIds: Set<string>, look: Look): Move[] {
 
 /**
  * The Workspace's Ideas' Sessions: a Workspace Session (Skills setup) is setting up, not the
- * work, so it isn't news here, as its end isn't in Needs you (#177's grill, question 3).
+ * work, so it isn't news here, as its end isn't in Needs you (ticket 177's grill, question 3).
  */
 function sessionsOf(state: AppState, ideaIds: Set<string>): Session[] {
   return state.sessions.filter(
