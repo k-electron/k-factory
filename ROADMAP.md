@@ -16,28 +16,28 @@ Updated Dec 13, 2026.
 | ---: | ----- | ------ | ----------- | -------------------------------------------------------------------------------------------------------- |
 |    1 | #547  | bug    | pre-handoff | A tap just after a sheet closes is undone by the sheet's late Back                                       |
 |    2 | #545  | flake  | pre-handoff | Flaky check: the folded Children test measures the reloaded sheet while it slides in                     |
-|    3 | #536  | flake  | pre-handoff | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                 |
-|    4 | #538  | bug    | pre-handoff | In WebKit, the Stage Combobox's list can stay over Workspace settings after a pick                       |
-|    5 | #540  | flake  | pre-handoff | Flaky in WebKit: the Idea sheet's top edge read 502 px a frame after 58 px                               |
-|    6 | #542  | flake  | pre-handoff | Flaky in WebKit: a Missing Workspace's Badge wasn't found once on the iPhone                             |
-|    7 | #259  | spec   | pre-handoff | A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue              |
-|    8 | #517  | ticket | pre-handoff | On a phone the Idea queue is one full-width well, Add under its chips                                    |
-|    9 | #518  | ticket | pre-handoff | A long Idea queue folds to the newest five, remembered per Device                                        |
-|   10 | #254  | ticket | pre-handoff | Move an Idea to any Stage from a list grouped by its Flow, so a switch of Flow is never a surprise       |
-|   11 | #359  | ticket | pre-handoff | Settings opens in two tabs, Pipeline and k-factory, so Appearance and the Update are in the first screen |
-|   12 | #262  | ticket | pre-handoff | A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words     |
-|   13 | #263  | ticket | pre-handoff | Close a running Session, open its Idea or Recover from the Session page, on a phone too                  |
-|   14 | #373  | direct | pre-handoff | A control's edge reads at 3:1 on every shade, light and dark                                             |
-|   15 | #2    | chore  | pre-handoff | Check the first install on the Mac mini                                                                  |
-|   16 | #389  | grill  | pre-handoff | Install, update, rollback and uninstall run on a macOS CI runner                                         |
-|   17 | #527  | ticket | pre-handoff | k-factory's dev environment and scripts run from a k-factory Workspace on the Host                       |
-|   18 | #528  | ticket | pre-handoff | The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace                |
-|   19 | #529  | direct | pre-handoff | CI and merging run from the Owner's own GitHub sign-in on the Mac                                        |
-|   20 | #530  | direct | pre-handoff | The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo             |
-|   21 | #531  | ticket | pre-handoff | Any other project becomes a Workspace with the same flow, and nothing k-factory-specific                 |
-|   22 | #532  | ticket | pre-handoff | The roadmap dashboard runs from the repo on the Owner's Mac                                              |
-|   23 | #493  | flake  | pre-handoff | The plan-reset meters test races its own 2-second window on a busy runner                                |
-|   24 | #522  | flake  | pre-handoff | Flaky check: the reduced-motion Staggered list reads no fades on GitHub's runner                         |
+|    3 | #522  | flake  | pre-handoff | Flaky check: the reduced-motion Staggered list reads no fades on GitHub's runner                         |
+|    4 | #536  | flake  | pre-handoff | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                 |
+|    5 | #538  | bug    | pre-handoff | In WebKit, the Stage Combobox's list can stay over Workspace settings after a pick                       |
+|    6 | #540  | flake  | pre-handoff | Flaky in WebKit: the Idea sheet's top edge read 502 px a frame after 58 px                               |
+|    7 | #542  | flake  | pre-handoff | Flaky in WebKit: a Missing Workspace's Badge wasn't found once on the iPhone                             |
+|    8 | #259  | spec   | pre-handoff | A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue              |
+|    9 | #517  | ticket | pre-handoff | On a phone the Idea queue is one full-width well, Add under its chips                                    |
+|   10 | #518  | ticket | pre-handoff | A long Idea queue folds to the newest five, remembered per Device                                        |
+|   11 | #254  | ticket | pre-handoff | Move an Idea to any Stage from a list grouped by its Flow, so a switch of Flow is never a surprise       |
+|   12 | #359  | ticket | pre-handoff | Settings opens in two tabs, Pipeline and k-factory, so Appearance and the Update are in the first screen |
+|   13 | #262  | ticket | pre-handoff | A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words     |
+|   14 | #263  | ticket | pre-handoff | Close a running Session, open its Idea or Recover from the Session page, on a phone too                  |
+|   15 | #373  | direct | pre-handoff | A control's edge reads at 3:1 on every shade, light and dark                                             |
+|   16 | #2    | chore  | pre-handoff | Check the first install on the Mac mini                                                                  |
+|   17 | #389  | grill  | pre-handoff | Install, update, rollback and uninstall run on a macOS CI runner                                         |
+|   18 | #527  | ticket | pre-handoff | k-factory's dev environment and scripts run from a k-factory Workspace on the Host                       |
+|   19 | #528  | ticket | pre-handoff | The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace                |
+|   20 | #529  | direct | pre-handoff | CI and merging run from the Owner's own GitHub sign-in on the Mac                                        |
+|   21 | #530  | direct | pre-handoff | The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo             |
+|   22 | #531  | ticket | pre-handoff | Any other project becomes a Workspace with the same flow, and nothing k-factory-specific                 |
+|   23 | #532  | ticket | pre-handoff | The roadmap dashboard runs from the repo on the Owner's Mac                                              |
+|   24 | #493  | flake  | pre-handoff | The plan-reset meters test races its own 2-second window on a busy runner                                |
 |   25 | #546  | flake  | pre-handoff | Flaky check: the lost-conversation notice test lost its tmux pane once                                   |
 |   26 | #392  | grill  | pre-handoff | Keys typed after an iPhone sleeps aren't lost                                                            |
 |   27 | #533  | direct | pre-handoff | Handoff checklist: walk the handoff with the Owner on the Mac                                            |
