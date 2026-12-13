@@ -63,9 +63,9 @@ function claudeVersionOutput(claude: string): string | null {
 }
 
 /** The Host's Claude Code on PATH beside the pinned one (ADR 0053), or null when there's none. */
-function claudeCodeOnPath(): { path: string; differs: boolean; line: string } | null {
+function claudeCodeOnPath(): { path: string; line: string } | null {
   const path = findPrerequisites(pathDirs).found.claude;
-  return path ? { path, ...claudeCodeOnHost(claudeVersionOutput(path)) } : null;
+  return path ? { path, line: claudeCodeOnHost(claudeVersionOutput(path)) } : null;
 }
 
 function succeeds(command: string, args: string[]): boolean {
@@ -205,7 +205,7 @@ async function install(argv: string[]): Promise<void> {
   say(`  data       ${config.dataDir}`);
   say(`  tmux       ${tools.tmux} (socket "${config.tmuxSocket}")`);
   say(
-    `  claude     ${tools.claude} (${claudeCodeOnHost(claudeVersionOutput(tools.claude)).line})`,
+    `  claude     ${tools.claude} (${claudeCodeOnHost(claudeVersionOutput(tools.claude))})`,
   );
   say(`  gh         ${tools.gh}`);
   say(`  tailscale  ${tailscale}`);
@@ -371,14 +371,10 @@ async function update(): Promise<void> {
   }
   const stamp = new Date(record.at).toISOString();
   if (record.outcome === "failed") fail(`${stamp} update failed: ${record.reason}`);
-  // The Host's Claude Code, when it isn't the release k-factory is checked against (ADR 0053).
-  const onHost = claudeCodeOnPath() ?? claudeCodeOnHost(null);
   console.log(
-    `${
-      record.outcome === "updated"
-        ? `${stamp} updated ${record.from} -> ${record.to}`
-        : `${stamp} up to date at ${record.from}`
-    }${onHost.differs ? `; Claude Code ${onHost.line}` : ""}`,
+    record.outcome === "updated"
+      ? `${stamp} updated ${record.from} -> ${record.to}`
+      : `${stamp} up to date at ${record.from}`,
   );
 }
 
