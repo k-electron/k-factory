@@ -25,7 +25,7 @@
 
 - Standards: nine walks now land on the board or a Session the same way (`/w/` or `/s/` and the
   first id); a shared landing in the world would remove it, but it would touch other tickets'
-  walks, so it is left for a walk ticket that owns them all (293). Walk 11's world is one named
+  walks, so it is left until one change can take every walk at once. Walk 11's world is one named
   function, kept for what it says.
 - Spec: the helper change is said on the ticket and made once. Walks hold their as-built budgets
   up to where they stop, each Storyboard naming why. Storyboards 11 and 12 counted Back and the
