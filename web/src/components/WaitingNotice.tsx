@@ -26,6 +26,7 @@ export function WaitingNotice({
       <PageNotice
         about={waiting ? true : null}
         role="status"
+        band={false}
         className="pointer-events-auto mx-auto max-w-3xl"
       >
         {() => (
