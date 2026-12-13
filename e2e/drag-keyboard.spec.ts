@@ -53,19 +53,27 @@ async function pickUp(page: Page) {
   await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
 }
 
-test("with the keyboard alone an Idea goes from Review to Retro by its Merged Route", async ({
+test("with the keyboard alone an Idea goes from Review to Retro by its Merged Route, into its Session", async ({
   page,
 }) => {
   await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  // A slow answer from the Host, so what the drop says can be heard before the Move lands.
+  await page.route("**/api/ideas/*/moves", async (route) => {
+    await new Promise((done) => setTimeout(done, 700));
+    await route.continue();
+  });
   await pickUp(page);
   await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toContainText("Dark mode over Retro: Merged, to Retro.");
   await page.keyboard.press("Space");
+  await expect(liveRegion(page)).toContainText("Dark mode: Merged, to Retro.");
   await expect.poll(async () => (await h.state()).moves.at(-1)?.routeName).toBe("Merged");
   const retro = (await h.state()).stages.find((s) => s.name === "Retro");
   expect((await darkMode()).stageId).toBe(retro?.id);
-  await expect(liveRegion(page)).toContainText("Dark mode: Merged, to Retro.");
-  expect(page.url()).toMatch(/\/w\/[^/]+$/);
+  // The Move opens Retro's Session, so it lands there (ticket 180), and Back returns to the board.
+  await expect(page).toHaveURL(/\/s\//);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
   // The Space that drops it opens no sheet.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

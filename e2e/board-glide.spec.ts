@@ -5,7 +5,8 @@ import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts
 
 /**
  * Ticket 188: Moves on the board glide. A dropped chip stays where it was dropped and slides into
- * its slot when the Move lands, never showing at its old Stop; every chip and Stop that moves
+ * its slot when the Move lands, never showing at its old Stop (a drop that opens a Session then
+ * takes you to it, ticket 180, so here the board stays, as the Pipeline beside a terminal does); every chip and Stop that moves
  * slides from where it was, and a new Idea fades in. Each action shifts nothing (design language
  * §1.6, rules 3, 4 and 7). By touch on a phone, by mouse on a wide screen.
  */
@@ -114,6 +115,22 @@ async function dragAndDrop(page: Page, isMobile: boolean, from: Locator, to: Loc
   await touch("touchEnd", b.x, b.y);
 }
 
+/**
+ * Keeps the board in view after a drop that opens a Session: the Move happens on the Host as ever,
+ * and only the answer's Session is left out, so the page doesn't go to it (ticket 180; drag.spec
+ * checks that it does). `delayMs` holds the answer back, so the time before it lands can be seen.
+ */
+async function stayOnTheBoard(page: Page, delayMs = 0) {
+  await page.route("**/api/ideas/*/moves", async (route) => {
+    await new Promise((done) => setTimeout(done, delayMs));
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), sessionId: null },
+    });
+  });
+}
+
 /** Every frame from now on: where the Idea's chip is drawn, and whether it can be seen. */
 async function watchChip(page: Page, ideaId: string) {
   await page.evaluate((id) => {
@@ -157,10 +174,7 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
   // Its slot at Grill: the Stop below moves up into the room it leaves, so only the slot counts.
   const was = await centre(chip);
   // A slow answer from the Host, so the time before the Move lands can be seen.
-  await page.route("**/api/ideas/*/moves", async (route) => {
-    await new Promise((done) => setTimeout(done, 700));
-    await route.continue();
-  });
+  await stayOnTheBoard(page, 700);
   let seen: { x: number; y: number; visible: boolean }[] = [];
   const shift = await shiftDuring(page, async () => {
     await dragAndDrop(page, isMobile, chip, pill(line, "Spec"));
@@ -293,6 +307,7 @@ test("with reduced motion, a drop and a new Idea fade in place rather than slide
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { line, chip } = await board(page, isMobile);
+  await stayOnTheBoard(page);
   const shift = await shiftDuring(page, async () => {
     await dragAndDrop(page, isMobile, chip, pill(line, "Spec"));
     await expect(
