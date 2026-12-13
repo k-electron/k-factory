@@ -1,11 +1,12 @@
 import { Settings2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
-import { addressedIdeaSheet } from "../ideaSheetPlace";
-import { navigate, replaceRoute, stepWithin } from "../route";
+import { addressedIdeaSheet, FROM_BOARD } from "../ideaSheetPlace";
+import { afterPageChange } from "../pageTransition";
+import { closeTo, navigate, replaceRoute, stepWithin } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
 import { PageMain } from "./PageMain";
@@ -21,25 +22,31 @@ import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
  * side by side. A line under the bar says when the board last read the Workspace's Issues, and
  * the bar's notices float over the page: Limited, or else the offer to set up Matt's skills.
  * An Idea's sheet, and its Recover pane, open over the board at their own addresses (ticket 267),
- * which keep the phone's Flow tab under them (ticket 401).
+ * which keep the phone's Flow tab under them (ticket 401); so does Workspace settings (ticket 402).
  */
 export function WorkspacePage({
   state,
   workspace,
   ideaId,
   pane,
+  settings,
   flow,
 }: {
   state: AppState;
   workspace: Workspace;
   ideaId?: string;
   pane?: "recover";
+  /** Whether Workspace settings is open over the board, from the address (ticket 402). */
+  settings?: true;
   /** The line whose tab the address keeps (ticket 401). */
   flow?: string;
 }) {
   const phone = useIsPhone();
   const board = { page: "workspace", workspaceId: workspace.id, flow } as const;
-  const sheet = addressedIdeaSheet(board, ideaId, pane);
+  // Arriving at a sheet's address, as by Up from a Session, the board crosses over first and the
+  // sheet slides up over it once it has (ticket 422, design language §1.6 rule 5).
+  const crossedOver = useCrossedOver();
+  const sheet = addressedIdeaSheet(board, crossedOver ? ideaId : undefined, pane);
   const tab: FlowTabPlace = {
     shown: flow,
     show: (key) => stepWithin({ ...board, flow: key }),
@@ -51,7 +58,6 @@ export function WorkspacePage({
   useEffect(() => {
     if (ideaGone) replaceRoute({ page: "workspace", workspaceId: workspace.id, flow });
   }, [ideaGone, workspace.id, flow]);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   // The offer to set up Matt's skills is the page's lowest notice: Limited outranks it.
   const limited = Boolean(usePlanNow(state.plan).limited);
   useGithubSync(workspace.id);
@@ -74,7 +80,7 @@ export function WorkspacePage({
               variant="ghost"
               size="icon"
               aria-label="Workspace settings"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => navigate({ ...board, settings: true }, FROM_BOARD)}
             >
               <Settings2 />
             </Button>
@@ -108,9 +114,20 @@ export function WorkspacePage({
       <WorkspaceSettingsSheet
         state={state}
         workspace={workspace}
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
+        open={settings === true}
+        onOpenChange={(open) => open || closeTo(board, FROM_BOARD.from)}
       />
     </div>
   );
+}
+
+/**
+ * False while the page arrives, true once it has crossed over (`afterPageChange`): drawn in the
+ * page change's frames, the board and an open sheet together held a frame for 140 to 255 ms
+ * headless (ticket 422).
+ */
+function useCrossedOver(): boolean {
+  const [crossed, setCrossed] = useState(false);
+  useEffect(() => afterPageChange(() => startTransition(() => setCrossed(true))), []);
+  return crossed;
 }

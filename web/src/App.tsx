@@ -17,7 +17,8 @@ import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
 import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
-import { navigate, type Route, useRoute } from "./route";
+import { pageTitle } from "./pageTitle";
+import { homeInPlaceOf, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
 export function App() {
@@ -26,6 +27,11 @@ export function App() {
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
   useSaveHeldEdits(state, host.lost);
+  // One title for every place, counting what needs the Owner (ticket 453).
+  const title = pageTitle(route, state);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   // The first load's waiting TopBar lies over the page until it has faded away (ticket 189).
   const [waiting, setWaiting] = useState(true);
   return (
@@ -96,6 +102,15 @@ function Loading({
   );
 }
 
+/**
+ * A Workspace's address the state no longer has, as once it is deleted here or on another
+ * Device: Home takes the place of its entries, so Back never reaches it (ticket 436).
+ */
+function GoneWorkspace({ workspaceId }: { workspaceId: string }) {
+  useEffect(() => homeInPlaceOf(`/w/${workspaceId}`), [workspaceId]);
+  return null;
+}
+
 function Page({ state }: { state: AppState }) {
   const route = useRoute();
   switch (route.page) {
@@ -115,16 +130,14 @@ function Page({ state }: { state: AppState }) {
       );
     case "workspace": {
       const workspace = state.workspaces.find((w) => w.id === route.workspaceId);
-      if (!workspace) {
-        navigate({ page: "home" });
-        return null;
-      }
+      if (!workspace) return <GoneWorkspace workspaceId={route.workspaceId} />;
       return (
         <WorkspacePage
           state={state}
           workspace={workspace}
           ideaId={route.ideaId}
           pane={route.pane}
+          settings={route.settings}
           flow={route.flow}
         />
       );

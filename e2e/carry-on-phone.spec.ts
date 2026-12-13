@@ -32,17 +32,20 @@ test("a Session whose tmux went away says why and carries on in one tap (#149)",
   await expect(page.getByText("This Session has ended")).toBeHidden();
 });
 
-test("a Stopped Session's row in the Idea's History carries on too, and the old row reads Closed (#149)", async ({
+test("a Stopped Session's row in the Idea's sheet carries on too, and the old row reads Closed (#149)", async ({
   page,
 }) => {
   await openGrillSession(h, page);
   await h.tmux.killServer();
-  // Up from the Session opens its Idea's sheet (ticket 400).
+  // Up from the Session opens its Idea's sheet (ticket 400), its latest Session's row first,
+  // where its controls are (ticket 454).
   await page.getByRole("button", { name: "Back" }).click();
   const history = page.getByRole("region", { name: "History" });
+  const row = page.getByRole("region", { name: "Session", exact: true });
   await expect(history.getByRole("listitem").last()).toContainText("Stopped");
-  await expect(history).toContainText("tmux or the Host went away");
-  await history.getByRole("button", { name: "Carry on" }).click();
+  await expect(row).toContainText("Stopped");
+  await expect(row).toContainText("tmux or the Host went away");
+  await row.getByRole("button", { name: "Carry on" }).click();
 
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");

@@ -1,0 +1,136 @@
+import { mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { pickFolder } from "./folders.ts";
+
+/**
+ * Ticket 402 (spec #173): Workspace settings is a sheet at `/w/:id/settings` (Storyboard 15,
+ * step 2), and the phone's Back closes the New Workspace Dialog (Storyboard 14, step 2).
+ */
+
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+const settingsSheet = (page: Page) =>
+  page.getByRole("dialog", { name: "Workspace settings" });
+const newWorkspace = (page: Page) => page.getByRole("dialog", { name: "New Workspace" });
+
+async function workspaceId(): Promise<string> {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  return ws.body.id;
+}
+
+test("Workspace settings opens at its address, and Back closes it onto the board", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  await page.goto(`${h.base}/w/${id}`);
+
+  await page.getByRole("button", { name: "Workspace settings" }).click();
+
+  await expect(page).toHaveURL(`${h.base}/w/${id}/settings`);
+  await expect(settingsSheet(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${id}`);
+  await expect(settingsSheet(page)).toHaveCount(0);
+});
+
+test("a link to Workspace settings opens it, and its Close leaves the board with no extra entry", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  await page.goto(`${h.base}/w/${id}/settings`);
+  await expect(settingsSheet(page)).toBeVisible();
+  const before = await historyLength(page);
+
+  await settingsSheet(page).getByRole("button", { name: "Close" }).click();
+
+  await expect(page).toHaveURL(`${h.base}/w/${id}`);
+  await expect(settingsSheet(page)).toHaveCount(0);
+  expect(await historyLength(page)).toBe(before);
+});
+
+test("Back closes the New Workspace Dialog and stays on Home", async ({ page }) => {
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await expect(newWorkspace(page)).toBeVisible();
+
+  await page.goBack();
+
+  await expect(newWorkspace(page)).toHaveCount(0);
+  await expect(page).toHaveURL(`${h.base}/`);
+  await expect(
+    page.getByRole("button", { name: "Workspace", exact: true }),
+  ).toBeVisible();
+});
+
+test("the Dialog's own Close leaves nothing behind, and Create puts the board in its place", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  // The Dialog opens beside the Workspace there is, in projects, where beta waits.
+  mkdirSync(join(dirname(h.project), "beta"));
+  await page.goto(`${h.base}/w/${id}`);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await newWorkspace(page).getByRole("button", { name: "Close" }).click();
+  await expect(newWorkspace(page)).toHaveCount(0);
+
+  // Create opens the new board in the Dialog's place: Back from it goes Home, Dialog shut.
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await pickFolder(newWorkspace(page), "beta");
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  expect(page.url()).not.toContain(id);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/`);
+  await expect(newWorkspace(page)).toHaveCount(0);
+
+  // And Back from Home goes to the board before, past both Dialogs.
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${id}`);
+});
+
+/** How late the stand-in for a busy phone draws each page change. */
+const LATE_MS = 300;
+
+test("Create lands the board once, even while the page change is still drawing", async ({
+  page,
+}) => {
+  // A busy phone draws the page change late (issue 443): the View Transition's change runs a
+  // moment after the history entry has already moved, while Home is still on the page.
+  await page.addInitScript((late) => {
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    document.startViewTransition = ((change: () => void) =>
+      start(() => new Promise((done) => setTimeout(done, late)).then(change))) as never;
+  }, LATE_MS);
+  const id = await workspaceId();
+  mkdirSync(join(dirname(h.project), "beta"));
+  await page.goto(`${h.base}/w/${id}`);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await pickFolder(newWorkspace(page), "beta");
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  // Every page change drawn, a late second one too, before Back.
+  await page.waitForTimeout(2 * LATE_MS);
+  // Back from the new board comes Home in one step: no second entry for the same board.
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/`);
+  await expect(
+    page.getByRole("button", { name: "Workspace", exact: true }),
+  ).toBeVisible();
+});

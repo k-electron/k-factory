@@ -20,13 +20,15 @@ export type Route =
   | { page: "design" }
   /**
    * A Workspace's board, with an Idea's sheet open over it where `ideaId` is given, showing its
-   * Recover pane where `pane` is (ticket 267).
+   * Recover pane where `pane` is (ticket 267), or its Workspace settings where `settings` is
+   * (ticket 402).
    */
   | {
       page: "workspace";
       workspaceId: string;
       ideaId?: string;
       pane?: "recover";
+      settings?: true;
       flow?: string;
     }
   /** A past conversation of an Idea, read from Recover (ticket 267). */
@@ -45,6 +47,7 @@ export function parseRoute(address: string): Route {
       workspaceId: id,
       ...(flow ? { flow } : {}),
     } as const;
+    if (detail === "settings") return { ...board, settings: true };
     if (detail !== "i" || !ideaId) return board;
     if (pane !== "recover") return { ...board, ideaId };
     if (!conversationId) return { ...board, ideaId, pane };
@@ -75,6 +78,7 @@ export function routePath(route: Route): string {
     case "workspace": {
       const flow = route.flow ? `?flow=${encodeURIComponent(route.flow)}` : "";
       const board = `/w/${route.workspaceId}`;
+      if (route.settings) return `${board}/settings${flow}`;
       if (!route.ideaId) return `${board}${flow}`;
       return `${board}/i/${route.ideaId}${route.pane ? `/${route.pane}` : ""}${flow}`;
     }
@@ -148,10 +152,23 @@ const here = (): string => window.location.pathname + window.location.search;
 const placeOf = (address: string): string => address.split("?")[0] ?? address;
 
 /**
- * Where Up goes once the Back it took out of a place's own steps lands, as out of a Session's
- * view switches before putting its parent in its place (ticket 401).
+ * What takes the place once the Back out of its own steps lands, as Up's parent out of a
+ * Session's view switches (ticket 401), or the Session Carry on opens (ticket 405).
  */
-let upAfterBack: Route | undefined;
+let placeAfterBack: { route: Route; state: object | null; idea?: string } | undefined;
+
+/**
+ * The place, by its path, whose entries Home is taking while the walk back past them runs
+ * (ticket 436): each Back that lands in it goes on back unseen.
+ */
+let leavingGone: string | undefined;
+
+/** Whether `address` is the place at path `place` or a place under it, as a sheet over it. */
+const isUnder = (address: string, place: string): boolean =>
+  placeOf(address) === place || placeOf(address).startsWith(`${place}/`);
+
+/** What runs once the Back out of a step with no address has landed (ticket 435). */
+let afterStepBack: (() => void) | undefined;
 
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
@@ -165,15 +182,21 @@ if (typeof window !== "undefined") {
 }
 
 function onPopState(event: PopStateEvent): void {
+  if (leavingGone !== undefined && passGone(leavingGone)) return;
   const from = addressed;
-  if (upAfterBack) {
-    const parent = upAfterBack;
-    upAfterBack = undefined;
+  const taking = placeAfterBack;
+  placeAfterBack = undefined;
+  const then = afterStepBack;
+  afterStepBack = undefined;
+  if (taking) {
+    at = entryIndex(window.history.state) ?? at;
     window.history.replaceState(
-      { at: entryIndex(window.history.state), openedFrom: openedFromHere() },
+      { ...taking.state, at, openedFrom: openedFromHere() },
       "",
-      routePath(parent),
+      routePath(taking.route),
     );
+    // The step it shows is the one to where it lands, not the Back on the way.
+    appStep = { step: stepBetween(from, taking.route), idea: taking.idea };
   }
   addressed = parseRoute(here());
   const mine = appStep;
@@ -194,6 +217,27 @@ function onPopState(event: PopStateEvent): void {
   // has already shown the page coming (design language 1.6, rule 5).
   if (pageOf(addressed) === pageOf(from) || event.hasUAVisualTransition) apply();
   else changePage(apply, step, mine?.idea);
+  then?.();
+}
+
+/**
+ * One Back of the walk past a gone place's entries (ticket 436): true where it has gone on back,
+ * or put Home past them, so this popstate shows nothing; false where Home now shows, by the Back
+ * that reached it or in the place of the first entry the app holds.
+ */
+function passGone(place: string): boolean {
+  at = entryIndex(window.history.state) ?? at - 1;
+  if (isUnder(here(), place) && at > 0) {
+    window.history.back();
+    return true;
+  }
+  leavingGone = undefined;
+  if (isUnder(here(), place)) window.history.replaceState({ at }, "", "/");
+  else if (placeOf(here()) !== "/") {
+    navigate({ page: "home" });
+    return true;
+  }
+  return false;
 }
 
 /** Tells the app it has gone to `route`, by the popstate that other listeners hear too. */
@@ -259,11 +303,39 @@ export function followLink(route: Route, state: object | null = null) {
   };
 }
 
-/** Goes to `route` in place of the current history entry, so Back skips where the app was. */
-export function replaceRoute(route: Route): void {
+/**
+ * Goes to `route` in place of the current history entry, so Back skips where the app was;
+ * `state` and `idea` as `navigate` takes them.
+ */
+export function replaceRoute(
+  route: Route,
+  state: object | null = null,
+  idea?: string,
+): void {
   // The entry before it is unchanged, so what it was opened from still holds.
-  window.history.replaceState({ at, openedFrom: openedFromHere() }, "", routePath(route));
-  arrive(route);
+  window.history.replaceState(
+    { ...state, at, openedFrom: openedFromHere() },
+    "",
+    routePath(route),
+  );
+  arrive(route, idea);
+}
+
+/**
+ * Goes to `route` in place of the whole current place, its own steps (as view switches)
+ * included, so Back from it goes where the place was opened from (tickets 401 and 405).
+ */
+export function replacePlace(
+  route: Route,
+  state: object | null = null,
+  idea?: string,
+): void {
+  const within = stepsWithinHere();
+  if (within === 0) replaceRoute(route, state, idea);
+  else {
+    placeAfterBack = { route, state, idea };
+    window.history.go(-within);
+  }
 }
 
 /**
@@ -276,11 +348,8 @@ export function upTo(parent: Route): void {
   const openedFrom = openedFromHere();
   if (openedFrom !== undefined && placeOf(openedFrom) === placeOf(routePath(parent)))
     window.history.go(-(within + 1));
-  else if (within > 0) {
-    // Back out of the place's own steps first, so Back from the parent never lands in it.
-    upAfterBack = parent;
-    window.history.go(-within);
-  } else replaceRoute(parent);
+  // Back out of the place's own steps first, so Back from the parent never lands in it.
+  else replacePlace(parent);
 }
 
 /**
@@ -298,6 +367,54 @@ export function sessionParent({
   return ideaId
     ? { page: "workspace", workspaceId, ideaId }
     : { page: "workspace", workspaceId };
+}
+
+/**
+ * A step with no address of its own, as a Dialog over a page (ticket 402, Storyboard 14) or an
+ * AlertDialog over a sheet (ticket 435): `show` adds a history entry at the same address marked
+ * `step`, so the phone's Back undoes it; `close` goes back from it, so its own control leaves
+ * nothing behind; and `leave` goes back past it before `then` runs, so the step's own action
+ * lands with no closed Dialog left in history (design language 3.1).
+ */
+export function useStepHere(step: string): {
+  shown: boolean;
+  show: () => void;
+  close: () => void;
+  leave: (then?: () => void) => void;
+} {
+  const shown = useSyncExternalStore(subscribe, () => entryState().step === step);
+  const atStep = () => entryState().step === step;
+  return {
+    shown,
+    show: () => navigate(parseRoute(here()), { step }),
+    close: () => {
+      if (atStep()) window.history.back();
+    },
+    leave: (then) => {
+      if (!atStep()) then?.();
+      else {
+        afterStepBack = then;
+        window.history.back();
+      }
+    },
+  };
+}
+
+/**
+ * Lands Home in the place of every entry of a place that has gone, by its path, as a deleted
+ * Workspace's `/w/:id` (design language 3.1, ticket 436): back past them where the entry before
+ * them is Home, as Up goes back; Home pushed past the first entry outside them otherwise, so the
+ * entries forward of it go; and in the place of the first entry the app holds where they reach
+ * back that far. Back from Home then never reaches what is gone. Once only, while it runs.
+ */
+export function homeInPlaceOf(place: string): void {
+  if (leavingGone !== undefined || !isUnder(here(), place)) return;
+  if (at === 0) {
+    replaceRoute({ page: "home" });
+    return;
+  }
+  leavingGone = place;
+  window.history.back();
 }
 
 /** Keeps `state` with the current history entry, in place of what it held, keeping its place. */
