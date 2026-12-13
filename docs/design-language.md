@@ -416,8 +416,13 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   sheet, tab or view adds a history entry; closing a sheet by its own control goes back, so it leaves
   nothing behind (ADR 0044).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
-  previous history entry it goes back, so Back and Up agree and history doesn't grow. The phone's
-  Back always undoes the last step.
+  previous history entry it goes back, so Back and Up agree; otherwise it puts the parent in the
+  current entry's place, so history never grows by Up (ticket 400). The phone's Back always
+  undoes the last step. Each place's parent: Home has none; Settings and a Workspace's board go
+  up to Home; a sheet or pane goes to the page under it (an Idea's sheet to its board, Recover to
+  the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
+  page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
+  Session to its board. Closing a Session from its page lands where its Up goes, in its place.
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
   meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.
