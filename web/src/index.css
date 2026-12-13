@@ -316,6 +316,20 @@
   }
 }
 
+/*
+ * At rest the sheet carries no transform, and no layer of its own: WebKit maps a clip through a
+ * transformed ancestor a 64th of a pixel short, cutting the edge of what it holds (Storyboards 2
+ * and 3). It moves by transform only while it opens, closes or follows a finger.
+ */
+[data-slot="drawer-popup"][data-open]:not(
+  [data-starting-style],
+  [data-ending-style],
+  [data-swiping]
+) {
+  transform: none;
+  will-change: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot="drawer-popup"] {
     --closed-transform: none;
