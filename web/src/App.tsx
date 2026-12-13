@@ -16,6 +16,7 @@ import { forgetDoneOpenOfMissing } from "./doneOpen";
 import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
 import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
+import { forgetLooksOfMissing } from "./lastLook";
 import { NO_FLOW_LINE } from "./metro";
 import { pageTitle } from "./pageTitle";
 import { homeInPlaceOf, type Route, useRoute } from "./route";
@@ -174,8 +175,8 @@ function useForgetGoneSessions(state: AppState | undefined, route: Route): void 
 }
 
 /**
- * Drops what this Device keeps for Workspaces and Flows that have gone, their Idea drafts and
- * open Done stops, whatever page is open (design language 3.9, ticket 185).
+ * Drops what this Device keeps for Workspaces and Flows that have gone, their Idea drafts, open
+ * Done stops and last looks (#350), whatever page is open (design language 3.9, ticket 185).
  */
 function useForgetGoneWorkspaces(state: AppState | undefined): void {
   const workspaces = state?.workspaces;
@@ -185,6 +186,7 @@ function useForgetGoneWorkspaces(state: AppState | undefined): void {
     const present = new Set(workspaces.map((w) => w.id));
     forgetIdeaDraftsOfMissing(present);
     forgetDoneOpenOfMissing(present, new Set([...flows.map((f) => f.id), NO_FLOW_LINE]));
+    forgetLooksOfMissing(present);
   }, [workspaces, flows]);
 }
 
