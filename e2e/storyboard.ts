@@ -91,7 +91,7 @@ const slugOf = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const NN = (intent: number) => String(intent).padStart(2, "0");
+const twoDigits = (intent: number) => String(intent).padStart(2, "0");
 
 function locate(page: Page, target: Target): Locator {
   const scope = target.within
@@ -106,13 +106,16 @@ function locate(page: Page, target: Target): Locator {
 
 /**
  * The names of the default actions (a shadcn Button in its default variant) that show in the
- * first screen as it stands: on screen, not hidden, and not clipped away by a scroller.
+ * first screen as it stands: on screen, not hidden, not leaving, and not clipped away by a
+ * scroller.
  */
 function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const shows = (el: Element) => {
       if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         return false;
+      // On its way out: what a leaving view keeps on screen while it fades isn't there to use.
+      if (el.closest('[inert], [aria-hidden="true"]')) return false;
       let box = el.getBoundingClientRect();
       let { left, top, right, bottom } = box;
       right = Math.min(right, window.innerWidth);
@@ -242,7 +245,7 @@ export async function walk(
  * `storyboards/<project>/NN-slug/<step>-<scheme>.png`.
  */
 export function walkStoryboard(storyboard: Storyboard): void {
-  const named = `${NN(storyboard.intent)}-${storyboard.slug}`;
+  const named = `${twoDigits(storyboard.intent)}-${storyboard.slug}`;
   test.describe(`Storyboard ${storyboard.intent}`, () => {
     let h: Harness;
 
