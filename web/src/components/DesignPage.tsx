@@ -119,11 +119,11 @@ const SECTIONS_OF: Record<string, () => ReactNode> = {
 };
 
 /**
- * How many of the page's parts are drawn. Opening the page renders it whole inside the page
- * transition's one frame, which is too long a frame for the whole specimen (§1.6, ticket 284):
- * so the page opens with its bar and Sections index, the first screen, and each part follows in
- * a transition of its own, below the first screen and in the background. Opened at a section's
- * address, every part draws at once, so the page can land there.
+ * How many of the page's parts are drawn. Opening the page renders it whole inside the one
+ * frame where the pages cross over, which is too long a frame for the whole specimen (§1.6,
+ * ticket 284): so the page opens with its bar and Sections index, the first screen, and each
+ * part follows in its own `startTransition`, below the first screen and in the background.
+ * Opened at a section's address, every part draws at once, so the page can land there.
  */
 function useDrawnParts(all: number): number {
   const [drawn, setDrawn] = useState(() => (window.location.hash ? all : 0));
