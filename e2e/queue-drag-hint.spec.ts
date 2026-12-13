@@ -21,7 +21,9 @@ test("the Idea queue says once that a chip drags, and nothing while it is empty"
   page,
   isMobile,
 }) => {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project });
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   const queue = page.getByRole("region", { name: "Idea queue", exact: true });
   await expect(queue).toBeVisible();
@@ -30,7 +32,9 @@ test("the Idea queue says once that a chip drags, and nothing while it is empty"
   for (const title of ["Dark mode", "Faster sync"]) {
     await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title });
   }
-  await expect(queue.getByRole("button", { name: "Faster sync", exact: true })).toBeVisible();
+  await expect(
+    queue.getByRole("button", { name: "Faster sync", exact: true }),
+  ).toBeVisible();
   const hint = queue.getByText(/onto a Stop/);
   // Once for the queue, not on each chip.
   await expect(hint).toHaveCount(1);

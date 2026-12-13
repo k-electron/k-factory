@@ -43,7 +43,9 @@ test("a failed Update shows on Home in the danger colour, and See the Update ope
   await expect(notice).not.toContainText("npm ERR!");
   // Danger, not attention: an Update is work that failed (design language 3.2).
   const danger = await computedColour(page, "var(--status-danger)");
-  expect(await notice.evaluate((element) => getComputedStyle(element).color)).toBe(danger);
+  expect(await notice.evaluate((element) => getComputedStyle(element).color)).toBe(
+    danger,
+  );
 
   await notice.getByRole("button", { name: "See the Update" }).click();
   await expect(page).toHaveURL(/\/settings$/);

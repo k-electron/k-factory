@@ -35,6 +35,7 @@ import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
 import { NeedsYouWords } from "./NeedsYou";
 import { NoIdeasYet } from "./NoIdeasYet";
+import { QueueDragHint } from "./QueueDragHint";
 
 /** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
 export interface FlowTabPlace {
@@ -203,6 +204,7 @@ export function Pipeline({
               >
                 <AddIdeaForm workspaceId={workspace.id} quiet={quietAdd} />
                 {ideas.length === 0 ? <NoIdeasYet /> : null}
+                {queued.length > 0 ? <QueueDragHint /> : null}
                 {queued.map(chip)}
               </Stop>
             </div>
