@@ -421,7 +421,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 - **Sections of a long page.** A page the Owner comes to for one of many sections (the Design
   page) gives each section an address by its number, and its heading links to it. A Sections index
   of rows opens the page, each a link, under its part, with a filter (2, "Going into one of many
-  things"; 3.11); the page's sticky bar has a Sections link back to it. Going to a section
+  things"; 3.11). The index flows with the page, with no scroller of its own (2.4): a filter
+  shortens it, and what was below glides up (1.6, rule 4). The page's sticky bar has a Sections
+  link back to it, and its Light and Dark cross-fade the page (1.6, rule 6). Going to a section
   replaces the address, so Back and Up still leave the page in one step; it lands where the page's
   content starts, gliding within two screens and cross-fading past them (1.6). Never a Select.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
