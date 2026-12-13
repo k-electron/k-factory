@@ -10,5 +10,5 @@ in the [glossary](../../GLOSSARY.md).
 4. [Review](review.md): see what an agent did, and whether it is good.
 5. [Steer](steer.md): move an Idea to its next Stage, or start one.
 6. [Capture](capture.md): add an Idea before it is forgotten.
-7. Intervene (coming): close a Session, Carry on, or rescue its work.
-8. Configure (coming): tune Stages, Prompts, Routes and defaults.
+7. [Intervene](intervene.md): close a Session, Carry on, or rescue its work.
+8. [Configure](configure.md): tune Stages, Prompts, Routes and defaults.
