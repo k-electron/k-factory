@@ -15,7 +15,7 @@ The last of #179's three tickets (grill `docs/grills/2026-12-13-idea-sheet-leads
 
 - Which PR "closes" an Issue has no REST answer: GitHub's exact link is GraphQL only. Reading the
   timeline for PRs whose description closes the Issue is close, but a PR linked only in GitHub's
-  sidebar shows nothing (ADR 0055).
+  sidebar shows nothing (ADR 0056).
 - The stand-in GitHub had no pull requests at all, so a third of the Red commit was teaching it
   timelines and pulls.
 - Storyboard 5's step 2 "as built" still said "No latest reply", stale since #454; fixed here.
@@ -39,7 +39,7 @@ alike.
 **Way through:** Storyboard 5 step 4 is reachable now (one tap from the sheet); its two gap rows
 close.
 
-**Did the docs drift?** The guide's Review page, Storyboard 5, design language 1.7 and ADR 0055
+**Did the docs drift?** The guide's Review page, Storyboard 5, design language 1.7 and ADR 0056
 change in this PR. The branch and worktree go with the merge.
 
 **Change**

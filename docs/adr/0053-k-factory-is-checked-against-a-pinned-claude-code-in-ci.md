@@ -1,6 +1,6 @@
 # 53. k-factory is checked against a pinned Claude Code in CI, from one list of what it relies on
 
-Amends ADR 0051: the blast-radius plan picks one more job. Spec #410, grill `docs/grills/2026-12-13-claude-code-pin.md`, issue #388. Every Session rests on
+Amends ADR 0051: the blast-radius plan picks one more job. Amended by ADR 0054 (Sessions run the Owner's own Claude Code). Spec #410, grill `docs/grills/2026-12-13-claude-code-pin.md`, issue #388. Every Session rests on
 what the real Claude Code accepts (ADRs 0006, 0020, 0027, 0037), but every test drives the
 stand-in `claude`, and nothing told the build when the stand-in accepted something the real
 program doesn't. #2 still listed `--advisor` as unchecked on the Host.
@@ -48,8 +48,8 @@ program doesn't. #2 still listed `--advisor` as unchecked on the Host.
   the pinned one.
 - **Install and run the pinned Claude Code on the Host** (setup installs it, updates move to it).
   It would replace the Owner's own, self-updating Claude Code in every Session; left to the
-  Owner, issue #414. Until then `k-factory install`, `status` and the update log name the Host's
-  version beside the pin.
+  Owner, issue #414. The Owner chose the Host's own Claude Code, with no warning when it is
+  newer (ADR 0054): `k-factory install` and `status` name the Host's version beside the pin.
 
 ## Consequences
 

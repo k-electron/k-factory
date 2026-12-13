@@ -26,6 +26,7 @@ import {
   onPromptTyped,
   openingView,
   showView,
+  workspaceOpenedHere,
 } from "../sessionView";
 import {
   setSmartTyping,
@@ -98,11 +99,14 @@ export function TerminalPage({
   const session = state.sessions.find((s) => s.id === sessionId);
   // Opened by a Move, the page names its Idea before the state has the new Session (ticket 189).
   const [openedFor] = useState(ideaOpenedHere);
+  // Opened as a Workspace Session, such as Skills setup's, the page knows its Workspace too.
+  const [openedIn] = useState(workspaceOpenedHere);
   const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
-  const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
-  const ownWorkspace = session?.workspaceId
-    ? state.workspaces.find((w) => w.id === session.workspaceId)
+  const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? openedIn;
+  const ownWorkspaceId = session ? session.workspaceId : openedIn;
+  const ownWorkspace = ownWorkspaceId
+    ? state.workspaces.find((w) => w.id === ownWorkspaceId)
     : undefined;
   const workspace = state.workspaces.find((w) => w.id === workspaceId);
   // The Flow its chip's dot shows: none in the Idea queue or Done (ticket 262).
