@@ -80,13 +80,13 @@ and its first field, in the first screen, is where the Owner acts.
 
 ## The moves
 
-| From step | To step | The Owner's action                        | §1.6 rule                                                                                                                                                                                               | Shared element (the thread)                                                        | As built, if it differs                                                                            |
-| --------- | ------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1         | 2       | Taps Workspace settings                   | Rule 1 at `open`: the sheet slides up; a sheet over a page is no page change (rule 5)                                                                                                                   | The TopBar stays put above the sheet, its title the name the sheet's title repeats | The sheet's title doesn't name the Workspace; opening it blocks one frame for 110 to 210 ms (#430) |
-| 2         | 2       | Renames, or sets or takes off an Override | The name saves on blur and the TopBar's title behind the sheet changes in place, nothing shifting (rule 3); an Override's row fades in or out as the rows around it glide (rule 4)                      | The name, in the field, the sheet's title and the TopBar                           | The TopBar changes; Override rows never come or go                                                 |
-| 2         | 3       | Taps Delete Workspace                     | Rule 1 at `open`: the AlertDialog fades and scales in over the sheet                                                                                                                                    | The name, in the question                                                          | Same                                                                                               |
-| 3         | 4       | Taps Delete Workspace                     | The AlertDialog and sheet leave at `close` as the page slides back to Home (rule 5, towards Home); the card fades out and the cards below glide up (rule 4); a cross-fade under reduced motion (rule 8) | The TopBar stays put; the card bearing the name, leaving                           | The card is never drawn, so nothing shows which went                                               |
-| 2         | 1       | Closes the sheet                          | Rule 1 at `close`: the sheet slides down whole (#191)                                                                                                                                                   | The TopBar's title, now the new name                                               | Same, without a history entry to Back out of                                                       |
+| From step | To step | The Owner's action                        | §1.6 rule                                                                                                                                                                                               | Shared element (the thread)                                                        | As built, if it differs                              |
+| --------- | ------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1         | 2       | Taps Workspace settings                   | Rule 1 at `open`: the sheet slides up; a sheet over a page is no page change (rule 5)                                                                                                                   | The TopBar stays put above the sheet, its title the name the sheet's title repeats | The sheet's title doesn't name the Workspace         |
+| 2         | 2       | Renames, or sets or takes off an Override | The name saves on blur and the TopBar's title behind the sheet changes in place, nothing shifting (rule 3); an Override's row fades in or out as the rows around it glide (rule 4)                      | The name, in the field, the sheet's title and the TopBar                           | The TopBar changes; Override rows never come or go   |
+| 2         | 3       | Taps Delete Workspace                     | Rule 1 at `open`: the AlertDialog fades and scales in over the sheet                                                                                                                                    | The name, in the question                                                          | Same                                                 |
+| 3         | 4       | Taps Delete Workspace                     | The AlertDialog and sheet leave at `close` as the page slides back to Home (rule 5, towards Home); the card fades out and the cards below glide up (rule 4); a cross-fade under reduced motion (rule 8) | The TopBar stays put; the card bearing the name, leaving                           | The card is never drawn, so nothing shows which went |
+| 2         | 1       | Closes the sheet                          | Rule 1 at `close`: the sheet slides down whole (#191)                                                                                                                                                   | The TopBar's title, now the new name                                               | Same, without a history entry to Back out of         |
 
 **The outcome lands:** a rename in the TopBar's title, an Override as its row in the sheet, a
 delete as the card leaving Home.
@@ -122,7 +122,6 @@ keep them.
 | Step | As built                                                                                      | As designed                                                                                    | Ticket |
 | ---- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------ |
 | 2    | Every Stage's three Selects, "Global (…)"; Delete 2.6 screens down; the title doesn't name it | Only the overridden Stages, Override a Stage (Combobox), "Pipeline (…)"; the name as the title | #357   |
-| 1, 2 | Opening the sheet blocks one frame for 110 to 210 ms                                          | The sheet slides up with no frame over 100 ms                                                  | #430   |
 | 2    | The sheet's top edge can move as its content changes                                          | Fixed heights on a phone, scrolling inside                                                     | #191   |
 | 2, 3 | shadcn's own shadows                                                                          | `shadow-overlay`, `shade-band` header, `shadow-floating` lists                                 | #356   |
 | 2    | Set up is a default Button in the sheet                                                       | An outline Button; the sheet has no default                                                    | #355   |
@@ -131,10 +130,9 @@ keep them.
 
 ## The walk
 
-`e2e/storyboard-15-tune-a-workspace.spec.ts` (#292) walks it as built on a phone, light and dark,
-as far as it holds: the board, with Workspace settings in its first screen (the offer already
-answered Not now). Opening the sheet blocks one frame for 110 to 210 ms (#430), so the walk stops on
-the board until #430 is done; then it goes on through the sheet (Set up its default, #355; Delete
-Workspace below the first screen, #357), the AlertDialog and Home without the Workspace, 3 taps,
-and renaming as a fork of its own. It saves a picture of each step, light and dark, in the test
-output folder, never the repo.
+`e2e/storyboard-15-tune-a-workspace.spec.ts` (#292) walks it as built on a phone, light and dark:
+the board, with Workspace settings in its first screen (the offer already answered Not now); the
+sheet, which slides up with no frame over 100 ms (#430), Set up its one default (#355) and Delete
+Workspace below the first screen (#357); the AlertDialog, whose Delete Workspace is destructive and
+so no default; and Home without the Workspace, 3 taps. Renaming joins as a fork of its own. It
+saves a picture of each step, light and dark, in the test output folder, never the repo.
