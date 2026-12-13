@@ -269,6 +269,8 @@ These are the Owner's to make. Each has the default this draft takes until the O
 - **A. License.** A public repo with no license is all rights reserved: others may read it but
   not use or fork it in earnest. Which license, if any? _Default:_ none yet. The README's
   License section says so, and `package.json` stays `UNLICENSED`; no ticket waits on this.
+  _The Owner's answer (Dec 13):_ license it under MIT. The repo is MIT licensed, with a `LICENSE` file,
+  `package.json` saying `MIT` and the README's License badge and section (issue 384).
 - **B. What strangers may send.** Once public, anyone can open an issue or a PR. Principle 1 has
   Claude build and the Owner send feedback. _Default:_ issues are welcome and land in
   `needs-triage` for the Owner; pull requests from outside aren't merged, and the README says so
