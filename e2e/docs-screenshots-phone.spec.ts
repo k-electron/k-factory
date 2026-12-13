@@ -188,6 +188,21 @@ const SCENES: Scene[] = [
     },
   },
   {
+    name: "capture",
+    appearances: ["light"],
+    async open(page) {
+      // From Home (ticket 432): one Idea added, the next being typed.
+      await page.goto(h.base);
+      await page.getByRole("button", { name: "Add Idea", exact: true }).click();
+      const capture = page.getByRole("dialog", { name: "Add an Idea" });
+      const field = capture.getByRole("textbox", { name: "New Idea" });
+      await field.fill("Price alerts");
+      await field.press("Enter");
+      await expect(capture.getByRole("status")).toHaveText(/^Added to /);
+      await field.fill("Stream the export");
+    },
+  },
+  {
     name: "recover",
     appearances: ["light"],
     async open(page, seed) {

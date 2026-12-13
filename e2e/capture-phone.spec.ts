@@ -161,6 +161,7 @@ test("while the Host is lost the capture keeps the words, and Add Idea waits for
   page,
 }) => {
   await page.goto(`${h.base}/`);
+  await expect(page.getByRole("button", { name: "Add Idea", exact: true })).toBeVisible();
   const start = await h.down();
   await expect(hostNotice(page)).toBeVisible();
   await openCapture(page);

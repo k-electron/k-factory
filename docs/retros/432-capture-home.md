@@ -1,0 +1,41 @@
+# Retro: ticket 432, capture an Idea from Home (this PR)
+
+**Went well**
+
+- The grill (#369) answered its two named questions from what was already there: the step
+  mechanism the New Workspace Dialog uses gives the capture its Back for free, and `/capture`
+  already reads as Home, so the address model and `route.ts` stay untouched.
+- One way to add an Idea now serves the board's field and the Dialog: the draft, the Host wait,
+  the Callout and the Device's last-added Workspace are written once.
+- Storyboard 20's walk from Home passed at its budget (2 taps) on the first green run, every move
+  held to §1.6: anchoring the Dialog at the top on a phone, with the added list under its buttons,
+  means each add grows it downwards and shifts nothing.
+
+**Went badly**
+
+- Storyboards 14 and 20 were drawn the same day and both claimed Home's one free TopBar slot; the
+  clash surfaced only when reading #260's thread. The grill settled it by frequency (principle 4)
+  and reshaped #260, but two Storyboards of one wave should be read against each other's places.
+- The offline spec first lost the Host before Home had loaded, so the page never drew; it waits
+  for Home now.
+- A neighbour spec (Back after creating a Workspace) fails about one run in four on main too;
+  filed #443 rather than retried.
+
+**What review found** (two passes, one after the other, each from a fresh read of the diff)
+
+- See the PR's Review section.
+
+**UX drift:** Home's TopBar shows `+ Workspace`, Settings and Add Idea until #260 moves New
+Workspace under the cards; the two pluses are kept apart by Settings meanwhile.
+
+**Way through:** Storyboard 20's steps are built from Home as drawn; its Gaps table names #433,
+#434 and #260.
+
+**Did the docs drift?** The guide's Capture page, Storyboards 14 and 20, the index and the Home
+screenshot change in this PR, with a new picture of the capture. The branch and worktree go with
+the merge.
+
+**Change**
+
+- When a grill places a control in a shared bar (a TopBar, a foot band), read every open
+  Storyboard and ticket that places one there first, and count the slots.

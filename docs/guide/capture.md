@@ -15,6 +15,25 @@ An Issue labelled `idea` is opened for it in the Workspace's repo on GitHub
 ([ADR 0011](../adr/0011-the-issue-opens-when-the-idea-is-added.md)). If GitHub can't be
 reached, the Idea says **Not synced yet** and the next sync opens it.
 
+## Add an Idea from Home
+
+You don't have to open the Workspace first.
+
+<img alt="Home on a phone with the Add an Idea dialog open: Price alerts added to alpha's Idea queue, its chip under the field, and Stream the export being typed" src="../screenshots/capture-light.png" width="300">
+
+1. On [Home](check.md#see-every-workspace-at-a-glance), tap **+** (Add Idea) at the top right.
+   **Add an Idea** opens with the keyboard up.
+2. Type a title. **Workspace** is already set to the one you last added an Idea to on this
+   phone, or the first Workspace on Home; pick another if it belongs elsewhere. What you typed
+   goes with it.
+3. Tap **Add Idea**, or press Enter. The Idea joins that Workspace's **Idea queue**, its chip
+   shows under the field, and the field is ready for the next one. Tap a chip to open the Idea.
+4. Tap **Done**. You're on Home, as you left it.
+
+If you close it half-typed, the words wait for you, in this dialog and in that Workspace's
+**Drop an Idea…** field. While the Host can't be reached, **Add Idea** says it waits for the Host
+and adds nothing by itself; tap it once the Host is back.
+
 ## Add its notes
 
 1. Tap the Idea in the Idea queue. Its sheet opens.
