@@ -106,7 +106,12 @@ function Page({ state }: { state: AppState }) {
     case "terminal":
       // Keyed, so another Session's page (as after Carry on) starts with none of this one's state.
       return (
-        <TerminalPage key={route.sessionId} state={state} sessionId={route.sessionId} />
+        <TerminalPage
+          key={route.sessionId}
+          state={state}
+          sessionId={route.sessionId}
+          view={route.view}
+        />
       );
     case "workspace": {
       const workspace = state.workspaces.find((w) => w.id === route.workspaceId);
@@ -120,6 +125,7 @@ function Page({ state }: { state: AppState }) {
           workspace={workspace}
           ideaId={route.ideaId}
           pane={route.pane}
+          flow={route.flow}
         />
       );
     }

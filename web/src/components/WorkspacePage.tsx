@@ -5,11 +5,11 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { addressedIdeaSheet } from "../ideaSheetPlace";
-import { navigate, replaceRoute } from "../route";
+import { navigate, replaceRoute, stepWithin } from "../route";
 import { useGithubSync } from "../useGithubSync";
 import { GithubStatusLine } from "./GithubStatusLine";
 import { PageMain } from "./PageMain";
-import { Pipeline } from "./Pipeline";
+import { type FlowTabPlace, Pipeline } from "./Pipeline";
 import { LimitedNotice, PlanMeter, usePlanNow } from "./PlanMeter";
 import { SkillsSetupNotice } from "./SkillsSetup";
 import { TopBar } from "./TopBar";
@@ -20,28 +20,37 @@ import { WorkspaceSettingsSheet } from "./WorkspaceSettingsSheet";
  * state machine, top to bottom and joined by arrows; on a tablet or desktop the columns sit
  * side by side. A line under the bar says when the board last read the Workspace's Issues, and
  * the bar's notices float over the page: Limited, or else the offer to set up Matt's skills.
- * An Idea's sheet, and its Recover pane, open over the board at their own addresses (ticket 267).
+ * An Idea's sheet, and its Recover pane, open over the board at their own addresses (ticket 267),
+ * which keep the phone's Flow tab under them (ticket 401).
  */
 export function WorkspacePage({
   state,
   workspace,
   ideaId,
   pane,
+  flow,
 }: {
   state: AppState;
   workspace: Workspace;
   ideaId?: string;
   pane?: "recover";
+  /** The line whose tab the address keeps (ticket 401). */
+  flow?: string;
 }) {
   const phone = useIsPhone();
-  const sheet = addressedIdeaSheet(workspace.id, ideaId, pane);
+  const board = { page: "workspace", workspaceId: workspace.id, flow } as const;
+  const sheet = addressedIdeaSheet(board, ideaId, pane);
+  const tab: FlowTabPlace = {
+    shown: flow,
+    show: (key) => stepWithin({ ...board, flow: key }),
+  };
   // An address of an Idea this board doesn't have, as once it is deleted, is the board's.
   const ideaGone =
     ideaId !== undefined &&
     !state.ideas.some((idea) => idea.id === ideaId && idea.workspaceId === workspace.id);
   useEffect(() => {
-    if (ideaGone) replaceRoute({ page: "workspace", workspaceId: workspace.id });
-  }, [ideaGone, workspace.id]);
+    if (ideaGone) replaceRoute({ page: "workspace", workspaceId: workspace.id, flow });
+  }, [ideaGone, workspace.id, flow]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The offer to set up Matt's skills is the page's lowest notice: Limited outranks it.
   const limited = Boolean(usePlanNow(state.plan).limited);
@@ -75,7 +84,13 @@ export function WorkspacePage({
       <GithubStatusLine workspace={workspace} />
       {phone ? (
         <PageMain>
-          <Pipeline state={state} workspace={workspace} vertical sheet={sheet} />
+          <Pipeline
+            state={state}
+            workspace={workspace}
+            vertical
+            sheet={sheet}
+            tab={tab}
+          />
         </PageMain>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
