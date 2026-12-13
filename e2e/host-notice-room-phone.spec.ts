@@ -7,7 +7,7 @@ import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts
 
 /**
  * Ticket 227: the Host notice slides in over the top of the page (ADR 0040), and on a phone it
- * covers the board's Add field and its "Waits for the Host" line. While it shows, the page's
+ * covers the top of the board, the Idea queue's first line. While it shows, the page's
  * scroll area has room at its top as tall as the notice, so the Owner can scroll what it covers
  * out from under it; nothing moves by itself as the notice arrives or goes (design language
  * 1.6, rule 3).
@@ -53,6 +53,8 @@ test(
     await page.goto(`${h.base}/w/${workspaceId}`);
     const field = page.getByLabel("New Idea");
     const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+    // The Idea queue's well puts its drag line under the notice, above the chips (ticket 259).
+    const covered = page.getByText("Hold a chip, then drag it onto a Stop");
     await expect(field).toBeVisible();
     const before = await field.boundingBox();
 
@@ -66,16 +68,16 @@ test(
       };
     });
     expect(arriving).toBeLessThan(0.001);
-    // Nothing moved by itself: the field is where it was, and the chip is under the notice.
+    // Nothing moved by itself: the field is where it was, and the queue's line is under the notice.
     expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
-    expect(await clearOfTheNotice(page, chip)).toBe(false);
+    expect(await clearOfTheNotice(page, covered)).toBe(false);
 
     await scrollUp(page);
     const line = page
       .locator("form")
       .filter({ has: field })
       .getByText("Waits for the Host");
-    await expect.poll(() => clearOfTheNotice(page, chip)).toBe(true);
+    await expect.poll(() => clearOfTheNotice(page, covered)).toBe(true);
     expect(await clearOfTheNotice(page, line)).toBe(true);
     // A tap lands on the chip, not the notice.
     await chip.click({ trial: true });
