@@ -171,6 +171,35 @@ test("keys that turn the Session to another terminal reach Claude Code at that t
   laptop.socket.close();
 });
 
+test("the stand-in Claude Code's /size is its terminal's size as the line is read, not the last size it heard of (ticket 318)", async () => {
+  // A loaded machine can hand Claude Code the keys before the resize signal. Stopped, the
+  // stand-in gets both at once, keys first: its /size must still be the terminal's own.
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const laptop = await attached(sessionId, { cols: 60, rows: 20 });
+  let screen = "";
+  laptop.socket.on("message", (data) => {
+    screen += data.toString();
+  });
+  await eventually(() => expect(screen).toContain("fake claude ready"));
+  const pid = h.launches()[0]?.pid ?? 0;
+  process.kill(pid, "SIGSTOP");
+  try {
+    laptop.send({ type: "claim" });
+    await eventually(async () =>
+      expect(await h.paneSize(sessionId)).toEqual({ cols: 60, rows: 20 }),
+    );
+    laptop.send({ type: "input", data: "\x15/size\r" });
+    // Long enough for tmux to pass on the resize and the keys; the stand-in can't run.
+    await pause(500);
+  } finally {
+    process.kill(pid, "SIGCONT");
+  }
+  await eventually(() => expect(screen).toMatch(/size: \d+x\d+/));
+  expect(screen).toContain("size: 60x20");
+  laptop.socket.close();
+});
+
 test("what a terminal sends by itself doesn't claim the Session (#52)", async () => {
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
