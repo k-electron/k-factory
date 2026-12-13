@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { chromiumOnly } from "./engines.ts";
 import { outsideTheRule, recorded, recordMotion } from "./motion.ts";
 
 /**
@@ -60,49 +59,48 @@ test("with no Overrides, the sheet says every Stage follows the Pipeline, Delete
   await expect(sheet.getByRole("combobox", { name: "Model" })).toHaveCount(0);
 });
 
-test(
-  "picking Build adds its row; sonnet saves an Override; the Pipeline's value takes it off and the row goes",
-  chromiumOnly(
-    "in WebKit the Stage Combobox's list can still cover the page after a pick, issue 538",
-  ),
-  async ({ page }) => {
-    const id = await workspaceId();
-    const build = await stage("Build");
-    const pipeline = build.launch.model;
-    const other = pipeline === "sonnet" ? "haiku" : "sonnet";
-    await page.goto(`${h.base}/w/${id}/settings`);
-    const sheet = sheetOf(page);
+test("picking Build adds its row; sonnet saves an Override; the Pipeline's value takes it off and the row goes", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  const build = await stage("Build");
+  const pipeline = build.launch.model;
+  const other = pipeline === "sonnet" ? "haiku" : "sonnet";
+  await page.goto(`${h.base}/w/${id}/settings`);
+  const sheet = sheetOf(page);
 
-    await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
-    await page.getByRole("option", { name: /^Build\b/ }).click();
-    const row = rowOf(sheet, "Build");
-    await expect(row).toBeVisible();
-    const model = row.getByRole("combobox", { name: "Model" });
-    // Its Selects start at the Pipeline's values, and nothing is saved yet.
-    await expect(model).toHaveText(`Pipeline (${pipeline})`);
-    expect(await overridesOf(id)).toEqual({});
-    await expect(sheet.getByText("Every Stage follows the Pipeline.")).toHaveCount(0);
+  await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
+  await page.getByRole("option", { name: /^Build\b/ }).click();
+  const row = rowOf(sheet, "Build");
+  await expect(row).toBeVisible();
+  const model = row.getByRole("combobox", { name: "Model" });
+  // Its Selects start at the Pipeline's values, and nothing is saved yet.
+  await expect(model).toHaveText(`Pipeline (${pipeline})`);
+  expect(await overridesOf(id)).toEqual({});
+  await expect(sheet.getByText("Every Stage follows the Pipeline.")).toHaveCount(0);
 
-    await model.click();
-    await page.getByRole("option", { name: other, exact: true }).click();
-    await expect(model).toHaveText(other);
-    await expect.poll(() => overridesOf(id)).toEqual({ [build.id]: { model: other } });
+  await model.click();
+  await page.getByRole("option", { name: other, exact: true }).click();
+  await expect(model).toHaveText(other);
+  await expect.poll(() => overridesOf(id)).toEqual({ [build.id]: { model: other } });
 
-    // Build is no longer offered, since it has its row.
-    await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
-    await expect(page.getByRole("option", { name: /^Grill\b/ })).toBeVisible();
-    await expect(page.getByRole("option", { name: /^Build\b/ })).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(sheet).toBeVisible();
+  // Build is no longer offered, since it has its row.
+  await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
+  await expect(page.getByRole("option", { name: /^Grill\b/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /^Build\b/ })).toHaveCount(0);
+  // Keys go to the list once its filter has focus. WebKit moves focus there a frame after
+  // the list draws, and an Escape pressed on the trigger before then was lost (issue 538).
+  await expect(page.getByRole("combobox", { name: "Filter Stages" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeVisible();
 
-    await model.click();
-    await page.getByRole("option", { name: `Pipeline (${pipeline})` }).click();
-    await expect.poll(() => overridesOf(id)).toEqual({});
-    await expect(row).toHaveCount(0);
-    await expect(sheet.getByText("Every Stage follows the Pipeline.")).toBeVisible();
-    expect(outsideTheRule(await recorded(page))).toEqual([]);
-  },
-);
+  await model.click();
+  await page.getByRole("option", { name: `Pipeline (${pipeline})` }).click();
+  await expect.poll(() => overridesOf(id)).toEqual({});
+  await expect(row).toHaveCount(0);
+  await expect(sheet.getByText("Every Stage follows the Pipeline.")).toBeVisible();
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
 
 test("an Override set elsewhere shows as its row, its three Selects stacked one a row", async ({
   page,
