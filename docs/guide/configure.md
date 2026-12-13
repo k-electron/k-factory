@@ -1,0 +1,57 @@
+# Configure
+
+Tune Stages, Prompts, Routes and defaults. You do it rarely, usually at a desk, and each change
+saves as you make it. The words in bold are defined in the [glossary](../../GLOSSARY.md).
+
+## Open Settings
+
+On Home, tap the settings button at the top. Settings lists, in order:
+
+<img alt="Settings on a phone: the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+
+1. **Stages**, in Pipeline order, each with its Session policy and model, and **New Stage** at
+   the end. Changes apply to Sessions opened from now on; running Sessions keep what they
+   started with.
+2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
+   it stands; it saves when you leave the field.
+3. **Appearance**: Follow the phone, Light or Dark, on this Device only
+   ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
+4. **Plan usage**, the **Design** page, and **Version**: the commit the Host runs and how its
+   last Update went.
+
+## Edit a Stage
+
+Tap a Stage's row. Its editor opens, and every field saves on its own when you leave it or make
+a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
+
+<img alt="The Spec Stage's editor on a phone: its Name, its Prompt starting with /to-spec, Session policy set to Continue, and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
+
+- **Prompt:** what a Move here types into the Session, not sent
+  ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)). It can use
+  `{{title}}`, `{{notes}}` and `{{issue}}` from the Idea.
+- **Session policy:** **Fresh** starts a new Claude conversation; **Continue** carries on the
+  Idea's last one, for Stages that build on it.
+- **Return Prompt,** on a Continue Stage only: typed instead of the Prompt when an Idea comes
+  back here in the same conversation. Leave it empty to type the Prompt again
+  ([ADR 0018](../adr/0018-a-return-to-a-stage-types-its-return-prompt.md)).
+- **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
+  for that Session's life.
+- **Routes:** the Moves an Idea here offers first, in order. Name one, pick where it goes, move
+  it up or down, or remove it. Every Stage can still be picked
+  ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
+- **Move up** and **Move down** change its place in the Pipeline. **Remove Stage** asks first:
+  its Prompt, Launch options and Overrides go, and a Stage that holds Ideas can't be removed.
+
+## Override a Workspace's Launch options
+
+1. On a Workspace's board, tap the **Workspace settings** button at the top.
+2. Under **Launch options for this Workspace**, each Stage's options follow the Pipeline unless
+   you pick another value here. Picking the Pipeline's value again takes the Override off.
+3. The sheet also renames the Workspace, and deletes it, after asking. Its folder is never
+   touched.
+
+## Updates
+
+The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
+with the reason if it failed. To update now, check the Host's status, read its logs or remove
+k-factory, see [setup's Afterwards](../setup.md#afterwards).
