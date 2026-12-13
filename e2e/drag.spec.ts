@@ -4,7 +4,8 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 
 /**
  * #96: Idea chips are dragged along the Metro lines, by mouse on a wide screen and by a long
- * press on a phone, with no drag handle. A tap still opens the Idea's sheet.
+ * press on a phone, with no drag handle. A tap still opens the Idea's sheet. A drop that opens a
+ * Session lands in it, wherever the board is (ticket 180).
  */
 let h: Harness;
 
@@ -145,7 +146,10 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   expect((await darkMode()).stageId).toBe(diagnose.stageIds[0]);
-  // The drop opens the Stage's Session, but the page stays on the board (#94).
+  // The drop opens the Stage's Session and lands in it, as the sheet's Start does (ticket 180),
+  // and Back returns to the board where the drop began.
+  await expect(page).toHaveURL(/\/s\//);
+  await page.goBack();
   await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
   await expect(
     line.getByRole("region", { name: "Diagnose", exact: true }).getByRole("button", {
@@ -204,6 +208,8 @@ test("dropping a chip on the Idea queue takes it back off the Pipeline", async (
   await drop("Back to the Idea queue");
   await expect.poll(async () => (await darkMode()).stageId).toBeNull();
   await expect(queue.getByRole("button", { name: "Dark mode" })).toBeVisible();
+  // A Move that opens no Session stays on the board (ticket 180).
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
 });
 
 test("a long press on a phone picks a chip up and drops it on the line's stop", async ({
@@ -218,13 +224,17 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   await touchDrag(page, chip(page), pill(line, "Diagnose"), 600, "Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
+  // The drop lands in the Session it opened (ticket 180); Back returns to the board, on the tab
+  // picked, which its address keeps (ticket 401).
+  await expect(page).toHaveURL(/\/s\//);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
   await expect(
-    line
+    page
+      .getByRole("tabpanel")
       .getByRole("region", { name: "Diagnose", exact: true })
       .getByRole("button", { name: "Dark mode" }),
   ).toBeVisible();
-  // The drop stays on the board (#94), on the tab picked, which its address keeps (ticket 401).
-  await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
 });
 
 test("a quick swipe over a chip on a phone moves nothing, and a short tap opens its sheet", async ({
