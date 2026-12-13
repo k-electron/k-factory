@@ -17,6 +17,7 @@ import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
 import { useSpinnerDue } from "./hooks";
 import { forgetIdeaDraftsOfMissing } from "./ideaDraft";
 import { NO_FLOW_LINE } from "./metro";
+import { pageTitle } from "./pageTitle";
 import { homeInPlaceOf, type Route, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
@@ -26,6 +27,11 @@ export function App() {
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
   useSaveHeldEdits(state, host.lost);
+  // One title for every place, counting what needs the Owner (ticket 453).
+  const title = pageTitle(route, state);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   // The first load's waiting TopBar lies over the page until it has faded away (ticket 189).
   const [waiting, setWaiting] = useState(true);
   return (
