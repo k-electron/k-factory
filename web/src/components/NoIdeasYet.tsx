@@ -8,9 +8,10 @@ import {
 import { NoIdeasPicture } from "./EmptyPicture";
 
 /**
- * A new Workspace's empty Pipeline (ticket 248, design language 3.3): under the Idea queue's add
- * form, where the first chip will go, a picture of an empty line waiting for a chip, a Display
- * title and what goes here. The add form above it is its one action, so it offers no second.
+ * A new Workspace's empty Pipeline (ticket 248, design language 3.3): in the Idea queue, where
+ * the first chip will go (above the add form on a phone, ticket 259; under it on a wide board), a
+ * picture of an empty line waiting for a chip, a Display title and what goes here. The add form
+ * beside it is its one action, so it offers no second.
  * It is one of the board's gliding pieces: as the first Idea arrives it fades out where it was,
  * the chip fades in and what is below slides up (ticket 188), so nothing jumps.
  */
