@@ -1,4 +1,4 @@
-import { RotateCcw, Square, TerminalSquare } from "lucide-react";
+import { RotateCcw, Square, SquareTerminal } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,7 @@ export function SessionRow({
                 )
               }
             >
-              <TerminalSquare /> {waiting ? "Answer" : "Open Session"}
+              <SquareTerminal /> {waiting ? "Answer" : "Open Session"}
             </Button>
           </>
         )}
