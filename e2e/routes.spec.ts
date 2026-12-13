@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { answerFinish } from "./session.ts";
+import { untilSheetRests } from "./sheet.ts";
 
 let h: Harness;
 
@@ -34,11 +35,13 @@ async function workspaceWithIdea(stageName?: string) {
   return ws.body.id;
 }
 
+/** Opens "Dark mode" at `place` and waits for its sheet to rest, so a Route tap lands (#425). */
 async function openIdea(page: Page, place: string) {
   await page
     .getByRole("region", { name: place })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
+  await untilSheetRests(page);
 }
 
 /**
