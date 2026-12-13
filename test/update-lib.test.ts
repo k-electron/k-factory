@@ -20,6 +20,16 @@ function steps(newest = NEW, change: Partial<UpdateSteps> = {}) {
       ran.push("restart");
       return true;
     },
+    schema: () => 24,
+    stop: () => void ran.push("stop"),
+    putBackData: (schema, since) => {
+      ran.push(`put back ${schema} since ${since}`);
+      return true;
+    },
+    start: async () => {
+      ran.push("start");
+      return true;
+    },
     ...change,
   };
   return { all, ran };
@@ -89,16 +99,84 @@ describe("an update run (#8)", () => {
     expect(ran).toEqual(["fetch", "fast-forward", `rollback ${OLD}`]);
   });
 
-  test("when the server doesn't answer after the restart, it says the checkout moved", async () => {
-    const { all } = steps(NEW, { restart: async () => false });
+  const noAnswer = { restart: async () => false };
+
+  test("when the server doesn't answer after the restart, it goes back to the old commit and starts it (ticket 331)", async () => {
+    const { all, ran } = steps(NEW, noAnswer);
+    expect(await runUpdate(all, () => AT)).toEqual({
+      at: AT,
+      outcome: "failed",
+      from: "abc1234",
+      to: "def5678",
+      reason:
+        "the server did not answer after moving to def5678, so it went back to abc1234",
+      running: "abc1234",
+    });
+    expect(ran).toEqual([
+      "fetch",
+      "fast-forward",
+      "build",
+      "stop",
+      `rollback ${OLD}`,
+      "start",
+    ]);
+  });
+
+  test("when the new version migrated the database, its Snapshot goes back with the code (ticket 331)", async () => {
+    const schemas = [24, 25];
+    const { all, ran } = steps(NEW, { ...noAnswer, schema: () => schemas.shift() ?? 25 });
+    expect(await runUpdate(all, () => AT)).toMatchObject({
+      outcome: "failed",
+      reason:
+        "the server did not answer after moving to def5678, so it went back to abc1234 and put back its data from before the update",
+      running: "abc1234",
+    });
+    expect(ran).toEqual([
+      "fetch",
+      "fast-forward",
+      "build",
+      "stop",
+      `rollback ${OLD}`,
+      `put back 24 since ${AT}`,
+      "start",
+    ]);
+  });
+
+  test("with no Snapshot to put back, it says so and doesn't start code older than the data (ticket 331)", async () => {
+    const schemas = [24, 25];
+    const { all, ran } = steps(NEW, {
+      ...noAnswer,
+      schema: () => schemas.shift() ?? 25,
+      putBackData: () => false,
+    });
     const record = await runUpdate(all, () => AT);
     expect(record).toMatchObject({
       outcome: "failed",
-      to: "def5678",
-      reason: "the server did not answer after moving to def5678",
+      reason:
+        "the server did not answer after moving to def5678, and going back to abc1234 needs its data from before the update, but no Snapshot of it was found",
+    });
+    expect(record).not.toHaveProperty("running");
+    expect(ran).not.toContain("start");
+  });
+
+  test("when the old commit doesn't answer either, it says so (ticket 331)", async () => {
+    const record = await runUpdate(
+      steps(NEW, { ...noAnswer, start: async () => false }).all,
+      () => AT,
+    );
+    expect(record).toMatchObject({
+      outcome: "failed",
+      reason:
+        "the server did not answer after moving to def5678, and not after going back to abc1234 either",
     });
     expect(record).not.toHaveProperty("running");
   });
+
+  /** A database the new version migrated: one schema before the restart, the next after. */
+  const migrating = () => {
+    let schema = 24;
+    return () => schema++;
+  };
 
   const boom = () => {
     throw new Error("boom");
@@ -121,7 +199,30 @@ describe("an update run (#8)", () => {
       ],
       [
         { restart: () => Promise.reject(new Error("launchctl")) },
-        "the server did not answer after moving to def5678",
+        "the server did not answer after moving to def5678, so it went back to abc1234",
+        "abc1234",
+      ],
+      [
+        { restart: async () => false, rollback: boom },
+        "the server did not answer after moving to def5678, and going back to abc1234 failed",
+        undefined,
+      ],
+      [
+        { restart: async () => false, stop: boom },
+        "the server did not answer after moving to def5678, and going back to abc1234 failed",
+        undefined,
+      ],
+      [
+        { restart: async () => false, schema: migrating(), putBackData: boom },
+        "the server did not answer after moving to def5678, and putting back its data from before the update failed",
+        undefined,
+      ],
+      [
+        {
+          restart: async () => false,
+          start: () => Promise.reject(new Error("launchctl")),
+        },
+        "the server did not answer after moving to def5678, and not after going back to abc1234 either",
         undefined,
       ],
     ] as const) {
