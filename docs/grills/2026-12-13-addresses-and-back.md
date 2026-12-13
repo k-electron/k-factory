@@ -16,10 +16,11 @@ where Up goes from a Session (#173 against #262 and #263).
 2. **And a Session with no Idea?** A Workspace Session (Skills setup, ADR 0031) goes up to its
    Workspace's board; a Session whose Workspace is gone goes up to Home.
 3. **Does Up grow history?** Never. Where the parent is the previous entry (a Session opened from
-   its Idea's sheet, or by a Move made there), Up is Back. Otherwise (a Session opened by a drag
-   on the board, from Home or from a link) Up puts the sheet in place of the Session's entry, so
-   the phone's Back from the sheet closes it onto wherever the Session was opened from, never back
-   into the Session. **(call)** Replace, not push: §3.1's "history doesn't grow" is the rule, and
+   its Idea's sheet, or by a Move made there), Up is Back. Otherwise (a Session opened from a link,
+   from Home, or from another Session's page by Carry on or a Move in the panel beside a wide
+   terminal; a drop on the board itself stays on the board, #94) Up puts the sheet in place of the
+   Session's entry, so the phone's Back from the sheet goes wherever the Session was opened from,
+   never back into the Session. **(call)** Replace, not push: §3.1's "history doesn't grow" is the rule, and
    a replaced entry is what Storyboard 11 asks of Close Session too.
 4. **How does the app know the previous entry?** **(call)** Each entry the app adds records the
    address it was opened from, and a replaced entry keeps its predecessor's. Up and a sheet's
