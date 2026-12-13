@@ -116,11 +116,12 @@ count; a tap more fails it.
 
 ## Gaps
 
-| Step | As built                                                                       | As designed                                                                                              | Ticket |
-| ---- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------ |
-| 1    | `+ Workspace` is Home's one default Button, the loudest control for a rare job | Opening a Workspace by its card, no default Button; New Workspace the TopBar's ghost Add (Storyboard 14) | #260   |
-| 2    | Show the design language sits in the fifth section, about three screens down   | Settings' k-factory tab shows it in the first screen                                                     | #359   |
-| 1-3  | Cards, the index and the sticky bar are flat or on Tailwind's own shadow       | Elevation and shades as Configure's Storyboards design them                                              | #356   |
+| Step | As built                                                                                                          | As designed                                                                                              | Ticket |
+| ---- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | `+ Workspace` is Home's one default Button, the loudest control for a rare job                                    | Opening a Workspace by its card, no default Button; New Workspace the TopBar's ghost Add (Storyboard 14) | #260   |
+| 2    | Show the design language sits in the fifth section, about three screens down                                      | Settings' k-factory tab shows it in the first screen                                                     | #359   |
+| 4    | Section 1.7's icon table lacks `FolderGit2` and `GripVertical`, and nothing checks it against the design language | Every row of §1.7, checked against it                                                                    | #439   |
+| 1-3  | Cards, the index and the sticky bar are flat or on Tailwind's own shadow                                          | Elevation and shades as Configure's Storyboards design them                                              | #356   |
 
 ## The walk
 
