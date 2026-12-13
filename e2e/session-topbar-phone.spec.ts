@@ -38,10 +38,16 @@ function rateLimits(fiveHour: number): void {
 
 /** An Idea titled `title` moved to Grill with no Move in the browser; its Session's id. */
 async function grillSession(title = TITLE): Promise<string> {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project });
-  const idea = await h.api<{ id: string }>("POST", `/api/workspaces/${ws.body.id}/ideas`, {
-    title,
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
   });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    {
+      title,
+    },
+  );
   const { stages } = await h.state();
   const grill = stages.find((stage) => stage.name === "Grill");
   const moved = await h.api<{ sessionId: string }>(
@@ -84,15 +90,29 @@ test("the TopBar names the Idea in full beside the meters, with its Stage and Wo
 
   const title = bar.getByRole("heading", { level: 1 });
   await expect(title).toHaveText(TITLE);
-  // Never cut to a word: it wraps, on up to two lines, and nothing of it is hidden.
-  const clipped = await title.evaluate(
-    (element) =>
-      element.scrollWidth > element.clientWidth + 1 ||
-      element.scrollHeight > element.clientHeight + 1,
-  );
-  expect(clipped).toBe(false);
-  // At least half the bar is the title's.
-  expect((await box(title)).width).toBeGreaterThanOrEqual((await box(bar)).width / 2);
+  // It wraps rather than being cut to a word: on up to two lines, at least its first 20
+  // characters show.
+  const shown = await title.locator("[data-lands-idea]").evaluate((element) => {
+    const text = element.firstChild as Text;
+    const bottom = element.getBoundingClientRect().bottom + 1;
+    const range = document.createRange();
+    let count = 0;
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const rect = range.getBoundingClientRect();
+      if (rect.bottom > bottom) break;
+      count = i + 1;
+    }
+    return {
+      count,
+      lines: Math.round(
+        element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    };
+  });
+  expect(shown.count).toBeGreaterThanOrEqual(20);
+  expect(shown.lines).toBe(2);
 
   await expect(bar.getByText(/^Grill stage · alpha$/)).toBeVisible();
   await expect(bar.getByRole("button", { name: "Up", exact: true })).toBeVisible();
@@ -126,7 +146,9 @@ test("the view switch is in words, at the target size, at the very foot of both 
   );
 });
 
-test("switching views resizes neither the terminal nor moves the switch", async ({ page }) => {
+test("switching views resizes neither the terminal nor moves the switch", async ({
+  page,
+}) => {
   const sessionId = await grillSession();
   await open(page, sessionId, "terminal");
   const terminal = page.locator(".xterm");

@@ -158,7 +158,13 @@ export function MeterPopover({
   const rises = useRises(level, value !== null);
   return (
     <Popover>
-      <div className="relative flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11">
+      <div
+        className={cn(
+          "relative flex min-h-9 shrink-0 items-center rounded-md hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11",
+          // Short, it gives a crowded TopBar's title what it can (ticket 262).
+          compact ? "min-w-11 gap-1 px-1.5" : "gap-1.5 px-2",
+        )}
+      >
         {!compact && rises > 0 ? (
           // A reading crossed a line: glow once in its new level's colour, then rest (ticket
           // 245, design language 1.5). Keyed by the crossing, so each one plays anew.
@@ -183,7 +189,8 @@ export function MeterPopover({
         <span
           aria-hidden
           className={cn(
-            "min-w-7 whitespace-nowrap text-right text-xs tabular-nums",
+            "whitespace-nowrap text-right text-xs tabular-nums",
+            !compact && "min-w-7",
             LEVEL_TEXT[level],
           )}
         >

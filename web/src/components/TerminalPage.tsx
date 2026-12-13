@@ -18,7 +18,7 @@ import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
-import { PLAN_LINES } from "../meters";
+import { isQueued } from "../place";
 import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
 import {
   chooseView,
@@ -38,10 +38,12 @@ import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
-import { ContextMeter } from "./ContextMeter";
+import { SessionMeters } from "./ContextMeter";
+import { FlowDot } from "./FlowDot";
 import { HostButton, useHostWait } from "./HostWait";
+import { LiveDot } from "./LiveDot";
 import { WithPipelinePanel } from "./PipelinePanel";
-import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { LimitedNotice } from "./PlanMeter";
 import { SessionMore } from "./SessionMore";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -103,6 +105,12 @@ export function TerminalPage({
   const ownWorkspace = session?.workspaceId
     ? state.workspaces.find((w) => w.id === session.workspaceId)
     : undefined;
+  const workspace = state.workspaces.find((w) => w.id === workspaceId);
+  // The Flow its chip's dot shows: none in the Idea queue or Done (ticket 262).
+  const flow =
+    idea && !isQueued(idea) && idea.doneAt === null
+      ? state.flows.find((each) => each.id === idea.flowId)
+      : undefined;
   // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
   // does closing it here, in place of the Session's entry (Storyboard 11, step 3).
   const back = () => upTo(sessionParent({ workspaceId, ideaId: idea?.id }));
@@ -195,18 +203,26 @@ export function TerminalPage({
       {aboveKeyboard ? null : (
         <TopBar
           title={idea?.title ?? (ownWorkspace ? "Skills setup" : "Session")}
+          // The Idea sheet header's words, so the thread reads the same (ticket 262); the model
+          // is in the context meter's Popover.
           subtitle={
-            stage
-              ? [stage.name, session?.launch.model, session?.finished && "Finished"]
+            idea && stage
+              ? [`${stage.name} stage`, workspace?.name, session?.finished && "Finished"]
                   .filter(Boolean)
                   .join(" · ")
-              : ownWorkspace
-                ? [ownWorkspace.name, session?.launch.model].filter(Boolean).join(" · ")
-                : undefined
+              : ownWorkspace?.name
           }
           onBack={back}
           idea={idea?.id}
+          // The Idea's chip face, as it lands from the chip (Storyboard 2): its Flow's dot,
+          // its title, then its marks.
+          lead={flow ? <FlowDot color={flow.color} /> : undefined}
           attention={session?.attention}
+          mark={
+            running || session?.finished ? (
+              <LiveDot finished={!!session?.finished} attention={session?.attention} />
+            ) : undefined
+          }
           // The light along the hairline means Running, as the Live dot's ripple does: it goes
           // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
           live={running && !session?.finished && session?.attention === null}
@@ -220,17 +236,11 @@ export function TerminalPage({
           }
           actions={
             <>
-              <ContextMeter reading={session?.context ?? null} plan={state.plan} />
-              {/* The plan's own meter joins once it passes its first line, short, so the
-                  Idea's name keeps its room (ticket 168). */}
-              <PlanMeter plan={state.plan} from={PLAN_LINES.attention} compact />
-              <ViewSwitch
-                view={view}
-                onChange={(next) => {
-                  chooseView(next);
-                  switchView(next);
-                }}
-                error={carryingDraft.error}
+              <SessionMeters
+                reading={session?.context ?? null}
+                plan={state.plan}
+                model={session?.launch.model}
+                phone={phone}
               />
               {workspaceId ? (
                 <SessionMore workspaces={state.workspaces} workspaceId={workspaceId} />
@@ -299,12 +309,36 @@ export function TerminalPage({
           </AlertDescription>
         </Alert>
       ) : null}
-      <div className="relative min-h-0 flex-1 bg-background p-1">
-        {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
-            the Reading view covers it, it takes no keys and no taps (inert). */}
-        <div ref={container} className="h-full w-full touch-none" inert={reading} />
+      {/* The terminal and its key row keep one size in both views: the Reading view covers
+          them together, the key row laid out under it, so a switch never resizes the Session
+          (ticket 262, settled with #190). */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1 bg-background p-1">
+          {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
+              the Reading view covers it, it takes no keys and no taps (inert). */}
+          <div ref={container} className="h-full w-full touch-none" inert={reading} />
+        </div>
+        {!phone ? null : (
+          <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
+            {aboveKeyboard && !reading ? (
+              <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
+            ) : (
+              <ExtraKeys
+                onKey={typeKey}
+                smartTyping={
+                  smartTypingOffered
+                    ? {
+                        on: smartTypingChosen,
+                        set: (on) => setSmartTyping(sessionId, on),
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        )}
         {reading ? (
-          <div className="absolute inset-0 flex flex-col">
+          <div className="absolute inset-0 flex flex-col bg-background">
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
                 <ReadingView source={transcript} latest={goToLatest} />
@@ -332,16 +366,17 @@ export function TerminalPage({
           </Badge>
         ) : null}
       </div>
-      {!phone || reading ? null : aboveKeyboard ? (
-        <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
-      ) : (
-        <ExtraKeys
-          onKey={typeKey}
-          smartTyping={
-            smartTypingOffered
-              ? { on: smartTypingChosen, set: (on) => setSmartTyping(sessionId, on) }
-              : undefined
-          }
+      {/* The foot band: the view switch, in words, where the thumb rests, the same in both
+          views and never moved by a switch (ticket 262). With the keyboard up it goes, as the
+          TopBar does. */}
+      {aboveKeyboard ? null : (
+        <ViewSwitch
+          view={view}
+          onChange={(next) => {
+            chooseView(next);
+            switchView(next);
+          }}
+          error={carryingDraft.error}
         />
       )}
     </div>
@@ -355,8 +390,10 @@ export function TerminalPage({
 }
 
 /**
- * The switch between a Session's Reading view and its terminal (ticket 141). `error` says why
- * the Compose field's draft didn't go into the terminal on the last switch (ticket 144).
+ * The switch between a Session's Reading view and its terminal (ticket 141), in the foot band of
+ * both views (ticket 262): Reading and Terminal in words with their icons, full width, at the
+ * target size, where the thumb rests. `error` says why the Compose field's draft didn't go into
+ * the terminal on the last switch (ticket 144).
  */
 function ViewSwitch({
   view,
@@ -368,31 +405,28 @@ function ViewSwitch({
   error: string | undefined;
 }) {
   return (
-    <Callout error={error}>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        aria-label="View"
-        value={view}
-        // Radix sends "" when the chosen item is pressed again: the view stays.
-        onValueChange={(value) => isSessionView(value) && onChange(value)}
-      >
-        <ToggleGroupItem
-          value="reading"
-          aria-label="Reading"
-          className="min-h-9 min-w-11"
+    <div
+      data-slot="view-band"
+      className="shrink-0 border-t bg-background px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
+    >
+      <Callout error={error}>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          aria-label="View"
+          className="w-full"
+          value={view}
+          // Radix sends "" when the chosen item is pressed again: the view stays.
+          onValueChange={(value) => isSessionView(value) && onChange(value)}
         >
-          <BookOpen />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="terminal"
-          aria-label="Terminal"
-          className="min-h-9 min-w-11"
-        >
-          <SquareTerminal />
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </Callout>
+          <ToggleGroupItem value="reading" className="h-9 flex-1 pointer-coarse:h-11">
+            <BookOpen /> Reading
+          </ToggleGroupItem>
+          <ToggleGroupItem value="terminal" className="h-9 flex-1 pointer-coarse:h-11">
+            <SquareTerminal /> Terminal
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Callout>
+    </div>
   );
 }
