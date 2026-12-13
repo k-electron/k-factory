@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { folderShown, pickFolder } from "./folders.ts";
 
 /**
  * Ticket 296 (ADR 0049): the docs' screenshots, made from seeded placeholder data and checked
@@ -22,6 +23,10 @@ type Appearance = "light" | "dark";
 interface Seed {
   alpha: string;
   beta: string;
+  /** Ideas by title. */
+  ideas: Record<string, string>;
+  /** The Waiting Idea's Session. */
+  waiting: string;
 }
 
 interface Scene {
@@ -41,7 +46,7 @@ const SCENES: Scene[] = [
       await page.goto(`${h.base}/w/${seed.alpha}`);
       await page.getByRole("tab", { name: /^Grill/ }).click();
       // The tap's focus ring isn't part of the picture.
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await blur(page);
       await expect(
         page
           .getByRole("region", { name: "Grill" })
@@ -49,7 +54,87 @@ const SCENES: Scene[] = [
       ).toHaveAccessibleDescription(/Waiting for you/);
     },
   },
+  {
+    name: "home",
+    appearances: ["light"],
+    async open(page) {
+      await page.goto(h.base);
+      await expect(page.getByText("beta", { exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "new-workspace",
+    appearances: ["light"],
+    async open(page) {
+      await page.goto(h.base);
+      await page
+        .getByRole("button", { name: /Workspace$/ })
+        .first()
+        .click();
+      const dialog = page.getByRole("dialog");
+      // Tapped once it has finished opening, since it grows into place.
+      await dialog.evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((each) => each.finished)),
+      );
+      // It opens beside the newest Workspace, in projects.
+      await expect(folderShown(dialog)).toHaveText("projects");
+      await pickFolder(dialog, "gamma");
+      await expect(
+        dialog.getByRole("button", { name: "Create Workspace" }),
+      ).toBeEnabled();
+      await blur(page);
+    },
+  },
+  {
+    name: "idea-start",
+    appearances: ["light"],
+    async open(page, seed) {
+      await page.goto(`${h.base}/w/${seed.alpha}`);
+      await page.getByRole("button", { name: "Offline drafts", exact: true }).click();
+      await expect(
+        page.getByRole("dialog").getByRole("button", { name: /^Start Grill/ }),
+      ).toBeVisible();
+      await blur(page);
+    },
+  },
+  {
+    name: "reading-waiting",
+    appearances: ["light"],
+    async open(page, seed) {
+      await page.goto(`${h.base}/s/${seed.waiting}`);
+      await view(page, "Reading").click();
+      await expect(
+        page.getByRole("button", { name: "Answer in terminal" }),
+      ).toBeVisible();
+      await expect(page.getByText("Where should Share sheet live?")).toBeVisible();
+      await blur(page);
+    },
+  },
+  {
+    name: "terminal",
+    appearances: ["light"],
+    async open(page, seed) {
+      // A Session opened by a Move: its Stage's Prompt typed in and left unsent.
+      const session = await h.api<{ sessionId: string }>(
+        "POST",
+        `/api/ideas/${seed.ideas["Dark mode"]}/sessions`,
+        { policy: "fresh" },
+      );
+      await page.goto(`${h.base}/s/${session.body.sessionId}`);
+      await view(page, "Terminal").click();
+      await expect(page.locator(".xterm-rows")).toContainText("/to-spec");
+      await blur(page);
+    },
+  },
 ];
+
+/** The Session page's switch between its Reading and Terminal views. */
+const view = (page: Page, name: "Reading" | "Terminal") =>
+  page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
+
+/** Drops focus, so no focus ring or blinking caret reaches a picture. */
+const blur = (page: Page) =>
+  page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
 /**
  * A clock earlier than anything the harness stamps, so every relative time reads "just now"
@@ -84,10 +169,13 @@ test.afterEach(async ({ page }) => {
 async function seed(): Promise<Seed> {
   const beta = join(h.root, "projects", "beta");
   mkdirSync(beta, { recursive: true });
+  // A project folder that isn't a Workspace yet, for the New Workspace sheet.
+  mkdirSync(join(h.root, "projects", "gamma"), { recursive: true });
   const workspace = async (folder: string) =>
     (await h.api<{ id: string }>("POST", "/api/workspaces", { folder })).body.id;
   const ids = { alpha: await workspace(h.project), beta: await workspace(beta) };
 
+  const ideas: Record<string, string> = {};
   const { stages, flows } = await h.state();
   const stage = (name: string) => stages.find((each) => each.name === name)?.id;
   const flow = (name: string) => flows.find((each) => each.name === name)?.id;
@@ -106,6 +194,7 @@ async function seed(): Promise<Seed> {
           (await h.state()).ideas.find((each) => each.id === made.body.id)?.issue,
       )
       .toMatch(/^#\d+$/);
+    ideas[title] = made.body.id;
     return made.body.id;
   };
   const move = (id: string, stageName: string, flowName: string) =>
@@ -134,18 +223,29 @@ async function seed(): Promise<Seed> {
     },
   );
   await expect.poll(() => h.screen(session.body.sessionId)).toContain("/grill-with-docs");
-  await h.send(session.body.sessionId, "/ask");
-  return ids;
+  // A made-up Grill turn for the Reading view, ending on the question it waits on.
+  await h.send(session.body.sessionId, "/transcript grill");
+  return { ...ids, ideas, waiting: session.body.sessionId };
 }
 
-/** Shows the harness's throwaway folder as a Mac's Home in everything the page reads. */
+/**
+ * Shows the harness's throwaway folder as a Mac's Home in everything the page reads, and maps
+ * it back in what the page asks.
+ */
 async function placeholderHome(page: Page) {
   // The changes stream never ends, so it passes untouched; it names no folder.
   const reads = (url: URL) =>
     url.pathname.startsWith("/api/") && url.pathname !== "/api/events";
   await page.route(reads, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
-    const response = await route.fetch();
+    // A read that names a placeholder folder, as the folder picker's next step does, asks the
+    // Host for the real one.
+    const url = route
+      .request()
+      .url()
+      .replaceAll(encodeURIComponent(PLACEHOLDER_HOME), encodeURIComponent(h.root))
+      .replaceAll(PLACEHOLDER_HOME, h.root);
+    const response = await route.fetch({ url });
     const type = response.headers()["content-type"] ?? "";
     if (!type.includes("application/json")) return route.fulfill({ response });
     const body = (await response.text()).replaceAll(h.root, PLACEHOLDER_HOME);
