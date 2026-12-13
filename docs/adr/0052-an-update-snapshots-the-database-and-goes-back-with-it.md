@@ -20,6 +20,11 @@ was missing was a way back.
   could miss it. A new install, or a database already up to date, takes none. When the Snapshot
   can't be written, nothing migrates and the server doesn't start: migrating with no way back is
   what this decision exists to prevent.
+- **A database newer than the code is refused** (ticket 330). When `user_version` is above
+  the number of migrations the code knows, the Store throws before any Snapshot or migration,
+  naming both schemas, `backups/` and docs/setup.md, and the server prints that one line and
+  exits 1. Not a read-only mode: every page writes, and a half-working app is worse than a
+  clear stop. The phone shows the Host as unreachable (ADR 0040); the log says why.
 - **An Update that doesn't answer goes back, code and data together** (ticket 331). Before,
   the updater went back only when the build or tests failed; a restart that didn't answer left
   the new code in place. Now, when the restarted server doesn't answer within 60 seconds (it
