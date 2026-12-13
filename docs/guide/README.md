@@ -1,0 +1,14 @@
+# User guide
+
+How to use k-factory from your phone, one page per thing you do, most frequent first after the
+first day. To install it on your Mac, see [setup](../setup.md); the words used here are defined
+in the [glossary](../../GLOSSARY.md).
+
+1. [First day](first-day.md): from the address setup prints to your first Grill.
+2. [Check](check.md): does anything need me, and is the work moving?
+3. [Answer](answer.md): reply to a Session that is Waiting.
+4. Review (coming): see what an agent did, and whether it is good.
+5. Steer (coming): move an Idea to its next Stage, or start one.
+6. Capture (coming): add an Idea before it is forgotten.
+7. Intervene (coming): close a Session, Carry on, or rescue its work.
+8. Configure (coming): tune Stages, Prompts, Routes and defaults.
