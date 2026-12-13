@@ -419,11 +419,12 @@ const SECTIONS = {
       "I read the glossary and the Idea's Issue. First question:\n\n**Where should Share sheet live?**\n\n- On each Idea's sheet, beside its Issue\n- In the TopBar, for the whole Workspace\n\nMy recommendation: the Idea's sheet, since what you share is one Idea.",
     ),
   ],
-  // 45 turns, `made-up question 1` to `made-up question 45`, enough for three pages.
+  // 45 turns, `made-up question 1` to `made-up question 45`, enough for three pages; each
+  // answer short enough that the last question and its answer fit a phone's Reading view.
   many: () =>
     Array.from({ length: 45 }, (_, n) => [
       userEntry(`made-up question ${n + 1}`),
-      assistantEntry(`Made-up answer ${n + 1}:${" more made-up words".repeat(80)}`),
+      assistantEntry(`Made-up answer ${n + 1}:${" more made-up words".repeat(60)}`),
     ]).flat(),
 };
 
