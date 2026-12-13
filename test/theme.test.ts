@@ -88,6 +88,7 @@ describe("depth comes from the elevation tokens", () => {
   /** What floats, where it is drawn, and its level. */
   const FLOATING = [
     { file: "components/ui/sheet.tsx", slot: "sheet-content", level: "overlay" },
+    { file: "components/ui/drawer.tsx", slot: "drawer-popup", level: "overlay" },
     { file: "components/ui/dialog.tsx", slot: "dialog-content", level: "overlay" },
     {
       file: "components/ui/alert-dialog.tsx",

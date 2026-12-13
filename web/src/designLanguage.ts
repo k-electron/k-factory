@@ -170,7 +170,12 @@ export const ICON_ROWS = [
   { thing: "Host unreachable", icons: ["ServerOff"] },
   { thing: "Ticket done / open", icons: ["CircleCheck", "CircleDashed"] },
   { thing: "Carry on", icons: ["RotateCcw"] },
-  { thing: "Recover / Save to a branch", icons: ["LifeBuoy", "GitBranch"] },
+  { thing: "Recover / a branch", icons: ["LifeBuoy", "GitBranch"] },
+  {
+    thing: "PR open / merged / closed",
+    icons: ["GitPullRequest", "GitMerge", "GitPullRequestClosed"],
+  },
+  { thing: "Opens GitHub in a new tab", icons: ["ExternalLink"] },
   { thing: "Terminal view / Reading view", icons: ["SquareTerminal", "BookOpen"] },
   { thing: "Start Session / Close Session", icons: ["Play", "Square"] },
   { thing: "Settings / Workspace settings", icons: ["Settings", "SlidersHorizontal"] },

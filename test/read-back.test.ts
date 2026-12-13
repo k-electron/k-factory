@@ -213,9 +213,10 @@ test("a sync of an unchanged repo costs no rate limit", async () => {
   const calls = h.ghCalls().length;
   await sync();
   const reads = h.ghCalls().slice(calls);
-  // The Issues once, then each open Idea's Tickets (#90): every one unchanged, so each is a 304.
+  // The Issues once, then each open Idea's Tickets (#90) and the pull request closing it (ticket
+  // 456): every one unchanged, so each is a 304.
   const issueReads = reads.filter(
-    (call) => !/sub_issues|dependencies/.test(call.args[1] ?? ""),
+    (call) => !/sub_issues|dependencies|timeline|pulls/.test(call.args[1] ?? ""),
   );
   expect(issueReads.map((call) => call.status)).toEqual([304]);
   expect(reads.every((call) => call.status === 304)).toBe(true);

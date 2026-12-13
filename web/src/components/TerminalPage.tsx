@@ -26,6 +26,7 @@ import {
   onPromptTyped,
   openingView,
   showView,
+  workspaceOpenedHere,
 } from "../sessionView";
 import {
   setSmartTyping,
@@ -96,12 +97,15 @@ export function TerminalPage({
   const session = state.sessions.find((s) => s.id === sessionId);
   // Opened by a Move, the page names its Idea before the state has the new Session (ticket 189).
   const [openedFor] = useState(ideaOpenedHere);
+  // Opened as a Workspace Session, such as Skills setup's, the page knows its Workspace too.
+  const [openedIn] = useState(workspaceOpenedHere);
   const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
   const stage = state.stages.find((s) => s.id === session?.stageId);
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
-  const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? undefined;
-  const ownWorkspace = session?.workspaceId
-    ? state.workspaces.find((w) => w.id === session.workspaceId)
+  const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? openedIn;
+  const ownWorkspaceId = session ? session.workspaceId : openedIn;
+  const ownWorkspace = ownWorkspaceId
+    ? state.workspaces.find((w) => w.id === ownWorkspaceId)
     : undefined;
   // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
   // does closing it here, in place of the Session's entry (Storyboard 11, step 3).

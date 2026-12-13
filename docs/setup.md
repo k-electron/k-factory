@@ -14,10 +14,11 @@ brew install tmux gh
 - **Tailscale**: the Mac app, signed in to your tailnet, with HTTPS certificates turned on for
   the tailnet (admin console, DNS, HTTPS Certificates).
 - **Claude Code**: `claude` on your PATH and signed in (run `claude` once). k-factory runs
-  your own Claude Code and leaves its updates to it. CI checks k-factory against one pinned
-  Claude Code release (ADR 0053); install and `k-factory status` show your version beside it,
-  and the update log notes when they differ. A newer Claude Code usually works; if a Session
-  won't start after Claude Code updates, the pinned release is the one known to work.
+  your own Claude Code for every Session and leaves its updates to it; it installs no copy of
+  its own (ADR 0054). CI checks k-factory against one pinned Claude Code release (ADR 0053);
+  install and `k-factory status` show your version beside it. A newer Claude Code is expected
+  and gets no warning; if a Session won't start after Claude Code updates, the pinned release
+  is the one known to work.
 - **GitHub CLI**: `gh auth login`. k-factory uses it to open each Idea's Issue in its
   Workspace's repo, and install stops if `gh` isn't signed in.
 
