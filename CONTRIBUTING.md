@@ -9,7 +9,8 @@ scripts/bootstrap.sh     # once, and after .node-version, packageManager or
                          # scripts/osv-scanner.sha256 change (also fetches OSV-Scanner)
 . scripts/env.sh         # in each shell: puts .runtime/bin first on PATH
 pnpm install
-pnpm test:e2e:install    # once: Playwright's browser, into .runtime/
+pnpm test:e2e:install    # once: Playwright's Chromium, and WebKit for the
+                         # Storyboard walks, into .runtime/
 git config core.hooksPath .githooks   # runs pnpm check:changed before each push
 ```
 
@@ -31,8 +32,10 @@ Host dependencies for development: tmux and git.
   run that waits says so.
 - `pnpm check:all`: `pnpm check`, then the browser tests. On the pull request GitHub CI runs
   the browser tests the change can affect (ticket 311), and on `main` every one.
-- `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright.
-  Needs `pnpm test:e2e:install` once.
+- `pnpm test:e2e`: builds, then drives the UI on a phone and on desktop with Playwright, and
+  walks each Storyboard (ADR 0048) in WebKit at an iPhone's size too. Needs
+  `pnpm test:e2e:install` once; without WebKit it says so and walks in Chromium only, and
+  GitHub's run walks in both.
 - `pnpm ci:local`: by hand, everything the CI and OSV-Scanner workflows run: the lockfile
   check, lint, typecheck, the unit tests, the browser tests and OSV-Scanner over
   `pnpm-lock.yaml` (an accepted finding goes in `osv-scanner.toml`). It fails when any step

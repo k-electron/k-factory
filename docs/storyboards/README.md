@@ -10,7 +10,8 @@ says which.
 Each Storyboard is one file, `NN-slug.md`: the Intent's number in two digits, then a slug of its
 name. It follows [the template](template.md). A link below whose file isn't written yet is the
 file the Storyboard will have; the ticket beside it draws it. The walk that steps through it on a
-phone is `e2e/storyboard-NN-slug.spec.ts`.
+phone is `e2e/storyboard-NN-slug.spec.ts`: one call to the walk helper, `e2e/storyboard.ts`,
+with the steps and budget of its as-built column. Storyboard 18 is the worked example.
 
 ## Intents
 
