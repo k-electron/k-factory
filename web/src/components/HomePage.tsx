@@ -162,7 +162,7 @@ export function HomePage({ state }: { state: AppState }) {
                           {workspace.name}
                         </ButtonCardTrigger>
                         {workspace.missing ? (
-                          <Badge variant="destructive">Missing</Badge>
+                          <Badge variant="attention">Missing</Badge>
                         ) : null}
                       </CardTitle>
                       <NeedsYouWords
