@@ -52,8 +52,6 @@ export class IssueSync {
   private readonly queue = new Map<string, Promise<void>>();
   /** Issues being opened, by Idea. */
   private readonly opening = new Map<string, Promise<void>>();
-  /** Issues of deleted Ideas not yet closed, as `folder#number`, which reads pass over. */
-  private readonly retiring = new Set<string>();
   /** A sync queued that hasn't started, by Workspace, which later asks join. */
   private readonly syncQueued = new Map<string, Promise<void>>();
 
@@ -113,18 +111,25 @@ export class IssueSync {
     return this.close(idea.workspaceId, issue);
   }
 
-  /** Closes the Issue of a deleted Idea as not planned, after the Workspace's earlier jobs. */
+  /**
+   * Closes the Issue of a deleted Idea as not planned, after the Workspace's earlier jobs. The
+   * Issue is kept as retired in the store until the close goes through, so reads pass over it
+   * and each sync tries again, across a restart too (ticket 332).
+   */
   private close(workspaceId: string, issue: IssueRef): Promise<void> {
-    const key = `${issue.folder}#${issue.number}`;
-    this.retiring.add(key);
-    return this.enqueue(workspaceId, async () => {
-      const failed = await this.github.placeIssue(issue, {
-        stage: null,
-        done: true,
-        notPlanned: true,
-      });
-      if (failed) console.error(`Issue #${issue.number}: ${failed.error}`);
-    }).finally(() => this.retiring.delete(key));
+    this.store.retireIssue(workspaceId, issue);
+    return this.enqueue(workspaceId, () => this.closeRetired(issue));
+  }
+
+  /** Closes a retired Issue as not planned, and forgets it once GitHub has. */
+  private async closeRetired(issue: IssueRef): Promise<void> {
+    const failed = await this.github.placeIssue(issue, {
+      stage: null,
+      done: true,
+      notPlanned: true,
+    });
+    if (failed) console.error(`Issue #${issue.number}: ${failed.error}`);
+    else this.store.forgetRetiredIssue(issue);
   }
 
   /**
@@ -157,10 +162,15 @@ export class IssueSync {
       } else {
         const open = this.openIdeas(workspaceId);
         if ("issues" in issues) {
+          const retired = this.store.retiredIssues(workspaceId);
           const kept = issues.issues.filter(
-            (issue) => !this.retiring.has(`${folder}#${issue.number}`),
+            (issue) =>
+              !retired.some(
+                (each) => each.folder === folder && each.number === issue.number,
+              ),
           );
           reconcile(this.store, workspaceId, kept);
+          for (const issue of retired) await this.closeRetired(issue);
         }
         const now = this.openIdeas(workspaceId);
         const parents = new Set(now.map((idea) => idea.parentId));
