@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { answerFinish } from "./session.ts";
+import { untilSheetRests } from "./sheet.ts";
 
 let h: Harness;
 
@@ -34,11 +35,55 @@ async function workspaceWithIdea(stageName?: string) {
   return ws.body.id;
 }
 
+/** Opens "Dark mode" at `place` and waits for its sheet to rest, so a Route tap lands (#425). */
 async function openIdea(page: Page, place: string) {
   await page
     .getByRole("region", { name: place })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
+  await untilSheetRests(page);
+}
+
+/**
+ * Plays the busy runner of #425 on the next sheet to open: a late frame holds its entrance still
+ * part-way up for a while, so a Route reads as resting where it is; at a press the entrance runs
+ * on, and the release lands where the Route was. Call it before the tap that opens the sheet.
+ */
+async function lateFrameAtOpen(page: Page) {
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const sheet = document.querySelector('[role="dialog"]');
+      if (!sheet) return;
+      observer.disconnect();
+      const entrance = sheet
+        .getAnimations({ subtree: true })
+        .filter(
+          (each) =>
+            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+        );
+      const slide = entrance.find(
+        (each) => (each.effect as KeyframeEffect | null)?.target === sheet,
+      );
+      if (!slide) return;
+      const heldAt = 0.7 * Number(slide.effect?.getComputedTiming().duration);
+      for (const each of entrance) {
+        each.currentTime = heldAt;
+        each.pause();
+      }
+      const frameLands = setTimeout(() => {
+        for (const each of entrance) each.play();
+      }, 2000);
+      document.addEventListener(
+        "pointerdown",
+        () => {
+          clearTimeout(frameLands);
+          for (const each of entrance) each.finish();
+        },
+        { capture: true, once: true },
+      );
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 /** The Route buttons in the open Idea sheet, in order. */
@@ -73,6 +118,18 @@ test("Finish takes the Idea to Done", async ({ page }) => {
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
+  await expect(page.getByRole("dialog")).toContainText("Done ·");
+});
+
+test("Finish still asks when a busy runner draws the sheet's entrance late (#425)", async ({
+  page,
+}) => {
+  const wsId = await workspaceWithIdea("Retro");
+  await page.goto(`${h.base}/w/${wsId}`);
+  await lateFrameAtOpen(page);
+  await openIdea(page, "Retro");
+  await routeButtons(page).filter({ hasText: "Finish" }).click();
+  await answerFinish(page);
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
 

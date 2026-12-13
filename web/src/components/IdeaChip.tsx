@@ -296,6 +296,26 @@ export function ParkedChip({
   );
 }
 
+/**
+ * An Idea just added from the capture (ticket 432, Storyboard 20, step 3): its chip as it sits in
+ * the Idea queue, uncoloured and not dragged, at rest (`shadow-resting`), that opens its sheet.
+ */
+export function AddedChip({ idea, onOpen }: { idea: Idea; onOpen: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-label={idea.title}
+      onClick={onOpen}
+      {...pressHandlers}
+      className={cn(CHIP, "decor-press decor-lift min-w-0 flex-1 shadow-resting")}
+    >
+      <span aria-hidden className="decor-glow" />
+      <ChipFace idea={idea} flow={null} running={false} finished={false} />
+    </Button>
+  );
+}
+
 function ChipFace({
   idea,
   flow,
