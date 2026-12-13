@@ -31,10 +31,9 @@ import { HostButton } from "./HostWait";
  * opening on the first (Grill, the main one), and one Start whose words follow the pick. The
  * Flows are a set that grows, past about ten at three times their number, so they are picked
  * from one Combobox (ticket 438) and started by one button rather than a button each (design
- * language §2, the worked example; ADR 0047). With one Flow there is nothing to
- * pick, so only its Start shows. Picking stays on this Device and is live while the Host can't
- * be reached; Start waits for it (§3.3), and a failed start says why at Start and keeps the
- * pick (§3.10).
+ * language §2, the worked example; ADR 0047). With one Flow there is nothing to pick, so only
+ * its Start shows. Picking stays on this Device and is live while the Host can't be reached;
+ * Start waits for it (§3.3), and a failed start says why at Start and keeps the pick (§3.10).
  */
 export function FlowStart({
   idea,
