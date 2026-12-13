@@ -266,10 +266,11 @@ test("/capture opens the capture over Home, and Done leaves Home at / with nothi
   await expect(capture(page)).toBeVisible();
   await expect(field(page)).toBeFocused();
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.getByRole("heading", { name: "k-factory", level: 1 })).toBeAttached();
 
   await capture(page).getByRole("button", { name: "Done", exact: true }).click();
   await expect(capture(page)).toBeHidden();
+  // Under the capture was Home (the modal hides it from the accessibility tree till then).
+  await expect(page.getByRole("heading", { name: "k-factory", level: 1 })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
   // Back from Home goes where the Owner was before the bookmark, never into the capture.
   await page.goBack();

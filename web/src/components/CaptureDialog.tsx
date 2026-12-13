@@ -35,7 +35,7 @@ import { AddedChip } from "./IdeaChip";
 export const useCaptureStep = () => useStepHere("capture");
 
 /** The address that opens the capture over Home, for a bookmark or a home-screen shortcut. */
-export const CAPTURE_ADDRESS = "/capture";
+const CAPTURE_ADDRESS = "/capture";
 
 /**
  * Opens the capture where the app was opened at `/capture` (ticket 433, Storyboard 20, Outside

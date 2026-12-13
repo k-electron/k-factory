@@ -7,9 +7,9 @@ wherever the Owner is, in the same few taps, without leaving what they were look
 sets out the parts; the design language (`docs/design-language.md`) and the UX philosophy
 (`docs/ux-principles.md`) are the rules each part answers to.
 
-**Status:** as designed (gaps open). From Home it is built and walked (#432): the TopBar's Add
-Idea, the Dialog and the added chips; `/capture` (#433) and the Session page's More (#434) are to
-come. #369's grill
+**Status:** as designed (gaps open). From Home and from the bookmark it is built and walked: the
+TopBar's Add Idea, the Dialog and the added chips (#432), and `/capture` opening the Dialog over
+Home (#433); the Session page's More (#434) is to come. #369's grill
 (`docs/grills/2026-12-13-capture-from-anywhere.md`) settled what this left open: `/capture` is the
 Dialog's address over Home, the Select's likely Workspace, Home's TopBar Add going to Add Idea
 rather than New Workspace, and More arriving on the Session page with Add Idea… as its first row.
@@ -126,10 +126,11 @@ unchanged, under the Dialog.
 
 | Step | As built                                                            | As designed                                                                   | Ticket     |
 | ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| 1    | No Add Idea in the Session page's More; `/capture` opens plain Home | Add Idea… in the Session page's More; `/capture` opens the Dialog over Home   | #434, #433 |
+| 1    | No Add Idea in the Session page's More                              | Add Idea… in the Session page's More                                          | #434       |
 | 1    | Home's TopBar holds a filled `+ Workspace`, Home's one default      | New Workspace under the cards; Home's TopBar with Settings and Add Idea alone | #260       |
 
 ## The walk
 
 `e2e/storyboard-20-capture-from-anywhere.spec.ts`, one walk per way in. From Home: 2 taps, at the
-budget; its first step's default is still `+ Workspace` (gap 260).
+budget; its first step's default is still `+ Workspace` (gap 260). From the bookmark: 1 tap, at the
+budget, landing at `/` with the Dialog over Home.
