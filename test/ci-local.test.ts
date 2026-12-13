@@ -116,14 +116,27 @@ describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
     expect(suites.map((command) => command.match(/--suite (\w+)/)?.[1])).toEqual([
       "unit",
       "e2e",
+      "iphone",
     ]);
     const everything = testPlan(null, { unit: {}, e2e: {} });
-    for (const suite of ["unit", "e2e"] as const)
-      checks.push(
-        (suiteCommand(everything, suite, "1/1") ?? [])
-          .filter((arg) => !arg.startsWith("--shard="))
-          .join(" "),
+    const command = (suite: "unit" | "e2e" | "iphone") =>
+      (suiteCommand(everything, suite, "1/1") ?? []).filter(
+        (arg) => !arg.startsWith("--shard="),
       );
+    checks.push(command("unit").join(" "));
+    // The e2e and iPhone jobs (ticket 391) split the browser suite by Playwright project:
+    // together they are every project, which `pnpm test:e2e` runs.
+    const browser = [command("e2e"), command("iphone")];
+    expect(browser.flat().filter((arg) => arg.startsWith("--project="))).toEqual([
+      "--project=phone",
+      "--project=desktop",
+      "--project=iphone",
+    ]);
+    for (const each of browser)
+      expect(each.filter((arg) => !arg.startsWith("--project=")).join(" ")).toBe(
+        "pnpm test:e2e",
+      );
+    checks.push("pnpm test:e2e");
     const local = ciSteps("osv-scanner").map((step) =>
       [step.command, ...step.args].join(" "),
     );
