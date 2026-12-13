@@ -20,7 +20,7 @@
 - The terminal picture passed here and failed on GitHub CI, the same 12660 pixels each run: the
   Spec Prompt's long line wrapped one column sooner there, since the terminal's columns hang on
   the font's measured width. The scene now pictures Build's Prompt, whose lines stop short of the
-  edge.
+  edge, and allows the few hundred pixels by which its letters' edges still differ there.
 
 **What review found:** the ticket's Check page names the page title's count, which isn't built
 (ticket 172 builds it with the roll-up). The page describes the app as it is; ticket 172 adds the
