@@ -100,9 +100,12 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   sheets, full for dots, pills and counts. Nothing else.
 - **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
   a light and a dark value from Primer's own shadows (the Owner's "Shadows and shades", ADR 0048).
-  Nothing outside `components/ui/` names a shadow of its own: no Tailwind `shadow-sm` to
-  `shadow-2xl` and no arbitrary shadow. A shadow barely shows on a dark page, so in dark a surface
-  at `raised` or above also takes `shade-raised` as its face, and its height reads by tone as well.
+  Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
+  `shadow-2xl` and no arbitrary shadow. A control (a Button, a field, a Select's trigger, a
+  switch or toggle) is no surface above the page, so it stands flat, its edge its border, and a
+  selected one keeps its face, not a shadow. A shadow barely shows on a dark page, so in dark a
+  surface at `raised` or above also takes `shade-raised` as its face, and its height reads by
+  tone as well.
 
   | Token             | From Primer's            | For                                 |
   | ----------------- | ------------------------ | ----------------------------------- |
