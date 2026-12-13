@@ -127,8 +127,10 @@ the hairline says whether it is still working.
 
 ## The walk
 
-`e2e/storyboard-02-watch-a-session.spec.ts` (#289): lands on the board with a running Session,
-taps its chip, checks its latest reply in the sheet's first screen, opens the Session, holds the
-budget (1 tap to the glance, 2 to the Reading view), checks the primary action is in the first
-screen at each step and the title's crossing, and saves each step's picture in light and dark
-under the test output folder, never the repo. Until the gaps close it walks the as-built column.
+`e2e/storyboard-02-watch-a-session.spec.ts` (#289) walks the as-built column, at 2 taps: it lands
+on alpha's board with "Export to CSV" running at Build, taps its chip, and from the sheet (its
+default `Move to Review`, for Storyboard 6) taps History's Open terminal, which it holds below the
+first screen while #179 is open, to the Reading view, whose default is Send. It pictures each step
+in light and dark under the test output folder, never the repo. The glance at the latest reply in
+the sheet and the title's crossing come with the as-designed column (#179, #262): 1 tap to the
+glance, 2 to the Reading view.

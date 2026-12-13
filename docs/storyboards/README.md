@@ -11,7 +11,10 @@ Each Storyboard is one file, `NN-slug.md`: the Intent's number in two digits, th
 name. It follows [the template](template.md). A link below whose file isn't written yet is the
 file the Storyboard will have; the ticket beside it draws it. The walk that steps through it on a
 phone is `e2e/storyboard-NN-slug.spec.ts`: one call to the walk helper, `e2e/storyboard.ts`,
-with the steps and budget of its as-built column. Storyboard 18 is the worked example.
+with the steps and budget of its as-built column. Storyboard 18 is the worked example. A step may
+have the Owner type into a field, which is no tap (Storyboard 4's reply), and a walk may land on
+a place its setup makes, such as a Workspace's board; the made-up Workspaces, Ideas and Sessions
+the Storyboards were walked with are made in `e2e/storyboard-world.ts`.
 
 ## Intents
 
