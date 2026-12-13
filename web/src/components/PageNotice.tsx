@@ -8,7 +8,8 @@ import { usePresence } from "./presence";
  * A page notice's look and motion (design language 3.2, 3.10): a flat Alert band, in the
  * attention colour unless it is an offer, that slides in at `open` as it arrives and only fades
  * at `close` as it goes, then leaves the page. Where it sits is its place's call: the TopBar's
- * notice slot, or over the Reading view.
+ * notice slot, where it is a band the page's full width with square ends and its one border at
+ * its foot, and no shadow or shade (1.5, ticket 437); or over the Reading view, set in as a box.
  *
  * One page notice shows at a time, and losing the Host outranks every other: while the Host
  * can't be reached the rest fade away, and come back once it answers. A place with notices of
@@ -22,6 +23,7 @@ export function PageNotice<T>({
   outranked = false,
   role,
   tone = "attention",
+  band = true,
   className,
   children,
 }: {
@@ -35,6 +37,8 @@ export function PageNotice<T>({
   role?: "status";
   /** `neutral` for an offer, which needs nothing from the Owner soon (design language 1.1). */
   tone?: "attention" | "neutral";
+  /** Edge to edge under the TopBar; false for a notice set in over a view (Waiting's). */
+  band?: boolean;
   className?: string;
   /** Its icon, title and description, from what it is about, kept while it fades. */
   children: (about: T) => ReactNode;
@@ -49,7 +53,8 @@ export function PageNotice<T>({
       data-state={leaving ? "closed" : "open"}
       inert={leaving}
       className={cn(
-        "w-auto self-start data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)",
+        "self-start data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)",
+        band ? "w-full rounded-none border-x-0 border-t-0 bg-background" : "w-auto",
         tone === "attention" && "border-status-attention text-status-attention",
         className,
       )}
