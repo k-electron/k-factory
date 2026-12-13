@@ -223,7 +223,8 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
       .getByRole("region", { name: "Diagnose", exact: true })
       .getByRole("button", { name: "Dark mode" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
+  // The drop stays on the board (#94), on the tab picked, which its address keeps (ticket 401).
+  await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
 });
 
 test("a quick swipe over a chip on a phone moves nothing, and a short tap opens its sheet", async ({
