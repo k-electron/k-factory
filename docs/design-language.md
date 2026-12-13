@@ -200,7 +200,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
    3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
-   forward. A sheet or pane over a page is no page change. A sheet that shows another thing in
+   forward. A sheet or pane over a page is no page change: arriving at a sheet's address, as by
+   Up from a Session, the page crosses over first and the sheet slides up over it at `open` once
+   it has, so the crossover draws only the page (`afterPageChange`, ticket 422). A sheet that shows another thing in
    its place (a Child Idea's sheet opened from its parent's, the Recover pane from the Idea's
    details, ADR 0033) is a view change inside the sheet: the sheet stays put and its content
    slides as pages do, forward one way and Back the other, the outgoing at `close` and the
@@ -221,7 +223,8 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
     a real phone is held to 50. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
-    never from the page's load or from whenever the test looks.
+    never from the page's load or from whenever the test looks; a page change is counted until it
+    has crossed over (`longestBlockWhileCrossing`).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
@@ -407,7 +410,7 @@ that answer a question (three, nine at three times), so as a Select.
 | Combobox (Popover, Command)  | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
 | Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
 | Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools                                                   | More than two levels (13)                                    |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
@@ -449,14 +452,20 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   (ticket 401). The phone's Back always
   undoes the last step. Each place's parent: Home has none; Settings and a Workspace's board go
   up to Home; a sheet or pane goes to the page under it (an Idea's sheet to its board, Recover to
-  the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
+  the Idea's details, a Stage's editor to Settings); a Child Idea's sheet opened from its
+  parent's is a step over the parent's, so Back returns to it, and Close leaves both for the
+  board (ticket 403); a past conversation to Recover; the Design
   page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
   Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
   Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
   Session's page puts the new Session's page in its place (ticket 405).
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
-  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
-  needs the Owner.
+  meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts the
+  Sessions Waiting or with a Bell across every Workspace, with no prefix at 0, and the Place is
+  what the place's heading names: Home, the Workspace, the Idea (its sheet, Recover, a past
+  conversation, its Session), Workspace settings, Settings, the Stage, Design; a Workspace
+  Session's page, Skills setup (ticket 453). A Session's TopBar ends its title with the chip's
+  Waiting or Bell icon, named in words; a Bell clears as the page views it, so it shows Waiting.
 - **Sections of a long page.** A page the Owner comes to for one of many sections (the Design
   page) gives each section an address by its number, and its heading links to it. A Sections index
   of rows opens the page, each a link, under its part, with a filter (2, "Going into one of many
@@ -472,7 +481,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 | Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                       |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip; a count on the Flow tab, Workspace card and Home; page title; for Waiting, an Alert over the Reading view with Answer in terminal              |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Reading view        |
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                 |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                |
 | Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                             |
@@ -585,7 +594,12 @@ Every list, page and panel specifies:
 ### 3.8 Collections
 
 - Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
-- A Workspace card shows what needs the Owner first, then its counts.
+- A Workspace card shows what needs the Owner first, then its counts: one line under its name,
+  "1 Waiting · 1 Bell", each count of Sessions with its icon (1.7) in the Attention colour, and
+  no line when nothing needs the Owner (ticket 452). A Flow tab ends with the same words for its
+  line. A phone's board opens on the address's tab, else the line with a Session Waiting, else
+  one with a Bell, in the board's order, else the line that moved last; it never switches by
+  itself once open (ticket 452).
 - A create action sits under its list, in the thumb's reach (19).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
@@ -634,7 +648,7 @@ the browser for all this convenience features that need temporary storage."
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
-  stops are open per Workspace and Flow, the last view, a scroll
+  stops are open per Workspace and Flow, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;

@@ -7,7 +7,7 @@ import { worldOf } from "./storyboard-world.ts";
  * built: from the board, the chip at Review opens its sheet, whose first Route, `Merged →
  * Retro`, is its default. One tap to the verdict. The Route into the carried-on Session now and
  * then redraws the sheet before the page leaves it, a layout shift (gap 419, fixed in PR 420),
- * so the walk stops at the sheet until 419 is done; the way back waits on gaps 422 and 365.
+ * so the walk stops at the sheet until 419 is done; the way back waits on gap 365.
  */
 test.describe.configure({ timeout: 90_000 });
 
