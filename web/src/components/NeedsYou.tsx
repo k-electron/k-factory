@@ -21,6 +21,7 @@ import {
   needsYouCounts,
 } from "../attention";
 import { pressHandlers } from "../decoration";
+import { sessionLabel } from "../ending";
 import { navigate } from "../route";
 import { FlowDot } from "./FlowDot";
 
@@ -125,7 +126,6 @@ function NeedsYouItem({
   primary: boolean;
 }) {
   const { session, idea, workspace } = row;
-  const Icon = ATTENTION_ICONS[row.kind];
   const flow = state.flows.find((each) => each.id === idea?.flowId);
   const stage = state.stages.find((each) => each.id === session.stageId);
   const where = [stage ? `${stage.name} stage` : null, workspace.name]
@@ -145,8 +145,7 @@ function NeedsYouItem({
           <span data-idea-title={idea?.id} className="min-w-0 truncate">
             {idea ? idea.title : "Skills setup"}
           </span>
-          <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />
-          <span className="sr-only">{ATTENTION_WORDS[row.kind]}</span>
+          <RowMark row={row} />
         </ItemTitle>
         <ItemDescription className="truncate">{where}</ItemDescription>
       </ItemContent>
@@ -161,5 +160,24 @@ function NeedsYouItem({
         </Button>
       </ItemActions>
     </Item>
+  );
+}
+
+/**
+ * What a row's Session needs, beside its title: Waiting's or the Bell's icon in the Attention
+ * colour, with its words for a screen reader (1.7), or, for one that ended by itself, `Exited` or
+ * `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
+ */
+function RowMark({ row }: { row: NeedsYouRow }) {
+  if (row.kind === "ended")
+    return (
+      <span className="shrink-0 text-muted-foreground">{sessionLabel(row.session)}</span>
+    );
+  const Icon = ATTENTION_ICONS[row.kind];
+  return (
+    <>
+      <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />
+      <span className="sr-only">{ATTENTION_WORDS[row.kind]}</span>
+    </>
   );
 }
