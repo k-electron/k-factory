@@ -17,8 +17,8 @@ export interface IdeaSheetPlace {
   recover: (on: boolean) => void;
 }
 
-/** The history entry of a sheet opened from the board. */
-const FROM_BOARD = { from: "board" } as const;
+/** The history entry of a sheet opened from the board, as an Idea's or Workspace settings. */
+export const FROM_BOARD = { from: "board" } as const;
 
 /**
  * The Recover entry's mark: opened from the Idea's details, and whether those were opened from
