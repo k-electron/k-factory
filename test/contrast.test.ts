@@ -84,7 +84,12 @@ function contrast(one: string, other: string): number {
 }
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
-const MARKERS = ["--status-live", "--status-attention", "--status-danger"];
+const MARKERS = [
+  "--status-live",
+  "--status-attention",
+  "--status-danger",
+  "--status-done",
+];
 /**
  * Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included, and
  * the shades what floats and what sits in a well or band stand on (ticket 283).
