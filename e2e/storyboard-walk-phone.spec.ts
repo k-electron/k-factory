@@ -249,3 +249,26 @@ test("a gap seen only on a narrower phone holds there, and fails where the actio
     /One: Go, which moves on, shows in the first screen/,
   );
 });
+
+/** A dialog's own Button, as an AlertDialog's action draws it: its slot is the dialog's. */
+const dialogAction = (name: string, variant: string) =>
+  `<button data-slot="alert-dialog-action" data-variant="${variant}">${name}</button>`;
+
+test("a dialog's default action counts as the step's default, as an AlertDialog's Finish does", async ({
+  page,
+}) => {
+  await serve(
+    page,
+    `${ONE()}<main id="two" hidden><h1>Two</h1>${dialogAction("Finish", "default")}</main>`,
+  );
+  expect((await walk(page, TWO_STEPS, options())).taps).toBe(1);
+});
+
+test("a walk fails when a dialog's default action shows beside the primary", async ({
+  page,
+}) => {
+  await serve(page, ONE("", dialogAction("Aside", "default")) + TWO);
+  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
+    "One: Go is the one default action in the first screen",
+  );
+});

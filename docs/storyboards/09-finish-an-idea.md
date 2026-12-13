@@ -75,11 +75,11 @@ next Finish lands in view too.
 
 ## The moves
 
-| From step | To step | The Owner's action             | §1.6 rule                                                                                                                                                                                                             | Shared element (the thread)                                      | As built, if it differs                                                                                             |
-| --------- | ------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 1         | 2       | Tap the chip                   | The sheet opens over the board at `open` (rule 2, rule 5: a sheet over its page is no page change)                                                                                                                    | The chip's title becomes the header's title                      | Same                                                                                                                |
-| 2         | 3       | Finish, with a Session running | The AlertDialog opens at `open` (rule 2)                                                                                                                                                                              | The Idea's title in the AlertDialog's question                   | Same                                                                                                                |
-| 2 or 3    | 4       | Finish                         | The sheet closes at `close` (rule 2); 4: the chip glides from Retro's Stop into the Done fold by FLIP, as the fold opens by height at `close` (rule 1's one exception); 8: with reduced motion it crossfades in place | The chip itself: the same chip moves from the line into the fold | The sheet stays open on "Done"; Close shows the board, the fold folded; the chip shows only once the fold is opened |
+| From step | To step | The Owner's action             | §1.6 rule                                                                                                                                                                                                             | Shared element (the thread)                                      | As built, if it differs                                                                                                                                              |
+| --------- | ------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | 2       | Tap the chip                   | The sheet opens over the board at `open` (rule 2, rule 5: a sheet over its page is no page change)                                                                                                                    | The chip's title becomes the header's title                      | Same                                                                                                                                                                 |
+| 2         | 3       | Finish, with a Session running | The AlertDialog opens at `open` (rule 2)                                                                                                                                                                              | The Idea's title in the AlertDialog's question                   | Same                                                                                                                                                                 |
+| 2 or 3    | 4       | Finish                         | The sheet closes at `close` (rule 2); 4: the chip glides from Retro's Stop into the Done fold by FLIP, as the fold opens by height at `close` (rule 1's one exception); 8: with reduced motion it crossfades in place | The chip itself: the same chip moves from the line into the fold | The sheet stays open on "Done", shorter, its top edge dropping (a layout shift); Close shows the board, the fold folded; the chip shows only once the fold is opened |
 
 **One thread:** the chip opens the sheet, the sheet names the Idea in the AlertDialog, and the same
 chip lands in the Done fold. **The outcome lands:** the board shows where the Idea went, the Done
@@ -110,11 +110,15 @@ fold open on it, and the Done Idea's sheet offers the way back (§3.3, Finished)
 | 2    | Done is the last of a flat list of every Stage                       | Finish the default at Retro; Done at Move to's foot elsewhere      | #254       |
 | 3    | `Stop its Sessions` reads as stopping without finishing              | `Finish and stop Sessions`, and a line saying what's still running | #366       |
 | 4    | The sheet stays open on "Done"; the chip lands in a folded Done fold | The sheet closes, the fold opens and the chip glides into it       | #366       |
+| 3, 4 | The sheet shrinks on Finish and empties as it closes, moving its top | A sheet slides away whole, its top edge never jumping              | #191       |
 | 4    | A Done Idea's sheet offers no Move back                              | `Move back to Retro`, its one Move                                 | #366       |
 
 ## The walk
 
-`e2e/storyboard-09-finish-an-idea.spec.ts` (#290): the chip, the sheet (Finish default), the
-AlertDialog with its three Buttons, the board with the chip in the opened Done fold, and the Done
-Idea's sheet offering Move back to Retro. Its budget: 2 taps to finished and seen, 3 with a Session running. Each step's
-picture, light and dark, goes to the test output folder, never the repo.
+`e2e/storyboard-09-finish-an-idea.spec.ts` (#290) walks it as built on a phone, light and dark:
+the chip at Retro on Small, its sheet's `Finish` (default), and the AlertDialog for its running
+Session, whose `Finish` is its default. Two taps to the dialog. Its Finish, the third, leaves the
+sheet open on Done, shorter, its top edge dropping, a layout shift (#191; as designed the sheet
+closes, #366), so the walk stops at the dialog until those are done; then it walks the sheet's
+close and the chip in the opened Done fold. Each step's picture, light and dark, goes to the test
+output folder, never the repo.

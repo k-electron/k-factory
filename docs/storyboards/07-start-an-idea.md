@@ -119,22 +119,25 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 
 ## Gaps
 
-| Step | As built                                                           | As designed                                                                  | Ticket |
-| ---- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------ |
-| 1    | A drop from the queue onto a Stop stays on the board               | It lands in the Session it opens                                             | #180   |
-| 1    | Nothing says a queued Idea can be dragged                          | The queue says it once                                                       | #176   |
-| 1    | The queue's rows flat                                              | Its chips at `shadow-resting`                                                | #351   |
-| 2    | A Stage Select at the same level as Start, also Moving the Idea    | Move to one level down, under Start                                          | #254   |
-| 2    | An open "Add a decision" form in a queued Idea's sheet             | Add decision, one Button and a Dialog                                        | #255   |
-| 2    | The Issue is a text field                                          | An Issue row that opens it on GitHub                                         | #256   |
-| 2    | Recover offered on an Idea that never had a Session                | No Recover until there is something to recover                               | #257   |
-| 3    | The list at shadcn's `shadow-md`                                   | `shadow-floating`                                                            | #283   |
-| 4    | The TopBar's arrow goes to the board; no Flow colour on the TopBar | Up returns to the sheet; the TopBar shows the chip face in its Flow's colour | #262   |
-| 5    | Back on the board, the chip is just there                          | It glides from the Idea queue to its Flow's first Stop, once                 | #365   |
+| Step | As built                                                        | As designed                                                  | Ticket |
+| ---- | --------------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| 1    | A drop from the queue onto a Stop stays on the board            | It lands in the Session it opens                             | #180   |
+| 1    | Nothing says a queued Idea can be dragged                       | The queue says it once                                       | #176   |
+| 1    | The queue's rows flat                                           | Its chips at `shadow-resting`                                | #351   |
+| 2    | A Stage Select at the same level as Start, also Moving the Idea | Move to one level down, under Start                          | #254   |
+| 2    | An open "Add a decision" form in a queued Idea's sheet          | Add decision, one Button and a Dialog                        | #255   |
+| 2    | The Issue is a text field                                       | An Issue row that opens it on GitHub                         | #256   |
+| 2    | Recover offered on an Idea that never had a Session             | No Recover until there is something to recover               | #257   |
+| 3    | The list at shadcn's `shadow-md`                                | `shadow-floating`                                            | #283   |
+| 2, 4 | Start now and then redraws the sheet before the page leaves it  | The sheet holds still until the page crosses                 | #419   |
+| 4    | No Flow colour on the TopBar                                    | The TopBar shows the chip face in its Flow's colour          | #262   |
+| 5    | Back on the board, the chip is just there                       | It glides from the Idea queue to its Flow's first Stop, once | #365   |
 
 ## The walk
 
-`e2e/storyboard-07-start-an-idea.spec.ts` (#290): the queued chip, its sheet (Flow and Start in the
-first screen), Start Grill into its Session, and back to the board (the chip glides onto Grill's
-line). Its budget: 2 taps into the Session, 4 for another Flow. Each step's picture, light and
-dark, goes to the test output folder, never the repo.
+`e2e/storyboard-07-start-an-idea.spec.ts` (#290) walks it as built on a phone, light and dark:
+the queued Idea opens its sheet, whose Flow picker shows Grill and whose `Start Grill` is its one
+default Button. One tap to Start. Start into the first Session now and then redraws the sheet
+before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419 is
+done; then it takes Start into the Terminal view, 2 taps. The way back waits on #422 and #365.
+Each step's picture, light and dark, goes to the test output folder, never the repo.
