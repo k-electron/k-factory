@@ -13,8 +13,13 @@ outcomes (principle 25).
 
 **Went badly**
 
-- Nothing much. The two drag tests that asserted the old outcome (#94's "the board stays put")
-  were the Red, rewritten to the new outcome rather than added beside it.
+- The two drag tests that asserted the old outcome (#94's "the board stays put") were the Red,
+  rewritten to the new outcome rather than added beside it. But the neighbours were picked by
+  name, and GitHub's run found three more that dropped onto a Stage and waited on the board:
+  ticket 188's glide checks and #97's keyboard drop. The keyboard drop now follows into Retro's
+  Session and back. The glide checks leave the Session out of the Move's answer so the board
+  stays in view, as the Pipeline beside a terminal does; dropping onto the Idea queue instead
+  showed a small shift on a phone, which is the board queue's to look at, not this ticket's.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
@@ -35,3 +40,5 @@ No screenshot shows a drop. The branch and worktree go with the merge.
 
 - When a ticket says "one gesture, two outcomes", look for the parameter that makes the second
   outcome: removing it is the fix, and the tests that pin the old outcome are the Red.
+- Find the neighbours of a behaviour change by what the tests do (`grep` for the drag helpers),
+  not by their file names.
