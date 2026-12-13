@@ -24,7 +24,6 @@ import {
   lineToOpen,
   NO_FLOW_LINE,
 } from "../metro";
-import { landIn } from "../move";
 import { IDEA_QUEUE, isQueued } from "../place";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { BoardDrag } from "./BoardDrag";
@@ -215,8 +214,6 @@ export function Pipeline({
         stages={state.stages}
         lines={new Map(lines.map((line) => [lineKey(line), line]))}
         chipFlow={chipFlow}
-        // Beside a terminal, it switches to the Session a drop opens; the board stays put (#94).
-        land={currentIdeaId === undefined ? () => {} : landIn}
       >
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">

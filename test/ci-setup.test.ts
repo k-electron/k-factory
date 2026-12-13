@@ -1,0 +1,172 @@
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterAll, describe, expect, test } from "vitest";
+import { ROOT } from "./sources.ts";
+
+/**
+ * Tickets 496 and 489: a CI job fails only on what it checks. Unit and e2e jobs never run
+ * OSV-Scanner (its own workflow scans with Google's action), so a refused download of the
+ * scanner mustn't fail them; and the e2e job's `--with-deps` refreshes apt, so a third-party
+ * apt source on the runner that is down mustn't fail it either.
+ */
+const planted: string[] = [];
+afterAll(() => {
+  for (const root of planted) rmSync(root, { recursive: true, force: true });
+});
+
+const executable = (path: string, text: string) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  chmodSync(path, 0o755);
+};
+
+/**
+ * A checkout with bootstrap.sh and its pins, whose Node and pnpm are already in `.runtime/`
+ * (stand-ins), and a `curl` on PATH that is refused, as the runner's was: whatever bootstrap
+ * still downloads fails.
+ */
+function checkout(): { root: string; env: NodeJS.ProcessEnv } {
+  const root = mkdtempSync(join(tmpdir(), "bootstrap-"));
+  planted.push(root);
+  for (const file of [
+    "scripts/bootstrap.sh",
+    "scripts/osv-scanner.sha256",
+    ".node-version",
+  ]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    copyFileSync(join(ROOT, file), join(root, file));
+  }
+  copyFileSync(join(ROOT, "package.json"), join(root, "package.json"));
+  const version = readFileSync(join(ROOT, ".node-version"), "utf8").trim();
+  const pnpm = JSON.parse(
+    readFileSync(join(ROOT, "package.json"), "utf8"),
+  ).packageManager.slice("pnpm@".length);
+  const os = process.platform === "darwin" ? "darwin" : "linux";
+  const arch = process.arch === "arm64" ? "arm64" : "x64";
+  const node = join(root, ".runtime", `node-v${version}-${os}-${arch}`, "bin");
+  executable(join(node, "node"), `#!/bin/sh\necho v${version}\n`);
+  executable(join(node, "npm"), "#!/bin/sh\nexit 1\n");
+  executable(join(node, "npx"), "#!/bin/sh\nexit 1\n");
+  executable(
+    join(root, ".runtime/pnpm/node_modules/.bin/pnpm"),
+    `#!/bin/sh\necho ${pnpm}\n`,
+  );
+  const bin = join(root, "fake-bin");
+  executable(
+    join(bin, "curl"),
+    "#!/bin/sh\necho 'curl: (22) The requested URL returned error: 403' >&2\nexit 22\n",
+  );
+  return { root, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } };
+}
+
+const bootstrap = (args: string[]) => {
+  const { root, env } = checkout();
+  const run = spawnSync("sh", [join(root, "scripts/bootstrap.sh"), ...args], {
+    env,
+    encoding: "utf8",
+  });
+  return { root, run };
+};
+
+/** Every `scripts/bootstrap.sh` line in the workflows and the shared setup action. */
+function bootstrapLines(): string[] {
+  const files = [
+    ...readdirSync(join(ROOT, ".github/workflows")).map(
+      (name) => `.github/workflows/${name}`,
+    ),
+    ".github/actions/setup/action.yml",
+  ];
+  return files.flatMap((file) =>
+    readFileSync(join(ROOT, file), "utf8")
+      .split("\n")
+      .filter((line) => line.includes("scripts/bootstrap.sh"))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+}
+
+describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
+  test("bootstrap without the scanner installs Node and pnpm when the scanner's download is refused", () => {
+    const { root, run } = bootstrap(["--no-osv-scanner"]);
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+    expect(existsSync(join(root, ".runtime/bin/node"))).toBe(true);
+    expect(existsSync(join(root, ".runtime/bin/pnpm"))).toBe(true);
+    expect(
+      readdirSync(join(root, ".runtime")).filter((name) => name.startsWith("osv")),
+    ).toEqual([]);
+  });
+
+  test("bootstrap as the Owner runs it still fetches the scanner, and says so when it can't", () => {
+    const { run } = bootstrap([]);
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).toContain("downloading OSV-Scanner");
+  });
+
+  test("bootstrap refuses an argument it doesn't know", () => {
+    const { run } = bootstrap(["--no-scanner"]);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("--no-osv-scanner");
+  });
+
+  test("no CI job downloads the scanner it never runs", () => {
+    const lines = bootstrapLines();
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.filter((line) => !line.includes("--no-osv-scanner"))).toEqual([]);
+  });
+
+  test("the e2e job keeps only Ubuntu's own apt sources before Playwright refreshes apt", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    const e2e = workflow.split("\n  e2e:\n")[1]?.split(/\n {2}\S/)[0] ?? "";
+    const sources = e2e.indexOf("- run: sudo scripts/ci-apt-sources.sh");
+    const deps = e2e.indexOf("- run: pnpm test:e2e:install --with-deps");
+    expect(sources).toBeGreaterThan(-1);
+    expect(deps).toBeGreaterThan(sources);
+  });
+  test("the apt-sources step sets aside every source but Ubuntu's own archive", () => {
+    const root = mkdtempSync(join(tmpdir(), "apt-sources-"));
+    planted.push(root);
+    const lists = join(root, "sources.list.d");
+    const aside = join(root, "aside");
+    mkdirSync(lists);
+    writeFileSync(
+      join(lists, "ubuntu.sources"),
+      "# See http://help.ubuntu.com/community/UpgradeNotes\nTypes: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: resolute\n",
+    );
+    // GitHub's runner image names its mirrors in a list outside sources.list.d (the failed job's
+    // log reads "Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist").
+    writeFileSync(
+      join(lists, "ubuntu-mirrors.sources"),
+      "Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: resolute resolute-updates\n",
+    );
+    writeFileSync(
+      join(lists, "microsoft-prod.list"),
+      "deb [arch=amd64] https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n",
+    );
+    writeFileSync(
+      join(lists, "docker.list"),
+      "deb https://download.docker.com/linux/ubuntu resolute stable\n",
+    );
+    const run = spawnSync("sh", [join(ROOT, "scripts/ci-apt-sources.sh"), lists, aside], {
+      encoding: "utf8",
+    });
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+    expect(readdirSync(lists).sort()).toEqual([
+      "ubuntu-mirrors.sources",
+      "ubuntu.sources",
+    ]);
+    expect(readdirSync(aside).sort()).toEqual(["docker.list", "microsoft-prod.list"]);
+  });
+});
