@@ -45,6 +45,8 @@ The History keeps the Route's name.
 - **With a keyboard**, focus a chip, press Space to pick it up, the arrow keys to go stop to
   stop, and Space to drop it; Escape puts it back. A screen reader hears what each drop would
   do.
+- A drop that opens a Session takes you into it, with its Prompt typed, as the sheet's Moves
+  do; Back returns to the board. A drop that opens none leaves you on the board.
 - Dropping a chip on the **Idea queue** takes it back off the Pipeline.
 
 ## Finish an Idea
