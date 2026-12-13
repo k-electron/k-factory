@@ -20,6 +20,10 @@
 - The Storyboard tickets (#285 to #288) add files without walks while the check asks every
   Storyboard for one; the check names the walks still to come by ticket, and #293 removes the list.
 
+- The motion source scan went red on this branch when the Design page's note named a whole-property
+  animation in words, and nothing ran it until the push's blast-radius plan did; the note was
+  reworded, the scan left as it is.
+
 **What review found**
 
 - Standards: the Design page named its three parts again beside `SPECIMEN_PARTS` (fixed); a
