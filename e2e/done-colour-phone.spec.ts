@@ -79,7 +79,7 @@ test("a running Session's dot is Live and a Finished Session's ring is Done", as
     .toBe(live);
 
   await running.click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page, "Finish");
   await expect

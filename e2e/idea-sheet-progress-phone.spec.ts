@@ -111,11 +111,12 @@ test("a folded Children list stays folded on this Device", async ({ page }) => {
     "aria-expanded",
     "false",
   );
-  // Folded, Children is one row, and Progress sits under the Moves, never above them.
+  // Folded, Children is one row, and Progress sits under the Moves, never above them: a queued
+  // Idea's Moves are its Start, as its Move to sits under its fields (ticket 254).
   const top = async (name: RegExp) =>
     (await sheet.getByRole("button", { name }).boundingBox())?.y ?? 0;
   expect(await top(/^Children/)).toBeGreaterThan(
-    (await sheet.getByLabel("Stage").boundingBox())?.y ?? 0,
+    (await sheet.getByRole("group", { name: "Routes" }).boundingBox())?.y ?? 0,
   );
   expect(await top(/^Children/)).toBeLessThan(
     (await sheet.getByLabel("Title").boundingBox())?.y ?? 0,

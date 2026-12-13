@@ -57,12 +57,16 @@ test("a failed add keeps the Idea's title, its focus, and says why", async ({ pa
   await expect(field).toBeFocused();
 });
 
-test("a failed Move from the Stage picker says why in the sheet", async ({ page }) => {
+test("a failed Move from Move to says why in the sheet", async ({ page }) => {
   const sheet = await openIdea(page);
   await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
-  await sheet.getByLabel("Stage").click();
+  await sheet.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
-  await expectCalloutAt(page, sheet.getByLabel("Stage"), WHY);
+  await expectCalloutAt(
+    page,
+    sheet.getByRole("combobox", { name: "Move to: moves the Idea" }),
+    WHY,
+  );
 });
 
 test("a failed title save keeps the new title and says why", async ({ page }) => {

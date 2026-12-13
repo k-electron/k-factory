@@ -93,7 +93,12 @@ test("an Idea's chip names its Flow, and the board opens on the Flow it moved to
   const chip = stop(page, "Grill").getByRole("button", { name: /Search/ });
   await expect(chip).toHaveAccessibleDescription(/Grill/);
   await chip.click();
-  await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  // The detour leads Move to's list, past the first two Routes (ticket 254).
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox", { name: "Move to: moves the Idea" })
+    .click();
+  await page.getByRole("option", { name: /^Too big: chart a map/ }).click();
   // The Move opens the terminal; Up goes to the Idea's sheet (ticket 400), and closing it shows
   // the board on the line it moved to.
   await page.getByRole("button", { name: "Back" }).click();

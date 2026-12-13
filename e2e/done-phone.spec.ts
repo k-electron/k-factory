@@ -36,7 +36,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
     .getByRole("region", { name: "Retro" })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
@@ -75,7 +75,7 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
   await page.goto(`${h.base}/w/${ws.body.id}`);
 
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await expect(page.getByRole("option", { name: "Grill" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -85,7 +85,7 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
     .getByRole("region", { name: "Grill" })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect
