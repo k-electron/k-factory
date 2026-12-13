@@ -1,4 +1,4 @@
-# 55. An Idea's pull request is the one that closes its Issue, read from the Issue's timeline
+# 56. An Idea's pull request is the one that closes its Issue, read from the Issue's timeline
 
 Ticket 456, under #179; grill `docs/grills/2026-12-13-idea-sheet-leads.md`, question 1;
 Storyboard 5, steps 2 and 4. The Idea sheet's On GitHub rows show the branch and the PR of the
