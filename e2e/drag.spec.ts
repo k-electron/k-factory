@@ -161,7 +161,7 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   expect((await darkMode()).stageId).toBe(diagnose.stageIds[0]);
   // The drop opens the Stage's Session and lands in it, as a Route does (ticket 180); Back
   // returns to the board.
-  await expect(page).toHaveURL(`${h.base}/terminal/${await sessionOfDarkMode()}`);
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/w/${wsId}`);
   await expect(
@@ -206,7 +206,7 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   await expect(pill(grill, "Build")).not.toHaveAttribute("data-dimmed");
   await drop("Changes requested → Build");
   // The Move opens Build's Session and lands in it (ticket 180); back on the board, nothing is lit.
-  await expect(page).toHaveURL(`${h.base}/terminal/${await sessionOfDarkMode()}`);
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
   await page.goBack();
   await expect(pill(grill, "Review")).not.toHaveAttribute("data-dimmed");
   await expect(pill(grill, "Spec")).not.toHaveAttribute("data-reachable");
@@ -242,7 +242,7 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   await expect.poll(async () => (await darkMode()).flowId).toBe(diagnose.id);
   // The drop lands in the Session it opened (ticket 180), and Back returns to the board on the
   // tab picked, which its address keeps (ticket 401).
-  await expect(page).toHaveURL(`${h.base}/terminal/${await sessionOfDarkMode()}`);
+  await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/w/${wsId}?flow=${diagnose.id}`);
   await expect(
