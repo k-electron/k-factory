@@ -15,7 +15,11 @@
 
 **What review found**
 
-- See the PR's Review section.
+- A `VACUUM INTO` cut short (a full disk) would have left a file named like a Snapshot, which a
+  later go-back could have put in place of the Owner's data. The copy is now written under a
+  `.partial` name and renamed once whole. Clearing that leftover then threw where the folder
+  couldn't be made, hiding the reason; the existing test caught it before the push.
+- Exports and parameters nothing used yet were cut.
 
 **UX drift:** none; no screen changes.
 
