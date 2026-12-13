@@ -1,0 +1,41 @@
+# Retro: issue 476, no text under 12 px, one code-block style, the terminal's font from its token, one overlay (this PR)
+
+Third ticket of #182, grilled with #183 in `docs/grills/2026-12-13-colour-and-components.md`
+(questions 2, 7, 8 and 9).
+
+**Went well**
+
+- Each rule is a source scan, so the tests are cheap and hold the rule from now on: an arbitrary
+  text size under 12 px fails the theme test; the code block is one selector list naming both
+  `.code-block` and `.markdown pre`, so the two can't drift; the terminal must read
+  `--font-mono` and name no font of its own.
+- The terminal's font helper takes the token's stack and gives the font, the fallback (the same
+  stack without its first family) and the probe, so ADR 0021's wait-for-the-font still works and
+  the list lives in one place.
+
+**Went badly**
+
+- `--font-mono` sits in `@theme inline`; the built CSS had to be checked to be sure the variable
+  reaches the page for `getComputedStyle` to read (it does, as the Markdown code already used it).
+
+**What review found** (two passes, one after the other, each from a fresh read of the diff; no
+sub-agent tool here)
+
+- Standards: nothing hard. Kept: the overlay is set once in the light rule, not again in dark,
+  since its value is the same in both and every token is set in the light rule (§1.1). The Sheet's
+  own overlay still names black at 50%: the Sheet is #404's, moving to the Drawer, which takes the
+  token there.
+- Spec: every criterion met. The count Badge grows from 16 to 20 px to hold Caption, as the grill
+  said; inline code takes the 6 px radius too (question 8).
+
+**UX drift:** none left; design language §1.1 says the overlay's value and §1.2 the code block.
+
+**Way through:** no tap budget moves; no Storyboard listed these gaps.
+
+**Did the docs drift?** Design language §1.1 and §1.2 change here, and the docs screenshots that
+show a stop's count are made again. The branch and worktree go with the merge.
+
+**Change**
+
+- When code reads a CSS variable at run time, check the built CSS for it in the same step as the
+  test, not after.
