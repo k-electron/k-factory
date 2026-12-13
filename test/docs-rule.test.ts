@@ -19,10 +19,11 @@ function section(path: string, heading: string): string {
   const lines = read(path).split("\n");
   const start = lines.indexOf(heading);
   if (start < 0) return "";
-  const level = heading.split(" ")[0];
+  /** How many `#` open a heading line, or 0 for any other line. */
+  const depth = (line: string) => /^#+(?= )/.exec(line)?.[0].length ?? 0;
+  const level = depth(heading);
   const end = lines.findIndex(
-    (line, index) =>
-      index > start && line.startsWith("#") && line.split(" ")[0].length <= level.length,
+    (line, index) => index > start && depth(line) > 0 && depth(line) <= level,
   );
   return lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
 }
