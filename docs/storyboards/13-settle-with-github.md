@@ -117,8 +117,10 @@ on the board the chip's mark and the status line's words are gone too.
 
 ## The walk
 
-`e2e/storyboard-13-settle-with-github.spec.ts` (ticket 291) walks the steps as built: an Idea with
-a notes edit that GitHub overruled, its chip (described `A change wasn't applied`), its sheet's
-note and `Dismiss`, checking the note and the chip's mark are gone. Its budget is 2 taps from the
-board. It saves a picture of each step, light and dark, in the test output folder, never the repo.
-The gap tickets move it to the steps as designed.
+`e2e/storyboard-13-settle-with-github.spec.ts` (#291) walks the steps as built on a phone, light
+and dark: an Idea whose notes edit GitHub overruled, its chip (described `A change wasn't
+applied`), and its sheet, whose first Route stays the default while the note and `Dismiss` sit
+below the first screen (#363). 1 tap. `Dismiss` takes the note away at once and what is under it
+moves up (#363 folds it away), so the walk stops at the sheet until #363 is done; then `Dismiss`
+is its second tap. It saves a picture of each step, light and dark, in the test output folder,
+never the repo. The gap tickets move it to the steps as designed.
