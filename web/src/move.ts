@@ -62,7 +62,9 @@ export function flowStarts(idea: Idea, flows: readonly Flow[]): Flow[] {
 
 /** Starts the Idea on `flow`, at its first Stage, and lands in the Session that opens. */
 export function startOnFlow(idea: Idea, flow: Flow): Promise<void> {
-  return api.startFlow(idea.id, flow.id).then(({ sessionId }) => landIn(sessionId));
+  return api
+    .startFlow(idea.id, flow.id)
+    .then(({ sessionId }) => landIn(sessionId, idea.id));
 }
 
 /**
@@ -137,7 +139,7 @@ function takeRoute(
 ): Promise<void> {
   return route.toStageId === null
     ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
-    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => land(sessionId));
+    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => land(sessionId, idea.id));
 }
 
 /**
@@ -155,15 +157,21 @@ export function takeDrop(
     return confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
   return api
     .moveIdea(idea.id, drop.to, drop.flowId)
-    .then(({ sessionId }) => land(sessionId));
+    .then(({ sessionId }) => land(sessionId, idea.id));
 }
 
-/** What to do with the Session a Move opened or carried on, or null when it opened none. */
-export type Land = (sessionId: string | null) => void;
+/**
+ * What to do with the Session a Move of the Idea `ideaId` opened or carried on, or null when it
+ * opened none.
+ */
+export type Land = (sessionId: string | null, ideaId: string) => void;
 
-/** Goes to the terminal of the Session a Move opened or carried on, if it did. */
-export function landIn(sessionId: string | null): void {
-  if (sessionId) openWithPromptTyped(sessionId);
+/**
+ * Goes to the terminal of the Session a Move opened or carried on, if it did, the Idea's name
+ * becoming the Session's title on the way (ticket 189).
+ */
+export function landIn(sessionId: string | null, ideaId: string): void {
+  if (sessionId) openWithPromptTyped(sessionId, ideaId);
 }
 
 /**
@@ -180,5 +188,5 @@ export async function moveIdeaTo(
     await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
-  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId);
+  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId, idea.id);
 }
