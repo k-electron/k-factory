@@ -57,7 +57,7 @@ test("one notice at a time: a Session that exited says so, and its lost conversa
   page,
 }) => {
   await lostAndCarriedOn(page);
-  const second = h.launches()[1];
+  const second = h.launches().at(-1);
   process.kill(second?.pid as number, "SIGKILL");
 
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
