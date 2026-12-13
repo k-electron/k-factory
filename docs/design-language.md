@@ -221,7 +221,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
     a real phone is held to 50. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
-    never from the page's load or from whenever the test looks.
+    never from the page's load or from whenever the test looks. A sheet that draws many Selects at
+    once draws each one's list the first time it opens and keeps it, so the sheet's first frame
+    holds triggers only (a Workspace's Overrides, ticket 430).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
