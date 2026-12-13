@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   EVERYTHING_FILES,
   githubOutputs,
+  localRun,
+  localSummary,
   planSummary,
   repoReaders,
   suiteCommand,
@@ -34,6 +36,14 @@ const SOURCES: TestSources = {
 };
 
 const READERS = ["test/design-specimen.test.ts", "test/theme.test.ts"];
+
+/**
+ * A made-up reader's source that reads a whole folder of this repo. Built from its parts, so
+ * this file's own text doesn't read as reading that folder, which would run it with every
+ * change there.
+ */
+const readsFolder = (parts: string[]) =>
+  `readdirSync(join(import.meta.dirname, ${["..", ...parts].map((part) => JSON.stringify(part)).join(", ")}))`;
 
 describe("the blast-radius plan (ticket 311)", () => {
   test("a test that reads the repo by path is a repo reader, found from its source", () => {
@@ -88,7 +98,7 @@ describe("the blast-radius plan (ticket 311)", () => {
     const adrs = {
       ...SOURCES,
       unit: {
-        "test/adr.test.ts": `readdirSync(join(import.meta.dirname, "..", "docs", "adr"))`,
+        "test/adr.test.ts": readsFolder(["docs", "adr"]),
       },
     };
     expect(testPlan(["docs/adr/0051-x.md", "docs/retros/x.md"], adrs).unit).toEqual({
@@ -180,13 +190,32 @@ describe("the blast-radius plan (ticket 311)", () => {
     });
   });
 
-  test("a browser spec runs itself", () => {
+  test("a browser spec runs itself, with lint and typecheck and no unit test", () => {
     const plan = testPlan(["e2e/drag.spec.ts"], SOURCES);
     expect(plan).toMatchObject({
       static: true,
-      unit: { kind: "some", files: READERS },
+      unit: { kind: "none" },
       e2e: { kind: "some", files: ["e2e/drag.spec.ts"] },
     });
+  });
+
+  test("a change in e2e/ runs only the repo readers that name it (ticket 312)", () => {
+    const scan = {
+      ...SOURCES,
+      unit: {
+        ...SOURCES.unit,
+        "test/e2e-scan.test.ts": readsFolder(["e2e"]),
+      },
+    };
+    for (const file of [
+      "e2e/drag.spec.ts",
+      "e2e/motion.ts",
+      "e2e/board.spec.ts-snapshots/board-phone-linux.png",
+    ]) {
+      const plan = testPlan([file], scan);
+      expect(plan.unit, file).toEqual({ kind: "some", files: ["test/e2e-scan.test.ts"] });
+      expect(plan.reasons[0], file).toMatch(/, read by test\/e2e-scan\.test\.ts$/);
+    }
   });
 
   test("a browser helper runs the specs that import it, directly or through other helpers", () => {
@@ -211,9 +240,10 @@ describe("the blast-radius plan (ticket 311)", () => {
       e2e: { ...SOURCES.e2e, "e2e/fixture.ts": `export const page = "x";\n` },
     };
     const plan = testPlan(["e2e/fixture.ts"], sources);
+    // Like any file in e2e/, it runs only the repo readers that name it (ticket 312).
     expect(plan).toMatchObject({
       static: true,
-      unit: { kind: "some", files: READERS },
+      unit: { kind: "none" },
       e2e: { kind: "all" },
     });
     expect(plan.reasons).toEqual([
@@ -290,7 +320,7 @@ describe("the blast-radius plan (ticket 311)", () => {
     const all = testPlan(null, SOURCES);
     expect(suiteCommand(all, "unit", "1/2")).toEqual(["pnpm", "test", "--shard=1/2"]);
     expect(suiteCommand(all, "e2e", "3/4")).toEqual(["pnpm", "test:e2e", "--shard=3/4"]);
-    const some = testPlan(["e2e/drag.spec.ts"], SOURCES);
+    const some = testPlan(["e2e/drag.spec.ts", "test/route.test.ts"], SOURCES);
     expect(suiteCommand(some, "unit", "2/2")).toEqual([
       "pnpm",
       "exec",
@@ -299,6 +329,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       "--run",
       "--passWithNoTests",
       "--shard=2/2",
+      "test/route.test.ts",
       ...READERS,
     ]);
     expect(suiteCommand(some, "e2e", "1/1")).toEqual([
@@ -320,7 +351,7 @@ describe("the blast-radius plan (ticket 311)", () => {
     });
     expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
       static: "true",
-      unit: "true",
+      unit: "false",
       e2e: "true",
       "e2e-shards": '["1/1"]',
     });
@@ -365,7 +396,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "## Tests picked by the blast radius of the change (ADR 0051)",
         "",
         "- Lint and typecheck: run",
-        "- Unit: test/design-specimen.test.ts and test/theme.test.ts, with the unit tests that import them",
+        "- Unit: none",
         "- Browser: e2e/drag.spec.ts",
         "",
         "Why:",
@@ -380,6 +411,69 @@ describe("the blast-radius plan (ticket 311)", () => {
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
       "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n",
+    );
+  });
+});
+
+/**
+ * Ticket 312: the pre-push check runs the plan locally, so a push waits well under a minute.
+ * Lint always runs (it takes a second); the browser suite as a whole stays on GitHub, so only
+ * the specs the change touched run here. The Owner asked on Dec 12 that a docs-only push run
+ * nothing beyond lint.
+ */
+describe("the local check (ticket 312)", () => {
+  const commands = (files: string[] | null) =>
+    localRun(testPlan(files, SOURCES)).steps.map((step) => step.command.join(" "));
+
+  test("a docs-only change runs lint and nothing else", () => {
+    expect(commands(["README.md", "docs/adr/0051-x.md"])).toEqual(["pnpm lint"]);
+  });
+
+  test("docs a repo reader names run lint and those readers", () => {
+    expect(commands(["docs/design-language.md"])).toEqual([
+      "pnpm lint",
+      "pnpm exec vitest related --run --passWithNoTests test/design-specimen.test.ts",
+    ]);
+  });
+
+  test("a change to one spec runs lint, typecheck and that spec only", () => {
+    expect(commands(["e2e/drag.spec.ts"])).toEqual([
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm test:e2e --pass-with-no-tests e2e/drag.spec.ts",
+    ]);
+  });
+
+  test("a change to the app runs its unit tests here and leaves every browser spec to GitHub", () => {
+    const run = localRun(testPlan(["src/server/route.ts"], SOURCES));
+    expect(run.steps.map((step) => step.command.join(" "))).toEqual([
+      "pnpm lint",
+      "pnpm typecheck",
+      `pnpm exec vitest related --run --passWithNoTests src/server/route.ts ${READERS.join(" ")}`,
+    ]);
+    expect(run.onGitHub).toEqual(["every browser spec"]);
+  });
+
+  test("everything here is lint, typecheck and every unit test, and every browser spec on GitHub", () => {
+    const run = localRun(testPlan(["package.json"], SOURCES));
+    expect(run.steps.map((step) => step.command.join(" "))).toEqual([
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm test",
+    ]);
+    expect(run.onGitHub).toEqual(["every browser spec"]);
+  });
+
+  test("the local summary names each step, and what is left to GitHub", () => {
+    expect(localSummary(localRun(testPlan(["src/server/route.ts"], SOURCES)))).toBe(
+      [
+        "Here: lint, typecheck, unit tests related to 3 files.",
+        "On GitHub's run of the pull request: every browser spec.",
+      ].join("\n"),
+    );
+    expect(localSummary(localRun(testPlan(["README.md"], SOURCES)))).toBe("Here: lint.");
+    expect(localSummary(localRun(testPlan(["e2e/drag.spec.ts"], SOURCES)))).toBe(
+      "Here: lint, typecheck, browser spec e2e/drag.spec.ts.",
     );
   });
 });
