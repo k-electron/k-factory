@@ -4,9 +4,10 @@ import { alphaAndBeta } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 3, Answer a Waiting Session
- * (`docs/storyboards/03-answer-a-waiting-session.md`), as built: from Home, through alpha's
- * board and its Grill tab, the chip's sheet and its Session row's Answer (ticket 454), into the
- * Terminal view and the key row's Enter on the recommended first option. Five taps where the
+ * (`docs/storyboards/03-answer-a-waiting-session.md`), as built: from Home, where alpha's card
+ * says "1 Waiting", through alpha's board, which opens on the Waiting chip's Grill tab (ticket
+ * 452), the chip's sheet and its Session row's Answer (ticket 454), into the Terminal view at
+ * the dialog, and the key row's Enter on the recommended first option. Four taps where the
  * Storyboard as designed has three.
  */
 test.describe.configure({ timeout: 90_000 });
@@ -18,7 +19,7 @@ walkStoryboard({
   setup: async (h) => {
     await alphaAndBeta(h);
   },
-  budget: 5,
+  budget: 4,
   steps: [
     {
       name: "Home",
@@ -28,12 +29,7 @@ walkStoryboard({
     },
     {
       name: "alpha's board",
-      shows: { role: "heading", name: "alpha", level: 1 },
-      primary: { role: "button", name: "Add Idea" },
-      next: { role: "tab", name: "Grill 3" },
-    },
-    {
-      name: "The Waiting chip",
+      // It opens on Grill, whose tab says "1 Waiting", at the Waiting chip (ticket 452).
       shows: { role: "button", name: "Share sheet" },
       primary: { role: "button", name: "Add Idea" },
       next: { role: "button", name: "Share sheet" },
