@@ -3,7 +3,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
 import {
-  longestBlockDuring,
+  holdUpFirstDraw,
+  longestBlockFromEntrance,
   outsideTheRule,
   recorded,
   recordMotion,
@@ -187,13 +188,21 @@ test("under reduced motion the list fades in together at close, and no loop runs
   expect(moved.filter((each) => each.durationMs === 0)).toEqual([]);
 });
 
-test("the Design page's decoration blocks no frame for long", async ({ page }) => {
+/** An item of the Staggered list, which rises in on the page's first draw. */
+const STAGGER_ITEM = '[data-slot="stagger-item"]';
+
+test("the Design page's decoration blocks no frame for long", async ({
+  page,
+  context,
+}) => {
+  // The page's first draw held up for 150 ms, as a loaded runner holds it (issue 321): drawing
+  // the whole Design page is the page's own cost, about 100 ms on main with no decoration.
+  await holdUpFirstDraw(context, STAGGER_ITEM);
   await page.goto(`${h.base}/settings`);
   await page.getByRole("button", { name: "Show the design language" }).click();
-  // Counted from the page's first draw, while the list rises and the ripple plays: drawing the
-  // whole Design page at once is the page's own cost, about 100 ms on main with no decoration.
-  await expect(page.getByRole("list", { name: "Staggered list" })).toBeAttached();
-  const blocked = await longestBlockDuring(page, async () => {
+  // Counted from the list's first rise, while it rises and the ripple plays, however late the
+  // test looks: the frame that drew the page ended before anything in it moved.
+  const blocked = await longestBlockFromEntrance(page, STAGGER_ITEM, async () => {
     await page.locator('[data-slot="ripple"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(800);
   });

@@ -4,6 +4,12 @@ import type { Locator, Page } from "@playwright/test";
 export const PRIMER_BACKGROUND = { light: "rgb(255, 255, 255)", dark: "rgb(13, 17, 23)" };
 
 /**
+ * The raised face what floats stands on (design language 1.5, ticket 283): the card in light, a
+ * step lighter than the page in dark (Primer's neutral 3), as the browser computes it.
+ */
+export const PRIMER_RAISED = { light: "rgb(255, 255, 255)", dark: "rgb(33, 40, 48)" };
+
+/**
  * What `colour` (any CSS colour: a token as `var(--background)`, a hex, a name) computes to on
  * this page, as `rgb(…)`, for comparing with what an element shows.
  */

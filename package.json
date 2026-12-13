@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "A visual orchestrator that drives the Claude Code TUI through a Pipeline of Stages, from your phone, reachable only on your tailnet.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "engines": {
