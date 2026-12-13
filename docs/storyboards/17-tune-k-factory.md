@@ -64,7 +64,7 @@ then on the whole page.
 | 1         | 2       | Taps Settings                     | Rule 5: the page slides forward; the TopBar stays put                                                                                            | The TopBar                                         | Same                                        |
 | 1         | 3       | Taps See the Update in the notice | Rule 5: forward to Settings on the k-factory tab, landing on the Version                                                                         | The words "Update", from the notice to the Version | No notice: a failed Update isn't on Home    |
 | 2         | 3       | Taps the k-factory tab            | The underline slides to it at `open`; the panel cross-fades at `open` with no layout shift (rules 1 and 3); a fade under reduced motion (rule 8) | The Tabs stay put, and the TopBar                  | A three-screen scroll                       |
-| 3         | done    | Taps Dark                         | Rule 6: the theme cross-fades in one frame, page and terminal together                                                                           | The ToggleGroup, its pick now Selected             | Same (#192 holds it to one View Transition) |
+| 3         | done    | Taps Dark                         | Rule 6: the Appearance cross-fades in one frame, page and terminal together                                                                      | The ToggleGroup, its pick now Selected             | Same (#192 holds it to one View Transition) |
 
 **The outcome lands:** the page cross-fading to the Appearance picked, that item Selected; or
 the Version saying how the last Update went, in the first screen.
@@ -98,7 +98,7 @@ a failed Update, the notice brings the Owner there in one tap.
 | ---- | -------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
 | 1    | A failed Update shows only in Settings             | Home's notice with See the Update                                                           | #176   |
 | 2, 3 | Appearance and Version three screens down one page | The k-factory tab, Appearance and Version in its first screen; the Device remembers the tab | #359   |
-| 3    | A theme switch's parts may fade on their own       | One View Transition, page and terminal together                                             | #192   |
+| 3    | An Appearance switch's parts may fade on their own | One View Transition, page and terminal together                                             | #192   |
 | 1    | Home's cards on `shadow-sm`                        | `shadow-resting`                                                                            | #356   |
 
 ## The walk
