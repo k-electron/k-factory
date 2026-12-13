@@ -41,6 +41,11 @@ async function moveWhileAway(page: Page) {
   await expect(card(page)).not.toContainText(SINCE);
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings/);
+  // As on a busy runner: the page reads the state a second late (issue 539).
+  await page.route("**/api/state", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
   await world.move(darkMode, "Spec", "Grill");
   await world.synced();
   return { alpha, darkMode };
