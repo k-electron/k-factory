@@ -137,6 +137,26 @@ export async function shiftDuring(
 }
 
 /**
+ * Holds the page's main thread for `ms` in the frame that first draws `selector`, before anything
+ * in it moves: what a loaded runner does to a page's first draw (issues 321 and 337). A long-frame
+ * check about motion must not count it.
+ */
+export async function holdUpFirstDraw(
+  context: BrowserContext,
+  selector: string,
+  ms = 150,
+) {
+  await context.addInitScript(`
+    new MutationObserver((changes, watching) => {
+      if (!document.querySelector(${JSON.stringify(selector)})) return;
+      watching.disconnect();
+      const end = performance.now() + ${ms};
+      while (performance.now() < end);
+    }).observe(document, { childList: true, subtree: true });
+  `);
+}
+
+/**
  * The longest main-thread block, in ms, of the animation frames during `act`. Headless frame
  * pacing follows the machine's load, so a spec reports this and fails only past 100 ms.
  */
