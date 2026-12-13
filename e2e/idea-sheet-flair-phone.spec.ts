@@ -267,15 +267,20 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   await page.evaluate(() => {
     const w = window as unknown as {
       __tops: { top: number; sheet: number; at: number }[];
+      __topsDone: boolean;
     };
     w.__tops = [];
+    w.__topsDone = false;
     // Which sheet element each sample read, so a sample from a new one (a sheet drawn again,
     // or another) shows in a failure (issue 540).
     const sheets: Element[] = [];
-    const until = performance.now() + 1500;
+    // 1.5 s from the sheet's first frame, however long the tap takes to draw it: on a busy
+    // iPhone run a window started before the tap held as few as five frames of the sheet.
+    let until: number | undefined;
     const frame = () => {
       const sheet = document.querySelector('[data-slot="drawer-popup"]');
       if (sheet) {
+        until ??= performance.now() + 1500;
         if (!sheets.includes(sheet)) sheets.push(sheet);
         w.__tops.push({
           top: sheet.getBoundingClientRect().top,
@@ -283,7 +288,8 @@ test("the sheet's top edge only slides up, then holds still while the sections r
           at: Math.round(performance.now()),
         });
       }
-      if (performance.now() < until) requestAnimationFrame(frame);
+      if (until === undefined || performance.now() < until) requestAnimationFrame(frame);
+      else w.__topsDone = true;
     };
     requestAnimationFrame(frame);
   });
@@ -295,6 +301,7 @@ test("the sheet's top edge only slides up, then holds still while the sections r
     1500,
   );
   expect(shift).toBeLessThan(0.001);
+  await page.waitForFunction("window.__topsDone");
   const samples =
     await page.evaluate<{ top: number; sheet: number; at: number }[]>("window.__tops");
   const tops = samples.map((sample) => sample.top);
