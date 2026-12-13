@@ -14,7 +14,10 @@ phone is `e2e/storyboard-NN-slug.spec.ts`: one call to the walk helper, `e2e/sto
 with the steps and budget of its as-built column. Storyboard 18 is the worked example. A step may
 have the Owner type into a field, which is no tap (Storyboard 4's reply), and a walk may land on
 a place its setup makes, such as a Workspace's board; the made-up Workspaces, Ideas and Sessions
-the Storyboards were walked with are made in `e2e/storyboard-world.ts`.
+the Storyboards were walked with are made in `e2e/storyboard-world.ts`. A step's default action
+is a Button in its default variant, an AlertDialog's action among them (Storyboard 9's Finish).
+Where a move in the way through breaks §1.6, the walk stops at the step before it, and its
+Storyboard's walk section names the gap ticket it waits on.
 
 ## Intents
 
