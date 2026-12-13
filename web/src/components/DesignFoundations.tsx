@@ -592,7 +592,7 @@ const ICON_OF: Record<IconName, ReactNode> = {
   MessageCircleQuestion: icon(ATTENTION_ICONS.waiting),
   BellRing: icon(ATTENTION_ICONS.bell),
   "filled dot": <span className="m-1 size-2 rounded-full bg-status-live" />,
-  "ringed dot": <span className="m-1 size-2 rounded-full ring-2 ring-status-live" />,
+  "ringed dot": <span className="m-1 size-2 rounded-full ring-2 ring-status-done" />,
   Lock: icon(Lock),
   CloudUpload: icon(CloudUpload),
   TriangleAlert: icon(TriangleAlert),

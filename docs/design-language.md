@@ -38,7 +38,12 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
-both Appearances (`test/contrast.test.ts`). Overlays dim the page with one `overlay` token. A part of a
+both Appearances (`test/contrast.test.ts`). An attention notice or badge is Primer's warning: it
+stands on the `status-attention-muted` wash, its icon and title in `status-attention`, its words in
+`muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
+(ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
+destroying button's. A notice in danger is failing work and says `role="alert"`, so a warning drawn
+in danger fails `test/theme.test.ts`. Overlays dim the page with one `overlay` token. A part of a
 page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
 does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
@@ -221,10 +226,15 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
-    a real phone is held to 50. The page's own start and first draw come before anything moves,
+    a real phone is held to 50. A block is the page's work: e2e counts each frame from the main
+    thread's CPU time in a Chrome trace (`e2e/frame-work.ts`), not from the clock, which a loaded
+    runner stretches by taking the CPU away mid-frame (issue 481). A frame the trace doesn't
+    cover keeps its clock time. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
     never from the page's load or from whenever the test looks; a page change is counted until it
-    has crossed over (`longestBlockWhileCrossing`).
+    has crossed over (`longestBlockWhileCrossing`). A sheet that draws many Selects at once draws
+    each one's list the first time it opens and keeps it, so the sheet's first frame holds
+    triggers only (a Workspace's Overrides, ticket 430).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 

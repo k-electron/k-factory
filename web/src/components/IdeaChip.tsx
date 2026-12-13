@@ -149,7 +149,7 @@ export function IdeaChip({
       {...listeners}
       className={cn(
         CHIP,
-        "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:ring-2 aria-[current=true]:ring-primary",
+        "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:border-foreground aria-[current=true]:bg-accent",
         // With a mouse it lifts and a Decor glow fades in behind it, until a drag picks it up.
         "decor-press",
         !isDragging && "decor-lift",
@@ -351,7 +351,7 @@ function ChipFace({
         <CloudUpload aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : null}
       {idea.unknownStage || idea.notApplied.length > 0 ? (
-        <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-destructive" />
+        <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-status-attention" />
       ) : null}
       {children}
       {attention ? <AttentionIcon attention={attention} /> : null}

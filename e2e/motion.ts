@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { blockingByWork, type Frame, keepWork, stopKeepingWork } from "./frame-work.ts";
 
 /**
  * Measures motion against the Owner's rule, "transitions and movements must always be smooth"
@@ -41,9 +42,11 @@ export interface Motion {
 /**
  * Records every animation the page runs from now on: transitions by the property they change,
  * CSS and scripted animations by their keyframes' properties. A blur of 0 that tw-animate writes
- * into every keyframe moves nothing, so it isn't counted.
+ * into every keyframe moves nothing, so it isn't counted. It also keeps the main thread's work
+ * from now on, so a long-frame check can count a frame that started before it looked (issue 481).
  */
 export async function recordMotion(context: BrowserContext) {
+  await keepWorkFor(context);
   await context.addInitScript(`
     window.__moved = [];
     const name = (el) =>
@@ -160,8 +163,9 @@ export async function holdUpFirstDraw(context: BrowserContext, selector: string)
 }
 
 /**
- * The longest main-thread block, in ms, of the animation frames during `act`. Headless frame
- * pacing follows the machine's load, so a spec reports this and fails only past 100 ms.
+ * The longest main-thread block, in ms, of the animation frames during `act`, counted from the
+ * main thread's work (issue 481). Headless runs are noisier than a phone, so a spec reports this
+ * and fails only past 100 ms.
  */
 export async function longestBlockDuring(
   page: Page,
@@ -205,7 +209,34 @@ export async function longestBlockWhileCrossing(
   const until = (await crossed.jsonValue()) as number;
   // A frame is reported once it has ended.
   await page.waitForTimeout(400);
+  await untilAtRest(page);
   return readBlocks(page, until);
+}
+
+/**
+ * Waits until nothing on the page moves but its loops, for twice an entrance at most. Reading the
+ * main thread's work restarts its recording, and a busy runner takes seconds to hand over what it
+ * recorded (issue 481), so a check that reads while an entrance runs, as Up's crossover check
+ * does while the sheet slides up, would leave the entrance's later frames unrecorded for the
+ * check that looks back at them next (`longestBlockFromEntrance`).
+ */
+async function untilAtRest(page: Page) {
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every(
+            (animation) =>
+              animation.playState !== "running" ||
+              animation.effect?.getComputedTiming().iterations ===
+                Number.POSITIVE_INFINITY,
+          ),
+      undefined,
+      { timeout: 2 * ENTRANCE_MS },
+    )
+    // Still moving: the frames after the read keep their clock time, which counts them in full.
+    .catch(() => {});
 }
 
 /** How long an entrance takes at most: in place within 700 ms (design language 1.6). */
@@ -246,23 +277,46 @@ interface Start {
 }
 
 /**
- * Starts keeping the blocks of the frames from now on, or, given `since`, of every frame that
- * ended after it, including those already reported.
+ * Keeps the main thread's work of `context`'s pages until it closes, so a frame's block is counted
+ * from the work the page did rather than from the clock, which a loaded runner stretches: GitHub's
+ * runners made frames of 15 ms of work read 136 to 152 ms (issue 481).
+ */
+async function keepWorkFor(context: BrowserContext) {
+  const browser = context.browser();
+  // Only Chromium traces its work, as only it reports long animation frames.
+  if (browser?.browserType().name() !== "chromium") return;
+  if (!(await keepWork(browser))) return;
+  context.once("close", () => {
+    void stopKeepingWork(browser);
+  });
+}
+
+/**
+ * Starts keeping the long animation frames from now on, or, given `since`, every frame that ended
+ * after it, including those already reported.
  */
 async function watchBlocks(page: Page, since?: number) {
+  await keepWorkFor(page.context());
   await page.evaluate((since) => {
     const w = window as unknown as {
-      __blockedFrames: { start: number; blocking: number }[];
+      __longFrames: Frame[];
       __blocks?: PerformanceObserver;
     };
     w.__blocks?.disconnect();
-    w.__blockedFrames = [];
+    w.__longFrames = [];
     w.__blocks = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (since !== undefined && entry.startTime + entry.duration <= since) continue;
-        const blocking = (entry as unknown as { blockingDuration: number })
-          .blockingDuration;
-        w.__blockedFrames.push({ start: entry.startTime, blocking });
+        const frame = entry as unknown as {
+          blockingDuration: number;
+          renderStart: number;
+        };
+        w.__longFrames.push({
+          start: entry.startTime,
+          end: entry.startTime + entry.duration,
+          renderStart: frame.renderStart,
+          clockBlocking: frame.blockingDuration,
+        });
       }
     });
     w.__blocks.observe({ type: "long-animation-frame", buffered: since !== undefined });
@@ -270,23 +324,21 @@ async function watchBlocks(page: Page, since?: number) {
 }
 
 /**
- * The longest block kept since `watchBlocks`, which then stops keeping; given `until`, of the
- * frames that started before it.
+ * The longest block, by the main thread's work, of the frames kept since `watchBlocks`, which
+ * then stops keeping; given `until`, of the frames that started before it.
  */
-function readBlocks(page: Page, until?: number): Promise<number> {
-  return page.evaluate((until) => {
+async function readBlocks(page: Page, until?: number): Promise<number> {
+  const frames = await page.evaluate((until) => {
     const w = window as unknown as {
-      __blockedFrames: { start: number; blocking: number }[];
+      __longFrames: Frame[];
       __blocks?: PerformanceObserver;
     };
     w.__blocks?.disconnect();
-    return Math.max(
-      0,
-      ...w.__blockedFrames
-        .filter((frame) => until === undefined || frame.start < until)
-        .map((frame) => frame.blocking),
-    );
+    return w.__longFrames.filter((frame) => until === undefined || frame.start < until);
   }, until);
+  // No long frame, nothing to count: the trace keeps recording undisturbed.
+  if (frames.length === 0) return 0;
+  return Math.max(0, ...(await blockingByWork(page, frames)));
 }
 
 /** A loop that runs now: an animation that repeats for ever (ticket 239). */

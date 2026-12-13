@@ -94,19 +94,20 @@ export const COLOUR_ROLES: ColourRole[] = [
   { name: "Live", means: "A Session that is running", tokens: ["status-live"] },
   {
     name: "Attention",
-    means: "Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble",
-    tokens: ["status-attention"],
+    means:
+      "Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied",
+    tokens: ["status-attention", "status-attention-muted"],
   },
   {
     name: "Danger",
     means:
       "Work has failed or stopped, a meter past its last line, an action that destroys",
-    tokens: ["destructive"],
+    tokens: ["status-danger", "destructive"],
   },
   {
     name: "Done",
     means: "A finished Ticket, a merged PR, a Finished Session",
-    tokens: [],
+    tokens: ["status-done"],
   },
   {
     name: "Flow",
