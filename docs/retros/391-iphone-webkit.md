@@ -23,6 +23,11 @@ jobs now install their browser past a third-party apt source that is down.
   `backdropContrast` now takes the text's own screenshot, which scrolls and reads its box in
   one go. A local run with all seven specs that use it also missed the running dot's ripple
   once under load; alone it passed five times and CI never showed it, so no issue.
+- WebKit on GitHub's runner is flakier than the first runs showed: the third run failed five
+  tests that had passed the run before, in ways that hang on timing or on WebKit's own scroll
+  arithmetic. Each is tagged Chromium-only with its issue named (#519 the Reading view's place
+  moves 2 px, #520 the motion recorder can miss a short fade, #521 a refresh may fade a Home
+  card in again), by the grill's call on WebKit's own failures; they still run on the Pixel.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 
@@ -38,7 +43,8 @@ sub-agent tool here)
   the iphone job needed anyway, so the e2e shards use it too and the PR closes #489.
 
 **UX drift:** none in the app. Two WebKit-only gaps the Owner's iPhone may show are open as
-#509 (a section's address lands short) and #510 (the plan meter's ticks read under 3:1).
+#509 (a section's address lands short) and #510 (the plan meter's ticks read under 3:1), and
+#519 (the Reading view's place may move 2 px as a turn lands) and #521 may be ones too.
 
 **Way through:** no Storyboard moves. The walks run in WebKit as before, now in the iphone job.
 
