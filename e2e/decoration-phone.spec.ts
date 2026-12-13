@@ -25,6 +25,7 @@ test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await recordMotion(context);
+  await context.addInitScript(keepEntrances);
 });
 
 test.afterEach(async () => {
@@ -40,25 +41,59 @@ const DECOR = {
   dark: ["rgb(68, 147, 248)", "rgb(57, 197, 207)", "rgb(219, 97, 162)"],
 };
 
-/** The staggered list's entrances: when each ends, its delay and what it moves. */
-const entrances = (page: Page) =>
+/**
+ * The staggered list's entrances, as each started: when it ends, its delay and what it moves.
+ * Kept from the page's load, since a 200 ms fade can end before a busy runner reads the page
+ * (issue 522); waits until all seven have started.
+ */
+async function entrances(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => window.__entrances.length), { timeout: 5_000 })
+    .toBe(7);
+  return page.evaluate(() => window.__entrances);
+}
+
+/** The staggered-list entrances running now, by name. */
+const liveEntrances = (page: Page) =>
   page.evaluate(() =>
     document
       .getAnimations()
-      .filter((animation) => {
-        const target = (animation.effect as KeyframeEffect).target;
-        return target?.getAttribute("data-slot") === "stagger-item";
-      })
-      .map((animation) => {
+      .filter(
+        (animation) =>
+          (animation.effect as KeyframeEffect).target?.getAttribute("data-slot") ===
+          "stagger-item",
+      )
+      .map((animation) => (animation as CSSAnimation).animationName),
+  );
+
+declare global {
+  interface Window {
+    __entrances: { name: string; delay: number; endTime: number; duration: number }[];
+  }
+}
+
+/** Keeps each staggered-list entrance as it starts, so a read after it ends still has it. */
+function keepEntrances(): void {
+  window.__entrances = [];
+  addEventListener(
+    "animationstart",
+    (event) => {
+      const target = event.target as Element;
+      if (target.getAttribute("data-slot") !== "stagger-item") return;
+      for (const animation of target.getAnimations()) {
+        if ((animation as CSSAnimation).animationName !== event.animationName) continue;
         const timing = animation.effect?.getComputedTiming();
-        return {
-          name: (animation as CSSAnimation).animationName,
+        window.__entrances.push({
+          name: event.animationName,
           delay: Number(timing?.delay),
           endTime: Number(timing?.endTime),
           duration: Number(timing?.duration),
-        };
-      }),
+        });
+      }
+    },
+    true,
   );
+}
 
 for (const scheme of ["light", "dark"] as const) {
   test(`in ${scheme}, the Decor hues and their washes show, and text over a wash reads`, async ({
@@ -119,7 +154,7 @@ test("a change of state doesn't rise the list again", async ({ page }) => {
   expect((await recorded(page)).filter((each) => each.on === "stagger-item").length).toBe(
     rose,
   );
-  expect(await entrances(page)).toEqual([]);
+  expect(await liveEntrances(page)).toEqual([]);
 });
 
 /** The ripples running now. */
