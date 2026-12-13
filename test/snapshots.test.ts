@@ -84,14 +84,14 @@ test("only the last three databases kept aside stay", () => {
   new Store(dir).close();
   plant("before-schema-24-2026-12-13T05-00-00-000Z.db");
   for (const hour of ["01", "02", "03"]) {
-    plant(`failed-2026-12-13T${hour}-00-00-000Z.db`);
-    plant(`failed-2026-12-13T${hour}-00-00-000Z.db-wal`);
+    plant(`failed-2026-01-01T${hour}-00-00-000Z.db`);
+    plant(`failed-2026-01-01T${hour}-00-00-000Z.db-wal`);
   }
 
   putBack(dir, join(backups(), "before-schema-24-2026-12-13T05-00-00-000Z.db"));
 
   const aside = readdirSync(backups()).filter((name) => name.startsWith("failed-"));
-  expect(aside.filter((name) => name.includes("T01-"))).toEqual([]);
+  expect(aside.filter((name) => name.startsWith("failed-2026-01-01T01-"))).toEqual([]);
   expect(aside.filter((name) => name.endsWith(".db"))).toHaveLength(3);
 });
 
