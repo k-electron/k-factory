@@ -134,5 +134,10 @@ the domain deeply and use k-factory every day.
 A spec that touches the UI states, for each feature: the job it serves, how often and in what
 context, what a mistake costs, and the principles and design-language patterns that decide where
 it lives and how it looks. An existing component is never the reason for a choice: the
-decision guide at the head of the design language's §2 takes each control from the intent and
+decision guide at the head of the design language's §2 takes each control from its action and
 the size of its set, as it is today and as it can grow (ADR 0047).
+
+Every Intent the Owner sets out to get done has a designed way through, its Storyboard, before
+its screens: the steps on a phone, one primary action in the first screen of each, one thread
+from step to step, and a tap budget (ADR 0048, `docs/storyboards/`). A spec's UX section opens with
+the Storyboard of each Intent it touches.
