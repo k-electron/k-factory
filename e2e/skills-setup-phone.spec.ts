@@ -31,11 +31,9 @@ const BODY =
 
 /** The notice's face that shows: it keeps both, the other hidden for its size (ticket 355). */
 const shownFace = (page: Page, words: string): Locator =>
-  page
-    .getByRole("status")
-    .filter({
-      has: page.locator('[aria-hidden="false"]').getByText(words, { exact: true }),
-    });
+  page.getByRole("status").filter({
+    has: page.locator('[aria-hidden="false"]').getByText(words, { exact: true }),
+  });
 
 const offer = (page: Page): Locator => shownFace(page, TITLE);
 
