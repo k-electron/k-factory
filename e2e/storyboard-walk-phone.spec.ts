@@ -1,0 +1,146 @@
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { recordMotion } from "./motion.ts";
+import { type Storyboard, walk } from "./storyboard.ts";
+
+/**
+ * Ticket 284: the Storyboard walk (ADR 0048) holds a way through to its Storyboard. Here it
+ * walks a two-step page made for the test, so each way the app can drift from the Storyboard
+ * is shown to fail it: a primary action pushed out of the first screen, a second default
+ * action beside it, a tap added on the way, a budget that no longer adds up, a gap the app has
+ * closed, and a move that animates a property §1.6 rule 1 doesn't allow.
+ */
+const BASE = "http://walk.test";
+
+test.beforeEach(async ({ context }) => {
+  await recordMotion(context);
+});
+
+/** Serves `body` at the test's own address, with two places that one action moves between. */
+async function serve(page: Page, body: string) {
+  await page.route(`${BASE}/**`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html><head><meta name="viewport" content="width=device-width">
+        <style>body { margin: 0; font: 16px sans-serif } button { min-height: 44px }</style></head>
+        <body>${body}<script>
+          const show = (id) => {
+            for (const place of document.querySelectorAll("main")) place.hidden = place.id !== id;
+          };
+        </script></body></html>`,
+    }),
+  );
+}
+
+const button = (name: string, variant: string, onclick = "") =>
+  `<button data-slot="button" data-variant="${variant}" onclick="${onclick}">${name}</button>`;
+
+const STEP_ONE = {
+  name: "One",
+  shows: { role: "heading", name: "One" },
+  primary: { role: "button", name: "Go" },
+} as const;
+const STEP_TWO = {
+  name: "Two",
+  shows: { role: "heading", name: "Two" },
+  primary: { role: "button", name: "Finish" },
+} as const;
+
+/** The way through as the test's page draws it: One, then Two, by One's primary action. */
+const TWO_STEPS: Storyboard = {
+  intent: 99,
+  slug: "a-test-way-through",
+  lands: "/",
+  budget: 1,
+  steps: [STEP_ONE, STEP_TWO],
+};
+
+const ONE = (before = "", aside = button("Aside", "outline")) =>
+  `<main id="one"><h1>One</h1>${before}${button("Go", "default", "show('two')")}${aside}</main>`;
+const TWO = `<main id="two" hidden><h1>Two</h1>${button("Finish", "default")}</main>`;
+
+const options = (pictures?: string) => ({
+  base: BASE,
+  pictures: pictures ? { dir: pictures, scheme: "light" as const } : undefined,
+  timeout: 1_000,
+});
+
+test("a walk passes the way through its Storyboard draws, and pictures each step", async ({
+  page,
+}) => {
+  await serve(page, ONE() + TWO);
+  const pictures = mkdtempSync(join(tmpdir(), "kf-walk-"));
+  const walked = await walk(page, TWO_STEPS, options(pictures));
+  expect(walked.taps).toBe(1);
+  for (const step of ["1-one-light.png", "2-two-light.png"])
+    expect(existsSync(join(pictures, step)), step).toBe(true);
+});
+
+test("a walk fails when a step's primary action is moved out of the first screen", async ({
+  page,
+}) => {
+  await serve(page, ONE('<div style="height: 3000px"></div>') + TWO);
+  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
+    /One: its primary action, Go, shows in the first screen/,
+  );
+});
+
+test("a walk fails when another default action shows beside the primary", async ({
+  page,
+}) => {
+  await serve(page, ONE("", button("Also", "default")) + TWO);
+  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
+    /One: Go is the one default action in the first screen/,
+  );
+});
+
+test("a walk fails when a tap is added on the way", async ({ page }) => {
+  // Go now asks first, so Two is a tap further away.
+  await serve(
+    page,
+    `<main id="one"><h1>One</h1>${button("Go", "default", "show('sure')")}</main>
+     <main id="sure" hidden><h1>Sure?</h1>${button("Yes", "default", "show('two')")}</main>${TWO}`,
+  );
+  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(/Two: the step shows/);
+});
+
+test("a walk fails when its steps take more taps than its budget", async ({ page }) => {
+  await serve(page, ONE() + TWO);
+  await expect(walk(page, { ...TWO_STEPS, budget: 0 }, options())).rejects.toThrow(
+    /taps from where the Owner lands/,
+  );
+});
+
+test("a walk fails when a gap its Storyboard names has been closed", async ({ page }) => {
+  // The Storyboard says Go sits below the first screen until ticket 1 moves it up; it is in it.
+  const storyboard: Storyboard = {
+    ...TWO_STEPS,
+    steps: [
+      { ...STEP_ONE, primary: null, next: STEP_ONE.primary, belowFirstScreen: 1 },
+      STEP_TWO,
+    ],
+  };
+  await serve(
+    page,
+    `<main id="one"><h1>One</h1>${button("Go", "outline", "show('two')")}</main>${TWO}`,
+  );
+  await expect(walk(page, storyboard, options())).rejects.toThrow(
+    /One: Go still sits below the first screen, as gap ticket 1 says/,
+  );
+});
+
+test("a walk fails when a move animates a property outside §1.6 rule 1", async ({
+  page,
+}) => {
+  await serve(
+    page,
+    `<div id="box" style="width: 10px; height: 4px; transition: width 200ms"></div>
+     <main id="one"><h1>One</h1>
+      ${button("Go", "default", "document.getElementById('box').style.width = '200px'; show('two')")}</main>${TWO}`,
+  );
+  await expect(walk(page, TWO_STEPS, options())).rejects.toThrow(
+    /One: the move animates only what §1.6 rule 1 allows/,
+  );
+});
