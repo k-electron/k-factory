@@ -1,5 +1,12 @@
 /** The Store's migrations and the API's change announcements, without tmux or a server. */
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -771,4 +778,68 @@ test("an install from before Flow descriptions gains each default Flow's line, a
     Spike: "",
   });
   reopened.close();
+});
+
+/** The files in the data folder's `backups/`, sorted; none when it doesn't exist. */
+function backups(): string[] {
+  const folder = join(dir, "backups");
+  return existsSync(folder) ? readdirSync(folder).sort() : [];
+}
+
+test("an older database gets a Snapshot, as it was, before it migrates (ticket 329)", () => {
+  const { store } = seeded();
+  store.close();
+  rewind(23); // before Flow descriptions
+
+  new Store(dir).close();
+  const taken = backups();
+  expect(taken).toHaveLength(1);
+  expect(taken[0]).toMatch(/^before-schema-23-\d{4}-\d\d-\d\dT[\d-]+Z\.db$/);
+  const snapshot = new DatabaseSync(join(dir, "backups", taken[0] ?? ""));
+  expect(snapshot.prepare("PRAGMA user_version").get()).toEqual({ user_version: 23 });
+  expect(snapshot.prepare("SELECT title FROM ideas").all()).toEqual([
+    { title: "Dark mode" },
+  ]);
+  const flowColumns = snapshot.prepare("PRAGMA table_info(flows)").all();
+  expect(flowColumns.map((c) => c.name)).not.toContain("description");
+  snapshot.close();
+});
+
+test("a new install and an up-to-date database take no Snapshot (ticket 329)", () => {
+  new Store(dir).close();
+  new Store(dir).close();
+  expect(backups()).toEqual([]);
+});
+
+test("only the last three Snapshots stay, and kept-aside copies are left alone (ticket 329)", () => {
+  new Store(dir).close();
+  rewind(23);
+  mkdirSync(join(dir, "backups"));
+  const older = [
+    "before-schema-20-2026-01-01T00-00-00-000Z.db",
+    "before-schema-21-2026-02-01T00-00-00-000Z.db",
+    "before-schema-22-2026-03-01T00-00-00-000Z.db",
+  ];
+  const aside = "failed-2026-01-01T00-00-00-000Z.db";
+  for (const name of [...older, aside]) writeFileSync(join(dir, "backups", name), "");
+
+  new Store(dir).close();
+  const kept = backups();
+  expect(kept).toHaveLength(4);
+  expect(kept).toContain(aside);
+  expect(kept).not.toContain(older[0]);
+  expect(kept).toContain(older[1]);
+  expect(kept).toContain(older[2]);
+  expect(kept.filter((name) => name.startsWith("before-schema-23-"))).toHaveLength(1);
+});
+
+test("when no Snapshot can be written, nothing migrates and the Store says why (ticket 329)", () => {
+  new Store(dir).close();
+  rewind(23);
+  writeFileSync(join(dir, "backups"), "not a folder");
+
+  expect(() => new Store(dir)).toThrow(/Snapshot/);
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 23 });
+  db.close();
 });
