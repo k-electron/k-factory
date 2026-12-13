@@ -16,6 +16,11 @@ opened, while the same drop on the board stayed put, leaving the Owner to find t
   address, `/s/<id>`. The run showed it at once.
 - The keyboard drag's test also asserted that the page stays on the board. It wasn't in the
   Red; the Green run found it.
+- The board's glide tests (ticket 188) dropped Grill to Spec and measured the board after it, so
+  they failed on GitHub CI once the drop left the board. Running the specs that drag before the
+  push would have caught them. They now answer that Move as opening no Session.
+- Noted and dropped: on a phone, a drop back onto the Idea queue can push the Flows down while
+  the queue grows a row. It's a rare gesture and was there before this change.
 
 **What review found** (a self-review of the diff, which is mostly a deletion)
 
