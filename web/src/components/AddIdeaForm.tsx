@@ -66,6 +66,7 @@ export function AddIdeaForm({ workspaceId }: { workspaceId: string }) {
         type="submit"
         size="icon"
         aria-label="Add Idea"
+        busy={adding.busy}
         disabled={!ready}
       >
         <Plus />

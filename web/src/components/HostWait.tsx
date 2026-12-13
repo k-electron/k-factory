@@ -33,6 +33,9 @@ export function useHostWait(): {
  */
 export const WAITING_WORDS_ROOM = "relative min-w-36";
 
+/** The least a text button is wide, so a Spinner fits before its centred words (3.4). */
+const BUSY_ROOM = "min-w-24";
+
 /** Both faces of a control fade at `open` as they arrive and at `close` as they go (1.6). */
 const arriving = "duration-(--motion-open-duration) ease-(--motion-open-easing)";
 const leaving = "duration-(--motion-close-duration) ease-(--motion-close-easing)";
@@ -215,8 +218,9 @@ export function HostButton({
       {children}
     </WaitingWords>
   );
-  // A button that says it in its own box keeps room for the words from the start (1.6, rule 3).
-  const room = !size?.startsWith("icon") && !lineBeside && WAITING_WORDS_ROOM;
+  // A button that says it in its own box keeps room for the words from the start (1.6, rule 3);
+  // one whose line is beside it keeps room for the Spinner before its words (3.4).
+  const room = !size?.startsWith("icon") && (lineBeside ? BUSY_ROOM : WAITING_WORDS_ROOM);
   return (
     <Button
       {...props}
