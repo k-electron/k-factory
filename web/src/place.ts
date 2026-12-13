@@ -31,7 +31,7 @@ export function pickerValueOf(idea: Idea): string {
 }
 
 /** Whether the Idea waits in the Idea queue: it has no Stage and isn't Done. */
-export function isQueued(idea: Idea): boolean {
+export function isQueued(idea: Pick<Idea, "stageId" | "doneAt">): boolean {
   return idea.stageId === null && idea.doneAt === null;
 }
 
@@ -60,6 +60,18 @@ export function ideaWhere(
   const where =
     idea.doneAt !== null ? "Done" : stage ? `${stage.name} stage` : "In the Idea queue";
   return `${where} · ${workspaceName}`;
+}
+
+/**
+ * The Flow an Idea's chip shows, its dot and its sheet's wash: none while it waits in the Idea
+ * queue or is Done (ticket 243), and none if its Flow has gone.
+ */
+export function ideaFlow<F extends { id: string }>(
+  idea: Pick<Idea, "stageId" | "doneAt" | "flowId">,
+  flows: readonly F[],
+): F | undefined {
+  if (isQueued(idea) || idea.doneAt !== null) return undefined;
+  return flows.find((each) => each.id === idea.flowId);
 }
 
 /** A stop read aloud while a chip is dragged (#97): a Stage's name, Done, or the Idea queue. */
