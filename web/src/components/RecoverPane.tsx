@@ -11,7 +11,6 @@ import {
   ItemGroup,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ChangedFile,
@@ -26,7 +25,12 @@ import { conversationEndLabel } from "../ending";
 import { useSpinnerDue } from "../hooks";
 import { FROM_RECOVER } from "../ideaSheetPlace";
 import { followLink, type Route, routePath } from "../route";
-import { AppSheetBody } from "./AppSheet";
+import {
+  AppSheetBody,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -41,7 +45,7 @@ export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }
   const [attempt, setAttempt] = useState(0);
   return (
     <>
-      <SheetHeader className="flex-row items-center gap-2">
+      <AppSheetHeader className="flex-row items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -52,10 +56,10 @@ export function RecoverPane({ idea, onBack }: { idea: Idea; onBack: () => void }
           <ArrowLeft />
         </Button>
         <div className="grid min-w-0 gap-1">
-          <SheetTitle>Recover</SheetTitle>
-          <SheetDescription className="truncate">{idea.title}</SheetDescription>
+          <AppSheetTitle>Recover</AppSheetTitle>
+          <AppSheetDescription className="truncate">{idea.title}</AppSheetDescription>
         </div>
-      </SheetHeader>
+      </AppSheetHeader>
       <AppSheetBody>
         {/* Retry reads again from scratch: a new key is a new read. */}
         <RecoverRead key={attempt} idea={idea} onRetry={() => setAttempt((n) => n + 1)} />

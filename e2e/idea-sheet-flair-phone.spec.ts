@@ -29,7 +29,7 @@ test.beforeEach(async ({ context }) => {
     window.__rises = [];
     window.__cut = [];
     window.__sheetMoved = [];
-    const inSheet = (el) => el.closest && el.closest('[data-slot="sheet-content"]');
+    const inSheet = (el) => el.closest && el.closest('[data-slot="drawer-popup"]');
     addEventListener("transitionrun", (event) => {
       if (inSheet(event.target)) window.__sheetMoved.push(event.propertyName);
     }, true);
@@ -39,17 +39,18 @@ test.beforeEach(async ({ context }) => {
     addEventListener("animationcancel", (event) => {
       if (/^decor-/.test(event.animationName)) window.__cut.push(event.animationName + " on " + (event.target.getAttribute("data-slot") || event.target.tagName) + " " + event.elapsedTime);
     }, true);
-    // The sheet starts to open: the first frame of its slide, the tap's answer.
-    addEventListener("animationstart", (event) => {
+    // The sheet starts to open: the first frame of its slide, the tap's answer. The phone's
+    // sheet, a Base UI Drawer, slides by transition (ticket 404).
+    addEventListener("transitionstart", (event) => {
       const el = event.target;
-      if (el.getAttribute && el.getAttribute("data-slot") === "sheet-content")
-        window.__openedAt = Number(el.getAnimations()[0]?.startTime ?? 0);
+      if (!window.__openedAt && el.getAttribute && el.getAttribute("data-slot") === "drawer-popup")
+        window.__openedAt = Number(el.getAnimations()[0]?.startTime ?? document.timeline.currentTime);
     }, true);
     addEventListener("animationstart", (event) => {
       if (!/^(decor-|motion-fade-in$)/.test(event.animationName)) return;
       const el = event.target;
-      if (!el.closest || !el.closest('[data-slot="sheet-content"]')) return;
-      if (el.getAttribute("data-slot") === "sheet-content") return;
+      if (!el.closest || !el.closest('[data-slot="drawer-popup"]')) return;
+      if (el.getAttribute("data-slot") === "drawer-popup") return;
       const animation = el.getAnimations().find((a) => a.animationName === event.animationName);
       const timing = animation && animation.effect.getComputedTiming();
       window.__rises.push({
@@ -218,7 +219,7 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
   const early = await sheet.getByLabel("Title").evaluate(
     (button) =>
       new Promise<{ hit: boolean; opacity: number }>((done) => {
-        const sheet = button.closest('[data-slot="sheet-content"]');
+        const sheet = button.closest('[data-slot="drawer-popup"]');
         const look = () => {
           if (sheet?.getAnimations().some((a) => a.playState === "running"))
             return requestAnimationFrame(look);
@@ -268,7 +269,7 @@ test("the sheet's top edge only slides up, then holds still while the sections r
     w.__tops = [];
     const until = performance.now() + 1500;
     const frame = () => {
-      const sheet = document.querySelector('[data-slot="sheet-content"]');
+      const sheet = document.querySelector('[data-slot="drawer-popup"]');
       if (sheet) w.__tops.push(sheet.getBoundingClientRect().top);
       if (performance.now() < until) requestAnimationFrame(frame);
     };
