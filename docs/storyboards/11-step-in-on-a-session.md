@@ -82,8 +82,8 @@ it. No empty step: no confirmation of a Close, which Carry on undoes.
 From step 1, the Owner taps the Compose field, types and taps Send (Storyboard 4 draws the
 field). The message lands at the foot of the Reading view in the Owner's bubble and the view
 follows it into view (§3.8); the Session runs on, its Live light still travelling. As built and as
-designed: the same, 2 taps. As built, a message that wraps grows the field a line, and on Send the
-field shrinks back at once, moving the page (#428). While Waiting, the question is answered in the terminal (Storyboard 3).
+designed: the same, 2 taps. A message that wraps grows the field a line, and on Send the field gives
+it back by a glide, Go to latest riding on its top edge, moving nothing (§1.6 rules 3 and 4, #428). While Waiting, the question is answered in the terminal (Storyboard 3).
 
 ### Carry on: from the Exited or Stopped notice
 
@@ -150,15 +150,14 @@ starts once it runs.
 | C    | Several notices can stack on the Session's page (not found, exited, a Carry on error)                       | One notice at a time, the most urgent first                                                  | #174       |
 | C    | A notice that arrives pushes the Reading view down                                                          | It slides in over the top; the terminal keeps its size                                       | #190       |
 | C    | Send stays a default Button beside the notice's Carry on                                                    | Carry on the page's one default; Send outline, as while Waiting                              | #427       |
-| R    | A redirect that wraps moves the page on Send as the field gives its height back                             | The page holds still; the field gives its height back by a glide                             | #428       |
 | 2    | The sheet and menus wear Tailwind's shadows                                                                 | `shadow-overlay` for the sheet, `shadow-floating` for the menu, `shade-raised` faces in dark | #283       |
 
 ## The walk
 
 `e2e/storyboard-11-step-in-on-a-session.spec.ts` (#291) walks one fork as built on a phone, light
-and dark, named by it: **Redirect it**, the Compose field, a one-line redirect typed (no tap) and
-Send, 2 taps. A redirect that wraps moves the page on Send (#428), so the walk sends one line until
-#428 is done. **Carry on** waits on #427 (Send stays a second default beside Carry on); it is
-added as a fork of its own once that is done. **Close it**, the main line, is added with ticket
-263, which builds its steps as designed; its Up to the Idea's sheet already holds §1.6 (#422). It saves a picture of each step, light and
+and dark, named by it: **Redirect it**, the Compose field, a redirect typed (no tap) and
+Send, 2 taps. Its redirect wraps, and the field gives the line back on Send by a glide (#428).
+**Carry on** waits on #427 (Send stays a second default beside Carry on); it is added as a fork of
+its own once that is done. **Close it**, the main line, is added with ticket 263, which builds its
+steps as designed; its Up to the Idea's sheet already holds §1.6 (#422). It saves a picture of each step, light and
 dark, in the test output folder, never the repo. Ticket 263 moves it to the steps as designed.
