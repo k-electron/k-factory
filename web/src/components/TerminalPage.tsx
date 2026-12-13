@@ -18,7 +18,7 @@ import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
-import { ideaWhere, isQueued } from "../place";
+import { ideaFlow, ideaWhere } from "../place";
 import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
 import {
   chooseView,
@@ -106,10 +106,7 @@ export function TerminalPage({
     : undefined;
   const workspace = state.workspaces.find((w) => w.id === workspaceId);
   // The Flow its chip's dot shows: none in the Idea queue or Done (ticket 262).
-  const flow =
-    idea && !isQueued(idea) && idea.doneAt === null
-      ? state.flows.find((each) => each.id === idea.flowId)
-      : undefined;
+  const flow = idea ? ideaFlow(idea, state.flows) : undefined;
   // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
   // does closing it here, in place of the Session's entry (Storyboard 11, step 3).
   const back = () => upTo(sessionParent({ workspaceId, ideaId: idea?.id }));

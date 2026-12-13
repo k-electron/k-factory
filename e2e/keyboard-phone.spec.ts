@@ -40,6 +40,8 @@ test("with the keyboard up the page fits what is visible, with the typing keys a
   await expect(typingKeys(page)).toBeVisible();
   await expect(page.getByRole("group", { name: "Extra keys" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Up", exact: true })).toHaveCount(0);
+  // The view switch's foot band goes with the TopBar (ticket 262).
+  await expect(page.getByRole("radiogroup", { name: "View" })).toHaveCount(0);
 
   const keys = await typingKeys(page).boundingBox();
   if (!keys) throw new Error("not on screen");

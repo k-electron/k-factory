@@ -46,10 +46,13 @@ was closed as not planned).
 9. **What does the subtitle say?** "Build stage · alpha", the words of the Idea sheet's header,
    so the thread reads the same. A Workspace Session's: its Workspace. The model moves into the
    context meter's Popover, under the Session's numbers.
-10. **How does the title get at least half the bar beside the meters and More?** **(call)**
-    The context meter goes short (its icon and number, as the plan meter already is from 75%,
-    ADR 0039) whenever the plan meter shows beside it on a phone. Its bar and words stay in its
-    Popover. With the plan under 75% the context meter keeps its bar.
+10. **How does the title get its room beside the meters and More?** **(call)** The context
+    meter goes short (its icon and number, as the plan meter already is from 75%, ADR 0039)
+    whenever the plan meter shows beside it on a phone; its bar and words stay in its Popover.
+    Storyboard 2 asked for at least half the bar, which two meters and More can't leave on a
+    412 px phone (they take about 150 of its 400 px, short as they go); the title takes all
+    they leave, on two lines, and the check is the ticket's own: at least its first 20
+    characters show.
 11. **What is the arrow called?** **(call)** "Up", on every TopBar: it goes to the parent place
     everywhere (§3.1), and the phone's own Back is another thing. One component, one job, one
     name (principle 25). The guide says "the arrow at the top left goes up" already.

@@ -55,7 +55,13 @@ import {
   moveOffers,
   moveTargets,
 } from "../move";
-import { ideaWhere, isQueued, moveLabel, pickerValueOf, placeLabel } from "../place";
+import {
+  ideaFlow,
+  ideaWhere,
+  moveLabel,
+  pickerValueOf,
+  placeLabel,
+} from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
@@ -211,10 +217,7 @@ type Rising = { className?: string; style?: CSSProperties };
  * an Idea in the Idea queue, Done or on no Flow (ticket 243, design language 3.12).
  */
 function washOf(idea: Idea, flows: AppState["flows"]): CSSProperties {
-  const flow =
-    isQueued(idea) || idea.doneAt !== null
-      ? undefined
-      : flows.find((each) => each.id === idea.flowId);
+  const flow = ideaFlow(idea, flows);
   return flow
     ? ({ "--decor-wash-colour": `var(--flow-${flow.color})` } as CSSProperties)
     : {};
