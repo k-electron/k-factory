@@ -1,0 +1,67 @@
+# First day
+
+From the address [setup](../setup.md) prints to your first Grill: open k-factory on your phone,
+add a Workspace, set up Matt Pocock's skills, add an Idea and start it.
+
+## Open it on your phone
+
+1. On a phone signed in to your tailnet, open the address install printed, like
+   `https://<your-host>.<tailnet>.ts.net:8443/`. Only your tailnet login gets in
+   ([ADR 0002](../adr/0002-tailnet-only-access.md)).
+2. On an iPhone, tap Share, then **Add to Home Screen**. k-factory then opens full screen from
+   its icon, like an app.
+
+You land on **Home**, which lists your Workspaces. On the first day it has none: tap
+**New Workspace**.
+
+## Add a Workspace
+
+A Workspace is a project folder in your home folder on the Host, with its Ideas.
+
+<img alt="The New Workspace sheet on a phone: the folder picker's path reads Home, projects, gamma, the Name field says gamma, and Create Workspace is ready" src="../screenshots/new-workspace-light.png" width="300">
+
+1. The **New Workspace** sheet opens at your home folder. Tap a folder to go into it; the one
+   shown at the end of the path is the one picked. **Filter** narrows a long list, and a
+   folder that is already a Workspace says so.
+2. **Name** fills in with the folder's name. Change it if you like.
+3. Tap **Create Workspace**. Its board opens.
+
+## Set up Matt Pocock's skills
+
+The Stages' Prompts use Matt Pocock's skills, and each repo needs their config once
+([Skills setup](../../GLOSSARY.md)).
+
+1. Under the board's top bar, a notice offers **Set up Matt's skills for this repo**. Tap
+   **Set up**.
+2. A Session opens in the Workspace's folder with `/setup-matt-pocock-skills` typed in. Send it
+   (the Enter key, ↵, under the terminal) and answer its few questions there.
+3. Once it has written its config, the notice goes. **Not now** hides it on every Device; the
+   Workspace settings sheet still offers it.
+
+If the notice doesn't show, the skills plugin isn't installed on the Host: see
+[setup, step 2](../setup.md#2-matt-pococks-skills).
+
+## Add an Idea
+
+1. Back on the board, type a title in **Drop an Idea…** and tap **+**.
+2. The Idea joins the **Idea queue**, and an Issue is opened for it in the Workspace's repo on
+   GitHub.
+
+## Pick a Flow and start
+
+<img alt="An Idea's sheet on a phone: the Idea is in the Idea queue, its Flow picker reads Grill and the Start Grill button is under it" src="../screenshots/idea-start-light.png" width="300">
+
+1. Tap the Idea in the Idea queue, beside **Drop an Idea…**. Its sheet opens.
+2. **Flow** says which of Matt Pocock's flows it runs. Grill is the main one; open the picker to
+   see each Flow's one line on when to pick it.
+3. Tap **Start Grill** (it names the Flow you picked). The Idea moves to the Flow's first Stage,
+   and its Session opens in the Terminal view: the real Claude Code, in tmux in the Workspace's
+   folder, with the Stage's Prompt typed in and not sent.
+
+## Send the Grill's Prompt
+
+1. Read the Prompt. Edit it if you want to add something: tap the terminal to bring up the
+   keyboard.
+2. Tap ↵ to send it. Claude Code starts grilling you on the Idea, one question at a time.
+3. Answer each question as [Answer](answer.md) shows. You can leave at any point: the Session
+   keeps running on the Host, and [Check](check.md) shows when it needs you again.
