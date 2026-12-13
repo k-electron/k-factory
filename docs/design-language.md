@@ -232,7 +232,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     cover keeps its clock time. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
     never from the page's load or from whenever the test looks; a page change is counted until it
-    has crossed over (`longestBlockWhileCrossing`).
+    has crossed over (`longestBlockWhileCrossing`). A sheet that draws many Selects at once draws
+    each one's list the first time it opens and keeps it, so the sheet's first frame holds
+    triggers only (a Workspace's Overrides, ticket 430).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
@@ -639,7 +641,10 @@ Every list, page and panel specifies:
   and then carries an accent dot and glow (3.2). It rises a few pixels as it fades in at `open`
   and fades out at `close`. A tap glides to the latest turn when it is within two screens and
   cross-fades past that (out at `close`, in at `open`), and the view follows again. A Send that
-  works does the same, so the Owner's message lands in view.
+  works does the same, so the Owner's message lands in view. A message that wrapped grew the
+  Compose field a line or more; as Send clears it the field gives that height back by a glide at
+  `close`, its form and Go to latest, which rides on its top edge, sliding down together by
+  transform, so nothing jumps (rules 3 and 4, `glideThrough`, ticket 428).
 - A fold the Owner opens or closes keeps its line under the thumb and grows or shrinks
   downwards (rule 3); where the end comes up to meet a closing fold, the list glides there.
 - The list's foot always keeps room for the line over the Compose field (ADR 0035), so it never
