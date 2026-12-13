@@ -7,6 +7,8 @@ import { untilSheetRests } from "./sheet.ts";
 /**
  * Ticket 455 (#179, Storyboards 5 and 8): an Idea sheet's Progress lists its Tickets and its
  * Child Ideas, each a fold the Device remembers, and a child's row opens that child's sheet.
+ * Ticket 403 (Storyboard 8, step 4): in the same sheet, at the child's own address, so Back
+ * returns to the parent's sheet and then the board.
  */
 let h: Harness;
 
@@ -87,7 +89,7 @@ test("a parent's sheet lists its Child Ideas, and a child's row opens its sheet"
     sheet.getByRole("heading", { name: "How should results rank?" }),
   ).toBeVisible();
   await expect(sheet.getByRole("alert")).toContainText(`Waits on #${index} Which index?`);
-  // For now the child's sheet takes the parent's place: Close goes to the board (#403 adds Back).
+  // Close leaves the whole sheet, the parent's too, for the board.
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
@@ -116,4 +118,54 @@ test("a folded Children list stays folded on this Device", async ({ page }) => {
   expect(await top(/^Children/)).toBeLessThan(
     (await sheet.getByLabel("Title").boundingBox())?.y ?? 0,
   );
+});
+
+/** The id of the Idea titled `title`. */
+async function ideaTitled(title: string): Promise<string> {
+  const idea = (await h.state()).ideas.find((each) => each.title === title);
+  if (!idea) throw new Error(`no Idea titled ${title}`);
+  return idea.id;
+}
+
+test("a child's sheet opens at its own address, and Back returns to the parent's, then the board", async ({
+  page,
+}) => {
+  const { ws } = await parentWithChildren();
+  const parent = await ideaTitled("Search");
+  const child = await ideaTitled("How should results rank?");
+  const sheet = await openParent(page, ws);
+
+  await sheet
+    .getByRole("list", { name: "Children" })
+    .getByRole("button", { name: /^How should results rank\?/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/w/${ws}/i/${child}$`));
+  await expect(
+    sheet.getByRole("heading", { name: "How should results rank?" }),
+  ).toBeVisible();
+  // The one sheet shows the child in the parent's place: sheets never stack.
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/w/${ws}/i/${parent}$`));
+  await expect(sheet.getByRole("heading", { name: "Search", exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("a child's sheet loaded at its address closes onto the board", async ({ page }) => {
+  const { ws } = await parentWithChildren();
+  const child = await ideaTitled("How should results rank?");
+  await page.goto(`${h.base}/w/${ws}/i/${child}`);
+  const sheet = page.getByRole("dialog");
+  await expect(
+    sheet.getByRole("heading", { name: "How should results rank?" }),
+  ).toBeVisible();
+  await untilSheetRests(page);
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
 });
