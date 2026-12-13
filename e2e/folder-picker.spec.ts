@@ -109,8 +109,9 @@ test("a folder that can't be read says so where its folders go, and Retry reads 
   );
   const dialog = await newWorkspace(page);
 
+  // A failed read is failing work, announced as an alert (ticket 474, design language 3.2).
   const failed = dialog
-    .getByRole("status")
+    .getByRole("alert")
     .filter({ hasText: "Couldn't read this folder" });
   await expect(failed).toContainText("The Host won't let k-factory read that folder");
   fail = false;
