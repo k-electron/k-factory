@@ -180,7 +180,9 @@ describe("the Host's build", () => {
   test("bootstraps without OSV-Scanner", () => {
     const cli = readFileSync(join(ROOT, "scripts/cli.ts"), "utf8");
     const build = cli.slice(cli.indexOf("function build("));
-    const bootstrap = build.split("\n").find((line) => line.includes("scripts/bootstrap.sh"));
+    const bootstrap = build
+      .split("\n")
+      .find((line) => line.includes("scripts/bootstrap.sh"));
     expect(bootstrap).toContain('"--no-osv-scanner"');
   });
 });
