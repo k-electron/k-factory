@@ -61,6 +61,7 @@ import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
 import { HostButton, HostSelectTrigger } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -145,13 +146,15 @@ function IdeaPanes({
 }
 
 /**
- * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did, then where it
- * goes next, its progress, its fields, then the rarer parts. Those there as the sheet opens rise
+ * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did and where
+ * that is on GitHub (ticket 456), then where it goes next, its progress, its fields, then the
+ * rarer parts. Those there as the sheet opens rise
  * in this order, a stagger step apart.
  */
 const SECTION_STEPS = [
   "session",
   "note",
+  "github",
   "moves",
   "progress",
   "fields",
@@ -209,6 +212,7 @@ function IdeaDetails({
   const present: Record<Section, boolean> = {
     session: last !== undefined,
     note: idea.notApplied.length > 0,
+    github: idea.pullRequest !== null,
     moves: true,
     progress: idea.tickets.length > 0 || idea.children.total > 0 || childIdeas.length > 0,
     fields: true,
@@ -262,6 +266,12 @@ function IdeaDetails({
             <div {...riseOf("note")}>
               <NotAppliedNote idea={idea} />
             </div>
+          </>
+        ) : null}
+        {idea.pullRequest ? (
+          <>
+            {separator("github")}
+            <OnGitHub pull={idea.pullRequest} {...riseOf("github")} />
           </>
         ) : null}
         {separator("moves")}
