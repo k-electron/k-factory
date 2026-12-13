@@ -69,13 +69,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -85,7 +78,14 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { endingWords } from "../ending";
 import { PLAN_LINES } from "../meters";
-import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
 import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
@@ -113,6 +113,7 @@ export function DesignComponents() {
 
 function Places() {
   const scheme = useSpecimenScheme();
+  const [sheetOpen, setSheetOpen] = useState(false);
   return (
     <>
       <Example
@@ -123,17 +124,19 @@ function Places() {
         name="Sheet"
         note="The detail of one thing and its actions, over its list."
       >
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="outline" className="w-fit pointer-coarse:h-11">
-              Open a Sheet
-            </Button>
-          </SheetTrigger>
+        <Button
+          variant="outline"
+          className="w-fit pointer-coarse:h-11"
+          onClick={() => setSheetOpen(true)}
+        >
+          Open a Sheet
+        </Button>
+        <AppSheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <AppSheetContent className={scheme}>
-            <SheetHeader>
-              <SheetTitle>Dark mode</SheetTitle>
-              <SheetDescription>An Idea on the Spec Stage</SheetDescription>
-            </SheetHeader>
+            <AppSheetHeader>
+              <AppSheetTitle>Dark mode</AppSheetTitle>
+              <AppSheetDescription>An Idea on the Spec Stage</AppSheetDescription>
+            </AppSheetHeader>
             <AppSheetBody>
               <p className="text-sm">
                 From the bottom on a phone, from the right on a wide screen. Swipe down or
@@ -141,7 +144,7 @@ function Places() {
               </p>
             </AppSheetBody>
           </AppSheetContent>
-        </Sheet>
+        </AppSheet>
       </Example>
       <Example name="Dialog" note="Creating something small that doesn't exist yet.">
         <Dialog>

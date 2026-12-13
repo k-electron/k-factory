@@ -119,7 +119,21 @@ export interface Idea {
   waitingOn: IssueSummary[];
   /** Why a decision added on the board isn't under its parent's Issue yet; "" once it is. */
   linkError: string;
+  /** The pull request that closes its Issue, as last read (ticket 456); null when there is none. */
+  pullRequest: PullRequest | null;
   updatedAt: number;
+}
+
+/** A pull request that closes an Idea's Issue, as the Idea sheet's On GitHub rows show it. */
+export interface PullRequest {
+  number: number;
+  /** The pull request on GitHub. */
+  url: string;
+  state: "open" | "merged" | "closed";
+  /** Its head branch. */
+  branch: string;
+  /** The branch on GitHub. */
+  branchUrl: string;
 }
 
 /** One of an Idea's Tickets: a sub-issue of its Issue that isn't a child Idea (#90). */

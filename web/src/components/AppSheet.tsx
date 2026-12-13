@@ -1,23 +1,176 @@
-import type * as React from "react";
-import { SheetContent } from "@/components/ui/sheet";
+import { XIcon } from "lucide-react";
+import * as React from "react";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../hooks";
 
+/** Whether the sheet around a part is a phone's Drawer rather than a wider screen's Sheet. */
+const IsDrawer = React.createContext(false);
+
 /**
- * The app's Sheet: from the bottom on a phone, from the right elsewhere, scrolling when its
- * content is taller than the screen.
+ * The app's Sheet (design language 2.1): on a phone a Drawer from the bottom, which a swipe down
+ * closes just as Close does (ticket 404); on a wider screen a Sheet from the right. Its parts
+ * below follow whichever it is.
+ */
+export function AppSheet({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: React.ReactNode;
+}) {
+  const phone = useIsPhone();
+  return (
+    <IsDrawer.Provider value={phone}>
+      {phone ? (
+        <Drawer
+          open={open}
+          onOpenChange={(next, details) => {
+            // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
+            // drawn outside it: a press in it is that layer's, and so is Escape while one is
+            // open, which closes it and leaves the sheet, as one Radix layer over another does.
+            const belongsToALayer =
+              (details.reason === "outside-press" && inALayer(details.event.target)) ||
+              (details.reason === "escape-key" && aLayerIsOpen());
+            if (belongsToALayer) {
+              details.cancel();
+              return;
+            }
+            onOpenChange(next);
+          }}
+        >
+          {children}
+        </Drawer>
+      ) : (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+          {children}
+        </Sheet>
+      )}
+    </IsDrawer.Provider>
+  );
+}
+
+/**
+ * The layers a sheet opens over itself, drawn outside it: Radix's Select, menus and Popover (a
+ * Callout is one) in their popper, an item-aligned Select's list, and its dialogs.
+ */
+const LAYER =
+  "[data-radix-popper-content-wrapper], [role=listbox], [role=menu], [role=dialog], [role=alertdialog]";
+const DRAWER = '[data-slot="drawer-popup"]';
+
+function outsideTheSheet(layer: Element): boolean {
+  return layer.closest(DRAWER) === null;
+}
+
+function inALayer(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const layer = target.closest(LAYER);
+  return layer !== null && outsideTheSheet(layer);
+}
+
+function aLayerIsOpen(): boolean {
+  return [...document.querySelectorAll(LAYER)].some(outsideTheSheet);
+}
+
+/**
+ * The sheet itself, scrolling when its content is taller than the screen. With `focusSheet`,
+ * opening focuses the sheet rather than its first field, so a phone's keyboard stays down until
+ * the Owner taps a field.
  */
 export function AppSheetContent({
   className,
-  ...props
-}: Omit<React.ComponentProps<typeof SheetContent>, "side">) {
-  const phone = useIsPhone();
+  children,
+  focusSheet = false,
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  focusSheet?: boolean;
+}) {
+  const drawer = React.useContext(IsDrawer);
+  const popup = React.useRef<HTMLDivElement>(null);
+  if (drawer) {
+    return (
+      <DrawerContent
+        ref={popup}
+        className={className}
+        initialFocus={focusSheet ? popup : true}
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {children}
+        </div>
+        <DrawerClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
+          <XIcon className="size-4" />
+          <span className="sr-only">Close</span>
+        </DrawerClose>
+      </DrawerContent>
+    );
+  }
   return (
     <SheetContent
-      side={phone ? "bottom" : "right"}
+      side="right"
       className={cn("max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg", className)}
-      {...props}
-    />
+      onOpenAutoFocus={
+        focusSheet
+          ? (event) => {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
+            }
+          : undefined
+      }
+    >
+      {children}
+    </SheetContent>
+  );
+}
+
+/** The sheet's header; its title and description keep the Sheet's slots in either form. */
+export function AppSheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const drawer = React.useContext(IsDrawer);
+  return drawer ? (
+    <DrawerHeader data-slot="sheet-header" className={className} {...props} />
+  ) : (
+    <SheetHeader className={className} {...props} />
+  );
+}
+
+/** What the sheet's title and description take: their words, and classes on top of the slot's. */
+type SheetText = { className?: string; children?: React.ReactNode };
+
+export function AppSheetTitle({ className, children }: SheetText) {
+  const drawer = React.useContext(IsDrawer);
+  return drawer ? (
+    <DrawerTitle data-slot="sheet-title" className={className}>
+      {children}
+    </DrawerTitle>
+  ) : (
+    <SheetTitle className={className}>{children}</SheetTitle>
+  );
+}
+
+export function AppSheetDescription({ className, children }: SheetText) {
+  const drawer = React.useContext(IsDrawer);
+  return drawer ? (
+    <DrawerDescription data-slot="sheet-description" className={className}>
+      {children}
+    </DrawerDescription>
+  ) : (
+    <SheetDescription className={className}>{children}</SheetDescription>
   );
 }
 
