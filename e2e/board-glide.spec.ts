@@ -287,7 +287,14 @@ test("a new Idea fades into the Idea queue and what is below slides down, shifti
 
 test("a Flow tab's line fades in where the last one was", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a phone shows one line at a time");
-  await board(page, isMobile);
+  const { ws } = await board(page, isMobile);
+  // An Idea on Diagnose gives it a tab to switch to (ticket 499).
+  const diagnose = (await h.state()).flows.find((flow) => flow.name === "Diagnose");
+  const crash = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+    title: "Crash on launch",
+  });
+  await h.api("POST", `/api/ideas/${crash.body.id}/moves`, { flowId: diagnose?.id });
+  await expect(page.getByRole("tab", { name: /Diagnose/ })).toBeVisible();
   const shift = await shiftDuring(page, async () => {
     await page.getByRole("tab", { name: /Diagnose/ }).click();
     await expect(page.getByRole("tabpanel")).toContainText("Diagnose");

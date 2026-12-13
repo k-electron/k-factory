@@ -10,6 +10,17 @@ as stops in order, then **Done**. On a phone the board shows one line at a time;
 it switch lines and say how many Ideas each has. Each tab is a step of its own: the phone's Back
 returns to the line before, and the address keeps the line, so a link opens the board on it.
 
+Only the Flows with work have a tab: an Idea on them that isn't Done, or a Session that needs
+you. They fit the screen's width, so you see every Flow with work without scrolling. Every other
+Flow is under **More** (`…`) at the end of the row: tap it, then a Flow, to show its line; it has
+a tab while you look at it. When more Flows have work than fit, the one you're on keeps its tab,
+then a Flow with a Session Waiting, then one with a Bell, then the busiest; the rest wait under
+More with their counts.
+
+On a wide screen every line shows, one under another: the Flows with work first, then the empty
+ones folded under **Empty Flows**. Tap it to open them; this browser remembers it for each
+Workspace.
+
 - An arc beside the line is a Route that skips a stop or goes back; a back one is dashed.
 - A Stage on several Flows, like Review, is an interchange: an Idea keeps its Flow through it.
 - The board opens on the Flow an Idea last moved to.

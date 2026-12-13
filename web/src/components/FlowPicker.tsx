@@ -75,6 +75,7 @@ export function FlowStart({
           size="lg"
           variant={primary ? "default" : "outline"}
           className="w-full"
+          busy={starting.busy}
           disabled={moving.busy}
           onClick={() => starting.attempt(startOnFlow(idea, flow))}
         >

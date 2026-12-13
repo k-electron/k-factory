@@ -368,8 +368,17 @@ function ChoosingAndActing() {
           <Button disabled className="pointer-coarse:h-11">
             Saved
           </Button>
-          <Button disabled className="pointer-coarse:h-11">
-            <Spinner /> Saving
+          {/* A busy button a second on (3.4): off, its words kept, a Spinner just before them. */}
+          <Button disabled aria-busy className="relative min-w-36 pointer-coarse:h-11">
+            <span className="relative inline-flex items-center gap-2">
+              <Spinner
+                role="presentation"
+                aria-label={undefined}
+                aria-hidden
+                className="absolute right-full mr-2"
+              />
+              Save
+            </span>
           </Button>
         </div>
       </Example>
