@@ -178,8 +178,9 @@ function Overrides({ state, workspace }: { state: AppState; workspace: Workspace
 
 /**
  * Override a Stage: a Combobox of the Stages with no row (design language 2.3, a set past about
- * ten), each with the Pipeline's values on its quiet line. Opened by a finger, its filter takes no
- * focus, so a phone's keyboard stays down until the Owner taps it.
+ * ten), each with the Pipeline's values on its quiet line. Its trigger is an outline Button naming
+ * the verb, since picking acts. Opened by a finger, its filter takes no focus (Base UI's own), so
+ * a phone's keyboard stays down until the Owner taps it.
  */
 function OverrideAStage({
   stages,
