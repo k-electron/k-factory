@@ -202,6 +202,10 @@ async function moveTo(id: string | undefined, stage: string, flow: string) {
     to: stages.find((each) => each.name === stage)?.id,
     flowId: flows.find((each) => each.name === flow)?.id,
   });
+  // Until GitHub has the Move, the sheet says "Not synced yet", which no picture should show.
+  await expect
+    .poll(async () => (await h.state()).ideas.find((each) => each.id === id)?.unsynced)
+    .toBe(false);
 }
 
 /** The number of the Issue of the Idea titled `title`. */
@@ -342,6 +346,10 @@ async function seed(): Promise<Seed> {
   await move(await idea(ids.alpha, "Search everything"), "Wayfind", "Wayfinder");
   await idea(ids.beta, "Price alerts");
   await move(await idea(ids.beta, "Weekly digest"), "Grill", "Grill");
+  // Every Move has reached GitHub, so no chip says "Not synced yet".
+  await expect
+    .poll(async () => (await h.state()).ideas.filter((each) => each.unsynced).length)
+    .toBe(0);
 
   // The Waiting one: its Session's stand-in `claude` asks the Owner a question.
   const session = await h.api<{ sessionId: string }>(
