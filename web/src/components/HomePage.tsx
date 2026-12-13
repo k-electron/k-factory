@@ -16,8 +16,10 @@ import type { AppState } from "../api";
 import { needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
+import { useKeepLook, useLooksAtFirstDraw } from "../lastLook";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
+import { sinceLook, sinceWords, thenState } from "../sinceLook";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
@@ -46,6 +48,25 @@ export function HomePage({ state }: { state: AppState }) {
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
   const needs = needsYouRows(state);
+  // What moved in each Workspace since this Device last showed it (#350): counted against the
+  // looks as Home found them, while Home keeps the looks up to what it shows.
+  const looks = useLooksAtFirstDraw();
+  useKeepLook(
+    state,
+    state.workspaces.map((workspace) => workspace.id),
+  );
+  // Where each Idea that Moved since stood, for the picture's first draw to glide it from.
+  const thenOf = (workspaceId: string) => {
+    const then = thenState(state, workspaceId, looks[workspaceId]);
+    return then === state ? undefined : then;
+  };
+  const sinceOf = (workspaceId: string) =>
+    sinceWords(sinceLook(state, workspaceId, looks[workspaceId]));
+  // Only a card that had news at Home's first draw has the line, so none appears and pushes its
+  // picture down while the Owner watches (design language 1.6, rule 3).
+  const [withNews] = useState(
+    () => new Set(state.workspaces.map((w) => w.id).filter((id) => sinceOf(id) !== null)),
+  );
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -189,12 +210,19 @@ export function HomePage({ state }: { state: AppState }) {
                           {inIdeaQueue} in the Idea queue ·{" "}
                           {ideas.length - inIdeaQueue - done} on the Pipeline
                         </CardDescription>
+                        {withNews.has(workspace.id) ? (
+                          <SinceLastLooked words={sinceOf(workspace.id)} />
+                        ) : null}
                       </CardHeader>
                       {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
                         Missing Workspace has only its Badge and words. */}
                       {workspace.missing ? null : (
                         <div className="mt-1 px-4">
-                          <PipelinePicture state={state} workspaceId={workspace.id} />
+                          <PipelinePicture
+                            state={state}
+                            workspaceId={workspace.id}
+                            then={thenOf(workspace.id)}
+                          />
                         </div>
                       )}
                     </ButtonCard>
@@ -216,5 +244,21 @@ export function HomePage({ state }: { state: AppState }) {
         onCreated={setCreated}
       />
     </div>
+  );
+}
+
+/**
+ * What moved since the last look, under a card's counts, in the Caption style (#350, design
+ * language 1.2 and 3.8). A line whose news has gone keeps its space, unseen, so nothing moves.
+ */
+function SinceLastLooked({ words }: { words: string | null }) {
+  return (
+    <CardDescription
+      data-slot="since-last-look"
+      className={cn("text-xs", words === null && "invisible")}
+      aria-hidden={words === null || undefined}
+    >
+      {words ?? "Since you last looked"}
+    </CardDescription>
   );
 }

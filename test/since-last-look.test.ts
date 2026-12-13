@@ -17,7 +17,8 @@ const idea = (
   workspaceId: string,
   stageId: string | null,
   doneAt: number | null = null,
-): Idea => ({ id, workspaceId, title: id, stageId, doneAt, flowId: "grill" }) as unknown as Idea;
+): Idea =>
+  ({ id, workspaceId, title: id, stageId, doneAt, flowId: "grill" }) as unknown as Idea;
 const move = (
   ideaId: string,
   createdAt: number,

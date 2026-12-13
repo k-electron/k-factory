@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import { flowBorder, flowDot } from "../flowColor";
@@ -38,11 +38,34 @@ const dotPlace = (each: PictureDot, dot: number) =>
 export function PipelinePicture({
   state,
   workspaceId,
+  then,
 }: {
   state: AppState;
   workspaceId: string;
+  /**
+   * The state as the Device last saw this Workspace (#350): the first frame draws it, then each
+   * Idea that Moved since glides to where it is now. Read on the first draw only (rule 11).
+   */
+  then?: AppState;
 }) {
-  const { lines, dots, dot } = pipelinePicture(state, workspaceId);
+  const [from] = useState(then);
+  const [arrived, setArrived] = useState(from === undefined);
+  useEffect(() => {
+    if (arrived) return;
+    // Two frames: the first paints the old places, so the next change is a glide, not a jump.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setArrived(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [arrived]);
+  const { lines, dots, dot } = pipelinePicture(
+    arrived || from === undefined ? state : from,
+    workspaceId,
+  );
   const reduced = reducedMotion();
   const station = Math.max(2, dot - 2);
   // A line is 2 px, or a hairline where many lines draw close together, so its dots still show.
