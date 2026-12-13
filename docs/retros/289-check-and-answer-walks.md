@@ -8,7 +8,8 @@
 - The made-up world each Storyboard was drawn with (alpha and beta, "Share sheet" Waiting at
   Grill) now lives in one file the other walks reuse, so a walk is its steps and little else.
 - Every as-built count in the four Storyboards held: 4 taps to catch up, 2 to watch a Session,
-  6 to answer a Waiting one on the recommended option, and 8 to talk a Stage through and move on.
+  6 to answer a Waiting one on the recommended option, and 7 to talk a Stage through and move on,
+  once #400 (merged while this was built) made Up land on the Idea's sheet: one tap fewer.
 
 **Went badly**
 
