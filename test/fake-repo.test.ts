@@ -54,7 +54,7 @@ test("reading the repo while gh opens Issues always sees a whole repo", async ()
   let reads = 0;
   while (writing) {
     const repo = readRepo(folder);
-    expect(repo.issues[0].title).toBe("Big");
+    expect(repo.issues[0]?.title).toBe("Big");
     reads++;
     await new Promise((done) => setImmediate(done));
   }
