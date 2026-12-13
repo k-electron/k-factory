@@ -23,7 +23,15 @@
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
-- See the PR's Review section.
+- Standards: the field, Select, Done and Add Idea were 36 px on touch where §1.4 asks 44, and
+  the Select's own default height outranks `pointer-coarse:h-11`, so the touch rule names it;
+  the Flow picker has the same bug (filed #446). The Spinner's own label renamed the button
+  "Loading Add Idea"; it is hidden now, with `aria-busy` saying so. Both fixed test-first.
+  `AddedChip` repeats part of the board chip's face (judgement call, kept: the board chip is a
+  drag source, this one is not).
+- Spec: the slow add's Spinner (the Storyboard's Loading branch) was untested; tested now.
+  `+ Workspace` moved before Settings, a step outside the ticket, to keep the two pluses apart
+  until #260.
 
 **UX drift:** Home's TopBar shows `+ Workspace`, Settings and Add Idea until #260 moves New
 Workspace under the cards; the two pluses are kept apart by Settings meanwhile.
