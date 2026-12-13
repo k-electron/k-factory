@@ -1,5 +1,5 @@
 import type { Flow, Idea, Stage } from "../../src/shared/api.ts";
-import { DONE, IDEA_QUEUE } from "./place";
+import { DONE, IDEA_QUEUE } from "./place.ts";
 
 /** A Flow as Move to names it: its name and its colour dot. */
 type FlowName = Pick<Flow, "name" | "color">;

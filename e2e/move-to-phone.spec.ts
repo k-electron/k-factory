@@ -64,11 +64,11 @@ test("an Idea on Grill sees its Routes, its Flow's Stops, then the other Flows, 
   page,
 }) => {
   await openIdea(page, "Grill");
-  await moveTo(page).click();
+  await moveTo(page).tap();
   const group = (name: string) => list(page).getByRole("group", { name });
   await expect(group("Routes from Grill").getByRole("option")).toHaveText([
     /^Too big: chart a map → Chart/,
-    /^Small: build it now → Build/,
+    /^Small: build it now → Implement/,
   ]);
   await expect(group("On Grill").getByRole("option")).toHaveText([
     /^Grill/,
