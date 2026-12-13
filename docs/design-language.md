@@ -512,7 +512,8 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
 outranks them all, on every page. On the Session page, its own end (Exited, Stopped, a lost
 conversation) outranks Waiting's notice over the Reading view, which outranks Limited, since
-Waiting needs the Owner and Limited goes by itself. A failed action's Callout floats at its
+Waiting needs the Owner and Limited goes by itself. On Home, a failed Update outranks Limited
+for the same reason (ticket 176). A failed action's Callout floats at its
 control and doesn't count against that, and neither does Go to latest (3.8). Context fill is
 the share of the model's whole window (`total_input_tokens` over `context_window_size`), the
 same for every model. Plan usage's words

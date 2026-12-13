@@ -40,6 +40,8 @@ The History keeps the Route's name.
 
 ## Drag a chip
 
+The Idea queue says how in one line while it holds a chip.
+
 - **On a phone**, press and hold a chip until it lifts, then drag it to a stop and let go. The
   stops it can reach light up. A quick swipe moves nothing, and a short tap opens the sheet.
 - **With a keyboard**, focus a chip, press Space to pick it up, the arrow keys to go stop to

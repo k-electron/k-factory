@@ -123,7 +123,6 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 | Step | As built                                                        | As designed                                                  | Ticket |
 | ---- | --------------------------------------------------------------- | ------------------------------------------------------------ | ------ |
 | 1    | A drop from the queue onto a Stop stays on the board            | It lands in the Session it opens                             | #180   |
-| 1    | Nothing says a queued Idea can be dragged                       | The queue says it once                                       | #176   |
 | 1    | The queue's rows flat                                           | Its chips at `shadow-resting`                                | #351   |
 | 2    | A Stage Select at the same level as Start, also Moving the Idea | Move to one level down, under Start                          | #254   |
 | 2    | An open "Add a decision" form in a queued Idea's sheet          | Add decision, one Button and a Dialog                        | #255   |
