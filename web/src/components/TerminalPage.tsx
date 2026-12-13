@@ -152,7 +152,8 @@ export function TerminalPage({
   };
 
   const ending = session?.ending ?? null;
-  const carrying = useCarryOn(sessionId);
+  // Its page takes this one's place, so Back never returns to the ended Session (ticket 405).
+  const carrying = useCarryOn(sessionId, { inPlace: true });
   // A failed Close keeps the Owner in the terminal and says why (ticket 170).
   const closing = useAction();
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).

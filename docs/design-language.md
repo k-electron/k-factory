@@ -227,7 +227,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 
 11. **Entrances on a first draw only.** A reveal or a stagger runs on a page's or sheet's first
     draw (`useFirstDraw`), never on a refresh from the Host, a poll or a re-render. What rises is
-    tappable from the first frame.
+    tappable from the first frame. An e2e that taps in a sheet that has just opened waits for its
+    entrance to run first (`untilSheetRests` in `e2e/sheet.ts`): a busy runner draws a frame late,
+    and the sheet slides on between a press and its release (issue 425).
 12. **Box-shadow, filter and background-position never animate.** A glow fades a blurred layer by
     opacity; a moving light moves its layer by transform.
 13. **Ambient loops** move by transform and opacity only, set `will-change` only while they run,
@@ -450,7 +452,8 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
   page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
   Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
-  Workspace, Home taking its entries' place, so Back never reaches what is gone.
+  Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
+  Session's page puts the new Session's page in its place (ticket 405).
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
   meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.
