@@ -43,7 +43,9 @@ stands on the `status-attention-muted` wash, its icon and title in `status-atten
 `muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
 destroying button's. A notice in danger is failing work and says `role="alert"`, so a warning drawn
-in danger fails `test/theme.test.ts`. Overlays dim the page with one `overlay` token. A part of a
+in danger fails `test/theme.test.ts`. Overlays dim the page with one `overlay` token, black at
+50% in both Appearances, so a dialog over a sheet stands apart in dark too (ticket 476; the Sheet
+takes it with #404). A part of a
 page can show the other Appearance with `.light` or `.dark` on its own root, as the Design page
 does (ticket 201); every token is set in the light rule, so nothing dark leaks into a `.light` part.
 
@@ -68,7 +70,11 @@ header, a Pipeline miniature).
 | Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
 | Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
 
-One code-block style everywhere. Weights are 400, 500 and 600 only.
+One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
+radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
+shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
+The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
+(`test/theme.test.ts`). Weights are 400, 500 and 600 only.
 
 Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
 (`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
