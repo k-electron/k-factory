@@ -144,7 +144,7 @@ async function upToTheSheet(page: Page, title: string) {
   const whileCrossing = await page.evaluate(
     () => (window as unknown as { __sheetWhileCrossing?: boolean }).__sheetWhileCrossing,
   );
-  return { block: Math.max(crossing, sliding), whileCrossing };
+  return { block: Math.max(crossing, sliding), crossing, sliding, whileCrossing };
 }
 
 test("Up from a Session with a conversation crosses over to the board, then the sheet slides up over it", async ({
@@ -167,13 +167,17 @@ test("Up from a Session with a conversation crosses over to the board, then the 
   await page.goto(`${h.base}/s/${session}`);
   await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
 
-  const { block, whileCrossing } = await upToTheSheet(page, "Share sheet");
+  const { block, crossing, sliding, whileCrossing } = await upToTheSheet(
+    page,
+    "Share sheet",
+  );
 
   await expect(page).toHaveURL(`${h.base}/w/${alpha}/i/${sharing}`);
   expect(whileCrossing, "the sheet waits for the board to cross over").toBe(false);
-  expect(block, `no frame of Up blocks ${LONGEST_BLOCK_MS} ms`).toBeLessThan(
-    LONGEST_BLOCK_MS,
-  );
+  expect(
+    block,
+    `no frame of Up blocks ${LONGEST_BLOCK_MS} ms (crossing ${crossing}, sliding ${sliding})`,
+  ).toBeLessThan(LONGEST_BLOCK_MS);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
   // The sheet is over the board, and the phone's Back closes it onto the board (ticket 400).
   await page.goBack();
@@ -190,11 +194,15 @@ test("Up back to the sheet a Session was opened from crosses over the same way",
   // Storyboard 2, step 3 to 2: the way out retraces the way in.
   await openGrillSession(h, page);
 
-  const { block, whileCrossing } = await upToTheSheet(page, "Dark mode");
+  const { block, crossing, sliding, whileCrossing } = await upToTheSheet(
+    page,
+    "Dark mode",
+  );
 
   expect(whileCrossing, "the sheet waits for the board to cross over").toBe(false);
-  expect(block, `no frame of Up blocks ${LONGEST_BLOCK_MS} ms`).toBeLessThan(
-    LONGEST_BLOCK_MS,
-  );
+  expect(
+    block,
+    `no frame of Up blocks ${LONGEST_BLOCK_MS} ms (crossing ${crossing}, sliding ${sliding})`,
+  ).toBeLessThan(LONGEST_BLOCK_MS);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
