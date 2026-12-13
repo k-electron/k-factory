@@ -18,6 +18,11 @@ A direct item from the UX audit (#169), built to Storyboards 1, 6, 7, 9 and 17.
 - The first neighbour run passed the whole `e2e/` folder by mistake (a trailing path in the spec
   list) and was stopped; the rerun took the 30 neighbour specs only.
 - The docs' board screenshots moved down by the drag line, as expected, and had to be redrawn.
+- CI caught one test the neighbour run had passed before main was merged in: after #513's fold
+  of empty Flows, the drag line pushed the Diagnose stop into the band where a held chip
+  scrolls the board, at the test's 1200 px window. The window is now 1300 px; what it checks is
+  unchanged. A long-frame check (ticket 481's) also failed once on CI and passed three times here,
+  on code this PR doesn't touch.
 
 **What review found** (a self-review of the diff)
 
