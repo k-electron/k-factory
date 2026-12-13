@@ -106,7 +106,11 @@ const SCENES: Scene[] = [
       await expect(
         page.getByRole("button", { name: "Answer in terminal" }),
       ).toBeVisible();
-      await expect(page.getByText("Where should Share sheet live?")).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "Reading view" })
+          .getByText("Where should Share sheet live?"),
+      ).toBeVisible();
       await blur(page);
     },
   },
