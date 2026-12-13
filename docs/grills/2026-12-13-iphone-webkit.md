@@ -38,6 +38,7 @@ the phone specs run only in Chromium on a Pixel 7.
    - app code and the rest of the infrastructure: the Storyboard walks, as every PR did before;
    - docs, a unit test, `osv-scanner.toml`: nothing;
    - a file the rules don't know, or a diff that can't be read: everything.
+
    A change to the app would otherwise run all 90 phone specs a second time on nearly every PR.
    Chromium on the Pixel 7 still runs them all, the walks still meet WebKit, and `main` runs the
    whole WebKit project after every merge, so a Safari-only break is caught one merge late at
