@@ -76,6 +76,7 @@ export function AddIdeaForm({
         size="icon"
         variant={quiet ? "outline" : "default"}
         aria-label="Add Idea"
+        busy={adding.busy}
         disabled={!ready}
       >
         <Plus />

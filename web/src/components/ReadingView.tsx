@@ -2,8 +2,9 @@ import { CircleAlert } from "lucide-react";
 import { type RefObject, useEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
+import { useSpinnerDue } from "../hooks";
 import { type TranscriptSource, useTranscriptPages } from "../transcriptPages";
 import { useReadersPlace } from "../useReadersPlace";
 import { FieldNoteRoom } from "./ComposeField";
@@ -89,6 +90,7 @@ export function ReadingView({
       <section
         ref={scroller}
         aria-label="Reading view"
+        aria-busy={page.status === "loading" || undefined}
         onScroll={place.onScroll}
         className="absolute inset-0 overflow-y-auto overscroll-contain bg-background [overflow-anchor:none]"
       >
@@ -107,7 +109,7 @@ export function ReadingView({
               <AlertDescription>{notice.description}</AlertDescription>
             </Alert>
           ) : page.status === "loading" ? (
-            <Spinner className="self-center" />
+            <TurnsSkeleton />
           ) : page.status === "ok" && page.turns.length === 0 ? (
             <Empty>
               <EmptyHeader>
@@ -151,5 +153,26 @@ export function ReadingView({
         onGo={goToLatest}
       />
     </>
+  );
+}
+
+/**
+ * The Reading view's first page while it is slow (ticket 480, Storyboard 2's Loading row): three
+ * turns' shapes, each the Owner's message and a reply, as the layout is known. It shows after a
+ * second and not before (design language 2.2), so a quick page arrives with nothing in between.
+ */
+function TurnsSkeleton() {
+  const due = useSpinnerDue(true);
+  if (!due) return null;
+  return (
+    <div aria-hidden className="flex flex-col gap-5">
+      {[0, 1, 2].map((turn) => (
+        <div key={turn} className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-2/3 self-end rounded-lg" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+        </div>
+      ))}
+    </div>
   );
 }
