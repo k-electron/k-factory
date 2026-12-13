@@ -259,7 +259,10 @@ describe("the blast-radius plan (ticket 311)", () => {
 
   test("a docs screenshot runs the spec that makes it, not every check", () => {
     const plan = testPlan(["docs/screenshots/board-light.png"], SOURCES);
-    expect(plan.e2e).toEqual({ kind: "some", files: ["e2e/docs-screenshots-phone.spec.ts"] });
+    expect(plan.e2e).toEqual({
+      kind: "some",
+      files: ["e2e/docs-screenshots-phone.spec.ts"],
+    });
     expect(plan.unit).not.toEqual({ kind: "all" });
   });
 
