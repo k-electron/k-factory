@@ -299,6 +299,23 @@ for (const [place, open] of [
     expect(new Set(drawing.map((each) => each.delay)).size).toBeGreaterThan(1);
     // Once drawn, nothing on it runs again. A finished entrance that holds its last frame is
     // still listed by WebKit, so only one that is still playing counts.
+    // As WebKit did once on GitHub's runner: an entrance is cancelled while it is awaited.
+    await page.evaluate(() => {
+      setTimeout(
+        () =>
+          document
+            .getAnimations()
+            .find(
+              (animation) =>
+                animation.playState === "running" &&
+                (animation.effect as KeyframeEffect).target?.closest(
+                  '[data-slot="empty-picture"]',
+                ),
+            )
+            ?.cancel(),
+        50,
+      );
+    });
     await drawn(page);
     expect(
       (await entrances(page)).filter((each) => each.playState !== "finished"),
