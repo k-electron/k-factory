@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { brokenDocLinks } from "./docs-links.ts";
+import { brokenDocLinks, isDocsPage } from "./docs-links.ts";
 import { ROOT, trackedFiles } from "./sources.ts";
 
 /**
@@ -10,12 +10,6 @@ import { ROOT, trackedFiles } from "./sources.ts";
  * so a broken one fails `pnpm check` instead of waiting for a reviewer. External links are
  * never fetched.
  */
-/** The pages checked: the README, the user guide and the top-level docs. */
-const isDocsPage = (path: string) =>
-  path === "README.md" ||
-  /^docs\/guide\/.+\.md$/.test(path) ||
-  /^docs\/[^/]+\.md$/.test(path);
-
 const planted: string[] = [];
 afterAll(() => {
   for (const root of planted) rmSync(root, { recursive: true, force: true });
