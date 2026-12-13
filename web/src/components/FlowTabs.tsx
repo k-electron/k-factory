@@ -36,7 +36,7 @@ const MORE_GUESS = 48;
  * under More, a DropdownMenu opened by an `Ellipsis` icon Button (design language 1.7) beside the
  * tab list (a tablist holds only tabs). Each tab and row shows its Flow's dot, name and Idea
  * count, and what needs the Owner in words (ticket 452).
- * When a Flow under More needs the Owner, More says so in words beside its icon (issue 535).
+ * When a Flow under More needs the Owner, More says so in words beside its icon (ticket 535).
  * Picking a row shows its line as picking a tab does. The row never scrolls sideways: it
  * measures its tabs and keeps those that fit (`flowTabs`). More keeps the row's end, so a tab
  * that comes at the end of the row moves nothing (design language 1.6).
@@ -68,7 +68,7 @@ export function FlowTabs({
     room,
     moreWidth,
   });
-  // What needs the Owner on the Flows under More, said on More itself (issue 535).
+  // What needs the Owner on the Flows under More, said on More itself (ticket 535).
   const moreWords = needsYouWords(fit.moreNeeds);
 
   // Measures what is drawn, before it is painted, so a tab that doesn't fit never shows; each
