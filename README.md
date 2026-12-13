@@ -5,6 +5,7 @@ phone, reachable only on your tailnet.
 
 [![CI](https://github.com/k-electron/k-factory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/ci.yml?query=branch%3Amain)
 [![OSV-Scanner](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p align="center">
   <picture>
@@ -108,4 +109,4 @@ aren't merged, since every change is built from an Issue, so please open an Issu
 
 ## License
 
-No license yet, so all rights are reserved.
+k-factory is released under the [MIT License](LICENSE).
