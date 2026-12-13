@@ -257,3 +257,39 @@ test("a slow add shows Add Idea's Spinner after a second, the words kept until i
   ).toBeVisible();
   await expect(field(page)).toHaveValue("");
 });
+
+test("/capture opens the capture over Home, and Done leaves Home at / with nothing behind", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${alpha}`);
+  await page.goto(`${h.base}/capture`);
+  await expect(capture(page)).toBeVisible();
+  await expect(field(page)).toBeFocused();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await expect(page.getByRole("heading", { name: "k-factory", level: 1 })).toBeAttached();
+
+  await capture(page).getByRole("button", { name: "Done", exact: true }).click();
+  await expect(capture(page)).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe("/");
+  // Back from Home goes where the Owner was before the bookmark, never into the capture.
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${alpha}`);
+});
+
+test("/capture keeps the capture up through a reload", async ({ page }) => {
+  await page.goto(`${h.base}/capture`);
+  await field(page).fill("Half a thought");
+  await page.reload();
+  await expect(capture(page)).toBeVisible();
+  await expect(field(page)).toHaveValue("Half a thought");
+});
+
+test("/capture with no Workspace opens Home's first run, with no capture", async ({
+  page,
+}) => {
+  for (const id of [alpha, beta]) await h.api("DELETE", `/api/workspaces/${id}`);
+  await page.goto(`${h.base}/capture`);
+  await expect(page.getByText("No Workspaces yet")).toBeVisible();
+  await expect(capture(page)).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/");
+});

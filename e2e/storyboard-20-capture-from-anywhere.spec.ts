@@ -47,3 +47,33 @@ walkStoryboard({
     },
   ],
 });
+
+/**
+ * From outside k-factory (ticket 433): the bookmark `/capture` opens Home with the Dialog up,
+ * the thought typed (no tap) and Add Idea. One tap.
+ */
+walkStoryboard({
+  intent: 20,
+  slug: "capture-from-anywhere",
+  way: "from the bookmark",
+  lands: "/capture",
+  setup: async (h) => {
+    const world = worldOf(h);
+    await world.workspace("alpha");
+    await world.workspace("beta");
+  },
+  budget: 1,
+  steps: [
+    {
+      name: "The capture over Home",
+      shows: { role: "dialog", name: "Add an Idea" },
+      primary: { role: "button", name: "Add Idea" },
+      types: { into: { role: "textbox", name: "New Idea" }, text: THOUGHT },
+    },
+    {
+      name: "Added, and ready for the next",
+      shows: { role: "button", name: THOUGHT },
+      primary: { role: "button", name: "Add Idea" },
+    },
+  ],
+});
