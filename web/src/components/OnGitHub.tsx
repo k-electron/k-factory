@@ -42,7 +42,7 @@ export function OnGitHub({
       className={cn("grid gap-1 rounded-[10px] bg-shade-band p-3", className)}
       style={style}
     >
-      <h2 className="font-medium text-sm">On GitHub</h2>
+      <h2 className="font-medium text-base tracking-title">On GitHub</h2>
       <ItemGroup>
         <LinkRow
           href={pull.branchUrl}
