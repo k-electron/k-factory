@@ -677,8 +677,8 @@ Every list, page and panel specifies:
   the first draw only (tickets 471, 472).
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
-  full-width well, `shade-inset` at radius 10 px: its pill and count on top, its chips at full
-  width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
+  full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
+  (ticket 176), its chips at full width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
   in its order and folds the older ones above them; a ghost `Show all N` under the chips opens
   them in place and `Show fewer` folds them, a Collapsible remembered per Workspace. A new Idea
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
