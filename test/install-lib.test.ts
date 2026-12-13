@@ -17,21 +17,19 @@ import {
 import { CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
 
 describe("install", () => {
-  // Ticket 413 (spec 410, ADR 0053): setup, update and status name the Host's Claude Code beside
-  // the pinned one, and change nothing on the Host.
-  test("names the Host's Claude Code beside the pinned one, and says when they differ", () => {
-    expect(claudeCodeOnHost(`${CLAUDE_CODE_VERSION} (Claude Code)\n`)).toEqual({
-      differs: false,
-      line: `${CLAUDE_CODE_VERSION}, the version k-factory is checked against`,
-    });
-    expect(claudeCodeOnHost("9.9.9 (Claude Code)\n")).toEqual({
-      differs: true,
-      line: `9.9.9; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
-    });
-    expect(claudeCodeOnHost(null)).toEqual({
-      differs: true,
-      line: `version unknown; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
-    });
+  // Ticket 413 (spec 410, ADR 0053): setup and status name the Host's Claude Code beside the
+  // pinned one, and change nothing on the Host. Issue 414 (ADR 0054): Sessions run the Owner's own
+  // Claude Code, so a newer one is shown plainly, with no warning and no pointer to the docs.
+  test("names the Host's Claude Code beside the pinned one, with no warning when they differ", () => {
+    expect(claudeCodeOnHost(`${CLAUDE_CODE_VERSION} (Claude Code)\n`)).toBe(
+      `${CLAUDE_CODE_VERSION}, the version k-factory is checked against`,
+    );
+    expect(claudeCodeOnHost("9.9.9 (Claude Code)\n")).toBe(
+      `9.9.9, k-factory is checked against ${CLAUDE_CODE_VERSION}`,
+    );
+    expect(claudeCodeOnHost(null)).toBe(
+      `version unknown, k-factory is checked against ${CLAUDE_CODE_VERSION}`,
+    );
   });
 
   test("reads the tailnet login and name from tailscale status", () => {
