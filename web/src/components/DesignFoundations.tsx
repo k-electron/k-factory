@@ -314,8 +314,8 @@ const RADIUS = [
 
 const ELEVATION = [
   { name: "The page", className: "bg-background" },
-  { name: "A popover or menu", className: "shadow-md" },
-  { name: "A sheet or dialog", className: "shadow-lg" },
+  { name: "A popover or menu", className: "shadow-floating" },
+  { name: "A sheet or dialog", className: "shadow-overlay" },
 ];
 
 /** A thing drawn with its class, named, with what the browser makes of it. */
