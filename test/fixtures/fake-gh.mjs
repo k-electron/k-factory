@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A stand-in for the GitHub CLI that is a small, stateful GitHub (#85). It answers `gh api`
 // REST calls for the repo of the folder it runs in, keeping that repo's issues, labels,
-// sub-issues and blocked-by links in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
+// sub-issues, blocked-by links and pull requests (with each issue's timeline of the pull requests
+// that mention it) in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
 // and edits it). Each answer's ETag is a hash of its body. Every run is logged, with the status it answered, to $KF_TEST_LOG/gh-calls.jsonl.
 //
 // Like gh, it fills `{owner}` and `{repo}` from the folder's remote, prints the status line and
@@ -224,9 +225,60 @@ function oneIssue(issue, sub, subId, rest) {
     }
     return [200, issue.subIssues.map(issueNumbered).filter(Boolean).map(asJson)];
   }
+  if (sub === "timeline" && subId === undefined) return timeline(issue);
   if (sub === "dependencies" && subId === "blocked_by" && rest === undefined)
     return [200, issue.blockedBy.map(issueNumbered).filter(Boolean).map(asJson)];
   return notFound;
+}
+
+const pullUrl = (n) => `https://github.com/example/project/pull/${n}`;
+
+/** A pull request as GitHub's issue list and timeline show one: an issue with `pull_request`. */
+const pullAsIssue = (pull) => ({
+  number: pull.number,
+  title: pull.title,
+  body: pull.body,
+  state: pull.state,
+  html_url: pullUrl(pull.number),
+  pull_request: {
+    url: `https://api.github.invalid/repos/example/project/pulls/${pull.number}`,
+    html_url: pullUrl(pull.number),
+    merged_at: pull.merged ? "2026-12-13T00:00:00Z" : null,
+  },
+});
+
+/** An issue's timeline: a cross-reference from each pull request whose body mentions it. */
+function timeline(issue) {
+  const mentions = new RegExp(`#${issue.number}(?!\\d)`);
+  const events = (repo.pulls ?? [])
+    .filter((pull) => mentions.test(pull.body))
+    .map((pull) => ({
+      event: "cross-referenced",
+      source: { type: "issue", issue: pullAsIssue(pull) },
+    }));
+  const perPage = Number(url.searchParams.get("per_page") ?? 30);
+  const page = Number(url.searchParams.get("page") ?? 1);
+  return [200, events.slice((page - 1) * perPage, page * perPage)];
+}
+
+function onePull(number) {
+  const pull = (repo.pulls ?? []).find((each) => each.number === Number(number));
+  if (!pull) return notFound;
+  return [
+    200,
+    {
+      number: pull.number,
+      title: pull.title,
+      body: pull.body,
+      state: pull.state,
+      merged: pull.merged,
+      html_url: pullUrl(pull.number),
+      head: {
+        ref: pull.branch,
+        repo: { html_url: "https://github.com/example/project" },
+      },
+    },
+  ];
 }
 
 function route() {
@@ -235,6 +287,8 @@ function route() {
     .filter(Boolean);
   if (r !== "repos" || owner !== "example" || name !== "project") return notFound;
   if (kind === "labels" && number === undefined) return labels();
+  if (kind === "pulls" && number !== undefined && sub === undefined)
+    return onePull(number);
   if (kind !== "issues") return notFound;
   if (number === undefined) return issues();
   const issue = issueNumbered(number);

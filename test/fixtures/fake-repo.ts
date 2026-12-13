@@ -26,9 +26,22 @@ export interface FakeIssue {
   blockedBy: number[];
 }
 
+/** A pull request in the fake repo (ticket 456); its body says which issues it closes. */
+export interface FakePull {
+  number: number;
+  title: string;
+  body: string;
+  state: "open" | "closed";
+  merged: boolean;
+  /** Its head branch, in the same repo. */
+  branch: string;
+}
+
 export interface FakeRepo {
   nextNumber: number;
   issues: FakeIssue[];
+  /** Missing from a repo file written before pull requests were kept. */
+  pulls?: FakePull[];
   labels: Array<{ name: string; color: string; description: string }>;
 }
 
@@ -101,6 +114,38 @@ export function addIssue(
     });
   });
   return number;
+}
+
+/**
+ * Opens a pull request as someone would, numbered from the issues' count as GitHub numbers them;
+ * its body names the issues it closes, such as "Closes #41".
+ */
+export function addPull(
+  folder: string,
+  pull: Partial<Omit<FakePull, "number">> & { title: string; branch: string },
+): number {
+  let number = 0;
+  editRepo(folder, (repo) => {
+    number = repo.nextNumber++;
+    repo.pulls = [
+      ...(repo.pulls ?? []),
+      { body: "", state: "open", merged: false, ...pull, number },
+    ];
+  });
+  return number;
+}
+
+/** Changes pull request `number` as someone on GitHub would. */
+export function editPull(
+  folder: string,
+  number: number,
+  change: (pull: FakePull) => void,
+) {
+  editRepo(folder, (repo) => {
+    const pull = repo.pulls?.find((each) => each.number === number);
+    if (!pull) throw new Error(`No pull request #${number}`);
+    change(pull);
+  });
 }
 
 /** Changes Issue `number` as someone on GitHub would. */
