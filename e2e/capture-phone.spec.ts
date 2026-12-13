@@ -208,3 +208,48 @@ test("with no Workspace, Home offers no Add Idea", async ({ page }) => {
     0,
   );
 });
+
+test("every control of the capture is a 44 px target on touch (design language 1.4)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  const opener = page.getByRole("button", { name: "Add Idea", exact: true });
+  expect((await opener.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await openCapture(page);
+  for (const control of [
+    field(page),
+    select(page),
+    capture(page).getByRole("button", { name: "Done", exact: true }),
+    capture(page).getByRole("button", { name: "Add Idea", exact: true }),
+  ])
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("a slow add shows Add Idea's Spinner after a second, the words kept until it lands", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/api\/workspaces\/[^/]+\/ideas$/, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await field(page).fill("Slow thought");
+  await field(page).press("Enter");
+  const add = capture(page).getByRole("button", { name: "Add Idea", exact: true });
+  await expect(add).toBeDisabled();
+  // Its name stays "Add Idea" while it spins; it says it is busy instead.
+  await expect(add.locator(".animate-spin")).toBeVisible({ timeout: 3_000 });
+  await expect(add).toHaveAttribute("aria-busy", "true");
+  await expect(field(page)).toHaveValue("Slow thought");
+  release();
+  await expect(
+    capture(page).getByRole("button", { name: "Slow thought", exact: true }),
+  ).toBeVisible();
+  await expect(field(page)).toHaveValue("");
+});
