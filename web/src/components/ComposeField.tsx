@@ -1,10 +1,12 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { api } from "../api";
 import { setComposeDraft, useComposeDraft } from "../composeDraft";
+import { glideThrough } from "../motion";
 import { Callout } from "./Callout";
 import { HostButton, useHostWait } from "./HostWait";
 
@@ -40,18 +42,24 @@ export function ComposeField({
   const sending = useAction();
   // Sending waits for the Host while it can't be reached; what was typed stays (ticket 215).
   const host = useHostWait();
+  const form = useRef<HTMLFormElement>(null);
 
   const send = async () => {
     if (waiting || host.waits) return;
     const text = draft;
     if (await sending.run(() => api.sendMessage(sessionId, text))) {
-      setComposeDraft(sessionId, "");
+      // A message that wrapped grew the field: clearing it gives that height back by a glide,
+      // the field and what rides on it sliding down together, so nothing jumps (ticket 428).
+      glideThrough(ridingOn(form.current), () =>
+        flushSync(() => setComposeDraft(sessionId, "")),
+      );
       onSent();
     }
   };
 
   return (
     <form
+      ref={form}
       aria-label="Compose field"
       data-compose-field
       className="relative flex flex-col border-t bg-background px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
@@ -102,6 +110,15 @@ export function ComposeField({
       ) : null}
     </form>
   );
+}
+
+/**
+ * The field's form and what rides on its top edge beside it, marked `data-rides-on-field` (Go to
+ * latest), which move as it gives back its height.
+ */
+function ridingOn(form: HTMLFormElement | null): Element[] {
+  if (!form) return [];
+  return [form, ...(form.parentElement?.querySelectorAll("[data-rides-on-field]") ?? [])];
 }
 
 /** A field note's box: one line of text with its rule above, as tall wherever it is kept. */
