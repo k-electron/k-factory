@@ -136,7 +136,8 @@ const textBoxes = (card: Locator) =>
     }),
   );
 
-const cards = (page: Page) => page.getByRole("main").getByRole("listitem");
+/** Home's Workspace cards, not the rows of what needs the Owner above them (issue 542). */
+const cards = (page: Page) => page.locator("[data-slot=workspace-card]");
 
 for (const scheme of ["light", "dark"] as const) {
   test(`in ${scheme}, a card pictures its Pipeline: a line per Flow in its colour, a dot per Idea`, async ({
@@ -260,25 +261,30 @@ test(
   },
 );
 
-test(
-  "a Missing Workspace shows no picture, only its Badge and words",
-  chromiumOnly("in WebKit a Missing Workspace's Badge was not found once, issue 542"),
-  async ({ page }) => {
-    const gone = join(h.root, "projects", "beta");
-    mkdirSync(gone, { recursive: true });
-    const board = await workspace(gone);
-    await board.add("Dark mode", "Grill");
-    // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
-    // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
-    // remove could find a new entry mid-walk. What is still running follows the folder away.
-    renameSync(gone, join(h.root, "moved-away"));
-    await page.goto(h.base);
-    const card = cards(page).first();
-    await expect(card.getByText("Missing", { exact: true })).toBeVisible();
-    await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
-    await expect(pictureOf(card)).toHaveCount(0);
-  },
-);
+test("a Missing Workspace shows no picture, only its Badge and words", async ({
+  page,
+}) => {
+  const gone = join(h.root, "projects", "beta");
+  mkdirSync(gone, { recursive: true });
+  const board = await workspace(gone);
+  await board.add("Dark mode", "Grill");
+  // Its Grill Session is up before the folder goes, and then ends, so Home leads with it,
+  // needing the Owner, above the card (issue 542).
+  await expect.poll(() => h.launches().length).toBe(1);
+  // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
+  // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
+  // remove could find a new entry mid-walk. What is still running follows the folder away.
+  renameSync(gone, join(h.root, "moved-away"));
+  process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+  await expect
+    .poll(async () => (await h.state()).sessions.map((each) => each.state))
+    .toEqual(["exited"]);
+  await page.goto(h.base);
+  const card = cards(page).first();
+  await expect(card.getByText("Missing", { exact: true })).toBeVisible();
+  await expect(card).toContainText("0 in the Idea queue · 1 on the Pipeline");
+  await expect(pictureOf(card)).toHaveCount(0);
+});
 
 test("a screen reader hears the card as before: its name, folder and counts", async ({
   page,

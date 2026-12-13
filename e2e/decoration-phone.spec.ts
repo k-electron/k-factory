@@ -174,7 +174,9 @@ test("the running dot ripples, and rests while the page is hidden or it is off-s
   await setPageHidden(page, true);
   expect(await ripples(page)).toEqual([]);
   await setPageHidden(page, false);
-  expect(await ripples(page)).toHaveLength(1);
+  // WebKit read the resumed ripple as not yet running straight after the change, though it
+  // runs again within a frame or two; wait that long, and no longer (the iPhone run, PR 549).
+  await expect.poll(() => ripples(page), { timeout: 500 }).toHaveLength(1);
 
   await page.getByRole("heading", { level: 1, name: "Design" }).scrollIntoViewIfNeeded();
   await page.locator("main").evaluate((main) => main.scrollTo({ top: 0 }));
