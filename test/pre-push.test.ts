@@ -11,10 +11,12 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
 /**
- * The pre-push hook runs the full local suite before a push (PRINCIPLES.md 6), but a push that
- * only deletes branches carries no code, so it runs nothing: deleting a merged branch happens
- * with its merge (the Owner: "Make branch and worktree clear up also a standard in-tandem
- * exercise"), and it shouldn't wait on the suite.
+ * The pre-push hook checks a push locally before it goes (PRINCIPLES.md 6): lint, typecheck and
+ * the unit tests, leaving the browser suite to GitHub CI on the pull request (ticket 310, the
+ * Owner: "im ok with some relaxing of local in favor of github ci"). A push that only deletes
+ * branches carries no code, so it runs nothing: deleting a merged branch happens with its merge
+ * (the Owner: "Make branch and worktree clear up also a standard in-tandem exercise"), and it
+ * shouldn't wait on the suite.
  */
 
 const ZERO = "0000000000000000000000000000000000000000";
@@ -40,8 +42,8 @@ function push(stdin: string): string[] {
 }
 
 describe("the pre-push hook", () => {
-  test("runs the full suite before a push that updates a branch", () => {
-    expect(push(`refs/heads/a ${SHA} refs/heads/a ${ZERO}\n`)).toEqual(["check:all"]);
+  test("runs the local checks before a push that updates a branch", () => {
+    expect(push(`refs/heads/a ${SHA} refs/heads/a ${ZERO}\n`)).toEqual(["check"]);
   });
 
   test("runs nothing for a push that only deletes branches", () => {
@@ -49,12 +51,12 @@ describe("the pre-push hook", () => {
     expect(push(deletes)).toEqual([]);
   });
 
-  test("runs the full suite when a push both deletes and updates", () => {
+  test("runs the local checks when a push both deletes and updates", () => {
     const mixed = `(delete) ${ZERO} refs/heads/a ${SHA}\nrefs/heads/b ${SHA} refs/heads/b ${ZERO}\n`;
-    expect(push(mixed)).toEqual(["check:all"]);
+    expect(push(mixed)).toEqual(["check"]);
   });
 
-  test("runs the full suite when git names no refs", () => {
-    expect(push("")).toEqual(["check:all"]);
+  test("runs the local checks when git names no refs", () => {
+    expect(push("")).toEqual(["check"]);
   });
 });

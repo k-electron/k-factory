@@ -8,6 +8,14 @@ k-factory is the owner's visual orchestrator for building software with Claude: 
 The one person k-factory serves, signed in to the tailnet.
 _Avoid_: user, admin
 
+**Intent**:
+One thing the **Owner** sets out to get done, from what prompts it to the moment it is done, across as many places as it takes: catch up, answer a **Waiting** **Session**, start an **Idea** on a **Flow**. Each has one **Storyboard**.
+_Avoid_: workflow, journey, use case, user story
+
+**Storyboard**:
+The designed way through one **Intent**, phone first: its steps in order, what the **Owner** sees and does at each, and how each step carries into the next. The screens follow their **Storyboards**.
+_Avoid_: visual workflow, user flow, wireframe
+
 **Host**:
 The **Owner**'s Mac, where k-factory and every **Session** run.
 _Avoid_: server, machine
