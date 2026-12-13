@@ -316,29 +316,29 @@ conversations) or from the product as it gains features (Flows: Decide came late
 three times today's count. A set is
 **fixed** only when the product closes it (the Appearances, the Reading and Terminal views).
 
-| The Owner is                                 | The set                          | Use                                                                                    | Not                                                          |
-| -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Going to a place                             |                                  | Page (2.1, 3.1)                                                                        | A sheet or Dialog                                            |
-| Looking at one thing and acting on it        |                                  | Sheet over its list (2.1)                                                              | A page; a Dialog                                             |
-| Creating something small                     | One to three fields              | Dialog, or an inline form under its list (3.5, 3.8)                                    | A sheet; steps                                               |
-| Editing what exists                          |                                  | Inline, saving on its own (3.5)                                                        | A Dialog; an Edit button; Save                               |
-| Seeing the detail behind a value             |                                  | Popover, by tap (2.1)                                                                  | Hover; a Dialog                                              |
-| Doing what can't be undone                   |                                  | AlertDialog naming the item, opened by an outline Button (2.3, 3.4)                    | A default Button to open it, or one beside frequent controls |
-| Doing what the view is for                   | One action                       | Button, default, in the first screen on a phone (3.4)                                  | In a menu; below the fold; a gesture only (20)               |
-| Doing one thing to one of several objects    | Two or three, fixed              | A Button each, the likely one default                                                  |                                                              |
-|                                              | Four or more, or can grow        | Select of the objects, on the likely one, and one default Button for the verb (2.3)    | A Button per object                                          |
-|                                              | Past about ten                   | Combobox and one default Button (2.3)                                                  | A Select the Owner scrolls                                   |
-| Doing other things to one thing              | One or two                       | Outline or ghost Buttons beside the primary                                            |                                                              |
-|                                              | Three or more, or can grow       | More: a DropdownMenu (2.1)                                                             | A row of Buttons; the primary in the menu                    |
-| Choosing a value that applies at once        | Two to four, fixed, short labels | ToggleGroup (2.3)                                                                      |                                                              |
-|                                              | Two to five, each needing a line | RadioGroup (2.3)                                                                       |                                                              |
-|                                              | More, or can grow                | Select; past about ten, Combobox (2.3)                                                 | Buttons; a RadioGroup                                        |
-|                                              | On or off                        | Switch (2.3)                                                                           | A Checkbox outside a form                                    |
-| Moving between sections of different content | Fixed, fits the phone's width    | Tabs (2.3)                                                                             |                                                              |
-|                                              | Can outgrow the width            | Tabs that scroll sideways, the open one in view; what needs the Owner still shows (17) | Tabs that wrap or shorten their words                        |
-| Going into one of many things                | Can grow                         | Item rows, or Cards on Home (2.4); a filter once they pass a screen (3.11)             | A Select to navigate; a Button per thing                     |
-| Marking several of a set                     | Can grow                         | Checkbox rows (2.3)                                                                    | A ToggleGroup                                                |
-| Picking a folder on the Host                 | Can grow, nested                 | Breadcrumb and rows (3.11)                                                             | Typing a path                                                |
+| The Owner is                                 | The set                          | Use                                                                                                                                                                        | Not                                                          |
+| -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Going to a place                             |                                  | Page (2.1, 3.1)                                                                                                                                                            | A sheet or Dialog                                            |
+| Looking at one thing and acting on it        |                                  | Sheet over its list (2.1)                                                                                                                                                  | A page; a Dialog                                             |
+| Creating something small                     | One to three fields              | Dialog, or an inline form under its list (3.5, 3.8)                                                                                                                        | A sheet; steps                                               |
+| Editing what exists                          |                                  | Inline, saving on its own (3.5)                                                                                                                                            | A Dialog; an Edit button; Save                               |
+| Seeing the detail behind a value             |                                  | Popover, by tap (2.1)                                                                                                                                                      | Hover; a Dialog                                              |
+| Doing what can't be undone                   |                                  | AlertDialog naming the item, opened by an outline Button (2.3, 3.4)                                                                                                        | A default Button to open it, or one beside frequent controls |
+| Doing what the view is for                   | One action                       | Button, default, in the first screen on a phone (3.4)                                                                                                                      | In a menu; below the fold; a gesture only (20)               |
+| Doing one thing to one of several objects    | Two or three, fixed              | A Button each, the likely one default                                                                                                                                      |                                                              |
+|                                              | Four or more, or can grow        | Select of the objects, on the likely one, and one default Button for the verb (2.3)                                                                                        | A Button per object                                          |
+|                                              | Past about ten                   | Combobox and one default Button (2.3)                                                                                                                                      | A Select the Owner scrolls                                   |
+| Doing other things to one thing              | One or two                       | Outline or ghost Buttons beside the primary                                                                                                                                |                                                              |
+|                                              | Three or more, or can grow       | More: a DropdownMenu (2.1)                                                                                                                                                 | A row of Buttons; the primary in the menu                    |
+| Choosing a value that applies at once        | Two to four, fixed, short labels | ToggleGroup (2.3)                                                                                                                                                          |                                                              |
+|                                              | Two to five, each needing a line | RadioGroup (2.3)                                                                                                                                                           |                                                              |
+|                                              | More, or can grow                | Select; past about ten, Combobox (2.3)                                                                                                                                     | Buttons; a RadioGroup                                        |
+|                                              | On or off                        | Switch (2.3)                                                                                                                                                               | A Checkbox outside a form                                    |
+| Moving between sections of different content | Fixed, fits the phone's width    | Tabs (2.3)                                                                                                                                                                 |                                                              |
+|                                              | Can outgrow the width            | Tabs for the sections that hold something, and the shown one, that fit; the rest under More, a DropdownMenu at the row's end; what needs the Owner keeps its tab (17; 3.8) | Tabs that scroll sideways, wrap or shorten their words       |
+| Going into one of many things                | Can grow                         | Item rows, or Cards on Home (2.4); a filter once they pass a screen (3.11)                                                                                                 | A Select to navigate; a Button per thing                     |
+| Marking several of a set                     | Can grow                         | Checkbox rows (2.3)                                                                                                                                                        | A ToggleGroup                                                |
+| Picking a folder on the Host                 | Can grow, nested                 | Breadcrumb and rows (3.11)                                                                                                                                                 | Typing a path                                                |
 
 The rules behind the rows:
 
@@ -390,7 +390,7 @@ that answer a question (three, nine at three times), so as a Select.
 | AlertDialog                     | A choice that can't be undone, or must be made before going on                                              | Anything undoable (9)                                   | Names the item and the consequence                                                                                            |
 | Popover                         | The detail behind a glanceable value (a meter, a count)                                                     | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                  |
 | Tooltip                         | The name of an icon button on a fine pointer                                                                | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                              |
-| DropdownMenu                    | Three or more secondary actions on one thing                                                                | One or two actions; the primary action                  | A list of 44 px rows                                                                                                          |
+| DropdownMenu                    | Three or more secondary actions on one thing; the sections a row of Tabs has no room for (More, 2)          | One or two actions; the primary action                  | A list of 44 px rows                                                                                                          |
 | HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; a Combobox filters its own list (2.3) |                                                         |                                                                                                                               |
 
 ### 2.2 Status and feedback
@@ -510,9 +510,10 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
 One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
-outranks them all, on every page. On the Session page, its own end (Exited, Stopped, a lost
-conversation) outranks Waiting's notice over the Reading view, which outranks Limited, since
-Waiting needs the Owner and Limited goes by itself. A failed action's Callout floats at its
+outranks them all, on every page. On the Session page, its own end (Stopped, Exited, its terminal gone) outranks a lost
+conversation, which outranks Waiting's notice over the Reading view, which outranks Limited,
+since Waiting needs the Owner and Limited goes by itself (ticket 174). On Home, a failed
+Update outranks Limited for the same reason (ticket 176). A failed action's Callout floats at its
 control and doesn't count against that, and neither does Go to latest (3.8). Context fill is
 the share of the model's whole window (`total_input_tokens` over `context_window_size`), the
 same for every model. Plan usage's words
@@ -571,7 +572,11 @@ Every list, page and panel specifies:
 - A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and
   labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
   request lands and shows a failure inside it.
-- A busy control is disabled and shows a Spinner after 1 s; what the Owner typed stays.
+- A busy control is off at once and tells a screen reader it is on its way (`aria-busy`). After
+  1 s a Spinner shows just before its words, which stay, so nothing moves; an icon button's icon
+  turns into the Spinner. Of a group that shares one request, such as an Idea's Routes, only the
+  one pressed spins; the others are off. What the Owner typed stays. A wait whose layout is known
+  shows a Skeleton of it after 1 s instead (2.2).
 - A control whose action needs the Host is off while the Host can't be reached, and says it
   waits for the Host (3.3); it is never left to fail. What only the Device does stays live.
 
@@ -635,6 +640,16 @@ Every list, page and panel specifies:
   first draw only (rule 11), after the card has risen, each moved Idea's dot glides from its old
   Stop to its new one (`decor-glide`); under reduced motion it fades in where it is (rule 8).
   The board says nothing of it (ticket 350).
+- A phone's board gives a tab only to the Flows with work (an Idea on it not Done, or a Session
+  that needs the Owner) and the Flow shown, in the board's order, as many as fit its width; the
+  board measures them. Short of room the shown Flow keeps its tab first, then a Flow with a
+  Session Waiting, then with a Bell, then the busiest. Every other Flow is a row under More, an
+  `Ellipsis` icon Button at the row's end opening a DropdownMenu of 44 px rows, each the Flow's
+  dot, name and count; picking one shows its line as a tab does, a step with its `?flow=`, and
+  gives it a tab while shown. A tab comes and goes with no motion of its own, and More holds the
+  row's end, so a tab added at the end moves nothing (ticket 499). On a wide screen the lines
+  with work come first and the empty Flows fold under one row, "Empty Flows" and their count,
+  folded until opened and remembered per Workspace (ticket 500).
 - Home opens on **Needs you**, full width above the cards: one Item row per Session that needs
   the Owner across every Workspace, Waiting first, then an Idea's Session that Exited or Stopped
   by itself, then a Bell; within each, Home's order of Workspaces, then the oldest Session. A row
@@ -695,7 +710,8 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 - State that is one device's own, for convenience, and can be lost without harm lives in the
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
-  stops are open per Workspace and Flow, which Idea sheet folds are folded, the last view, a scroll
+  stops are open per Workspace and Flow, whether a wide board's empty Flows are open per
+  Workspace, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device, the last look at each Workspace (3.8). Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
