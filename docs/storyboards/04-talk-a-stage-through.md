@@ -26,7 +26,7 @@ and the Grill Session of Storyboard 3, whose question Claude Code asked as a dia
 | First screen        | TopBar (Back, the Idea's title cut short on a long one, "Grill · opus", meters, icon-only view switch); the conversation at its end: Claude Code's turn with its tools folded, its question in bold, its recommendation; the Compose field and Send at the foot. The Live light travels along the hairline though Claude Code is waiting for the Owner's reply | The TopBar as Storyboard 2 designs it, its subtitle "Grill stage · alpha · Your turn" (#354); the conversation at its end, Claude Code's turn with its question; the foot band: the view switch in words, then the Compose field and Send. The Live light rests: the turn is the Owner's (#354) |
 | Primary action      | Send, the view's default Button, off until there is text                                                                                                                                                                                                                                                                                                       | Same: Send, at the foot, in the thumb's reach                                                                                                                                                                                                                                                   |
 | Actions beside it   | Fold and unfold a turn's tools (Collapsible, §2.3); Go to latest, away from the end; the view switch; context fill                                                                                                                                                                                                                                             | Same, the view switch at the foot (#262); More (Storyboard 2)                                                                                                                                                                                                                                   |
-| Way back            | Back, to the board                                                                                                                                                                                                                                                                                                                                             | Up, to the Idea's sheet; Back, where the Owner came from (#262)                                                                                                                                                                                                                                 |
+| Way back            | Up (its arrow still labelled Back, #262), to the Idea's sheet over its board (#400)                                                                                                                                                                                                                                                                            | Up, to the Idea's sheet; Back, where the Owner came from (#262)                                                                                                                                                                                                                                 |
 | Decoration          | Each item rises 8 px as it fades in; the Owner's bubbles tinted from Decor blue (ADR 0045); the Live light                                                                                                                                                                                                                                                     | Same; the Live light only while Claude Code works (#354)                                                                                                                                                                                                                                        |
 | Elevation and shade | None                                                                                                                                                                                                                                                                                                                                                           | None in the Reading view; the foot band on `shade-band` (#351)                                                                                                                                                                                                                                  |
 
@@ -70,13 +70,13 @@ Steps 1 to 3 repeat for each turn.
 
 ## The moves
 
-| From step | To step | The Owner's action              | §1.6 rule                                                                                               | Shared element (the thread)                          | As built, if it differs                                               |
-| --------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
-| 1         | 2       | Tap the Compose field           | The keyboard comes up; the view follows the end, gliding by transform (§3.8, rules 1 and 3)             | The conversation's last turn stays in view           | The view switch row has no place yet; same otherwise                  |
-| 2         | 3       | Send                            | 4: the bubble fades in at the end and the list glides to it; Claude Code's items rise in                | The Owner's words go from the field to their bubble  | Same                                                                  |
-| 3         | 1       | Claude Code's turn ends         | 4: each item rises in as it lands; the Live light rests (#354)                                          | The conversation                                     | The Live light keeps travelling                                       |
-| 3         | 3       | Answer in terminal, on a dialog | 5: a view change to the terminal, keys there (Storyboard 3, step 3), then the view switch back (rule 5) | The TopBar, with its title and Waiting icon          |                                                                       |
-| 1         | 4       | Up                              | 5: back; the sheet opens over the board                                                                 | The TopBar's title carries back to the sheet's title | Back to the board (rule 5), then the chip opens the sheet (at `open`) |
+| From step | To step | The Owner's action              | §1.6 rule                                                                                               | Shared element (the thread)                          | As built, if it differs                                                                   |
+| --------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1         | 2       | Tap the Compose field           | The keyboard comes up; the view follows the end, gliding by transform (§3.8, rules 1 and 3)             | The conversation's last turn stays in view           | The view switch row has no place yet; same otherwise                                      |
+| 2         | 3       | Send                            | 4: the bubble fades in at the end and the list glides to it; Claude Code's items rise in                | The Owner's words go from the field to their bubble  | Same                                                                                      |
+| 3         | 1       | Claude Code's turn ends         | 4: each item rises in as it lands; the Live light rests (#354)                                          | The conversation                                     | The Live light keeps travelling                                                           |
+| 3         | 3       | Answer in terminal, on a dialog | 5: a view change to the terminal, keys there (Storyboard 3, step 3), then the view switch back (rule 5) | The TopBar, with its title and Waiting icon          |                                                                                           |
+| 1         | 4       | Up                              | 5: back; the sheet opens over the board                                                                 | The TopBar's title carries back to the sheet's title | Up (labelled Back) to the sheet over its board (#400); the title doesn't carry yet (#262) |
 
 **One thread:** the Idea's chip face stays in the TopBar from the first turn to the last, and the
 Owner's words stay theirs from the field to the bubble; on the way out the title carries back to
@@ -85,11 +85,11 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## The budget
 
-| Counted from                      | As built                                                                                       | As designed                                                                                                                                   |
-| --------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Session page, per plain turn  | 2 taps: the field (1), Send (1), and the typing                                                | 2 taps: the field (1), Send (1), and the typing                                                                                               |
-| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1)              | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
-| The Session page, to Move on      | 3 taps: Back (1), the chip (1), the Route (1), plus a tab when the board opens on another Flow | 2 taps: Up (1), the Route (1)                                                                                                                 |
+| Counted from                      | As built                                                                                                                        | As designed                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Session page, per plain turn  | 2 taps: the field (1), Send (1), and the typing                                                                                 | 2 taps: the field (1), Send (1), and the typing                                                                                               |
+| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1); 3 on the recommended first option, with no ↓ | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
+| The Session page, to Move on      | 2 taps: Up, labelled Back (1), the Route (1) (#400)                                                                             | 2 taps: Up (1), the Route (1)                                                                                                                 |
 
 ## The branches
 
@@ -104,18 +104,28 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## Gaps
 
-| Step | As built                                                              | As designed                                                                      | Ticket     |
-| ---- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| 1, 3 | The Live light travels while Claude Code waits for the Owner's reply  | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
-| 1, 2 | The view switch icon-only in the TopBar's corner; the title cut short | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
-| 4    | Back goes to the board; the chip and its sheet are two more taps      | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
-| 1    | "No messages yet"                                                     | §4's words for what shows here                                                   | #184       |
-| 1–3  | Flat; no ground for the foot                                          | The foot band                                                                    | #351       |
+| Step  | As built                                                                                 | As designed                                                                      | Ticket     |
+| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
+| 1, 2  | The view switch icon-only in the TopBar's corner; the title cut short                    | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
+| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
+| 1→4   | Up draws the board and the sheet in one frame of 140 to 255 ms                           | Up crosses over with no frame blocking 100 ms (§1.6)                             | #422       |
+| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
+| 1     | "No messages yet"                                                                        | §4's words for what shows here                                                   | #184       |
+| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
 
 ## The walk
 
-`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289): lands on a Grill Session's Reading view
-whose turn ends with a plain-text question, replies from the Compose field, answers a question
-with options in the terminal and switches back, then Moves the Idea on from its sheet; holds the
-budget per turn and to Move on, checks the primary action is in the first screen at each step,
-and saves each step's picture in light and dark under the test output folder, never the repo.
+`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns, at
+5 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
+taps the Compose field, types a reply (typing is no tap) and Sends it (2); the stand-in then asks
+a question with options, answered by Answer in terminal, Enter on the recommended first option
+and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
+step's one default action (Send, or Answer in terminal while Waiting) and pictures each step in
+light and dark under the test output folder, never the repo. On a 390 px phone it holds the key row's Enter as cut at the right edge while #262 is open; on
+the Pixel 7 the row fits.
+
+The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
+the Session's Terminal view with Spec's Prompt: 2 taps) walks as built but fails §1.6 there: Up
+draws the board and the sheet in one frame of 140 to 255 ms (#422), and the sheet redrew for the
+new Stage as the Move left it (#419). It joins the walk once both close.

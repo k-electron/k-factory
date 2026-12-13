@@ -10,7 +10,8 @@ import { type Storyboard, walk } from "./storyboard.ts";
  * walks a two-step page made for the test, so each way the app can drift from the Storyboard
  * is shown to fail it: a primary action pushed out of the first screen, a second default
  * action beside it, a tap added on the way, a budget that no longer adds up, a gap the app has
- * closed, and a move that animates a property §1.6 rule 1 doesn't allow.
+ * closed, and a move that animates a property §1.6 rule 1 doesn't allow. A step can also have the
+ * Owner type into a field, which is no tap (ticket 289).
  */
 const BASE = "http://walk.test";
 
@@ -49,13 +50,13 @@ const STEP_TWO = {
 } as const;
 
 /** The way through as the test's page draws it: One, then Two, by One's primary action. */
-const TWO_STEPS: Storyboard = {
+const TWO_STEPS = {
   intent: 99,
   slug: "a-test-way-through",
   lands: "/",
   budget: 1,
   steps: [STEP_ONE, STEP_TWO],
-};
+} satisfies Storyboard;
 
 const ONE = (before = "", aside = button("Aside", "outline")) =>
   `<main id="one"><h1>One</h1>${before}${button("Go", "default", "show('two')")}${aside}</main>`;
@@ -115,13 +116,13 @@ test("a walk fails when its steps take more taps than its budget", async ({ page
 
 test("a walk fails when a gap its Storyboard names has been closed", async ({ page }) => {
   // The Storyboard says Go sits below the first screen until ticket 1 moves it up; it is in it.
-  const storyboard: Storyboard = {
+  const storyboard = {
     ...TWO_STEPS,
     steps: [
       { ...STEP_ONE, primary: null, next: STEP_ONE.primary, belowFirstScreen: 1 },
       STEP_TWO,
     ],
-  };
+  } satisfies Storyboard;
   await serve(
     page,
     `<main id="one"><h1>One</h1>${button("Go", "outline", "show('two')")}</main>${TWO}`,
@@ -167,4 +168,84 @@ test("a walk waits for a step's primary action that arrives after its heading", 
        ${JSON.stringify(button("Go", "default", "show('two')"))}), 300)</script>`,
   );
   expect((await walk(page, TWO_STEPS, options())).taps).toBe(1);
+});
+
+test("a walk types what the Owner types at a step, and typing is no tap", async ({
+  page,
+}) => {
+  // As the Compose field: the Owner types, then Send moves on once there is text.
+  await serve(
+    page,
+    `<main id="one"><h1>One</h1><label>Message <input id="message"
+       oninput="document.getElementById('go').disabled = !this.value"></label>
+       <button id="go" disabled data-slot="button" data-variant="default"
+       onclick="document.getElementById('said').textContent = document.getElementById('message').value; show('two')">Go</button></main>
+     <main id="two" hidden><h1>Two</h1><p id="said"></p>${button("Finish", "default")}</main>`,
+  );
+  const storyboard = {
+    ...TWO_STEPS,
+    steps: [
+      {
+        ...STEP_ONE,
+        types: { into: { role: "textbox", name: "Message" }, text: "hello" },
+      },
+      STEP_TWO,
+    ],
+  } satisfies Storyboard;
+  expect((await walk(page, storyboard, options())).taps).toBe(1);
+  await expect(page.locator("#said")).toHaveText("hello");
+});
+
+test("a walk fails when the field a step types into isn't there", async ({ page }) => {
+  await serve(page, ONE() + TWO);
+  const storyboard = {
+    ...TWO_STEPS,
+    steps: [
+      {
+        ...STEP_ONE,
+        types: { into: { role: "textbox", name: "Message" }, text: "hello" },
+      },
+      STEP_TWO,
+    ],
+  } satisfies Storyboard;
+  await expect(walk(page, storyboard, options())).rejects.toThrow(
+    /One: the Owner types into Message/,
+  );
+});
+
+/** One, whose Go is cut at the first screen's right edge on a phone narrower than 600 px. */
+const CUT_ONE = `<main id="one" style="white-space: nowrap; overflow: clip"><h1>One</h1>
+  <span style="display: inline-block; width: 380px"></span>${button("Go", "outline", "show('two')")}</main>`;
+const cutStoryboard = (under?: number) =>
+  ({
+    ...TWO_STEPS,
+    steps: [
+      {
+        ...STEP_ONE,
+        primary: null,
+        next: STEP_ONE.primary,
+        belowFirstScreen: 1,
+        belowFirstScreenUnder: under,
+      },
+      STEP_TWO,
+    ],
+  }) satisfies Storyboard;
+
+test("a gap holds while the action that moves on is only partly in the first screen", async ({
+  page,
+}) => {
+  // As the terminal's key row, cut at the right edge on a 390 px phone.
+  await serve(page, CUT_ONE + TWO);
+  expect((await walk(page, cutStoryboard(), options())).taps).toBe(1);
+});
+
+test("a gap seen only on a narrower phone holds there, and fails where the action fits", async ({
+  page,
+}) => {
+  await serve(page, CUT_ONE + TWO);
+  expect((await walk(page, cutStoryboard(600), options())).taps).toBe(1);
+  // On a phone at least as wide as the gap names, the action must be wholly in the first screen.
+  await expect(walk(page, cutStoryboard(300), options())).rejects.toThrow(
+    /One: Go, which moves on, shows in the first screen/,
+  );
 });
