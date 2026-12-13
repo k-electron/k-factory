@@ -547,7 +547,7 @@ interface RestPull {
  * Whether a pull request's body closes Issue `number` with one of GitHub's closing keywords
  * (close, fix and resolve, in any of their forms), as "Closes #41" or "fixes: #41".
  */
-export function closes(body: string, number: number): boolean {
+function closes(body: string, number: number): boolean {
   return new RegExp(
     `\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+#${number}(?!\\d)`,
     "i",
