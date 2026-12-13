@@ -43,3 +43,12 @@ show a stop's count are made again. The branch and worktree go with the merge.
 
 - When code reads a CSS variable at run time, check the built CSS for it in the same step as the
   test, not after.
+
+**After the merge of main (Flow tabs that fit, ticket 499):** CI went red on
+`needs-you-phone`: the Wayfinder tab, with its Bell in words, was no longer drawn on a Pixel 7.
+The count's pill had grown from 16 px to 20 px with its 12 px figure, and the phone's Flow tabs
+keep only the tabs that fit, so two Flows with words no longer fit beside More. The figure stays
+at Caption size in a 16 px pill (leading none), and each tab's side padding goes from 6 px to
+4 px, which gives the second tab room again. Not a flake: it failed the same way every time.
+
+- When a change makes a control wider, run the specs of every row that measures what fits.
