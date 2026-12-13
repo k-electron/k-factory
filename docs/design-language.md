@@ -202,7 +202,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
-    a real phone is held to 50. The page's own start and first render come before anything moves.
+    a real phone is held to 50. The page's own start and first draw come before anything moves,
+    so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
+    never from the page's load or from whenever the test looks.
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
