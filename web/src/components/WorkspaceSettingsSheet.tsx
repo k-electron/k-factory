@@ -20,12 +20,18 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { LaunchOption } from "../../../src/shared/launch-options.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Workspace } from "../api";
 import { homeInPlaceOf, useStepHere } from "../route";
-import { AppSheetBody, AppSheetContent } from "./AppSheet";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
@@ -53,14 +59,14 @@ export function WorkspaceSettingsSheet({
   const askingDelete = useStepHere("delete-workspace");
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <AppSheet open={open} onOpenChange={onOpenChange}>
       <AppSheetContent>
-        <SheetHeader>
-          <SheetTitle>Workspace settings</SheetTitle>
-          <SheetDescription className="font-mono text-xs">
+        <AppSheetHeader>
+          <AppSheetTitle>Workspace settings</AppSheetTitle>
+          <AppSheetDescription className="font-mono text-xs">
             {workspace.folder}
-          </SheetDescription>
-        </SheetHeader>
+          </AppSheetDescription>
+        </AppSheetHeader>
         <AppSheetBody>
           <SavedTextField
             id="workspace-rename"
@@ -125,7 +131,7 @@ export function WorkspaceSettingsSheet({
           </AlertDialog>
         </AppSheetBody>
       </AppSheetContent>
-    </Sheet>
+    </AppSheet>
   );
 }
 

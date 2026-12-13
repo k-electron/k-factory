@@ -226,7 +226,8 @@ test("a stop on the rate limit goes by the newest reading, even one in the same 
 });
 
 test("the plan is no longer limited once its reset time passes", async () => {
-  const resetsAt = Math.floor(Date.now() / 1000) + 2;
+  // Room for the Session's replies on a busy runner before the window resets (issue 493).
+  const resetsAt = Math.floor(Date.now() / 1000) + 6;
   const id = await openSession();
   rateLimits(100, 85, resetsAt);
   await reply(id, "hello");
@@ -234,11 +235,12 @@ test("the plan is no longer limited once its reset time passes", async () => {
   await eventually(async () =>
     expect((await h.state()).plan.limited).toEqual({ until: resetsAt * 1000 }),
   );
-  await eventually(async () => expect((await h.state()).plan.limited).toBeNull(), 6000);
+  await eventually(async () => expect((await h.state()).plan.limited).toBeNull(), 10_000);
 });
 
 test("a kept plan window is gone once it resets, as Claude Code drops it", async () => {
-  const resetsAt = Math.floor(Date.now() / 1000) + 2;
+  // Room for the Session's reply on a busy runner before the window resets (issue 493).
+  const resetsAt = Math.floor(Date.now() / 1000) + 6;
   const id = await openSession();
   rateLimits(50, 60, resetsAt);
   await reply(id, "hello");
@@ -251,5 +253,5 @@ test("a kept plan window is gone once it resets, as Claude Code drops it", async
     const { plan } = await h.state();
     expect(plan.fiveHour).toBeNull();
     expect(plan.sevenDay?.usedPercentage).toBe(60);
-  }, 6000);
+  }, 10_000);
 });
