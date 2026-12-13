@@ -71,3 +71,24 @@ function lastShown(selector: string): HTMLElement | null {
   const all = [...document.querySelectorAll<HTMLElement>(selector)];
   return all.reverse().find((each) => each.getClientRects().length > 0) ?? null;
 }
+
+/** On the page's root while a cross-fade in place runs. */
+const FADING = "data-page-fade";
+
+/**
+ * Changes what the page shows in place with `apply`, as one View Transition in which the old
+ * picture fades out at `close` while the new one fades in at `open`: a theme switch, which
+ * cross-fades rather than cutting (issue 398, design language 1.6 rules 6 and 8). Nothing moves,
+ * so under reduced motion it is the same fade, both at `close`. Without View Transitions the page
+ * just changes.
+ */
+export function crossFadePage(apply: () => void): void {
+  if (!document.startViewTransition || document.visibilityState === "hidden") {
+    apply();
+    return;
+  }
+  const root = document.documentElement;
+  root.setAttribute(FADING, "");
+  const fade = document.startViewTransition(() => flushSync(apply));
+  void fade.finished.catch(() => {}).finally(() => root.removeAttribute(FADING));
+}
