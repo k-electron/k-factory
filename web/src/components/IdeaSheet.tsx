@@ -5,7 +5,7 @@ import {
   Play,
   RotateCcw,
   Square,
-  TerminalSquare,
+  SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
 import {
@@ -561,7 +561,7 @@ function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
 function NotAppliedNote({ idea }: { idea: Idea }) {
   const dismissing = useAction();
   return (
-    <Alert variant="destructive">
+    <Alert variant="attention" role="status">
       <TriangleAlert />
       <AlertDescription className="gap-2">
         {idea.notApplied.map((edit) => {
@@ -624,7 +624,9 @@ function OpenSession({
       aria-label="Open a Session"
     >
       {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
-      <h2 className="font-medium">{stage.name}: open a Session</h2>
+      <h2 className="font-medium text-base tracking-title">
+        {stage.name}: open a Session
+      </h2>
       <SessionPolicyField
         value={policy}
         onChange={setPolicy}
@@ -702,7 +704,7 @@ function History({
       style={rise.style}
       aria-label="History"
     >
-      <h2 className="font-medium">History</h2>
+      <h2 className="font-medium text-base tracking-title">History</h2>
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (
@@ -830,7 +832,7 @@ function SessionItem({
                 )
               }
             >
-              <TerminalSquare />
+              <SquareTerminal />
             </Button>
             <Callout error={stopping.error}>
               <HostButton

@@ -86,13 +86,14 @@ test("a notes edit that GitHub overruled says so, with the board's text, until d
   await chip.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByLabel("Notes")).toHaveValue("## Spec");
-  const note = sheet.getByRole("alert");
+  // A warning, nothing failed: announced politely (ticket 474, design language 3.2).
+  const note = sheet.getByRole("status").filter({ hasText: "wasn't applied" });
   await expect(note).toContainText(
     "Your notes edit wasn't applied: the Issue's body changed on GitHub first",
   );
   await expect(note).toContainText("Use the OS setting");
   await note.getByRole("button", { name: "Dismiss" }).click();
-  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await expect(note).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(chip).not.toHaveAccessibleDescription(/A change wasn't applied/);
 });
