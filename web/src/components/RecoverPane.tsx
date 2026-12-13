@@ -143,7 +143,7 @@ function Conversations({
 }) {
   return (
     <section className="grid gap-2" aria-label="Conversations">
-      <h2 className="font-medium">Conversations</h2>
+      <h2 className="font-medium text-base tracking-title">Conversations</h2>
       {conversations.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           None yet: the Idea hasn't had a Session.
@@ -250,7 +250,7 @@ function UnsavedWorkSection({
   const [branch, setBranch] = useState<string>();
   return (
     <section className="grid gap-2" aria-label="Unsaved work">
-      <h2 className="font-medium">Unsaved work</h2>
+      <h2 className="font-medium text-base tracking-title">Unsaved work</h2>
       {"error" in changes ? (
         <p className="text-muted-foreground text-sm">{changes.error}.</p>
       ) : changes.files.length === 0 ? (

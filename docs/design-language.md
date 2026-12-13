@@ -226,7 +226,10 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
-    a real phone is held to 50. The page's own start and first draw come before anything moves,
+    a real phone is held to 50. A block is the page's work: e2e counts each frame from the main
+    thread's CPU time in a Chrome trace (`e2e/frame-work.ts`), not from the clock, which a loaded
+    runner stretches by taking the CPU away mid-frame (issue 481). A frame the trace doesn't
+    cover keeps its clock time. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
     never from the page's load or from whenever the test looks; a page change is counted until it
     has crossed over (`longestBlockWhileCrossing`).
