@@ -18,8 +18,8 @@ reached, the Idea says **Not synced yet** and the next sync opens it.
 ## Add its notes
 
 1. Tap the Idea in the Idea queue. Its sheet opens.
-2. Write what Claude should know in **Notes**. They become the body of its Issue on GitHub,
-   and an edit to that body on GitHub comes back to the Idea.
+2. Write what Claude should know in **Notes**. They become the body of its Issue on GitHub, and
+   most Flows' first Prompt types them in for Claude when its Session opens.
 
 ## Pick its Flow and start it
 

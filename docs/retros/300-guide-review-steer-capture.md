@@ -15,10 +15,11 @@
 - History shows each time as the Host's clock read it, not the spec's fixed clock, so a picture
   of it would change on every run. The Review page describes History in words instead.
 
-**What review found:** the first Capture page said Claude reads an Idea's notes when it starts,
-and grouped Triage with Diagnose as Flows for bugs. Notes become the Issue's body, and nothing
-puts them in a Prompt; Triage is for an Issue someone else opened. The page now says what the
-code does and quotes the Flows' own hints.
+**What review found:** the first Capture page grouped Triage with Diagnose as Flows for bugs, and
+said only loosely where an Idea's notes go. Triage is for an Issue someone else opened; notes
+become the Issue's body, and most Flows' first Prompt types them in. The page now says what the
+code does and quotes the Flows' own hints. Its Review page called Recover's conversations read
+only; each can be carried on, and the page says so.
 
 **UX drift:** none in this PR; ticket 341 records the sheet's sideways scroll.
 
