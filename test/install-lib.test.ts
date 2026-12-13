@@ -25,10 +25,10 @@ describe("install", () => {
       `${CLAUDE_CODE_VERSION}, the version k-factory is checked against`,
     );
     expect(claudeCodeOnHost("9.9.9 (Claude Code)\n")).toBe(
-      `9.9.9 (k-factory is checked against ${CLAUDE_CODE_VERSION})`,
+      `9.9.9, k-factory is checked against ${CLAUDE_CODE_VERSION}`,
     );
     expect(claudeCodeOnHost(null)).toBe(
-      `version unknown (k-factory is checked against ${CLAUDE_CODE_VERSION})`,
+      `version unknown, k-factory is checked against ${CLAUDE_CODE_VERSION}`,
     );
   });
 
