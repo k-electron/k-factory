@@ -123,8 +123,8 @@ export function WorkspacePage({
 
 /**
  * False while the page arrives, true once it has crossed over (`afterPageChange`): drawn in the
- * page change's frames, the board and an open sheet together held a frame for 140 to 255 ms on a
- * phone (ticket 422).
+ * page change's frames, the board and an open sheet together held a frame for 140 to 255 ms
+ * headless (ticket 422).
  */
 function useCrossedOver(): boolean {
   const [crossed, setCrossed] = useState(false);
