@@ -117,7 +117,9 @@ export class IssueSync {
    * and each sync tries again, across a restart too (ticket 332).
    */
   private close(workspaceId: string, issue: IssueRef): Promise<void> {
-    this.store.retireIssue(workspaceId, issue);
+    // A Workspace deleted meanwhile has no reads left to pass over the Issue: it is closed once.
+    if (this.store.workspaces().some((each) => each.id === workspaceId))
+      this.store.retireIssue(workspaceId, issue);
     return this.enqueue(workspaceId, () => this.closeRetired(issue));
   }
 
