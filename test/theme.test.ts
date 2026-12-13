@@ -97,6 +97,7 @@ describe("depth comes from the elevation tokens", () => {
     },
     { file: "components/ui/popover.tsx", slot: "popover-content", level: "floating" },
     { file: "components/ui/select.tsx", slot: "select-content", level: "floating" },
+    { file: "components/ui/combobox.tsx", slot: "combobox-content", level: "floating" },
     {
       file: "components/ui/dropdown-menu.tsx",
       slot: "dropdown-menu-content",

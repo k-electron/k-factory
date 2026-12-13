@@ -2,7 +2,6 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -33,13 +32,13 @@ import {
   AppSheetTitle,
 } from "./AppSheet";
 import { Callout } from "./Callout";
-import { HostButton } from "./HostWait";
+import { HostButton, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { SavedTextField } from "./SavedTextField";
 import { SkillsSetupRow } from "./SkillsSetup";
 
 /**
- * A Workspace's own settings: its name, Skills setup while it isn't done, its overrides of the
+ * A Workspace's own settings: its name, how Skills setup stands, its overrides of the
  * Stages' Launch options, delete.
  * Each change that fails says why at its own field (tickets 170, 205).
  */
@@ -75,7 +74,7 @@ export function WorkspaceSettingsSheet({
             at={{ on: "workspace", id: workspace.id, field: "name" }}
             saved={workspace.name}
           />
-          <SkillsSetupRow workspace={workspace} />
+          <SkillsSetupRow workspace={workspace} sessions={state.sessions} />
           <Separator />
           <FieldSet>
             <FieldLegend>Launch options for this Workspace</FieldLegend>
@@ -114,9 +113,9 @@ export function WorkspaceSettingsSheet({
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep it</AlertDialogCancel>
                 <Callout error={deleting.error}>
-                  <AlertDialogAction
+                  <HostDialogAction
                     variant="destructive"
-                    disabled={deleting.busy}
+                    busy={deleting.busy}
                     onClick={async (event) => {
                       event.preventDefault();
                       if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
@@ -124,7 +123,7 @@ export function WorkspaceSettingsSheet({
                     }}
                   >
                     Delete Workspace
-                  </AlertDialogAction>
+                  </HostDialogAction>
                 </Callout>
               </AlertDialogFooter>
             </AlertDialogContent>
