@@ -24,5 +24,5 @@ Design language §3.3 says that while the Host can't be reached, "actions that n
 ## Consequences
 
 - §3.3's offline line now says how; §3.4 gains the off-while-waiting control beside the busy one; §3.2's Host row names it.
-- Other fields that save on their own (an Idea's title, notes and Issue, names, a Workspace's Overrides) still save on blur, and a save while the Host is lost fails with a Callout that keeps the text. Saving them once the Host is back needs a rule for an edit another Device made meanwhile; that is ticket 226.
+- Other fields that save on their own (an Idea's title, notes and Issue, names, a Workspace's Overrides) still save on blur, and a save while the Host is lost fails with a Callout that keeps the text. Saving them once the Host is back needs a rule for an edit another Device made meanwhile; that is ticket 226, and ADR 0050 decides it.
 - While the Host notice shows it lies over the top of the page, so on a phone it can cover the board's Add field and its line; that placement is ADR 0040's, and ticket 227 makes what it covers reachable.

@@ -42,15 +42,24 @@ test("with the keyboard up the page fits what is visible, with the typing keys a
   await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
 
   const keys = await typingKeys(page).boundingBox();
-  const screen = await page.locator(".xterm-screen").boundingBox();
-  if (!keys || !screen) throw new Error("not on screen");
+  if (!keys) throw new Error("not on screen");
   // The keys sit at the bottom of the visible area, just above the keyboard.
   expect(
     Math.abs(keys.y + keys.height - (visible.top + visible.height)),
   ).toBeLessThanOrEqual(1);
-  // The terminal fills the visible area above them, so the cursor line stays in sight.
-  expect(screen.y).toBeGreaterThanOrEqual(visible.top);
-  expect(screen.y + screen.height).toBeLessThanOrEqual(keys.y + 1);
+  // The terminal fills the visible area above them, so the cursor line stays in sight. It refits
+  // when its ResizeObserver fires, a frame after the keys show, so it is read once it has (issue
+  // 326): how far its bottom reaches past the keys' top.
+  const screen = page.locator(".xterm-screen");
+  await expect
+    .poll(async () => {
+      const box = await screen.boundingBox();
+      return box ? box.y + box.height - keys.y : Number.POSITIVE_INFINITY;
+    })
+    .toBeLessThanOrEqual(1);
+  const box = await screen.boundingBox();
+  if (!box) throw new Error("not on screen");
+  expect(box.y).toBeGreaterThanOrEqual(visible.top);
 });
 
 test("closing the keyboard brings back the header and the extra keys", async ({

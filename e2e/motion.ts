@@ -16,6 +16,11 @@ const ALLOWED = new Set([
   "color",
   "background-color",
   "border-color",
+  // A transition of border-color runs, and is reported, side by side.
+  "border-top-color",
+  "border-right-color",
+  "border-bottom-color",
+  "border-left-color",
   "outline-color",
   "text-decoration-color",
   "fill",
