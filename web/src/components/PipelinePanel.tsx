@@ -27,18 +27,22 @@ export function WithPipelinePanel({
   const workspace = state.workspaces.find((w) => w.id === workspaceId);
   return (
     <div className="flex h-dvh">
-      {wide && workspace ? (
+      {wide ? (
+        // Its width is kept from the start, so the terminal beside it never narrows once the
+        // state has the Session (ticket 189).
         <section aria-label="Pipeline" className="w-80 shrink-0 border-r bg-muted/20">
-          <ScrollArea className="h-full">
-            <div className="p-3">
-              <Pipeline
-                state={state}
-                workspace={workspace}
-                vertical
-                currentIdeaId={currentIdeaId}
-              />
-            </div>
-          </ScrollArea>
+          {workspace ? (
+            <ScrollArea className="h-full">
+              <div className="p-3">
+                <Pipeline
+                  state={state}
+                  workspace={workspace}
+                  vertical
+                  currentIdeaId={currentIdeaId}
+                />
+              </div>
+            </ScrollArea>
+          ) : null}
         </section>
       ) : null}
       <div className="min-w-0 flex-1">{children}</div>
