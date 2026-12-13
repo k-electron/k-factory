@@ -87,3 +87,41 @@ test("Answer opens a Waiting Session in the Terminal view, where its dialog is; 
     sessionId: "b",
   });
 });
+
+/** Ticket 472: an Idea's Session that ended by itself joins the rows (Intent 11's trigger). */
+
+test("an Idea's Session that Exited or Stopped by itself comes after Waiting and before Bell", () => {
+  const sessions = [
+    session("bell", "tour", "bell"),
+    session("stopped", "digest", null, { ending: { kind: "stopped" } }),
+    session("exited", "share", null, {
+      createdAt: 3,
+      ending: { kind: "exited", code: 0, signal: null },
+    }),
+    session("wait", "digest", "waiting"),
+  ];
+  expect(ids(needsYouRows({ workspaces, ideas, sessions }))).toEqual([
+    "waiting:wait",
+    "ended:exited",
+    "ended:stopped",
+    "bell:bell",
+  ]);
+});
+
+test("a closed Session, a Done Idea's and a Workspace Session that ended need nothing", () => {
+  const sessions = [
+    session("closed", "share", null, { ending: { kind: "closed" } }),
+    session("done", "finished", null, { ending: { kind: "stopped" } }),
+    session("setup", null, null, {
+      workspaceId: "alpha",
+      ending: { kind: "exited", code: 0, signal: null },
+    }),
+  ];
+  expect(
+    needsYouRows({
+      workspaces,
+      ideas: [...ideas, idea("finished", "alpha", 9)],
+      sessions,
+    }),
+  ).toEqual([]);
+});

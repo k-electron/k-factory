@@ -65,3 +65,30 @@ test("with nothing waiting, Home says nothing needs you", async ({ page }) => {
     "default",
   );
 });
+
+test("an Exited Session shows on Home, and its row opens its page, where Carry on is", async ({
+  page,
+}) => {
+  const world = worldOf(h);
+  const alpha = await world.workspace("alpha");
+  const exporting = await world.idea(alpha, "Export to CSV");
+  await world.move(exporting, "Build", "Grill");
+  await world.synced();
+  const session = await world.sessionOf(exporting);
+  await h.send(session, "/exit");
+  await expect
+    .poll(async () => (await h.state()).sessions.find((s) => s.id === session)?.state)
+    .toBe("exited");
+  await page.goto(h.base);
+  const row = page
+    .getByRole("list", { name: "Needs you" })
+    .getByRole("listitem")
+    .filter({ hasText: "Export to CSV" });
+  await expect(row).toContainText("Exited");
+  await expect(row).toContainText("Build stage · alpha");
+  // Exited isn't rolled up: the card's line counts what a Session asks (design language 3.2).
+  await expect(page.locator("[data-slot=workspace-card]")).not.toContainText("Exited");
+  await row.getByRole("button", { name: "Open Session" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${session}`));
+  await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+});
