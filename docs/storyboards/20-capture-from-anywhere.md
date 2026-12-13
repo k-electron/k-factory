@@ -41,8 +41,11 @@ There is no as built: each step is drawn as designed only.
 
 ADR 0047's check: a create action with no list under it on this page, so an icon Button in the
 TopBar ("A create action sits under its list" holds on the board, where the list is; here there is
-none). On the Session page it is a menu row, a rare action beside the page's own (decision guide:
-"Actions on the page that are rare": a DropdownMenu).
+none). It is not Home's default Button: opening a Workspace stays Home's one loud control
+(Storyboard 1, ticket 260), since checking comes up more often than capturing, and an icon in the
+TopBar is one tap from anywhere on Home. On the Session page it is a menu row, a rare action beside
+the page's own (decision guide: "Doing other things to one thing", three or more: More, a
+DropdownMenu).
 
 ### Step 2: type the Idea, pick its Workspace, add it
 
@@ -51,13 +54,14 @@ none). On the Session page it is a menu row, a rare action beside the page's own
 | Place and address   | A Dialog over the page the Owner was on; the address doesn't change (it is no page)                                                                                                                                                                                                                                                        |
 | First screen        | The Dialog's title `Add an Idea`; the **New Idea** Input (`Drop an Idea…`), focused, so the phone's keyboard is up; under it the **Workspace** Select, on the Workspace of the Session page, or on Home the Workspace the Owner last added to; **Add Idea** (Button, default, `Plus`). All of it sits above the keyboard on a 390 px phone |
 | Primary action      | **Add Idea** (Button, default), or Enter on the keyboard: the Idea goes to the foot of the picked Workspace's Idea queue                                                                                                                                                                                                                   |
-| Actions beside it   | **Workspace** (Select: one of a few, listed; past ten Workspaces a Combobox, so typing finds one, decision guide "Picking one of many")                                                                                                                                                                                                    |
+| Actions beside it   | **Workspace** (Select of the Workspaces, on the likely one; past about ten a Combobox, so typing finds one: decision guide "Doing one thing to one of several objects", four or more or can grow)                                                                                                                                          |
 | Way back            | Close (×) in the Dialog's corner, Escape, a tap outside, or Back: the Dialog closes and the page is as it was. A half-typed Idea stays as that Workspace's draft (as the board's field keeps one), so nothing typed is lost                                                                                                                |
 | Decoration          | None in the Dialog, a working surface (§3.12)                                                                                                                                                                                                                                                                                              |
 | Elevation and shade | The Dialog at `shadow-overlay`, `shade-raised` in dark, over a dimmed page                                                                                                                                                                                                                                                                 |
 
-ADR 0047's check: one field and one fixed choice that defaults right most of the time, then one
-action, so a Dialog with the primary Button; no empty step, since the Select is already set.
+ADR 0047's check: "Creating something small", one to three fields with no list under them here:
+a Dialog. Its one action is the default Button; the Workspace is a Select that opens on the likely
+one, so the common case asks nothing more. No empty step, since the Select is already set.
 
 ### Step 3: added, and ready for the next
 
@@ -68,7 +72,7 @@ action, so a Dialog with the primary Button; no empty step, since the Select is 
 | Primary action      | **Add Idea** again, for the next thought                                                                                                                                                                                         |
 | Actions beside it   | A tap on an added chip opens its Idea's sheet over its Workspace's board (`/w/:id/i/:idea`), for the Owner who wants to say more; **Done** (Button, outline) closes the Dialog                                                   |
 | Way back            | Done, Close, Escape or Back: the Owner is on the page they started from, unchanged                                                                                                                                               |
-| Decoration          | The new chip arrives with `decor-rise` and one `decor-glow-once` in its Workspace's accent, the same as on the board (Storyboard 10), so the add reads as landed                                                                 |
+| Decoration          | The new chip fades in at the top of the list, as a chip lands on the board (Storyboard 10): no glow, since a new Idea is no moment to mark (§1.5, Glow)                                                                          |
 | Elevation and shade | As step 2                                                                                                                                                                                                                        |
 
 ### Outside k-factory
@@ -80,14 +84,14 @@ Home with the capture's Dialog up, and Done leaves the Owner on Home.
 
 ## The moves
 
-| From step | To step | The Owner's action             | §1.6 rule                                                                                                                                               | Shared element (the thread)                                                                  |
-| --------- | ------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1         | 2       | Taps Add Idea, or the menu row | The Dialog rises at `open` over the dimmed page; it is no page change, so the page underneath stays put (rule 5). Under reduced motion, a fade (rule 8) | The page underneath, unmoved; the Add Idea Button's `Plus` reappears on the Dialog's primary |
-| 2         | 3       | Taps Add Idea, or Enter        | The chip rises into the list under the field, what is below it gliding down (rule 4: a list's move is a FLIP glide); the field clears in place          | The typed words, which become the chip's title                                               |
-| 3         | page    | Taps Done                      | The Dialog leaves at `close`                                                                                                                            | The page underneath, as it was                                                               |
+| From step | To step | The Owner's action             | §1.6 rule                                                                                                                                                  | Shared element (the thread)                                                                  |
+| --------- | ------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1         | 2       | Taps Add Idea, or the menu row | The Dialog rises at `open` over the dimmed page; it is no page change, so the page underneath stays put (rule 5). Under reduced motion, a fade (rule 8)    | The page underneath, unmoved; the Add Idea Button's `Plus` reappears on the Dialog's primary |
+| 2         | 3       | Taps Add Idea, or Enter        | The chip fades in at the top of the list under the field, what is below it gliding down (rule 4: a list's move is a FLIP glide); the field clears in place | The typed words, which become the chip's title                                               |
+| 3         | page    | Taps Done                      | The Dialog leaves at `close`                                                                                                                               | The page underneath, as it was                                                               |
 
 **One thread:** the typed words, from the field to the chip under it. **The outcome lands:** the
-chip with its Workspace named over it, glowing once, while the page the Owner came from waits,
+chip with its Workspace named over it, while the page the Owner came from waits,
 unchanged, under the Dialog.
 
 ## The budget
