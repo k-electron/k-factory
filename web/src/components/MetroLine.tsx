@@ -215,6 +215,8 @@ export function Stop({
     "relative z-10 flex h-7 w-28 shrink-0 items-center justify-between gap-1 rounded-full border-2 bg-background px-2.5 font-medium text-xs transition-colors",
     lit && cn(flowBorder(drop?.color ?? null), "border-solid"),
     lit && isOver && "bg-accent",
+    // The well spans the board, so its pill grows to say its whole name (ticket 517).
+    well && "w-auto min-w-28 self-start",
   );
   const section = cn(
     "relative flex gap-2 transition-opacity",
