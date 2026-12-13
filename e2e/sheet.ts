@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 /**
  * Waits until the open sheet's entrance has run: it has slid up and its sections have risen in,
- * so a tap lands where a control rests (issue 425). A busy runner can draw a frame late, and
+ * so a tap lands where a control rests (#425). A busy runner can draw a frame late, and
  * Playwright then reads a control as still while the sheet is about to slide on under it. Loops,
  * such as a running Session's ripple, never end, so they aren't waited for.
  */
