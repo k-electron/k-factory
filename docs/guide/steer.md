@@ -18,8 +18,9 @@ returns to the line before, and the address keeps the line, so a link opens the 
 
 <img alt="An Idea's sheet on a phone at the Review stage: Merged to Retro in blue at the top, Continues the running Session under it, and Changes requested to Build below" src="../screenshots/routes-light.png" width="300">
 
-1. Tap the Idea's chip. The top of its sheet offers its Stage's **Routes**, the usual next one
-   in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send it back.
+1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
+   next one in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send
+   it back. Any more lead **Move to**, under them.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
    under a Route says which
@@ -35,8 +36,14 @@ The History keeps the Route's name.
 
 ## Move to any Stage
 
-1. In the sheet, open **Stage** and pick any Stage, or **Done**.
-2. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
+1. In the sheet, open **Move to**. It lists the Stage's other Routes first, then the Stages on
+   the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
+   onto, then the **Idea queue** and **Done**. Type to filter it.
+2. Pick one: that is the Move, with nothing to confirm. The line under each item says what it
+   does, like **Opens a Session** or **Continues the running Session**.
+3. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
+
+A queued Idea's sheet keeps **Move to** under its fields, as starting it is the usual step.
 
 ## Drag a chip
 
@@ -49,7 +56,7 @@ The History keeps the Route's name.
 
 ## Finish an Idea
 
-1. From any Stage, pick **Done** in the Stage picker, or take a Route to Done, like Retro's.
+1. From any Stage, pick **Done** in **Move to**, or take a Route to Done, like Retro's.
 2. If the Idea still has a running Session, k-factory asks first:
    - **Finish** leaves the Session running, marked **Finished**.
    - **Stop its Sessions** stops them too. A later Move can still continue the conversation.

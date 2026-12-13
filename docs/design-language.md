@@ -418,8 +418,8 @@ that answer a question (three, nine at three times), so as a Select.
 | ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
 | Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                         | A setting                                                    |
 | RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                      | Many options                                                 |
-| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                             | Two or three fixed options, which show (22); past about ten  |
-| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
+| Select                       | One of four or more, or of a set that can grow; where space is short: an Override, a Route's Stage                              | Two or three fixed options, which show (22); past about ten  |
+| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types: Move to, the Flow picker        | About ten or fewer, which a Select shows                     |
 | Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
 | Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
 | Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
@@ -595,7 +595,7 @@ Every list, page and panel specifies:
   above the finger and says what the drop will do, reachable Stops light in the Flow's colour,
   with a soft glow in it behind them (3.12), and the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
   the return all animate, and the chip never reappears where it came from (1.6, rule 7).
-- **Every drag has a tap:** the Idea sheet's Routes and Stage picker do the same Move.
+- **Every drag has a tap:** the Idea sheet's Routes and Move to do the same Move.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
