@@ -212,3 +212,40 @@ test("a walk fails when the field a step types into isn't there", async ({ page 
     /One: the Owner types into Message/,
   );
 });
+
+/** One, whose Go is cut at the first screen's right edge on a phone narrower than 600 px. */
+const CUT_ONE = `<main id="one" style="white-space: nowrap; overflow-x: auto"><h1>One</h1>
+  <span style="display: inline-block; width: 370px"></span>${button("Go", "outline", "show('two')")}</main>`;
+const cutStoryboard = (under?: number) =>
+  ({
+    ...TWO_STEPS,
+    steps: [
+      {
+        ...STEP_ONE,
+        primary: null,
+        next: STEP_ONE.primary,
+        belowFirstScreen: 1,
+        belowFirstScreenUnder: under,
+      },
+      STEP_TWO,
+    ],
+  }) satisfies Storyboard;
+
+test("a gap holds while the action that moves on is only partly in the first screen", async ({
+  page,
+}) => {
+  // As the terminal's key row, cut at the right edge on a 390 px phone.
+  await serve(page, CUT_ONE + TWO);
+  expect((await walk(page, cutStoryboard(), options())).taps).toBe(1);
+});
+
+test("a gap seen only on a narrower phone holds there, and fails where the action fits", async ({
+  page,
+}) => {
+  await serve(page, CUT_ONE + TWO);
+  expect((await walk(page, cutStoryboard(600), options())).taps).toBe(1);
+  // On a phone at least as wide as the gap names, the action must be wholly in the first screen.
+  await expect(walk(page, cutStoryboard(300), options())).rejects.toThrow(
+    /One: Go, which moves on, shows in the first screen/,
+  );
+});
