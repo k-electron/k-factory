@@ -35,10 +35,15 @@ import {
   COLOUR_ROLES,
   type ColourRole,
   DECOR_TOKENS,
+  ELEVATION_LEVELS,
+  ELEVATION_USES,
+  type ElevationLevel,
   MOTION_TOKENS,
   MOTION_USES,
   type MotionToken,
   motionProperties,
+  SHADE_TOKENS,
+  SHADE_USES,
 } from "../designLanguage";
 import { cssTimeInMs, reducedMotion } from "../motion";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
@@ -86,16 +91,17 @@ export function DesignFoundations() {
             ))}
           </ul>
         </Example>
-        <Example name="Elevation" note="The page is flat; only what floats has a shadow.">
-          <div className="grid grid-cols-2 gap-3">
-            {ELEVATION.map(({ name, className }) => (
-              <div
-                key={name}
-                className={cn("rounded-lg border bg-popover p-3 text-sm", className)}
-              >
-                {name}
-              </div>
-            ))}
+        <Example
+          name="Elevation and shades"
+          note="How far a surface stands above the page, and the tones it stands in. Neither ever means status, selection or focus."
+        >
+          <div
+            role="group"
+            aria-label="Elevation and shades"
+            className="grid grid-cols-2 gap-2"
+          >
+            <Depth scheme="light" />
+            <Depth scheme="dark" />
           </div>
         </Example>
         <Example
@@ -312,11 +318,96 @@ const RADIUS = [
   },
 ];
 
-const ELEVATION = [
-  { name: "The page", className: "bg-background" },
-  { name: "A popover or menu", className: "shadow-floating" },
-  { name: "A sheet or dialog", className: "shadow-overlay" },
-];
+/** Design language 1.5's levels, each on the face it stands on: at raised and above, the raised face. */
+const LEVEL_CLASSES: Record<ElevationLevel, string> = {
+  resting: "bg-card shadow-resting",
+  raised: "bg-shade-raised shadow-raised",
+  floating: "bg-shade-raised shadow-floating",
+  overlay: "bg-shade-raised shadow-overlay",
+  dragged: "bg-shade-raised shadow-dragged",
+};
+
+/** Design language 1.5's shades, flat and with their top-lit shading. */
+const SHADE_CLASSES: Record<(typeof SHADE_TOKENS)[number], [string, string]> = {
+  "shade-inset": ["bg-shade-inset", "shade-lit shade-lit-inset"],
+  "shade-band": ["bg-shade-band", "shade-lit shade-lit-band"],
+  "shade-raised": ["bg-shade-raised", "shade-lit shade-lit-raised"],
+};
+
+const SCHEME_NAMES = { light: "Light", dark: "Dark" } as const;
+
+/**
+ * Ticket 283: every level and shade in one Appearance, with words and a status marker on each
+ * so they can be seen to read, and a card that lifts from resting to raised.
+ */
+function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
+  return (
+    <div
+      role="group"
+      aria-label={SCHEME_NAMES[scheme]}
+      className={cn(
+        scheme,
+        "grid min-w-0 content-start gap-3 overflow-hidden rounded-lg border bg-background p-3 text-foreground",
+      )}
+    >
+      <p className="font-medium text-sm">{SCHEME_NAMES[scheme]}</p>
+      <ul aria-label="Elevation" className="grid gap-4">
+        {ELEVATION_LEVELS.map((level) => (
+          <Surface
+            key={level}
+            className={LEVEL_CLASSES[level]}
+            {...ELEVATION_USES[level]}
+          />
+        ))}
+      </ul>
+      <ul aria-label="Shades" className="grid gap-2">
+        {SHADE_TOKENS.flatMap((token) => {
+          const [flat, lit] = SHADE_CLASSES[token];
+          const { name, use } = SHADE_USES[token];
+          return [
+            <Surface key={token} className={flat} name={name} use={use} />,
+            <Surface
+              key={`${token}-lit`}
+              className={lit}
+              name={name}
+              use="Lit from the top"
+            />,
+          ];
+        })}
+      </ul>
+      <ButtonCard className="elevation-lift gap-1 py-3 shadow-resting">
+        <div className="px-3">
+          <ButtonCardTrigger className="font-medium text-sm">
+            A card that lifts
+          </ButtonCardTrigger>
+          <p className="text-muted-foreground text-xs">Hover it with a mouse</p>
+        </div>
+      </ButtonCard>
+    </div>
+  );
+}
+
+/** One level or shade: its name, what it is for, and a status marker over it. */
+function Surface({
+  className,
+  name,
+  use,
+}: {
+  className: string;
+  name: string;
+  use: string;
+}) {
+  return (
+    <li className={cn("grid gap-0.5 rounded-lg border p-2", className)}>
+      <p className="font-medium text-sm">{name}</p>
+      <p className="text-muted-foreground text-xs">{use}</p>
+      <div className="flex items-center gap-1 text-muted-foreground text-xs">
+        <span data-marker aria-hidden className="size-2 rounded-full bg-status-live" />
+        Running
+      </div>
+    </li>
+  );
+}
 
 /** A thing drawn with its class, named, with what the browser makes of it. */
 function Measure({

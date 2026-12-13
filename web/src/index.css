@@ -388,7 +388,7 @@ html[data-page-move="back"] {
  * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
  * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
  */
-:is(.decor-lift, .decor-press) {
+:is(.decor-lift, .decor-press, .elevation-lift) {
   transition-property: translate, scale, color, background-color, border-color, opacity;
   transition-duration:
     var(--motion-close-duration), var(--motion-hover-duration),
@@ -409,6 +409,33 @@ html[data-page-move="back"] {
   .decor-press:active,
   .decor-press[data-decor-pressed] {
     scale: 0.98;
+  }
+}
+
+/*
+ * A card that lifts from resting to raised under a mouse (ticket 283, design language 1.5): a
+ * shadow at the raised level, drawn beforehand on a layer of its own, fades in by opacity while
+ * the card moves 1 px by transform, so no shadow animates. Its face takes the raised face, which
+ * in dark is a step lighter.
+ */
+.elevation-lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--elevation-raised);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-close-duration) var(--motion-open-easing);
+}
+@media (hover: hover) {
+  .elevation-lift:hover {
+    translate: 0 -1px;
+    background-color: var(--shade-raised);
+  }
+  .elevation-lift:hover::before {
+    opacity: 1;
   }
 }
 
@@ -572,7 +599,8 @@ html[data-page-move="back"] {
   }
   /* What holds a glow keeps it behind its own content. */
   :where(:has(> .decor-glow)),
-  .decor-ripple {
+  .decor-ripple,
+  .elevation-lift {
     position: relative;
     isolation: isolate;
   }
@@ -693,7 +721,8 @@ html[data-page-move="back"] {
     animation-delay: 0ms;
   }
   @media (hover: hover) {
-    .decor-lift:hover {
+    .decor-lift:hover,
+    .elevation-lift:hover {
       translate: none;
       background-color: var(--accent);
     }
