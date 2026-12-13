@@ -51,6 +51,7 @@ import {
 import { planAt } from "../shared/plan.ts";
 import type { IssueOutcome } from "./github.ts";
 import type { PlanReading } from "./meters.ts";
+import { takeSnapshot } from "./snapshots.ts";
 import { stageLabel } from "./stage-label.ts";
 
 /** Append only. `PRAGMA user_version` records how many have run. */
@@ -449,16 +450,28 @@ export class Store {
   constructor(dataDir: string) {
     mkdirSync(dataDir, { recursive: true });
     this.db = new DatabaseSync(join(dataDir, "k-factory.db"));
-    this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-    this.migrate();
+    try {
+      this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+      this.migrate(dataDir);
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
   }
 
   close(): void {
     this.db.close();
   }
 
-  private migrate(): void {
+  /**
+   * Runs the migrations this database hasn't had. One that already has a schema gets a Snapshot
+   * first (ADR 0052), and nothing migrates when the Snapshot can't be written.
+   */
+  private migrate(dataDir: string): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
+    if (row.user_version > 0 && row.user_version < MIGRATIONS.length) {
+      takeSnapshot(this.db, dataDir, row.user_version);
+    }
     for (let index = row.user_version; index < MIGRATIONS.length; index++) {
       // Only outside a transaction does this take effect.
       const keysOff = FOREIGN_KEYS_OFF.has(index);
