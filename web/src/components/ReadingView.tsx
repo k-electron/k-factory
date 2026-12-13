@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
 import { type TranscriptSource, useTranscriptPages } from "../transcriptPages";
@@ -110,6 +110,9 @@ export function ReadingView({
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>No messages yet</EmptyTitle>
+                <EmptyDescription>
+                  Claude Code's replies show here as it writes them. Write below to start.
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : page.status === "ok" ? (
