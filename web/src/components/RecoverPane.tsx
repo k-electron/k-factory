@@ -81,7 +81,7 @@ function RecoverRead({ idea, onRetry }: { idea: Idea; onRetry: () => void }) {
   if (read === undefined) return <Reading />;
   if (read === "failed") {
     return (
-      <Alert variant="destructive" role="status">
+      <Alert variant="destructive" role="alert">
         <AlertTitle>Couldn't read what there is to recover</AlertTitle>
         <AlertDescription>
           <p>k-factory couldn't read the Idea's conversations or its folder.</p>
@@ -143,7 +143,7 @@ function Conversations({
 }) {
   return (
     <section className="grid gap-2" aria-label="Conversations">
-      <h2 className="font-medium">Conversations</h2>
+      <h2 className="font-medium text-base tracking-title">Conversations</h2>
       {conversations.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           None yet: the Idea hasn't had a Session.
@@ -209,11 +209,8 @@ function ConversationRow({
               </Badge>
               {missing ? (
                 <Badge
-                  variant="outline"
-                  className={
-                    conversation.transcript === "missing"
-                      ? "border-status-attention text-status-attention"
-                      : undefined
+                  variant={
+                    conversation.transcript === "missing" ? "attention" : "outline"
                   }
                 >
                   {missing}
@@ -253,7 +250,7 @@ function UnsavedWorkSection({
   const [branch, setBranch] = useState<string>();
   return (
     <section className="grid gap-2" aria-label="Unsaved work">
-      <h2 className="font-medium">Unsaved work</h2>
+      <h2 className="font-medium text-base tracking-title">Unsaved work</h2>
       {"error" in changes ? (
         <p className="text-muted-foreground text-sm">{changes.error}.</p>
       ) : changes.files.length === 0 ? (

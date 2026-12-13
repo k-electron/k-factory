@@ -5,9 +5,17 @@ and it takes no taps: each page answers it as it opens.
 
 ## See every Workspace at a glance
 
-<img alt="Home on a phone: two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
+<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
 
-**Home** lists your Workspaces. A card whose Sessions need you leads with it in words, such as
+**Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
+that needs you has a row: its Idea, with a question mark while it waits or a bell if it rang,
+over its Stage and Workspace, such as "Grill stage · alpha". Waiting Sessions come first, then
+an Idea's Session that **Exited** or **Stopped** by itself, then the bells. Tap **Answer** on a
+Waiting row to go straight to its question in the terminal, or **Open Session** on any other to
+open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
+needs you, Home says **Nothing needs you.**
+
+Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**. Each card then shows its folder, how many Ideas wait in its Idea
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
 card to open its board.
@@ -29,8 +37,8 @@ A Session needs you when Claude Code has stopped partway through a turn for you:
 prompt, a question, or a plan to approve. That is **Waiting**.
 
 - A Waiting Idea's chip shows a question mark, and its sheet's Session row says **Waiting for
-  you**. Its Flow's tab and its Workspace's card count it too, so you see it without opening
-  anything.
+  you**. Home lists it under **Needs you**, and its Flow's tab and its Workspace's card count
+  it too, so you see it without opening anything.
 - The page title counts every Session that needs you, as **(1) Home · k-factory**, so another
   browser tab or your phone's app switcher shows it too. A Session's own page ends its title
   with the question mark while it waits.
