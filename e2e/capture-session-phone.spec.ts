@@ -136,10 +136,15 @@ test("a tap outside closes More and changes nothing, and the page answers taps a
 }) => {
   const { session } = await sessionInAlpha(page);
   await page.goto(`${h.base}/s/${session}`);
+  // The TopBar's arrow lies outside the menu: a tap there only closes it (Storyboard 11, step 2).
+  // Measured first, since the open menu hides the page under it from the accessibility tree.
+  const arrow = await page
+    .getByRole("button", { name: "Back", exact: true })
+    .boundingBox();
+  if (!arrow) throw new Error("the TopBar's arrow has no box");
   await more(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
-  // The TopBar's arrow lies outside the menu: the tap only closes it (Storyboard 11, step 2).
-  await page.getByRole("button", { name: "Back", exact: true }).tap();
+  await page.touchscreen.tap(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page).toHaveURL(`${h.base}/s/${session}`);
 

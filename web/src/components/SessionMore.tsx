@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { AppState } from "../api";
+import type { Workspace } from "../api";
 import { pressHandlers } from "../decoration";
 import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
 
@@ -17,19 +17,39 @@ import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
  * Recover…, a separator and Close Session under it. The menu floats at `shadow-floating`, on
  * `shade-raised` in dark, as every DropdownMenu does.
  */
+/**
+ * Keeps the click that ends a tap from landing on what lay under an open menu. A menu closes as
+ * the finger goes down, which lets the page take pointers again before the click arrives, so on
+ * a phone the tap that closed it would also press the TopBar's arrow or Send. The next press
+ * forgets it, so a touch that scrolled rather than tapped swallows nothing later.
+ */
+function swallowNextClick() {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    forget();
+  };
+  const forget = () => {
+    document.removeEventListener("click", swallow, true);
+    document.removeEventListener("pointerdown", forget, true);
+  };
+  document.addEventListener("click", swallow, true);
+  // After this press has been handled, so only the next one forgets.
+  setTimeout(() => document.addEventListener("pointerdown", forget, true));
+}
+
 export function SessionMore({
   workspaces,
   workspaceId,
 }: {
-  workspaces: AppState["workspaces"];
+  workspaces: readonly Workspace[];
   workspaceId: string;
 }) {
   const capturing = useCaptureStep();
   return (
     <>
-      {/* Not modal: the capture's Dialog opens from its row, and a modal menu would leave the
-          page inert under it as it closes. */}
-      <DropdownMenu modal={false}>
+      {/* A tap outside only closes it and presses nothing under it (Storyboard 11, step 2). */}
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -41,7 +61,7 @@ export function SessionMore({
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" onPointerDownOutside={swallowNextClick}>
           <DropdownMenuItem className="pointer-coarse:min-h-11" onSelect={capturing.show}>
             <Plus />
             Add Idea…
