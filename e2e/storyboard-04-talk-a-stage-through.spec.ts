@@ -6,8 +6,10 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 4, Talk a Stage through (`docs/storyboards/04-talk-a-stage-through.md`),
  * as built, from a Grill Session's Reading view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
- * terminal, Enter on the recommended first option, then Reading again: 3), and the way out to
- * Move on (Up to the Idea's sheet, then its first Route: 2). Seven taps in all.
+ * terminal, Enter on the recommended first option, then Reading again: 3). Five taps in all.
+ * The way out to Move on (Up to the Idea's sheet, then its first Route: 2) joins the walk once
+ * its moves hold §1.6: Up draws in one long frame (ticket 422), and the sheet redrew as a Move
+ * left it (ticket 419).
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -29,7 +31,7 @@ walkStoryboard({
     await h.send(session, "/grill-questions");
     await expect.poll(() => h.screen(session)).toContain("> ");
   },
-  budget: 7,
+  budget: 5,
   steps: [
     {
       name: "The questions in plain text",
@@ -67,20 +69,6 @@ walkStoryboard({
       name: "Back in the conversation",
       shows: { role: "region", name: "Reading view" },
       primary: { role: "button", name: "Send" },
-      // Up, still labelled Back (gap 262), goes to the Idea's sheet over its board (ticket 400).
-      next: { role: "button", name: "Back" },
-    },
-    {
-      name: "The Idea's sheet",
-      shows: { role: "heading", name: "Share sheet", level: 2 },
-      primary: { role: "button", name: "Move to Spec" },
-    },
-    {
-      name: "Moved on",
-      // The Session the Move carried on, in the Terminal view where Spec's Prompt waits to be
-      // sent (Storyboard 6, step 3).
-      shows: { role: "group", name: "Extra keys" },
-      primary: null,
     },
   ],
 });
