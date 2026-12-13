@@ -146,7 +146,6 @@ starts once it runs.
 | C    | A notice that arrives pushes the Reading view down                                                          | It slides in over the top; the terminal keeps its size                                       | #190       |
 | C    | Send stays a default Button beside the notice's Carry on                                                    | Carry on the page's one default; Send outline, as while Waiting                              | #427       |
 | R    | A redirect that wraps moves the page on Send as the field gives its height back                             | The page holds still; the field gives its height back by a glide                             | #428       |
-| 1, 2 | Up to the Idea's sheet takes one long frame now and then                                                    | Up returns to the sheet smoothly                                                             | #422       |
 | 2    | The sheet and menus wear Tailwind's shadows                                                                 | `shadow-overlay` for the sheet, `shadow-floating` for the menu, `shade-raised` faces in dark | #283       |
 
 ## The walk
@@ -154,7 +153,7 @@ starts once it runs.
 `e2e/storyboard-11-step-in-on-a-session.spec.ts` (#291) walks one fork as built on a phone, light
 and dark, named by it: **Redirect it**, the Compose field, a one-line redirect typed (no tap) and
 Send, 2 taps. A redirect that wraps moves the page on Send (#428), so the walk sends one line until
-#428 is done. **Carry on** waits on #427 (Send stays a second default beside Carry on), and **Close
-it**, the main line, on #422 (Up to the Idea's sheet takes one long frame now and then); each is
-added as a fork of its own once its ticket is done. It saves a picture of each step, light and
+#428 is done. **Carry on** waits on #427 (Send stays a second default beside Carry on); it is
+added as a fork of its own once that is done. **Close it**, the main line, is added with ticket
+263, which builds its steps as designed; its Up to the Idea's sheet already holds §1.6 (#422). It saves a picture of each step, light and
 dark, in the test output folder, never the repo. Ticket 263 moves it to the steps as designed.

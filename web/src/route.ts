@@ -157,6 +157,16 @@ const placeOf = (address: string): string => address.split("?")[0] ?? address;
  */
 let placeAfterBack: { route: Route; state: object | null; idea?: string } | undefined;
 
+/**
+ * The place, by its path, whose entries Home is taking while the walk back past them runs
+ * (ticket 436): each Back that lands in it goes on back unseen.
+ */
+let leavingGone: string | undefined;
+
+/** Whether `address` is the place at path `place` or a place under it, as a sheet over it. */
+const isUnder = (address: string, place: string): boolean =>
+  placeOf(address) === place || placeOf(address).startsWith(`${place}/`);
+
 /** What runs once the Back out of a step with no address has landed (ticket 435). */
 let afterStepBack: (() => void) | undefined;
 
@@ -172,6 +182,7 @@ if (typeof window !== "undefined") {
 }
 
 function onPopState(event: PopStateEvent): void {
+  if (leavingGone !== undefined && passGone(leavingGone)) return;
   const from = addressed;
   const taking = placeAfterBack;
   placeAfterBack = undefined;
@@ -207,6 +218,26 @@ function onPopState(event: PopStateEvent): void {
   if (pageOf(addressed) === pageOf(from) || event.hasUAVisualTransition) apply();
   else changePage(apply, step, mine?.idea);
   then?.();
+}
+
+/**
+ * One Back of the walk past a gone place's entries (ticket 436): true where it has gone on back,
+ * or put Home past them, so this popstate shows nothing; false where Home now shows, by the Back
+ * that reached it or in the place of the first entry the app holds.
+ */
+function passGone(place: string): boolean {
+  at = entryIndex(window.history.state) ?? at - 1;
+  if (isUnder(here(), place) && at > 0) {
+    window.history.back();
+    return true;
+  }
+  leavingGone = undefined;
+  if (isUnder(here(), place)) window.history.replaceState({ at }, "", "/");
+  else if (placeOf(here()) !== "/") {
+    navigate({ page: "home" });
+    return true;
+  }
+  return false;
 }
 
 /** Tells the app it has gone to `route`, by the popstate that other listeners hear too. */
@@ -367,6 +398,23 @@ export function useStepHere(step: string): {
       }
     },
   };
+}
+
+/**
+ * Lands Home in the place of every entry of a place that has gone, by its path, as a deleted
+ * Workspace's `/w/:id` (design language 3.1, ticket 436): back past them where the entry before
+ * them is Home, as Up goes back; Home pushed past the first entry outside them otherwise, so the
+ * entries forward of it go; and in the place of the first entry the app holds where they reach
+ * back that far. Back from Home then never reaches what is gone. Once only, while it runs.
+ */
+export function homeInPlaceOf(place: string): void {
+  if (leavingGone !== undefined || !isUnder(here(), place)) return;
+  if (at === 0) {
+    replaceRoute({ page: "home" });
+    return;
+  }
+  leavingGone = place;
+  window.history.back();
 }
 
 /** Keeps `state` with the current history entry, in place of what it held, keeping its place. */
