@@ -39,7 +39,7 @@ import { SavedTextField } from "./SavedTextField";
 import { SkillsSetupRow } from "./SkillsSetup";
 
 /**
- * A Workspace's own settings: its name, Skills setup while it isn't done, its overrides of the
+ * A Workspace's own settings: its name, how Skills setup stands, its overrides of the
  * Stages' Launch options, delete.
  * Each change that fails says why at its own field (tickets 170, 205).
  */
@@ -75,7 +75,7 @@ export function WorkspaceSettingsSheet({
             at={{ on: "workspace", id: workspace.id, field: "name" }}
             saved={workspace.name}
           />
-          <SkillsSetupRow workspace={workspace} />
+          <SkillsSetupRow workspace={workspace} sessions={state.sessions} />
           <Separator />
           <FieldSet>
             <FieldLegend>Launch options for this Workspace</FieldLegend>

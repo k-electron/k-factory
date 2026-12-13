@@ -70,8 +70,12 @@ Host. Nothing tells the build when the stand-in accepts something the real progr
     **(call)** setup, update and `k-factory status` read the pin and say which Claude Code the
     Host has, and that k-factory is checked against the pinned one when they differ; nothing on
     the Host changes.
+    **Decided (13 Dec, #414):** the Owner answered "2. And no warning necessary": Sessions run
+    the Claude Code already on the Mac, setup installs none, and nothing warns when it is newer
+    than the pin (ADR 0054).
 12. **What does the Owner see?** Nothing in the app. `k-factory install` and `status` name the
-    Host's Claude Code version and the pinned one; the update log notes when they differ.
+    Host's Claude Code version and the pinned one. (Since #414 the update log no longer notes
+    when they differ, and the line doesn't warn.)
 
 **UX:** nothing new on screen. **Docs:** CONTRIBUTING.md (how to move the pin), docs/setup.md
 (what the pin means for the Host), ADR 0053, GLOSSARY.md (Pinned Claude Code), this record and a
