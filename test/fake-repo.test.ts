@@ -14,20 +14,22 @@ let folder: string;
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "kf-fake-repo-"));
-  delete process.env.KF_TEST_LOG;
 });
 
 afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
+/** Runs the stand-in gh in the folder, logging nowhere: no harness owns a log here. */
 function gh(...args: string[]): Promise<number> {
+  const { KF_TEST_LOG: _, ...env } = process.env;
   return new Promise((done, failed) => {
     const child = spawn(
       process.execPath,
       [resolve("test/fixtures/fake-gh.mjs"), ...args],
       {
         cwd: folder,
+        env,
         stdio: "ignore",
       },
     );
