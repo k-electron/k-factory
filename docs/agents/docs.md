@@ -59,12 +59,18 @@ the ticket's docs criteria like any other requirement.
 ## Checks
 
 What a machine can check runs in `pnpm check` and `pnpm check:all`, so on every push and in the
-merge gate (ADR 0051), and review is left with whether the words are true.
-`test/docs-rule.test.ts` holds this file's wiring: a section per step, the pointers to it and the
-PR template's Docs line. The spec's docs checks join it as their tickets land: links, anchors
-and images that resolve, screenshots that are shown and under their size limit, public text
-(#295), and screenshots that fail when the UI no longer looks like them (#296). A heuristic such
-as "the UI changed but the docs didn't" is not a check: most UI changes need no new words.
+merge gate (ADR 0051), and review is left with whether the words are true:
+
+- `test/docs-links.test.ts`: every relative link, `#anchor` and image in the README,
+  `docs/guide/` and `docs/*.md` resolves.
+- `test/public-text.test.ts`: no tracked text names a real email, tailnet host or personal path.
+  A new placeholder joins its allowed list in the PR that first writes it.
+- `test/docs-rule.test.ts`: this file's wiring: a section per step, the pointers to it and the PR
+  template's Docs line.
+
+The screenshot checks join them with their ticket (#296): pictures that fail when the UI no
+longer looks like them, and every picture shown by a page and under its size limit. A heuristic
+such as "the UI changed but the docs didn't" is not a check: most UI changes need no new words.
 
 ## Merge
 
