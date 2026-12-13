@@ -1,14 +1,18 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 /**
  * Ticket 299: the README is the repo's front page, so what it promises is checked against what
  * it repeats: its one line is package.json's description, its getting-started commands are
- * docs/setup.md's word for word, and its pictures come in light and dark.
+ * docs/setup.md's word for word, and its pictures come in light and dark. Issue 384: it and
+ * package.json say the repo is MIT licensed, as LICENSE is.
  */
 const readme = readFileSync("README.md", "utf8");
 const setup = readFileSync("docs/setup.md", "utf8");
-const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { description: string };
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+  description: string;
+  license?: string;
+};
 
 /** The lines of every fenced `sh` block in `markdown`, comments and blank lines left out. */
 function commands(markdown: string): string[] {
@@ -48,6 +52,16 @@ describe("the README", () => {
       expect(readme).toContain(`actions/workflows/${workflow}/badge.svg?branch=main`);
       expect(readme).toContain(`actions/workflows/${workflow}?query=branch%3Amain`);
     }
+  });
+
+  test("says the repo is MIT licensed, as package.json and LICENSE do", () => {
+    expect(section(readme, "License")).toContain("[MIT License](LICENSE)");
+    expect(readme).toMatch(/^\[!\[License: MIT\]\([^)\s]+\)\]\(LICENSE\)$/m);
+    expect(pkg.license).toBe("MIT");
+    const license = existsSync("LICENSE") ? readFileSync("LICENSE", "utf8") : "";
+    expect(license.split("\n", 1)[0]).toBe("MIT License");
+    expect(license).toContain("Copyright (c) 2026 k-electron");
+    expect(license).toContain("Permission is hereby granted, free of charge,");
   });
 
   test("shows the board, the Reading view and an Idea's sheet, each light and dark", () => {
