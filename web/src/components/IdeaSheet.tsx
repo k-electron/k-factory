@@ -218,7 +218,12 @@ function IdeaDetails({
       {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
       {/* Its text stops short of the Close button, so no line runs under it. */}
       <SheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
-        <SheetTitle className="tracking-title">{idea.title}</SheetTitle>
+        <SheetTitle className="tracking-title">
+          {/* Sized to its words: a Move's page change carries them to the Session's title. */}
+          <span data-idea-title={idea.id} className="inline-block max-w-full">
+            {idea.title}
+          </span>
+        </SheetTitle>
         <SheetDescription>
           {idea.doneAt !== null
             ? "Done"
@@ -548,7 +553,9 @@ function OpenSession({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate({ page: "terminal", sessionId: last.id })}
+            onClick={() =>
+              navigate({ page: "terminal", sessionId: last.id }, null, idea.id)
+            }
           >
             <TerminalSquare /> Terminal
           </Button>
@@ -752,7 +759,13 @@ function SessionItem({
               size="icon"
               className="size-8"
               aria-label="Open terminal"
-              onClick={() => navigate({ page: "terminal", sessionId: session.id })}
+              onClick={() =>
+                navigate(
+                  { page: "terminal", sessionId: session.id },
+                  null,
+                  session.ideaId ?? undefined,
+                )
+              }
             >
               <TerminalSquare />
             </Button>

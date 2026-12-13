@@ -273,6 +273,58 @@
 }
 
 /*
+ * Pages cross over (ticket 189, design language 1.6 rule 5). A page change is one View
+ * Transition, styled while the root says which way it goes (pageTransition.ts): the TopBar is
+ * shared and stays put while its words cross-fade, and the pages slide a short way and fade
+ * through, forward to the left and back to the right, as Material's shared axis does. Each image
+ * fades on the motion tokens, added rather than mixed so a cross-fade never dims.
+ */
+html[data-page-move] [data-slot="topbar"] {
+  view-transition-name: topbar;
+}
+html[data-page-move="forward"] {
+  --page-shift: 3rem;
+}
+html[data-page-move="back"] {
+  --page-shift: -3rem;
+}
+::view-transition-group(*) {
+  animation-duration: var(--motion-open-duration);
+  animation-timing-function: var(--motion-open-easing);
+}
+::view-transition-image-pair(*) {
+  isolation: isolate;
+}
+::view-transition-old(*) {
+  animation: motion-fade-out var(--motion-close-duration) var(--motion-close-easing) both;
+  mix-blend-mode: plus-lighter;
+}
+::view-transition-new(*) {
+  animation: motion-fade-in var(--motion-open-duration) var(--motion-open-easing) both;
+  mix-blend-mode: plus-lighter;
+}
+::view-transition-old(root) {
+  animation-name: page-out;
+}
+::view-transition-new(root) {
+  animation-name: page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--page-shift)));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--page-shift));
+  }
+}
+
+/*
  * Decoration (ticket 239, ADR 0046, design language 1.5, 1.6 and 3.12): the classes every
  * decorated surface applies, so none writes its own. Each moves by transform and opacity only,
  * an entrance runs on a first draw only (`useFirstDraw` in decoration.ts), and a loop pauses
@@ -552,6 +604,49 @@
 }
 
 /*
+ * The first load's waiting TopBar fades away over the page beneath it, which takes taps from the
+ * start: at `open`, as the content beneath fades in (rule 9).
+ */
+.motion-fade-away {
+  animation: motion-fade-out var(--motion-open-duration) var(--motion-open-easing) both;
+}
+
+/* Under reduced motion a page change only fades, at the close timing (rule 8). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) {
+    animation-name: motion-fade-out;
+  }
+  ::view-transition-new(root) {
+    animation-name: motion-fade-in;
+  }
+}
+
+/*
+ * Each font's fallback takes the font's room (ticket 189), so text set before the font arrives
+ * doesn't reflow when it does: a local face scaled to the font's width, with its ascent and
+ * descent and line gap. Measured in Chromium: Geist runs 2.2% wider than Arial (Liberation Sans
+ * shares its metrics) over the repo's own prose, and Monaspace Neon's 0.62 em advance is 2.98%
+ * wider than Menlo's and DejaVu Sans Mono's 0.602.
+ */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 102.2%;
+  ascent-override: 98.34%;
+  descent-override: 28.86%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Monaspace Fallback";
+  src: local("Menlo"), local("DejaVu Sans Mono"), local("Liberation Mono");
+  size-adjust: 102.98%;
+  ascent-override: 91.77%;
+  descent-override: 19.42%;
+  line-gap-override: 9.71%;
+}
+
+/*
  * Decoration under reduced motion (design language 1.6, rule 14): a rise, a stagger or a line
  * drawing in becomes one fade at close, all together; lift and press become a colour change at
  * hover; a glow still fades; a loop doesn't run and shows its resting frame. Nothing goes to 0.
@@ -594,9 +689,10 @@
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
   --default-transition-duration: var(--motion-hover-duration);
-  --font-mono: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono:
+    "Monaspace Neon", "Monaspace Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* The Code style's size (design language 1.2), for a code field on a fine pointer. */
   --text-code: 0.8125rem;
   --color-background: var(--background);

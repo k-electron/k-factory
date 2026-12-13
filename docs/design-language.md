@@ -58,6 +58,10 @@ header, a Pipeline miniature).
 
 One code-block style everywhere. Weights are 400, 500 and 600 only.
 
+Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
+(`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
+it does (1.6, rule 3; ticket 189).
+
 **A field the Owner types into is at least 16 px on a coarse pointer**, at any width, since a phone
 zooms the page in when a smaller field takes focus (1.3: input, not width, decides touch). shadcn's
 Input and Textarea are Body at every width, and no field sets a smaller size of its own on touch
@@ -130,7 +134,11 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
    and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
    other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
-   Where the browser animates a swipe back itself, the app doesn't animate again.
+   Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
+   3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
+   Back and every step up towards Home (the TopBar's Up included) go back, everything else
+   forward. A sheet or pane over a page is no page change. The first load shows the TopBar at
+   once and cross-fades from it to the page (rule 9).
 6. **A theme switch cross-fades in one frame**, page and terminal together.
 7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
    drag's return all animate. A dropped item never reappears where it came from.
