@@ -140,21 +140,20 @@ export async function shiftDuring(
   return page.evaluate(() => (window as unknown as { __shift: number }).__shift);
 }
 
+/** How long a loaded runner holds a page's first draw up, in ms (issues 321 and 337). */
+const HELD_UP_MS = 150;
+
 /**
- * Holds the page's main thread for `ms` in the frame that first draws `selector`, before anything
- * in it moves: what a loaded runner does to a page's first draw (issues 321 and 337). A long-frame
- * check about motion must not count it.
+ * Holds the page's main thread for 150 ms in the frame that first draws `selector`, before
+ * anything in it moves: what a loaded runner does to a page's first draw (issues 321 and 337).
+ * A long-frame check about motion must not count it.
  */
-export async function holdUpFirstDraw(
-  context: BrowserContext,
-  selector: string,
-  ms = 150,
-) {
+export async function holdUpFirstDraw(context: BrowserContext, selector: string) {
   await context.addInitScript(`
     new MutationObserver((_, watching) => {
       if (!document.querySelector(${JSON.stringify(selector)})) return;
       watching.disconnect();
-      const end = performance.now() + ${ms};
+      const end = performance.now() + ${HELD_UP_MS};
       while (performance.now() < end);
     }).observe(document, { childList: true, subtree: true });
   `);
