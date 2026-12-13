@@ -169,6 +169,8 @@ test("under reduced motion the list fades in together at close, and no loop runs
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${h.base}/settings/design`);
   await expect(page.getByRole("list", { name: "Staggered list" })).toBeVisible();
+  // As on a busy runner, the read comes after the 200 ms fades have ended (issue 522).
+  await page.waitForTimeout(300);
   const fades = await entrances(page);
   expect(fades).toHaveLength(7);
   for (const fade of fades) {
