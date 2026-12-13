@@ -129,8 +129,8 @@ describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
   test("the e2e job keeps only Ubuntu's own apt sources before Playwright refreshes apt", () => {
     const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
     const e2e = workflow.split("\n  e2e:\n")[1]?.split(/\n {2}\S/)[0] ?? "";
-    const sources = e2e.indexOf("scripts/ci-apt-sources.sh");
-    const deps = e2e.indexOf("--with-deps");
+    const sources = e2e.indexOf("- run: sudo scripts/ci-apt-sources.sh");
+    const deps = e2e.indexOf("- run: pnpm test:e2e:install --with-deps");
     expect(sources).toBeGreaterThan(-1);
     expect(deps).toBeGreaterThan(sources);
   });
