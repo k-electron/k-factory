@@ -214,8 +214,8 @@ test("a walk fails when the field a step types into isn't there", async ({ page 
 });
 
 /** One, whose Go is cut at the first screen's right edge on a phone narrower than 600 px. */
-const CUT_ONE = `<main id="one" style="white-space: nowrap; overflow-x: auto"><h1>One</h1>
-  <span style="display: inline-block; width: 370px"></span>${button("Go", "outline", "show('two')")}</main>`;
+const CUT_ONE = `<main id="one" style="white-space: nowrap; overflow: clip"><h1>One</h1>
+  <span style="display: inline-block; width: 380px"></span>${button("Go", "outline", "show('two')")}</main>`;
 const cutStoryboard = (under?: number) =>
   ({
     ...TWO_STEPS,

@@ -126,4 +126,5 @@ recommended first option, at 6 taps: Home, alpha (opening on Wayfinder), the Gri
 Waiting chip, the sheet's Open terminal (held below the first screen while #179 is open), the
 Reading view's Answer in terminal (the default while Waiting; Send steps back) and the key row's
 Enter, after which the Session runs again. It pictures each step in light and dark under the test
-output folder, never the repo. As designed it is 3 taps, and the walk then checks Home's row goes.
+output folder, never the repo. On a 390 px phone it holds the key row's Enter as cut at the right edge while #262 is open; on
+the Pixel 7 the row fits. As designed it is 3 taps, and the walk then checks Home's row goes.

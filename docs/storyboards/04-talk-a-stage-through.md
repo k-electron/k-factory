@@ -122,7 +122,8 @@ taps the Compose field, types a reply (typing is no tap) and Sends it (2); the s
 a question with options, answered by Answer in terminal, Enter on the recommended first option
 and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
 step's one default action (Send, or Answer in terminal while Waiting) and pictures each step in
-light and dark under the test output folder, never the repo.
+light and dark under the test output folder, never the repo. On a 390 px phone it holds the key row's Enter as cut at the right edge while #262 is open; on
+the Pixel 7 the row fits.
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
 the Session's Terminal view with Spec's Prompt: 2 taps) walks as built but fails §1.6 there: Up
