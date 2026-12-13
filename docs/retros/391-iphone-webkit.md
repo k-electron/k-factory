@@ -1,0 +1,36 @@
+# Retro: ticket 391, the phone specs run in WebKit on an iPhone too, and issue 489 (this PR)
+
+Grilled in `docs/grills/2026-12-13-iphone-webkit.md`. The same PR closes #489: both browser
+jobs now install their browser past a third-party apt source that is down.
+
+**Went well**
+
+- The blast-radius plan took the iPhone run as one more selection beside the e2e one, so the
+  rule for each kind of file stayed in one place and every rule got a test on made-up paths.
+- Running the failing specs in Chromium at the iPhone's 390 x 664 and 3x, with a throwaway
+  local config, split the first run's 73 failures into what was the screen and what was the
+  engine without WebKit on the build box: the long conversation's answers and the near section
+  were the screen, the section's address and the meter's ticks the engine.
+
+**Went badly**
+
+- WebKit can't be downloaded on the build box, so every WebKit answer took a full GitHub run of
+  about nine minutes, and the runs' artifacts can't be fetched from here, only their logs.
+- A first fix for the meter's ticks, centring the line without a transform, passed Chromium at
+  3x and broke it at the Pixel's 2.625x; it was taken back and became #510.
+- Tagging a test reindents its whole body (the details argument moves it onto its own lines),
+  so the diff looks larger than the change; `git diff -w` shows the few words added.
+
+**What review found** (two passes, one after the other, each from a fresh read of the diff; no
+sub-agent tool here)
+
+- See the PR's Review section for both axes and what was done with each.
+
+**UX drift:** none in the app. Two WebKit-only gaps the Owner's iPhone may show are open as
+#509 (a section's address lands short) and #510 (the plan meter's ticks read under 3:1).
+
+**Way through:** no Storyboard moves. The walks run in WebKit as before, now in the iphone job.
+
+**Did the docs drift?** CONTRIBUTING.md, ADR 0051, `docs/agents/ux.md` (where the WebKit walk
+pictures are) and the comments in `ci.yml` and `playwright.config.ts` change here. The branch and
+worktree go with the merge.
