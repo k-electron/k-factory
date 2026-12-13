@@ -33,27 +33,37 @@ export function useAction() {
 export interface FailingControl {
   attempt: (work: Promise<unknown>) => void;
   error: string | undefined;
+  /** This control's own request is on its way, so it, and not its neighbours, shows a Spinner. */
+  busy: boolean;
 }
 
 /**
  * For a card whose controls each act on their own: runs one control's request and keeps which
  * control the last failure belongs to, so it shows at that control (ticket 205). `at(key)` gives
- * one control's handle, so its request and its Callout name it once; `busy` while a request runs.
+ * one control's handle, so its request and its Callout name it once; `busy` while a request runs,
+ * and a control's own `busy` while its own does.
  */
 export function useFailureAt() {
   const [failure, setFailure] = useState<{ at: string; error: string }>();
-  const [running, setRunning] = useState(0);
+  const [running, setRunning] = useState<string[]>([]);
   const at = (key: string): FailingControl => ({
     attempt: (work) => {
       setFailure(undefined);
-      setRunning((count) => count + 1);
+      setRunning((keys) => [...keys, key]);
       work
         .catch((caught: unknown) =>
           setFailure({ at: key, error: failureMessage(caught) }),
         )
-        .finally(() => setRunning((count) => count - 1));
+        .finally(() =>
+          setRunning((keys) => {
+            const left = [...keys];
+            left.splice(left.indexOf(key), 1);
+            return left;
+          }),
+        );
     },
     error: failure?.at === key ? failure.error : undefined,
+    busy: running.includes(key),
   });
-  return { at, busy: running > 0 };
+  return { at, busy: running.length > 0 };
 }
