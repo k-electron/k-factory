@@ -27,6 +27,22 @@ const TERMINAL = [
 /** Design language 1.1: the Decor hues (ADR 0046), each a surface's colour, never a mark's. */
 export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
 
+/**
+ * Design language 1.5: the shades (ticket 283), tonal steps of the neutral surfaces, each
+ * `--shade-<name>` with its top-lit shading `shade-lit-<name>`.
+ */
+export const SHADE_TOKENS = ["shade-inset", "shade-band", "shade-raised"] as const;
+
+/** Design language 1.5: the elevation levels, lowest first, each `--elevation-<name>`. */
+export const ELEVATION_LEVELS = [
+  "resting",
+  "raised",
+  "floating",
+  "overlay",
+  "dragged",
+] as const;
+export type ElevationLevel = (typeof ELEVATION_LEVELS)[number];
+
 /** Design language 1.1: colours by their job, each job with one colour. */
 export const COLOUR_ROLES: ColourRole[] = [
   {
@@ -45,6 +61,7 @@ export const COLOUR_ROLES: ColourRole[] = [
       "muted-foreground",
       "border",
       "input",
+      ...SHADE_TOKENS,
     ],
   },
   {
