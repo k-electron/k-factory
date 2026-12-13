@@ -12,7 +12,10 @@
 # other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
 # test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
 # everything. `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
-# `check` passes when the plan ran and no other job failed.
+# `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
+# version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
+# workflow changes, and every run on main runs it. `check` passes when the plan ran and no other
+# job failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -42,6 +45,7 @@ jobs:
       unit: ${{ steps.plan.outputs.unit }}
       e2e: ${{ steps.plan.outputs.e2e }}
       e2e-shards: ${{ steps.plan.outputs.e2e-shards }}
+      claude-code: ${{ steps.plan.outputs.claude-code }}
     steps:
       # The merge commit and its first parent, today's main: the diff is what the PR changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,6 +132,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The real Claude Code at the pinned version, installed on this runner only, with no account,
+  # no secret and no token: its flags run in print mode, its code is searched for the settings,
+  # hooks and variables, and Matt Pocock's plugin is installed for the Stage skills (ADR 0053).
+  claude-code:
+    name: pinned Claude Code
+    needs: plan
+    if: needs.plan.outputs.claude-code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          scripts/bootstrap.sh
+          echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
+      - run: node scripts/claude-code-check.ts
+
   # Each pull request that closes a ticket adds its retro (ticket 387): the body names the
   # tickets, the merge commit holds docs/retros/. Skipped on main, where each PR was checked.
   retros:
@@ -144,7 +164,7 @@ jobs:
 
   check:
     if: always()
-    needs: [plan, static, unit, e2e, retros]
+    needs: [plan, static, unit, e2e, claude-code, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -153,7 +173,7 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "plan, static, unit, e2e and retros: $RESULTS"
+          echo "plan, static, unit, e2e, claude-code and retros: $RESULTS"
           [ "$PLAN" = success ] || exit 1
           for result in $RESULTS; do
             [ "$result" = success ] || [ "$result" = skipped ] || exit 1

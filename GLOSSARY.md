@@ -23,6 +23,10 @@ _Avoid_: server, machine
 **Update**:
 The **Host**'s hourly move to the newest `main`, built and tested before it replaces what runs, and taken back out, with its data, when it doesn't answer after the restart. It ends updated, up to date, or failed with a reason, and Settings shows the last one.
 
+**Pinned Claude Code**:
+The one Claude Code release k-factory is checked against in CI, with every flag, setting, hook and skill it relies on. The **Host** runs the **Owner**'s own Claude Code, which may be newer.
+_Avoid_: supported version, required version
+
 **Snapshot**:
 A copy of k-factory's database, taken in the data folder's `backups/` before a migration runs. The last three are kept.
 

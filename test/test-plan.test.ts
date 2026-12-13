@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   EVERYTHING_FILES,
+  everything,
   githubOutputs,
   localRun,
   localSummary,
@@ -357,19 +358,50 @@ describe("the blast-radius plan (ticket 311)", () => {
       unit: "true",
       e2e: "true",
       "e2e-shards": '["1/4","2/4","3/4","4/4"]',
+      "claude-code": "true",
     });
     expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
       static: "true",
       unit: "false",
       e2e: "true",
       "e2e-shards": '["1/1"]',
+      "claude-code": "false",
     });
     expect(githubOutputs(testPlan(["README.md"], SOURCES))).toEqual({
       static: "false",
       unit: "false",
       e2e: "false",
       "e2e-shards": "[]",
+      "claude-code": "false",
     });
+  });
+
+  test("the check against the pinned Claude Code runs only when a change could move it (ticket 412)", () => {
+    const picks = (files: string[] | null) => testPlan(files, SOURCES).claudeCode;
+    // The list and pin, what the probes are built from, the check itself, and the workflow.
+    for (const file of [
+      "src/server/claude-code.ts",
+      "src/server/claude-launch.ts",
+      "src/shared/launch-options.ts",
+      "scripts/claude-code-check.ts",
+      "scripts/claude-code-check-lib.ts",
+      ".github/workflows/ci.yml",
+    ])
+      expect(picks([file]), file).toBe(true);
+    // Other infrastructure runs every test, but not this check.
+    expect(picks(["scripts/test-plan.ts"])).toBe(false);
+    expect(picks(["package.json", "README.md"])).toBe(false);
+    expect(picks(["src/server/route.ts"])).toBe(false);
+    // When unsure, it runs: an unreadable or empty diff, and every run on main.
+    expect(picks(null)).toBe(true);
+    expect(picks([])).toBe(true);
+    expect(everything("a push run checks everything").claudeCode).toBe(true);
+    expect(planSummary(testPlan(["src/server/claude-code.ts"], SOURCES))).toContain(
+      "- Pinned Claude Code: run",
+    );
+    expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
+      "- Pinned Claude Code: skipped",
+    );
   });
 
   test("the picked browser specs are split across up to four shards, by how many there are", () => {
@@ -407,6 +439,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "- Lint and typecheck: run",
         "- Unit: none",
         "- Browser: e2e/drag.spec.ts",
+        "- Pinned Claude Code: skipped",
         "",
         "Why:",
         "",
@@ -416,10 +449,10 @@ describe("the blast-radius plan (ticket 311)", () => {
       ].join("\n"),
     );
     expect(planSummary(testPlan(null, SOURCES))).toContain(
-      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n",
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- Pinned Claude Code: run\n",
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
-      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n",
+      "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- Pinned Claude Code: skipped\n",
     );
   });
 });

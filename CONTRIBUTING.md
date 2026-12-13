@@ -76,6 +76,11 @@ Host dependencies for development: tmux and git.
   whole. `test/fixtures/fake-gh.mjs` stands in for GitHub, keeping each project's repo in
   `.fake-github.json` in its folder. Tests read that file without the fake's lock, so every
   writer replaces it whole: written beside it, then renamed over it.
+- The stand-in keeps to `src/server/claude-code.ts`, the one list of the Claude Code inputs
+  k-factory relies on (ADR 0053): it turns away any other flag with Claude Code's own
+  `error: unknown option` and fires only listed hook events, and `test/claude-code.test.ts`
+  fails when a launch passes, or a default Stage prompt types, anything the list lacks. A new
+  flag, setting, hook, variable or Stage skill goes on the list first.
 - `e2e/`: the browser, against the production build. Phone first. A spec that drags a chip
   lets go only once the chip in the air says what the drop does, and drops on a stop clear of
   the board's bottom fifth, where a held chip scrolls the board.
@@ -151,6 +156,20 @@ CI's `retros` job fails a pull request whose body closes a ticket (`Closes #n`) 
 no retro named for one of the tickets it closes, `docs/retros/<n>-<slug>.md`, n padded to three
 digits (ticket 387, `scripts/retro-check.ts`). The `check` job needs it, so `pnpm pr:gate`
 waits on it too. A PR that closes no ticket, such as a config change, needs none.
+
+CI's `claude-code` job checks that list against the real Claude Code at the version pinned in
+`src/server/claude-code.ts` (ticket 412, ADR 0053), on GitHub's runner only: it installs that
+version with the checkout's npm, runs every launch flag in print mode with no account, searches
+the program for the settings keys, hook events and variables, and installs Matt Pocock's plugin
+for the Stage skills; made-up names prove each part can see a gap. The plan runs it when a
+change touches the list, `src/server/claude-launch.ts`, `src/shared/launch-options.ts`, the
+check's scripts or `ci.yml`, and every run on `main` does. `scripts/claude-code-check.ts`
+refuses to run anywhere but GitHub Actions: never run the real `claude` on a build box.
+
+**Moving the pin**: in a pull request, set `CLAUDE_CODE_VERSION` to Claude Code's newest
+`stable` release that is at least three days old (the npm package's `stable` tag), and nothing
+else. The plan picks the check for it; merge when it passes, and when it fails, fix k-factory
+or the list in the same PR, or keep the old pin.
 
 A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
 (the repo's delete-on-merge setting is on), and the local branch and its worktree are removed
