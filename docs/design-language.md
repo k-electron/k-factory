@@ -610,6 +610,18 @@ Every list, page and panel specifies:
   line. A phone's board opens on the address's tab, else the line with a Session Waiting, else
   one with a Bell, in the board's order, else the line that moved last; it never switches by
   itself once open (ticket 452).
+- Under its counts, a card says what moved since this Device last showed the Workspace, in the
+  Caption style (1.2): "Since you last looked: 2 Moves, 1 Idea Done, 1 Session Exited". It counts
+  Moves of its Ideas (into Done counts as Done, not planned as a Move), its Ideas' Sessions
+  started, and those that Exited or Stopped; Closed is the Owner's own act, and Workspace
+  Sessions are left out. A look is what the Device saw, stamped by the Host (the newest Move and
+  Session start and the running Sessions), never its own clock. Home and a board take a look
+  after each draw while the page is visible, so what moved while the phone was locked shows when
+  it comes back. The words are counted once a visit and held, so nothing shifts under the Owner
+  (1.6, rule 3); with nothing moved, or on a Device's first visit, there is no line. On the
+  first draw only (rule 11), after the card has risen, each moved Idea's dot glides from its old
+  Stop to its new one (`decor-glide`); under reduced motion it fades in where it is (rule 8).
+  The board says nothing of it (ticket 350).
 - Home opens on **Needs you**, full width above the cards: one Item row per Session that needs
   the Owner across every Workspace, Waiting first, then an Idea's Session that Exited or Stopped
   by itself, then a Bell; within each, Home's order of Workspaces, then the oldest Session. A row
@@ -672,14 +684,14 @@ the browser for all this convenience features that need temporary storage."
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
   stops are open per Workspace and Flow, which Idea sheet folds are folded, the last view, a scroll
-  place, a notice dismissed on this device. Anything durable or shared between devices stays on the Host or
+  place, a notice dismissed on this device, the last look at each Workspace (3.8). Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
   a new version still reads the old one, so nothing the Owner chose is lost to an update.
 - Each value has a size bound (`DEVICE_VALUE_MAX_CHARS`; drafts have their own,
   `COMPOSE_DRAFT_MAX_CHARS`, `IDEA_DRAFT_MAX_CHARS` and `HELD_EDIT_MAX_CHARS`). Past it the value is kept for the page only, never left stale.
 - A value goes when what it belongs to goes: a Session's draft and Smart typing choice once
-  the Session is gone, a Workspace's Idea draft and open Done stops once the Workspace (or that
+  the Session is gone, a Workspace's Idea draft, open Done stops and last look once the Workspace (or that
   Flow) is gone, whatever page is open. A draft also goes once it is sent or saved.
 - Never a secret: no token, password or key goes in browser storage.
 - All of it goes through `web/src/deviceStorage.ts`. The Appearance is the one bare key, read

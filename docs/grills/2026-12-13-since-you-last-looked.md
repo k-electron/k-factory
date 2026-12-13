@@ -22,12 +22,12 @@ board.
    Owner, folder, counts, picture) and this adds one line. Caption style (§1.2), digits for
    counts (§4).
 2. **What counts as moved?** In the card's Workspace, since the last look **(call)**:
-   - each **Move** that didn't finish its Idea: "2 Moves";
+   - each **Move** that didn't finish its Idea, a Move to Done as not planned among them: "2 Moves";
    - each Move that finished one, said apart, since Done is the outcome the Owner cares most
-     about: "1 Idea done";
+     about: "1 Idea Done";
    - each of its Ideas' **Sessions** that started: "1 Session started";
-   - each of its Ideas' Sessions that **Exited** or **Stopped** by itself: "1 Session exited",
-     "1 Session stopped". A **Closed** one was ended on purpose, so it isn't news.
+   - each of its Ideas' Sessions that **Exited** or **Stopped** by itself: "1 Session Exited",
+     "1 Session Stopped" (glossary words keep their capitals, §4). A **Closed** one was ended on purpose, so it isn't news.
 
    A Workspace Session (Skills setup) is left out, as #177 left its end out of Needs you: it is
    setting up, not the work. The parts read in that order, joined by commas, after "Since you
@@ -40,25 +40,27 @@ board.
    that was running and has now ended by itself, is news.
 4. **When is the look taken?** While the Owner can see the place **(call)**: Home looks at every
    Workspace, a board at its own, on the first draw and with each change from the Host while the
-   page is visible, and again when the page comes back into view. So leaving a board leaves its
+   page is visible, written after each draw. Coming back into view starts a new visit. So leaving a board leaves its
    look as the Owner last saw it, and a hidden page (the phone locked, another app) takes none.
    #350 says "written when the Owner leaves"; keeping it current while shown gives the same
    result without depending on the order pages unmount in, which would let Home read the board's
    look before the board had written it.
-5. **Does Home's line change while the Owner watches?** Its counts stay against the look Home
-   opened with, so they keep up with a Move that happens on screen, but a card that had no line
-   at Home's first draw gets none until the next visit **(call)**: a line appearing would push the
-   picture down (§1.6 rule 3), and the Move is already shown by the picture's glide (ticket 247).
-   A line whose news has gone (its Idea deleted) keeps its space, unseen.
+5. **Does Home's line change while the Owner watches?** No. The words are counted once a visit,
+   against the look Home opened with, and held until the next visit **(call)**: a line that
+   appears, or live counts that wrap to a second line, would push the picture down (§1.6 rule 3),
+   and a Move made on screen is already shown by the picture's glide (ticket 247). A visit is a
+   page draw or the page coming back into view, so a phone unlocked on Home says what moved
+   meanwhile. (Revised after review: the first call kept live counts, which could shift.)
 6. **What does a first visit say?** Nothing: with no look kept for a Workspace, nothing moved.
    A new Workspace's card says nothing until its first look.
 7. **How does the picture show it?** On Home's first draw, each dot whose Idea Moved since the
    last look starts where the Idea was before the first of those Moves (the Idea queue, a Stage on
    its Flow's line, or Done) and glides to where it is now, by the picture's own `decor-glide`
-   (§3.12). **(call)** The old place is read from the Move itself (`fromStageId`, `fromDone`); an
-   Idea whose old Stage is gone has no old place and is drawn where it is. The glide is
-   decoration and `aria-hidden`; under reduced motion the dot is drawn afresh where it is and
-   fades in, as the picture already does for a live Move (§1.6 rule 8). A refresh from the Host
+   (§3.12), once its card has risen, so the rise doesn't hide it. **(call)** The old place is read
+   from the Move itself (`fromStageId`, `fromDone`), on the Idea's own Flow when that Flow has the
+   Stage, else the Flow that does; an Idea whose old Stage is gone has no old place and is drawn
+   where it is. The glide is decoration and `aria-hidden`; under reduced motion no old place is
+   drawn at all, and the moved dot fades in where it is (§1.6 rule 8). A refresh from the Host
    starts no glide of this kind (rule 11), and a live Move glides as it always has.
 8. **Does the board say anything?** No. Storyboard 1's step 2 draws no "since" on the board; the
    board is where the Owner looks, so its look clears the card's line.
