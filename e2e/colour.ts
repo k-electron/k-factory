@@ -39,6 +39,7 @@ export interface Backdrop {
  */
 export async function backdropContrast(text: Locator): Promise<Backdrop> {
   const page = text.page();
+  await text.scrollIntoViewIfNeeded();
   const colour = await text.evaluate((el) => getComputedStyle(el).color);
   await text.evaluate((el) => {
     el.setAttribute("data-backdrop-probe", "");
@@ -49,9 +50,9 @@ export async function backdropContrast(text: Locator): Promise<Backdrop> {
       text-shadow: none !important; transition: none !important; }`;
     document.head.append(hide);
   });
-  // The text's own screenshot, not the page's clipped to a box read a step before: Playwright
-  // scrolls it into view and reads its box in one go, so a page that moves in between (WebKit on
-  // an iPhone did, ticket 391) can't leave the box outside the picture.
+  // The element's own shot scrolls it into view and waits for it to stand still at the moment
+  // of the shot, so a page that lays out again after the scroll can't leave the clip outside
+  // the image (issue 503).
   const shot = await text.screenshot();
   await text.evaluate((el) => {
     el.removeAttribute("data-backdrop-probe");

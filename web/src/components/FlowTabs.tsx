@@ -130,7 +130,7 @@ export function FlowTabs({
               // underline, in its Flow's colour, cross-fades under reduced motion; otherwise the
               // one underline below glides between them. It sits 1 px under its tab, inside the
               // bar, which clips what hangs below.
-              className="flex-none gap-1 px-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
+              className="flex-none gap-1 px-1 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
             >
               {lineName(line)}
             </TabsTrigger>

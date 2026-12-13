@@ -168,3 +168,20 @@ describe("danger is for work that failed or stopped", () => {
     expect(found).toEqual([]);
   });
 });
+
+/**
+ * Ticket 476 (#182, design language 1.2): no text is smaller than Caption, 12 px. An arbitrary
+ * size under it (`text-[10px]`, `text-[0.6rem]`) is the only way to write one, as Tailwind's own
+ * scale starts at `text-xs`.
+ */
+describe("no text under 12 px", () => {
+  it("no web source, components/ui included, sets an arbitrary text size under 12 px", () => {
+    const sizes = /(?<![\w-])text-\[(\d*\.?\d+)(px|rem|em)\]/g;
+    const found = sourceFiles(WEB, /\.tsx?$/).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(sizes)]
+        .filter(([, size, unit]) => Number(size) * (unit === "px" ? 1 : 16) < 12)
+        .map(([name]) => `${relative(WEB, file)} ${name}`),
+    );
+    expect(found).toEqual([]);
+  });
+});

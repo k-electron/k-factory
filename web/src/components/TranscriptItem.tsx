@@ -37,11 +37,7 @@ function Folded({ summary, children }: { summary: ReactNode; children: ReactNode
 
 /** Text shown as it is, in the code font, wrapped. */
 function Code({ children }: { children: string }) {
-  return (
-    <pre className="whitespace-pre-wrap break-words rounded bg-muted p-2 font-mono text-xs">
-      {children}
-    </pre>
-  );
+  return <pre className="code-block">{children}</pre>;
 }
 
 /** An entry as it was in the file: indented when it is JSON, else as it was. */

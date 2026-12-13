@@ -48,6 +48,7 @@ Host dependencies for development: tmux and git.
   binary `scripts/bootstrap.sh` fetched into `.runtime/`, checked against its pinned SHA-256
   before every scan. CI's jobs bootstrap with `--no-osv-scanner`: none of them runs the scanner
   (the OSV-Scanner workflow scans with Google's action), so a refused download can't fail them.
+  The Host's install and updates bootstrap the same way: nothing on the Host runs it.
 - `pnpm pr:gate <PR>`: waits for the pull request's CI and OSV-Scanner runs on its head commit
   (every 30 s, 30 minutes at most), prints each verdict with its link, and exits 0 only when
   both passed on the commit that is still the PR's head. It starts nothing and posts nothing.
