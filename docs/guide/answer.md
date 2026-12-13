@@ -12,6 +12,10 @@ The Session's page opens on the view you used last on this Device. On a phone, t
 that is the Reading view. The two buttons at the top right switch between the **Reading view**
 and the **Terminal view**; your choice is kept on this Device.
 
+The arrow at the top left goes up to the Idea's sheet over its board, and the phone's Back goes
+where you came from. Opened from the sheet, both take you back to it, and neither adds a step to
+the phone's history.
+
 ## Read the conversation
 
 <img alt="A Waiting Session in the Reading view on a phone: a Waiting for you notice with Answer in terminal above Claude's first Grill question and its recommendation, and the Compose field at the bottom, with Send off" src="../screenshots/reading-waiting-light.png" width="300">
