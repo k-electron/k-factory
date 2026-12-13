@@ -107,6 +107,7 @@ const UNDO_MIGRATION: Record<number, string> = {
       PRAGMA foreign_keys = ON;`,
   23: "ALTER TABLE flows DROP COLUMN description;",
   24: "DROP TABLE retired_issues;",
+  25: "ALTER TABLE ideas DROP COLUMN pull_request;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
