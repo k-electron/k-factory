@@ -200,7 +200,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
    3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
-   forward. A sheet or pane over a page is no page change. A sheet that shows another thing in
+   forward. A sheet or pane over a page is no page change: arriving at a sheet's address, as by
+   Up from a Session, the page crosses over first and the sheet slides up over it at `open` once
+   it has, so the crossover draws only the page (`afterPageChange`, ticket 422). A sheet that shows another thing in
    its place (a Child Idea's sheet opened from its parent's, the Recover pane from the Idea's
    details, ADR 0033) is a view change inside the sheet: the sheet stays put and its content
    slides as pages do, forward one way and Back the other, the outgoing at `close` and the
@@ -221,7 +223,8 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
     a real phone is held to 50. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
-    never from the page's load or from whenever the test looks.
+    never from the page's load or from whenever the test looks; a page change is counted until it
+    has crossed over (`longestBlockWhileCrossing`).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
