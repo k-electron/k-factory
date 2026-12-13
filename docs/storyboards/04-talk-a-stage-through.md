@@ -104,22 +104,27 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## Gaps
 
-| Step | As built                                                                                 | As designed                                                                      | Ticket     |
-| ---- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| 1, 3 | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
-| 1, 2 | The view switch icon-only in the TopBar's corner; the title cut short                    | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
-| 4    | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
-| 1    | "No messages yet"                                                                        | §4's words for what shows here                                                   | #184       |
-| 1–3  | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
+| Step  | As built                                                                                 | As designed                                                                      | Ticket     |
+| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
+| 1, 2  | The view switch icon-only in the TopBar's corner; the title cut short                    | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
+| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
+| 1→4   | Up draws the board and the sheet in one frame of 140 to 255 ms                           | Up crosses over with no frame blocking 100 ms (§1.6)                             | #422       |
+| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
+| 1     | "No messages yet"                                                                        | §4's words for what shows here                                                   | #184       |
+| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
 
 ## The walk
 
-`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column, at 7 taps in
-all: it lands on a Grill Session's Reading view whose turn ends on questions in plain text; taps
-the Compose field and types a reply (typing is no tap) and Sends it (2); the stand-in then asks a
-question with options, answered by Answer in terminal, Enter on the recommended first option and
-Reading again (3, the ↓ of the as-built row not needed for the first option); then Up (labelled
-Back) to the Idea's sheet and its first Route, `Move to Spec`, which lands in the Session's
-Terminal view with Spec's Prompt (2; Storyboard 6, step 3). It holds each step's one default
-action (Send, or Answer in terminal while Waiting) and pictures each step in light and dark under
-the test output folder, never the repo.
+`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns, at
+5 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
+taps the Compose field, types a reply (typing is no tap) and Sends it (2); the stand-in then asks
+a question with options, answered by Answer in terminal, Enter on the recommended first option
+and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
+step's one default action (Send, or Answer in terminal while Waiting) and pictures each step in
+light and dark under the test output folder, never the repo.
+
+The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
+the Session's Terminal view with Spec's Prompt: 2 taps) walks as built but fails §1.6 there: Up
+draws the board and the sheet in one frame of 140 to 255 ms (#422), and the sheet redrew for the
+new Stage as the Move left it (#419). It joins the walk once both close.
