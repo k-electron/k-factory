@@ -452,7 +452,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   (ticket 401). The phone's Back always
   undoes the last step. Each place's parent: Home has none; Settings and a Workspace's board go
   up to Home; a sheet or pane goes to the page under it (an Idea's sheet to its board, Recover to
-  the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
+  the Idea's details, a Stage's editor to Settings); a Child Idea's sheet opened from its
+  parent's is a step over the parent's, so Back returns to it, and Close leaves both for the
+  board (ticket 403); a past conversation to Recover; the Design
   page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
   Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
   Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
