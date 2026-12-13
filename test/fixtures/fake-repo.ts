@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -28,6 +35,10 @@ export interface FakeRepo {
 // Also in test/fixtures/fake-gh.mjs, with the empty repo below and the lock: change both together.
 export const REPO_FILE = ".fake-github.json";
 
+/**
+ * Reads the repo without the lock: every writer replaces the file whole (see writeRepo), so a read
+ * sees the repo before or after a change, never a file cut short (ticket 347).
+ */
 export function readRepo(folder: string): FakeRepo {
   const file = join(folder, REPO_FILE);
   if (!existsSync(file)) return { nextNumber: 41, issues: [], labels: [] };
@@ -52,10 +63,22 @@ export function editRepo(folder: string, change: (repo: FakeRepo) => void) {
   try {
     const repo = readRepo(folder);
     change(repo);
-    writeFileSync(join(folder, REPO_FILE), JSON.stringify(repo, null, 2));
+    writeRepo(folder, repo);
   } finally {
     rmdirSync(lock);
   }
+}
+
+/**
+ * Writes the repo to a file of its own beside the repo file, then renames it over the repo file,
+ * which replaces it in one step. The name keeps the `.fake-github.json` start that tests ignore in
+ * git status. fake-gh.mjs writes the same way.
+ */
+function writeRepo(folder: string, repo: FakeRepo) {
+  const file = join(folder, REPO_FILE);
+  const written = `${file}.${process.pid}.tmp`;
+  writeFileSync(written, JSON.stringify(repo, null, 2));
+  renameSync(written, file);
 }
 
 /** Opens an Issue on GitHub as someone would, labelled `idea` unless `labels` says otherwise. */
