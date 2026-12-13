@@ -35,6 +35,14 @@ import { IdeaSheet } from "./IdeaSheet";
 import { MetroLine, Stop, StopCount } from "./MetroLine";
 import { NoIdeasYet } from "./NoIdeasYet";
 
+/** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
+export interface FlowTabPlace {
+  /** The line's key the address names, if any. */
+  shown: string | undefined;
+  /** Shows that line's tab as a step of its own, which the phone's Back undoes. */
+  show: (key: string) => void;
+}
+
 /**
  * A Workspace's board (#95): the Idea queue, then each Flow as a Metro line in its colour, with
  * each Idea as a chip at its stop on its own Flow's line. Tapping a chip opens the Idea's sheet.
@@ -48,14 +56,6 @@ import { NoIdeasYet } from "./NoIdeasYet";
  * (ticket 267), and `tab` which line's tab shows, kept there too (ticket 401); without them each
  * is the Pipeline's own.
  */
-/** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
-export interface FlowTabPlace {
-  /** The line's key the address names, if any. */
-  shown: string | undefined;
-  /** Shows that line's tab as a step of its own, which the phone's Back undoes. */
-  show: (key: string) => void;
-}
-
 export function Pipeline({
   state,
   workspace,
