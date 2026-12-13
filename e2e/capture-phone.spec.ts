@@ -1,0 +1,209 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { expectCalloutAt } from "./callout.ts";
+import { hostNotice } from "./host.ts";
+
+/**
+ * Ticket 432 (Storyboard 20, steps 1 to 3): from Home, the TopBar's Add Idea opens a Dialog
+ * that adds an Idea to the picked Workspace's Idea queue, and the Owner stays on Home. The
+ * Select opens on the Workspace this Device last added to; the words typed are never lost: not
+ * by closing, switching the Select, a failed add or a lost Host.
+ */
+let h: Harness;
+let alpha: string;
+let beta: string;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  alpha = await workspace("alpha");
+  beta = await workspace("beta");
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+async function workspace(name: string): Promise<string> {
+  const folder = name === "alpha" ? h.project : join(h.root, "projects", name);
+  mkdirSync(folder, { recursive: true });
+  return (await h.api<{ id: string }>("POST", "/api/workspaces", { folder })).body.id;
+}
+
+const capture = (page: Page) => page.getByRole("dialog", { name: "Add an Idea" });
+const field = (page: Page) => capture(page).getByRole("textbox", { name: "New Idea" });
+const select = (page: Page) => capture(page).getByRole("combobox", { name: "Workspace" });
+
+async function openCapture(page: Page) {
+  await page.getByRole("button", { name: "Add Idea", exact: true }).click();
+  await expect(capture(page)).toBeVisible();
+}
+
+async function pick(page: Page, name: string) {
+  await select(page).click();
+  await page.getByRole("option", { name, exact: true }).click();
+}
+
+/** The titles of a Workspace's Ideas in its Idea queue, as the Host holds them. */
+async function queueOf(workspaceId: string): Promise<string[]> {
+  const { ideas } = await h.state();
+  return ideas
+    .filter((idea) => idea.workspaceId === workspaceId && idea.stageId === null)
+    .map((idea) => idea.title);
+}
+
+test("from Home, Add Idea and Enter put the Idea in the picked Workspace's queue, and Home stays", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await expect(field(page)).toBeFocused();
+  // Nothing added on this Device yet: the first Workspace card.
+  await expect(select(page)).toHaveText("alpha");
+  await pick(page, "beta");
+  await field(page).fill("Stream the export");
+  await field(page).press("Enter");
+
+  await expect(capture(page).getByRole("status")).toHaveText(
+    "Added to beta's Idea queue",
+  );
+  const chip = capture(page).getByRole("button", {
+    name: "Stream the export",
+    exact: true,
+  });
+  await expect(chip).toBeVisible();
+  await expect(field(page)).toHaveValue("");
+  await expect(field(page)).toBeFocused();
+  await expect.poll(() => queueOf(beta)).toEqual(["Stream the export"]);
+  expect(await queueOf(alpha)).toEqual([]);
+
+  // A second thought joins the list above the first.
+  await field(page).fill("Price alerts");
+  await capture(page).getByRole("button", { name: "Add Idea", exact: true }).click();
+  await expect(
+    capture(page).getByRole("button", { name: "Price alerts", exact: true }),
+  ).toBeVisible();
+  const added = capture(page).getByRole("list", { name: "Added" }).getByRole("listitem");
+  await expect(added).toHaveCount(2);
+  await expect(added.first()).toContainText("Price alerts");
+  await expect(added.first()).toContainText("beta");
+
+  await capture(page).getByRole("button", { name: "Done", exact: true }).click();
+  await expect(capture(page)).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await expect(page.getByRole("heading", { name: "k-factory", level: 1 })).toBeVisible();
+});
+
+test("the Select opens on the Workspace this Device last added to, from a board too", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/w/${beta}`);
+  await page.getByLabel("New Idea").fill("Offline drafts");
+  await page.getByLabel("New Idea").press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Offline drafts", exact: true }),
+  ).toBeVisible();
+
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await expect(select(page)).toHaveText("beta");
+});
+
+test("Back closes the capture with Home as it was, and the words wait as the draft", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await field(page).fill("Half a thought");
+  await page.goBack();
+  await expect(capture(page)).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe("/");
+
+  await page.reload();
+  await openCapture(page);
+  await expect(field(page)).toHaveValue("Half a thought");
+});
+
+test("words typed go with the Select to the picked Workspace", async ({ page }) => {
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await field(page).fill("Keyboard shortcuts");
+  await pick(page, "beta");
+  await expect(field(page)).toHaveValue("Keyboard shortcuts");
+  await page.keyboard.press("Escape");
+  await expect(capture(page)).toBeHidden();
+
+  await page.goto(`${h.base}/w/${beta}`);
+  await expect(page.getByLabel("New Idea")).toHaveValue("Keyboard shortcuts");
+  await page.goto(`${h.base}/w/${alpha}`);
+  await expect(page.getByLabel("New Idea")).toHaveValue("");
+});
+
+test("an added chip opens its Idea's sheet, and Back from it comes Home without the capture", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await field(page).fill("Dark mode");
+  await field(page).press("Enter");
+  await capture(page).getByRole("button", { name: "Dark mode", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
+  expect(new URL(page.url()).pathname).toMatch(new RegExp(`^/w/${alpha}/i/`));
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "k-factory", level: 1 })).toBeVisible();
+  await expect(capture(page)).toBeHidden();
+});
+
+test("while the Host is lost the capture keeps the words, and Add Idea waits for it", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  const start = await h.down();
+  await expect(hostNotice(page)).toBeVisible();
+  await openCapture(page);
+  await field(page).fill("Faster sync");
+  const add = capture(page).getByRole("button", { name: "Add Idea", exact: true });
+  await expect(add).toBeDisabled();
+  await expect(add).toHaveAccessibleDescription(/waits for the Host/i);
+  await field(page).press("Enter");
+  await expect(field(page)).toHaveValue("Faster sync");
+
+  // Nothing is sent by itself once the Host is back: the Owner adds it.
+  await start();
+  await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
+  await expect(add).toBeEnabled();
+  expect(await queueOf(alpha)).toEqual([]);
+  await add.click();
+  await expect.poll(() => queueOf(alpha)).toEqual(["Faster sync"]);
+});
+
+test("a failed add says why under the field and keeps the words", async ({ page }) => {
+  await page.route(/\/api\/workspaces\/[^/]+\/ideas$/, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "The disk is full" }),
+        })
+      : route.fallback(),
+  );
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  await field(page).fill("Faster sync");
+  await field(page).press("Enter");
+  await expectCalloutAt(page, field(page), "The disk is full");
+  await expect(field(page)).toHaveValue("Faster sync");
+  await expect(field(page)).toBeFocused();
+});
+
+test("with no Workspace, Home offers no Add Idea", async ({ page }) => {
+  for (const id of [alpha, beta]) await h.api("DELETE", `/api/workspaces/${id}`);
+  await page.goto(`${h.base}/`);
+  await expect(page.getByText("No Workspaces yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Idea", exact: true })).toHaveCount(
+    0,
+  );
+});
