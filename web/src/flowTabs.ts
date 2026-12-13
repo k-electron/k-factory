@@ -21,12 +21,12 @@ export function hasWork({ active, needs }: FlowTabLine): boolean {
 
 /**
  * The tabs and More's rows, each in the board's order, and what needs the Owner under More, which
- * More says in words so it is never hidden in a closed menu (issue 535). `widths` holds each tab's drawn width; a
- * tab not drawn yet counts as fitting, so it is drawn and measured. Short of room, the shown
- * Flow keeps its tab first, then each with a Session Waiting, then with a Bell, then the busiest,
- * ties by the board's order (principle 17: what needs the Owner is never under More while a
- * busier Flow has a tab). The order of the tabs never changes with need or count, so nothing
- * slides under the Owner's thumb (principle 12).
+ * More says in words so it is never hidden in a closed menu (ticket 535). `widths` holds each
+ * tab's drawn width; a tab not drawn yet counts as fitting, so it is drawn and measured. Short of
+ * room, the shown Flow keeps its tab first, then each with a Session Waiting, then with a Bell,
+ * then the busiest, ties by the board's order (principle 17: what needs the Owner is never under
+ * More while a busier Flow has a tab). The order of the tabs never changes with need or count, so
+ * nothing slides under the Owner's thumb (principle 12).
  */
 export function flowTabs({
   lines,

@@ -136,7 +136,7 @@ test("the shown Flow keeps its tab even when it alone is wider than the room", (
   ).toEqual(["grill"]);
 });
 
-test("More says what needs the Owner under it, so a Bell is never hidden in a closed menu (issue 535)", () => {
+test("More says what needs the Owner under it, so a Bell is never in a closed menu unsaid (535)", () => {
   const lines = [
     line("grill", 3, { waiting: 1, bell: 0 }),
     line("small"),
