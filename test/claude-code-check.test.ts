@@ -108,13 +108,16 @@ test("a name counts as in the program's code only as a whole word", () => {
 test("the skills a plugin holds are read from where their SKILL.md files are", () => {
   expect(
     [
-      ...skillsIn([
+      ...skillsIn("mattpocock-skills@official", [
         "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/grill-with-docs/SKILL.md",
         "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/to-spec/SKILL.md",
         "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/README.md",
         // A plugin may keep its skills in groups, a folder deeper.
         "/tmp/kf-check/.claude/plugins/cache/official/mattpocock-skills/1.2.0/skills/engineering/tdd/SKILL.md",
         "/tmp/kf-check/.claude/plugins/marketplaces/official/plugins/other/commands/SKILL.md",
+        // Another plugin's skill, in the marketplace's copy, is not this plugin's (seen in CI).
+        "/tmp/kf-check/.claude/plugins/marketplaces/official/plugins/other/skills/wayfinder/SKILL.md",
+        "/tmp/kf-check/.claude/plugins/cache/official/other/1.0.0/skills/retro/SKILL.md",
       ]),
     ].sort(),
   ).toEqual(["grill-with-docs", "tdd", "to-spec"]);
