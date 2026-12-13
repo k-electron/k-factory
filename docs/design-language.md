@@ -365,6 +365,9 @@ The rules behind the rows:
   open a Dialog (3.5).
 - **Check it on a phone** with the set at three times its size: the place's own content and its
   primary action stay in the first screen (5, 1.3).
+- **Side by side only where each value shows whole.** Several Selects for one thing (a Stage's
+  Launch options) stack one a row, each its label above, on a phone, and sit side by side from
+  768 px, so no value is cut.
 
 **Worked example: starting an Idea.** An Idea in the Idea queue is started on a Flow from its
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
@@ -409,20 +412,20 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.3 Choosing and acting
 
-| Component                    | Use when                                                                                                                        | Not when                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                            | A second action in the same view                             |
-| Button, outline or secondary | Other actions (Go to latest over the Reading view)                                                                              |                                                              |
-| Button, ghost                | Icon or dense actions inside a row                                                                                              | The only way to do something important                       |
-| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                            | The button that opens that dialog (outline with danger text) |
-| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance | Switching between different content                          |
-| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                         | A setting                                                    |
-| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                      | Many options                                                 |
-| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                             | Two or three fixed options, which show (22); past about ten  |
-| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types                                  | About ten or fewer, which a Select shows                     |
-| Switch                       | An on/off setting that applies at once                                                                                          | Inside a form with a Save                                    |
-| Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                          | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                   | More than two levels (13)                                    |
+| Component                    | Use when                                                                                                                                                                            | Not when                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                | A second action in the same view                             |
+| Button, outline or secondary | Other actions (Go to latest over the Reading view)                                                                                                                                  |                                                              |
+| Button, ghost                | Icon or dense actions inside a row                                                                                                                                                  | The only way to do something important                       |
+| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                | The button that opens that dialog (outline with danger text) |
+| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance                                                     | Switching between different content                          |
+| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                                                                             | A setting                                                    |
+| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                                                                          | Many options                                                 |
+| Select                       | One of four or more, or of a set that can grow; where space is short: the Stage picker, an Override                                                                                 | Two or three fixed options, which show (22); past about ten  |
+| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types; for a pick that acts, an outline Button naming the verb opens it (Override a Stage) | About ten or fewer, which a Select shows                     |
+| Switch                       | An on/off setting that applies at once                                                                                                                                              | Inside a form with a Save                                    |
+| Checkbox                     | Marking items in a list, or an option in a form that is saved together                                                                                                              | A setting that applies at once                               |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                                                                       | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
