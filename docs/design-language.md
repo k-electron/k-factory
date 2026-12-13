@@ -271,26 +271,28 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10):
 
-| Thing                             | Icon                                               |
-| --------------------------------- | -------------------------------------------------- |
-| Waiting / Bell                    | `MessageCircleQuestion` / `BellRing`               |
-| Running / Finished                | filled dot / ringed dot                            |
-| Waits on an Issue                 | `Lock`                                             |
-| Not synced yet / Not applied      | `CloudUpload` / `TriangleAlert`                    |
-| GitHub read / trouble / local     | `CloudCheck` / `CloudAlert` / `HardDrive`          |
-| Host unreachable                  | `ServerOff`                                        |
-| Ticket done / open                | `CircleCheck` / `CircleDashed`                     |
-| Carry on                          | `RotateCcw`                                        |
-| Recover / Save to a branch        | `LifeBuoy` / `GitBranch`                           |
-| Terminal view / Reading view      | `SquareTerminal` / `BookOpen`                      |
-| Start Session / Close Session     | `Play` / `Square`                                  |
-| Settings / Workspace settings     | `Settings` / `SlidersHorizontal`                   |
-| Context fill / Plan usage         | `Gauge` / `ChartNoAxesColumn`                      |
-| Skills setup                      | `WandSparkles`                                     |
-| A folder on the Host / a git repo | `Folder` / `FolderGit2`                            |
-| A drag handle                     | `GripVertical`                                     |
-| A page's Sections index           | `ListTree`                                         |
-| Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis` |
+| Thing                             | Icon                                                   |
+| --------------------------------- | ------------------------------------------------------ |
+| Waiting / Bell                    | `MessageCircleQuestion` / `BellRing`                   |
+| Running / Finished                | filled dot / ringed dot                                |
+| Waits on an Issue                 | `Lock`                                                 |
+| Not synced yet / Not applied      | `CloudUpload` / `TriangleAlert`                        |
+| GitHub read / trouble / local     | `CloudCheck` / `CloudAlert` / `HardDrive`              |
+| Host unreachable                  | `ServerOff`                                            |
+| Ticket done / open                | `CircleCheck` / `CircleDashed`                         |
+| Carry on                          | `RotateCcw`                                            |
+| Recover / a branch                | `LifeBuoy` / `GitBranch`                               |
+| PR open / merged / closed         | `GitPullRequest` / `GitMerge` / `GitPullRequestClosed` |
+| Opens GitHub in a new tab         | `ExternalLink`                                         |
+| Terminal view / Reading view      | `SquareTerminal` / `BookOpen`                          |
+| Start Session / Close Session     | `Play` / `Square`                                      |
+| Settings / Workspace settings     | `Settings` / `SlidersHorizontal`                       |
+| Context fill / Plan usage         | `Gauge` / `ChartNoAxesColumn`                          |
+| Skills setup                      | `WandSparkles`                                         |
+| A folder on the Host / a git repo | `Folder` / `FolderGit2`                                |
+| A drag handle                     | `GripVertical`                                         |
+| A page's Sections index           | `ListTree`                                             |
+| Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
@@ -598,7 +600,9 @@ Every list, page and panel specifies:
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
-  downwards. **The phone's Back gesture** is history Back.
+  downwards: a phone's sheet is shadcn's Base UI Drawer (ADR 0055), and a swipe down closes it
+  as Close does, leaving nothing in history; a swipe that starts in content scrolled down
+  scrolls it first. **The phone's Back gesture** is history Back.
 - **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
   with a visible control too.
 

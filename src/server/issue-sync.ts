@@ -7,7 +7,8 @@
  * deleted Idea's Issue is closed as not planned, so a later read doesn't bring it back.
  *
  * A sync reads the Workspace's Issues back and reconciles them into the store (#88, ADR 0013),
- * then reads each open Idea's sub-issues: its Tickets (#90) and child Ideas (#91).
+ * then reads each open Idea's sub-issues: its Tickets (#90) and child Ideas (#91), and the pull
+ * request that closes its Issue (ticket 456).
  *
  * Opens, writes and reads run behind the answer, one at a time for each Workspace, in the order
  * they were asked for. So a read never sees an Issue between GitHub taking a change and the
@@ -176,7 +177,7 @@ export class IssueSync {
         }
         const now = this.openIdeas(workspaceId);
         const parents = new Set(now.map((idea) => idea.parentId));
-        const subIssueFailure = await this.readSubIssues([
+        const subIssueFailure = await this.readSubIssuesAndPulls([
           ...now,
           ...this.store
             .ideas()
@@ -227,12 +228,15 @@ export class IssueSync {
   }
 
   /**
-   * Reads the sub-issues of each of `ideas` that has an Issue (#90, #91): the Ideas open now,
-   * and those that were open before this sync reconciled, so one finished on GitHub as its last
-   * Ticket closed gets that last read. A Done Idea keeps what it had after that, and so does one
-   * whose read failed. Says which Issue's read failed first, and why, if one did.
+   * Reads the sub-issues of each of `ideas` that has an Issue (#90, #91), and the pull request
+   * that closes it (ticket 456): the Ideas open now, and those that were open before this sync
+   * reconciled, so one finished on GitHub as its last Ticket closed gets that last read. A Done
+   * Idea keeps what it had after that, and so does one whose read failed. Says which Issue's
+   * read failed first, and why, if one did.
    */
-  private async readSubIssues(ideas: Idea[]): Promise<{ error: string } | undefined> {
+  private async readSubIssuesAndPulls(
+    ideas: Idea[],
+  ): Promise<{ error: string } | undefined> {
     let failed: { error: string } | undefined;
     for (const idea of ideas) {
       const issue = this.issueOf(idea);
@@ -247,6 +251,12 @@ export class IssueSync {
         const taken = await this.takeSubIssues(idea, read);
         if (taken) failed ??= taken;
       }
+      const linked = await this.github.readLinkedPull(issue);
+      if ("error" in linked)
+        failed ??= {
+          error: `Couldn't read the pull request that closes #${issue.number}: ${linked.error}`,
+        };
+      else if (this.findIdea(idea.id)) this.store.setPullRequest(idea.id, linked.pull);
     }
     return failed;
   }

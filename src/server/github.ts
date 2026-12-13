@@ -5,7 +5,7 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { IssueSummary, Ticket } from "../shared/api.ts";
+import type { IssueSummary, PullRequest, Ticket } from "../shared/api.ts";
 import { type Label, STAGE_PREFIX } from "./stage-label.ts";
 import { subIssueKind } from "./wayfinder.ts";
 
@@ -107,6 +107,9 @@ export interface SubIssueRead {
 }
 
 export type SubIssues = SubIssueRead | GhError;
+
+/** The pull request that closes an Issue, null when none does, or why it couldn't be read. */
+export type LinkedPull = { pull: PullRequest | null } | GhError;
 
 export class GitHub {
   private readonly ghProgram: string;
@@ -362,6 +365,56 @@ export class GitHub {
     return read;
   }
 
+  /**
+   * Reads the pull request that closes Issue `number` (ticket 456): of the pull requests its
+   * timeline shows mentioning it, those whose body closes it with one of GitHub's keywords
+   * ("Closes #41"); an open one before a merged one before one closed unmerged, the latest of
+   * each. Its head branch comes from the pull request itself, which must be this repo's. Both
+   * reads send the ETag of their last answer, so an unchanged one costs no rate limit.
+   */
+  async readLinkedPull({ folder, number }: IssueRef): Promise<LinkedPull> {
+    const events = await this.readAll<RestTimelineEvent>(
+      folder,
+      "read the Issue's timeline",
+      `repos/{owner}/{repo}/issues/${number}/timeline`,
+    );
+    if ("error" in events) return events;
+    const closing = events.items
+      .map((event) => event.source?.issue)
+      .filter(
+        (source): source is RestIssue & { pull_request: RestPullLink } =>
+          source?.pull_request !== undefined && closes(source.body ?? "", number),
+      );
+    const rank = (source: RestIssue & { pull_request: RestPullLink }) =>
+      source.state === "open" ? 2 : source.pull_request.merged_at ? 1 : 0;
+    const chosen = closing.reduce<(typeof closing)[number] | undefined>(
+      (best, each) => (best === undefined || rank(each) >= rank(best) ? each : best),
+      undefined,
+    );
+    if (!chosen) return { pull: null };
+    const read = await this.cachedGet(
+      folder,
+      "read the pull request",
+      `repos/{owner}/{repo}/pulls/${chosen.number}`,
+    );
+    if ("error" in read) return read;
+    const pull = JSON.parse(read.body) as RestPull;
+    // A pull request in another repo can mention the Issue; its number here is someone else's.
+    if (pull.html_url !== chosen.pull_request.html_url) return { pull: null };
+    const repoUrl = pull.head.repo?.html_url;
+    return {
+      pull: {
+        number: pull.number,
+        url: pull.html_url,
+        state: pull.state === "open" ? "open" : pull.merged ? "merged" : "closed",
+        branch: pull.head.ref,
+        branchUrl: repoUrl
+          ? `${repoUrl}/tree/${pull.head.ref.split("/").map(encodeURIComponent).join("/")}`
+          : pull.html_url,
+      },
+    };
+  }
+
   /** Labels the Issue `idea`, making the label first if the repo hasn't got it (#91). */
   async labelIdea({ folder, number }: IssueRef): Promise<WriteOutcome> {
     await this.ensureLabel(folder, IDEA_LABEL);
@@ -375,13 +428,13 @@ export class GitHub {
     );
   }
 
-  /** Every page of a list of issues, each read with the ETag of its last answer. */
-  private async readAll(
+  /** Every page of a list, of issues unless said, each read with the ETag of its last answer. */
+  private async readAll<Item = RestIssue>(
     folder: string,
     doing: string,
     path: string,
-  ): Promise<{ items: RestIssue[] } | GhError> {
-    const items: RestIssue[] = [];
+  ): Promise<{ items: Item[] } | GhError> {
+    const items: Item[] = [];
     for (let page = 1; ; page++) {
       const read = await this.cachedGet(
         folder,
@@ -389,7 +442,7 @@ export class GitHub {
         `${path}?per_page=${PAGE}&page=${page}`,
       );
       if ("error" in read) return read;
-      const pageItems = JSON.parse(read.body) as RestIssue[];
+      const pageItems = JSON.parse(read.body) as Item[];
       items.push(...pageItems);
       if (pageItems.length < PAGE) return { items };
     }
@@ -466,7 +519,39 @@ interface RestIssue {
   state_reason: string | null;
   labels: Array<{ name: string } | string>;
   html_url: string;
-  pull_request?: unknown;
+  pull_request?: RestPullLink;
+}
+
+/** What an issue that is a pull request carries about it, with only the fields k-factory reads. */
+interface RestPullLink {
+  html_url: string;
+  merged_at: string | null;
+}
+
+/** One event of an issue's timeline; a cross-reference names the issue or PR it came from. */
+interface RestTimelineEvent {
+  event: string;
+  source?: { issue?: RestIssue };
+}
+
+/** A pull request as GitHub's REST API sends it, with only the fields k-factory reads. */
+interface RestPull {
+  number: number;
+  html_url: string;
+  state: "open" | "closed";
+  merged: boolean;
+  head: { ref: string; repo: { html_url: string } | null };
+}
+
+/**
+ * Whether a pull request's body closes Issue `number` with one of GitHub's closing keywords
+ * (close, fix and resolve, in any of their forms), as "Closes #41" or "fixes: #41".
+ */
+function closes(body: string, number: number): boolean {
+  return new RegExp(
+    `\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+#${number}(?!\\d)`,
+    "i",
+  ).test(body);
 }
 
 function fromRest(issue: RestIssue): GitHubIssue {
