@@ -46,6 +46,8 @@ and dropped this PR's.
   test goes Back before the page heard of the Move), #540 (a sheet-top sample 444 px off).
   ROADMAP.md and order.txt rank them right after this ticket, with #537 (a long-frame flake on
   the Pixel, found on PR #525), and drop the issues that have closed.
+- The sixth run failed one: Home's Workspace picture under reduced motion, where the recorder
+  missed the dot's short fade, as #520 already says of WebKit. Tagged with #520 like the others.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 
