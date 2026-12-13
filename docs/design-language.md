@@ -9,6 +9,13 @@ It has four layers, as every mature design language does: **foundations** (token
 (which shadcn component for which job), **patterns** (how components combine for a job) and
 **voice** (the words). A change to any of them is an ADR and an edit here, in the same PR.
 
+**The way through comes first** (ADR 0048). Before a component, pattern or surface here is picked
+for a screen, the Intent the screen serves has a Storyboard in
+[`docs/storyboards/`](storyboards/README.md): its steps on a phone, each step's one primary action,
+the move from each step to the next and its tap budget. Then §2 picks the component for each
+action on a step, §3 the pattern it sits in, and §1 and §3.12 its tokens, motion, decoration,
+elevation and shade. A screen that no Storyboard draws gets its Intent first.
+
 ## 1. Foundations
 
 ### 1.1 Colour roles
@@ -91,8 +98,51 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 - **Radius:** 6 px inside controls, 8 px for controls and chips, 10 px for cards, notices and
   sheets, full for dots, pills and counts. Nothing else.
-- **Elevation:** the page is flat and borders separate it. Only what floats above the page gets a
-  shadow: sheets, dialogs, popovers, menus and a chip being dragged.
+- **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
+  a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
+  Nothing outside `components/ui/` names a shadow of its own: no Tailwind `shadow-sm` to
+  `shadow-2xl` and no arbitrary shadow. A shadow barely shows on a dark page, so in dark a surface
+  at `raised` or above also takes `shade-raised` as its face, and its height reads by tone as well.
+
+  | Token             | From Primer's            | For                                 |
+  | ----------------- | ------------------------ | ----------------------------------- |
+  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page  |
+  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse |
+  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list    |
+  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                  |
+  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                    |
+
+- **Shades:** tonal steps of the neutral surfaces, each a token per Appearance from Primer's own
+  neutral backgrounds. A surface may also shade from its own colour towards a step, lit from the
+  top, in OKLCH (the top-lit shading). A shade is neutral, or Decor at the wash alpha; a shade of
+  a meaning colour is a mark, not a shade, and keeps to 1.1.
+
+  | Token          | What it is                         | From Primer's, light and dark                                                                                       |
+  | -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+  | `shade-inset`  | A well set into the page           | `bgColor-inset`                                                                                                     |
+  | `shade-band`   | A sheet's header, a group's ground | `bgColor-muted`                                                                                                     |
+  | `shade-raised` | An elevated surface's face         | Light: `bgColor-default`, the card. Dark: a step lighter than the surface it stands on, from Primer's neutral scale |
+
+  The three shades differ in both Appearances. Where two of Primer's named backgrounds come to
+  one value (`bgColor-muted` and `overlay-bgColor` in dark), the shade takes the next step of
+  Primer's neutral scale in the same direction, so a band and a raised face never look alike.
+
+- **Depth keeps every rule it sits inside:**
+  - **Edges:** a border that shows a control's edge stays, at 3:1 against the surface beside it.
+    A shadow adds depth and never replaces a border.
+  - **Contrast:** foreground and muted text keep 4.5:1, and the Live and Attention markers 3:1, on
+    every shade and over the worst point of every shading, in both Appearances, tested as the
+    Decor blends are (`test/contrast.test.ts`).
+  - **Never as meaning:** elevation and shade never mark status, selection or focus. Selected
+    stays `accent` with its border (1.1), focus stays `ring`. A raised card is never the selected
+    or the Waiting one by its height.
+  - **Page notices stay flat:** a notice under the TopBar is a flat band (3.10, ADR 0040), with no
+    shadow and no shade.
+  - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
+    shadow layer at the next level in by opacity while the surface moves by transform (1.6,
+    rule 1), as Lift fades its glow.
+  - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
+    and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
   element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
   static or fades by opacity; box-shadow and filter never animate. A glow in a meaning colour
@@ -216,9 +266,10 @@ Stop, inside the Card. Both are `aria-hidden` pictures of what words already say
 tokens only (Decor for washes, `border` and `muted-foreground` for lines, a Flow's colour only
 where it means that Flow), from state already loaded, with no hover-scrub.
 
-**From intent to UI (ADR 0047).** Every control starts from what the Owner is trying to do,
-never from what is on screen now. Answer in order: what the Owner is doing (going somewhere,
-looking, choosing, acting, entering text); how many options or actions there are, and whether
+**From action to UI (ADR 0047).** Every control starts from what the Owner is trying to do,
+never from what is on screen now: the Action at one step of an Intent's Storyboard (ADR 0048).
+Answer in order: what the Owner is doing (going somewhere, looking, choosing, acting, entering
+text); how many options or actions there are, and whether
 the set is fixed or can grow; how often it comes up; what a mistake costs. Then take the row
 below, and the section it names for the detail. A set **can grow** when its members come from the
 Owner's settings (Stages, Routes), from data (Workspaces, Ideas, Sessions, folders,
@@ -548,9 +599,9 @@ glance.
 - **Situational feedback** is about one action the Owner just took: a failed Move, save, Close or
   delete. It is a **Callout**: shadcn's Popover, opened by the app and anchored to the control it is
   about, with a pointer to it. It is drawn in the destructive tint, with a `CircleAlert` icon and
-  an × labelled "Dismiss", raised at the popover's elevation (1.5). It floats over the page and
-  pushes nothing. It opens below its control, or above it when there is no room. It never takes
-  focus, so typing goes on, and its text is a `role="alert"` live region. It goes away when the
+  an × labelled "Dismiss", at the popover's level, `shadow-floating` (1.5). It floats over the
+  page and pushes nothing. It opens below its control, or above it when there is no room. It never
+  takes focus, so typing goes on, and its text is a `role="alert"` live region. It goes away when the
   Owner retries and it works, edits the field it is about, or presses × or Escape. A tap elsewhere
   leaves it, so the reason stays while the Owner reaches for the keyboard. What was typed stays
   (8). Where no single control was used, as with a drag on the board, it anchors to the thing
@@ -644,7 +695,10 @@ only where it can't be read as meaning.
 - **Where it never goes:** marks (dots, icons, badges, status text, counts, a chip's border), page
   notices, Callouts, AlertDialogs, the terminal and the Reading view, beyond the accents ADR 0045
   gave it (the Owner's message bubble takes its tint from Decor blue, 3.8). A Waiting Session gets
-  no new motion (18).
+  no new motion (18). The list holds for shadows and shades (1.5) as it does for washes and glows:
+  no elevation or shade on a mark, a page notice or the terminal, and none that stands for status,
+  selection or focus. What floats (a sheet, Dialog, AlertDialog, Popover or Callout) keeps the
+  level 1.5 gives it, and no more.
 - **Meaning colours keep their jobs.** Live may move only where it means Running (a running
   dot's ripple, the light along a running Session's hairline). A glow in a meaning colour marks a
   moment that already means something, then rests (1.5).
