@@ -13,7 +13,7 @@ runs:
   steps:
     - shell: bash
       run: |
-        scripts/bootstrap.sh
+        scripts/bootstrap.sh --no-osv-scanner
         echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
     - id: store
       shell: bash

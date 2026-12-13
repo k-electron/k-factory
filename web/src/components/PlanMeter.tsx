@@ -121,10 +121,21 @@ function WindowRow({ shown }: { shown: ShownWindow }) {
  * attention colour, since work waits rather than fails. A page notice for the TopBar's slot,
  * it goes by itself once its reset time passes.
  */
-export function LimitedNotice({ plan }: { plan: PlanUsage }) {
+export function LimitedNotice({
+  plan,
+  outranked = false,
+}: {
+  plan: PlanUsage;
+  /** Another notice of its place wins, as Home's failed Update does (ticket 176). */
+  outranked?: boolean;
+}) {
   const limited = usePlanNow(plan).limited;
   return (
-    <PageNotice about={limited ? limitedWords(limited.until) : null} role="status">
+    <PageNotice
+      about={limited ? limitedWords(limited.until) : null}
+      outranked={outranked}
+      role="status"
+    >
       {(title) => (
         <>
           <ChartNoAxesColumn />

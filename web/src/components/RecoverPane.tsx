@@ -294,7 +294,7 @@ function UnsavedWorkSection({
             <Callout error={saving.error}>
               <HostButton
                 className="w-full"
-                disabled={saving.busy}
+                busy={saving.busy}
                 onClick={() =>
                   void saving.run(async () =>
                     setBranch((await api.saveToBranch(ideaId)).branch),
