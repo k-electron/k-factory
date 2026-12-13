@@ -2,7 +2,11 @@
 
 From the grill of 12 Dec 2026 (`docs/grills/2026-12-12-intent-storyboards.md`). Five calls
 there are the Owner's. The Owner answered one ("shades", call 2: that shades meant shadows as well as shading); the other
-four were not put to the Owner, and their defaults stand until the Owner says otherwise.
+four were not put to the Owner, and their defaults stand until the Owner says otherwise: the
+Owner walks the changed Storyboards on a real iPhone after each wave, when it suits, and that walk
+gates no merge (call 1); the eighteen Intents stand as drafted, with the two unbuilt ones as
+future Storyboards (call 3); a fresh-context agent is the outside reviewer (call 4); and the rule
+lives in `docs/ux-principles.md` and this ADR, not in a thirteenth principle (call 5).
 
 The Owner asked: each intent must get the best visual flow designed for it, and each action the ideal shadcn component, with beautiful motion, transitions, colors, glows, shades, animations and the like. ADR 0047 picks each control from what the Owner is doing on one screen, but nothing designs
 the way through the screens: each place is right on its own while the Idea sheet carries five
