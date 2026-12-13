@@ -59,14 +59,14 @@ test("reading the launch log while the stand-in starts always sees whole launche
     while (launches-- > 0) await launch(folder, args);
   })();
   launcher.then(stopped, stopped);
-  const read = new Set<number>();
+  const wholeLaunches = new Set<number>();
   const readWhole = () => {
     for (const launch of readLaunches(folder)) {
       expect(launch.args).toHaveLength(args.length);
       expect(launch.cwd).not.toBe("");
       expect(launch.advisorDisabled).toBe("1");
       expect(launch.noFlicker).toBe("1");
-      read.add(launch.pid);
+      wholeLaunches.add(launch.pid);
       for (const file of readdirSync(folder)) {
         if (file.startsWith(`${launch.pid}.`)) rmSync(join(folder, file));
       }
@@ -83,7 +83,7 @@ test("reading the launch log while the stand-in starts always sees whole launche
     await launcher;
   }
   readWhole();
-  expect(read.size).toBe(20);
+  expect(wholeLaunches.size).toBe(20);
 }, 60_000);
 
 test("a launch leaves only its own record in the log", async () => {
