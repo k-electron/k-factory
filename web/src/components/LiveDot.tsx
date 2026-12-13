@@ -64,7 +64,7 @@ export function LiveDot({
       className={
         ripples
           ? "decor-ripple size-2 shrink-0 rounded-full bg-status-live"
-          : "size-2 shrink-0 rounded-full bg-status-live data-finished:bg-transparent data-finished:ring-2 data-finished:ring-status-live"
+          : "size-2 shrink-0 rounded-full bg-status-live data-finished:bg-transparent data-finished:ring-2 data-finished:ring-status-done"
       }
     />
   );
