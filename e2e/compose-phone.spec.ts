@@ -2,12 +2,13 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
-import { shiftDuring } from "./motion.ts";
+import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
  * Ticket 144: the Compose field under the Reading view sends a message into the Session's own
- * Claude Code, and a draft left in it goes to the terminal's input, unsent, on a switch.
+ * Claude Code, and a draft left in it goes to the terminal's input, unsent, on a switch. Ticket
+ * 428: sending a message that wraps gives the field's height back by a glide, moving nothing.
  */
 let h: Harness;
 
@@ -15,6 +16,7 @@ test.beforeEach(async ({ context, page }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await page.addInitScript(FAKE_VIEWPORT);
+  await recordMotion(context);
 });
 
 test.afterEach(async () => {
@@ -213,4 +215,29 @@ test("with the keyboard up the page fits above it, with the field in view", asyn
   expect(box).not.toBeNull();
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height - KEYBOARD + 1);
   await expect(reading(page)).toBeVisible();
+});
+
+test("sending a message that wraps gives the field's height back without moving the page", async ({
+  page,
+}) => {
+  await openReading(page);
+  const redirect =
+    "Stream the rows first, then add the header row once the export has started writing";
+  await message(page).fill(redirect);
+  // Two lines: the field has grown a line.
+  const oneLine = 61;
+  await expect
+    .poll(async () => (await compose(page).boundingBox())?.height)
+    .toBeGreaterThan(oneLine + 10);
+
+  const shift = await shiftDuring(page, () => send(page).tap());
+
+  await expect(message(page)).toHaveValue("");
+  await eventually(() => expect(sentLines()).toEqual(["first", redirect]));
+  expect(shift, "Send moves nothing on the page").toBeLessThan(0.001);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+  // The field is back to one line once its glide is done.
+  await expect
+    .poll(async () => (await compose(page).boundingBox())?.height)
+    .toBeLessThanOrEqual(oneLine);
 });
