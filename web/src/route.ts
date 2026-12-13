@@ -155,9 +155,17 @@ function arrive(route: Route, idea?: string): void {
  * that Idea's name on this page becomes the next page's title as it opens (ticket 189).
  */
 export function navigate(route: Route, state: object | null = null, idea?: string): void {
+  const openedFrom = window.location.pathname;
   at += 1;
-  window.history.pushState({ ...state, at }, "", routePath(route));
+  window.history.pushState({ ...state, at, openedFrom }, "", routePath(route));
   arrive(route, idea);
+}
+
+/** The address the current history entry was opened from, where the app added it (ticket 400). */
+function openedFromHere(): string | undefined {
+  const state: unknown = window.history.state;
+  if (typeof state !== "object" || state === null || !("openedFrom" in state)) return;
+  return typeof state.openedFrom === "string" ? state.openedFrom : undefined;
 }
 
 /**
@@ -174,8 +182,36 @@ export function followLink(route: Route, state: object | null = null) {
 
 /** Goes to `route` in place of the current history entry, so Back skips where the app was. */
 export function replaceRoute(route: Route): void {
-  window.history.replaceState({ at }, "", routePath(route));
+  // The entry before it is unchanged, so what it was opened from still holds.
+  window.history.replaceState({ at, openedFrom: openedFromHere() }, "", routePath(route));
   arrive(route);
+}
+
+/**
+ * Goes up to `parent` without growing history (design language 3.1): by Back where the current
+ * entry was opened from `parent`, so Up and the phone's Back agree; otherwise by putting `parent`
+ * in the current entry's place, so Back from there goes where this place was opened from.
+ */
+export function upTo(parent: Route): void {
+  if (openedFromHere() === routePath(parent)) window.history.back();
+  else replaceRoute(parent);
+}
+
+/**
+ * A Session's parent place, where its page's Up goes (ticket 400, Storyboard 2): its Idea's sheet
+ * over its board; a Workspace Session's board (ADR 0031); Home where neither is left.
+ */
+export function sessionParent({
+  workspaceId,
+  ideaId,
+}: {
+  workspaceId?: string;
+  ideaId?: string;
+}): Route {
+  if (!workspaceId) return { page: "home" };
+  return ideaId
+    ? { page: "workspace", workspaceId, ideaId }
+    : { page: "workspace", workspaceId };
 }
 
 /** Keeps `state` with the current history entry, in place of what it held, keeping its place. */
@@ -186,12 +222,11 @@ export function replaceEntryState(state: object): void {
 /**
  * Closes a sheet that has an address, back to `parent`, leaving nothing behind in history: by
  * Back where the sheet was opened from `parent` (its entry marked `{from}`), so its own Close and
- * the phone's Back agree; otherwise, as on a link opened afresh, by replacing its entry with
- * `parent` (design language 3.1).
+ * the phone's Back agree; otherwise as Up goes to `parent` (design language 3.1).
  */
 export function closeTo(parent: Route, from: string): void {
   if (window.history.state?.from === from) window.history.back();
-  else replaceRoute(parent);
+  else upTo(parent);
 }
 
 function subscribe(listener: () => void): () => void {
