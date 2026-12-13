@@ -268,10 +268,17 @@ test(
     mkdirSync(gone, { recursive: true });
     const board = await workspace(gone);
     await board.add("Dark mode", "Grill");
+    // Its Grill Session is up before the folder goes, and then ends, so Home leads with it,
+    // needing the Owner, above the card (issue 542).
+    await expect.poll(() => h.launches().length).toBe(1);
     // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
     // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
     // remove could find a new entry mid-walk. What is still running follows the folder away.
     renameSync(gone, join(h.root, "moved-away"));
+    process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+    await expect
+      .poll(async () => (await h.state()).sessions.map((each) => each.state))
+      .toEqual(["exited"]);
     await page.goto(h.base);
     const card = cards(page).first();
     await expect(card.getByText("Missing", { exact: true })).toBeVisible();
