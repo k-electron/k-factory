@@ -221,51 +221,53 @@ test("opening and closing a Sheet moves only transform, opacity and colour, and 
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("with reduced motion, a Sheet fades in place and a Move fades rather than slides", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { chip, move } = await board(page);
-  // A control's colour still changes at the hover timing: that is feedback, not movement.
-  expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
+test(
+  "with reduced motion, a Sheet fades in place and a Move fades rather than slides",
+  chromiumOnly("the recorder can miss a short fade in WebKit, issue 520"),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { chip, move } = await board(page);
+    // A control's colour still changes at the hover timing: that is feedback, not movement.
+    expect(await transition(page, "Faster sync")).toBe(PRIMER.hover);
 
-  await chip.click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  const first = (await panels(page, "drawer-popup"))[0];
-  expect(first?.duration).toBe(PRIMER.close.duration);
-  const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
-  expect(first?.top).toBeCloseTo(settled, 0);
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
+    await chip.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    const first = (await panels(page, "drawer-popup"))[0];
+    expect(first?.duration).toBe(PRIMER.close.duration);
+    const settled = await sheet.evaluate((el) => el.getBoundingClientRect().top);
+    expect(first?.top).toBeCloseTo(settled, 0);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
 
-  await move("Spec");
-  const fade = async () =>
-    (await scripted(page)).find((each) => each.on === "Faster sync");
-  await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
+    await move("Spec");
+    const fade = async () =>
+      (await scripted(page)).find((each) => each.on === "Faster sync");
+    await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
 
-  const all = await recorded(page);
-  // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
-  const DRAWER = ["drawer-popup", "drawer-overlay"];
-  const sheetFades = all.filter((one) => DRAWER.includes(one.on));
-  expect(sheetFades).not.toEqual([]);
-  for (const each of sheetFades)
-    expect({ properties: each.properties, ms: each.durationMs }).toEqual({
-      properties: ["opacity"],
-      ms: 200,
-    });
-  // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
-  for (const each of all.filter(
-    (one) => one.kind === "transition" && !DRAWER.includes(one.on),
-  ))
-    expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
-  const animations = all.filter((each) => each.kind !== "transition");
-  expect(animations).not.toEqual([]);
-  for (const each of animations) {
-    expect({ on: each.on, properties: each.properties }).toEqual({
-      on: each.on,
-      properties: ["opacity"],
-    });
-    expect(each.durationMs).toBeGreaterThan(0);
-  }
-});
+    const all = await recorded(page);
+    // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
+    const DRAWER = ["drawer-popup", "drawer-overlay"];
+    const sheetFades = all.filter((one) => DRAWER.includes(one.on));
+    expect(sheetFades).not.toEqual([]);
+    for (const each of sheetFades)
+      expect({ properties: each.properties, ms: each.durationMs }).toEqual({
+        properties: ["opacity"],
+        ms: 200,
+      });
+    // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
+    for (const each of all.filter(
+      (one) => one.kind === "transition" && !DRAWER.includes(one.on),
+    ))
+      expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
+    const animations = all.filter((each) => each.kind !== "transition");
+    expect(animations).not.toEqual([]);
+    for (const each of animations) {
+      expect({ on: each.on, properties: each.properties }).toEqual({
+        on: each.on,
+        properties: ["opacity"],
+      });
+      expect(each.durationMs).toBeGreaterThan(0);
+    }
+  },
+);
