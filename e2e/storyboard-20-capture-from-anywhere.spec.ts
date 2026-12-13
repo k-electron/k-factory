@@ -77,3 +77,50 @@ walkStoryboard({
     },
   ],
 });
+
+/**
+ * From a Session page (ticket 434): More, its first row Add Idea…, the thought typed (no tap) and
+ * Add Idea; the Session page stays under the Dialog. Three taps. Send is the page's one default;
+ * the open menu is modal, so nothing under it is a default while it is up.
+ */
+walkStoryboard({
+  intent: 20,
+  slug: "capture-from-anywhere",
+  way: "from a Session page",
+  lands: async (h) => `/s/${(await h.state()).sessions[0]?.id}`,
+  setup: async (h) => {
+    const world = worldOf(h);
+    const alpha = await world.workspace("alpha");
+    await world.workspace("beta");
+    const exporting = await world.idea(alpha, "Export to CSV");
+    await world.move(exporting, "Build", "Grill");
+    await world.synced();
+    await world.sessionOf(exporting);
+  },
+  budget: 3,
+  steps: [
+    {
+      name: "The Session page",
+      shows: { role: "heading", name: "Export to CSV", level: 1 },
+      primary: { role: "button", name: "Send" },
+      next: { role: "button", name: "More" },
+    },
+    {
+      name: "More, Add Idea… first",
+      shows: { role: "menu", name: "More" },
+      primary: null,
+      next: { role: "menuitem", name: "Add Idea…" },
+    },
+    {
+      name: "Type the Idea and add it",
+      shows: { role: "dialog", name: "Add an Idea" },
+      primary: { role: "button", name: "Add Idea" },
+      types: { into: { role: "textbox", name: "New Idea" }, text: THOUGHT },
+    },
+    {
+      name: "Added, and ready for the next",
+      shows: { role: "button", name: THOUGHT },
+      primary: { role: "button", name: "Add Idea" },
+    },
+  ],
+});
