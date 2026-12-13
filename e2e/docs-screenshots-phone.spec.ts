@@ -33,6 +33,8 @@ interface Scene {
   /** The picture's name: `docs/screenshots/<name>-<appearance>.png`. */
   name: string;
   appearances: Appearance[];
+  /** How many pixels may differ, where a scene needs more than TOLERANCE's. */
+  maxDiffPixels?: number;
   /** Opens the page and waits until what the picture shows is there. */
   open(page: Page, seed: Seed): Promise<void>;
 }
@@ -117,6 +119,10 @@ const SCENES: Scene[] = [
   {
     name: "terminal",
     appearances: ["light"],
+    // The terminal places each character on the cell width it measures, which differs by a
+    // fraction of a pixel between machines, so its letters' edges differ by a few hundred
+    // pixels (617 on GitHub CI). A changed line or key row differs by thousands.
+    maxDiffPixels: 1500,
     async open(page, seed) {
       // A Session opened by a Move: its Stage's Prompt typed in and left unsent. Build's Prompt
       // is short enough that no line reaches the terminal's edge: where a long line wraps hangs
@@ -272,6 +278,7 @@ for (const scene of SCENES) {
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
         ...TOLERANCE,
+        ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
         animations: "disabled",
         caret: "hide",
         // At the phone's own pixel density, so the README's picture is sharp on a phone too.
