@@ -39,12 +39,12 @@ const ADDED_SHOWN = 5;
 
 /**
  * Captures an Idea from wherever the Owner is (ticket 432, Storyboard 20): the New Idea field,
- * focused; the Workspace it goes to, picked on `workspaceId`, the likely one; Add Idea, or Enter.
- * Each add clears the field, keeps its focus and lists the Idea's chip under it, which opens its
- * sheet in the Dialog's place. The field takes the focus as it opens, so the keyboard is up. Picking a
- * Workspace stays on this Device and is live while the Host can't be reached; the add waits for it (design language 3.3), and a failed add says why at the
- * field (3.10). On a phone it sits at the top, so it grows only downwards and stays above the
- * keyboard; on a wide screen it is centred at a phone's width.
+ * focused as it opens so the keyboard is up; the Workspace it goes to, picked on `workspaceId`,
+ * the likely one; Add Idea, or Enter. Each add clears the field, keeps its focus and lists the
+ * Idea's chip under it, which opens its sheet in the Dialog's place. Picking a Workspace stays on
+ * this Device and is live while the Host can't be reached; the add waits for it (design language
+ * 3.3), and a failed add says why at the field (3.10). On a phone it sits at the top, so it grows
+ * only downwards and stays above the keyboard; on a wide screen it is centred at a phone's width.
  */
 export function CaptureDialog({
   workspaces,
@@ -129,6 +129,7 @@ function Capture({
           ref={field}
           aria-label="New Idea"
           placeholder="Drop an Idea…"
+          className="pointer-coarse:h-11"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
@@ -136,7 +137,11 @@ function Capture({
       <Field>
         <FieldLabel htmlFor={pickerId}>Workspace</FieldLabel>
         <Select value={workspaceId} onValueChange={pick}>
-          <SelectTrigger id={pickerId} className="w-full pointer-coarse:h-11">
+          <SelectTrigger
+            id={pickerId}
+            // Above the trigger's own default height, so it is a thumb's target (1.4).
+            className="w-full pointer-coarse:data-[size=default]:h-11"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -149,11 +154,27 @@ function Capture({
         </Select>
       </Field>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button
+          type="button"
+          variant="outline"
+          className="pointer-coarse:h-11"
+          onClick={onDone}
+        >
           Done
         </Button>
-        <HostButton type="submit" disabled={!ready}>
-          {slow ? <Spinner /> : <Plus />} Add Idea
+        <HostButton
+          type="submit"
+          disabled={!ready}
+          aria-busy={adding.busy || undefined}
+          className="pointer-coarse:h-11"
+        >
+          {/* The button keeps its name while it spins; aria-busy says it is on its way. */}
+          {slow ? (
+            <Spinner role="presentation" aria-label={undefined} aria-hidden />
+          ) : (
+            <Plus />
+          )}{" "}
+          Add Idea
         </HostButton>
       </div>
       {/* Read out as each add lands; it stays put, so the chips under it carry the change. */}

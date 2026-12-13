@@ -82,7 +82,7 @@ export function HomePage({ state }: { state: AppState }) {
                 variant="ghost"
                 size="icon"
                 aria-label="Add Idea"
-                className="decor-press"
+                className="decor-press pointer-coarse:size-11"
                 {...pressHandlers}
                 onClick={capturing.show}
               >
