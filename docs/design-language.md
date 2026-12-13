@@ -578,7 +578,9 @@ Every list, page and panel specifies:
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
-  downwards. **The phone's Back gesture** is history Back.
+  downwards: a phone's sheet is shadcn's Base UI Drawer (ADR 0055), and a swipe down closes it
+  as Close does, leaving nothing in history; a swipe that starts in content scrolled down
+  scrolls it first. **The phone's Back gesture** is history Back.
 - **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
   with a visible control too.
 
