@@ -111,7 +111,14 @@ function send() {
   const section = line.match(/^\/transcript (\w+)$/)?.[1];
   if (section) {
     record(...SECTIONS[section]());
-    process.stdout.write(`\r\nwrote transcript ${section}\r\n> `);
+    process.stdout.write(`\r\nwrote transcript ${section}\r\n`);
+    // A Grill's opening ends on its question to the Owner, asked as Claude Code asks one.
+    if (section === "grill") {
+      runHooks("PreToolUse", { tool_name: "AskUserQuestion" });
+      process.stdout.write("Where should Share sheet live?\r\n");
+      return;
+    }
+    process.stdout.write("> ");
     return;
   }
   // Cuts the transcript to its first half, as nothing Claude Code does would, so a cursor
@@ -376,6 +383,19 @@ const SECTIONS = {
     userEntry("Show me the made-up plan."),
     assistantEntry(
       "## Made-up plan\n\n- Tidy the made-up notes\n- Read notes/plan.md again\n\n```ts\nconst answer = 42;\n```\n\nThe made-up guide is at https://links.example.test/guide and <b>not html</b> stays text.",
+    ),
+  ],
+  // The opening of a made-up Grill, for the docs' Reading view picture (ticket 298): the Grill
+  // Prompt sent, a file read, and the first question with a recommendation, which then waits
+  // for the Owner.
+  grill: () => [
+    userEntry(
+      "/grill-with-docs\n\nGrill me on this idea until we share a clear picture of it.\n\nIdea: Share sheet",
+    ),
+    toolUse("toolu_glossary", "Read", { file_path: "GLOSSARY.md" }),
+    toolResult("toolu_glossary", "# Made-up glossary"),
+    assistantEntry(
+      "I read the glossary and the Idea's Issue. First question:\n\n**Where should Share sheet live?**\n\n- On each Idea's sheet, beside its Issue\n- In the TopBar, for the whole Workspace\n\nMy recommendation: the Idea's sheet, since what you share is one Idea.",
     ),
   ],
   // 45 turns, `made-up question 1` to `made-up question 45`, enough for three pages.
