@@ -34,6 +34,7 @@ import {
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { useAction, useFailureAt } from "../action";
+import { timeWords } from "../ago";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
@@ -637,13 +638,14 @@ function History({
   );
 }
 
+/** A History row's time, relative within a day, then the date and time (issue 380). */
 function When({ at }: { at: number }) {
   return (
     <time
       className="shrink-0 text-muted-foreground text-xs"
       dateTime={new Date(at).toISOString()}
     >
-      {new Date(at).toLocaleString()}
+      {timeWords(at, Date.now())}
     </time>
   );
 }
