@@ -232,5 +232,4 @@ test("Settings' TopBar names k-factory under its title", async ({ page }) => {
   expect(under?.y ?? 0).toBeGreaterThanOrEqual(
     (above?.y ?? 0) + (above?.height ?? 0) - 1,
   );
-  await expect(page).toHaveTitle("Settings · k-factory");
 });

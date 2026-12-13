@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { ColorScheme } from "../appearance";
 import { SPECIMEN_PARTS } from "../designLanguage";
+import { crossFadePage } from "../pageTransition";
 import { navigate } from "../route";
 import { useGoToSection } from "../useGoToSection";
 import { DesignComponents } from "./DesignComponents";
@@ -72,7 +73,9 @@ export function DesignPage() {
                   variant="outline"
                   aria-label="Shown in"
                   value={scheme}
-                  onValueChange={(value) => isScheme(value) && setScheme(value)}
+                  onValueChange={(value) =>
+                    isScheme(value) && crossFadePage(() => setScheme(value))
+                  }
                   className="flex-1"
                 >
                   {(Object.entries(SCHEMES) as [ColorScheme, string][]).map(
@@ -100,7 +103,7 @@ export function DesignPage() {
               data-slot="design-content"
               className="mx-auto grid max-w-2xl grid-cols-1 gap-5 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
             >
-              <DesignIndex />
+              <DesignIndex page={content} />
               {SPECIMEN_PARTS.slice(0, parts).map(({ number, name }) => {
                 const Sections = SECTIONS_OF[number];
                 return (
@@ -152,7 +155,8 @@ function Part({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-5">
+    // Glides up or down as a filter changes the Sections index above it (issue 398).
+    <div data-glide={`part:${number}`} className="grid grid-cols-1 gap-5">
       <h2 className="border-b pb-2 font-semibold text-lg">
         {number}. {name}
       </h2>

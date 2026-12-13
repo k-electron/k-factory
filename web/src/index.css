@@ -343,6 +343,17 @@ html[data-page-move="back"] {
   animation-name: page-in;
 }
 
+/*
+ * A cross-fade in place (issue 398, design language 1.6 rule 6): a theme switch fades the old
+ * picture out at `close` and the new one in at `open`, with no slide (crossFadePage).
+ */
+html[data-page-fade]::view-transition-old(root) {
+  animation-name: motion-fade-out;
+}
+html[data-page-fade]::view-transition-new(root) {
+  animation-name: motion-fade-in;
+}
+
 @keyframes page-out {
   to {
     opacity: 0;
@@ -679,6 +690,9 @@ html[data-page-move="back"] {
   }
   ::view-transition-new(root) {
     animation-name: motion-fade-in;
+  }
+  html[data-page-fade]::view-transition-new(root) {
+    animation-duration: var(--motion-close-duration);
   }
 }
 
