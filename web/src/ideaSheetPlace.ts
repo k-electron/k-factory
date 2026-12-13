@@ -39,7 +39,7 @@ function entriesToBoard(): number {
 }
 
 /** The mark of an entry stepped to from the current one within the sheet. */
-function withinSheet(from: WithinSheet["from"]): WithinSheet {
+function markWithinSheet(from: WithinSheet["from"]): WithinSheet {
   const back = entriesToBoard();
   return { from, toBoard: back > 0 ? back + 1 : 0 };
 }
@@ -58,7 +58,7 @@ export function addressedIdeaSheet(
     recovering: ideaId !== undefined && pane === "recover",
     open: (id) => navigate({ ...board, ideaId: id }, FROM_BOARD),
     // A step of its own, so Back returns to the parent's sheet (ticket 403, Storyboard 8).
-    openInPlace: (id) => navigate({ ...board, ideaId: id }, withinSheet("parent")),
+    openInPlace: (id) => navigate({ ...board, ideaId: id }, markWithinSheet("parent")),
     close: () => {
       const back = entriesToBoard();
       if (back > 0) window.history.go(-back);
@@ -66,7 +66,7 @@ export function addressedIdeaSheet(
     },
     recover: (on) => {
       if (!ideaId) return;
-      if (on) navigate({ ...board, ideaId, pane: "recover" }, withinSheet("idea"));
+      if (on) navigate({ ...board, ideaId, pane: "recover" }, markWithinSheet("idea"));
       else closeTo({ ...board, ideaId }, "idea");
     },
   };

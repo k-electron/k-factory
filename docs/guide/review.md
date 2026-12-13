@@ -49,7 +49,9 @@ Prototype or Research
   open.
 - The parent's sheet lists its children under **Children**, with GitHub's count, under its
   Tickets: each row shows the child's Flow, where it is and what it waits on. Tap a row to open
-  that child's sheet. Close goes back to the board. Fold the list as you fold the Tickets.
+  that child's sheet in the same sheet, at the child's own address. Back returns to the parent's
+  sheet, and Back again to the board; Close goes straight to the board. Fold the list as you fold
+  the Tickets.
 - A child's chip names its parent. One blocked by an open issue is locked, and its sheet says
   what it waits on; it can be Moved once that issue closes.
 
