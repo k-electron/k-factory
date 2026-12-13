@@ -88,7 +88,9 @@ test("a parent's sheet lists its Child Ideas, and a child's row opens its sheet"
   await expect(
     sheet.getByRole("heading", { name: "How should results rank?" }),
   ).toBeVisible();
-  await expect(sheet.getByRole("alert")).toContainText(`Waits on #${index} Which index?`);
+  await expect(sheet.getByRole("status").filter({ hasText: "Waits on" })).toContainText(
+    `Waits on #${index} Which index?`,
+  );
   // Close leaves the whole sheet, the parent's too, for the board.
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
