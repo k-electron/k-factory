@@ -37,7 +37,7 @@ test("Skills setup's Session has its terminal page at its own address, and Back 
   await showTerminal(page);
   await expect(page.locator(".xterm-rows")).toContainText("/setup-matt-pocock-skills");
 
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
 });

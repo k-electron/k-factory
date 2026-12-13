@@ -39,7 +39,7 @@ test("a Stopped Session's row in the Idea's sheet carries on too, and the old ro
   await h.tmux.killServer();
   // Up from the Session opens its Idea's sheet (ticket 400), its latest Session's row first,
   // where its controls are (ticket 454).
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   const history = page.getByRole("region", { name: "History" });
   const row = page.getByRole("region", { name: "Session", exact: true });
   await expect(history.getByRole("listitem").last()).toContainText("Stopped");
@@ -49,7 +49,7 @@ test("a Stopped Session's row in the Idea's sheet carries on too, and the old ro
 
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(history.getByRole("listitem").nth(-2)).toContainText("Closed");
   await expect(history.getByRole("listitem").last()).toContainText("Running");
 });

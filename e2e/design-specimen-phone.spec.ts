@@ -49,7 +49,7 @@ test("the Design page opens from Settings with every section, and Back returns",
   }
   const entries = () => page.evaluate<number>("history.length");
   const opened = await entries();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/settings`);
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
 
@@ -65,7 +65,7 @@ test("the Design page opens from Settings with every section, and Back returns",
 
 test("the Design page opened by its address goes Up to Settings", async ({ page }) => {
   await page.goto(`${h.base}/settings/design`);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/settings`);
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
 });
@@ -97,7 +97,7 @@ test("Light and Dark change the Design page only, its Dialogs included", async (
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
   expect(await backgroundOf(page, "body")).toBe(PRIMER_BACKGROUND.light);
   await expect(
