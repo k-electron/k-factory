@@ -67,7 +67,7 @@ test("a Move made after the Owner left shows on Home's card, and goes once the b
 
   await card(page).getByRole("button", { name: "alpha" }).click();
   await expect(page).toHaveURL(/\/w\//);
-  await page.getByRole("button", { name: "Up" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(card(page)).toContainText("on the Pipeline");
   await expect(card(page)).not.toContainText(SINCE);
 });
