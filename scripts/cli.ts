@@ -89,9 +89,13 @@ function git(args: string[]): string {
   return execFileSync("git", args, { cwd: appDir, encoding: "utf8" }).trim();
 }
 
-/** Bootstraps the toolchain, installs dependencies and builds. `test` also runs the tests. */
+/**
+ * Bootstraps the toolchain, installs dependencies and builds. `test` also runs the tests. The
+ * Host never runs OSV-Scanner (a development checkout's `pnpm ci:local` does), so it keeps none
+ * (ticket 508).
+ */
 function build(test: boolean): void {
-  run("sh", ["scripts/bootstrap.sh"]);
+  run("sh", ["scripts/bootstrap.sh", "--no-osv-scanner"]);
   run(join(runtimeBin, "pnpm"), ["install", "--frozen-lockfile"]);
   run(join(runtimeBin, "node"), ["scripts/fix-node-pty.mjs"]);
   run(join(runtimeBin, "pnpm"), ["build"]);

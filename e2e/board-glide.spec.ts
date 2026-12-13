@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 
@@ -77,6 +77,16 @@ const glides = async (page: Page) =>
 const stop = (line: Locator, name: string) =>
   line.getByRole("region", { name, exact: true });
 const pill = (line: Locator, name: string) => stop(line, name).locator("[data-stop]");
+
+/**
+ * Answers a Move as the Host does, but as if it opened no Session, so the board stays to show
+ * the drop's glide: a drop that opens a Session lands in it (ticket 180).
+ */
+async function stayOnBoard(route: Route) {
+  const response = await route.fetch();
+  const body = await response.json();
+  await route.fulfill({ response, json: { ...body, sessionId: null } });
+}
 
 async function centre(locator: Locator) {
   const box = await locator.boundingBox();
@@ -156,10 +166,11 @@ test("a dropped chip stays where it was dropped and glides into its slot, shifti
   const { darkMode, line, chip } = await board(page, isMobile);
   // Its slot at Grill: the Stop below moves up into the room it leaves, so only the slot counts.
   const was = await centre(chip);
-  // A slow answer from the Host, so the time before the Move lands can be seen.
+  // A slow answer from the Host, so the time before the Move lands can be seen; and the board
+  // stays, as for a Move that opens no Session (one that does lands in it, ticket 180).
   await page.route("**/api/ideas/*/moves", async (route) => {
     await new Promise((done) => setTimeout(done, 700));
-    await route.continue();
+    await stayOnBoard(route);
   });
   let seen: { x: number; y: number; visible: boolean }[] = [];
   const shift = await shiftDuring(page, async () => {
@@ -300,6 +311,7 @@ test("with reduced motion, a drop and a new Idea fade in place rather than slide
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { line, chip } = await board(page, isMobile);
+  await page.route("**/api/ideas/*/moves", stayOnBoard);
   const shift = await shiftDuring(page, async () => {
     await dragAndDrop(page, isMobile, chip, pill(line, "Spec"));
     await expect(

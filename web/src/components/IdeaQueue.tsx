@@ -12,18 +12,19 @@ import { foldQueue, setQueueOpen } from "../queueFold";
 import { AddIdeaForm } from "./AddIdeaForm";
 import { Stop } from "./MetroLine";
 import { NoIdeasYet } from "./NoIdeasYet";
+import { QueueDragHint } from "./QueueDragHint";
 
 /**
  * The board's Idea queue: its Stop, the add form and the queued chips, in the queue's order.
  *
- * On a one-column board, a phone or the panel beside a terminal (#259, Storyboard 10 step 2),
+ * On a one-column board, a phone or the panel beside a terminal (ticket 259, Storyboard 10 step 2),
  * it is one full-width well: the Stop's pill on top, the chips at full width, and the add form
  * under them, in the thumb's reach (ticket 517). A long queue shows its last five and folds the
  * older ones above them under `Show all N`, which this Device remembers (ticket 518), so the
  * Flow tabs stay on the first screen. The chips, the fold's button and the form glide (ticket
  * 188): a new chip fades in just above the form as the oldest shown one fades into the fold.
  *
- * A wide board keeps its row, the pill on the left and the form above the chips, until #361.
+ * A wide board keeps its row, the pill on the left and the form above the chips, until ticket 361.
  */
 export function IdeaQueue({
   workspaceId,
@@ -55,11 +56,13 @@ export function IdeaQueue({
   const drop = { target: { lineKey: null, stop: IDEA_QUEUE }, reach, color: null };
   const form = <AddIdeaForm workspaceId={workspaceId} quiet={quietAdd} />;
   const none = empty ? <NoIdeasYet /> : null;
+  const hint = queued.length > 0 ? <QueueDragHint /> : null;
   if (!oneColumn)
     return (
       <Stop stop={stop} axis="row" count={queued.length} drop={drop}>
         {form}
         {none}
+        {hint}
         {queued.map(chip)}
       </Stop>
     );
@@ -67,6 +70,7 @@ export function IdeaQueue({
   return (
     <Stop stop={stop} axis="column" well count={queued.length} drop={drop}>
       {none}
+      {hint}
       <Collapsible
         open={open}
         onOpenChange={(isOpen) => setQueueOpen(workspaceId, isOpen)}

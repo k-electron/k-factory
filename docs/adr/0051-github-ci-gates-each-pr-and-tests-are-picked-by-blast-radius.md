@@ -64,6 +64,17 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
   Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
   missed. Playwright's browser is cached on the lockfile.
+- **The phone specs run in WebKit on an iPhone too** (ticket 391, grill
+  `docs/grills/2026-12-13-iphone-webkit.md`), in an `iphone` job of their own beside the e2e
+  shards, which keep Chromium on the Pixel 7 and desktop. The plan picks its specs as it does the
+  e2e job's, but narrower: a phone spec, its snapshot or a helper runs those phone specs and
+  Storyboard walks in WebKit too; WebKit's own setup (`playwright.config.ts`, the lockfile,
+  `package.json`, `ci.yml`) runs all of them; app code and other infrastructure run only the
+  walks; docs and unit tests none; anything unknown, and every run on `main`, all. A Safari-only
+  break from app code is so caught by `main`'s run at worst, one merge late, rather than doubling
+  the browser time of nearly every PR. A test WebKit can't run passes `chromiumOnly(why)`
+  (`e2e/engines.ts`) and the `iphone` project leaves it out. The `iphone` job installs the
+  browsers as the e2e job does, past a third-party apt source that is down (#489).
 - **Parallel local runs take one of a few slots** (ticket 312). Two runs in different checkouts
   share no port, temp folder or tmux socket: `test/harness.ts` starts each server on port 0, in
   its own `mkdtemp` folder, with tmux on a socket named after the test process's id and a

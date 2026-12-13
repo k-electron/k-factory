@@ -1,13 +1,13 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, WHEEL } from "./engines.ts";
 import { hostNotice } from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 
 /**
  * Ticket 227: the Host notice slides in over the top of the page (ADR 0040), and on a phone it
- * covers the top of the board's Idea queue, its first chip (the Add field, under the chips since
- * #259, sits clear of it). While it shows, the page's
+ * covers the board's Add field and its "Waits for the Host" line. While it shows, the page's
  * scroll area has room at its top as tall as the notice, so the Owner can scroll what it covers
  * out from under it; nothing moves by itself as the notice arrives or goes (design language
  * 1.6, rule 3).
@@ -46,97 +46,96 @@ async function clearOfTheNotice(page: Page, element: Locator) {
   return box.y >= notice.y + notice.height;
 }
 
-test("what the Host notice covers on the board can be scrolled out from under it", async ({
-  page,
-}) => {
-  await page.goto(`${h.base}/w/${workspaceId}`);
-  const field = page.getByLabel("New Idea");
-  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
-  await expect(field).toBeVisible();
-  const before = await field.boundingBox();
+test(
+  "what the Host notice covers on the board can be scrolled out from under it",
+  chromiumOnly(WHEEL),
+  async ({ page }) => {
+    await page.goto(`${h.base}/w/${workspaceId}`);
+    const field = page.getByLabel("New Idea");
+    const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+    await expect(field).toBeVisible();
+    const before = await field.boundingBox();
 
-  let back = async () => {};
-  const arriving = await shiftDuring(page, async () => {
+    let back = async () => {};
+    const arriving = await shiftDuring(page, async () => {
+      const start = await h.down();
+      await expect(hostNotice(page)).toBeVisible();
+      back = async () => {
+        await start();
+        await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
+      };
+    });
+    expect(arriving).toBeLessThan(0.001);
+    // Nothing moved by itself: the field is where it was, and the chip is under the notice.
+    expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+    expect(await clearOfTheNotice(page, chip)).toBe(false);
+
+    await scrollUp(page);
+    const line = page
+      .locator("form")
+      .filter({ has: field })
+      .getByText("Waits for the Host");
+    await expect.poll(() => clearOfTheNotice(page, chip)).toBe(true);
+    expect(await clearOfTheNotice(page, line)).toBe(true);
+    // A tap lands on the chip, not the notice.
+    await chip.click({ trial: true });
+    await expect(chip).toBeInViewport();
+
+    // As the notice goes, the content glides up into its place, by scrolling: nothing shifts.
+    const going = await shiftDuring(page, back);
+    expect(going).toBeLessThan(0.001);
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+    await expect
+      .poll(async () => (await field.boundingBox())?.y)
+      .toBeCloseTo(before?.y ?? 0, 0);
+  },
+);
+
+test(
+  "with the notice gone before the Owner scrolls, the page is as it was",
+  chromiumOnly(WHEEL),
+  async ({ page }) => {
+    await page.goto(`${h.base}/w/${workspaceId}`);
+    const field = page.getByLabel("New Idea");
+    await expect(field).toBeVisible();
+    const before = await field.boundingBox();
     const start = await h.down();
     await expect(hostNotice(page)).toBeVisible();
-    back = async () => {
+    const going = await shiftDuring(page, async () => {
       await start();
       await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
-    };
-  });
-  expect(arriving).toBeLessThan(0.001);
-  // Nothing moved by itself: the field is where it was, and the chip is under the notice.
-  expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
-  expect(await clearOfTheNotice(page, chip)).toBe(false);
+    });
+    expect(going).toBeLessThan(0.001);
+    expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+    // No room is left behind: the content can't be scrolled down past its start.
+    await scrollUp(page);
+    expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+  },
+);
 
-  await scrollUp(page);
-  const line = page
-    .locator("form")
-    .filter({ has: field })
-    .getByText("Waits for the Host");
-  await expect.poll(() => clearOfTheNotice(page, chip)).toBe(true);
-  expect(await clearOfTheNotice(page, line)).toBe(true);
-  // A tap lands on the chip, not the notice.
-  await chip.click({ trial: true });
-  await expect(chip).toBeInViewport();
+test(
+  "under reduced motion, the content fades back to its place as the notice goes",
+  chromiumOnly(WHEEL),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${h.base}/w/${workspaceId}`);
+    const field = page.getByLabel("New Idea");
+    await expect(field).toBeVisible();
+    const before = await field.boundingBox();
+    const start = await h.down();
+    await expect(hostNotice(page)).toBeVisible();
+    await scrollUp(page);
+    await expect.poll(() => clearOfTheNotice(page, field)).toBe(true);
 
-  // As the notice goes, the content glides up into its place, by scrolling: nothing shifts.
-  const going = await shiftDuring(page, back);
-  expect(going).toBeLessThan(0.001);
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-  await expect
-    .poll(async () => (await field.boundingBox())?.y)
-    .toBeCloseTo(before?.y ?? 0, 0);
-});
-
-test("with the notice gone before the Owner scrolls, the page is as it was", async ({
-  page,
-}) => {
-  await page.goto(`${h.base}/w/${workspaceId}`);
-  const field = page.getByLabel("New Idea");
-  await expect(field).toBeVisible();
-  const before = await field.boundingBox();
-  const start = await h.down();
-  await expect(hostNotice(page)).toBeVisible();
-  const going = await shiftDuring(page, async () => {
-    await start();
-    await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
-  });
-  expect(going).toBeLessThan(0.001);
-  expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
-  // No room is left behind: the content can't be scrolled down past its start.
-  await scrollUp(page);
-  expect((await field.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
-});
-
-test("under reduced motion, the content fades back to its place as the notice goes", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`${h.base}/w/${workspaceId}`);
-  const field = page.getByLabel("New Idea");
-  await expect(field).toBeVisible();
-  const before = await field.boundingBox();
-  const start = await h.down();
-  await expect(hostNotice(page)).toBeVisible();
-  await scrollUp(page);
-  await expect
-    .poll(() =>
-      clearOfTheNotice(
-        page,
-        page.getByRole("button", { name: "Dark mode", exact: true }),
-      ),
-    )
-    .toBe(true);
-
-  const going = await shiftDuring(page, async () => {
-    await start();
-    await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
-  });
-  expect(going).toBeLessThan(0.001);
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-  await expect
-    .poll(async () => (await field.boundingBox())?.y)
-    .toBeCloseTo(before?.y ?? 0, 0);
-  await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
-});
+    const going = await shiftDuring(page, async () => {
+      await start();
+      await expect(hostNotice(page)).toBeHidden({ timeout: 10_000 });
+    });
+    expect(going).toBeLessThan(0.001);
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+    await expect
+      .poll(async () => (await field.boundingBox())?.y)
+      .toBeCloseTo(before?.y ?? 0, 0);
+    await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
+  },
+);

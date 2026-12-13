@@ -64,10 +64,20 @@ test("with the keyboard alone an Idea goes from Review to Retro by its Merged Ro
   await expect.poll(async () => (await h.state()).moves.at(-1)?.routeName).toBe("Merged");
   const retro = (await h.state()).stages.find((s) => s.name === "Retro");
   expect((await darkMode()).stageId).toBe(retro?.id);
-  await expect(liveRegion(page)).toContainText("Dark mode: Merged, to Retro.");
-  expect(page.url()).toMatch(/\/w\/[^/]+$/);
-  // The Space that drops it opens no sheet.
+  // The drop lands in the Session the Move opened or carried on, as a Route does (ticket 180),
+  // whose page names the Idea; Back returns to the board with the chip at Retro, and the Space
+  // that dropped it opened no sheet.
+  const { id } = await darkMode();
+  const session = (await h.state()).sessions.filter((each) => each.ideaId === id).at(-1);
+  await expect(page).toHaveURL(`${h.base}/s/${session?.id}`);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Retro", exact: true }).getByRole("button", {
+      name: "Dark mode",
+    }),
+  ).toBeVisible();
 });
 
 test("the live region reads what each drop would do as the arrows go stop to stop", async ({
