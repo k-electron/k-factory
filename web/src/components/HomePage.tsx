@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
-import { needsYouByWorkspace } from "../attention";
+import { needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
@@ -22,7 +22,7 @@ import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
-import { NeedsYouWords } from "./NeedsYou";
+import { NeedsYouList, NeedsYouWords } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
@@ -44,6 +44,8 @@ export function HomePage({ state }: { state: AppState }) {
   const [listFadesIn] = useState(() => state.workspaces.length === 0);
   // Each card leads with what needs the Owner in its Workspace (ticket 452, design language 3.8).
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
+  // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
+  const needs = needsYouRows(state);
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -70,9 +72,14 @@ export function HomePage({ state }: { state: AppState }) {
         actions={
           <>
             <PlanMeter plan={state.plan} />
-            {/* Until New Workspace moves under the cards (ticket 260), kept apart from Add
-                Idea so the two pluses aren't side by side. */}
-            <Button size="sm" onClick={creating.show}>
+            {/* Until ticket 260 gives New Workspace its place, kept apart from Add Idea so the
+                two pluses aren't side by side. While a Needs-you row offers its action, that is
+                Home's one default, so this steps back to outline (design language 3.4). */}
+            <Button
+              size="sm"
+              variant={needs.length > 0 ? "outline" : "default"}
+              onClick={creating.show}
+            >
               <Plus /> Workspace
             </Button>
             <Button
@@ -133,62 +140,69 @@ export function HomePage({ state }: { state: AppState }) {
           </Empty>
         )}
         {state.workspaces.length === 0 ? null : (
-          <ul
-            className={cn(
-              "mx-auto grid max-w-3xl gap-2 md:grid-cols-2",
-              listFadesIn && "decor-appear",
-            )}
+          <div
+            className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
           >
-            {state.workspaces.map((workspace, index) => {
-              const ideas = state.ideas.filter(
-                (idea) => idea.workspaceId === workspace.id,
-              );
-              const inIdeaQueue = ideas.filter(isQueued).length;
-              const done = ideas.filter((idea) => idea.doneAt !== null).length;
-              return (
-                <li
-                  key={workspace.id}
-                  data-slot="workspace-card"
-                  className={cn(firstDraw && "decor-rise")}
-                  style={stagger(index)}
-                >
-                  {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
+            {/* What needs the Owner first, full width over the cards at any size; it rises in
+                first, then the cards, one stagger (Storyboard 1, design language 1.6). */}
+            <NeedsYouList
+              state={state}
+              rows={needs}
+              className={cn(firstDraw && "decor-rise")}
+              style={stagger(0)}
+            />
+            <ul className="grid gap-2 md:grid-cols-2">
+              {state.workspaces.map((workspace, index) => {
+                const ideas = state.ideas.filter(
+                  (idea) => idea.workspaceId === workspace.id,
+                );
+                const inIdeaQueue = ideas.filter(isQueued).length;
+                const done = ideas.filter((idea) => idea.doneAt !== null).length;
+                return (
+                  <li
+                    key={workspace.id}
+                    data-slot="workspace-card"
+                    className={cn(firstDraw && "decor-rise")}
+                    style={stagger(index + 1)}
+                  >
+                    {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
                       it presses in (ticket 240, design language 1.5). */}
-                  <ButtonCard className="decor-lift decor-press gap-1 py-4">
-                    <span aria-hidden className="decor-glow" />
-                    <CardHeader className="px-4">
-                      <CardTitle className="flex items-center gap-2">
-                        <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
-                          {workspace.name}
-                        </ButtonCardTrigger>
-                        {workspace.missing ? (
-                          <Badge variant="destructive">Missing</Badge>
-                        ) : null}
-                      </CardTitle>
-                      <NeedsYouWords
-                        needs={needsByWorkspace.get(workspace.id)}
-                        className="text-sm"
-                      />
-                      <CardDescription className="truncate font-mono text-xs">
-                        {workspace.folder}
-                      </CardDescription>
-                      <CardDescription>
-                        {inIdeaQueue} in the Idea queue ·{" "}
-                        {ideas.length - inIdeaQueue - done} on the Pipeline
-                      </CardDescription>
-                    </CardHeader>
-                    {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
+                    <ButtonCard className="decor-lift decor-press gap-1 py-4">
+                      <span aria-hidden className="decor-glow" />
+                      <CardHeader className="px-4">
+                        <CardTitle className="flex items-center gap-2">
+                          <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
+                            {workspace.name}
+                          </ButtonCardTrigger>
+                          {workspace.missing ? (
+                            <Badge variant="destructive">Missing</Badge>
+                          ) : null}
+                        </CardTitle>
+                        <NeedsYouWords
+                          needs={needsByWorkspace.get(workspace.id)}
+                          className="text-sm"
+                        />
+                        <CardDescription className="truncate font-mono text-xs">
+                          {workspace.folder}
+                        </CardDescription>
+                        <CardDescription>
+                          {inIdeaQueue} in the Idea queue ·{" "}
+                          {ideas.length - inIdeaQueue - done} on the Pipeline
+                        </CardDescription>
+                      </CardHeader>
+                      {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
                         Missing Workspace has only its Badge and words. */}
-                    {workspace.missing ? null : (
-                      <div className="mt-1 px-4">
-                        <PipelinePicture state={state} workspaceId={workspace.id} />
-                      </div>
-                    )}
-                  </ButtonCard>
-                </li>
-              );
-            })}
-          </ul>
+                      {workspace.missing ? null : (
+                        <div className="mt-1 px-4">
+                          <PipelinePicture state={state} workspaceId={workspace.id} />
+                        </div>
+                      )}
+                    </ButtonCard>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </PageMain>
       {likely ? (
