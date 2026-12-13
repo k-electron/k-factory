@@ -10,11 +10,12 @@
 // place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
 // on the tailnet with `tailscale serve`. Nothing else on the Mac changes (PRINCIPLES.md 10).
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../src/server/config.ts";
+import { newestSnapshot, putBack, schemaOf } from "../src/server/snapshots.ts";
 import { recordUpdate } from "../src/server/version.ts";
 import type { UpdateRecord } from "../src/shared/api.ts";
 import {
@@ -84,9 +85,12 @@ function build(test: boolean): void {
   if (test) run(join(runtimeBin, "pnpm"), ["test"]);
 }
 
-/** Whether `check` passes within about 20 seconds. */
-async function answersWithin(check: () => Promise<boolean>): Promise<boolean> {
-  for (let attempt = 0; attempt < 40; attempt++) {
+/** Whether `check` passes within about `seconds` (20 unless given). */
+async function answersWithin(
+  check: () => Promise<boolean>,
+  seconds = 20,
+): Promise<boolean> {
+  for (let attempt = 0; attempt < seconds * 2; attempt++) {
     if (await check()) return true;
     await new Promise((done) => setTimeout(done, 500));
   }
@@ -279,10 +283,17 @@ async function install(argv: string[]): Promise<void> {
 // --- update ---
 
 /**
+ * How long a restarted server has to answer before the update goes back: long enough for a
+ * Snapshot and the migrations of a few megabytes (ADR 0052).
+ */
+const RESTART_SECONDS = 60;
+
+/**
  * Moves this checkout to the newest main when there is one, builds it, runs the tests, and
  * restarts the server. If any of that fails, it goes back to the commit it had, so a bad
- * main never replaces a working install. Sessions keep running across the restart. Every
- * run leaves its outcome for Settings to show (#8, ADR 0019).
+ * main never replaces a working install; when the new version had migrated the database, the
+ * Snapshot taken before it goes back too (ADR 0052). Sessions keep running across the restart.
+ * Every run leaves its outcome for Settings to show (#8, ADR 0019).
  */
 async function update(): Promise<void> {
   const lock = join(config.dataDir, "update.lock");
@@ -307,9 +318,32 @@ async function update(): Promise<void> {
           build(false);
         },
         restart: async () => {
-          if (!loaded(SERVER_LABEL)) return true;
+          if (!loaded(SERVER_LABEL)) {
+            // Not installed (a Dev checkout): nothing to restart. Installed but stopped (an
+            // earlier go-back that couldn't start it): start it on the new commit.
+            if (!existsSync(plistOf(SERVER_LABEL))) return true;
+            execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+            return answersWithin(serverAnswers, RESTART_SECONDS);
+          }
           execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
-          return answersWithin(serverAnswers);
+          return answersWithin(serverAnswers, RESTART_SECONDS);
+        },
+        schema: () => {
+          try {
+            return schemaOf(config.dataDir);
+          } catch {
+            return 0;
+          }
+        },
+        stop: () => bootout(SERVER_LABEL),
+        putBackData: (schema, since) => {
+          const snapshot = newestSnapshot(config.dataDir, schema, since);
+          if (snapshot) putBack(config.dataDir, snapshot);
+          return snapshot !== null;
+        },
+        start: async () => {
+          execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+          return answersWithin(serverAnswers, RESTART_SECONDS);
         },
       },
       Date.now,
