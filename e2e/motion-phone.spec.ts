@@ -242,8 +242,9 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
   await expect.poll(fade).toMatchObject({ properties: ["opacity"] });
 
   const all = await recorded(page);
-  // The phone's sheet fades by transition (ticket 404), at close, and only fades.
-  const sheetFades = all.filter((one) => one.on === "drawer-popup");
+  // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
+  const DRAWER = ["drawer-popup", "drawer-overlay"];
+  const sheetFades = all.filter((one) => DRAWER.includes(one.on));
   expect(sheetFades).not.toEqual([]);
   for (const each of sheetFades)
     expect({ properties: each.properties, ms: each.durationMs }).toEqual({
@@ -252,7 +253,7 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
     });
   // What still changes in place, a control's colour or a Switch thumb, takes the hover timing.
   for (const each of all.filter(
-    (one) => one.kind === "transition" && one.on !== "drawer-popup",
+    (one) => one.kind === "transition" && !DRAWER.includes(one.on),
   ))
     expect({ on: each.on, ms: each.durationMs }).toEqual({ on: each.on, ms: 100 });
   const animations = all.filter((each) => each.kind !== "transition");
