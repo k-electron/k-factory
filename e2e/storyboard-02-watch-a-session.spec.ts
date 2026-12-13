@@ -4,8 +4,8 @@ import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 2, Watch a Session work (`docs/storyboards/02-watch-a-session.md`), as
- * built: from the board, the running chip opens its sheet, whose Session sits in History below
- * the first screen (gap 179); its Open terminal opens the Session's Reading view. Two taps.
+ * built: from the board, the running chip opens its sheet, which leads with the Session's row
+ * (ticket 454); its Open Session opens the Session's Reading view, a phone's first. Two taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -35,8 +35,8 @@ walkStoryboard({
       shows: { role: "heading", name: "Export to CSV", level: 2 },
       // Move on, another Intent's action (Storyboard 6), is the sheet's default (gap 257).
       primary: { role: "button", name: "Move to Review" },
-      next: { role: "button", name: "Open terminal" },
-      belowFirstScreen: 179,
+      // The Session's row, first in the sheet, with its latest reply (ticket 454).
+      next: { role: "button", name: "Open Session" },
     },
     {
       name: "The Reading view",
