@@ -3,10 +3,11 @@ import { walkStoryboard } from "./storyboard.ts";
 import { alphaAndBeta } from "./storyboard-world.ts";
 
 /**
- * The walk of Storyboard 1, Catch up (`docs/storyboards/01-catch-up.md`), as built: alpha's
- * card says "1 Waiting" and its board opens on the Waiting chip's Flow (ticket 452), so the
- * Owner opens alpha, goes back and opens beta: three taps where the Storyboard as designed has
- * none.
+ * The walk of Storyboard 1, Catch up (`docs/storyboards/01-catch-up.md`), as built: Home lists
+ * the Waiting Session above the cards, its Answer Home's one default (ticket 471), so what needs
+ * the Owner takes no tap; what moved still takes a look at each board (gap 350): the Owner opens
+ * alpha, which opens on the Waiting chip's Flow (ticket 452), goes back and opens beta, three
+ * taps where the Storyboard as designed has none.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -21,9 +22,9 @@ walkStoryboard({
   steps: [
     {
       name: "Home",
-      shows: { role: "heading", name: "k-factory", level: 1 },
-      // The TopBar's `+ Workspace`, Home's one filled control, for its rarest job (gap 260).
-      primary: { role: "button", name: "Workspace" },
+      // The Needs-you row of the Waiting Session, over the cards (ticket 471).
+      shows: { role: "heading", name: "Needs you", level: 2 },
+      primary: { role: "button", name: "Answer" },
       next: { role: "button", name: "alpha" },
     },
     {
@@ -36,8 +37,8 @@ walkStoryboard({
     },
     {
       name: "Home again",
-      shows: { role: "heading", name: "k-factory", level: 1 },
-      primary: { role: "button", name: "Workspace" },
+      shows: { role: "heading", name: "Needs you", level: 2 },
+      primary: { role: "button", name: "Answer" },
       next: { role: "button", name: "beta" },
     },
     {

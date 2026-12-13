@@ -16,7 +16,7 @@ const LEVEL_FILL: Record<MeterLevel, string> = {
 export const LEVEL_TEXT: Record<MeterLevel, string> = {
   neutral: "text-muted-foreground",
   attention: "text-status-attention",
-  danger: "text-destructive",
+  danger: "text-status-danger",
 };
 
 /**

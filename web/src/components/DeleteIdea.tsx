@@ -34,7 +34,7 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
     >
       {/* Deleting waits for the Host, so its confirmation can't open meanwhile (ticket 215). */}
       <AlertDialogTrigger asChild>
-        <HostButton variant="outline" className="w-full text-destructive">
+        <HostButton variant="outline" className="w-full text-status-danger">
           <Trash2 /> Delete Idea
         </HostButton>
       </AlertDialogTrigger>

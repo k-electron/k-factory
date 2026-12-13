@@ -47,5 +47,6 @@ test("Settings says when the version can't be read", async ({ page }) => {
   );
   await page.goto(`${h.base}/settings`);
   const card = page.getByRole("region", { name: "Version" });
-  await expect(card.getByRole("status")).toContainText("Can't read the version");
+  // A failed read is failing work, announced as an alert (ticket 474, design language 3.2).
+  await expect(card.getByRole("alert")).toContainText("Can't read the version");
 });

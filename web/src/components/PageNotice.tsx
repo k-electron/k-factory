@@ -49,13 +49,15 @@ export function PageNotice<T>({
   if (shown === null) return null;
   return (
     <Alert
+      variant={tone === "attention" ? "attention" : "default"}
       role={role}
       data-state={leaving ? "closed" : "open"}
       inert={leaving}
       className={cn(
         "self-start data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)",
-        band ? "w-full rounded-none border-x-0 border-t-0 bg-background" : "w-auto",
-        tone === "attention" && "border-status-attention text-status-attention",
+        band ? "w-full rounded-none border-x-0 border-t-0" : "w-auto",
+        // An offer's band stands on the page; an attention notice on its own wash (1.1).
+        band && tone === "neutral" && "bg-background",
         className,
       )}
     >

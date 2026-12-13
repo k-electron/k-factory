@@ -201,7 +201,7 @@ function VersionSection({ step }: { step: number }) {
     <SettingsSection id="version" step={step} title="Version" className="grid gap-1">
       {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
       {error && (
-        <Alert variant="destructive" role="status">
+        <Alert variant="destructive" role="alert">
           <CircleAlert />
           <AlertDescription>
             Can't read the version: {error}. Reload Settings to try again.
