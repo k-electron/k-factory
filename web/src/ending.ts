@@ -61,14 +61,15 @@ export function conversationEndLabel(ended: ConversationEnding | null): string {
 
 /**
  * Carry on for Session `sessionId`: opens the new Session's terminal, or keeps the server's
- * reason it could not (ticket 149).
+ * reason it could not (ticket 149). `inPlace`, from the ended Session's own page, puts the new
+ * one's page in its place in history (ticket 405).
  */
-export function useCarryOn(sessionId: string) {
+export function useCarryOn(sessionId: string, { inPlace = false } = {}) {
   const { busy, error, run } = useAction();
   const carryOn = () =>
     run(async () => {
       const carried = await api.carryOn(sessionId);
-      openWithPromptTyped(carried.sessionId);
+      openWithPromptTyped(carried.sessionId, undefined, inPlace);
     });
   return { carryOn, busy, error };
 }
