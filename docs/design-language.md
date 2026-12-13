@@ -452,7 +452,8 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   the Idea's details, a Stage's editor to Settings); a past conversation to Recover; the Design
   page to Settings; a Session to its Idea's sheet over its board (Storyboard 2), a Workspace
   Session to its board. Closing a Session from its page lands where its Up goes, in its place; so does deleting a
-  Workspace, Home taking its entries' place, so Back never reaches what is gone.
+  Workspace, Home taking its entries' place, so Back never reaches what is gone. Carry on from a
+  Session's page puts the new Session's page in its place (ticket 405).
 - **TopBar.** Up, the place's name, its subtitle (what it belongs to), and on the right its
   meters and at most two icon actions. The page title is `(n) Place · k-factory`, where n counts what
   needs the Owner.

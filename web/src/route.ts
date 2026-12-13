@@ -152,10 +152,10 @@ const here = (): string => window.location.pathname + window.location.search;
 const placeOf = (address: string): string => address.split("?")[0] ?? address;
 
 /**
- * Where Up goes once the Back it took out of a place's own steps lands, as out of a Session's
- * view switches before putting its parent in its place (ticket 401).
+ * What takes the place once the Back out of its own steps lands, as Up's parent out of a
+ * Session's view switches (ticket 401), or the Session Carry on opens (ticket 405).
  */
-let upAfterBack: Route | undefined;
+let placeAfterBack: { route: Route; state: object | null; idea?: string } | undefined;
 
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
@@ -170,14 +170,17 @@ if (typeof window !== "undefined") {
 
 function onPopState(event: PopStateEvent): void {
   const from = addressed;
-  if (upAfterBack) {
-    const parent = upAfterBack;
-    upAfterBack = undefined;
+  const taking = placeAfterBack;
+  placeAfterBack = undefined;
+  if (taking) {
+    at = entryIndex(window.history.state) ?? at;
     window.history.replaceState(
-      { at: entryIndex(window.history.state), openedFrom: openedFromHere() },
+      { ...taking.state, at, openedFrom: openedFromHere() },
       "",
-      routePath(parent),
+      routePath(taking.route),
     );
+    // The step it shows is the one to where it lands, not the Back on the way.
+    appStep = { step: stepBetween(from, taking.route), idea: taking.idea };
   }
   addressed = parseRoute(here());
   const mine = appStep;
@@ -263,11 +266,39 @@ export function followLink(route: Route, state: object | null = null) {
   };
 }
 
-/** Goes to `route` in place of the current history entry, so Back skips where the app was. */
-export function replaceRoute(route: Route): void {
+/**
+ * Goes to `route` in place of the current history entry, so Back skips where the app was;
+ * `state` and `idea` as `navigate` takes them.
+ */
+export function replaceRoute(
+  route: Route,
+  state: object | null = null,
+  idea?: string,
+): void {
   // The entry before it is unchanged, so what it was opened from still holds.
-  window.history.replaceState({ at, openedFrom: openedFromHere() }, "", routePath(route));
-  arrive(route);
+  window.history.replaceState(
+    { ...state, at, openedFrom: openedFromHere() },
+    "",
+    routePath(route),
+  );
+  arrive(route, idea);
+}
+
+/**
+ * Goes to `route` in place of the whole current place, its own steps (as view switches)
+ * included, so Back from it goes where the place was opened from (tickets 401 and 405).
+ */
+export function replacePlace(
+  route: Route,
+  state: object | null = null,
+  idea?: string,
+): void {
+  const within = stepsWithinHere();
+  if (within === 0) replaceRoute(route, state, idea);
+  else {
+    placeAfterBack = { route, state, idea };
+    window.history.go(-within);
+  }
 }
 
 /**
@@ -280,11 +311,8 @@ export function upTo(parent: Route): void {
   const openedFrom = openedFromHere();
   if (openedFrom !== undefined && placeOf(openedFrom) === placeOf(routePath(parent)))
     window.history.go(-(within + 1));
-  else if (within > 0) {
-    // Back out of the place's own steps first, so Back from the parent never lands in it.
-    upAfterBack = parent;
-    window.history.go(-within);
-  } else replaceRoute(parent);
+  // Back out of the place's own steps first, so Back from the parent never lands in it.
+  else replacePlace(parent);
 }
 
 /**

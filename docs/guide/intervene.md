@@ -30,6 +30,8 @@ went away, after a restart for one.
 3. Read it, edit it if you like, and send it. The old Session is **Closed**, so it carries on
    once
    ([ADR 0026](../adr/0026-sessions-are-not-switched-in-place-and-a-stopped-one-carries-on.md)).
+   Carried on from its own page, the new Session's page takes the old one's place, so the
+   phone's Back never returns to the closed Session.
 
 ## Recover an Idea's work
 
