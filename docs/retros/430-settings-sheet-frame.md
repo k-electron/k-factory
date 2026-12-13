@@ -18,6 +18,12 @@
 - A closed Launch option Select no longer picks a value by typing its first letter until it has
   opened once: Radix's typeahead reads the list, which isn't drawn yet. Opening it still does.
 
+- The gate failed on a test this PR didn't change: "the Dialog's own Close" failed 4 of 16 on
+  main too. Back from a new Workspace's board stayed on the board: Home drew again while the
+  crossover captured, the Dialog's entry already replaced, and opened the board a second time.
+  A crossover held for 1.5 s with a state change during it shows that every time; the board now
+  opens once.
+
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
 - Standards: nothing hard; the typeahead loss above is listed in the PR.
@@ -33,6 +39,9 @@ open. Design language §1.6 rule 10 now says so.
 branch and worktree go with the merge.
 
 **Change**
+
+- An effect that changes the address should run once: reading history in a render races with a
+  View Transition that hasn't yet drawn the new page.
 
 - Profile the tap before shaping the fix: the cost was in a library's closed state, not in the
   sheet's own parts, and a staggered draw would have moved the sheet's top edge for nothing.
