@@ -223,8 +223,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
     records the longest block while the motion runs, from its first frame, and fails past 100 ms;
     a real phone is held to 50. The page's own start and first draw come before anything moves,
     so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
-    never from the page's load or from whenever the test looks; a page change is counted until it
-    has crossed over (`longestBlockWhileCrossing`).
+    never from the page's load or from whenever the test looks; a page change is counted from its
+    first frame, after the new page's first draw, until it has crossed over
+    (`longestBlockWhileCrossing`).
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
