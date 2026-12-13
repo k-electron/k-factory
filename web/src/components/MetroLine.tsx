@@ -1,5 +1,5 @@
 import { useDroppable } from "@dnd-kit/core";
-import { ChevronDown } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -201,7 +201,7 @@ export function Stop({
       <span className="truncate">{stop.name}</span>
       <StopCount count={count} />
       {fold ? (
-        <ChevronDown className="size-3 transition-transform group-data-[state=open]:rotate-180" />
+        <ChevronRight className="size-3 transition-transform group-data-[state=open]:rotate-90" />
       ) : null}
     </>
   );
