@@ -68,7 +68,11 @@ export function TopBar({
       </div>
       <div className="flex items-center gap-1">{actions}</div>
       {live === undefined ? null : <HairlineLight on={live} />}
-      <div className="absolute inset-x-2 top-full z-20 mt-2 grid *:col-start-1 *:row-start-1">
+      {/* Marked for PageMain, which keeps room under what it covers (ticket 227). */}
+      <div
+        data-notice-slot
+        className="absolute inset-x-2 top-full z-20 mt-2 grid *:col-start-1 *:row-start-1"
+      >
         {notice}
         <HostNotice />
       </div>
