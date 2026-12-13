@@ -72,6 +72,7 @@ import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
 import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { SessionRow } from "./SessionRow";
 import { TicketList } from "./TicketList";
 
 /**
@@ -143,12 +144,19 @@ function IdeaPanes({
   );
 }
 
-/** The sheet's sections in order: each rises at its own step, six steps in all. */
+/**
+ * The sheet's sections in the job's order (ticket 454, #179): what its agent did, then where it
+ * goes next, its progress, its fields, then the rarer parts. Those there as the sheet opens rise
+ * in this order, a stagger step apart.
+ */
 const SECTION_STEPS = [
-  "fields",
-  "tickets",
-  "decision",
   "session",
+  "note",
+  "moves",
+  "tickets",
+  "fields",
+  "decision",
+  "open",
   "history",
   "actions",
 ] as const;
@@ -195,23 +203,31 @@ function IdeaDetails({
 
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
-  const present = {
-    fields: true,
+  const present: Record<Section, boolean> = {
+    session: last !== undefined,
+    note: idea.notApplied.length > 0,
+    moves: true,
     tickets: idea.tickets.length > 0,
+    fields: true,
     decision: Boolean(idea.issue) && idea.doneAt === null,
-    session: true,
+    open: true,
     history: opens.length > 0 || moves.length > 0,
     actions: true,
   };
   const [atOpening] = useState(present);
+  // The sections there at opening rise a step apart in the sheet's order, the first first.
+  const rising = SECTION_STEPS.filter((name) => atOpening[name]);
   const riseOf = (name: Section, className?: string): Rising =>
     opening && atOpening[name]
       ? {
           className: cn(className, "decor-rise"),
-          style: stagger(SECTION_STEPS.indexOf(name), { after: "open" }),
+          style: stagger(rising.indexOf(name), { after: "open" }),
         }
       : { className };
-  const separator = (name: Section) => <Separator {...riseOf(name)} />;
+  // A Separator between sections, rising with the one under it; none above the first.
+  const first = SECTION_STEPS.find((name) => present[name]);
+  const separator = (name: Section) =>
+    name === first ? null : <Separator {...riseOf(name)} />;
 
   return (
     <>
@@ -234,8 +250,20 @@ function IdeaDetails({
         </SheetDescription>
       </SheetHeader>
       <AppSheetBody>
-        <IdeaFields
-          rise={riseOf("fields")}
+        {last ? (
+          <SessionRow session={last} stages={state.stages} {...riseOf("session")} />
+        ) : null}
+        {present.note ? (
+          <>
+            {separator("note")}
+            <div {...riseOf("note")}>
+              <NotAppliedNote idea={idea} />
+            </div>
+          </>
+        ) : null}
+        {separator("moves")}
+        <IdeaMoves
+          rise={riseOf("moves")}
           idea={idea}
           stages={state.stages}
           flows={state.flows}
@@ -249,6 +277,8 @@ function IdeaDetails({
             </div>
           </>
         ) : null}
+        {separator("fields")}
+        <IdeaFields rise={riseOf("fields")} idea={idea} />
         {present.decision ? (
           <>
             {separator("decision")}
@@ -257,18 +287,18 @@ function IdeaDetails({
             </div>
           </>
         ) : null}
-        {separator("session")}
+        {separator("open")}
         {stage ? (
           <OpenSession
             key={`${idea.id}:${stage.id}`}
-            rise={riseOf("session")}
+            rise={riseOf("open")}
             idea={idea}
             workspace={workspace}
             stage={stage}
             last={last}
           />
         ) : (
-          <p {...riseOf("session", "text-muted-foreground text-sm")}>
+          <p {...riseOf("open", "text-muted-foreground text-sm")}>
             {idea.doneAt !== null
               ? "The Idea is Done. Move it back onto a Stage to open a Session for it."
               : "Move the Idea onto a Stage to open a Session for it."}
@@ -282,6 +312,7 @@ function IdeaDetails({
               moves={moves}
               opens={opens}
               sessions={sessions}
+              latest={last?.id}
               stages={state.stages}
             />
           </>
@@ -298,7 +329,8 @@ function IdeaDetails({
   );
 }
 
-function IdeaFields({
+/** Where the Idea goes next: what holds it, its Routes and the Stage picker (Storyboard 6). */
+function IdeaMoves({
   rise,
   idea,
   stages,
@@ -407,6 +439,14 @@ function IdeaFields({
           </SelectContent>
         </Select>
       </Field>
+    </FieldGroup>
+  );
+}
+
+/** The Idea's own fields, saved as they change: its Title, Notes and Issue. */
+function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
+  return (
+    <FieldGroup className={rise.className} style={rise.style}>
       <SavedTextField
         id="idea-title"
         label="Title"
@@ -446,7 +486,6 @@ function IdeaFields({
           </>
         }
       />
-      {idea.notApplied.length > 0 ? <NotAppliedNote idea={idea} /> : null}
     </FieldGroup>
   );
 }
@@ -520,20 +559,8 @@ function OpenSession({
       style={rise.style}
       aria-label="Open a Session"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium">{stage.name}: open a Session</h2>
-        {last && last.state !== "stopped" ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              navigate({ page: "terminal", sessionId: last.id }, null, idea.id)
-            }
-          >
-            <TerminalSquare /> Terminal
-          </Button>
-        ) : null}
-      </div>
+      {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
+      <h2 className="font-medium">{stage.name}: open a Session</h2>
       <SessionPolicyField
         value={policy}
         onChange={setPolicy}
@@ -583,12 +610,15 @@ function History({
   moves,
   opens,
   sessions,
+  latest,
   stages,
 }: {
   rise: Rising;
   moves: Move[];
   opens: SessionOpen[];
   sessions: Session[];
+  /** The Idea's latest Session, whose controls are on its row at the top, not here. */
+  latest: string | undefined;
   stages: AppState["stages"];
 }) {
   const events = [
@@ -628,6 +658,7 @@ function History({
               open={event.open}
               session={sessions.find((s) => s.id === event.open.sessionId)}
               newest={newestOpen.get(event.open.sessionId) === event.open.id}
+              controls={event.open.sessionId !== latest}
               first={firstOpen.get(event.open.sessionId) === event.open.id}
               stages={stages}
             />
@@ -673,13 +704,16 @@ function SessionItem({
   open,
   session,
   newest,
+  controls,
   first,
   stages,
 }: {
   open: SessionOpen;
   session: Session | undefined;
-  /** Whether this is the Session's newest open, the one row that carries its controls. */
+  /** Whether this is the Session's newest open, the one row that carries its state. */
   newest: boolean;
+  /** Whether its controls show here: not for the latest Session, whose row has them (ticket 454). */
+  controls: boolean;
   /** Whether this is the open that started the Session, which says how it started. */
   first: boolean;
   stages: AppState["stages"];
@@ -725,10 +759,10 @@ function SessionItem({
         ) : null}
       </ItemContent>
       <ItemActions className="shrink-0">
-        {session && newest && canCarryOn(session.ending) ? (
+        {session && newest && controls && canCarryOn(session.ending) ? (
           <CarryOnButton carrying={carrying} />
         ) : null}
-        {session && newest && state !== "stopped" ? (
+        {session && newest && controls && state !== "stopped" ? (
           <>
             <Button
               variant="ghost"

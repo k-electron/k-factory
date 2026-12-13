@@ -47,7 +47,7 @@ test("the sheet leads with the latest reply, and Read more opens the Reading vie
   const row = sheet.getByRole("region", { name: "Session", exact: true });
   await expect(row).toContainText("Running");
   await expect(row).toContainText("Session at Grill");
-  await expect(row).toContainText("Checked the made-up project.");
+  await expect(row).toContainText("The second list is tidy too.");
 
   // The Session's row comes before the Routes and the fields.
   const top = async (each: Locator) => (await each.boundingBox())?.y ?? 0;
@@ -63,7 +63,7 @@ test("the sheet leads with the latest reply, and Read more opens the Reading vie
   await readMore.click();
   await expect(page).toHaveURL(new RegExp(`/s/${sessionId}\\?view=reading$`));
   await expect(page.getByRole("region", { name: "Reading view" })).toContainText(
-    "Checked the made-up project.",
+    "The second list is tidy too.",
   );
 });
 
