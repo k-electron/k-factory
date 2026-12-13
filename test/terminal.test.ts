@@ -182,7 +182,10 @@ test("the stand-in Claude Code's /size is its terminal's size as the line is rea
     screen += data.toString();
   });
   await eventually(() => expect(screen).toContain("fake claude ready"));
-  const pid = h.launches()[0]?.pid ?? 0;
+  // Never 0: a signal to process 0 would stop this test's own process group.
+  const [launch] = h.launches();
+  if (!launch) throw new Error("the stand-in hasn't launched");
+  const { pid } = launch;
   process.kill(pid, "SIGSTOP");
   try {
     laptop.send({ type: "claim" });
