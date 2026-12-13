@@ -109,13 +109,14 @@ jobs:
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
       # Playwright's Chromium, cached on the lockfile, which pins Playwright. Every test runs
-      # headless, which launches Chromium's headless shell, so the full Chrome for Testing isn't
-      # downloaded here; WebKit is the iphone job's.
+      # headless, so only Chromium's headless shell is downloaded; WebKit is the iphone job's.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright pnpm exec playwright install chromium --with-deps --only-shell
+      # Its headless shell and the system packages it needs, without failing when a
+      # third-party apt source on the runner is down (issue 489).
+      - run: node scripts/browser-install.ts chromium
       # The Pixel 7 and desktop projects: every spec, or the plan's.
       - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -159,7 +160,7 @@ jobs:
         with:
           path: .runtime/ms-playwright
           key: playwright-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright pnpm exec playwright install webkit --with-deps
+      - run: node scripts/browser-install.ts webkit
       # The iPhone project: every phone spec and walk, or the plan's.
       - run: node scripts/test-plan.ts --github --suite iphone --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
