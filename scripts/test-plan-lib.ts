@@ -54,7 +54,8 @@ const ALL: Selection = { kind: "all" };
 
 /**
  * Unit tests that read the repo's files by path rather than importing them, found from their
- * source: no import reaches them, so they run with any code change.
+ * source: no import reaches them, so they run with any change to the app or the unit tests, and
+ * with docs or browser files that they name.
  */
 const READS_THE_REPO =
   /import\.meta\.dirname|from\s+["']\.\/sources(?:\.ts)?["']|process\.cwd\(\)|\b(?:readFileSync|readFile|readdirSync|readdir|existsSync|statSync|copyFileSync|createReadStream|resolve|join)\(\s*["'`]/;
@@ -105,15 +106,29 @@ function specsUsing(helper: string, sources: TestSources): string[] {
   return [...seen].filter((path) => path.endsWith(".spec.ts")).sort();
 }
 
-/** What one changed file needs. `everything` wins over the rest. */
+/**
+ * What one changed file needs. `everything` wins over the rest; `static` is lint and typecheck,
+ * `readers` every repo reader.
+ */
 interface Need {
   everything?: boolean;
-  code?: boolean;
+  static?: boolean;
+  readers?: boolean;
   /** Every unit test, for app code that no import can reach any more. */
   allUnit?: boolean;
   unit?: string[];
   e2e?: Selection;
   reason: string;
+}
+
+/** A browser file's need: its specs, lint and typecheck, and only the repo readers naming it. */
+function browserNeed(specs: Selection, why: string, readBy: string[]): Need {
+  return {
+    static: true,
+    unit: readBy,
+    e2e: specs,
+    reason: readBy.length > 0 ? `${why}, read by ${readBy.join(", ")}` : why,
+  };
 }
 
 function need(
@@ -122,12 +137,11 @@ function need(
   readers: string[],
   deleted: boolean,
 ): Need {
-  if (path.endsWith(".md")) {
-    const readBy = readers.filter((reader) => names(sources.unit[reader] ?? "", path));
+  const readBy = readers.filter((reader) => names(sources.unit[reader] ?? "", path));
+  if (path.endsWith(".md"))
     return readBy.length > 0
       ? { unit: readBy, reason: `${path}: docs read by ${readBy.join(", ")}` }
       : { reason: `${path}: docs, no test reads it` };
-  }
   if (
     EVERYTHING_FILES.some((entry) =>
       entry.endsWith("/") ? path.startsWith(entry) : path === entry,
@@ -138,47 +152,55 @@ function need(
     return { reason: `${path}: OSV-Scanner runs on every PR, no test suite` };
   if ((path.startsWith("src/") || path.startsWith("web/")) && deleted)
     return {
-      code: true,
+      static: true,
+      readers: true,
       allUnit: true,
       e2e: ALL,
       reason: `${path}: deleted app code, so every unit test and every browser test runs`,
     };
   if (path.startsWith("src/") || path.startsWith("web/"))
     return {
-      code: true,
+      static: true,
+      readers: true,
       unit: [path],
       e2e: ALL,
       reason: `${path}: the app: unit tests that import it, the repo readers, every browser test`,
     };
   if (/^test\/[^/]+\.test\.ts$/.test(path))
     return {
-      code: true,
+      static: true,
+      readers: true,
       unit: [path],
       reason: `${path}: a unit test, run with the repo readers`,
     };
+  // A browser file is read by no unit test's imports, so only the repo readers that name it run
+  // with it (ticket 312), as with docs.
   if (/^e2e\/[^/]+\.spec\.ts$/.test(path))
-    return {
-      code: true,
-      e2e: { kind: "some", files: [path] },
-      reason: `${path}: a browser spec`,
-    };
+    return browserNeed(
+      { kind: "some", files: [path] },
+      `${path}: a browser spec`,
+      readBy,
+    );
   const snapshot = path.match(/^(e2e\/[^/]+\.spec\.ts)-snapshots\//);
   if (snapshot?.[1])
-    return {
-      code: true,
-      e2e: { kind: "some", files: [snapshot[1]] },
-      reason: `${path}: a snapshot of ${snapshot[1]}`,
-    };
+    return browserNeed(
+      { kind: "some", files: [snapshot[1]] },
+      `${path}: a snapshot of ${snapshot[1]}`,
+      readBy,
+    );
   if (/^e2e\/[^/]+\.ts$/.test(path)) {
     const specs = specsUsing(path, sources);
-    return {
-      code: true,
-      e2e: specs.length > 0 ? { kind: "some", files: specs } : ALL,
-      reason:
-        specs.length > 0
-          ? `${path}: browser helper used by ${specs.join(", ")}`
-          : `${path}: browser helper no spec is found to import, so every spec runs`,
-    };
+    return specs.length > 0
+      ? browserNeed(
+          { kind: "some", files: specs },
+          `${path}: browser helper used by ${specs.join(", ")}`,
+          readBy,
+        )
+      : browserNeed(
+          ALL,
+          `${path}: browser helper no spec is found to import, so every spec runs`,
+          readBy,
+        );
   }
   return {
     everything: true,
@@ -216,12 +238,15 @@ export function testPlan(
   const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
   if (needs.some((each) => each.everything)) return everything(...reasons);
-  const code = needs.some((each) => each.code);
+  const withReaders = needs.some((each) => each.readers);
   const unitFiles = [
-    ...new Set([...needs.flatMap((each) => each.unit ?? []), ...(code ? readers : [])]),
+    ...new Set([
+      ...needs.flatMap((each) => each.unit ?? []),
+      ...(withReaders ? readers : []),
+    ]),
   ];
   return {
-    static: code,
+    static: needs.some((each) => each.static),
     unit: needs.some((each) => each.allUnit)
       ? ALL
       : unitFiles.length > 0
@@ -236,19 +261,21 @@ export function testPlan(
 }
 
 /**
- * The command that runs `suite`'s part of `plan` in shard `shard` (`1/2`), or null when the
- * suite has nothing to run. Everything is the command `pnpm ci:local` runs too.
+ * The command that runs `suite`'s part of `plan` in shard `shard` (`1/2`; the whole suite when
+ * left out), or null when the suite has nothing to run. Everything is the command
+ * `pnpm ci:local` runs too.
  */
 export function suiteCommand(
   plan: Plan,
   suite: "unit" | "e2e",
-  shard: string,
+  shard?: string,
 ): string[] | null {
   const selection = plan[suite];
   if (selection.kind === "none") return null;
+  const sharded = shard === undefined ? [] : [`--shard=${shard}`];
   if (suite === "unit")
     return selection.kind === "all"
-      ? ["pnpm", "test", `--shard=${shard}`]
+      ? ["pnpm", "test", ...sharded]
       : [
           "pnpm",
           "exec",
@@ -256,18 +283,68 @@ export function suiteCommand(
           "related",
           "--run",
           "--passWithNoTests",
-          `--shard=${shard}`,
+          ...sharded,
           ...selection.files,
         ];
   return selection.kind === "all"
-    ? ["pnpm", "test:e2e", `--shard=${shard}`]
-    : [
-        "pnpm",
-        "test:e2e",
-        `--shard=${shard}`,
-        "--pass-with-no-tests",
-        ...selection.files,
-      ];
+    ? ["pnpm", "test:e2e", ...sharded]
+    : ["pnpm", "test:e2e", ...sharded, "--pass-with-no-tests", ...selection.files];
+}
+
+/** One step of the local check. */
+export interface LocalStep {
+  name: "lint" | "typecheck" | "unit" | "browser";
+  command: string[];
+  /** What it runs, in words. */
+  what: string;
+}
+
+/** What the pre-push check runs on this machine, and what it leaves to GitHub. */
+export interface LocalRun {
+  steps: LocalStep[];
+  onGitHub: string[];
+}
+
+const counted = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/**
+ * The plan as the pre-push check runs it (ticket 312): lint always, since it takes a second;
+ * typecheck and the unit tests as planned; only the browser specs the change touched, since
+ * every spec is GitHub's to run.
+ */
+export function localRun(plan: Plan): LocalRun {
+  const steps: LocalStep[] = [{ name: "lint", command: ["pnpm", "lint"], what: "lint" }];
+  if (plan.static)
+    steps.push({ name: "typecheck", command: ["pnpm", "typecheck"], what: "typecheck" });
+  const unit = suiteCommand(plan, "unit");
+  if (unit)
+    steps.push({
+      name: "unit",
+      command: unit,
+      what:
+        plan.unit.kind === "some"
+          ? `unit tests related to ${counted(plan.unit.files.length, "file", "files")}`
+          : "every unit test",
+    });
+  if (plan.e2e.kind === "some") {
+    const command = suiteCommand(plan, "e2e");
+    if (command)
+      steps.push({
+        name: "browser",
+        command,
+        what: `${plan.e2e.files.length === 1 ? "browser spec" : "browser specs"} ${described(plan.e2e, "")}`,
+      });
+  }
+  return { steps, onGitHub: plan.e2e.kind === "all" ? ["every browser spec"] : [] };
+}
+
+/** What the local check runs here and what it leaves to GitHub, for the terminal. */
+export function localSummary(run: LocalRun): string {
+  const here = `Here: ${run.steps.map((step) => step.what).join(", ")}.`;
+  return run.onGitHub.length > 0
+    ? `${here}\nOn GitHub's run of the pull request: ${run.onGitHub.join(", ")}.`
+    : here;
 }
 
 /** The most browser shards a run uses: every spec runs in this many. */
