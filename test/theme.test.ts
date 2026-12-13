@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { offenders as matching, sourceFiles, WEB } from "./sources.ts";
 
@@ -22,4 +23,122 @@ describe("colours come from the theme's tokens", () => {
       /\b(?:bg|text|border|ring|fill|stroke|outline|from|via|to|decoration|shadow)-(?:black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/;
     expect(offenders(palette)).toEqual([]);
   });
+});
+
+/**
+ * Ticket 283 (design language 1.5): depth is one system. Nothing outside `components/ui/` names
+ * a shadow of its own, and what floats takes its level's token and stands on the raised face.
+ */
+const OWN_SHADOW =
+  /(?<![\w-])(?:inset-)?shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl|\[[^\]]*\]|\([^)]*\)))?(?=["'`\s]|$)/;
+
+/**
+ * The one shadow allowed by name: Go to latest's soft accent halo with something new below
+ * (ADR 0045), a static shadow on its own layer that fades by opacity.
+ */
+const ALLOWED_SHADOWS = [
+  "shadow-[0_0_14px_3px_color-mix(in_oklab,var(--primary)_45%,transparent)]",
+];
+
+describe("depth comes from the elevation tokens", () => {
+  it("no web source outside components/ui names a shadow of its own", () => {
+    const own = new RegExp(OWN_SHADOW.source, "g");
+    const found = sourceFiles(WEB, /\.tsx?$/)
+      .filter((file) => !file.startsWith(VENDORED))
+      .flatMap((file) =>
+        readFileSync(file, "utf8")
+          .split("\n")
+          .flatMap((line, at) =>
+            // Words in a comment, such as "a static shadow", name no class.
+            [...(/^\s*(?:\*|\/\/|\/\*)/.test(line) ? [] : line.matchAll(own))]
+              .map(([shadow]) => shadow)
+              .filter((shadow) => !ALLOWED_SHADOWS.includes(shadow))
+              .map((shadow) => `${relative(WEB, file)}:${at + 1} ${shadow}`),
+          ),
+      );
+    expect(found).toEqual([]);
+  });
+
+  it("the scan catches Tailwind's own sizes and arbitrary shadows, and lets the tokens be", () => {
+    const caught = (classes: string) => OWN_SHADOW.test(`"${classes}"`);
+    for (const own of [
+      "shadow",
+      "shadow-xs",
+      "shadow-sm",
+      "shadow-md",
+      "shadow-lg",
+      "shadow-xl",
+      "shadow-2xl",
+      "shadow-[0_1px_2px_black]",
+      "inset-shadow-sm",
+    ])
+      expect(caught(`p-2 ${own}`), own).toBe(true);
+    for (const token of [
+      "shadow-resting",
+      "shadow-raised",
+      "shadow-floating",
+      "shadow-overlay",
+      "shadow-dragged",
+      "shadow-none",
+      "drop-shadow-none",
+    ])
+      expect(caught(`p-2 ${token}`), token).toBe(false);
+  });
+
+  /** What floats, where it is drawn, and its level. */
+  const FLOATING = [
+    { file: "components/ui/sheet.tsx", slot: "sheet-content", level: "overlay" },
+    { file: "components/ui/dialog.tsx", slot: "dialog-content", level: "overlay" },
+    {
+      file: "components/ui/alert-dialog.tsx",
+      slot: "alert-dialog-content",
+      level: "overlay",
+    },
+    { file: "components/ui/popover.tsx", slot: "popover-content", level: "floating" },
+    { file: "components/ui/select.tsx", slot: "select-content", level: "floating" },
+    {
+      file: "components/ui/dropdown-menu.tsx",
+      slot: "dropdown-menu-content",
+      level: "floating",
+    },
+    {
+      file: "components/ui/dropdown-menu.tsx",
+      slot: "dropdown-menu-sub-content",
+      level: "floating",
+    },
+    { file: "components/IdeaChip.tsx", slot: "dragged-chip", level: "dragged" },
+    { file: "components/IdeaChip.tsx", slot: "drag-hint", level: "floating" },
+  ];
+
+  /** The classes written on the element that carries `slot`, up to its props. */
+  function classesAt(file: string, slot: string): string {
+    const source = readFileSync(join(WEB, file), "utf8");
+    const at = source.search(new RegExp(`data-(?:slot="${slot}"|${slot}=)`));
+    if (at < 0) throw new Error(`${file} has no ${slot}`);
+    const element = source.slice(
+      at,
+      source.indexOf(">", source.indexOf("className", at)),
+    );
+    // A class list kept in a constant is read where it is defined.
+    const named = [...element.matchAll(/\b([A-Z][A-Z_]+)\b/g)].map(
+      ([, name]) => new RegExp(`const ${name} =\\s*"([^"]*)"`).exec(source)?.[1] ?? "",
+    );
+    return [...element.matchAll(/"([^"]*)"/g)]
+      .map(([, text]) => text)
+      .concat(named)
+      .join(" ");
+  }
+
+  for (const { file, slot, level } of FLOATING) {
+    it(`${slot} floats at ${level}, on the raised face, and names no other shadow`, () => {
+      const classes = classesAt(file, slot).split(/\s+/);
+      expect(classes).toContain(`shadow-${level}`);
+      expect(classes).toContain("bg-shade-raised");
+      expect(
+        classes.filter(
+          (name) => /(?:^|:)shadow-/.test(name) && name !== `shadow-${level}`,
+        ),
+      ).toEqual([]);
+    });
+  }
 });

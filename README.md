@@ -5,6 +5,7 @@ phone, reachable only on your tailnet.
 
 [![CI](https://github.com/k-electron/k-factory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/ci.yml?query=branch%3Amain)
 [![OSV-Scanner](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p align="center">
   <picture>
@@ -89,9 +90,9 @@ with updates, logs and removal.
 
 ## How it is built
 
-Claude builds it with Claude Code, through Matt Pocock's skills, from GitHub Issues: an Idea
-becomes a spec, the spec becomes tickets, and each ticket is its own pull request (principles 1
-and 4). GitHub CI gates each pull request, running the tests its change can reach
+Claude builds it with Claude Code, through Matt Pocock's skills, from GitHub Issues: a feature
+becomes a spec, the spec becomes tickets, and each ticket is its own pull request; a small fix
+goes direct and larger work is wayfound first (principles 1 and 4, `AGENTS.md`). GitHub CI gates each pull request, running the tests its change can reach
 ([ADR 0051](docs/adr/0051-github-ci-gates-each-pr-and-tests-are-picked-by-blast-radius.md)),
 and OSV-Scanner checks its dependencies.
 
@@ -108,4 +109,4 @@ aren't merged, since every change is built from an Issue, so please open an Issu
 
 ## License
 
-No license yet, so all rights are reserved.
+k-factory is released under the [MIT License](LICENSE).

@@ -27,6 +27,39 @@ const TERMINAL = [
 /** Design language 1.1: the Decor hues (ADR 0046), each a surface's colour, never a mark's. */
 export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
 
+/**
+ * Design language 1.5: the shades (ticket 283), tonal steps of the neutral surfaces, each
+ * `--shade-<name>` with its top-lit shading `shade-lit-<name>`.
+ */
+export const SHADE_TOKENS = ["shade-inset", "shade-band", "shade-raised"] as const;
+export type ShadeToken = (typeof SHADE_TOKENS)[number];
+
+/** Design language 1.5: the elevation levels, lowest first, each `--elevation-<name>`. */
+export const ELEVATION_LEVELS = [
+  "resting",
+  "raised",
+  "floating",
+  "overlay",
+  "dragged",
+] as const;
+export type ElevationLevel = (typeof ELEVATION_LEVELS)[number];
+
+/** What each level is for (design language 1.5), in the page's words. */
+export const ELEVATION_USES: Record<ElevationLevel, { name: string; use: string }> = {
+  resting: { name: "Resting", use: "A card or chip on the page" },
+  raised: { name: "Raised", use: "A card lifted under a mouse" },
+  floating: { name: "Floating", use: "Popovers, menus, a list to pick from" },
+  overlay: { name: "Overlay", use: "Sheets and dialogs" },
+  dragged: { name: "Dragged", use: "A chip in a drag" },
+};
+
+/** What each shade is for (design language 1.5). */
+export const SHADE_USES: Record<ShadeToken, { name: string; use: string }> = {
+  "shade-inset": { name: "Inset", use: "A well set into the page" },
+  "shade-band": { name: "Band", use: "A sheet's header, a group's ground" },
+  "shade-raised": { name: "Raised face", use: "What a raised surface stands on" },
+};
+
 /** Design language 1.1: colours by their job, each job with one colour. */
 export const COLOUR_ROLES: ColourRole[] = [
   {
@@ -45,6 +78,7 @@ export const COLOUR_ROLES: ColourRole[] = [
       "muted-foreground",
       "border",
       "input",
+      ...SHADE_TOKENS,
     ],
   },
   {

@@ -169,7 +169,7 @@ const SCENES: Scene[] = [
     name: "routes",
     appearances: ["light"],
     async open(page, seed) {
-      // Straight from the Idea queue, so its History's Session row fits the phone (ticket 341).
+      // Straight from the Idea queue, so the picture shows one Session row in History.
       await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
       await openSheet(page, seed, "Grill", "Keyboard shortcuts");
       await expect(

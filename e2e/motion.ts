@@ -73,9 +73,13 @@ export async function recordMotion(context: BrowserContext) {
       window.__moved.push({ kind: "transition", on: name(event.target), properties: [event.propertyName],
         durationMs: transitionMs(event.target, event.propertyName) });
     }, true);
+    // When each animation starts, so a long-frame check counts from the motion it is about.
+    window.__starts = [];
     addEventListener("animationstart", (event) => {
       for (const animation of event.target.getAnimations()) {
         if (animation.animationName !== event.animationName) continue;
+        window.__starts.push({ on: event.target, at: performance.now(),
+          loop: animation.effect.getComputedTiming().iterations === Infinity });
         window.__moved.push({ kind: "animation", on: name(event.target),
           properties: propertiesOf(animation.effect.getKeyframes()),
           durationMs: durationOf(animation) });
@@ -136,6 +140,25 @@ export async function shiftDuring(
   return page.evaluate(() => (window as unknown as { __shift: number }).__shift);
 }
 
+/** How long a loaded runner holds a page's first draw up, in ms (issues 321 and 337). */
+const HELD_UP_MS = 150;
+
+/**
+ * Holds the page's main thread for 150 ms in the frame that first draws `selector`, before
+ * anything in it moves: what a loaded runner does to a page's first draw (issues 321 and 337).
+ * A long-frame check about motion must not count it.
+ */
+export async function holdUpFirstDraw(context: BrowserContext, selector: string) {
+  await context.addInitScript(`
+    new MutationObserver((_, watching) => {
+      if (!document.querySelector(${JSON.stringify(selector)})) return;
+      watching.disconnect();
+      const end = performance.now() + ${HELD_UP_MS};
+      while (performance.now() < end);
+    }).observe(document, { childList: true, subtree: true });
+  `);
+}
+
 /**
  * The longest main-thread block, in ms, of the animation frames during `act`. Headless frame
  * pacing follows the machine's load, so a spec reports this and fails only past 100 ms.
@@ -144,20 +167,77 @@ export async function longestBlockDuring(
   page: Page,
   act: () => Promise<void>,
 ): Promise<number> {
-  await page.evaluate(() => {
-    const w = window as unknown as { __blocked: number };
+  await watchBlocks(page);
+  await act();
+  await page.waitForTimeout(400);
+  return readBlocks(page);
+}
+
+/** How long an entrance takes at most: in place within 700 ms (design language 1.6). */
+const ENTRANCE_MS = 700;
+
+/**
+ * The longest main-thread block, in ms, of the animation frames while something enters (design
+ * language 1.6 rule 10, "while something moves"): from the first entrance on an element inside
+ * `within` for the 700 ms an entrance takes at most, and during `act`. A frame that ended before
+ * the entrance started, such as the page's start or first draw, is the page's own cost and is not
+ * counted, however late the test looks (issues 321 and 337). Needs `recordMotion`.
+ */
+export async function longestBlockFromEntrance(
+  page: Page,
+  within: string,
+  act: () => Promise<void> = async () => {},
+): Promise<number> {
+  const entered = await page.waitForFunction(
+    (within) =>
+      (window as unknown as { __starts: Start[] }).__starts.find(
+        (start) => !start.loop && start.on.closest(within),
+      )?.at,
+    within,
+  );
+  const from = (await entered.jsonValue()) as number;
+  await watchBlocks(page, from);
+  await act();
+  await page.waitForFunction((end) => performance.now() >= end, from + ENTRANCE_MS);
+  await page.waitForTimeout(400);
+  return readBlocks(page);
+}
+
+/** An animation's start, as `recordMotion` notes it: on what, whether it loops, and when. */
+interface Start {
+  on: Element;
+  loop: boolean;
+  at: number;
+}
+
+/**
+ * Starts keeping the longest block of the frames from now on, or, given `since`, of every frame
+ * that ended after it, including those already reported.
+ */
+async function watchBlocks(page: Page, since?: number) {
+  await page.evaluate((since) => {
+    const w = window as unknown as { __blocked: number; __blocks?: PerformanceObserver };
+    w.__blocks?.disconnect();
     w.__blocked = 0;
-    new PerformanceObserver((list) => {
+    w.__blocks = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
+        if (since !== undefined && entry.startTime + entry.duration <= since) continue;
         const blocking = (entry as unknown as { blockingDuration: number })
           .blockingDuration;
         w.__blocked = Math.max(w.__blocked, blocking);
       }
-    }).observe({ type: "long-animation-frame" });
+    });
+    w.__blocks.observe({ type: "long-animation-frame", buffered: since !== undefined });
+  }, since);
+}
+
+/** The longest block kept since `watchBlocks`, which then stops keeping. */
+function readBlocks(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const w = window as unknown as { __blocked: number; __blocks?: PerformanceObserver };
+    w.__blocks?.disconnect();
+    return w.__blocked;
   });
-  await act();
-  await page.waitForTimeout(400);
-  return page.evaluate(() => (window as unknown as { __blocked: number }).__blocked);
 }
 
 /** A loop that runs now: an animation that repeats for ever (ticket 239). */

@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { Flow } from "../src/shared/api.ts";
@@ -264,7 +264,10 @@ test("a Missing Workspace shows no picture, only its Badge and words", async ({
   mkdirSync(gone, { recursive: true });
   const board = await workspace(gone);
   await board.add("Dark mode", "Grill");
-  rmSync(gone, { recursive: true });
+  // Taken away in one step, as the Owner moving the folder would (issue 346): adding the Idea
+  // left GitHub work running in the folder, and the fake gh keeps its repo file there, so a
+  // remove could find a new entry mid-walk. What is still running follows the folder away.
+  renameSync(gone, join(h.root, "moved-away"));
   await page.goto(h.base);
   const card = cards(page).first();
   await expect(card.getByText("Missing", { exact: true })).toBeVisible();

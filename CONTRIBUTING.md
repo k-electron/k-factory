@@ -70,11 +70,18 @@ Host dependencies for development: tmux and git.
 ## Tests
 
 - `test/`: the server over HTTP and WebSocket, with real tmux on a throwaway socket and
-  `test/fixtures/fake-claude.mjs` standing in for Claude Code. `test/fixtures/fake-gh.mjs`
-  stands in for GitHub, keeping each project's repo in `.fake-github.json` in its folder.
-  Tests read that file without the fake's lock, so every writer replaces it whole: written
-  beside it, then renamed over it.
-- `e2e/`: the browser, against the production build. Phone first.
+  `test/fixtures/fake-claude.mjs` standing in for Claude Code. It logs each launch, and tests
+  read that log (`test/fixtures/launch-log.ts`) while launches start, counting a launch by its
+  `.args` file, so `.args` is written last, beside its place and renamed in: a launch appears
+  whole. `test/fixtures/fake-gh.mjs` stands in for GitHub, keeping each project's repo in
+  `.fake-github.json` in its folder. Tests read that file without the fake's lock, so every
+  writer replaces it whole: written beside it, then renamed over it.
+- `e2e/`: the browser, against the production build. Phone first. A spec that drags a chip
+  lets go only once the chip in the air says what the drop does, and drops on a stop clear of
+  the board's bottom fifth, where a held chip scrolls the board.
+- A test that takes a Workspace's folder away renames it out of place rather than removing it:
+  an Idea's GitHub work may still be running in the folder, and a remove can find a new entry
+  mid-walk.
 - Three docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
   reviewer, and none touches the network:
   - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
@@ -139,6 +146,11 @@ infrastructure or a file the rules don't know run everything. Picked browser spe
 shard, up to four. The run's summary on GitHub says what was picked and why.
 Every run on `main` runs everything. The pre-push check runs the same plan for each pushed
 commit (ticket 312), lint included, but leaves every browser spec it didn't touch to GitHub.
+
+CI's `retros` job fails a pull request whose body closes a ticket (`Closes #n`) but which adds
+no retro named for one of the tickets it closes, `docs/retros/<n>-<slug>.md`, n padded to three
+digits (ticket 387, `scripts/retro-check.ts`). The `check` job needs it, so `pnpm pr:gate`
+waits on it too. A PR that closes no ticket, such as a config change, needs none.
 
 A merge and its clearing up are one step (ADR 0049): GitHub deletes the PR's branch itself
 (the repo's delete-on-merge setting is on), and the local branch and its worktree are removed

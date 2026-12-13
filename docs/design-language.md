@@ -124,8 +124,12 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   | `shade-raised` | An elevated surface's face         | Light: `bgColor-default`, the card. Dark: a step lighter than the surface it stands on, from Primer's neutral scale |
 
   The three shades differ in both Appearances. Where two of Primer's named backgrounds come to
-  one value (`bgColor-muted` and `overlay-bgColor` in dark), the shade takes the next step of
-  Primer's neutral scale in the same direction, so a band and a raised face never look alike.
+  one value (`bgColor-inset` and `bgColor-muted` in light, `bgColor-muted` and `overlay-bgColor`
+  in dark), the shade takes the next step of Primer's neutral scale in the same direction, so a
+  well, a band and a raised face never look alike: light's `shade-inset` is neutral 2, dark's
+  `shade-raised` neutral 3. Each shade is a colour utility (`bg-shade-band`), and its top-lit
+  shading is `shade-lit shade-lit-<shade>`: a raised face and a band darken towards their foot,
+  and a well, in its lip's shadow at the top, lightens below.
 
 - **Depth keeps every rule it sits inside:**
   - **Edges:** a border that shows a control's edge stays, at 3:1 against the surface beside it.
@@ -140,7 +144,8 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
     shadow and no shade.
   - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
     shadow layer at the next level in by opacity while the surface moves by transform (1.6,
-    rule 1), as Lift fades its glow.
+    rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
+    under a mouse, and under reduced motion only its face changes, at `hover`.
   - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
     and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
@@ -201,7 +206,10 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    content shows after 1 s (3.3), and the content fades in at `open`.
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
     Owner never waits for an animation to finish. Headless runs are noisier than a phone, so e2e
-    records the longest block and fails past 100 ms; a real phone is held to 50.
+    records the longest block while the motion runs, from its first frame, and fails past 100 ms;
+    a real phone is held to 50. The page's own start and first draw come before anything moves,
+    so an entrance is counted from its first frame (`longestBlockFromEntrance` in `e2e/motion.ts`),
+    never from the page's load or from whenever the test looks.
 
 **Decorative motion** (27, ADR 0046) keeps every rule above, and these:
 
@@ -388,6 +396,10 @@ everywhere (25): Add decision picks its Flow the same way.
 | Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
 | Compose field          | A message to a Session under the Reading view; Send beside it, Enter a new line  | Other text entry: only here does the place stand as label |
+
+An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
+title truncating on its own line; in a row with buttons, its time is a caption under the title, so
+the buttons keep their place at the row's end at any hour (ticket 341).
 
 ## 3. Patterns
 

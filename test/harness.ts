@@ -4,15 +4,7 @@
  */
 
 import { execFile } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -21,6 +13,7 @@ import { type RunningServer, startServer } from "../src/server/server.ts";
 import { TmuxDriver } from "../src/server/tmux.ts";
 import type { AppState } from "../src/shared/api.ts";
 import { ghCalls } from "./fixtures/fake-repo.ts";
+import { type Launch, readLaunches } from "./fixtures/launch-log.ts";
 
 export const LOGIN = "owner@example.com";
 
@@ -40,22 +33,7 @@ export interface Harness {
   ): Promise<{ status: number; body: T }>;
   state(): Promise<AppState>;
   /** Every launch of the stand-in `claude`: its arguments, folder and typed lines. */
-  launches(): Array<{
-    /** The stand-in's process id, to kill it as a crash would. */
-    pid: number;
-    args: string[];
-    cwd: string;
-    advisorDisabled: string;
-    /** CLAUDE_CODE_NO_FLICKER as the program saw it; "" when unset. */
-    noFlicker: string;
-    input: string;
-    /** Each bracketed paste it got, whole. */
-    pastes: string[];
-    /** The JSON it last gave the status line command; "" before it ran one (ticket 166). */
-    statusLineInput: string;
-    /** What the status line command printed, every run together. */
-    statusLineOutput: string;
-  }>;
+  launches(): Launch[];
   /** Clears Claude Code's input in a Session, types `line` and presses Enter. */
   send(sessionId: string, line: string): Promise<void>;
   /** What a Session's pane shows, scrollback included. */
@@ -167,34 +145,7 @@ export async function startHarness(
       rmSync(join(log, "transcripts", `${conversation}.jsonl`), { force: true });
     },
     launches() {
-      return readdirSync(log)
-        .filter((file) => file.endsWith(".args"))
-        .sort((a, b) => statSync(join(log, a)).mtimeMs - statSync(join(log, b)).mtimeMs)
-        .map((file) => {
-          const pid = file.slice(0, -".args".length);
-          const read = (suffix: string) => {
-            try {
-              return readFileSync(join(log, pid + suffix), "utf8");
-            } catch {
-              return "";
-            }
-          };
-          return {
-            pid: Number(pid),
-            args: read(".args").split("\0").slice(0, -1),
-            cwd: read(".cwd").trim(),
-            /** CLAUDE_CODE_DISABLE_ADVISOR_TOOL as the program saw it; "" when unset. */
-            advisorDisabled: read(".advisor"),
-            noFlicker: read(".noflicker"),
-            input: read(".input"),
-            pastes: read(".pastes")
-              .split("\n")
-              .filter(Boolean)
-              .map((line) => JSON.parse(line) as string),
-            statusLineInput: read(".statusline-input"),
-            statusLineOutput: read(".statusline-output"),
-          };
-        });
+      return readLaunches(log);
     },
     async send(sessionId, line) {
       const target = tmux.paneTarget(sessionId);
