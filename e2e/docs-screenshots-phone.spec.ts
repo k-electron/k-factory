@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 
@@ -130,7 +131,129 @@ const SCENES: Scene[] = [
       await blur(page);
     },
   },
+  {
+    name: "idea-sheet",
+    appearances: ["light"],
+    async open(page, seed) {
+      await addTickets(seed);
+      await openSheet(page, seed, "Grill", "Export to CSV");
+      await expect(page.getByRole("dialog")).toContainText("1 of 3 done");
+      await blur(page);
+    },
+  },
+  {
+    name: "children",
+    appearances: ["light"],
+    async open(page, seed) {
+      await addChildren(seed);
+      await page.goto(`${h.base}/w/${seed.alpha}`);
+      await page.getByRole("tab", { name: /^Wayfinder/ }).click();
+      await expect(
+        page.getByRole("button", { name: "Onboarding tour", exact: true }),
+      ).toContainText("1 of 3 children done");
+      await blur(page);
+    },
+  },
+  {
+    name: "routes",
+    appearances: ["light"],
+    async open(page, seed) {
+      // Straight from the Idea queue, so its History's Session row fits the phone (ticket 341).
+      await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
+      await openSheet(page, seed, "Grill", "Keyboard shortcuts");
+      await expect(
+        page.getByRole("dialog").getByRole("button", { name: /^Changes requested/ }),
+      ).toBeVisible();
+      await blur(page);
+    },
+  },
+  {
+    name: "add-idea",
+    appearances: ["light"],
+    async open(page, seed) {
+      await page.goto(`${h.base}/w/${seed.alpha}`);
+      await page.getByRole("tab", { name: /^Grill/ }).click();
+      await page.getByPlaceholder("Drop an Idea…").fill("Price alerts");
+    },
+  },
 ];
+
+/**
+ * Opens the sheet of the Idea titled `title`, on its Flow's tab of the alpha board, and checks
+ * that nothing in it is wider than the phone, so no picture shows a sheet cut off at its edge.
+ */
+async function openSheet(page: Page, seed: Seed, flow: string, title: string) {
+  await page.goto(`${h.base}/w/${seed.alpha}`);
+  await page.getByRole("tab", { name: new RegExp(`^${flow}`) }).click();
+  await page.getByRole("button", { name: title, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: title });
+  await expect(sheet).toBeVisible();
+  expect(
+    await sheet.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+}
+
+/** Moves Idea `id` to the Stage named `stage`, on the Flow named `flow`, as a drag would. */
+async function moveTo(id: string | undefined, stage: string, flow: string) {
+  const { stages, flows } = await h.state();
+  await h.api("POST", `/api/ideas/${id}/moves`, {
+    to: stages.find((each) => each.name === stage)?.id,
+    flowId: flows.find((each) => each.name === flow)?.id,
+  });
+}
+
+/** The number of the Issue of the Idea titled `title`. */
+async function issueOf(title: string): Promise<number> {
+  const idea = (await h.state()).ideas.find((each) => each.title === title);
+  return Number(idea?.issue?.slice(1));
+}
+
+/** Reads GitHub twice, as the Workspace's sync does: once for the Issues, once for their links. */
+async function sync(seed: Seed) {
+  await h.api("POST", `/api/workspaces/${seed.alpha}/sync`);
+  await h.api("POST", `/api/workspaces/${seed.alpha}/sync`);
+}
+
+/** Three made-up Tickets on Export to CSV's Issue: one closed, one open, one blocked by it. */
+async function addTickets(seed: Seed) {
+  const done = addIssue(h.project, {
+    title: "Write the header row",
+    labels: [],
+    state: "closed",
+  });
+  const open = addIssue(h.project, { title: "Stream large exports", labels: [] });
+  const blocked = addIssue(h.project, {
+    title: "Add the Export button",
+    labels: [],
+    blockedBy: [open],
+  });
+  editIssue(h.project, await issueOf("Export to CSV"), (issue) => {
+    issue.subIssues = [done, open, blocked];
+  });
+  await sync(seed);
+}
+
+/** Three made-up decisions under Onboarding tour's wayfinder map, one done, one blocked. */
+async function addChildren(seed: Seed) {
+  const screens = addIssue(h.project, {
+    title: "Which screens does the tour show?",
+    labels: ["wayfinder:grilling"],
+  });
+  const others = addIssue(h.project, {
+    title: "How do other apps teach?",
+    labels: ["wayfinder:research"],
+    state: "closed",
+  });
+  const first = addIssue(h.project, {
+    title: "Prototype the first step",
+    labels: ["wayfinder:prototype"],
+    blockedBy: [screens],
+  });
+  editIssue(h.project, await issueOf("Onboarding tour"), (issue) => {
+    issue.subIssues = [screens, others, first];
+  });
+  await sync(seed);
+}
 
 /** The Session page's switch between its Reading and Terminal views. */
 const view = (page: Page, name: "Reading" | "Terminal") =>
