@@ -26,7 +26,7 @@ test.afterEach(async () => {
 
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
 const settingsSheet = (page: Page) =>
-  page.getByRole("dialog", { name: "Workspace settings" });
+  page.getByRole("dialog").filter({ hasText: "Workspace settings" });
 const newWorkspace = (page: Page) => page.getByRole("dialog", { name: "New Workspace" });
 
 async function workspaceId(): Promise<string> {
@@ -197,8 +197,10 @@ test("a Stage's Override shows the Pipeline's value until one is chosen, and sav
   const id = await workspaceId();
   const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
   await page.goto(`${h.base}/w/${id}/settings`);
+  await settingsSheet(page).getByRole("combobox", { name: "Override a Stage" }).click();
+  await page.getByRole("option", { name: /^Grill/ }).click();
   const model = settingsSheet(page).locator(`#override-${grill?.id}-model`);
-  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+  await expect(model).toHaveText(`Pipeline (${grill?.launch.model})`);
 
   await model.click();
   await page.getByRole("option", { name: "haiku", exact: true }).click();
@@ -208,8 +210,8 @@ test("a Stage's Override shows the Pipeline's value until one is chosen, and sav
     .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
     .toEqual({ [grill?.id ?? ""]: { model: "haiku" } });
   await model.click();
-  await page.getByRole("option", { name: `Global (${grill?.launch.model})` }).click();
-  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+  await page.getByRole("option", { name: `Pipeline (${grill?.launch.model})` }).click();
+  await expect(model).toHaveCount(0);
   await expect
     .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
     .toEqual({});
