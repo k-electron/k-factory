@@ -25,7 +25,10 @@ export interface FlagProbe {
   control?: boolean;
 }
 
-const CONVERSATION = "00000000-0000-4000-8000-00000000c0de";
+/** A made-up conversation id, a new one for each probe: Claude Code keeps an id it was given. */
+function conversation(n: number): string {
+  return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
 
 /**
  * The runs that try the launch flags: each value a Stage can give each Launch option, as
@@ -40,18 +43,18 @@ export function flagProbes(): FlagProbe[] {
       if (args.length > 0) probes.push({ name: args.join(" "), args });
     }
   }
-  probes.push({ name: "--session-id", args: ["--session-id", CONVERSATION] });
-  probes.push({ name: "--resume", args: ["--resume", CONVERSATION] });
+  probes.push({ name: "--session-id", args: ["--session-id", conversation(1)] });
+  probes.push({ name: "--resume", args: ["--resume", conversation(2)] });
   const { args } = claudeCommand(
     "claude",
-    { conversationId: CONVERSATION, resume: false },
+    { conversationId: conversation(3), resume: false },
     { model: "opus", effort: "high", advisor: "opus" },
     "kf-ready",
     null,
   );
   probes.push({
     name: "a whole launch",
-    args: ["--session-id", CONVERSATION, ...args.slice(args.indexOf("claude") + 1)],
+    args: ["--session-id", conversation(3), ...args.slice(args.indexOf("claude") + 1)],
   });
   probes.push({ name: "a made-up flag", args: [MADE_UP.flag, "x"], control: true });
   return probes;
@@ -88,10 +91,12 @@ export function findNames(code: Uint8Array, names: readonly string[]): Set<strin
   return found;
 }
 
-/** The skills named by the `skills/<name>/SKILL.md` files among `paths`. */
+/** The skills named by the `SKILL.md` files under a `skills/` folder among `paths`. */
 export function skillsIn(paths: readonly string[]): Set<string> {
   return new Set(
-    paths.flatMap((path) => path.match(/(?:^|\/)skills\/([^/]+)\/SKILL\.md$/)?.[1] ?? []),
+    paths.flatMap(
+      (path) => path.match(/(?:^|\/)skills\/(?:[^/]+\/)*?([^/]+)\/SKILL\.md$/)?.[1] ?? [],
+    ),
   );
 }
 

@@ -21,6 +21,8 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
+  statSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -84,9 +86,9 @@ function run(program: string, args: string[]): { status: number | null; output: 
   };
 }
 
-function show(title: string, output: string): void {
+function show(title: string, output: string, lines = 8): void {
   console.log(`--- ${title}`);
-  console.log(output.trim().split("\n").slice(0, 8).join("\n") || "(no output)");
+  console.log(output.trim().split("\n").slice(0, lines).join("\n") || "(no output)");
 }
 
 const results: CheckResult[] = [];
@@ -138,13 +140,19 @@ for (const probe of flagProbes()) {
     });
 }
 
-/** Every file of the installed package, the program itself included. */
-function files(dir: string): string[] {
+/**
+ * Every file under `dir`. A link to a folder is followed once, since a plugin's cache may link
+ * to its files; a link to a file is left out, as `node_modules/.bin` links to the program.
+ */
+function files(dir: string, seen = new Set<string>()): string[] {
+  const real = realpathSync(dir);
+  if (seen.has(real)) return [];
+  seen.add(real);
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink()) return [];
-    return stat.isDirectory() ? files(path) : [path];
+    if (lstatSync(path).isSymbolicLink())
+      return existsSync(path) && statSync(path).isDirectory() ? files(path, seen) : [];
+    return statSync(path).isDirectory() ? files(path, seen) : [path];
   });
 }
 
@@ -188,9 +196,15 @@ results.push({
   ok: plugin.status === 0,
   detail: plugin.status === 0 ? "installed" : "didn't install",
 });
-const skills = skillsIn(
-  existsSync(join(home, ".claude")) ? files(join(home, ".claude")) : [],
+const installed = existsSync(join(home, ".claude")) ? files(join(home, ".claude")) : [];
+const skillFiles = installed.filter((path) => path.endsWith("/SKILL.md"));
+// Where the plugin put its skills, or, when it put none, what it did put: the next run's clue.
+show(
+  `${skillFiles.length} SKILL.md files in the empty home`,
+  (skillFiles.length > 0 ? skillFiles : installed).join("\n"),
+  40,
 );
+const skills = skillsIn(skillFiles);
 for (const skill of [...CLAUDE_CODE_INPUTS.skills, MADE_UP.skill]) {
   const madeUp = skill === MADE_UP.skill;
   results.push({
