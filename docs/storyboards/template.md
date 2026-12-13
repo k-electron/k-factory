@@ -83,5 +83,8 @@ A gap with no ticket gets one, filed with its Intent and step.
 
 ## The walk
 
-The e2e that walks this Storyboard (`e2e/storyboard-NN-slug.spec.ts`), its budget, and where
-it saves each step's picture (the test output folder, never the repo).
+The e2e that walks this Storyboard (`e2e/storyboard-NN-slug.spec.ts`, one `walkStoryboard`
+call to `e2e/storyboard.ts`), its budget, and where it saves each step's picture
+(`test-results/storyboards/<project>/NN-slug/`, never the repo). A gap that leaves a step's way
+on below the first screen is held by the walk too, by its ticket, so closing it moves the
+Storyboard to as designed.
