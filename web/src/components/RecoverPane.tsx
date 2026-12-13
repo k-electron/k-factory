@@ -81,7 +81,7 @@ function RecoverRead({ idea, onRetry }: { idea: Idea; onRetry: () => void }) {
   if (read === undefined) return <Reading />;
   if (read === "failed") {
     return (
-      <Alert variant="destructive" role="status">
+      <Alert variant="destructive" role="alert">
         <AlertTitle>Couldn't read what there is to recover</AlertTitle>
         <AlertDescription>
           <p>k-factory couldn't read the Idea's conversations or its folder.</p>
@@ -209,11 +209,8 @@ function ConversationRow({
               </Badge>
               {missing ? (
                 <Badge
-                  variant="outline"
-                  className={
-                    conversation.transcript === "missing"
-                      ? "border-status-attention text-status-attention"
-                      : undefined
+                  variant={
+                    conversation.transcript === "missing" ? "attention" : "outline"
                   }
                 >
                   {missing}
