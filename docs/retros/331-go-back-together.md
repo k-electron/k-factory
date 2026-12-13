@@ -16,7 +16,11 @@
 
 **What review found**
 
-- See the PR's Review section.
+- A Snapshot that couldn't be put back escaped as a bare exception, with no commits named in
+  the outcome; it is now a failure that says so.
+- After a go-back that couldn't start the server (no Snapshot, or going back failed), its
+  LaunchAgent stayed unloaded, and the next hourly Update would have reported success with
+  nothing running. An Update now starts an installed server it finds stopped.
 
 **UX drift:** none; Settings' Version card shows the reason in words it already uses.
 
