@@ -227,7 +227,7 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await ownContrast(button)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test(`in ${scheme}, a new Workspace's Pipeline shows its picture and words beside the add form, all readable`, async ({
+  test(`in ${scheme}, a new Workspace's Pipeline shows its picture and words above the add form, all readable`, async ({
     page,
   }) => {
     const { url } = await newWorkspace();
@@ -246,13 +246,13 @@ for (const scheme of ["light", "dark"] as const) {
       exact: true,
     });
     await expect(line).toBeVisible();
-    // The add form above it is the one action: the empty state offers no second one.
+    // The add form under it is the one action: the empty state offers no second one.
     await expect(empty.getByRole("button")).toHaveCount(0);
-    // It sits under the add form, where the first chip will go.
+    // It sits above the add form, where the first chip will go (#259).
     const form = await queue.getByRole("textbox", { name: "New Idea" }).boundingBox();
     const box = await empty.boundingBox();
     if (!form || !box) throw new Error("nothing drawn");
-    expect(box.y).toBeGreaterThanOrEqual(form.y + form.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(form.y);
     await page.waitForTimeout(900);
     await expectReadable(empty, [title, line]);
   });
