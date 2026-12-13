@@ -46,3 +46,6 @@ change in this PR. The branch and worktree go with the merge.
 
 - When a ticket needs the Host to read something new from GitHub, check first that the REST API
   exposes it; the grill should have named the read, not only "the PR linked to the Issue".
+- Merging main in after ticket 479 landed failed `one-of-each`: On GitHub's heading was 14 px
+  while every other section heading takes the Heading style (design language 1.2). Copy a
+  heading from a neighbouring section of the same sheet rather than writing one fresh.
