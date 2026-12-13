@@ -59,7 +59,7 @@ export function claudeCodeOnHost(versionOutput: string | null): string {
   const version = versionOutput === null ? null : versionOf(versionOutput);
   if (version === CLAUDE_CODE_VERSION)
     return `${version}, the version k-factory is checked against`;
-  return `${version ?? "version unknown"} (k-factory is checked against ${CLAUDE_CODE_VERSION})`;
+  return `${version ?? "version unknown"}, k-factory is checked against ${CLAUDE_CODE_VERSION}`;
 }
 
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
