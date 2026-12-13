@@ -37,7 +37,8 @@ const MORE_GUESS = 48;
  * tab list (a tablist holds only tabs). Each tab and row
  * shows its Flow's dot, name and Idea count, and what needs the Owner in words (ticket 452).
  * Picking a row shows its line as picking a tab does. The row never scrolls sideways: it
- * measures its tabs and keeps those that fit (`flowTabs`).
+ * measures its tabs and keeps those that fit (`flowTabs`). More keeps the row's end, so a tab
+ * that comes at the end of the row moves nothing (design language 1.6).
  */
 export function FlowTabs({
   lines,
@@ -128,10 +129,11 @@ export function FlowTabs({
               value={key}
               data-flow-tab={key}
               style={{ "--tab-colour": lineColour(line) } as CSSProperties}
-              // Each tab's own underline, in its Flow's colour, cross-fades under reduced
-              // motion; otherwise the one underline below glides between them. It sits 1 px
-              // under its tab, inside the bar, which clips what hangs below.
-              className="flex-none gap-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
+              // Tight, so a phone fits three Flows with work beside More. Each tab's own
+              // underline, in its Flow's colour, cross-fades under reduced motion; otherwise the
+              // one underline below glides between them. It sits 1 px under its tab, inside the
+              // bar, which clips what hangs below.
+              className="flex-none gap-1 px-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
             >
               {lineName(line)}
             </TabsTrigger>
@@ -147,7 +149,7 @@ export function FlowTabs({
               variant="ghost"
               size="icon"
               aria-label="More Flows"
-              className="decor-press flex-none text-foreground/60 pointer-coarse:size-11 dark:text-muted-foreground"
+              className="decor-press ml-auto flex-none text-foreground/60 pointer-coarse:size-11 dark:text-muted-foreground"
               {...pressHandlers}
             >
               <Ellipsis />
