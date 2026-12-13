@@ -1,33 +1,44 @@
-# Retro: issue 337, the Pipeline line's long-frame check timed the page's start (this PR)
+# Retro: issues 337 and 321, two long-frame checks timed the page's first draw (this PR)
 
 **Went well**
 
-- A throwaway probe listed each long frame with what ran in it and when the first Stop rose.
-  Under load the longest frames came before anything moved: the bundle's first run and the
-  page's first render. The check read every frame buffered since the page opened, so on a busy
-  GitHub runner it timed the app's start and failed about one run in two (105 to 153 ms).
-- Holding the page's start up for 150 ms, as a loaded runner does, made the old check fail
-  every time with the CI message; counting from the line's first entrance for the 700 ms the
-  draw-in takes made it pass 40 of 40 in two runs side by side. A 150 ms task during the rise
-  still fails it, so the bound still catches a draw-in that blocks.
+- Throwaway probes listed each long frame with when it ran and when the first thing rose, 70
+  runs under load (CPU burners and four to six workers). On both pages the longest frame was the
+  page's own: the bundle's first run and the board's first render on the Pipeline, the frame that
+  draws the whole Design page (120 to 500 ms under load) on Settings → Design. Each ended before
+  anything moved; no frame once the motion ran reached 40 ms.
+- Both checks failed for the same reason, a window that opened at the wrong moment. The Pipeline's
+  read every frame buffered since the page opened. The decoration's opened when the test saw the
+  list attached, which a loaded runner can put inside the draw's frame. One helper,
+  `longestBlockFromEntrance`, now counts every frame that ends after the first entrance starts,
+  wherever the test's poll lands, and both checks use it.
+- Each check now holds its page's first draw up for 150 ms (`holdUpFirstDraw`). The old checks
+  failed every time with it (5 of 5 each); the new ones passed 80 of 80 in two runs of 20 side by
+  side at a load average near 10. A 150 ms task in the rise's first frame or 200 ms into it still
+  fails both, so the 100 ms bound still catches motion that blocks.
 
 **Went badly**
 
-- The check was written to its ticket's words ("long frames under 100 ms" on first draw)
-  without the rule's ("while something moves"), and passed on an idle box. The decoration
-  check had already learnt to count from the page's first draw (issue 321); nothing carried
-  that over.
+- The Pipeline check was written to its ticket's words ("long frames under 100 ms" on first
+  draw) without the rule's ("while something moves"), and passed on an idle box. The decoration
+  check had been moved off the tap once already (issue 321's first fix) but kept a window that
+  depended on timing, and nothing carried either lesson to the other.
+- The session that started this was interrupted, so the 321 half sat as uncommitted probes in a
+  second worktree; they were read, summarised here and deleted with that worktree.
 
 **What review found**
 
-- See the PR's Review section.
+- Standards: a hold-up length parameter no caller set, and the Staggered list's selector spelt
+  twice; both fixed. Spec: nothing missing; see the PR's Review section.
 
-**UX drift:** none; a test only.
+**UX drift:** none; tests only.
 
-**Did the docs drift?** The design language's rule 10 now says the e2e block is recorded while
-the motion runs, not from the page's start. The branch and worktree go with the merge.
+**Did the docs drift?** The design language's rule 10 now says an entrance is counted from its
+first frame, with the helper that does it. The branches and worktrees go with the merge.
 
 **Change**
 
-- A long-frame check starts its count at the motion it is about (its first animation start, or
-  `longestBlockDuring` around the act), never with `buffered: true` from the page's load.
+- A long-frame check about motion counts with `longestBlockFromEntrance` (an entrance) or
+  `longestBlockDuring` (around an act), never its own `PerformanceObserver`. A source check that
+  no spec observes `long-animation-frame` itself would catch the next one; proposed for the next
+  PR that touches `e2e/motion.ts`.
