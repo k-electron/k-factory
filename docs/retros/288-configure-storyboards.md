@@ -4,7 +4,7 @@
 
 - Walking the real app at 390 px in light and dark before writing a line turned guesses into
   numbers: Appearance 2,180 px down Settings, Delete Workspace 2,220 px down its sheet, a Route's
-  target a Select of 15, Home's TopBar action 32 px tall on touch. Each gap names what was seen.
+  target a Select of 14, Home's TopBar action 32 px tall on touch. Each gap names what was seen.
 - Designing from the Intent rather than the screen found two places no audit ticket covered:
   Workspace settings shows every Stage's options to say what one Workspace overrides (#357), and
   Settings mixes the Pipeline with this Device's Appearance on one scroll (#359).
