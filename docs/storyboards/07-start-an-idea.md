@@ -141,5 +141,5 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 the queued Idea opens its sheet, whose Flow picker shows Grill and whose `Start Grill` is its one
 default Button. One tap to Start. Start into the first Session now and then redraws the sheet
 before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419 is
-done; then it takes Start into the Terminal view, 2 taps. The way back waits on #422 and #365.
+done; then it takes Start into the Terminal view, 2 taps. The way back waits on #365.
 Each step's picture, light and dark, goes to the test output folder, never the repo.
