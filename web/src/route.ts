@@ -20,13 +20,15 @@ export type Route =
   | { page: "design" }
   /**
    * A Workspace's board, with an Idea's sheet open over it where `ideaId` is given, showing its
-   * Recover pane where `pane` is (ticket 267).
+   * Recover pane where `pane` is (ticket 267), or its Workspace settings where `settings` is
+   * (ticket 402).
    */
   | {
       page: "workspace";
       workspaceId: string;
       ideaId?: string;
       pane?: "recover";
+      settings?: true;
       flow?: string;
     }
   /** A past conversation of an Idea, read from Recover (ticket 267). */
@@ -45,6 +47,7 @@ export function parseRoute(address: string): Route {
       workspaceId: id,
       ...(flow ? { flow } : {}),
     } as const;
+    if (detail === "settings") return { ...board, settings: true };
     if (detail !== "i" || !ideaId) return board;
     if (pane !== "recover") return { ...board, ideaId };
     if (!conversationId) return { ...board, ideaId, pane };
@@ -75,6 +78,7 @@ export function routePath(route: Route): string {
     case "workspace": {
       const flow = route.flow ? `?flow=${encodeURIComponent(route.flow)}` : "";
       const board = `/w/${route.workspaceId}`;
+      if (route.settings) return `${board}/settings${flow}`;
       if (!route.ideaId) return `${board}${flow}`;
       return `${board}/i/${route.ideaId}${route.pane ? `/${route.pane}` : ""}${flow}`;
     }
@@ -326,6 +330,26 @@ export function sessionParent({
   return ideaId
     ? { page: "workspace", workspaceId, ideaId }
     : { page: "workspace", workspaceId };
+}
+
+/**
+ * A step with no address of its own, as a Dialog over a page (ticket 402, Storyboard 14): `show`
+ * adds a history entry at the same address marked `step`, so the phone's Back undoes it, and
+ * `close` goes back from it, so its own control leaves nothing behind.
+ */
+export function useStepHere(step: string): {
+  shown: boolean;
+  show: () => void;
+  close: () => void;
+} {
+  const shown = useSyncExternalStore(subscribe, () => entryState().step === step);
+  return {
+    shown,
+    show: () => navigate(parseRoute(here()), { step }),
+    close: () => {
+      if (entryState().step === step) window.history.back();
+    },
+  };
 }
 
 /** Keeps `state` with the current history entry, in place of what it held, keeping its place. */

@@ -125,6 +125,7 @@ function Page({ state }: { state: AppState }) {
           workspace={workspace}
           ideaId={route.ideaId}
           pane={route.pane}
+          settings={route.settings}
           flow={route.flow}
         />
       );
