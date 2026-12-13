@@ -80,7 +80,8 @@ walkStoryboard({
 
 /**
  * From a Session page (ticket 434): More, its first row Add Idea…, the thought typed (no tap) and
- * Add Idea; the Session page stays under the Dialog. Three taps. Send stays the page's one default.
+ * Add Idea; the Session page stays under the Dialog. Three taps. Send is the page's one default;
+ * the open menu is modal, so nothing under it is a default while it is up.
  */
 walkStoryboard({
   intent: 20,
@@ -107,7 +108,7 @@ walkStoryboard({
     {
       name: "More, Add Idea… first",
       shows: { role: "menu", name: "More" },
-      primary: { role: "button", name: "Send" },
+      primary: null,
       next: { role: "menuitem", name: "Add Idea…" },
     },
     {
