@@ -6,8 +6,9 @@
 //                                                                here, in a local slot
 //   node scripts/test-plan.ts --github                          CI's plan job: the job outputs
 //                                                                and the run's summary
-//   node scripts/test-plan.ts --github --suite unit --shard 1/2 CI's unit or e2e job: runs that
-//                                                                suite's part of the plan
+//   node scripts/test-plan.ts --github --suite unit --shard 1/2 CI's unit, e2e or iphone job:
+//                                                                runs that suite's part of the
+//                                                                plan
 //
 // On a pull request the change is the merge commit GitHub checks out against its first parent:
 // exactly what the PR changes on today's `main`. Every other run (on `main`, by hand, weekly)
@@ -115,7 +116,12 @@ function present(selection: Selection): Selection {
 /** Runs the plan for `head` here, in a local slot; exits with the first failing step's code. */
 async function runLocally(head: string): Promise<never> {
   const plan = localPlan(head);
-  const run = localRun({ ...plan, unit: present(plan.unit), e2e: present(plan.e2e) });
+  const run = localRun({
+    ...plan,
+    unit: present(plan.unit),
+    e2e: present(plan.e2e),
+    iphone: present(plan.iphone),
+  });
   console.log(planSummary(plan));
   console.log(localSummary(run));
   const slot = await takeSlot({
@@ -148,7 +154,7 @@ const { values } = parseArgs({
 if (values.run) await runLocally(values.head);
 if (!values.github)
   fail(
-    "usage: test-plan.ts --github [--suite unit|e2e --shard k/n] | --run [--head <commit>]",
+    "usage: test-plan.ts --github [--suite unit|e2e|iphone --shard k/n] | --run [--head <commit>]",
   );
 const plan = githubPlan();
 
@@ -168,7 +174,8 @@ if (values.suite === undefined) {
 }
 
 const suite = values.suite;
-if (suite !== "unit" && suite !== "e2e") fail(`--suite is unit or e2e, not "${suite}"`);
+if (suite !== "unit" && suite !== "e2e" && suite !== "iphone")
+  fail(`--suite is unit, e2e or iphone, not "${suite}"`);
 if (!/^\d+\/\d+$/.test(values.shard)) fail(`--shard is k/n, not "${values.shard}"`);
 const command = suiteCommand(
   { ...plan, [suite]: present(plan[suite]) },
