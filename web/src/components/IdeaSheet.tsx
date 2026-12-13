@@ -554,6 +554,11 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
   return (
     <Alert variant="attention" role="status">
       <TriangleAlert />
+      <AlertTitle>
+        {idea.notApplied.length === 1
+          ? "A change wasn't applied"
+          : `${idea.notApplied.length} changes weren't applied`}
+      </AlertTitle>
       <AlertDescription className="gap-2">
         {idea.notApplied.map((edit) => {
           const { text, yours } = notAppliedWords(edit);

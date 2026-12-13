@@ -525,7 +525,11 @@ context fill, it shows short, as its icon and number, the stated exception to 1.
 0039). The Limited notice ("Limited until 14:20") is in the attention colour, since work waits
 rather than fails, and goes by itself once the reset time passes. An offer to set something up
 is drawn in the neutral colours, since it needs nothing from the Owner soon (1.1). Ambient
-notices use `role="status"`; only failing work uses `role="alert"`.
+notices use `role="status"`; only failing work uses `role="alert"`. The Alert is `role="status"`
+unless told otherwise, so a notice is never an alert by forgetting, and only a danger Alert says
+`role="alert"`. Every notice has one anatomy: an icon, a title, then its words and actions; one
+it can dismiss has an X at the target size, labelled "Dismiss". No status region sits inside
+another (ticket 478, `test/notices.test.ts`).
 
 A notice that arrives after a page has drawn slides in over the top of the content rather than
 pushing it down (1.6, rule 3), and only fades as it goes. While it shows, the page's scroll area

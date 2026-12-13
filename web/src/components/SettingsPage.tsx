@@ -1,6 +1,6 @@
 import { CircleAlert, Plus } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -203,9 +203,8 @@ function VersionSection({ step }: { step: number }) {
       {error && (
         <Alert variant="destructive" role="alert">
           <CircleAlert />
-          <AlertDescription>
-            Can't read the version: {error}. Reload Settings to try again.
-          </AlertDescription>
+          <AlertTitle>Can't read the version</AlertTitle>
+          <AlertDescription>{error}. Reload Settings to try again.</AlertDescription>
         </Alert>
       )}
       {version && (

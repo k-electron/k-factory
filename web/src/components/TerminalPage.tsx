@@ -1,4 +1,11 @@
-import { BookOpen, RotateCcw, SquareTerminal, X } from "lucide-react";
+import {
+  BookOpen,
+  CircleAlert,
+  RotateCcw,
+  Square,
+  SquareTerminal,
+  X,
+} from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -233,23 +240,25 @@ export function TerminalPage({
         />
       )}
       {session?.conversationNotFound && !lostSeen ? (
-        <Alert className="m-2 w-auto">
-          <AlertDescription className="flex items-center justify-between gap-2">
-            {NOT_FOUND_WORDS}
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-8 shrink-0"
-              aria-label="Dismiss"
-              onClick={() => setLostSeen(true)}
-            >
-              <X />
-            </Button>
-          </AlertDescription>
+        <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
+          <CircleAlert />
+          <AlertTitle>A new conversation</AlertTitle>
+          <AlertDescription>{NOT_FOUND_WORDS}</AlertDescription>
+          {/* The one dismiss control (design language 3.2): an X at the target size. */}
+          <Button
+            size="icon"
+            variant="ghost"
+            className="absolute top-1 right-1 size-9 pointer-coarse:size-11"
+            aria-label="Dismiss"
+            onClick={() => setLostSeen(true)}
+          >
+            <X />
+          </Button>
         </Alert>
       ) : null}
       {exited && !ended ? (
         <Alert className="m-2 w-auto">
+          <RotateCcw />
           <AlertTitle>Claude Code has exited</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
             {ending ? endingWords(ending) : null} Its last words stay below until you
@@ -272,6 +281,7 @@ export function TerminalPage({
       ) : null}
       {ending?.kind === "stopped" ? (
         <Alert className="m-2 w-auto">
+          <RotateCcw />
           <AlertTitle>This Session stopped</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
             {endingWords(ending)}
@@ -280,6 +290,7 @@ export function TerminalPage({
         </Alert>
       ) : ended ? (
         <Alert className="m-2 w-auto">
+          <Square />
           <AlertTitle>This Session has ended</AlertTitle>
           <AlertDescription>
             {ownWorkspace
