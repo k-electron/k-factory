@@ -36,16 +36,9 @@ import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { useAction, useFailureAt } from "../action";
 import { timeWords } from "../ago";
 import { type AppState, api, type Idea, type Workspace } from "../api";
-import { ATTENTION_WORDS } from "../attention";
 import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
-import {
-  canCarryOn,
-  endingWords,
-  NOT_FOUND_WORDS,
-  sessionLabel,
-  useCarryOn,
-} from "../ending";
+import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
@@ -73,7 +66,7 @@ import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
 import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
-import { SessionRow } from "./SessionRow";
+import { SessionBadges, SessionRow } from "./SessionRow";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -152,7 +145,7 @@ function IdeaPanes({
 }
 
 /**
- * The sheet's sections in the job's order (ticket 454, #179): what its agent did, then where it
+ * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did, then where it
  * goes next, its progress, its fields, then the rarer parts. Those there as the sheet opens rise
  * in this order, a stagger step apart.
  */
@@ -745,18 +738,7 @@ function SessionItem({
       <ItemContent className="min-w-0">
         {/* On a phone the badges and the title wrap, rather than push the sheet wider (ticket 341). */}
         <ListRowTitle className="flex-wrap">
-          <Badge variant={state === "stopped" ? "outline" : "secondary"}>
-            {sessionLabel(session)}
-          </Badge>
-          {session?.attention && newest ? (
-            <Badge
-              variant="outline"
-              className="border-status-attention text-status-attention"
-            >
-              {ATTENTION_WORDS[session.attention]}
-            </Badge>
-          ) : null}
-          {session?.finished && newest ? <Badge variant="outline">Finished</Badge> : null}
+          <SessionBadges session={session} marks={newest} />
           <span className="min-w-0 max-w-full truncate">
             Session at {placeLabel(stages, open.stageId)}
             {open.carriedOn ? ", carried on" : ""}

@@ -1,4 +1,4 @@
-/** The agent's latest reply, as the Idea sheet's Session row shows it (ticket 454, #179). */
+/** The agent's latest reply, as the Idea sheet's Session row shows it (ticket 454, ticket 179). */
 import { useEffect, useState } from "react";
 import type { Session } from "../../src/shared/api.ts";
 import type { TranscriptPage } from "../../src/shared/transcript.ts";
@@ -43,6 +43,7 @@ export function useLatestReply(session: Session): LatestReply {
     session.context,
   ]);
   useEffect(() => {
+    // `changed` only says when to read again; the read needs nothing from it.
     void changed;
     let current = true;
     api.transcript(session.id).then(

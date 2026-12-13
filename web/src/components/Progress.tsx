@@ -1,5 +1,5 @@
 import { ChevronRight, Lock } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -39,7 +39,7 @@ export function Progress({
   /** Opens a Child Idea's sheet. */
   onOpenIdea: (ideaId: string) => void;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }) {
   const count = ticketCount(idea.tickets);
   return (
@@ -51,7 +51,7 @@ export function Progress({
       ) : null}
       {idea.children.total > 0 || childIdeas.length > 0 ? (
         // The count is GitHub's, every child under the Issue; the rows are those on the board,
-        // since a child closed before the board read it never became an Idea (#91).
+        // since a child closed before the board read it never became an Idea (ticket 91).
         <Fold
           fold="children"
           name="Children"

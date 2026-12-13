@@ -130,7 +130,7 @@ test("each failed save says why under its own field, and keeps what was typed", 
   await expect(sheet.getByLabel("Issue")).toHaveValue("owner/repo#7");
 });
 
-test("a failed Close Session from the Idea's History says why", async ({ page }) => {
+test("a failed Close Session from the Idea's Session row says why", async ({ page }) => {
   const idea = await h.api<{ id: string }>(
     "POST",
     `/api/workspaces/${workspaceId}/ideas`,
