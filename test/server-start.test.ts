@@ -26,6 +26,7 @@ test("on a database a newer version wrote, the server says why in one message an
       ...process.env,
       K_FACTORY_DATA_DIR: dir,
       K_FACTORY_PORT: "0",
+      K_FACTORY_ALLOWED_LOGIN: "someone@example.com",
       K_FACTORY_TMUX_SOCKET: `kf-start-${process.pid}`,
     },
   });
