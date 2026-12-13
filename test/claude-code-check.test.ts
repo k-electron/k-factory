@@ -9,9 +9,8 @@ import {
   refusal,
   report,
   skillsIn,
-  versionOf,
 } from "../scripts/claude-code-check-lib.ts";
-import { CLAUDE_CODE_INPUTS } from "../src/server/claude-code.ts";
+import { CLAUDE_CODE_INPUTS, versionOf } from "../src/server/claude-code.ts";
 
 /**
  * Ticket 412 (spec 410, ADR 0053): CI checks the pinned Claude Code accepts every input on the

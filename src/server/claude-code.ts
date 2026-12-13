@@ -57,5 +57,10 @@ export const CLAUDE_CODE_INPUTS = {
   ],
 } as const;
 
+/** The version `claude --version` printed, or null. */
+export function versionOf(output: string): string | null {
+  return output.match(/^(\d+\.\d+\.\d+)/m)?.[1] ?? null;
+}
+
 /** Matt Pocock's plugin, which holds those skills, as docs/setup.md installs it. */
 export const SKILLS_PLUGIN = "mattpocock-skills@claude-plugins-official";

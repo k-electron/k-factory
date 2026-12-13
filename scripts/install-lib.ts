@@ -3,8 +3,7 @@
 // are tested on any machine (test/install-lib.test.ts).
 import { accessSync, constants, statSync } from "node:fs";
 import { join } from "node:path";
-import { CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
-import { versionOf } from "./claude-code-check-lib.ts";
+import { CLAUDE_CODE_VERSION, versionOf } from "../src/server/claude-code.ts";
 
 export const SERVER_LABEL = "com.k-factory.server";
 export const UPDATE_LABEL = "com.k-factory.update";

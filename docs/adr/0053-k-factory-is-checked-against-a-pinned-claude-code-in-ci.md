@@ -1,6 +1,6 @@
 # 53. k-factory is checked against a pinned Claude Code in CI, from one list of what it relies on
 
-Spec #410, grill `docs/grills/2026-12-13-claude-code-pin.md`, issue #388. Every Session rests on
+Amends ADR 0051: the blast-radius plan picks one more job. Spec #410, grill `docs/grills/2026-12-13-claude-code-pin.md`, issue #388. Every Session rests on
 what the real Claude Code accepts (ADRs 0006, 0020, 0027, 0037), but every test drives the
 stand-in `claude`, and nothing told the build when the stand-in accepted something the real
 program doesn't. #2 still listed `--advisor` as unchecked on the Host.
