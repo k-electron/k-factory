@@ -1,8 +1,9 @@
-import { useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Item } from "@/components/ui/item";
 import { SPECIMEN_SECTIONS } from "../designLanguage";
+import { useGlide } from "../glide";
 import { type PartSections, sectionsByPart, sectionsMatching } from "../pageSections";
 import { SectionLink } from "./DesignSpecimen";
 
@@ -13,12 +14,15 @@ export const INDEX_ID = "sections";
  * The Design page's Sections index (ticket 266): every section a row under its part, each a
  * link to its address, read from the page's own list. The Owner comes for one section, usually
  * by its number, so a filter above the rows narrows them by number or name (design language 2,
- * "Going into one of many things"; 3.11). The rows keep a fixed region, so filtering moves
- * nothing below (1.6, rule 3). Nothing takes the focus by itself, so a phone's keyboard stays
+ * "Going into one of many things"; 3.11). The rows flow with the page, every one its full height,
+ * since vertical scroll is the page's (2.4, issue 398): a filter shortens the index, and what was
+ * below glides up from where it was, so nothing jumps (1.6, rules 3 and 4). `page` holds the
+ * index and the parts below it. Nothing takes the focus by itself, so a phone's keyboard stays
  * down.
  */
-export function DesignIndex() {
+export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
   const [filter, setFilter] = useState("");
+  useGlide(page);
   const filterId = useId();
   const parts = sectionsByPart(sectionsMatching(SPECIMEN_SECTIONS, filter));
   return (
@@ -42,9 +46,9 @@ export function DesignIndex() {
           onChange={(event) => setFilter(event.target.value)}
         />
       </Field>
-      <div className="h-72 overflow-y-auto overscroll-contain rounded-md border p-1">
+      <div data-glide="index" className="rounded-md border p-1">
         {parts.length === 0 ? (
-          <p className="p-3 text-muted-foreground text-sm">
+          <p data-glide="index:none" className="p-3 text-muted-foreground text-sm">
             No sections match “{filter.trim()}”.
           </p>
         ) : (
@@ -59,13 +63,13 @@ export function DesignIndex() {
 function Part({ part }: { part: PartSections }) {
   const id = useId();
   return (
-    <div>
+    <div data-glide={`index:${part.number}`}>
       <p id={id} className="px-2 pt-2 pb-1 font-medium text-muted-foreground text-xs">
         {part.number}. {part.name}
       </p>
       <ul aria-labelledby={id} className="flex flex-col">
         {part.sections.map((section) => (
-          <li key={section.number}>
+          <li key={section.number} data-glide={`index:${section.number}`}>
             <Item
               asChild
               size="sm"

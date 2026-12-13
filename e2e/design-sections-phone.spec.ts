@@ -142,18 +142,57 @@ test("choosing 3.2 in the Sections index brings it into view and puts it in the 
   });
 });
 
-test("a filter that matches nothing says so, and keeps the page where it is", async ({
+test("a filter that matches nothing says so, keeps its field in place, and the page below glides up", async ({
   page,
 }) => {
+  // Issue 398: the index flows with the page, so a filter shortens it; what was below slides up
+  // by transform rather than jumping (design language 1.6, rules 3 and 4).
   await openDesign(page);
   const filter = index(page).getByRole("textbox", { name: "Filter" });
   const below = page.getByRole("heading", { level: 2, name: "1. Foundations" });
+  const field = await filter.boundingBox();
   const before = await below.boundingBox();
   const shift = await shiftDuring(page, () => filter.fill("toast"));
   await expect(index(page)).toContainText("No sections match “toast”.");
   await expect(index(page).getByRole("link")).toHaveCount(0);
   expect(shift).toBeLessThan(0.001);
-  expect((await below.boundingBox())?.y).toBe(before?.y);
+  expect((await filter.boundingBox())?.y).toBe(field?.y);
+  expect((await below.boundingBox())?.y ?? 0).toBeLessThan((before?.y ?? 0) - 200);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("the Sections index flows with the page: no scroller of its own, every row whole, and a swipe on it moves the page", async ({
+  page,
+}) => {
+  // Issue 398 (design language 2.4): vertical scroll belongs to the page.
+  await openDesign(page);
+  const nav = index(page);
+  expect(
+    await nav.evaluate((el) =>
+      [el, ...el.querySelectorAll("*")].some(
+        (each) =>
+          /auto|scroll/.test(getComputedStyle(each).overflowY) &&
+          each.scrollHeight > each.clientHeight,
+      ),
+    ),
+  ).toBe(false);
+  const box = await nav.boundingBox();
+  for (const row of await nav.getByRole("link").all()) {
+    const at = await row.boundingBox();
+    expect(at?.y ?? 0).toBeGreaterThanOrEqual(box?.y ?? 0);
+    expect((at?.y ?? 0) + (at?.height ?? 0)).toBeLessThanOrEqual(
+      (box?.y ?? 0) + (box?.height ?? 0) + 0.5,
+    );
+  }
+  const main = page.getByRole("main");
+  const rows = nav.getByRole("list").first();
+  const rowsAt = await rows.boundingBox();
+  await page.mouse.move(
+    (rowsAt?.x ?? 0) + (rowsAt?.width ?? 0) / 2,
+    (rowsAt?.y ?? 0) + 40,
+  );
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
 });
 
 test("Back after going to sections leaves the Design page in one step, as Up does", async ({
