@@ -76,7 +76,7 @@ Steps 1 to 3 repeat for each turn.
 | 2         | 3       | Send                            | 4: the bubble fades in at the end and the list glides to it; Claude Code's items rise in                | The Owner's words go from the field to their bubble  | Same                                                                                      |
 | 3         | 1       | Claude Code's turn ends         | 4: each item rises in as it lands; the Live light rests (#354)                                          | The conversation                                     | The Live light keeps travelling                                                           |
 | 3         | 3       | Answer in terminal, on a dialog | 5: a view change to the terminal, keys there (Storyboard 3, step 3), then the view switch back (rule 5) | The TopBar, with its title and Waiting icon          |                                                                                           |
-| 1         | 4       | Up                              | 5: back; the sheet opens over the board                                                                 | The TopBar's title carries back to the sheet's title | Up (labelled Back) to the sheet over its board (#400); the title doesn't carry yet (#262) |
+| 1         | 4       | Up                              | 5: back; the board crosses over, then the sheet slides up over it at `open` (#422)                      | The TopBar's title carries back to the sheet's title | Up (labelled Back) to the sheet over its board (#400); the title doesn't carry yet (#262) |
 
 **One thread:** the Idea's chip face stays in the TopBar from the first turn to the last, and the
 Owner's words stay theirs from the field to the bubble; on the way out the title carries back to
@@ -109,14 +109,13 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 | 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
 | 1, 2  | The view switch icon-only in the TopBar's corner; the title cut short                    | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
 | 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
-| 1→4   | Up draws the board and the sheet in one frame of 140 to 255 ms                           | Up crosses over with no frame blocking 100 ms (§1.6)                             | #422       |
 | 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
 | 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
 
 ## The walk
 
-`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns, at
-5 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
+`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns and
+the way out to the sheet, at 6 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
 taps the Compose field, types a reply (typing is no tap) and Sends it (2); the stand-in then asks
 a question with options, answered by Answer in terminal, Enter on the recommended first option
 and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
@@ -125,6 +124,7 @@ light and dark under the test output folder, never the repo. On a 390 px phone i
 the Pixel 7 the row fits.
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
-the Session's Terminal view with Spec's Prompt: 2 taps) walks as built but fails §1.6 there: Up
-draws the board and the sheet in one frame of 140 to 255 ms (#422), and the sheet redrew for the
-new Stage as the Move left it (#419). It joins the walk once both close.
+the Session's Terminal view with Spec's Prompt: 2 taps) is walked as far as the sheet, whose first
+Route is its one default (1): the board crosses over first and the sheet slides up over it once
+it has, so no frame blocks 100 ms (#422). The Route joins the walk once the sheet holds still as
+the Move leaves it (#419).
