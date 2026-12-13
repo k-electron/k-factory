@@ -24,6 +24,10 @@
   animation in words, and nothing ran it until the push's blast-radius plan did; the note was
   reworded, the scan left as it is.
 
+- GitHub's first run failed the walk once at Home: it read the first screen's default actions as
+  the heading showed, before the TopBar drew `+ Workspace`. A step now waits for its primary
+  before it is judged, shown by a helper test with a primary that arrives late.
+
 **What review found**
 
 - Standards: the Design page named its three parts again beside `SPECIMEN_PARTS` (fixed); a
