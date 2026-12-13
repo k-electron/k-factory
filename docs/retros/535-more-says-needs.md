@@ -18,6 +18,15 @@ test pins the sum, the e2e test pins what the Owner sees at 390 px.
 **What went badly:** ticket 499's tests ran only at the Pixel's 412 px, so the narrower phone the
 Owner carries wasn't tried until the iPhone project ran them.
 
+**What review found** (two passes, one after the other, each from a fresh read of the diff)
+
+- Standards: `flowTabs`' comment ran past 100 columns and `web/src` said "issue 535" where the
+  code names tickets as "ticket N"; both fixed. More's width feeds back into what fits, which can
+  settle either way when a Bell's tab only just fits; both states are stable and each keeps the
+  Bell in sight, so no loop. No Fowler smell added: the sum sits beside the split it sums.
+- Spec: both criteria met. With PR #511 merged, the needs-you test runs on the iPhone again,
+  untagged, at the Pixel's 412 px (the width it is about), and the new test covers 390 px.
+
 **UX drift:** the design language's More paragraph now says when More carries words.
 
 **Way through:** no step added; the Bell is seen on the board's first screen without a tap.
