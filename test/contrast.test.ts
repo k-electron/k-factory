@@ -85,7 +85,10 @@ function contrast(one: string, other: string): number {
 
 const FLOWS = FLOW_COLORS.map((color) => `--flow-${color}`);
 const MARKERS = ["--status-live", "--status-attention"];
-/** Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included. */
+/**
+ * Every surface a Flow's line or dot, or a marker, is drawn on, hovered and dragged included, and
+ * the shades what floats and what sits in a well or band stand on (ticket 283).
+ */
 const SURFACES = [
   "--background",
   "--card",
@@ -93,6 +96,9 @@ const SURFACES = [
   "--popover",
   "--secondary",
   "--accent",
+  "--shade-inset",
+  "--shade-band",
+  "--shade-raised",
 ];
 /** Where words sit: pages, cards, Sheets and Dialogs. */
 const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover"];
