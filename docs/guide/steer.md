@@ -1,0 +1,50 @@
+# Steer
+
+Move an Idea to its next Stage, or start one. You do it daily; a Move never needs confirming,
+because a Move back undoes it.
+
+## Read the Metro lines
+
+Each Flow is one of Matt Pocock's flows, drawn as a **Metro line** in its own colour: its Stages
+as stops in order, then **Done**. On a phone the board shows one line at a time; the tabs above
+it switch lines and say how many Ideas each has.
+
+- An arc beside the line is a Route that skips a stop or goes back; a back one is dashed.
+- A Stage on several Flows, like Review, is an interchange: an Idea keeps its Flow through it.
+- The board opens on the Flow an Idea last moved to.
+
+## Take a Route
+
+<img alt="An Idea's sheet on a phone at the Review stage: Merged to Retro in blue at the top, Continues the running Session under it, and Changes requested to Build below" src="../screenshots/routes-light.png" width="300">
+
+1. Tap the Idea's chip. The top of its sheet offers its Stage's **Routes**, the usual next one
+   in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send it back.
+2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
+   not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
+   under a Route says which.
+
+Routes are offered first, but any Move is allowed. The History keeps the Route's name.
+
+## Move to any Stage
+
+1. In the sheet, open **Stage** and pick any Stage, or **Done**.
+2. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
+
+## Drag a chip
+
+- **On a phone**, press and hold a chip until it lifts, then drag it to a stop and let go. The
+  stops it can reach light up. A quick swipe moves nothing, and a short tap opens the sheet.
+- **With a keyboard**, focus a chip, press Space to pick it up, the arrow keys to go stop to
+  stop, and Space to drop it; Escape puts it back. A screen reader hears what each drop would
+  do.
+- Dropping a chip on the **Idea queue** takes it back off the Pipeline.
+
+## Finish an Idea
+
+1. From any Stage, pick **Done** in the Stage picker, or take a Route to Done, like Retro's.
+2. If the Idea still has a running Session, k-factory asks first:
+   - **Finish** leaves the Session running, marked **Finished**.
+   - **Stop its Sessions** stops them too. A later Move can still continue the conversation.
+   - **Cancel** changes nothing.
+3. The Idea leaves the line for **Done**, folded at its end with a count: tap it to see them.
+   Its Issue is closed as completed, and it keeps its History. A Move brings it back.
