@@ -37,11 +37,8 @@ test("a Stopped Session's row in the Idea's History carries on too, and the old 
 }) => {
   await openGrillSession(h, page);
   await h.tmux.killServer();
+  // Up from the Session opens its Idea's sheet (ticket 400).
   await page.getByRole("button", { name: "Back" }).click();
-  await page
-    .getByRole("region", { name: "Grill" })
-    .getByRole("button", { name: "Dark mode", exact: true })
-    .click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem").last()).toContainText("Stopped");
   await expect(history).toContainText("tmux or the Host went away");
@@ -50,10 +47,6 @@ test("a Stopped Session's row in the Idea's History carries on too, and the old 
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
   await page.getByRole("button", { name: "Back" }).click();
-  await page
-    .getByRole("region", { name: "Grill" })
-    .getByRole("button", { name: "Dark mode", exact: true })
-    .click();
   await expect(history.getByRole("listitem").nth(-2)).toContainText("Closed");
   await expect(history.getByRole("listitem").last()).toContainText("Running");
 });
