@@ -119,7 +119,7 @@ export function MetroLine({
 /** How many Ideas sit at a stop, or on a line. */
 export function StopCount({ count }: { count: number }) {
   return (
-    <Badge variant="secondary" className="h-5 min-w-5 px-1 text-xs">
+    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs leading-none">
       {count}
     </Badge>
   );
