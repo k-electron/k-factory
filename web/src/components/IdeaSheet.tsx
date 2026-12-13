@@ -505,7 +505,7 @@ function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
 function NotAppliedNote({ idea }: { idea: Idea }) {
   const dismissing = useAction();
   return (
-    <Alert variant="destructive">
+    <Alert variant="attention" role="status">
       <TriangleAlert />
       <AlertDescription className="gap-2">
         {idea.notApplied.map((edit) => {
