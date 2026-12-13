@@ -50,14 +50,13 @@ the phone specs run only in Chromium on a Pixel 7.
    under 9 minutes (today about 6.5). The first full run on this ticket's PR measures it; the PR
    says what it took.
 5. **How is WebKit provided without routing around the proxy?** On GitHub, Playwright
-   downloads it from its own CDN, as it does Chromium, cached on the lockfile, now in a cache of
-   its own per browser, so the e2e shards fetch only Chromium. Locally, `pnpm
+   downloads it from its own CDN, as it does Chromium, cached on the lockfile, in the cache the
+   e2e shards already use for both browsers. Locally, `pnpm
    test:e2e:install` as before; a checkout without WebKit runs the rest and says so, outside CI.
-6. **And the system libraries WebKit needs?** **(call)** From Ubuntu's apt, through
-   `scripts/browser-install.ts`, which refreshes apt's lists, warns and goes on when a source
-   fails (#489), asks Playwright which of the browser's packages are missing, installs only
-   those, then installs the browser. A failing Ubuntu source still fails the job, at the install,
-   with apt's own error. The e2e shards use it too, which closes #489.
+6. **And the system libraries WebKit needs?** From Ubuntu's apt, the way the e2e shards get
+   them: `scripts/ci-apt-sources.sh` sets aside every source but Ubuntu's own (#489, closed by
+   #507), then `pnpm test:e2e:install --with-deps --only-shell`. This PR first carried its own
+   installer for #489; #507 landed first and this one took it.
 7. **What about a spec that can't run in WebKit?** It is tagged `@chromium-only` with its reason,
    through `chromiumOnly(why)` from `e2e/engines.ts`, and the `iphone` project leaves tagged
    tests out. The reason is required, so a tag can't be added without one. A failure that is
