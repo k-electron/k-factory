@@ -55,13 +55,14 @@ describe("the terminal's font comes from --font-mono (design language 1.2, ADR 0
   });
 });
 
-describe("dialogs dim the page with one overlay token (design language 1.1)", () => {
+describe("overlays dim the page with one overlay token (design language 1.1)", () => {
   it("the token is today's dim, black at 50%", () => {
     expect(CSS).toMatch(/--overlay:\s*rgb\(0 0 0 \/ 0\.5\);/);
     expect(CSS).toMatch(/--color-overlay:\s*var\(--overlay\);/);
   });
 
-  for (const file of ["dialog.tsx", "alert-dialog.tsx"]) {
+  // The Sheet and the phone's Drawer take it too, now that ticket 404's Drawer is in.
+  for (const file of ["dialog.tsx", "alert-dialog.tsx", "sheet.tsx", "drawer.tsx"]) {
     it(`${file}'s overlay uses it`, () => {
       const source = read("components", "ui", file);
       expect(source).toMatch(/-overlay"[\s\S]*?bg-overlay\b/);
