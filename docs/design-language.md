@@ -123,6 +123,10 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   | `shade-band`   | A sheet's header, a group's ground | `bgColor-muted`                                                                                                     |
   | `shade-raised` | An elevated surface's face         | Light: `bgColor-default`, the card. Dark: a step lighter than the surface it stands on, from Primer's neutral scale |
 
+  The three shades differ in both Appearances. Where two of Primer's named backgrounds come to
+  one value (`bgColor-muted` and `overlay-bgColor` in dark), the shade takes the next step of
+  Primer's neutral scale in the same direction, so a band and a raised face never look alike.
+
 - **Depth keeps every rule it sits inside:**
   - **Edges:** a border that shows a control's edge stays, at 3:1 against the surface beside it.
     A shadow adds depth and never replaces a border.
