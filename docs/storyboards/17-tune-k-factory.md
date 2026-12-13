@@ -56,7 +56,7 @@ item and then on the whole page.
 | Actions beside it   | `Show the design language`, an outline Button to the Design page (Intent 18)                                                                                                 | Same: `Show the design language`, outline, going to a place (Intent 18)                                                                                                                                                                                                    |
 | Way back            | Up to Home                                                                                                                                                                   | Same                                                                                                                                                                                                                                                                       |
 | Decoration          | None beyond the first draw's rise                                                                                                                                            | None: Settings stays dense (§3.12)                                                                                                                                                                                                                                         |
-| Elevation and shade | The picked Appearance on `accent` with the outline's `input` border, no `foreground` one (#441)                                                                              | None; the picked Appearance is Selected (`accent` with a `foreground` border, §1.1), never raised. A failed Update in the Version is a status Alert inside it, flat (§3.10)                                                                                                |
+| Elevation and shade | The picked Appearance Selected: `accent` with a `foreground` border (ticket 441)                                                                                             | None; the picked Appearance is Selected (`accent` with a `foreground` border, §1.1), never raised. A failed Update in the Version is a status Alert inside it, flat (§3.10)                                                                                                |
 
 ## The moves
 
@@ -95,13 +95,12 @@ a failed Update, the notice brings the Owner there in one tap.
 
 ## Gaps
 
-| Step | As built                                                      | As designed                                                                                 | Ticket |
-| ---- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
-| 1    | A failed Update shows only in Settings                        | Home's notice with See the Update                                                           | #176   |
-| 2, 3 | Appearance and Version three screens down one page            | The k-factory tab, Appearance and Version in its first screen; the Device remembers the tab | #359   |
-| 1    | A failed Update's notice drawn in the attention colour        | Danger, `role="alert"`                                                                      | #176   |
-| 3    | The picked Appearance on `accent` with no `foreground` border | `accent` with a `foreground` border                                                         | #441   |
-| 3    | An Appearance switch's parts may fade on their own            | One View Transition, page and terminal together                                             | #192   |
+| Step | As built                                               | As designed                                                                                 | Ticket |
+| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------ |
+| 1    | A failed Update shows only in Settings                 | Home's notice with See the Update                                                           | #176   |
+| 2, 3 | Appearance and Version three screens down one page     | The k-factory tab, Appearance and Version in its first screen; the Device remembers the tab | #359   |
+| 1    | A failed Update's notice drawn in the attention colour | Danger, `role="alert"`                                                                      | #176   |
+| 3    | An Appearance switch's parts may fade on their own     | One View Transition, page and terminal together                                             | #192   |
 
 ## The walk
 
