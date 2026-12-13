@@ -142,12 +142,11 @@ test("with twelve Flows and four holding work, the tabs don't scroll sideways", 
     });
   });
   await page.goto(`${h.base}/w/${workspace}`);
-  await expect(page.getByRole("tab", { name: /^Grill/ })).toBeVisible();
-  expect(await scrollsSideways(page)).toBe(false);
-  expect(await allInView(page)).toBe(true);
   // Three fit beside More: Small, shown as it moved last, Grill, the busiest, and Wayfinder,
   // ahead of Decide by the board's order; Decide waits under More with its count.
   await expect.poll(() => tabNames(page)).toEqual(["Grill", "Small", "Wayfinder"]);
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await allInView(page)).toBe(true);
   await page.getByRole("button", { name: "More Flows" }).click();
   await expect(page.getByRole("menuitem")).toHaveCount(9);
   await expect(page.getByRole("menuitem", { name: /^Decide/ })).toHaveText(/Decide\s*1/);

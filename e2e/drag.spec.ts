@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { showFlow } from "./flows.ts";
 
 /**
  * #96: Idea chips are dragged along the Metro lines, by mouse on a wide screen and by a long
@@ -213,7 +214,7 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   test.skip(!isMobile, "by touch on a phone");
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
-  await page.getByRole("tab", { name: /Diagnose/ }).click();
+  await showFlow(page, "Diagnose");
   const line = page.getByRole("tabpanel");
   await touchDrag(page, chip(page), pill(line, "Diagnose"), 600, "Start Diagnose");
   const diagnose = await flowNamed("Diagnose");
