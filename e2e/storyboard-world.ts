@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import type { Harness } from "../test/harness.ts";
@@ -106,4 +106,11 @@ export async function alphaAndBeta(h: Harness): Promise<string> {
     )
     .toBe("waiting");
   return session;
+}
+
+/** Puts `/setup-matt-pocock-skills` among the Owner's own skills on the Host, as on the walk's. */
+export function installSetupSkill(h: Harness): void {
+  const folder = join(h.claudeConfigDir, "skills", "setup-matt-pocock-skills");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "SKILL.md"), "---\nname: setup-matt-pocock-skills\n---\n");
 }

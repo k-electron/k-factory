@@ -103,6 +103,7 @@ a failed Update, the notice brings the Owner there in one tap.
 
 ## The walk
 
-`e2e/storyboard-17-tune-k-factory.spec.ts` (#292) walks it from Home on a 390 px phone in WebKit
-and Chromium: an Appearance at 3 taps on a fresh Device, the Version at 2, and saves each step's
-picture, light and dark, in the test output folder, never the repo.
+`e2e/storyboard-17-tune-k-factory.spec.ts` (#292) walks picking an Appearance as built on a phone,
+light and dark: Home's Settings, Appearance three screens down the one page (#359), and Dark. 2
+taps, each move held to §1.6. It saves a picture of each step, light and dark, in the test output
+folder, never the repo. The gap tickets move it to the steps as designed as they build them.
