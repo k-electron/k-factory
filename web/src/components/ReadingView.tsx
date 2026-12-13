@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { type RefObject, useEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -101,6 +102,7 @@ export function ReadingView({
           ) : null}
           {notice ? (
             <Alert>
+              <CircleAlert />
               <AlertTitle>{notice.title}</AlertTitle>
               <AlertDescription>{notice.description}</AlertDescription>
             </Alert>
