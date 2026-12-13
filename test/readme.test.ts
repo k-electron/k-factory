@@ -12,7 +12,9 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { description: s
 
 /** The lines of every fenced `sh` block in `markdown`, comments and blank lines left out. */
 function commands(markdown: string): string[] {
-  const blocks = [...markdown.matchAll(/^ *```sh\n([\s\S]*?)^ *```/gm)].map((m) => m[1]);
+  const blocks = [...markdown.matchAll(/^ *```sh\n([\s\S]*?)^ *```/gm)].map(
+    (m) => m[1] ?? "",
+  );
   return blocks
     .flatMap((block) => block.split("\n"))
     .map((line) => line.trim())
@@ -58,7 +60,7 @@ describe("the README", () => {
   });
 
   test("names hosts only as placeholders", () => {
-    const hosts = [...readme.matchAll(/https:\/\/([^/\s)"'>]+)/g)].map((m) => m[1]);
+    const hosts = [...readme.matchAll(/https:\/\/([^/\s)"'>]+)/g)].map((m) => m[1] ?? "");
     const real = hosts.filter(
       (host) => host.includes(".ts.net") && host !== "<your-host>.<tailnet>.ts.net:8443",
     );
