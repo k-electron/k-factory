@@ -49,7 +49,7 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
-import type { IssueOutcome } from "./github.ts";
+import type { IssueOutcome, IssueRef } from "./github.ts";
 import type { PlanReading } from "./meters.ts";
 import { stageLabel } from "./stage-label.ts";
 
@@ -331,6 +331,16 @@ Open the tickets as sub-issues of {{issue}}.'
     WHEN 'Research' THEN 'A question reading up answers'
     WHEN 'Decide' THEN 'One decision of a map, grilled on its own'
     ELSE '' END;
+  `,
+  `
+  -- The Issue of a deleted Idea, kept until GitHub has closed it (ticket 332), so a close that
+  -- failed, or a restart before it ran, doesn't let the next sync bring the Idea back.
+  CREATE TABLE retired_issues (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    folder       TEXT NOT NULL,
+    number       INTEGER NOT NULL,
+    PRIMARY KEY (folder, number)
+  );
   `,
 ];
 
@@ -1596,6 +1606,30 @@ export class Store {
       .prepare("UPDATE ideas SET parent_id = NULL, waiting_on = '[]' WHERE parent_id = ?")
       .run(id);
     this.db.prepare("DELETE FROM ideas WHERE id = ?").run(id);
+  }
+
+  // --- Retired Issues ---
+
+  /** Keeps the Issue of a deleted Idea in the Workspace until `forgetRetiredIssue` (ticket 332). */
+  retireIssue(workspaceId: string, issue: IssueRef): void {
+    this.db
+      .prepare(
+        "INSERT OR IGNORE INTO retired_issues (workspace_id, folder, number) VALUES (?, ?, ?)",
+      )
+      .run(workspaceId, issue.folder, issue.number);
+  }
+
+  /** The Workspace's Issues of deleted Ideas that GitHub hasn't closed yet. */
+  retiredIssues(workspaceId: string): IssueRef[] {
+    return this.db
+      .prepare("SELECT folder, number FROM retired_issues WHERE workspace_id = ?")
+      .all(workspaceId) as unknown as IssueRef[];
+  }
+
+  forgetRetiredIssue(issue: IssueRef): void {
+    this.db
+      .prepare("DELETE FROM retired_issues WHERE folder = ? AND number = ?")
+      .run(issue.folder, issue.number);
   }
 
   // --- Sessions ---

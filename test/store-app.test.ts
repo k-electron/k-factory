@@ -99,6 +99,7 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE sessions_old RENAME TO sessions;
       PRAGMA foreign_keys = ON;`,
   23: "ALTER TABLE flows DROP COLUMN description;",
+  24: "DROP TABLE retired_issues;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
