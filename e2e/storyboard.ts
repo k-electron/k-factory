@@ -71,6 +71,11 @@ export interface Storyboard {
   /** The slug of its Storyboard file, `NN-slug.md`. */
   slug: string;
   /**
+   * The fork of the way through this walk takes, where its Storyboard draws more than one (such
+   * as Storyboard 11's Carry on): each fork is a walk of its own, named by it.
+   */
+  way?: string;
+  /**
    * The address the Owner lands on, where the budget is counted from; or how to read it from the
    * Host once `setup` has run, for a place it made, such as `/w/:id`.
    */
@@ -105,6 +110,10 @@ const slugOf = (name: string) =>
     .replace(/^-|-$/g, "");
 
 const twoDigits = (intent: number) => String(intent).padStart(2, "0");
+
+/** A walk's name, `NN-slug` or `NN-slug-way`: its tests' and its pictures folder's. */
+export const walkName = ({ intent, slug, way }: Storyboard): string =>
+  [twoDigits(intent), slug, ...(way ? [slugOf(way)] : [])].join("-");
 
 function locate(page: Page, target: Target): Locator {
   const scope = target.within
@@ -281,11 +290,12 @@ export async function walk(
 /**
  * Defines the walk of `storyboard`: once in light and once in dark, against a Host of its own,
  * each step pictured under the test output folder as
- * `storyboards/<project>/NN-slug/<step>-<scheme>.png`.
+ * `storyboards/<project>/<walk name>/<step>-<scheme>.png`.
  */
 export function walkStoryboard(storyboard: Storyboard): void {
-  const named = `${twoDigits(storyboard.intent)}-${storyboard.slug}`;
-  test.describe(`Storyboard ${storyboard.intent}`, () => {
+  const named = walkName(storyboard);
+  const way = storyboard.way ? `, ${storyboard.way}` : "";
+  test.describe(`Storyboard ${storyboard.intent}${way}`, () => {
     let h: Harness;
 
     test.beforeEach(async ({ context }) => {
