@@ -176,7 +176,7 @@ function useForgetGoneSessions(state: AppState | undefined, route: Route): void 
 
 /**
  * Drops what this Device keeps for Workspaces and Flows that have gone, their Idea drafts, open
- * Done stops and last looks (#350), whatever page is open (design language 3.9, ticket 185).
+ * Done stops and last looks (ticket 350), whatever page is open (design language 3.9, ticket 185).
  */
 function useForgetGoneWorkspaces(state: AppState | undefined): void {
   const workspaces = state?.workspaces;
