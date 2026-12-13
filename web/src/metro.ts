@@ -5,8 +5,9 @@
  * an earlier Stage a back line. A Route to a Stage off the line is a transfer to another Flow:
  * the Idea's sheet offers it, and it isn't drawn.
  */
-import type { Flow, Idea, Move, Stage } from "../../src/shared/api.ts";
+import type { Flow, Idea, Move, Session, Stage } from "../../src/shared/api.ts";
 import type { FlowColor } from "../../src/shared/pipeline.ts";
+import { needsYouByFlow } from "./attention.ts";
 import { DONE } from "./place.ts";
 
 /** A stop on the line: the Idea queue, a Stage or Done, by its picker value. */
@@ -123,14 +124,21 @@ export function boardLines(
 }
 
 /**
- * Which line a phone's board opens on: the line of the Idea that moved last, of those on a
- * line; else the first line. `moves` are oldest first.
+ * Which line a phone's board opens on: the first line with a Session Waiting, else one with a
+ * Bell, in the board's order (ticket 452); else the line of the Idea that moved last, of those
+ * on a line; else the first line. `moves` are oldest first.
  */
 export function lineToOpen(
   ideas: Idea[],
   moves: Move[],
   lineIds: (string | null)[],
+  sessions: readonly Session[] = [],
 ): string | null {
+  const needs = needsYouByFlow(sessions, ideas);
+  for (const kind of ["waiting", "bell"] as const) {
+    const first = lineIds.find((id) => (needs.get(id)?.[kind] ?? 0) > 0);
+    if (first !== undefined) return first;
+  }
   const flowOf = new Map(ideas.map((idea) => [idea.id, idea.flowId]));
   for (const move of [...moves].reverse()) {
     const flowId = flowOf.get(move.ideaId);
