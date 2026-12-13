@@ -3,10 +3,13 @@ import { dirname, join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { pickFolder } from "./folders.ts";
+import { longestBlockDuring, outsideTheRule, recorded, recordMotion } from "./motion.ts";
 
 /**
  * Ticket 402 (spec #173): Workspace settings is a sheet at `/w/:id/settings` (Storyboard 15,
- * step 2), and the phone's Back closes the New Workspace Dialog (Storyboard 14, step 2).
+ * step 2), and the phone's Back closes the New Workspace Dialog (Storyboard 14, step 2). Ticket
+ * 430: the sheet slides up with no frame blocking 100 ms, its Stages' Launch option Selects drawn
+ * without their lists until each opens.
  */
 
 let h: Harness;
@@ -14,6 +17,7 @@ let h: Harness;
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+  await recordMotion(context);
 });
 
 test.afterEach(async () => {
@@ -133,4 +137,80 @@ test("Create lands the board once, even while the page change is still drawing",
   await expect(
     page.getByRole("button", { name: "Workspace", exact: true }),
   ).toBeVisible();
+});
+
+test("Create's board takes the Dialog's one entry, though Home draws again while it crosses over", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  mkdirSync(join(dirname(h.project), "beta"));
+  await page.goto(`${h.base}/w/${id}`);
+  await page.goto(h.base);
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await pickFolder(newWorkspace(page), "beta");
+  // A crossover whose old page takes a while to capture, as under load: Home is still drawn,
+  // and draws again when the state changes, while its board waits to cross over.
+  await page.evaluate(() => {
+    const cross = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: () => void) =>
+      cross(async () => {
+        await new Promise((done) => setTimeout(done, 1500));
+        update();
+      })) as typeof document.startViewTransition;
+  });
+  const entries = await historyLength(page);
+
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+$/);
+  // The state changes while the crossover waits, so Home draws again.
+  await h.api("POST", `/api/workspaces/${id}/ideas`, { title: "Drawn again" });
+  await expect(page.locator("html[data-page-move]")).toHaveCount(0, { timeout: 10_000 });
+
+  expect(
+    await historyLength(page),
+    "the board took the Dialog's entry, adding none",
+  ).toBe(entries);
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/`);
+});
+
+test("opening Workspace settings over the seeded Stages blocks no frame for 100 ms", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  expect((await h.state()).stages.length).toBeGreaterThanOrEqual(14);
+  await page.goto(`${h.base}/w/${id}`);
+  await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
+
+  const blocked = await longestBlockDuring(page, async () => {
+    await page.getByRole("button", { name: "Workspace settings" }).tap();
+    await expect(settingsSheet(page)).toBeVisible();
+  });
+
+  expect(blocked, "no frame of the sheet's opening blocks 100 ms").toBeLessThan(100);
+  expect(outsideTheRule(await recorded(page))).toEqual([]);
+});
+
+test("a Stage's Override shows the Pipeline's value until one is chosen, and saves the choice", async ({
+  page,
+}) => {
+  const id = await workspaceId();
+  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+  await page.goto(`${h.base}/w/${id}/settings`);
+  const model = settingsSheet(page).locator(`#override-${grill?.id}-model`);
+  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+
+  await model.click();
+  await page.getByRole("option", { name: "haiku", exact: true }).click();
+
+  await expect(model).toHaveText("haiku");
+  await expect
+    .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
+    .toEqual({ [grill?.id ?? ""]: { model: "haiku" } });
+  await model.click();
+  await page.getByRole("option", { name: `Global (${grill?.launch.model})` }).click();
+  await expect(model).toHaveText(`Global (${grill?.launch.model})`);
+  await expect
+    .poll(async () => (await h.state()).workspaces.find((w) => w.id === id)?.overrides)
+    .toEqual({});
 });

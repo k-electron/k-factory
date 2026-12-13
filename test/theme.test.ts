@@ -142,3 +142,27 @@ describe("depth comes from the elevation tokens", () => {
     });
   }
 });
+
+/**
+ * Ticket 474 (#182, design language 1.1): danger means work failed or stopped. Its words are
+ * `status-danger` (Primer's fgColor-danger); `destructive` is a fill, too weak as text in light.
+ * A notice drawn in danger is failing work, the one thing announced as an alert (3.2), so a
+ * warning drawn in danger, which would be announced politely, can't pass.
+ */
+describe("danger is for work that failed or stopped", () => {
+  const everywhere = (pattern: RegExp) => matching(pattern, sourceFiles(WEB, /\.tsx?$/));
+
+  it("no web source, components/ui included, writes words in the destructive fill", () => {
+    expect(everywhere(/(?<![\w-])text-destructive\b/)).toEqual([]);
+  });
+
+  it("a notice drawn in danger is announced as an alert", () => {
+    const found = sourceFiles(WEB, /\.tsx$/).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<Alert\b[^>]*>/g)]
+        .map(([tag]) => tag)
+        .filter((tag) => /variant="destructive"/.test(tag) && !/role="alert"/.test(tag))
+        .map((tag) => `${relative(WEB, file)}: ${tag}`),
+    );
+    expect(found).toEqual([]);
+  });
+});

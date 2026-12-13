@@ -39,7 +39,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
           aria-hidden
           className={cn(
             "size-4",
-            ticket.done ? "text-status-live" : "text-muted-foreground",
+            ticket.done ? "text-status-done" : "text-muted-foreground",
           )}
         />
       </ItemMedia>
