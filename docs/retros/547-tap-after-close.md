@@ -1,4 +1,4 @@
-# Retro: a tap just after a sheet closes is no longer undone by its late Back (#547, #545)
+# Retro: a tap just after a sheet closes is no longer undone by its late Back (#547, #545, #522)
 
 ## What changed
 
@@ -15,6 +15,11 @@ The folded Children test (#545) read Children's box and the Title's box one afte
 the reloaded sheet still slid up, so on a busy runner the two reads came from different frames. It
 now waits for the sheet to rest, and says first that nothing in the sheet still moves.
 
+The reduced-motion Staggered list test (#522) read the live animations after the list showed; a
+200 ms fade that had already ended on a busy runner left none to read (seen on the Pixel, then on
+the iPhone in this PR's own run). Entrances are now kept as each starts, from the page's load, and
+the test reads 300 ms late on purpose, as the runner did.
+
 CI now prints each failed browser test's error context into its job's log
 (`scripts/print-failures.sh`), since the run's artifacts can't be read from the build box: the
 next WebKit-only failure (#536, #538, #540, #542) comes with the page as it stood.
@@ -24,14 +29,15 @@ it. It is relabelled a bug. The fix waits rather than cancels: the Back the Owne
 lands, then the tap. The one-second cap is my call: a Back past the first entry is never told, and
 a tap must not wait for good.
 
-**Order:** #547 and #545 rank first and second, in flight here; #546 waits for a second sighting,
+**Order:** #547 and #545 rank first and second, in flight here, and #522 moves up to third, fixed here too; #546 waits for a second sighting,
 after the other two flakes before the handoff. #535 and #539 leave the order, closed.
 
 **What went well:** a Close and a chip clicked in one task reproduce the race on every engine, so
 the Red is deterministic in Chromium too; a one-line probe of the sheet's position after reload
 showed the slide, not the sections' rise, was what moved between the two reads.
 
-**What went badly:** my first Red for #545 stretched the animations and still passed: two reads a
+**What went badly:** this PR's own iPhone run failed on #522, a known flake; it was fixed here
+(Red, then Green) rather than run again. My first Red for #545 stretched the animations and still passed: two reads a
 few milliseconds apart in a slow slide barely differ. Asking "is anything still moving?" was the
 deterministic question.
 
