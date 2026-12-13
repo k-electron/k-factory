@@ -44,7 +44,10 @@ where Up goes from a Session (#173 against #262 and #263).
     step 2). Their own ticket, as Configure's places.
 11. **A Child Idea's sheet?** Opened from its parent's sheet at `/w/:id/i/:child`, the content
     crossing over in the one sheet, never stacked; Back returns to the parent's sheet, then the
-    board (Storyboard 8, step 4). Its own ticket.
+    board (Storyboard 8, step 4). Its own ticket (#403). **(call)** Close from a child leaves the
+    parent's sheet too, for the board, as Close from Recover does; a child's sheet loaded at its
+    address goes up to the board. The content's slide inside the sheet is the same move Recover
+    lacks, so both go in one ticket (#468).
 12. **Swipe down to close a phone's sheet?** §2.1 asks for a bottom Drawer that swipes closed.
     The repo has no Drawer: shadcn's needs a new dependency, which agents may not install under
     the current working rule. **(call)** Its own ticket, waiting on the Owner's word on the
