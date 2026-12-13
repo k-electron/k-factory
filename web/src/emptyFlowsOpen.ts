@@ -1,5 +1,5 @@
 /**
- * Which Workspaces' boards show their empty Flows on a wide screen (ticket 500, #258): the fold
+ * Which Workspaces' boards show their empty Flows on a wide screen (ticket 500): the fold
  * starts folded, and this Device keeps the Workspaces where the Owner opened it (design language
  * 3.9), so a reload opens it again.
  */

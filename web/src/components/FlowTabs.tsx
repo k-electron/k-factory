@@ -30,7 +30,7 @@ import { NeedsYouWords } from "./NeedsYou";
 const MORE_GUESS = 48;
 
 /**
- * A phone's Flow tabs (ticket 499, #258, Storyboard 1 step 2): only the Flows with work and the
+ * A phone's Flow tabs (ticket 499, Storyboard 1 step 2): only the Flows with work and the
  * one shown have tabs, in the board's order, as many as fit the width; every other Flow is a row
  * under More, a DropdownMenu opened by an `Ellipsis` icon Button (design language 1.7) beside the
  * tab list (a tablist holds only tabs). Each tab and row shows its Flow's dot, name and Idea

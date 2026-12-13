@@ -1,5 +1,5 @@
 /**
- * Which Flows have a tab on a phone's board (ticket 499, #258): the Flows with work and the one
+ * Which Flows have a tab on a phone's board (ticket 499): the Flows with work and the one
  * shown, in the board's order, as many as fit the width; every other Flow goes under More.
  */
 import type { NeedsYou } from "./attention.ts";
