@@ -12,8 +12,10 @@ aside=${2:-/var/tmp/apt-sources-set-aside}
 mkdir -p "$aside"
 for source in "$lists"/*; do
   [ -f "$source" ] || continue
-  # Ubuntu's archive: archive., security., ports. or a mirror's ….archive.ubuntu.com/ubuntu.
-  if grep -Eq '://([a-z0-9-]+\.)*(archive|security|ports)\.ubuntu\.com/' "$source"; then
+  # Ubuntu's archive: archive., security., ports. or a mirror's ….archive.ubuntu.com/ubuntu, or
+  # a mirror list, which is how GitHub's runner image names Ubuntu's mirrors
+  # (mirror+file:/etc/apt/apt-mirrors.txt); a third-party source names its own host.
+  if grep -Eq '://([a-z0-9-]+\.)*(archive|security|ports)\.ubuntu\.com/|mirror\+file:' "$source"; then
     continue
   fi
   mv "$source" "$aside/"

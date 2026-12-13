@@ -19,7 +19,14 @@ neither. Each cost a re-run and a look at a log.
 
 **What review found**
 
-- See the PR: Standards and Spec passes on the diff.
+- Spec (blocking, fixed Red then Green): the failed job's log shows GitHub's image fetches
+  Ubuntu's archive through `mirror+file:/etc/apt/apt-mirrors.txt`, so its source names no
+  ubuntu.com address, and the first version of the apt step would have set Ubuntu's own source
+  aside. The step now keeps a mirror list too, and the test has a source like the runner's.
+- Spec: #496's "cache the pinned binary for the jobs that do" doesn't apply: no CI job runs
+  bootstrap's scanner, as the OSV-Scanner workflow scans with Google's action.
+- Standards (judgement, not done here): the Host's build also fetches the scanner it never runs
+  (principle 10); filed as its own issue.
 
 **UX drift:** none; nothing on screen changes.
 
@@ -32,3 +39,5 @@ the merge.
 **Change**
 
 - When setup gains a download, say which jobs need it, and let the others skip it.
+- Check a fixture against the real thing it stands for (here the runner's log) before trusting a
+  test built on it.
