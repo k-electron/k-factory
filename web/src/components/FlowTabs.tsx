@@ -18,9 +18,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import type { NeedsYou } from "../attention";
 import { pressHandlers } from "../decoration";
-import { flowTabs } from "../flowTabs";
+import { type FlowTabLine, flowTabs } from "../flowTabs";
 import { swallowNextClick } from "../menuClick";
 import { type BoardLine, lineKey } from "../metro";
 import { FlowDot } from "./FlowDot";
@@ -44,14 +43,13 @@ export function FlowTabs({
   lines,
   shown,
   onPick,
-  active,
-  needs,
+  tabLine,
 }: {
   lines: readonly BoardLine[];
   shown: string;
   onPick: (key: string) => void;
-  active: (line: BoardLine) => number;
-  needs: (line: BoardLine) => NeedsYou | undefined;
+  /** A line's Idea count and what needs the Owner on it. */
+  tabLine: (line: BoardLine) => FlowTabLine;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -62,11 +60,7 @@ export function FlowTabs({
   const [, measured] = useReducer((count: number) => count + 1, 0);
   const byKey = new Map(lines.map((line) => [lineKey(line), line]));
   const fit = flowTabs({
-    lines: lines.map((line) => ({
-      key: lineKey(line),
-      active: active(line),
-      needs: needs(line),
-    })),
+    lines: lines.map(tabLine),
     shown,
     widths: widths.current,
     room,
@@ -107,8 +101,8 @@ export function FlowTabs({
     <>
       <FlowDot color={line.color} />
       {line.name}
-      <StopCount count={active(line)} />
-      <NeedsYouWords needs={needs(line)} />
+      <StopCount count={tabLine(line).active} />
+      <NeedsYouWords needs={tabLine(line).needs} />
     </>
   );
 
