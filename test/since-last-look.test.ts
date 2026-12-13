@@ -17,14 +17,14 @@ const idea = (
   workspaceId: string,
   stageId: string | null,
   doneAt: number | null = null,
-): Idea =>
-  ({ id, workspaceId, title: id, stageId, doneAt, flowId: "grill" }) as unknown as Idea;
+  flowId: string | null = "grill",
+): Idea => ({ id, workspaceId, title: id, stageId, doneAt, flowId }) as unknown as Idea;
 const move = (
   ideaId: string,
   createdAt: number,
   fromStageId: string | null,
   toStageId: string | null,
-  { fromDone = false, toDone = false } = {},
+  { fromDone = false, toDone = false, notPlanned = false } = {},
 ): Move =>
   ({
     id: `${ideaId}-${createdAt}`,
@@ -33,6 +33,7 @@ const move = (
     toStageId,
     fromDone,
     toDone,
+    notPlanned,
     createdAt,
   }) as unknown as Move;
 const session = (
@@ -49,6 +50,10 @@ const state = (parts: Partial<AppState>): AppState =>
     ideas: [],
     sessions: [],
     moves: [],
+    flows: [
+      { id: "grill", stageIds: ["grill", "spec", "build"] },
+      { id: "small", stageIds: ["build", "review"] },
+    ],
     ...parts,
   }) as unknown as AppState;
 
@@ -111,12 +116,25 @@ test("with no look kept, nothing moved", () => {
   });
 });
 
+test("an Issue closed as not planned is a Move, not an Idea Done", () => {
+  const now = state({
+    ideas,
+    moves: [move("tour", 30, "spec", null, { toDone: true, notPlanned: true })],
+  });
+  expect(
+    sinceLook(now, "alpha", { moveAt: 10, sessionAt: 0, running: [] }),
+  ).toMatchObject({
+    moves: 1,
+    done: 0,
+  });
+});
+
 test("the line says each part in digits, singular or plural, and nothing when nothing moved", () => {
   expect(sinceWords({ moves: 2, done: 0, started: 0, exited: 1, stopped: 0 })).toBe(
-    "Since you last looked: 2 Moves, 1 Session exited",
+    "Since you last looked: 2 Moves, 1 Session Exited",
   );
   expect(sinceWords({ moves: 1, done: 2, started: 1, exited: 0, stopped: 3 })).toBe(
-    "Since you last looked: 1 Move, 2 Ideas done, 1 Session started, 3 Sessions stopped",
+    "Since you last looked: 1 Move, 2 Ideas Done, 1 Session started, 3 Sessions Stopped",
   );
   expect(sinceWords({ moves: 0, done: 0, started: 0, exited: 0, stopped: 0 })).toBeNull();
 });
@@ -159,4 +177,43 @@ test("then: with no look kept, or nothing moved, it is the state itself", () => 
   const now = state({ ideas, moves: [move("share", 5, null, "grill")] });
   expect(thenState(now, "alpha", undefined)).toBe(now);
   expect(thenState(now, "alpha", { moveAt: 5, sessionAt: 0, running: [] })).toBe(now);
+});
+
+test("then: an Idea stands on the line of the Flow it was on, though it has left it", () => {
+  const look = { moveAt: 10, sessionAt: 0, running: [] };
+  const now = state({
+    ideas: [
+      // Back in the Idea queue, so on no Flow now.
+      idea("share", "alpha", null, null, null),
+      // Moved across from the Small Flow's review to Grill.
+      idea("tour", "alpha", "grill", null, "grill"),
+      // Moved along its own Flow: build is on both Grill and Small.
+      idea("digest", "alpha", "spec", null, "grill"),
+    ],
+    moves: [
+      move("share", 20, "spec", null),
+      move("tour", 21, "review", "grill"),
+      move("digest", 22, "build", "spec"),
+    ],
+  });
+  const at = (id: string) =>
+    thenState(now, "alpha", look).ideas.find((each) => each.id === id);
+  expect(at("share")).toMatchObject({ stageId: "spec", flowId: "grill" });
+  expect(at("tour")).toMatchObject({ stageId: "review", flowId: "small" });
+  expect(at("digest")).toMatchObject({ stageId: "build", flowId: "grill" });
+});
+
+test("then: from the Idea queue it is on no Flow, and at Done on its own Flow's line", () => {
+  const look = { moveAt: 10, sessionAt: 0, running: [] };
+  const now = state({
+    ideas: [idea("share", "alpha", "grill"), idea("tour", "alpha", "build")],
+    moves: [
+      move("share", 20, null, "grill"),
+      move("tour", 21, null, "build", { fromDone: true }),
+    ],
+  });
+  const at = (id: string) =>
+    thenState(now, "alpha", look).ideas.find((each) => each.id === id);
+  expect(at("share")).toMatchObject({ stageId: null, doneAt: null, flowId: null });
+  expect(at("tour")).toMatchObject({ stageId: null, flowId: "grill" });
 });
