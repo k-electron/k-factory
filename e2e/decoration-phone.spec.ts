@@ -4,7 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
 import {
   holdUpFirstDraw,
-  longestBlockDuring,
+  longestBlockFromEntrance,
   outsideTheRule,
   recorded,
   recordMotion,
@@ -196,12 +196,16 @@ test("the Design page's decoration blocks no frame for long", async ({
   // the whole Design page is the page's own cost, about 100 ms on main with no decoration.
   await holdUpFirstDraw(context, '[data-slot="stagger-item"]');
   await page.goto(`${h.base}/settings`);
-  // A loaded runner can look before that draw's frame is reported, as early as the tap.
-  const blocked = await longestBlockDuring(page, async () => {
-    await page.getByRole("button", { name: "Show the design language" }).click();
-    await expect(page.getByRole("list", { name: "Staggered list" })).toBeAttached();
-    await page.locator('[data-slot="ripple"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(800);
-  });
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  // Counted from the list's first rise, while it rises and the ripple plays, however late the
+  // test looks: the frame that drew the page ended before anything in it moved.
+  const blocked = await longestBlockFromEntrance(
+    page,
+    '[data-slot="stagger-item"]',
+    async () => {
+      await page.locator('[data-slot="ripple"]').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800);
+    },
+  );
   expect(blocked).toBeLessThan(100);
 });
