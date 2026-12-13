@@ -54,6 +54,8 @@
   --status-attention-muted: #fff8c5; /* bgColor-attention-muted */
   /* Words and marks for work that failed or stopped; `destructive` is its fill (ticket 474). */
   --status-danger: #d1242f; /* fgColor-danger */
+  /* Work that is finished: a done Ticket, a Finished Session (ticket 475). */
+  --status-done: #8250df; /* fgColor-done */
   /* What a dialog dims the page with, in both Appearances (ticket 476): today's black at 50%,
      not Primer's lighter backdrop, so a dialog over a sheet still stands apart in dark. */
   --overlay: rgb(0 0 0 / 0.5);
@@ -138,6 +140,7 @@
   /* bgColor-attention-muted, #bb800926, written solid as it shows over the page. */
   --status-attention-muted: #272215;
   --status-danger: #f85149; /* fgColor-danger */
+  --status-done: #ab7df8; /* fgColor-done */
   /* Each Flow's line and dot, as first tuned for dark (#95). */
   --flow-blue: oklch(0.65 0.17 255);
   --flow-sky: oklch(0.82 0.1 225);
@@ -814,6 +817,7 @@ html[data-page-fade]::view-transition-new(root) {
   --color-status-attention: var(--status-attention);
   --color-status-attention-muted: var(--status-attention-muted);
   --color-status-danger: var(--status-danger);
+  --color-status-done: var(--status-done);
   --color-overlay: var(--overlay);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);
