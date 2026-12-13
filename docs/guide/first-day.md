@@ -24,7 +24,8 @@ A Workspace is a project folder in your home folder on the Host, with its Ideas.
    shown at the end of the path is the one picked. **Filter** narrows a long list, and a
    folder that is already a Workspace says so.
 2. **Name** fills in with the folder's name. Change it if you like.
-3. Tap **Create Workspace**. Its board opens.
+3. Tap **Create Workspace**. Its board opens. The phone's Back from it comes Home; Back while
+   the sheet is open closes it.
 
 ## Set up Matt Pocock's skills
 
