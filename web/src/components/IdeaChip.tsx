@@ -223,7 +223,10 @@ export function DraggedChip({
     <div className="relative size-full">
       <div className="absolute bottom-0 left-0 grid w-max max-w-64 justify-items-start gap-1">
         {words ? (
-          <p className="rounded-md border bg-popover px-2 py-0.5 text-popover-foreground text-xs shadow-md">
+          <p
+            data-drag-hint=""
+            className="rounded-md border bg-shade-raised px-2 py-0.5 text-popover-foreground text-xs shadow-floating"
+          >
             <RouteLabel words={words} />
           </p>
         ) : null}
@@ -244,8 +247,9 @@ export function DraggedChip({
   );
 }
 
-/** How a chip looks off the line: above the page, with the drag's shadow. */
-const LIFTED = "w-max max-w-64 bg-popover shadow-lg ring-2 ring-ring/50 dark:bg-popover";
+/** How a chip looks off the line: above the page at the dragged level, on the raised face. */
+const LIFTED =
+  "w-max max-w-64 bg-shade-raised shadow-dragged ring-2 ring-ring/50 dark:bg-shade-raised";
 
 /**
  * A dropped chip, waiting where the Owner let go for its Move to land (ticket 188). It settles
