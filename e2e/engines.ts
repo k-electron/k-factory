@@ -16,3 +16,6 @@ export function chromiumOnly(why: string) {
 /** Why: the test drives a finger or a slow CPU through Chrome's DevTools protocol. */
 export const THROUGH_CDP =
   "it drives the browser through Chrome's DevTools protocol, which WebKit doesn't speak";
+
+/** Why: the test scrolls with a mouse wheel, which mobile WebKit doesn't have. */
+export const WHEEL = "it scrolls with a mouse wheel, which mobile WebKit doesn't have";

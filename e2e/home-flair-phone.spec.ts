@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -247,41 +248,43 @@ test("under reduced motion the cards fade in together at close", async ({ page }
   expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
 });
 
-test("under a finger a card presses in, then opens its Workspace, shifting nothing", async ({
-  page,
-}) => {
-  const [id] = await workspaces(3);
-  await page.goto(h.base);
-  const card = page
-    .getByRole("main")
-    .getByRole("listitem")
-    .first()
-    .locator('[data-slot="card"]');
-  await card.waitFor();
-  await page.waitForTimeout(800);
-  // A phone has no hover: the card never lifts there.
-  expect(await card.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
-  const box = await card.boundingBox();
-  if (!box) throw new Error("no card");
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchEnd") =>
-    cdp.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: type === "touchEnd" ? [] : [{ x: at.x, y: at.y }],
+test(
+  "under a finger a card presses in, then opens its Workspace, shifting nothing",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    const [id] = await workspaces(3);
+    await page.goto(h.base);
+    const card = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .first()
+      .locator('[data-slot="card"]');
+    await card.waitFor();
+    await page.waitForTimeout(800);
+    // A phone has no hover: the card never lifts there.
+    expect(await card.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
+    const box = await card.boundingBox();
+    if (!box) throw new Error("no card");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchEnd") =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: at.x, y: at.y }],
+      });
+    const shift = await shiftDuring(page, async () => {
+      await touch("touchStart");
+      await expect
+        .poll(() => card.evaluate((el) => getComputedStyle(el).scale))
+        .toBe("0.98");
+      await touch("touchEnd");
     });
-  const shift = await shiftDuring(page, async () => {
-    await touch("touchStart");
-    await expect
-      .poll(() => card.evaluate((el) => getComputedStyle(el).scale))
-      .toBe("0.98");
-    await touch("touchEnd");
-  });
-  expect(shift).toBeLessThan(0.001);
-  await expect(page).toHaveURL(`${h.base}/w/${id}`);
-  const pressed = (await recorded(page)).filter(
-    (each) => each.kind === "transition" && each.on === "card",
-  );
-  expect(pressed.flatMap((each) => each.properties)).toContain("scale");
-  expect(outsideTheRule(await recorded(page))).toEqual([]);
-});
+    expect(shift).toBeLessThan(0.001);
+    await expect(page).toHaveURL(`${h.base}/w/${id}`);
+    const pressed = (await recorded(page)).filter(
+      (each) => each.kind === "transition" && each.on === "card",
+    );
+    expect(pressed.flatMap((each) => each.properties)).toContain("scale");
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  },
+);
