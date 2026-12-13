@@ -4,29 +4,29 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Before the handoff (in flight first, then the handoff path; ends at the goal, #526) ---
-#555  001  flake  pre-handoff  Flaky in WebKit: a Sections link tapped just after the Design page opened left no section in the address
-#259  002  spec  pre-handoff  A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue
-#517  003  ticket  pre-handoff  On a phone the Idea queue is one full-width well, Add under its chips
-#518  004  ticket  pre-handoff  A long Idea queue folds to the newest five, remembered per Device
-#254  005  ticket  pre-handoff  Move an Idea to any Stage from a list grouped by its Flow, so a switch of Flow is never a surprise
-#359  006  ticket  pre-handoff  Settings opens in two tabs, Pipeline and k-factory, so Appearance and the Update are in the first screen
-#262  007  ticket  pre-handoff  A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words
-#263  008  ticket  pre-handoff  Close a running Session, open its Idea or Recover from the Session page, on a phone too
-#373  009  direct  pre-handoff  A control's edge reads at 3:1 on every shade, light and dark
-#2  010  chore  pre-handoff  Check the first install on the Mac mini
-#389  011  grill  pre-handoff  Install, update, rollback and uninstall run on a macOS CI runner
-#527  012  ticket  pre-handoff  k-factory's dev environment and scripts run from a k-factory Workspace on the Host
-#528  013  ticket  pre-handoff  The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace
-#529  014  direct  pre-handoff  CI and merging run from the Owner's own GitHub sign-in on the Mac
-#530  015  direct  pre-handoff  The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo
-#531  016  ticket  pre-handoff  Any other project becomes a Workspace with the same flow, and nothing k-factory-specific
-#532  017  ticket  pre-handoff  The roadmap dashboard runs from the repo on the Owner's Mac
-#493  018  flake  pre-handoff  The plan-reset meters test races its own 2-second window on a busy runner
-#546  019  flake  pre-handoff  Flaky check: the lost-conversation notice test lost its tmux pane once
-#536  020  flake  pre-handoff  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#540  021  flake  pre-handoff  Flaky in WebKit, once: the Idea sheet's top edge read 502 px a frame after 58 px
-#552  022  flake  pre-handoff  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#553  023  flake  pre-handoff  Flaky in WebKit, once: Done stayed folded after a tap just after the Idea sheet closed
+#259  001  spec  pre-handoff  A long Idea queue folds, so the Flows stay on the first screen and Add sits under the queue
+#517  002  ticket  pre-handoff  On a phone the Idea queue is one full-width well, Add under its chips
+#518  003  ticket  pre-handoff  A long Idea queue folds to the newest five, remembered per Device
+#254  004  ticket  pre-handoff  Move an Idea to any Stage from a list grouped by its Flow, so a switch of Flow is never a surprise
+#359  005  ticket  pre-handoff  Settings opens in two tabs, Pipeline and k-factory, so Appearance and the Update are in the first screen
+#262  006  ticket  pre-handoff  A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words
+#263  007  ticket  pre-handoff  Close a running Session, open its Idea or Recover from the Session page, on a phone too
+#373  008  direct  pre-handoff  A control's edge reads at 3:1 on every shade, light and dark
+#2  009  chore  pre-handoff  Check the first install on the Mac mini
+#389  010  grill  pre-handoff  Install, update, rollback and uninstall run on a macOS CI runner
+#527  011  ticket  pre-handoff  k-factory's dev environment and scripts run from a k-factory Workspace on the Host
+#528  012  ticket  pre-handoff  The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace
+#529  013  direct  pre-handoff  CI and merging run from the Owner's own GitHub sign-in on the Mac
+#530  014  direct  pre-handoff  The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo
+#531  015  ticket  pre-handoff  Any other project becomes a Workspace with the same flow, and nothing k-factory-specific
+#532  016  ticket  pre-handoff  The roadmap dashboard runs from the repo on the Owner's Mac
+#493  017  flake  pre-handoff  The plan-reset meters test races its own 2-second window on a busy runner
+#546  018  flake  pre-handoff  Flaky check: the lost-conversation notice test lost its tmux pane once
+#536  019  flake  pre-handoff  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#540  020  flake  pre-handoff  Flaky in WebKit, once: the Idea sheet's top edge read 502 px a frame after 58 px
+#552  021  flake  pre-handoff  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
+#553  022  flake  pre-handoff  Flaky in WebKit, once: Done stayed folded after a tap just after the Idea sheet closed
+#555  023  flake  pre-handoff  Flaky in WebKit, once: a Sections link tapped just after the Design page opened left no section in the address
 #392  024  grill  pre-handoff  Keys typed after an iPhone sleeps aren't lost
 #533  025  direct  pre-handoff  Handoff checklist: walk the handoff with the Owner on the Mac
 #526  026  map  goal  Handoff: the Owner develops k-factory with k-factory, from a Workspace on the Mac
