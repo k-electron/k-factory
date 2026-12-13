@@ -130,3 +130,23 @@ test("switching the Flow tab adds a step, Back returns to the tab before, and a 
   await expect(page).toHaveURL(`${h.base}/w/${workspaceId}`);
   await expect(flowTab(page, /Grill/)).toHaveAttribute("aria-selected", "true");
 });
+
+test("Up after switching views on a Session opened from elsewhere leaves nothing of it behind", async ({
+  page,
+}) => {
+  const { workspaceId, sessionId } = await workspace();
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.goto(`${h.base}/s/${sessionId}`);
+  await viewRadio(page, "Terminal").click();
+  await expect(page).toHaveURL(/\?view=terminal$/);
+
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/i/[^/?]+$`));
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "Dark mode" }),
+  ).toBeVisible();
+  // Back from the sheet goes where the Session was opened from, never into either of its views.
+  await page.goBack();
+  await expect(page).toHaveURL(`${h.base}/w/${workspaceId}`);
+});
