@@ -17,6 +17,7 @@ import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
 import { swapped } from "../order";
+import { useStepHere } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton, HostDialogAction } from "./HostWait";
@@ -243,13 +244,15 @@ function StagePlace({
  */
 function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void }) {
   const removing = useAction();
-  const [asking, setAsking] = useState(false);
+  // The question is a step the phone's Back closes, onto the Stage's editor (ticket 435).
+  const asking = useStepHere("remove-stage");
   return (
     <AlertDialog
-      open={asking}
+      open={asking.shown}
       onOpenChange={(open) => {
-        setAsking(open);
-        if (!open) removing.clear();
+        if (open) return asking.show();
+        asking.close();
+        removing.clear();
       }}
     >
       <AlertDialogTrigger asChild>
@@ -277,9 +280,8 @@ function RemoveStage({ stage, onRemoved }: { stage: Stage; onRemoved: () => void
               disabled={removing.busy}
               onClick={async (event) => {
                 event.preventDefault();
-                if (!(await removing.run(() => api.deleteStage(stage.id)))) return;
-                setAsking(false);
-                onRemoved();
+                if (await removing.run(() => api.deleteStage(stage.id)))
+                  asking.leave(onRemoved);
               }}
             >
               Remove Stage
