@@ -42,7 +42,10 @@ ADR 0047's check: a create action with no list under it on this page, so an icon
 TopBar ("A create action sits under its list" holds on the board, where the list is; here there is
 none). It is not Home's default Button: that is the top Needs-you row's action, or none when nothing
 needs the Owner (Storyboard 1), since checking comes before capturing, and an icon in the TopBar
-is one tap from anywhere on Home. On the Session page it is a menu row, a rare action beside
+is one tap from anywhere on Home. It sits at the top, out of the thumb's easiest reach (principle 19),
+because the lower and middle of Home belong to what needs the Owner and the Workspace cards, which
+are more frequent still (principle 1); the Dialog it opens puts the field and Add Idea in the
+thumb's reach above the keyboard. On the Session page it is a menu row, a rare action beside
 the page's own (decision guide: "Doing other things to one thing", three or more: More, a
 DropdownMenu).
 
