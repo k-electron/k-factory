@@ -13,12 +13,16 @@ import {
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
-import { stagger, useFirstDraw, usePresence } from "../decoration";
+import { needsYouByWorkspace } from "../attention";
+import { likelyWorkspace } from "../capture";
+import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
-import { navigate } from "../route";
+import { navigate, replaceRoute, useStepHere } from "../route";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
+import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
+import { NeedsYouWords } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
@@ -26,22 +30,36 @@ import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
 
 export function HomePage({ state }: { state: AppState }) {
-  const [creating, setCreating] = useState(false);
+  // The New Workspace Dialog is a step the phone's Back undoes (ticket 402, Storyboard 14).
+  const creating = useStepHere("new-workspace");
+  // Capture from Home, without walking to a board (ticket 432, Storyboard 20).
+  const capturing = useCaptureStep();
+  const likely = likelyWorkspace(state.workspaces);
+  useCaptureAddress(likely !== undefined);
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
   // list that takes its place fades in (ticket 248).
   const empty = usePresence(state.workspaces.length === 0);
   const [listFadesIn] = useState(() => state.workspaces.length === 0);
+  // Each card leads with what needs the Owner in its Workspace (ticket 452, design language 3.8).
+  const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
   // Skills setup; before that, its address would find no Workspace and come back Home.
   const [created, setCreated] = useState<string>();
   const arrived = created !== undefined && state.workspaces.some((w) => w.id === created);
+  // It opens in the Dialog's place, so Back from it comes Home with the Dialog shut. Once, and
+  // then forgotten: Home can still be drawn as the board's page change runs, and the Dialog's
+  // step going would otherwise open the board a second time (issue 443).
   useEffect(() => {
-    if (arrived && created) navigate({ page: "workspace", workspaceId: created });
-  }, [arrived, created]);
+    if (!arrived || !created) return;
+    setCreated(undefined);
+    const board = { page: "workspace", workspaceId: created } as const;
+    if (creating.shown) replaceRoute(board);
+    else navigate(board);
+  }, [arrived, created, creating.shown]);
 
   return (
     <div className="flex h-full flex-col">
@@ -52,6 +70,11 @@ export function HomePage({ state }: { state: AppState }) {
         actions={
           <>
             <PlanMeter plan={state.plan} />
+            {/* Until New Workspace moves under the cards (ticket 260), kept apart from Add
+                Idea so the two pluses aren't side by side. */}
+            <Button size="sm" onClick={creating.show}>
+              <Plus /> Workspace
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -60,8 +83,23 @@ export function HomePage({ state }: { state: AppState }) {
             >
               <Settings />
             </Button>
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> Workspace
+            {/* Home's TopBar Add, at its trailing edge: capture comes up several times a day
+                (ticket 369's grill, question 4). With no Workspace there is nowhere to add, so it
+                keeps its place unseen: the first Workspace brings it without moving the others. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Add Idea"
+              className={cn(
+                "decor-press pointer-coarse:size-11",
+                likely ? null : "invisible",
+              )}
+              disabled={!likely}
+              aria-hidden={!likely || undefined}
+              {...pressHandlers}
+              onClick={capturing.show}
+            >
+              <Plus />
             </Button>
           </>
         }
@@ -88,7 +126,7 @@ export function HomePage({ state }: { state: AppState }) {
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button onClick={() => setCreating(true)}>
+              <Button onClick={creating.show}>
                 <Plus /> New Workspace
               </Button>
             </EmptyContent>
@@ -127,6 +165,10 @@ export function HomePage({ state }: { state: AppState }) {
                           <Badge variant="destructive">Missing</Badge>
                         ) : null}
                       </CardTitle>
+                      <NeedsYouWords
+                        needs={needsByWorkspace.get(workspace.id)}
+                        className="text-sm"
+                      />
                       <CardDescription className="truncate font-mono text-xs">
                         {workspace.folder}
                       </CardDescription>
@@ -149,14 +191,15 @@ export function HomePage({ state }: { state: AppState }) {
           </ul>
         )}
       </PageMain>
+      {likely ? (
+        <CaptureDialog workspaces={state.workspaces} workspaceId={likely} />
+      ) : null}
       <NewWorkspaceDialog
-        open={creating}
-        onOpenChange={setCreating}
+        open={creating.shown}
+        onOpenChange={(open) => (open ? creating.show() : creating.close())}
         workspaces={state.workspaces}
-        onCreated={(id) => {
-          setCreating(false);
-          setCreated(id);
-        }}
+        // The Dialog stays until the Workspace exists, then the board takes its place.
+        onCreated={setCreated}
       />
     </div>
   );

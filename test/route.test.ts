@@ -181,3 +181,14 @@ describe("a Session's view and a board's Flow tab in the address (ticket 401)", 
     );
   });
 });
+
+describe("Workspace settings' address (ticket 402)", () => {
+  test("Workspace settings is a sheet over its board at /w/:id/settings, keeping the Flow tab", () => {
+    const settings = { page: "workspace", workspaceId: "w1", settings: true } as const;
+    expect(parseRoute("/w/w1/settings")).toEqual(settings);
+    expect(routePath(settings)).toBe("/w/w1/settings");
+    expect(parseRoute("/w/w1/settings?flow=f1")).toEqual({ ...settings, flow: "f1" });
+    expect(routePath({ ...settings, flow: "f1" })).toBe("/w/w1/settings?flow=f1");
+    expect(pageOf(settings)).toBe(pageOf({ page: "workspace", workspaceId: "w1" }));
+  });
+});

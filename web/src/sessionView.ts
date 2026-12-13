@@ -3,6 +3,7 @@ import {
   isSessionView,
   navigate,
   replaceEntryState,
+  replacePlace,
   type SessionView,
   stepWithin,
 } from "./route.ts";
@@ -46,9 +47,16 @@ const promptTypedHere = (): boolean => entry().promptTyped === true;
 /**
  * Goes to a Session that a Move, an open or a Carry on has just typed a Prompt into. With the
  * Idea it was opened for, that Idea's name carries over to the Session's title (ticket 189).
+ * `inPlace` puts it in the current place's history entry, as Carry on from a Session's page does
+ * so Back never returns to the ended Session (ticket 405, Storyboard 11).
  */
-export function openWithPromptTyped(sessionId: string, ideaId?: string): void {
-  navigate({ page: "terminal", sessionId }, { promptTyped: true, ideaId }, ideaId);
+export function openWithPromptTyped(
+  sessionId: string,
+  ideaId?: string,
+  inPlace = false,
+): void {
+  const go = inPlace ? replacePlace : navigate;
+  go({ page: "terminal", sessionId }, { promptTyped: true, ideaId }, ideaId);
 }
 
 /**
