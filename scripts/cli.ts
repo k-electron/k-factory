@@ -20,6 +20,7 @@ import { recordUpdate } from "../src/server/version.ts";
 import type { UpdateRecord } from "../src/shared/api.ts";
 import {
   buildLaunchAgentPlist,
+  claudeCodeOnHost,
   findPrerequisites,
   type Prerequisite,
   parseTailscaleStatus,
@@ -53,6 +54,12 @@ const pathDirs = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
 function fail(message: string): never {
   console.error(`k-factory: ${message}`);
   process.exit(1);
+}
+
+/** What `claude --version` prints on the Host, or null when it can't run. */
+function claudeVersionOutput(claude: string): string | null {
+  const ran = spawnSync(claude, ["--version"], { encoding: "utf8", timeout: 30_000 });
+  return ran.status === 0 ? ran.stdout : null;
 }
 
 function succeeds(command: string, args: string[]): boolean {
@@ -191,7 +198,9 @@ async function install(argv: string[]): Promise<void> {
   say(`  app        ${appDir} (${git(["rev-parse", "--short", "HEAD"])})`);
   say(`  data       ${config.dataDir}`);
   say(`  tmux       ${tools.tmux} (socket "${config.tmuxSocket}")`);
-  say(`  claude     ${tools.claude}`);
+  say(
+    `  claude     ${tools.claude} (${claudeCodeOnHost(claudeVersionOutput(tools.claude)).line})`,
+  );
   say(`  gh         ${tools.gh}`);
   say(`  tailscale  ${tailscale}`);
   say(`  login      ${identity.login}`);
@@ -356,10 +365,15 @@ async function update(): Promise<void> {
   }
   const stamp = new Date(record.at).toISOString();
   if (record.outcome === "failed") fail(`${stamp} update failed: ${record.reason}`);
+  // The Host's Claude Code, when it isn't the release k-factory is checked against (ADR 0053).
+  const claude = findPrerequisites(pathDirs).found.claude;
+  const onHost = claudeCodeOnHost(claude ? claudeVersionOutput(claude) : null);
   console.log(
-    record.outcome === "updated"
-      ? `${stamp} updated ${record.from} -> ${record.to}`
-      : `${stamp} up to date at ${record.from}`,
+    `${
+      record.outcome === "updated"
+        ? `${stamp} updated ${record.from} -> ${record.to}`
+        : `${stamp} up to date at ${record.from}`
+    }${onHost.differs ? `; Claude Code ${onHost.line}` : ""}`,
   );
 }
 
@@ -387,6 +401,10 @@ async function status(): Promise<void> {
       console.log(`tailnet  ${(error as Error).message}`);
     }
   }
+  const claude = findPrerequisites(pathDirs).found.claude;
+  console.log(
+    `claude   ${claude ? `${claude} (${claudeCodeOnHost(claudeVersionOutput(claude)).line})` : "not found on PATH"}`,
+  );
   console.log(`logs     ${logDir}`);
 }
 

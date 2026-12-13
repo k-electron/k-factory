@@ -3,6 +3,8 @@
 // are tested on any machine (test/install-lib.test.ts).
 import { accessSync, constants, statSync } from "node:fs";
 import { join } from "node:path";
+import { CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
+import { versionOf } from "./claude-code-check-lib.ts";
 
 export const SERVER_LABEL = "com.k-factory.server";
 export const UPDATE_LABEL = "com.k-factory.update";
@@ -47,6 +49,27 @@ export function findPrerequisites(dirs: string[]): {
     else missing.push(name);
   }
   return { found, missing };
+}
+
+/**
+ * The Host's Claude Code, read from what `claude --version` printed (null when it couldn't run),
+ * beside the pinned version k-factory is checked against (ADR 0053). The Host keeps running its
+ * own; `differs` says when the two aren't the same release.
+ */
+export function claudeCodeOnHost(versionOutput: string | null): {
+  differs: boolean;
+  line: string;
+} {
+  const version = versionOutput === null ? null : versionOf(versionOutput);
+  if (version === CLAUDE_CODE_VERSION)
+    return {
+      differs: false,
+      line: `${version}, the version k-factory is checked against`,
+    };
+  return {
+    differs: true,
+    line: `${version ?? "version unknown"}; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
+  };
 }
 
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
