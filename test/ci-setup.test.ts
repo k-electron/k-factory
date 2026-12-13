@@ -144,6 +144,12 @@ describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
       join(lists, "ubuntu.sources"),
       "# See http://help.ubuntu.com/community/UpgradeNotes\nTypes: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: resolute\n",
     );
+    // GitHub's runner image names its mirrors in a list outside sources.list.d (the failed job's
+    // log reads "Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist").
+    writeFileSync(
+      join(lists, "ubuntu-mirrors.sources"),
+      "Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: resolute resolute-updates\n",
+    );
     writeFileSync(
       join(lists, "microsoft-prod.list"),
       "deb [arch=amd64] https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n",
@@ -157,7 +163,10 @@ describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
     });
     expect(run.stderr).toBe("");
     expect(run.status).toBe(0);
-    expect(readdirSync(lists)).toEqual(["ubuntu.sources"]);
+    expect(readdirSync(lists).sort()).toEqual([
+      "ubuntu-mirrors.sources",
+      "ubuntu.sources",
+    ]);
     expect(readdirSync(aside).sort()).toEqual(["docker.list", "microsoft-prod.list"]);
   });
 });
