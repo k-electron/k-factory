@@ -57,7 +57,8 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
   Before a new version changes how your data is stored, k-factory takes a **Snapshot** of
   its database in `~/Library/Application Support/k-factory/data/backups/` and keeps the last
   three. If the Snapshot can't be written (a full disk), nothing changes and the server doesn't
-  start; the log says why.
+  start; the log says why. A version older than your data won't start on it: see
+  [When the data is newer than the code](#when-the-data-is-newer-than-the-code).
 - **Status**: `scripts/k-factory status` in the clone.
 - **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
 - **Recovery**: when Carry on can't help or k-factory's page doesn't load, see
@@ -67,3 +68,24 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
   and Ideas are kept.
 
 Your running Sessions keep running through updates and restarts: they live in tmux.
+
+## When the data is newer than the code
+
+If k-factory's page doesn't load and `~/Library/Logs/k-factory/server.log` ends with
+`k-factory.db has schema N, but this version of k-factory knows M`, the checkout runs an older
+version than the one that last stored your data, usually because the clone was moved back by
+hand. k-factory refuses to start rather than change data it doesn't understand, and leaves the
+file as it was.
+
+- **Move forward again** (the usual fix): `scripts/k-factory update` in the clone.
+- **Or put back the Snapshot** taken before that newer version changed the data. Anything done
+  in k-factory since then is lost from the app, but stays on disk in `backups/aside/`:
+
+  ```sh
+  cd ~/Library/Application\ Support/k-factory/data
+  ls backups/   # before-schema-<M>-<time>.db: take the newest whose schema is the M in the log
+  launchctl bootout gui/$(id -u)/com.k-factory.server
+  mkdir -p backups/aside && mv k-factory.db* backups/aside/
+  cp backups/before-schema-<M>-<time>.db k-factory.db
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.k-factory.server.plist
+  ```
