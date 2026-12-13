@@ -32,7 +32,7 @@ reorder.
 | Actions beside it   | As Storyboard 14's step 1                                                 | As Storyboard 14's step 1                                              |
 | Way back            | None                                                                      | Same                                                                   |
 | Decoration          | Home's wash, the cards' lift and press                                    | Same                                                                   |
-| Elevation and shade | Cards on `shadow-sm`                                                      | Cards at `shadow-resting` (Storyboard 14)                              |
+| Elevation and shade | Cards at `shadow-resting` (#399)                                          | Cards at `shadow-resting` (Storyboard 14)                              |
 
 ### Step 2: Settings, the Pipeline tab
 
