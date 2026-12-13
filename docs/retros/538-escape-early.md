@@ -12,6 +12,15 @@ unchanged.
 **What changed:** the test waits for the filter to have focus, which is when the list takes keys,
 then presses Escape. It runs on the iPhone again.
 
+**Also here, issue 551:** main went red after PR 549 on Storyboard 13's dark walk. That failure
+and the two iPhone failures (issues 552 and 553) came from neither PR. The walk found no note to
+settle. The gh call log showed a sync still reading when the setup changed the notes, so it had
+queued its own write of them. That write ran once GitHub was back, before the setup's last sync
+read, and it overwrote the Issue's new body. The setup now syncs once more before GitHub goes
+silent. Locally the walk failed 5 times in 50 before the change and passed 60 of 60 after. In use,
+the same race needs a board edit and a GitHub edit within one sync of each other, and then the
+later write wins, so the app is unchanged.
+
 **What went well:** logging the keydown's target and the list's state at the press named the cause
 in one diagnostic run.
 
@@ -30,5 +39,6 @@ stood when the test ran out of time, not from what happened before.
 
 **Change**
 
+- A setup that takes a service away first lets everything on its way to it land.
 - Before a key, wait for the element that takes it to have focus, the way a person waits for the
   caret.
