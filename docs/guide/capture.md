@@ -1,7 +1,7 @@
 # Capture
 
 Add an Idea before it is forgotten. You do it daily, often in a spare moment, so it takes a
-title and one tap.
+title and one tap. The words in bold are defined in the [glossary](../../GLOSSARY.md).
 
 ## Add an Idea
 
@@ -11,7 +11,8 @@ title and one tap.
 2. Type a title in **Drop an Idea…** at the top of the board.
 3. Tap **+**. The Idea joins the **Idea queue**, and the field is ready for the next one.
 
-An Issue labelled `idea` is opened for it in the Workspace's repo on GitHub. If GitHub can't be
+An Issue labelled `idea` is opened for it in the Workspace's repo on GitHub
+([ADR 0011](../adr/0011-the-issue-opens-when-the-idea-is-added.md)). If GitHub can't be
 reached, the Idea says **Not synced yet** and the next sync opens it.
 
 ## Add its notes
