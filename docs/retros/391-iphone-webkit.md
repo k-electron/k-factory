@@ -24,7 +24,13 @@ jobs now install their browser past a third-party apt source that is down.
 **What review found** (two passes, one after the other, each from a fresh read of the diff; no
 sub-agent tool here)
 
-- See the PR's Review section for both axes and what was done with each.
+- Standards: `e2e/engines.ts` said an app failure in WebKit is never tagged, while #509 and #510
+  are, by the grill's call (fixed: it says when). Judgement calls kept: the walk's file pattern
+  is written in both `playwright.config.ts` and the plan, as retro 284 already chose (one
+  matches a path, one a name); the `"walks"` marker in the plan's needs stands for whichever
+  walks exist, which only `testPlan` knows.
+- Spec: every criterion met; the CI time is in the PR. Beyond the ticket: #489's install, which
+  the iphone job needed anyway, so the e2e shards use it too and the PR closes #489.
 
 **UX drift:** none in the app. Two WebKit-only gaps the Owner's iPhone may show are open as
 #509 (a section's address lands short) and #510 (the plan meter's ticks read under 3:1).
