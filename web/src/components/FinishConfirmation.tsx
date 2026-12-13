@@ -12,6 +12,7 @@ import type { Session } from "../../../src/shared/api.ts";
 import { failureMessage } from "../action";
 import type { Idea } from "../api";
 import type { ConfirmFinish } from "../move";
+import { useStepHere } from "../route";
 import { Callout } from "./Callout";
 import { HostDialogAction } from "./HostWait";
 
@@ -44,6 +45,8 @@ export function FinishConfirmation({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState<Asking>();
+  // The question is a step the phone's Back closes, onto the sheet or board under it (ticket 435).
+  const step = useStepHere("finish");
   // Why the last answer failed, at the button that gave it.
   const [failed, setFailed] = useState<{ stopSessions: boolean; error: string }>();
 
@@ -57,6 +60,7 @@ export function FinishConfirmation({
     }
     setFailed(undefined);
     setAsking({ idea, finish, running });
+    step.show();
   };
 
   // The dialog stays open until the finish lands, and shows why when it doesn't.
@@ -66,7 +70,7 @@ export function FinishConfirmation({
     setFailed(undefined);
     try {
       await asking.finish(stopSessions);
-      setAsking(undefined);
+      step.leave();
     } catch (caught) {
       setFailed({ stopSessions, error: failureMessage(caught) });
     }
@@ -76,8 +80,8 @@ export function FinishConfirmation({
     <ConfirmFinishContext.Provider value={confirm}>
       {children}
       <AlertDialog
-        open={asking !== undefined}
-        onOpenChange={(open) => !open && setAsking(undefined)}
+        open={step.shown && asking !== undefined}
+        onOpenChange={(open) => open || step.close()}
       >
         {asking ? (
           <AlertDialogContent>
