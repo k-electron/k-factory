@@ -89,7 +89,7 @@ export function DesignPatterns() {
             <Select defaultValue="grill">
               <SelectTrigger
                 aria-label="Stage of Faster sync"
-                className="w-32 pointer-coarse:h-11"
+                className="w-32 pointer-coarse:data-[size=default]:h-11"
               >
                 <SelectValue />
               </SelectTrigger>

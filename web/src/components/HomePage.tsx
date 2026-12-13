@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
+import { needsYouByWorkspace } from "../attention";
 import { likelyWorkspace } from "../capture";
 import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
@@ -21,6 +22,7 @@ import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
 import { HomeWash } from "./HomeWash";
+import { NeedsYouWords } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
@@ -40,6 +42,8 @@ export function HomePage({ state }: { state: AppState }) {
   // list that takes its place fades in (ticket 248).
   const empty = usePresence(state.workspaces.length === 0);
   const [listFadesIn] = useState(() => state.workspaces.length === 0);
+  // Each card leads with what needs the Owner in its Workspace (ticket 452, design language 3.8).
+  const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -158,6 +162,10 @@ export function HomePage({ state }: { state: AppState }) {
                           <Badge variant="destructive">Missing</Badge>
                         ) : null}
                       </CardTitle>
+                      <NeedsYouWords
+                        needs={needsByWorkspace.get(workspace.id)}
+                        className="text-sm"
+                      />
                       <CardDescription className="truncate font-mono text-xs">
                         {workspace.folder}
                       </CardDescription>
