@@ -59,6 +59,20 @@ async function centre(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/**
+ * Whether `stop` sits in the band along the board's bottom edge where a chip held over it scrolls
+ * the board: dnd-kit's auto-scroll, within a fifth of the board's height of its edge. The board
+ * then carries the stop out from under a pointer that waits there (issue 344).
+ */
+async function inScrollingBand(page: Page, stop: Locator): Promise<boolean> {
+  const board = await page
+    .locator('[data-slot="scroll-area-viewport"]')
+    .filter({ has: stop })
+    .boundingBox();
+  if (!board) throw new Error("no board");
+  return (await centre(stop)).y > board.y + board.height - board.height / 5;
+}
+
 /** Presses the mouse on `from` and carries it to `to`, holding it there until `drop`. */
 async function mouseDrag(page: Page, from: Locator, to: Locator) {
   const a = await centre(from);
@@ -102,6 +116,7 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
   const line = page.getByRole("region", { name: "Diagnose line" });
+  expect(await inScrollingBand(page, pill(line, "Diagnose"))).toBe(false);
   const { drop } = await mouseDrag(page, chip(page), pill(line, "Diagnose"));
   await drop();
   const diagnose = await flowNamed("Diagnose");
