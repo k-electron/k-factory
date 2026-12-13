@@ -9,7 +9,10 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+          "bg-card text-status-danger *:data-[slot=alert-description]:text-status-danger/90 [&>svg]:text-current",
+        // Needs the Owner soon, nothing failed (design language 1.1): Primer's warning.
+        attention:
+          "border-status-attention-muted bg-status-attention-muted text-status-attention [&>svg]:text-current",
       },
     },
     defaultVariants: {

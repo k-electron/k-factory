@@ -21,9 +21,7 @@ export function endingWords(ending: SessionEnding): string {
 export const NOT_FOUND_WORDS =
   "Its conversation couldn't be found, so this is a new one.";
 
-/** Whether a Session can be carried on: it stopped by itself and nobody closed it (ticket 149). */
-export const canCarryOn = (ending: SessionEnding | null): boolean =>
-  ending?.kind === "exited" || ending?.kind === "stopped";
+export { canCarryOn } from "./carryOn";
 
 const STATE_LABELS: Record<Session["state"], string> = {
   running: "Running",

@@ -77,7 +77,7 @@ function Tool({ item }: { item: TranscriptToolItem }) {
       <ToolInput input={item.input} />
       {result ? (
         <>
-          <p className={result.isError ? "text-destructive" : "text-muted-foreground"}>
+          <p className={result.isError ? "text-status-danger" : "text-muted-foreground"}>
             {result.isError ? "Failed" : "Result"}
           </p>
           <Code>{result.text}</Code>

@@ -187,7 +187,13 @@ test("on the first draw the Workspace cards rise in a step apart, in place withi
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
   const rises = await entrances(page);
   expect(rises.map((rise) => rise.name)).toEqual(Array(3).fill("decor-rise"));
-  expect(rises.map((rise) => rise.delay)).toEqual([0, 40, 80]);
+  // "Nothing needs you." rises first, a step ahead of the cards: one stagger (ticket 471).
+  expect(rises.map((rise) => rise.delay)).toEqual([40, 80, 120]);
+  expect(
+    await page
+      .getByText("Nothing needs you.")
+      .evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("decor-rise");
   for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
   await page.waitForTimeout(800);
   expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
