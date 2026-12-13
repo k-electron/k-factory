@@ -173,6 +173,41 @@ export async function longestBlockDuring(
   return readBlocks(page);
 }
 
+/**
+ * The longest main-thread block, in ms, of the animation frames while a page change crosses over:
+ * from `act` until its View Transition has run (design language 1.6 rules 5 and 10). What the
+ * page draws once it has landed, before anything moves again, is its own cost and is not counted,
+ * as a page's first draw isn't; an entrance it starts then is measured from its first frame with
+ * `longestBlockFromEntrance` (ticket 422).
+ */
+export async function longestBlockWhileCrossing(
+  page: Page,
+  act: () => Promise<void>,
+): Promise<number> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __crossedAt?: number };
+    const root = document.documentElement;
+    w.__crossedAt = undefined;
+    let crossing = false;
+    new MutationObserver((_, watching) => {
+      if (root.hasAttribute("data-page-move")) crossing = true;
+      else if (crossing) {
+        w.__crossedAt = performance.now();
+        watching.disconnect();
+      }
+    }).observe(root, { attributes: true, attributeFilter: ["data-page-move"] });
+  });
+  await watchBlocks(page);
+  await act();
+  const crossed = await page.waitForFunction(
+    () => (window as unknown as { __crossedAt?: number }).__crossedAt,
+  );
+  const until = (await crossed.jsonValue()) as number;
+  // A frame is reported once it has ended.
+  await page.waitForTimeout(400);
+  return readBlocks(page, until);
+}
+
 /** How long an entrance takes at most: in place within 700 ms (design language 1.6). */
 const ENTRANCE_MS = 700;
 
@@ -211,33 +246,47 @@ interface Start {
 }
 
 /**
- * Starts keeping the longest block of the frames from now on, or, given `since`, of every frame
- * that ended after it, including those already reported.
+ * Starts keeping the blocks of the frames from now on, or, given `since`, of every frame that
+ * ended after it, including those already reported.
  */
 async function watchBlocks(page: Page, since?: number) {
   await page.evaluate((since) => {
-    const w = window as unknown as { __blocked: number; __blocks?: PerformanceObserver };
+    const w = window as unknown as {
+      __blockedFrames: { start: number; blocking: number }[];
+      __blocks?: PerformanceObserver;
+    };
     w.__blocks?.disconnect();
-    w.__blocked = 0;
+    w.__blockedFrames = [];
     w.__blocks = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (since !== undefined && entry.startTime + entry.duration <= since) continue;
         const blocking = (entry as unknown as { blockingDuration: number })
           .blockingDuration;
-        w.__blocked = Math.max(w.__blocked, blocking);
+        w.__blockedFrames.push({ start: entry.startTime, blocking });
       }
     });
     w.__blocks.observe({ type: "long-animation-frame", buffered: since !== undefined });
   }, since);
 }
 
-/** The longest block kept since `watchBlocks`, which then stops keeping. */
-function readBlocks(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const w = window as unknown as { __blocked: number; __blocks?: PerformanceObserver };
+/**
+ * The longest block kept since `watchBlocks`, which then stops keeping; given `until`, of the
+ * frames that started before it.
+ */
+function readBlocks(page: Page, until?: number): Promise<number> {
+  return page.evaluate((until) => {
+    const w = window as unknown as {
+      __blockedFrames: { start: number; blocking: number }[];
+      __blocks?: PerformanceObserver;
+    };
     w.__blocks?.disconnect();
-    return w.__blocked;
-  });
+    return Math.max(
+      0,
+      ...w.__blockedFrames
+        .filter((frame) => until === undefined || frame.start < until)
+        .map((frame) => frame.blocking),
+    );
+  }, until);
 }
 
 /** A loop that runs now: an animation that repeats for ever (ticket 239). */
