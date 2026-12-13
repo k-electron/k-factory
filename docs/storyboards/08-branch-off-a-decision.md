@@ -131,9 +131,8 @@ the child takes one less, and no scroll.
 | Step | As built                                                                                 | As designed                                                              | Ticket     |
 | ---- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
 | 1    | No list of an Idea's Child Ideas in its sheet                                            | Children in Progress, each opening its sheet                             | #179       |
-| 1, 2 | An always-open form, about one screen down, on every sheet with an Issue                 | `Add decision` under the Children, opening a Dialog                      | #255       |
+| 1, 2 | An always-open form, about one screen down, on every sheet with an Issue                 | `Add decision` under the Children, opening a Dialog that Back closes onto the sheet (as #435) | #255       |
 | 2    | #255 proposes a RadioGroup for Runs on                                                   | A Select of the three Flows that answer a question (§2's worked example) | #255       |
-| 2    | No Dialog adds a history entry, so Back would close the sheet under it                   | Back closes the Dialog onto the sheet                                    | #435       |
 | 3    | Nothing shows the child once added                                                       | Its row fades into the parent's Children                                 | #179, #255 |
 | 4    | Nothing in the child's sheet names its parent                                            | "Under Onboarding tour", a link to the parent's sheet                    | #367       |
 | 4    | A child with no Session yet offers `Decided` as its default, Start Session a screen down | Start Session, the one default Button, on its Session row                | #367, #257 |
