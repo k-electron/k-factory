@@ -83,7 +83,9 @@ copy it from the shadcn/ui registry (`new-york-v4`) and change its `cn` import t
 `@/lib/utils`. Check every change on a phone-sized screen first (PRINCIPLES.md 9).
 
 Every UI change follows `docs/ux-principles.md` and `docs/design-language.md`, from the grill
-on (`docs/agents/ux.md`). Each control is chosen from what the Owner is trying to do and the
+on (`docs/agents/ux.md`). Each screen starts from the Storyboard of the Intent it serves, in
+`docs/storyboards/`: the way through comes first, and a UI change updates its Storyboard before
+its screens (ADR 0048). Each control is chosen from what the Owner is trying to do and the
 size of its set, today and as it grows, by the decision guide at the head of the design
 language's §2 (ADR 0047). A new pattern, component job or token goes into the design language
 before any code uses it. Review treats a broken principle or rule as a blocking violation.
