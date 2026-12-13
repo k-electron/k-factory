@@ -95,6 +95,7 @@ export function DesignFoundations() {
           name="Elevation and shades"
           note="How far a surface stands above the page, and the tones it stands in. Neither ever means status, selection or focus."
         >
+          {/* biome-ignore lint/a11y/useSemanticElements: a picture of surfaces, not a form; a <fieldset> brings form semantics and styling */}
           <div
             role="group"
             aria-label="Elevation and shades"
@@ -342,6 +343,7 @@ const SCHEME_NAMES = { light: "Light", dark: "Dark" } as const;
  */
 function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: one Appearance's surfaces, not a form; a <fieldset> brings form semantics and styling
     <div
       role="group"
       aria-label={SCHEME_NAMES[scheme]}
