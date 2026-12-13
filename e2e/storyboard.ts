@@ -1,42 +1,277 @@
-import type { Page } from "@playwright/test";
-import type { Harness } from "../test/harness.ts";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import {
+  longestBlockDuring,
+  outsideTheRule,
+  recorded,
+  recordMotion,
+  shiftDuring,
+} from "./motion.ts";
 
+/**
+ * The Storyboard walk (ticket 284, ADR 0048): the frames of a Storyboard are the real app. A
+ * walk steps through one Intent on a phone as its Storyboard draws it, from where the Owner
+ * lands to the outcome, and at each step holds what the Storyboard says: the step shows, its
+ * one primary action is in the first screen and is the one default action there, the action
+ * that moves on is in the first screen too (or sits below it while a gap ticket says so), and
+ * the move to the next step is smooth (§1.6 rules 1, 3 and 5, measured in Chromium). It counts
+ * the taps against the Storyboard's budget and saves a picture of each step, outside the repo.
+ *
+ * A walk file is one call: `walkStoryboard({ intent, slug, lands, budget, steps })`.
+ */
+
+/** Something on the page, found as a screen reader finds it: by its role and its name. */
 export interface Target {
   role: Parameters<Page["getByRole"]>[0];
+  /** Its accessible name, matched whole. */
   name: string;
+  /** A heading's level. */
   level?: number;
+  /** The name of the navigation landmark it sits in, where its name shows twice on the page. */
   within?: string;
 }
 
+/** One step of a Storyboard, as built. */
 export interface StoryboardStep {
+  /** The step's name in the Storyboard; its picture is named by it. */
   name: string;
+  /** What shows that the step has arrived: its page's heading, or the section it opens on. */
   shows: Target;
+  /**
+   * The step's one primary action: the one default action in its first screen. `null` where
+   * the step has none, and then no default action may show in its first screen.
+   */
   primary: Target | null;
+  /** The action that moves on to the next step, one tap; the primary when left out. */
   next?: Target;
+  /**
+   * The gap ticket while the action that moves on sits below the first screen, as built. The
+   * walk holds the gap too: once the action is in the first screen, the Storyboard and this
+   * walk move to the step as designed.
+   */
   belowFirstScreen?: number;
 }
 
+/** A Storyboard's walk: its Intent, where the Owner lands, its steps and its tap budget. */
 export interface Storyboard {
+  /** The Intent's number in the index, `docs/storyboards/README.md`. */
   intent: number;
+  /** The slug of its Storyboard file, `NN-slug.md`. */
   slug: string;
+  /** The address the Owner lands on, where the budget is counted from. */
   lands: string;
+  /** Taps from where the Owner lands to the outcome, as the Storyboard counts them. */
   budget: number;
   steps: StoryboardStep[];
+  /** What the Host holds before the Owner lands, made through its API. */
   setup?: (h: Harness) => Promise<void>;
 }
 
+export type Scheme = "light" | "dark";
+
 export interface WalkOptions {
+  /** The app's address, without a trailing slash. */
   base: string;
-  pictures?: { dir: string; scheme: "light" | "dark" };
+  /** Where each step's picture goes, and the Appearance it is taken in. */
+  pictures?: { dir: string; scheme: Scheme };
+  /** How long a step has to show, in ms. */
   timeout?: number;
 }
 
-export async function walk(
-  _page: Page,
-  _storyboard: Storyboard,
-  _options: WalkOptions,
-): Promise<{ taps: number }> {
-  throw new Error("not walked yet");
+/** The longest main-thread block a move may cause, headless (§1.6). */
+const LONGEST_BLOCK_MS = 100;
+/** Layout shift around a move under which nothing moved (§1.6 rule 5). */
+const SHIFT = 0.001;
+
+const slugOf = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const NN = (intent: number) => String(intent).padStart(2, "0");
+
+function locate(page: Page, target: Target): Locator {
+  const scope = target.within
+    ? page.getByRole("navigation", { name: target.within, exact: true })
+    : page;
+  return scope.getByRole(target.role, {
+    name: target.name,
+    exact: true,
+    ...(target.level === undefined ? {} : { level: target.level }),
+  });
 }
 
-export function walkStoryboard(_storyboard: Storyboard): void {}
+/**
+ * The names of the default actions (a shadcn Button in its default variant) that show in the
+ * first screen as it stands: on screen, not hidden, and not clipped away by a scroller.
+ */
+function defaultActionsInFirstScreen(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const shows = (el: Element) => {
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        return false;
+      let box = el.getBoundingClientRect();
+      let { left, top, right, bottom } = box;
+      right = Math.min(right, window.innerWidth);
+      bottom = Math.min(bottom, window.innerHeight);
+      left = Math.max(left, 0);
+      top = Math.max(top, 0);
+      for (let up = el.parentElement; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflow === "visible") continue;
+        box = up.getBoundingClientRect();
+        left = Math.max(left, box.left);
+        top = Math.max(top, box.top);
+        right = Math.min(right, box.right);
+        bottom = Math.min(bottom, box.bottom);
+      }
+      return right - left > 1 && bottom - top > 1;
+    };
+    return [...document.querySelectorAll('[data-slot="button"][data-variant="default"]')]
+      .filter(shows)
+      .map((el) => el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName);
+  });
+}
+
+/** Waits until every animation that ends has ended, so a step is judged and pictured at rest. */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((each) => each.effect?.getComputedTiming().endTime !== Infinity)
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/** Holds one step to its Storyboard, as it arrives. */
+async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
+  const at = step.name;
+  await expect(locate(page, step.shows), `${at}: the step shows`).toBeInViewport({
+    timeout,
+  });
+  await settled(page);
+  const defaults = await defaultActionsInFirstScreen(page);
+  if (step.primary) {
+    const primary = locate(page, step.primary);
+    await expect(
+      primary,
+      `${at}: its primary action, ${step.primary.name}, shows in the first screen`,
+    ).toBeInViewport({ ratio: 1, timeout });
+    expect(
+      defaults,
+      `${at}: ${step.primary.name} is the one default action in the first screen`,
+    ).toEqual([step.primary.name]);
+  } else {
+    expect(defaults, `${at}: no default action shows in the first screen`).toEqual([]);
+  }
+  const next = step.next ?? step.primary;
+  if (!next) return;
+  if (step.belowFirstScreen === undefined)
+    await expect(
+      locate(page, next),
+      `${at}: ${next.name}, which moves on, shows in the first screen`,
+    ).toBeInViewport({ ratio: 1, timeout });
+  else
+    await expect(
+      locate(page, next),
+      `${at}: ${next.name} still sits below the first screen, as gap ticket ${step.belowFirstScreen} says`,
+    ).not.toBeInViewport({ timeout });
+}
+
+/** Takes the move on from `step`, one tap, held to §1.6 where Chromium can measure it. */
+async function move(page: Page, step: StoryboardStep, next: Target) {
+  const at = step.name;
+  const tap = () => locate(page, next).tap();
+  if (page.context().browser()?.browserType().name() !== "chromium") {
+    await tap();
+    return;
+  }
+  let block = 0;
+  const shift = await shiftDuring(page, async () => {
+    block = await longestBlockDuring(page, tap);
+  });
+  expect(
+    outsideTheRule(await recorded(page)),
+    `${at}: the move animates only what §1.6 rule 1 allows`,
+  ).toEqual([]);
+  expect(shift, `${at}: the move shifts no layout`).toBeLessThan(SHIFT);
+  expect(block, `${at}: no frame of the move blocks ${LONGEST_BLOCK_MS} ms`).toBeLessThan(
+    LONGEST_BLOCK_MS,
+  );
+}
+
+/**
+ * Walks `storyboard` from where the Owner lands: holds each step, pictures it, and takes the
+ * move on, one tap. Fails at the first step that drifts from the Storyboard.
+ */
+export async function walk(
+  page: Page,
+  storyboard: Storyboard,
+  options: WalkOptions,
+): Promise<{ taps: number }> {
+  const timeout = options.timeout ?? 10_000;
+  await page.goto(`${options.base}${storyboard.lands}`);
+  let taps = 0;
+  for (const [at, step] of storyboard.steps.entries()) {
+    await holdStep(page, step, timeout);
+    if (options.pictures) {
+      mkdirSync(options.pictures.dir, { recursive: true });
+      await page.screenshot({
+        path: join(
+          options.pictures.dir,
+          `${at + 1}-${slugOf(step.name)}-${options.pictures.scheme}.png`,
+        ),
+      });
+    }
+    const next = step.next ?? step.primary;
+    if (at === storyboard.steps.length - 1 || !next) break;
+    await move(page, step, next);
+    taps += 1;
+  }
+  expect(taps, "taps from where the Owner lands to the outcome").toBe(storyboard.budget);
+  return { taps };
+}
+
+/**
+ * Defines the walk of `storyboard`: once in light and once in dark, against a Host of its own,
+ * each step pictured under the test output folder as
+ * `storyboards/<project>/NN-slug/<step>-<scheme>.png`.
+ */
+export function walkStoryboard(storyboard: Storyboard): void {
+  const named = `${NN(storyboard.intent)}-${storyboard.slug}`;
+  test.describe(`Storyboard ${storyboard.intent}`, () => {
+    let h: Harness;
+
+    test.beforeEach(async ({ context }) => {
+      h = await startHarness({ webDir: resolve("dist/web") });
+      await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+      await recordMotion(context);
+      await storyboard.setup?.(h);
+    });
+
+    test.afterEach(async () => {
+      await h.close();
+    });
+
+    for (const scheme of ["light", "dark"] as const)
+      test(`walks ${named} in ${scheme}`, async ({ page }, testInfo) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await walk(page, storyboard, {
+          base: h.base,
+          pictures: {
+            dir: join(
+              testInfo.project.outputDir,
+              "storyboards",
+              testInfo.project.name,
+              named,
+            ),
+            scheme,
+          },
+        });
+      });
+  });
+}
