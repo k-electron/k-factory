@@ -35,6 +35,7 @@ import { ContextMeter } from "./ContextMeter";
 import { HostButton, useHostWait } from "./HostWait";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { SessionMore } from "./SessionMore";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 import { WaitingNotice } from "./WaitingNotice";
@@ -224,6 +225,9 @@ export function TerminalPage({
                 }}
                 error={carryingDraft.error}
               />
+              {workspaceId ? (
+                <SessionMore workspaces={state.workspaces} workspaceId={workspaceId} />
+              ) : null}
             </>
           }
         />

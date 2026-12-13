@@ -34,6 +34,9 @@ If you close it half-typed, the words wait for you, in this dialog and in that W
 **Drop an Idea…** field. While the Host can't be reached, **Add Idea** says it waits for the Host
 and adds nothing by itself; tap it once the Host is back.
 
+From a Session's page, tap **⋯** (More) at the top right, then **Add Idea…**: the same dialog
+opens on that Session's Workspace, and **Done** leaves you on the Session as it was.
+
 To get there in one tap, keep k-factory's address with `/capture` at the end as a bookmark, or
 add it to your phone's home screen. Opening it shows Home with **Add an Idea** already open; tap
 **Done** and you're on Home.
