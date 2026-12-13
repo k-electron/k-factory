@@ -88,7 +88,7 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 | Counted from                      | As built                                                                                       | As designed                                                                                                                                   |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Session page, per plain turn  | 2 taps: the field (1), Send (1), and the typing                                                | 2 taps: the field (1), Send (1), and the typing                                                                                               |
-| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1)              | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
+| The Session page, per dialog turn | 4 taps: Answer in terminal (1), ↓ (1), ↵ (1), the view switch back to Reading (1); 3 on the recommended first option, with no ↓              | 3 taps: Answer in terminal (1), ↵ (1) on the recommended option, the view switch back to Reading (1); one ↓ more for each option further down |
 | The Session page, to Move on      | 3 taps: Back (1), the chip (1), the Route (1), plus a tab when the board opens on another Flow | 2 taps: Up (1), the Route (1)                                                                                                                 |
 
 ## The branches
@@ -114,8 +114,12 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## The walk
 
-`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289): lands on a Grill Session's Reading view
-whose turn ends with a plain-text question, replies from the Compose field, answers a question
-with options in the terminal and switches back, then Moves the Idea on from its sheet; holds the
-budget per turn and to Move on, checks the primary action is in the first screen at each step,
-and saves each step's picture in light and dark under the test output folder, never the repo.
+`e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column, at 8 taps in
+all: it lands on a Grill Session's Reading view whose turn ends on questions in plain text; taps
+the Compose field and types a reply (typing is no tap) and Sends it (2); the stand-in then asks a
+question with options, answered by Answer in terminal, Enter on the recommended first option and
+Reading again (3, the ↓ of the as-built row not needed for the first option); then Back to the
+board, the chip and the sheet's first Route, `Move to Spec`, which lands in the Session's Terminal
+view with Spec's Prompt (3; Storyboard 6, step 3). It holds each step's one default action (Send,
+or Answer in terminal while Waiting) and pictures each step in light and dark under the test
+output folder, never the repo.

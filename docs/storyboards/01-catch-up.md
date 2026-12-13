@@ -100,8 +100,10 @@ first screen; what moved is in words on each card, and its dots glide to where t
 
 ## The walk
 
-`e2e/storyboard-01-catch-up.spec.ts` (#289): lands on Home with a Waiting Session in one of two
-Workspaces, holds the budget (0 taps to the outcome, 1 to the Workspace's board), checks the
-primary action is in the first screen at each step, and saves each step's picture in light and dark
-under the test output folder, never the repo. Until the gaps above close it walks the as-built
-column, at 4 taps.
+`e2e/storyboard-01-catch-up.spec.ts` (#289) walks the as-built column, at 4 taps: it lands on Home
+with alpha and beta as walked above (Wayfinder moved last), opens alpha, which opens on
+Wayfinder, taps the Grill tab to find the Waiting chip, goes Back and opens beta. At each step it
+holds the step's one default action in the first screen (`+ Workspace` on Home, Add Idea on a
+board) and pictures it in light and dark under the test output folder, never the repo. Once the
+gaps above close, the walk moves to the as-designed column: 0 taps to the outcome, 1 to a
+Workspace's board.
