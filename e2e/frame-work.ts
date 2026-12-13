@@ -52,15 +52,16 @@ const LONG_TASK_MS = 50;
 
 /**
  * Starts keeping the main-thread work of every page in `browser`, forgetting any kept before,
- * unless it keeps it already.
+ * unless it keeps it already. Says whether it started.
  */
-export async function keepWork(browser: Browser): Promise<void> {
+export async function keepWork(browser: Browser): Promise<boolean> {
   const before = kept.get(browser);
-  if (before?.recording) return;
+  if (before?.recording) return false;
   await before?.stopping;
   const cdp = before?.cdp ?? (await browser.newBrowserCDPSession());
   kept.set(browser, { cdp, tasks: [], covered: [], recording: true });
   await record(cdp);
+  return true;
 }
 
 /** Stops keeping work in `browser`, as a test ends. */
@@ -92,7 +93,7 @@ export async function blockingByWork(page: Page, frames: Frame[]): Promise<numbe
   const stream = await stop(state.cdp);
   await record(state.cdp);
   const events = JSON.parse(await read(state.cdp, stream)).traceEvents as Event[];
-  keep(state, events);
+  keepTasks(state, events);
   const mark = events.find((event) => event.name === name);
   if (!mark) throw new Error("the trace lost the page's mark");
   const offset = mark.ts / 1000 - markedAt;
@@ -154,7 +155,7 @@ interface Event {
 }
 
 /** Keeps the renderers' main-thread tasks of one recording, and the stretch it covers. */
-function keep(state: Kept, events: Event[]) {
+function keepTasks(state: Kept, events: Event[]) {
   const mains = new Set(
     events
       .filter(
