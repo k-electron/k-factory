@@ -1,24 +1,111 @@
 # k-factory
 
-A visual orchestrator for building software with Claude Code, on your own Mac, from your
-phone. Reachable only on your tailnet.
+A visual orchestrator that drives the Claude Code TUI through a Pipeline of Stages, from your
+phone, reachable only on your tailnet.
+
+[![CI](https://github.com/k-electron/k-factory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/ci.yml?query=branch%3Amain)
+[![OSV-Scanner](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/k-electron/k-factory/actions/workflows/osv-scanner.yml?query=branch%3Amain)
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png">
-    <img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Stages with an Idea at Grill waiting for you, one at Spec and one at Build" src="docs/screenshots/board-light.png" width="320">
+    <img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Stages with an Idea at Grill waiting for you, one at Spec and one at Build" src="docs/screenshots/board-light.png" width="250">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-waiting-dark.png">
+    <img alt="A Session in the Reading view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-light.png" width="250">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-dark.png">
+    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, with its Routes, Stage, Title, Notes and Issue, and three Tickets, one done" src="docs/screenshots/idea-sheet-light.png" width="250">
   </picture>
 </p>
 
-- **Workspaces**: one per project folder, each with an **Idea queue**.
-- **Pipeline**: move an Idea through Matt Pocock's full AI-DLC: Grill, Wayfind, Prototype, Spec, Tickets, Build, Review and Retro to Done, with Diagnose for bugs.
-- **Sessions**: at any Stage, open the real Claude Code TUI, running in tmux in the Workspace's
-  folder, with the Stage's Prompt typed into its input for you to edit and send. A Stage starts
-  a Fresh conversation or continues the Idea's last one, with its own model, effort and advisor.
-- **Configuration**: edit the Pipeline globally; override model, effort and advisor per
-  Workspace. Running Sessions are never changed.
+## What it does
 
-To use it, read the [user guide](docs/guide/README.md). Read [VISION.md](VISION.md) and
-[PRINCIPLES.md](PRINCIPLES.md). To install on the Mac, follow
-[docs/setup.md](docs/setup.md); when something goes wrong, [docs/recovery.md](docs/recovery.md).
-To work on it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Workspaces**: one per project folder on your Mac, each with an **Idea queue** to drop
+  Ideas into whenever they come.
+- **The Pipeline**: Ideas move through **Stages** on **Flows**, each drawn as a Metro line:
+  Matt Pocock's grill, spec, tickets, build and review, with lines for small work, wayfinding,
+  triage and bugs.
+- **Sessions**: at any Stage, the real Claude Code TUI, running in tmux in the Workspace's
+  folder, opened with the Stage's **Prompt** typed in and not sent, for you to edit and send.
+- **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
+  **Reading view**, which shows the conversation to read and answer, and says when Claude Code
+  is waiting for you.
+- **Settings**: edit the Stages, their Prompts, Routes and Launch options for every Workspace,
+  and **Override** a Launch option for one. Running Sessions are never changed.
+
+## How it works
+
+```mermaid
+flowchart LR
+  device["Your phone or laptop"] -->|"tailnet, tailscale serve,<br>one login"| app["k-factory<br>on the Host, your Mac"]
+  app --> tmux["tmux"] --> claude["Claude Code<br>in the Workspace folder"]
+  app <-->|"Issues, labels,<br>sub-issues"| github["Each Workspace repo's<br>GitHub Issues"]
+```
+
+Each Idea has an Issue in its Workspace's repo, and the board and GitHub keep each other up to
+date. Sessions live in tmux, so they outlive the server and its updates.
+
+## Requirements
+
+- A Mac as the **Host**, where k-factory and every Session run.
+- Tailscale, signed in to your tailnet, with HTTPS certificates turned on.
+- tmux, and the GitHub CLI (`gh`) signed in.
+- Claude Code (`claude`), signed in.
+- Matt Pocock's skills plugin for Claude Code.
+
+## Getting started
+
+On the Mac, in Terminal:
+
+```sh
+brew install tmux gh
+claude plugin install mattpocock-skills@claude-plugins-official
+mkdir -p ~/Library/Application\ Support/k-factory
+gh repo clone k-electron/k-factory ~/Library/Application\ Support/k-factory/app
+cd ~/Library/Application\ Support/k-factory/app
+scripts/k-factory install --dry-run
+scripts/k-factory install
+```
+
+Install builds, tests, starts the server and ends by printing its address, like
+`https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone, then follow the guide's
+[first day](docs/guide/first-day.md). [docs/setup.md](docs/setup.md) has every step in full,
+with updates, logs and removal.
+
+## Documentation
+
+- [User guide](docs/guide/README.md): what you do with it, task by task.
+- [Setup](docs/setup.md) and [recovery](docs/recovery.md): installing it, and what to do when
+  something goes wrong.
+- [VISION.md](VISION.md), [PRINCIPLES.md](PRINCIPLES.md) and [GLOSSARY.md](GLOSSARY.md): what
+  it is for, the rules it follows, and the words it uses.
+- [Decisions](docs/adr/): one record for each decision.
+- [UX principles](docs/ux-principles.md) and [design language](docs/design-language.md): how
+  its screens are chosen and drawn.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how it is built and checked.
+
+## How it is built
+
+Claude builds it with Claude Code, through Matt Pocock's skills, from GitHub Issues: an Idea
+becomes a spec, the spec becomes tickets, and each ticket is its own pull request (principles 1
+and 4). GitHub CI gates each pull request, running the tests its change can reach
+([ADR 0051](docs/adr/0051-github-ci-gates-each-pr-and-tests-are-picked-by-blast-radius.md)),
+and OSV-Scanner checks its dependencies.
+
+## Security
+
+k-factory listens on 127.0.0.1 only. `tailscale serve` publishes it on your tailnet, and it
+admits one tailnet login, yours ([ADR 0002](docs/adr/0002-tailnet-only-access.md)).
+
+## Feedback and contributing
+
+Issues are welcome: they land in `needs-triage` to be looked at. Pull requests from outside
+aren't merged, since every change is built from an Issue, so please open an Issue instead.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how the work is done.
+
+## License
+
+No license yet, so all rights are reserved.
