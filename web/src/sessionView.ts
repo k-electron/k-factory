@@ -1,17 +1,19 @@
 import { deviceValue } from "./deviceStorage.ts";
-import { navigate, replaceEntryState } from "./route.ts";
+import {
+  isSessionView,
+  navigate,
+  replaceEntryState,
+  type SessionView,
+  stepWithin,
+} from "./route.ts";
 
 /**
  * Which view of a Session opens (ticket 146): the one the Owner last chose on this Device, kept
  * in browser storage, so it outlives a reload and never reaches the Host. With no choice yet, a
  * phone opens the Reading view and a wider screen the Terminal view. A Session just opened with
  * its Prompt typed in and unsent opens in the Terminal view, where the Prompt is (ADR 0006).
+ * An address that names a view opens that one over all of these (ticket 401).
  */
-
-export type SessionView = "reading" | "terminal";
-
-export const isSessionView = (value: unknown): value is SessionView =>
-  value === "reading" || value === "terminal";
 
 /** The view the Owner last chose on this Device, or null before any. */
 const chosenView = deviceValue<SessionView | null>({
@@ -70,6 +72,14 @@ export function chooseView(view: SessionView): void {
   if (!promptTypedHere()) return;
   const { promptTyped: _, ...rest } = entry();
   replaceEntryState(rest);
+}
+
+/**
+ * Shows `view` of Session `sessionId` as a step of its own, so the phone's Back returns to the
+ * view before (ticket 401, design language 3.1).
+ */
+export function showView(sessionId: string, view: SessionView): void {
+  stepWithin({ page: "terminal", sessionId, view });
 }
 
 /**
