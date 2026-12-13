@@ -28,6 +28,11 @@
 - Spec: everything asked for is in, the Design page's first-frame change is beyond the ticket's
   files but is what its walk's long-frame criterion needed (named in the PR's Calls).
 
+- A second pass on both axes, by a session that built none of it: the walk helper looked up the
+  action that moves on in two places (now one, `moveOnOf`); the walk's file-name pattern lives in
+  both `playwright.config.ts` and the index check, kept apart because one matches a path and the
+  other a file name. Spec: all in but the outside review, still owed before the merge.
+
 **UX drift:** none in the way through; Storyboard 18 records the gaps already ticketed (#260,
 #359, #356). The long first frame on the Design page was a missed rule 10 check, now held by
 the walk.
