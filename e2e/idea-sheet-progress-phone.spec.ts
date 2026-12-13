@@ -107,11 +107,16 @@ test("a folded Children list stays folded on this Device", async ({ page }) => {
 
   await page.reload();
   sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "Search" })).toBeVisible();
+  await untilSheetRests(page);
   await expect(sheet.getByRole("button", { name: /^Children/ })).toHaveAttribute(
     "aria-expanded",
     "false",
   );
-  // Folded, Children is one row, and Progress sits under the Moves, never above them.
+  // Folded, Children is one row, and Progress sits under the Moves, never above them, read
+  // once the reloaded sheet rests: two reads while it slides up come from different frames of
+  // its entrance (issue 545).
+  expect(await movingInSheet(page)).toEqual([]);
   const top = async (name: RegExp) =>
     (await sheet.getByRole("button", { name }).boundingBox())?.y ?? 0;
   expect(await top(/^Children/)).toBeGreaterThan(
@@ -121,6 +126,20 @@ test("a folded Children list stays folded on this Device", async ({ page }) => {
     (await sheet.getByLabel("Title").boundingBox())?.y ?? 0,
   );
 });
+
+/** The sheet's animations still running, loops aside: none once it rests. */
+function movingInSheet(page: Page): Promise<string[]> {
+  return page.getByRole("dialog").evaluate((sheet) =>
+    sheet
+      .getAnimations({ subtree: true })
+      .filter(
+        (each) =>
+          each.playState === "running" &&
+          each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+      )
+      .map((each) => each.constructor.name),
+  );
+}
 
 /** The id of the Idea titled `title`. */
 async function ideaTitled(title: string): Promise<string> {

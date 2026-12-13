@@ -465,7 +465,9 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   nothing behind (ADR 0044). A Dialog or AlertDialog opened over a place adds a history entry with
   no address of its own, so the phone's Back closes it onto the place, as its Cancel does; its own
   action goes back past that entry before it lands, so history never keeps a closed Dialog (ticket
-  402's New Workspace).
+  402's New Workspace). A browser lands the app's own Back a moment after it starts, WebKit's
+  later than Chromium's, so a step taken meanwhile, as a chip tapped just after Close or a second
+  Close, waits for it to land: the late Back never undoes the newer step (issue 547).
 - **Up and Back.** The TopBar's arrow goes up to the parent place. Where the parent is the
   previous history entry it goes back, so Back and Up agree; otherwise it puts the parent in the
   current entry's place, so history never grows by Up (ticket 400). A view or tab switched within
