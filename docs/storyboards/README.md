@@ -22,36 +22,36 @@ Storyboard's walk section names the gap ticket it waits on. Where a Storyboard f
 
 ## Intents
 
-| #   | Job       | Intent                                                                                 | Crosses today                                  | Storyboard                                                                 | Drawn in |
-| --- | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- | -------- |
-| 1   | Check     | Catch up: does anything need me, and what moved since I last looked, across Workspaces | Home, Workspace board                          | [01-catch-up.md](01-catch-up.md)                                           | #285     |
-| 2   | Check     | Watch a Session work                                                                   | Workspace board, Idea sheet, Session           | [02-watch-a-session.md](02-watch-a-session.md)                             | #285     |
-| 3   | Answer    | Answer a Waiting Session, from noticing it to the Session running again                | Home, board, Idea sheet, Session               | [03-answer-a-waiting-session.md](03-answer-a-waiting-session.md)           | #285     |
-| 4   | Answer    | Talk a Stage through: a back and forth of many turns, Grill the example                | Session (Reading view, Compose field)          | [04-talk-a-stage-through.md](04-talk-a-stage-through.md)                   | #285     |
-| 5   | Review    | Judge what an agent did: its conversation, Issue, Tickets, branch and PR               | Idea sheet, Session, GitHub                    | [05-judge-what-an-agent-did.md](05-judge-what-an-agent-did.md)             | #286     |
-| 6   | Steer     | Move an Idea on: take a Route, Move to any Stage, drag, and land in its Session        | board, Idea sheet, Session                     | [06-move-an-idea-on.md](06-move-an-idea-on.md)                             | #286     |
-| 7   | Steer     | Start an Idea on a Flow from the Idea queue                                            | board, Idea sheet, Session                     | [07-start-an-idea.md](07-start-an-idea.md)                                 | #286     |
-| 8   | Steer     | Branch off a decision: add a Child Idea and follow it                                  | Idea sheet                                     | [08-branch-off-a-decision.md](08-branch-off-a-decision.md)                 | #286     |
-| 9   | Steer     | Finish an Idea, with or without its running Sessions                                   | Idea sheet                                     | [09-finish-an-idea.md](09-finish-an-idea.md)                               | #286     |
-| 10  | Capture   | Capture an Idea before it is forgotten                                                 | board only                                     | [10-capture-an-idea.md](10-capture-an-idea.md)                             | #287     |
-| 11  | Intervene | Step in on a Session: Close it, redirect it, Carry on                                  | board, Idea sheet, Session                     | [11-step-in-on-a-session.md](11-step-in-on-a-session.md)                   | #287     |
-| 12  | Intervene | Recover: rescue a lost conversation or work left in the folder                         | Idea sheet's Recover pane, a past conversation | [12-recover.md](12-recover.md)                                             | #287     |
-| 13  | Intervene | Settle what the board and GitHub disagree on (Not applied, Not synced yet)             | Idea sheet, board                              | [13-settle-with-github.md](13-settle-with-github.md)                       | #287     |
-| 14  | Configure | Set up a Workspace: pick its folder, create it, run Skills setup                       | Home, New Workspace, Session                   | [14-set-up-a-workspace.md](14-set-up-a-workspace.md)                       | #288     |
-| 15  | Configure | Tune a Workspace: rename it, its Overrides, delete it                                  | Workspace settings sheet                       | [15-tune-a-workspace.md](15-tune-a-workspace.md)                           | #288     |
-| 16  | Configure | Shape the Pipeline: Stages, Prompts, Routes, the Flows' lines                          | Settings, a Stage's editor                     | [16-shape-the-pipeline.md](16-shape-the-pipeline.md)                       | #288     |
-| 17  | Configure | Tune k-factory itself: Appearance, see the Update                                      | Settings                                       | [17-tune-k-factory.md](17-tune-k-factory.md)                               | #288     |
-| 18  | Configure | Look over the design language as it renders                                            | the Design page                                | [18-look-over-the-design-language.md](18-look-over-the-design-language.md) | #284     |
+| #   | Job       | Intent                                                                                 | Crosses today                                     | Storyboard                                                                 | Drawn in |
+| --- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- | -------- |
+| 1   | Check     | Catch up: does anything need me, and what moved since I last looked, across Workspaces | Home, Workspace board                             | [01-catch-up.md](01-catch-up.md)                                           | #285     |
+| 2   | Check     | Watch a Session work                                                                   | Workspace board, Idea sheet, Session              | [02-watch-a-session.md](02-watch-a-session.md)                             | #285     |
+| 3   | Answer    | Answer a Waiting Session, from noticing it to the Session running again                | Home, board, Idea sheet, Session                  | [03-answer-a-waiting-session.md](03-answer-a-waiting-session.md)           | #285     |
+| 4   | Answer    | Talk a Stage through: a back and forth of many turns, Grill the example                | Session (Reading view, Compose field)             | [04-talk-a-stage-through.md](04-talk-a-stage-through.md)                   | #285     |
+| 5   | Review    | Judge what an agent did: its conversation, Issue, Tickets, branch and PR               | Idea sheet, Session, GitHub                       | [05-judge-what-an-agent-did.md](05-judge-what-an-agent-did.md)             | #286     |
+| 6   | Steer     | Move an Idea on: take a Route, Move to any Stage, drag, and land in its Session        | board, Idea sheet, Session                        | [06-move-an-idea-on.md](06-move-an-idea-on.md)                             | #286     |
+| 7   | Steer     | Start an Idea on a Flow from the Idea queue                                            | board, Idea sheet, Session                        | [07-start-an-idea.md](07-start-an-idea.md)                                 | #286     |
+| 8   | Steer     | Branch off a decision: add a Child Idea and follow it                                  | Idea sheet                                        | [08-branch-off-a-decision.md](08-branch-off-a-decision.md)                 | #286     |
+| 9   | Steer     | Finish an Idea, with or without its running Sessions                                   | Idea sheet                                        | [09-finish-an-idea.md](09-finish-an-idea.md)                               | #286     |
+| 10  | Capture   | Capture an Idea before it is forgotten                                                 | board only                                        | [10-capture-an-idea.md](10-capture-an-idea.md)                             | #287     |
+| 11  | Intervene | Step in on a Session: Close it, redirect it, Carry on                                  | board, Idea sheet, Session                        | [11-step-in-on-a-session.md](11-step-in-on-a-session.md)                   | #287     |
+| 12  | Intervene | Recover: rescue a lost conversation or work left in the folder                         | Idea sheet's Recover pane, a past conversation    | [12-recover.md](12-recover.md)                                             | #287     |
+| 13  | Intervene | Settle what the board and GitHub disagree on (Not applied, Not synced yet)             | Idea sheet, board                                 | [13-settle-with-github.md](13-settle-with-github.md)                       | #287     |
+| 14  | Configure | Set up a Workspace: pick its folder, create it, run Skills setup                       | Home, New Workspace, Session                      | [14-set-up-a-workspace.md](14-set-up-a-workspace.md)                       | #288     |
+| 15  | Configure | Tune a Workspace: rename it, its Overrides, delete it                                  | Workspace settings sheet                          | [15-tune-a-workspace.md](15-tune-a-workspace.md)                           | #288     |
+| 16  | Configure | Shape the Pipeline: Stages, Prompts, Routes, the Flows' lines                          | Settings, a Stage's editor                        | [16-shape-the-pipeline.md](16-shape-the-pipeline.md)                       | #288     |
+| 17  | Configure | Tune k-factory itself: Appearance, see the Update                                      | Settings                                          | [17-tune-k-factory.md](17-tune-k-factory.md)                               | #288     |
+| 18  | Configure | Look over the design language as it renders                                            | the Design page                                   | [18-look-over-the-design-language.md](18-look-over-the-design-language.md) | #284     |
+| 20  | Capture   | Capture an Idea from anywhere, not only a Workspace's board                            | Home or a Session, the capture Dialog over either | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                 | #287     |
 
 ## Future Storyboards
 
 Intents not built yet, drawn as designed before any screen for them (the grill's call 3). Each is
 marked not built until its screens arrive.
 
-| #   | Job     | Intent                                                      | Why it isn't built                                        | Storyboard                                                                     | Drawn in |
-| --- | ------- | ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
-| 19  | Check   | Be told when something needs me, outside the app            | ux-principles 18 leaves Web Push open                     | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
-| 20  | Capture | Capture an Idea from anywhere, not only a Workspace's board | Home, the Session page and the capture Dialog over either | [20-capture-from-anywhere.md](20-capture-from-anywhere.md)                     | #287     |
+| #   | Job   | Intent                                           | Why it isn't built                    | Storyboard                                                                     | Drawn in |
+| --- | ----- | ------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------ | -------- |
+| 19  | Check | Be told when something needs me, outside the app | ux-principles 18 leaves Web Push open | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
 
 ## Not Intents
 
