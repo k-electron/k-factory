@@ -71,7 +71,9 @@ Host dependencies for development: tmux and git.
   stands in for GitHub, keeping each project's repo in `.fake-github.json` in its folder.
   Tests read that file without the fake's lock, so every writer replaces it whole: written
   beside it, then renamed over it.
-- `e2e/`: the browser, against the production build. Phone first.
+- `e2e/`: the browser, against the production build. Phone first. A spec that drags a chip
+  lets go only once the chip in the air says what the drop does, and drops on a stop clear of
+  the board's bottom fifth, where a held chip scrolls the board.
 - A test that takes a Workspace's folder away renames it out of place rather than removing it:
   an Idea's GitHub work may still be running in the folder, and a remove can find a new entry
   mid-walk.
