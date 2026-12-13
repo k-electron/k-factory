@@ -15,6 +15,10 @@
 - History shows each time as the Host's clock read it, not the spec's fixed clock, so a picture
   of it would change on every run. The Review page describes History in words instead.
 
+- Under load the Routes picture once showed "Not synced yet": the scene pictured the sheet before
+  the stand-in GitHub had the Move. The seed and each scene's Move now wait until every Idea is
+  synced.
+
 **What review found:** the first Capture page grouped Triage with Diagnose as Flows for bugs, and
 said only loosely where an Idea's notes go. Triage is for an Issue someone else opened; notes
 become the Issue's body, and most Flows' first Prompt types them in. The page now says what the
