@@ -57,6 +57,8 @@ The History keeps the Route's name.
   stop, and Space to drop it; Escape puts it back. A screen reader hears what each drop would
   do.
 - Dropping a chip on the **Idea queue** takes it back off the Pipeline.
+- A drop that opens a Session takes you to it, with its Prompt typed and unsent, just like a
+  Route. Back returns to the board. A drop that opens no Session leaves you on the board.
 
 ## Finish an Idea
 

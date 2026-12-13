@@ -73,9 +73,8 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   walks; docs and unit tests none; anything unknown, and every run on `main`, all. A Safari-only
   break from app code is so caught by `main`'s run at worst, one merge late, rather than doubling
   the browser time of nearly every PR. A test WebKit can't run passes `chromiumOnly(why)`
-  (`e2e/engines.ts`) and the `iphone` project leaves it out. Both browser jobs install their
-  browser with `scripts/browser-install.ts`, which goes on when a third-party apt source on the
-  runner is down (#489).
+  (`e2e/engines.ts`) and the `iphone` project leaves it out. The `iphone` job installs the
+  browsers as the e2e job does, past a third-party apt source that is down (#489).
 - **Parallel local runs take one of a few slots** (ticket 312). Two runs in different checkouts
   share no port, temp folder or tmux socket: `test/harness.ts` starts each server on port 0, in
   its own `mkdtemp` folder, with tmux on a socket named after the test process's id and a

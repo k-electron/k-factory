@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-      - run: scripts/bootstrap.sh
+      - run: scripts/bootstrap.sh --no-osv-scanner
       - id: plan
         run: .runtime/bin/node scripts/test-plan.ts --github
 
@@ -108,15 +108,18 @@ jobs:
           fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
-      # Playwright's Chromium, cached on the lockfile, which pins Playwright. Every test runs
-      # headless, so only Chromium's headless shell is downloaded; WebKit is the iphone job's.
+      # Playwright's browsers, cached on the lockfile, which pins Playwright. The same install
+      # as the iphone job's, so both share one cache.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      # Its headless shell and the system packages it needs, without failing when a
-      # third-party apt source on the runner is down (issue 489).
-      - run: node scripts/browser-install.ts chromium
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # Only Ubuntu's own apt sources for the refresh `--with-deps` makes, so a third-party
+      # source on the runner that is down can't fail the shard (ticket 489).
+      - run: sudo scripts/ci-apt-sources.sh
+      # Every test runs headless, which launches Chromium's headless shell, so the full
+      # Chrome for Testing isn't downloaded here.
+      - run: pnpm test:e2e:install --with-deps --only-shell
       # The Pixel 7 and desktop projects: every spec, or the plan's.
       - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -155,12 +158,14 @@ jobs:
           fetch-depth: 2
       - run: sudo apt-get install -y tmux
       - uses: ./.github/actions/setup
-      # Playwright's WebKit, cached on the lockfile, which pins Playwright.
+      # Playwright's browsers, installed and cached as the e2e job's are (ticket 489's apt step
+      # included).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: node scripts/browser-install.ts webkit
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: sudo scripts/ci-apt-sources.sh
+      - run: pnpm test:e2e:install --with-deps --only-shell
       # The iPhone project: every phone spec and walk, or the plan's.
       - run: node scripts/test-plan.ts --github --suite iphone --shard ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -189,7 +194,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
-          scripts/bootstrap.sh
+          scripts/bootstrap.sh --no-osv-scanner
           echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
       - run: node scripts/claude-code-check.ts
 
@@ -201,7 +206,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: scripts/bootstrap.sh
+      - run: scripts/bootstrap.sh --no-osv-scanner
       # The body goes in through the environment, never into the script's text.
       - env:
           PR_BODY: ${{ github.event.pull_request.body }}

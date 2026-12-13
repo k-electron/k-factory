@@ -1,7 +1,8 @@
-# Retro: ticket 391, the phone specs run in WebKit on an iPhone too, and issue 489 (this PR)
+# Retro: ticket 391, the phone specs run in WebKit on an iPhone too (this PR)
 
-Grilled in `docs/grills/2026-12-13-iphone-webkit.md`. The same PR closes #489: both browser
-jobs now install their browser past a third-party apt source that is down.
+Grilled in `docs/grills/2026-12-13-iphone-webkit.md`. It first carried its own installer for
+#489; #507 closed #489 on `main` first, so the merge took `main`'s apt step for both browser jobs
+and dropped this PR's.
 
 **Went well**
 
@@ -14,6 +15,8 @@ jobs now install their browser past a third-party apt source that is down.
 
 **Went badly**
 
+- #489 was fixed twice at once: this PR's installer and #507's apt step. Searching open PRs for
+  the issue's number before taking a side issue on would have found #507.
 - WebKit can't be downloaded on the build box, so every WebKit answer took a full GitHub run of
   about nine minutes, and the runs' artifacts can't be fetched from here, only their logs.
 - A first fix for the meter's ticks, centring the line without a transform, passed Chromium at
@@ -39,8 +42,8 @@ sub-agent tool here)
   is written in both `playwright.config.ts` and the plan, as retro 284 already chose (one
   matches a path, one a name); the `"walks"` marker in the plan's needs stands for whichever
   walks exist, which only `testPlan` knows.
-- Spec: every criterion met; the CI time is in the PR. Beyond the ticket: #489's install, which
-  the iphone job needed anyway, so the e2e shards use it too and the PR closes #489.
+- Spec: every criterion met; the CI time is in the PR. Beyond the ticket, at first: an installer
+  for #489, dropped for #507's when `main` closed it first.
 
 **UX drift:** none in the app. Two WebKit-only gaps the Owner's iPhone may show are open as
 #509 (a section's address lands short) and #510 (the plan meter's ticks read under 3:1), and
