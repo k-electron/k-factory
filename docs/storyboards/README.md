@@ -17,7 +17,8 @@ a place its setup makes, such as a Workspace's board; the made-up Workspaces, Id
 the Storyboards were walked with are made in `e2e/storyboard-world.ts`. A step's default action
 is a Button in its default variant, an AlertDialog's action among them (Storyboard 9's Finish).
 Where a move in the way through breaks §1.6, the walk stops at the step before it, and its
-Storyboard's walk section names the gap ticket it waits on.
+Storyboard's walk section names the gap ticket it waits on. Where a Storyboard forks (Storyboard
+11's Redirect it and Carry on), each fork is a walk of its own, named by its `way`.
 
 ## Intents
 
