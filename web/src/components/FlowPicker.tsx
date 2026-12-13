@@ -1,5 +1,15 @@
 import { ArrowRight } from "lucide-react";
 import { useId, useState } from "react";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "@/components/ui/combobox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -19,11 +29,11 @@ import { HostButton } from "./HostWait";
 /**
  * Starts an Idea from the Idea queue on one of `flows` (ticket 253): a picker of the Flows,
  * opening on the first (Grill, the main one), and one Start whose words follow the pick. The
- * Flows are a set that grows, so they are picked from one list and started by one button
- * rather than a button each (design language §2, ADR 0047). With one Flow there is nothing to
- * pick, so only its Start shows. Picking stays on this Device and is live while the Host can't
- * be reached; Start waits for it (§3.3), and a failed start says why at Start and keeps the
- * pick (§3.10).
+ * Flows are a set that grows, past about ten at three times their number, so they are picked
+ * from one Combobox (ticket 438) and started by one button rather than a button each (design
+ * language §2, the worked example; ADR 0047). With one Flow there is nothing to pick, so only
+ * its Start shows. Picking stays on this Device and is live while the Host can't be reached;
+ * Start waits for it (§3.3), and a failed start says why at Start and keeps the pick (§3.10).
  */
 export function FlowStart({
   idea,
@@ -51,11 +61,11 @@ export function FlowStart({
       {flows.length > 1 ? (
         <Field>
           <FieldLabel htmlFor={pickerId}>Flow</FieldLabel>
-          <FlowSelect
+          <FlowCombobox
             id={pickerId}
             flows={flows}
-            value={flow.id}
-            onValueChange={setPickedId}
+            value={flow}
+            onValueChange={(picked) => setPickedId(picked.id)}
             disabled={moving.busy}
           />
         </Field>
@@ -78,9 +88,81 @@ export function FlowStart({
 }
 
 /**
- * One of `flows`, picked from a list (design language §2.3): each with its colour dot, its name
- * and its line on when to pick it (ticket 253), the trigger showing the dot and name of the one
- * picked. Wherever the Owner picks a Flow it looks the same (principle 25).
+ * One of `flows`, picked from a Combobox (design language §2.3, ticket 438): the Select's rows
+ * under a filter that takes no focus when a tap opens it, so a phone's keyboard stays down until
+ * the Owner taps the filter. The trigger shows the picked Flow's dot and name.
+ */
+function FlowCombobox({
+  id,
+  flows,
+  value,
+  onValueChange,
+  disabled,
+}: {
+  id: string;
+  flows: readonly Flow[];
+  value: Flow;
+  onValueChange: (flow: Flow) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Combobox
+      items={[...flows]}
+      value={value}
+      onValueChange={(picked) => {
+        if (picked) onValueChange(picked);
+      }}
+      itemToStringLabel={(flow) => flow.name}
+      isItemEqualToValue={(item, picked) => item.id === picked.id}
+      disabled={disabled}
+    >
+      <ComboboxTrigger id={id} className="w-full">
+        <ComboboxValue>
+          {(picked: Flow | null) =>
+            picked ? (
+              <>
+                <FlowDot color={picked.color} />
+                {picked.name}
+              </>
+            ) : null
+          }
+        </ComboboxValue>
+      </ComboboxTrigger>
+      <ComboboxContent aria-label="Flows">
+        <ComboboxInput placeholder="Filter" aria-label="Filter" />
+        <ComboboxEmpty>No Flow matches</ComboboxEmpty>
+        <ComboboxList>
+          {(each: Flow) => (
+            <ComboboxItem key={each.id} value={each} className="whitespace-normal py-2">
+              <FlowRow flow={each} />
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
+
+/** A Flow as both pickers list it: its dot, its name and its line on when to pick it. */
+function FlowRow({ flow }: { flow: Flow }) {
+  return (
+    <span className="grid gap-0.5">
+      <span className="flex items-center gap-2">
+        <FlowDot color={flow.color} />
+        {flow.name}
+      </span>
+      {flow.description ? (
+        <span className="pl-4 text-muted-foreground text-xs">{flow.description}</span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * One of a smaller set of `flows`, picked from a Select (design language §2.3): Add decision's
+ * Flows that answer a question, nine at three times. Its rows are the Combobox's, each with its
+ * colour dot, its name and its line on when to pick it (ticket 253), so wherever the Owner picks
+ * a Flow it looks the same (principle 25).
  */
 export function FlowSelect({
   id,
@@ -116,17 +198,7 @@ export function FlowSelect({
             textValue={each.name}
             className="whitespace-normal py-2"
           >
-            <span className="grid gap-0.5">
-              <span className="flex items-center gap-2">
-                <FlowDot color={each.color} />
-                {each.name}
-              </span>
-              {each.description ? (
-                <span className="pl-4 text-muted-foreground text-xs">
-                  {each.description}
-                </span>
-              ) : null}
-            </span>
+            <FlowRow flow={each} />
           </SelectItem>
         ))}
       </SelectContent>
