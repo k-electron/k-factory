@@ -1,4 +1,4 @@
-import { Folder } from "lucide-react";
+import { CircleAlert, Folder } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -131,6 +131,7 @@ export function FolderView({
       <div className="min-h-0 flex-1 overflow-y-auto rounded-md border md:h-72 md:flex-none">
         {read && "error" in read ? (
           <Alert variant="destructive" role="alert" className="m-2 w-auto">
+            <CircleAlert />
             <AlertTitle>Couldn't read this folder</AlertTitle>
             <AlertDescription>
               <p>{read.error}. Retry, or go back up by a folder above.</p>

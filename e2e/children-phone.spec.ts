@@ -64,7 +64,9 @@ test("a parent counts its children, and a blocked child is locked", async ({ pag
 
   await child.click();
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("alert")).toContainText(`Waits on #${index} Which index?`);
+  await expect(sheet.getByRole("status").filter({ hasText: "Waits on" })).toContainText(
+    `Waits on #${index} Which index?`,
+  );
   await expect(sheet.getByRole("combobox", { name: "Stage" })).toBeDisabled();
   await page.keyboard.press("Escape");
 

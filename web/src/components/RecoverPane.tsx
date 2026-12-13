@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, GitBranch } from "lucide-react";
+import { ArrowLeft, BookOpen, CircleAlert, GitBranch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -82,6 +82,7 @@ function RecoverRead({ idea, onRetry }: { idea: Idea; onRetry: () => void }) {
   if (read === "failed") {
     return (
       <Alert variant="destructive" role="alert">
+        <CircleAlert />
         <AlertTitle>Couldn't read what there is to recover</AlertTitle>
         <AlertDescription>
           <p>k-factory couldn't read the Idea's conversations or its folder.</p>
