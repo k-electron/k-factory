@@ -47,7 +47,7 @@ walkStoryboard({
     },
     {
       name: "A question with options",
-      shows: { role: "status", name: "Waiting for you" },
+      shows: { role: "button", name: "Answer in terminal" },
       // While Waiting, Answer in terminal is the default and Send steps back.
       primary: { role: "button", name: "Answer in terminal" },
     },
@@ -82,8 +82,10 @@ walkStoryboard({
     },
     {
       name: "Moved on",
-      shows: { role: "heading", name: "Share sheet", level: 1 },
-      primary: { role: "button", name: "Send" },
+      // The Session the Move carried on, in the Terminal view where Spec's Prompt waits to be
+      // sent (Storyboard 6, step 3).
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
     },
   ],
 });

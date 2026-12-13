@@ -19,7 +19,9 @@ import {
  * the move to the next step is smooth (§1.6 rules 1, 3 and 5, measured in Chromium). It counts
  * the taps against the Storyboard's budget and saves a picture of each step, outside the repo.
  *
- * A walk file is one call: `walkStoryboard({ intent, slug, lands, budget, steps })`.
+ * A walk file is one call: `walkStoryboard({ intent, slug, lands, budget, steps })`. A step may
+ * have the Owner type into a field before its move, which is no tap, and a walk may land on a
+ * place the Host makes in its setup, such as a Workspace's board (ticket 289).
  */
 
 /** Something on the page, found as a screen reader finds it: by its role and its name. */
@@ -52,6 +54,8 @@ export interface StoryboardStep {
    * walk move to the step as designed.
    */
   belowFirstScreen?: number;
+  /** What the Owner types at this step, before its move on: typing is no tap. */
+  types?: { into: Target; text: string };
 }
 
 /** A Storyboard's walk: its Intent, where the Owner lands, its steps and its tap budget. */
@@ -60,8 +64,11 @@ export interface Storyboard {
   intent: number;
   /** The slug of its Storyboard file, `NN-slug.md`. */
   slug: string;
-  /** The address the Owner lands on, where the budget is counted from. */
-  lands: string;
+  /**
+   * The address the Owner lands on, where the budget is counted from; or how to read it from the
+   * Host once `setup` has run, for a place it made, such as `/w/:id`.
+   */
+  lands: string | ((h: Harness) => Promise<string>);
   /** Taps from where the Owner lands to the outcome, as the Storyboard counts them. */
   budget: number;
   steps: StoryboardStep[];
@@ -212,13 +219,24 @@ async function move(page: Page, step: StoryboardStep, next: Target) {
   );
 }
 
+/** Types what the Owner types at `step` into its field, which is no tap. */
+async function type(page: Page, step: StoryboardStep, timeout: number) {
+  if (!step.types) return;
+  const field = locate(page, step.types.into);
+  await expect(
+    field,
+    `${step.name}: the Owner types into ${step.types.into.name}`,
+  ).toBeVisible({ timeout });
+  await field.fill(step.types.text);
+}
+
 /**
  * Walks `storyboard` from where the Owner lands: holds each step, pictures it, and takes the
  * move on, one tap. Fails at the first step that drifts from the Storyboard.
  */
 export async function walk(
   page: Page,
-  storyboard: Storyboard,
+  storyboard: Storyboard & { lands: string },
   options: WalkOptions,
 ): Promise<{ taps: number }> {
   const timeout = options.timeout ?? 10_000;
@@ -226,6 +244,7 @@ export async function walk(
   let taps = 0;
   for (const [at, step] of storyboard.steps.entries()) {
     await holdStep(page, step, timeout);
+    await type(page, step, timeout);
     if (options.pictures) {
       mkdirSync(options.pictures.dir, { recursive: true });
       await page.screenshot({
@@ -268,18 +287,26 @@ export function walkStoryboard(storyboard: Storyboard): void {
     for (const scheme of ["light", "dark"] as const)
       test(`walks ${named} in ${scheme}`, async ({ page }, testInfo) => {
         await page.emulateMedia({ colorScheme: scheme });
-        await walk(page, storyboard, {
-          base: h.base,
-          pictures: {
-            dir: join(
-              testInfo.project.outputDir,
-              "storyboards",
-              testInfo.project.name,
-              named,
-            ),
-            scheme,
+        const lands =
+          typeof storyboard.lands === "string"
+            ? storyboard.lands
+            : await storyboard.lands(h);
+        await walk(
+          page,
+          { ...storyboard, lands },
+          {
+            base: h.base,
+            pictures: {
+              dir: join(
+                testInfo.project.outputDir,
+                "storyboards",
+                testInfo.project.name,
+                named,
+              ),
+              scheme,
+            },
           },
-        });
+        );
       });
   });
 }

@@ -17,7 +17,6 @@ const STORYBOARDS = join(ROOT, "docs", "storyboards");
  * ticket takes its Intents off this list as it adds their walks.
  */
 const WALKS_TO_COME: Record<number, number> = {
-  ...Object.fromEntries([1, 2, 3, 4].map((intent) => [intent, 289])),
   ...Object.fromEntries([5, 6, 7, 8, 9].map((intent) => [intent, 290])),
   ...Object.fromEntries([10, 11, 12, 13].map((intent) => [intent, 291])),
   ...Object.fromEntries([14, 15, 16, 17].map((intent) => [intent, 292])),
