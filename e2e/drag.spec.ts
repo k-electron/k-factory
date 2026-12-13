@@ -149,8 +149,9 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
   // Diagnose is the fifth line; a window this tall keeps its stop on screen and clear of the band
-  // along the board's bottom edge where a held chip scrolls the board (issue 344).
-  await page.setViewportSize({ width: 1280, height: 1200 });
+  // along the board's bottom edge where a held chip scrolls the board (issue 344), below the
+  // empty Flows' fold and the Idea queue's drag line (ticket 176).
+  await page.setViewportSize({ width: 1280, height: 1300 });
   const wsId = await workspaceWithIdea();
   await page.goto(`${h.base}/w/${wsId}`);
   // Diagnose holds nothing yet, so its line is under the empty Flows' fold (ticket 500).
