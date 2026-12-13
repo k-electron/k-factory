@@ -1,0 +1,117 @@
+import { resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
+import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { untilSheetRests } from "./sheet.ts";
+
+/**
+ * Ticket 455 (#179, Storyboards 5 and 8): an Idea sheet's Progress lists its Tickets and its
+ * Child Ideas, each a fold the Device remembers, and a child's row opens that child's sheet.
+ */
+let h: Harness;
+
+test.beforeEach(async ({ context }) => {
+  h = await startHarness({ webDir: resolve("dist/web") });
+  await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
+});
+
+test.afterEach(async () => {
+  await h.close();
+});
+
+/** A Workspace with "Search", whose Issue has three decisions under it, one done, one waiting. */
+async function parentWithChildren(): Promise<{ ws: string; index: number }> {
+  const ws = (
+    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
+  ).body.id;
+  const { body } = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+    title: "Search",
+  });
+  await eventually(async () =>
+    expect((await h.state()).ideas.find((idea) => idea.id === body.id)?.issue).toBe(
+      "#41",
+    ),
+  );
+  const index = addIssue(h.project, {
+    title: "Which index?",
+    labels: ["wayfinder:grilling"],
+  });
+  const ranking = addIssue(h.project, {
+    title: "How should results rank?",
+    labels: ["wayfinder:grilling"],
+    blockedBy: [index],
+  });
+  const others = addIssue(h.project, {
+    title: "How do others rank?",
+    labels: ["wayfinder:research"],
+    state: "closed",
+  });
+  editIssue(h.project, 41, (parent) => {
+    parent.subIssues = [index, ranking, others];
+  });
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  return { ws, index };
+}
+
+async function openParent(page: Page, ws: string) {
+  await page.goto(`${h.base}/w/${ws}`);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "Search" })).toBeVisible();
+  await untilSheetRests(page);
+  return sheet;
+}
+
+test("a parent's sheet lists its Child Ideas, and a child's row opens its sheet", async ({
+  page,
+}) => {
+  const { ws, index } = await parentWithChildren();
+  const sheet = await openParent(page, ws);
+
+  const fold = sheet.getByRole("button", { name: /^Children/ });
+  await expect(fold).toHaveText(/Children\s*1 of 3 done/);
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  const children = sheet.getByRole("list", { name: "Children" });
+  await expect(children.getByRole("listitem")).toHaveCount(3);
+  const ranking = children.getByRole("button", { name: /^How should results rank\?/ });
+  await expect(ranking).toContainText(`Waits on #${index} Which index?`);
+  await expect(
+    children.getByRole("button", { name: /^How do others rank\?/ }),
+  ).toContainText("Done");
+
+  await ranking.click();
+  await expect(
+    sheet.getByRole("heading", { name: "How should results rank?" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("alert")).toContainText(`Waits on #${index} Which index?`);
+  // For now the child's sheet takes the parent's place: Close goes to the board (#403 adds Back).
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
+});
+
+test("a folded Children list stays folded on this Device", async ({ page }) => {
+  const { ws } = await parentWithChildren();
+  let sheet = await openParent(page, ws);
+  const fold = sheet.getByRole("button", { name: /^Children/ });
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await expect(sheet.getByRole("list", { name: "Children" })).toBeHidden();
+
+  await page.reload();
+  sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: /^Children/ })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  // Folded, Children is one row, and Progress sits under the Moves, never above them.
+  const top = async (name: RegExp) =>
+    (await sheet.getByRole("button", { name }).boundingBox())?.y ?? 0;
+  expect(await top(/^Children/)).toBeGreaterThan(
+    (await sheet.getByLabel("Stage").boundingBox())?.y ?? 0,
+  );
+  expect(await top(/^Children/)).toBeLessThan(
+    (await sheet.getByLabel("Title").boundingBox())?.y ?? 0,
+  );
+});
