@@ -22,6 +22,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmdirSync,
   writeFileSync,
 } from "node:fs";
@@ -242,7 +243,12 @@ function route() {
 
 const [answered, body] = route();
 if (changed) {
-  writeFileSync(REPO_FILE, JSON.stringify(repo, null, 2));
+  // Tests read the repo file without the lock (fake-repo.ts), so it is replaced whole: written
+  // beside it, then renamed over it. writeFileSync alone empties the file before it writes, and a
+  // read in between would see a file cut short (ticket 347).
+  const written = `${REPO_FILE}.${process.pid}.tmp`;
+  writeFileSync(written, JSON.stringify(repo, null, 2));
+  renameSync(written, REPO_FILE);
 }
 process.off("exit", unlock);
 unlock();
