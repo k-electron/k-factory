@@ -271,3 +271,29 @@ test(
     }
   },
 );
+
+test(
+  "a shift counts only what moves during the act, not a change drawn just before it (#494)",
+  chromiumOnly("it reads layout shifts, which WebKit doesn't report"),
+  async ({ page }) => {
+    await page.setContent(
+      `<div id="grows" style="height: 40px"></div><p style="height: 200px; margin: 0">Below</p>`,
+    );
+    const grow = () =>
+      page.evaluate(() => {
+        const grows = document.getElementById("grows") as HTMLElement;
+        grows.style.height = `${grows.offsetHeight + 80}px`;
+      });
+
+    // Laid out now and drawn in the next frame, as a field that grew under typing is on a loaded
+    // runner while the check starts.
+    await page.evaluate(() =>
+      requestAnimationFrame(() => {
+        (document.getElementById("grows") as HTMLElement).style.height = "120px";
+      }),
+    );
+    expect(await shiftDuring(page, async () => {}, 100), "drawn before the act").toBe(0);
+
+    expect(await shiftDuring(page, grow, 100), "moved during the act").toBeGreaterThan(0);
+  },
+);
