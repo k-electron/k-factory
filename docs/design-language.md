@@ -602,6 +602,16 @@ Every list, page and panel specifies:
   line. A phone's board opens on the address's tab, else the line with a Session Waiting, else
   one with a Bell, in the board's order, else the line that moved last; it never switches by
   itself once open (ticket 452).
+- Home opens on **Needs you**, full width above the cards: one Item row per Session that needs
+  the Owner across every Workspace, Waiting first, then an Idea's Session that Exited or Stopped
+  by itself, then a Bell; within each, Home's order of Workspaces, then the oldest Session. A row
+  is the Idea's chip face (Flow dot, title, the attention icon with its words for a screen
+  reader, or `Exited` or `Stopped` in words) over "Grill stage · alpha", and its action's word at
+  its end, the whole row its target and pressing in as a whole: Answer for a Waiting Session (the
+  Terminal view, ADR 0035), else Open Session. The top row's word is Home's one default Button
+  (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
+  With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
+  the first draw only (tickets 471, 472).
 - A create action sits under its list, in the thumb's reach (19).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
