@@ -166,8 +166,8 @@ test("the Owner's edited Prompt is kept while the Prompts left as shipped move t
   expect(prompt("Tickets")).toBe(
     "/to-tickets {{issue}}\n\nOpen the tickets as sub-issues of {{issue}}.",
   );
-  expect(prompt("Review")).not.toBe(
-    "/code-review\n\nReview the work for: {{title}} {{issue}}",
+  expect(prompt("Review")).toBe(
+    "Walk me through the pull request for {{title}} {{issue}} and what the code review found. Fix what I ask for, then write the PR body with /pr.",
   );
   expect(store.stages().find((s) => s.name === "Build")?.launch).toEqual(BUILDER);
   store.close();

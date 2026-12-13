@@ -17,7 +17,8 @@
 
 **What review found**
 
-- See the PR's Review section.
+- The shipped Review Prompt was checked only as "no longer the first one", which any change
+  would pass; it is now checked against today's words.
 
 **UX drift:** none; a test only.
 
