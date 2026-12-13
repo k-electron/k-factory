@@ -43,6 +43,25 @@ export const ELEVATION_LEVELS = [
 ] as const;
 export type ElevationLevel = (typeof ELEVATION_LEVELS)[number];
 
+/** What each level is for (design language 1.5), in the page's words. */
+export const ELEVATION_USES: Record<ElevationLevel, { name: string; use: string }> = {
+  resting: { name: "Resting", use: "A card or chip on the page" },
+  raised: { name: "Raised", use: "A card lifted under a mouse" },
+  floating: { name: "Floating", use: "Popovers, menus, a list to pick from" },
+  overlay: { name: "Overlay", use: "Sheets and dialogs" },
+  dragged: { name: "Dragged", use: "A chip in a drag" },
+};
+
+/** What each shade is for (design language 1.5). */
+export const SHADE_USES: Record<
+  (typeof SHADE_TOKENS)[number],
+  { name: string; use: string }
+> = {
+  "shade-inset": { name: "Inset", use: "A well set into the page" },
+  "shade-band": { name: "Band", use: "A sheet's header, a group's ground" },
+  "shade-raised": { name: "Raised face", use: "What a raised surface stands on" },
+};
+
 /** Design language 1.1: colours by their job, each job with one colour. */
 export const COLOUR_ROLES: ColourRole[] = [
   {
