@@ -2,7 +2,7 @@
 
 See what an agent did, and whether it is good, before the work moves on. You do it several
 times a day, from an Idea's sheet, so you judge the work by its evidence rather than by a claim
-that it went well.
+that it went well. The words in bold are defined in the [glossary](../../GLOSSARY.md).
 
 ## Open an Idea's sheet
 
@@ -21,7 +21,8 @@ From the top:
 ## Check its Tickets
 
 When the agent has split the work into sub-issues, the sheet lists them as **Tickets**, in
-GitHub's order, with how many are done.
+GitHub's order, with how many are done
+([ADR 0015](../adr/0015-an-ideas-tickets-are-read-from-its-issues-sub-issues.md)).
 
 - A ticked Ticket is closed on GitHub.
 - A locked one waits on another issue, which it names.
@@ -31,7 +32,8 @@ GitHub's order, with how many are done.
 ## Follow its Child Ideas
 
 A wayfinder map splits a big Idea into decisions, each a **Child Idea** run on Decide,
-Prototype or Research.
+Prototype or Research
+([ADR 0016](../adr/0016-wayfinder-decisions-become-child-ideas-read-from-sub-issues.md)).
 
 <img alt="The Wayfinder Flow's Metro line on a phone: Onboarding tour at Chart, saying 1 of 3 children done, and Search everything at Wayfind" src="../screenshots/children-light.png" width="300">
 
@@ -46,8 +48,9 @@ Prototype or Research.
   opened for it, in order, with the Route's name where one was taken.
 - The running Session's row opens its page: read what the agent said in the Reading view (see
   [Answer](answer.md)).
-- **Recover** lists every conversation the Idea has had, with how each ended and how its last
-  reply began. Each opens read only in the Reading view.
+- **Recover** lists every conversation the Idea has had, newest first, each with its Stage, its
+  state and its last reply. Open one to read it in the Reading view, and carry on in it from
+  there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
 
 ## Look at the code on GitHub
 

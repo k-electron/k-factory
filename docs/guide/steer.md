@@ -1,7 +1,7 @@
 # Steer
 
 Move an Idea to its next Stage, or start one. You do it daily; a Move never needs confirming,
-because a Move back undoes it.
+because a Move back undoes it. The words in bold are defined in the [glossary](../../GLOSSARY.md).
 
 ## Read the Metro lines
 
@@ -21,9 +21,12 @@ it switch lines and say how many Ideas each has.
    in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send it back.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
-   under a Route says which.
+   under a Route says which
+   ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
 
-Routes are offered first, but any Move is allowed. The History keeps the Route's name.
+Routes are offered first, but any Move is allowed
+([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
+The History keeps the Route's name.
 
 ## Move to any Stage
 
