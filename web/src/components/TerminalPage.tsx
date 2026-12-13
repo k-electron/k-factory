@@ -174,7 +174,7 @@ export function TerminalPage({
       <HostButton
         className="pointer-coarse:h-11"
         onClick={() => void carrying.carryOn()}
-        disabled={carrying.busy}
+        busy={carrying.busy}
       >
         <RotateCcw /> Carry on
       </HostButton>
@@ -272,7 +272,7 @@ export function TerminalPage({
               <HostButton
                 variant="outline"
                 className="pointer-coarse:h-11"
-                disabled={closing.busy}
+                busy={closing.busy}
                 onClick={async () => {
                   if (await closing.run(() => api.stopSession(sessionId))) back();
                 }}
