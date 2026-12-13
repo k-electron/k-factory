@@ -24,7 +24,7 @@ import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@/components/u
 import type { LaunchOption } from "../../../src/shared/launch-options.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Workspace } from "../api";
-import { navigate, useStepHere } from "../route";
+import { homeInPlaceOf, useStepHere } from "../route";
 import { AppSheetBody, AppSheetContent } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
@@ -114,7 +114,7 @@ export function WorkspaceSettingsSheet({
                     onClick={async (event) => {
                       event.preventDefault();
                       if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
-                        askingDelete.leave(() => navigate({ page: "home" }));
+                        homeInPlaceOf(`/w/${workspace.id}`);
                     }}
                   >
                     Delete Workspace
