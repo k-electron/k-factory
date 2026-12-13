@@ -72,6 +72,9 @@ Host dependencies for development: tmux and git.
   Tests read that file without the fake's lock, so every writer replaces it whole: written
   beside it, then renamed over it.
 - `e2e/`: the browser, against the production build. Phone first.
+- A test that takes a Workspace's folder away renames it out of place rather than removing it:
+  an Idea's GitHub work may still be running in the folder, and a remove can find a new entry
+  mid-walk.
 - Three docs checks run in `pnpm test`, so a slip fails `pnpm check` rather than waiting for a
   reviewer, and none touches the network:
   - `test/docs-links.test.ts`: every relative link, `#anchor` and image in README.md,
