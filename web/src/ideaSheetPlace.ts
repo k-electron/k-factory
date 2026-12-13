@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closeTo, navigate, replaceRoute } from "./route";
+import { closeTo, navigate, upTo } from "./route";
 
 /**
  * Where an Idea's sheet is open, and the steps in and out of it: the Idea's details, then its
@@ -41,7 +41,7 @@ export function addressedIdeaSheet(
       const mark = window.history.state as typeof FROM_BOARD | FromIdea | null;
       if (mark?.from === "board") window.history.back();
       else if (mark?.from === "idea" && mark.board) window.history.go(-2);
-      else replaceRoute(board);
+      else upTo(board);
     },
     recover: (on) => {
       if (!ideaId) return;

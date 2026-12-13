@@ -10,7 +10,8 @@ be lost, so each step says what it keeps. The words in bold are defined in the
   **Stop Session** while it runs, **Close Session** once Claude Code has exited. Either ends it
   on purpose, and it reads **Closed**.
 - **From the Session's page,** once Claude Code has exited, the notice offers **Close**, which
-  goes back to the board.
+  lands on the Idea's sheet in the Session's place, so the phone's Back then goes to the board,
+  never to the closed Session.
 - A **Closed** Session doesn't come back by itself. Moving the Idea to a **Continue** Stage, or
   opening a Session there, carries on its conversation.
 

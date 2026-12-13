@@ -30,11 +30,8 @@ test("a conversation that couldn't be found says so, on the page and in the Hist
   const notice = "Its conversation couldn't be found, so this is a new one.";
   await expect(page.getByText(notice)).toBeVisible();
 
+  // Up from the Session opens its Idea's sheet (ticket 400).
   await page.getByRole("button", { name: "Back" }).click();
-  await page
-    .getByRole("region", { name: "Grill" })
-    .getByRole("button", { name: "Dark mode", exact: true })
-    .click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem").last()).toContainText(notice);
 });
