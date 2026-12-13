@@ -28,6 +28,7 @@ import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
+import { UpdateFailedNotice, useFailedUpdate } from "./UpdateFailedNotice";
 
 export function HomePage({ state }: { state: AppState }) {
   // The New Workspace Dialog is a step the phone's Back undoes (ticket 402, Storyboard 14).
@@ -46,6 +47,9 @@ export function HomePage({ state }: { state: AppState }) {
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
   const needs = needsYouRows(state);
+  // A failed Update shows here until a good one, and outranks Limited, which goes by itself
+  // (ticket 176, design language 3.2).
+  const failedUpdate = useFailedUpdate();
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -68,7 +72,12 @@ export function HomePage({ state }: { state: AppState }) {
       <TopBar
         title="k-factory"
         subtitle="Workspaces"
-        notice={<LimitedNotice plan={state.plan} />}
+        notice={
+          <>
+            <UpdateFailedNotice failed={failedUpdate} />
+            <LimitedNotice plan={state.plan} outranked={failedUpdate !== null} />
+          </>
+        }
         actions={
           <>
             <PlanMeter plan={state.plan} />
