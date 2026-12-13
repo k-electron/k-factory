@@ -54,6 +54,12 @@ export interface StoryboardStep {
    * walk move to the step as designed.
    */
   belowFirstScreen?: number;
+  /**
+   * Where the gap shows only on a phone narrower than this, in CSS px, as the terminal's key
+   * row is cut at 390 px and fits on a Pixel 7; on a wider phone the action is in the first
+   * screen.
+   */
+  belowFirstScreenUnder?: number;
   /** What the Owner types at this step, before its move on: typing is no tap. */
   types?: { into: Target; text: string };
 }
@@ -185,16 +191,21 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
   }
   const next = moveOnOf(step);
   if (!next) return;
-  if (step.belowFirstScreen === undefined)
+  const width = page.viewportSize()?.width ?? 0;
+  const gapHere =
+    step.belowFirstScreen !== undefined &&
+    (step.belowFirstScreenUnder === undefined || width < step.belowFirstScreenUnder);
+  if (!gapHere)
     await expect(
       locate(page, next),
       `${at}: ${next.name}, which moves on, shows in the first screen`,
     ).toBeInViewport({ ratio: 1, timeout });
+  // Below the first screen, or cut at its edge: anything short of wholly in it.
   else
     await expect(
       locate(page, next),
       `${at}: ${next.name} still sits below the first screen, as gap ticket ${step.belowFirstScreen} says`,
-    ).not.toBeInViewport({ timeout });
+    ).not.toBeInViewport({ ratio: 1, timeout });
 }
 
 /** Takes the move on from `step`, one tap, held to §1.6 where Chromium can measure it. */
