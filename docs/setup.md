@@ -14,9 +14,8 @@ brew install tmux gh
 - **Tailscale**: the Mac app, signed in to your tailnet, with HTTPS certificates turned on for
   the tailnet (admin console, DNS, HTTPS Certificates).
 - **Claude Code**: `claude` on your PATH and signed in (run `claude` once).
-- **GitHub CLI**: `gh auth login`, then `gh auth setup-git` so the hourly update can pull this
-  private repo. k-factory also uses it to open each Idea's Issue in its Workspace's repo, and
-  install stops if `gh` isn't signed in.
+- **GitHub CLI**: `gh auth login`. k-factory uses it to open each Idea's Issue in its
+  Workspace's repo, and install stops if `gh` isn't signed in.
 
 ## 2. Matt Pocock's skills
 

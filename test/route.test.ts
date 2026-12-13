@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseRoute, routePath } from "../web/src/route.ts";
+import { pageOf, parseRoute, routePath, stepBetween } from "../web/src/route.ts";
 
 describe("Settings' addresses (ticket 181)", () => {
   test("a Stage's editor has its own address under Settings", () => {
@@ -51,5 +51,57 @@ describe("An Idea's addresses on its board (ticket 267)", () => {
       workspaceId: "w1",
       ideaId: "i1",
     });
+  });
+});
+
+describe("which page a place is, and which way a step goes (ticket 189)", () => {
+  const board = { page: "workspace", workspaceId: "w1" } as const;
+
+  test("a sheet or pane over a page is still that page", () => {
+    expect(pageOf({ ...board, ideaId: "i1" })).toBe(pageOf(board));
+    expect(pageOf({ ...board, ideaId: "i1", pane: "recover" })).toBe(pageOf(board));
+    expect(pageOf({ page: "settings", stageId: "s1" })).toBe(
+      pageOf({ page: "settings" }),
+    );
+  });
+
+  test("another place, another Workspace or another Session is another page", () => {
+    const pages = [
+      { page: "home" },
+      { page: "settings" },
+      { page: "design" },
+      board,
+      { page: "workspace", workspaceId: "w2" },
+      { page: "conversation", workspaceId: "w1", ideaId: "i1", conversationId: "c1" },
+      { page: "terminal", sessionId: "s1" },
+      { page: "terminal", sessionId: "s2" },
+    ] as const;
+    expect(new Set(pages.map(pageOf)).size).toBe(pages.length);
+  });
+
+  test("going down into a place is forward, going up to where it belongs is back", () => {
+    const terminal = { page: "terminal", sessionId: "s1" } as const;
+    expect(stepBetween({ page: "home" }, board)).toBe("forward");
+    expect(stepBetween(board, terminal)).toBe("forward");
+    expect(stepBetween({ page: "settings" }, { page: "design" })).toBe("forward");
+    expect(stepBetween(terminal, board)).toBe("back");
+    expect(stepBetween(board, { page: "home" })).toBe("back");
+    expect(stepBetween({ page: "design" }, { page: "settings" })).toBe("back");
+    expect(
+      stepBetween(
+        { page: "conversation", workspaceId: "w1", ideaId: "i1", conversationId: "c1" },
+        { ...board, ideaId: "i1", pane: "recover" },
+      ),
+    ).toBe("back");
+  });
+
+  test("a step across, as from one Session to another, is forward", () => {
+    expect(
+      stepBetween(
+        { page: "terminal", sessionId: "s1" },
+        { page: "terminal", sessionId: "s2" },
+      ),
+    ).toBe("forward");
+    expect(stepBetween({ page: "settings" }, board)).toBe("forward");
   });
 });

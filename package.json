@@ -21,8 +21,10 @@
     "test:e2e": "pnpm build && PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "check:all": "pnpm check && pnpm test:e2e",
+    "check:changed": "node scripts/test-plan.ts --run",
     "ci:local": "node scripts/ci-local.ts",
     "docs:screenshots": "pnpm build && PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright test e2e/docs-screenshots-phone.spec.ts --project=phone --update-snapshots=changed",
+    "pr:gate": "node scripts/pr-gate.ts",
     "test:e2e:install": "PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright install chromium"
   },
   "devDependencies": {

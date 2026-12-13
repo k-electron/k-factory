@@ -1,19 +1,33 @@
 #!/bin/sh
-# The full local suite, browser tests included, before a push (PRINCIPLES.md 6). Enable with: git config core.hooksPath .githooks
+# The local check before a push (PRINCIPLES.md 6, ADR 0051): for each pushed commit,
+# `pnpm check:changed` runs the blast-radius plan of what it changes since its merge base with
+# origin/main, in one of a few local slots: lint, typecheck with any code, the unit tests it can
+# affect, and only the browser specs it touched. Every browser spec runs on GitHub CI.
+# Enable with: git config core.hooksPath .githooks
 # A push that only deletes branches carries no code, so it runs nothing: a merged branch is
 # deleted with its merge, without waiting on the suite.
 set -eu
-updates=0
+zero=0000000000000000000000000000000000000000
+heads=""
 deletes=0
 while read -r _local_ref local_sha _remote_ref _remote_sha; do
-  if [ "$local_sha" = 0000000000000000000000000000000000000000 ]; then
+  if [ "$local_sha" = "$zero" ]; then
     deletes=$((deletes + 1))
   else
-    updates=$((updates + 1))
+    case " $heads " in
+      *" $local_sha "*) ;;
+      *) heads="$heads $local_sha" ;;
+    esac
   fi
 done
-if [ "$deletes" -gt 0 ] && [ "$updates" -eq 0 ]; then
+if [ -z "$heads" ] && [ "$deletes" -gt 0 ]; then
   exit 0
 fi
 . "$(dirname "$0")/../scripts/env.sh"
-pnpm check:all
+if [ -z "$heads" ]; then
+  pnpm check:changed
+  exit 0
+fi
+for head in $heads; do
+  pnpm check:changed --head "$head"
+done

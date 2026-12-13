@@ -60,3 +60,41 @@ export function crossFade(content: Element, land: () => void): Animation | undef
   };
   return fading;
 }
+
+/**
+ * A CSS easing as a function of time from 0 to 1, for motion a script steps through itself, such
+ * as a scroll (ticket 227): a `cubic-bezier(…)` as CSS draws it, anything else a straight line.
+ */
+export function easingCurve(easing: string): (t: number) => number {
+  const match = /cubic-bezier\(([^)]+)\)/.exec(easing);
+  const points = match?.[1]?.split(",").map((n) => Number.parseFloat(n));
+  if (points?.length !== 4 || points.some(Number.isNaN)) return (t) => t;
+  const [x1, y1, x2, y2] = points as [number, number, number, number];
+  // Each coordinate of the curve at parameter s, with its ends at (0, 0) and (1, 1).
+  const at = (a: number, b: number, s: number) =>
+    3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
+  const slope = (a: number, b: number, s: number) =>
+    3 * a * (1 - s) ** 2 + 6 * (b - a) * s * (1 - s) + 3 * (1 - b) * s ** 2;
+  return (t) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    // The parameter whose x is t: Newton's steps, then halving where the slope is too flat.
+    let s = t;
+    for (let step = 0; step < 8; step++) {
+      const off = at(x1, x2, s) - t;
+      const d = slope(x1, x2, s);
+      if (Math.abs(off) < 1e-7) return at(y1, y2, s);
+      if (Math.abs(d) < 1e-6) break;
+      s -= off / d;
+    }
+    let low = 0;
+    let high = 1;
+    s = t;
+    while (high - low > 1e-7) {
+      if (at(x1, x2, s) < t) low = s;
+      else high = s;
+      s = (low + high) / 2;
+    }
+    return at(y1, y2, s);
+  };
+}
