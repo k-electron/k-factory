@@ -445,6 +445,8 @@ function resolveRoutes(
 }
 
 export class NotFound extends Error {}
+/** The database was written by a newer k-factory than this one (ADR 0052): it isn't opened. */
+export class NewerDatabase extends Error {}
 export class Conflict extends Error {}
 
 /** A Prompt still to be typed into a Session, kept across a restart (#151). */
@@ -475,10 +477,16 @@ export class Store {
 
   /**
    * Runs the migrations this database hasn't had. One that already has a schema gets a Snapshot
-   * first (ADR 0052), and nothing migrates when the Snapshot can't be written.
+   * first (ADR 0052), and nothing migrates when the Snapshot can't be written. One a newer
+   * version wrote is refused before either.
    */
   private migrate(dataDir: string): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
+    if (row.user_version > MIGRATIONS.length) {
+      throw new NewerDatabase(
+        `${join(dataDir, "k-factory.db")} has schema ${row.user_version}, but this version of k-factory knows ${MIGRATIONS.length}: a newer version wrote it. Update this checkout to the newest main, or put back a Snapshot from ${join(dataDir, "backups")} (docs/setup.md, Updates). Nothing was changed.`,
+      );
+    }
     if (row.user_version > 0 && row.user_version < MIGRATIONS.length) {
       takeSnapshot(this.db, dataDir, row.user_version);
     }

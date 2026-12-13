@@ -843,3 +843,27 @@ test("when no Snapshot can be written, nothing migrates and the Store says why (
   expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 23 });
   db.close();
 });
+
+/** Marks the closed database as written by a version `ahead` migrations past this code's. */
+function fromNewerVersion(ahead = 1): { newer: number; known: number } {
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  const { user_version: known } = db.prepare("PRAGMA user_version").get() as {
+    user_version: number;
+  };
+  db.exec(`PRAGMA user_version = ${known + ahead}`);
+  db.close();
+  return { newer: known + ahead, known };
+}
+
+test("a database a newer version wrote is refused, untouched, with what to do (ticket 330)", () => {
+  new Store(dir).close();
+  const { newer, known } = fromNewerVersion(2);
+
+  expect(() => new Store(dir)).toThrow(
+    new RegExp(`schema ${newer}.*knows ${known}.*backups.*docs/setup\\.md`, "s"),
+  );
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: newer });
+  db.close();
+  expect(backups()).toEqual([]);
+});
