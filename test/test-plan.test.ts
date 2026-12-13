@@ -257,6 +257,15 @@ describe("the blast-radius plan (ticket 311)", () => {
     ).toEqual({ kind: "some", files: ["e2e/board.spec.ts"] });
   });
 
+  test("a docs screenshot runs the spec that makes it, not every check", () => {
+    const plan = testPlan(["docs/screenshots/board-light.png"], SOURCES);
+    expect(plan.e2e).toEqual({
+      kind: "some",
+      files: ["e2e/docs-screenshots-phone.spec.ts"],
+    });
+    expect(plan.unit).not.toEqual({ kind: "all" });
+  });
+
   test("osv-scanner.toml runs no suite, since OSV-Scanner runs on every PR", () => {
     expect(testPlan(["osv-scanner.toml"], SOURCES)).toMatchObject({
       static: false,

@@ -45,7 +45,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
     tests that imported it would never be picked.
   - A unit test runs itself, with the repo readers; a browser spec runs itself; another file in
     `e2e/` runs the specs that import it, directly or through other helpers, and every spec when
-    none is found to (it may be read another way); a snapshot runs its spec. A file in `e2e/`
+    none is found to (it may be read another way); a snapshot runs its spec, and a docs
+    screenshot (`docs/screenshots/`) the spec that makes it with the check that every picture is
+    shown (ticket 296). A file in `e2e/`
     runs only the repo readers that name it, as docs do (ticket 312): no reader reads `e2e/`
     today, and running all of them cost a push 26 seconds.
   - `osv-scanner.toml` runs no suite: OSV-Scanner runs on every PR anyway.
