@@ -68,9 +68,9 @@ const entrances = (page: Page) =>
   );
 
 /**
- * Waits until every entrance on an empty state's picture has finished, however late the engine
- * started it: WebKit can start a CSS animation a few frames after Chromium does, so a fixed wait
- * can catch it still running (ticket 391).
+ * Waits until every entrance on an empty state's picture has finished or been cancelled, however
+ * late the engine started it: WebKit can start a CSS animation a few frames after Chromium does,
+ * so a fixed wait can catch it still running (ticket 391).
  */
 const drawn = (page: Page) =>
   page.evaluate(async () => {
@@ -82,7 +82,9 @@ const drawn = (page: Page) =>
             '[data-slot="empty-picture"], [data-slot="empty-picture"] *',
           ),
         )
-        .map((animation) => animation.finished),
+        // A cancelled entrance rejects its `finished`; it no longer runs either, and the check
+        // after this one still sees any entrance that started again.
+        .map((animation) => animation.finished.catch(() => undefined)),
     );
   });
 

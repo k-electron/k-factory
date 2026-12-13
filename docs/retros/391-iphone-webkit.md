@@ -54,6 +54,10 @@ and dropped this PR's.
   found once; it is new as #542 and tagged, ranked seventh in place of #537, which closed. The
   Pixel's failure was #538's test closing the sheet on Escape, so #538 is likely not WebKit's
   alone; it did not repeat locally in 84 runs, and the next push is its one re-run.
+- The eighth run passed everything but this PR's own `drawn()` wait in the empty-state test:
+  WebKit cancelled a picture entrance while it was awaited, and a cancelled animation rejects
+  its `finished`. The wait now counts a cancelled entrance as done, and the test cancels one
+  itself, so Chromium checks that path on every run. The Pixel's #538 test passed.
 - Tagging a test reindents its whole body (the details argument moves it onto its own lines),
   so the diff looks larger than the change; `git diff -w` shows the few words added.
 
