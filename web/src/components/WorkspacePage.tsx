@@ -1,4 +1,4 @@
-import { Settings2 } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { startTransition, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -82,7 +82,7 @@ export function WorkspacePage({
               aria-label="Workspace settings"
               onClick={() => navigate({ ...board, settings: true }, FROM_BOARD)}
             >
-              <Settings2 />
+              <SlidersHorizontal />
             </Button>
           </>
         }
