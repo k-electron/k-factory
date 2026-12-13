@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   buildLaunchAgentPlist,
+  claudeCodeOnHost,
   findPrerequisites,
   parseTailscaleStatus,
 } from "../scripts/install-lib.ts";
@@ -13,8 +14,26 @@ import {
   servePublishArgs,
   serveUrl,
 } from "../scripts/tailscale-serve.ts";
+import { CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
 
 describe("install", () => {
+  // Ticket 413 (spec 410, ADR 0053): setup, update and status name the Host's Claude Code beside
+  // the pinned one, and change nothing on the Host.
+  test("names the Host's Claude Code beside the pinned one, and says when they differ", () => {
+    expect(claudeCodeOnHost(`${CLAUDE_CODE_VERSION} (Claude Code)\n`)).toEqual({
+      differs: false,
+      line: `${CLAUDE_CODE_VERSION}, the version k-factory is checked against`,
+    });
+    expect(claudeCodeOnHost("9.9.9 (Claude Code)\n")).toEqual({
+      differs: true,
+      line: `9.9.9; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
+    });
+    expect(claudeCodeOnHost(null)).toEqual({
+      differs: true,
+      line: `version unknown; k-factory is checked against ${CLAUDE_CODE_VERSION} (docs/setup.md)`,
+    });
+  });
+
   test("reads the tailnet login and name from tailscale status", () => {
     const json = JSON.stringify({
       Self: { UserID: 7, DNSName: "mini.example.ts.net." },

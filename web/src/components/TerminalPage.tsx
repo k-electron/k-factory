@@ -12,14 +12,13 @@ import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { PLAN_LINES } from "../meters";
-import { sessionParent, upTo } from "../route";
+import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
 import {
   chooseView,
   ideaOpenedHere,
-  isSessionView,
   onPromptTyped,
   openingView,
-  type SessionView,
+  showView,
 } from "../sessionView";
 import {
   setSmartTyping,
@@ -52,9 +51,12 @@ const ReadingView = lazy(() =>
 export function TerminalPage({
   state,
   sessionId,
+  view: addressedView,
 }: {
   state: AppState;
   sessionId: string;
+  /** The view the page's address names, if any (ticket 401). */
+  view?: SessionView;
 }) {
   const phone = useIsPhone();
   const aboveKeyboard = useKeyboardUp(phone);
@@ -70,12 +72,14 @@ export function TerminalPage({
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
   const [reconnecting, setReconnecting] = useState(false);
-  // Which view of the Session shows (ticket 141): the one last chosen on this Device, or the
-  // terminal where a Prompt was just typed in (ticket 146). The terminal stays connected under
-  // the Reading view, so switching back draws at once.
-  const [view, setView] = useState<SessionView>(() => openingView(phone));
+  // Which view of the Session shows (ticket 141): the one its address names (ticket 401), else
+  // the one last chosen on this Device, or the terminal where a Prompt was just typed in
+  // (ticket 146). The terminal stays connected under the Reading view, so switching back draws
+  // at once.
+  const [opened, setOpened] = useState<SessionView>(() => openingView(phone));
+  const view = addressedView ?? opened;
   // A Move beside this page that types a Prompt into this same Session shows the terminal.
-  useEffect(() => onPromptTyped(() => setView("terminal")), []);
+  useEffect(() => onPromptTyped(() => setOpened("terminal")), []);
   const reading = view === "reading";
   // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
   // joins the next message the Compose field sends, so the Reading view says so.
@@ -130,7 +134,7 @@ export function TerminalPage({
   const carryingDraft = useAction();
   const hostLost = useHostWait().waits;
   const switchView = (next: SessionView) => {
-    setView(next);
+    showView(sessionId, next);
     carryingDraft.clear();
     const draft = composeDraft(sessionId);
     // While the Host can't be reached the draft stays in the field (ticket 215).

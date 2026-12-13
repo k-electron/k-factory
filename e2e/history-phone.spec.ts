@@ -51,6 +51,9 @@ test("the History lists Moves and Session opens in order, and another Device see
     /Grill\s*→\s*Spec/,
     /Session at Spec, carried on · \w+/,
   ]);
+  // Issue 380 (design language 4, Time): each row's time is relative within a day.
+  for (const time of await history.locator("time").all())
+    await expect(time).toHaveText(/^(?:just now|\d+ min ago)$/);
   // Each row is shadcn's own Item (principle 11), not a hand-built one.
   await expect(history.locator('[data-slot="item"][role="listitem"]')).toHaveCount(4);
   // One Session, opened at Grill and carried on at Spec: its controls show once, on its
