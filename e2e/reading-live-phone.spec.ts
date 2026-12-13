@@ -121,6 +121,12 @@ test("after /clear the view moves to the new conversation and follows it", async
 
   await h.send(sessionId, "/clear");
   await expect(reading(page).getByText("No messages yet")).toBeVisible();
+  // An Empty says why it is empty and what fills it (ticket 440, design language 2.2).
+  await expect(
+    reading(page).getByText(
+      "Claude Code's replies show here as it writes them. Write below to start.",
+    ),
+  ).toBeVisible();
   await expect(reply(page, "before the clear")).toHaveCount(0);
 
   await h.send(sessionId, "after the clear");
