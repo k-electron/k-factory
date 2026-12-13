@@ -25,7 +25,11 @@ export function GoToLatest({
 }) {
   const { shown, leaving } = usePresence(shows ? true : null);
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+    // It sits on the Compose field's top edge, and glides with it (ticket 428).
+    <div
+      data-rides-on-field
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
+    >
       <div className="relative mx-auto max-w-3xl px-3">
         {shown ? (
           <div
