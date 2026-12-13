@@ -37,6 +37,9 @@ test("a Waiting Session on another Flow shows on that tab and on Home, in words"
   const beta = page.locator("[data-slot=workspace-card]", { hasText: "beta" });
   await expect(alpha.getByText("1 Waiting", { exact: true })).toBeVisible();
   await expect(beta).not.toContainText("Waiting");
+  // The words are a mark: they take no motion, as a Waiting Session gets none (design language
+  // 3.12, principle 18).
+  await expect(alpha.locator("[data-slot=needs-you]")).toHaveCSS("animation-name", "none");
 
   // A Bell on the Wayfinder line joins it, after Waiting.
   await h.send(await sessionOfIdea("Onboarding tour"), "/bell");
