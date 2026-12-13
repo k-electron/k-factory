@@ -74,6 +74,8 @@ export function AppSheet({
 const LAYER =
   "[data-radix-popper-content-wrapper], [role=listbox], [role=menu], [role=dialog], [role=alertdialog]";
 const DRAWER = '[data-slot="drawer-popup"]';
+/** A Combobox's open list, drawn inside the wide screen's Sheet (ticket 438). */
+const COMBOBOX_LIST = '[data-slot="combobox-content"][data-open]';
 
 function outsideTheSheet(layer: Element): boolean {
   return layer.closest(DRAWER) === null;
@@ -128,6 +130,11 @@ export function AppSheetContent({
       ref={setSheet}
       side="right"
       className={cn("max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg", className)}
+      // Escape while a Combobox's list is open is the list's (ticket 438), as a Radix layer's
+      // would be: it closes the list and leaves the sheet.
+      onEscapeKeyDown={(event) => {
+        if (sheet?.querySelector(COMBOBOX_LIST)) event.preventDefault();
+      }}
       onOpenAutoFocus={
         focusSheet
           ? (event) => {
