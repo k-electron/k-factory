@@ -1,5 +1,6 @@
 import { ListTree } from "lucide-react";
 import { type ReactNode, startTransition, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -44,8 +45,14 @@ export function DesignPage() {
   const bar = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const goTo = useGoToSection({ scroller, bar, content, end });
-  const parts = useDrawnParts(SPECIMEN_PARTS.length);
+  const goToDrawn = useGoToSection({ scroller, bar, content, end });
+  const [parts, drawAll] = useDrawnParts(SPECIMEN_PARTS.length);
+  // A section not drawn yet draws the whole page first, so a tap on the index never goes
+  // nowhere while the parts below still draw (issue 407).
+  const goTo = (id: string) => {
+    if (!document.getElementById(id)) flushSync(drawAll);
+    goToDrawn(id);
+  };
   return (
     <SpecimenScheme.Provider value={scheme}>
       <GoToSection.Provider value={goTo}>
@@ -123,14 +130,15 @@ const SECTIONS_OF: Record<string, () => ReactNode> = {
  * frame where the pages cross over, which is too long a frame for the whole specimen (§1.6,
  * ticket 284): so the page opens with its bar and Sections index, the first screen, and each
  * part follows in its own `startTransition`, below the first screen and in the background.
- * Opened at a section's address, every part draws at once, so the page can land there.
+ * Opened at a section's address, or going to one not drawn yet, every part draws at once, so
+ * the page can land there.
  */
-function useDrawnParts(all: number): number {
+function useDrawnParts(all: number): [drawn: number, drawAll: () => void] {
   const [drawn, setDrawn] = useState(() => (window.location.hash ? all : 0));
   useEffect(() => {
     if (drawn < all) startTransition(() => setDrawn(drawn + 1));
   }, [drawn, all]);
-  return drawn;
+  return [drawn, () => setDrawn(all)];
 }
 
 /** One of the doc's three parts, with its sections under it. */
