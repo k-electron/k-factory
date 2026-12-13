@@ -4,10 +4,9 @@ import { installSetupSkill, worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 15, Tune a Workspace (`docs/storyboards/15-tune-a-workspace.md`), as
- * built: the board, with Workspace settings in its first screen. Opening the sheet holds the
- * page for one frame of 110 to 210 ms (gap 430), so the walk stops on the board until 430 is done;
- * then it goes on through the sheet (Set up its default, gap 355; Delete Workspace below the
- * first screen, gap 357), the AlertDialog and Home without the Workspace, 3 taps.
+ * built: the board, with Workspace settings in its first screen; the sheet, with Set up its one
+ * default (gap 355) and Delete Workspace below the first screen (gap 357); the AlertDialog, whose
+ * Delete Workspace is destructive, so no default; and Home without the Workspace. 3 taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -24,13 +23,34 @@ walkStoryboard({
     await h.api("POST", `/api/workspaces/${alpha}/skills-setup/not-now`);
     await world.workspace("beta");
   },
-  budget: 0,
+  budget: 3,
   steps: [
     {
       name: "The Workspace's board",
       shows: { role: "heading", name: "alpha", level: 1 },
       primary: { role: "button", name: "Add Idea" },
       next: { role: "button", name: "Workspace settings" },
+    },
+    {
+      name: "Workspace settings",
+      shows: { role: "dialog", name: "Workspace settings" },
+      // Not now was said, so the sheet offers Set up, a default Button (gap 355).
+      primary: { role: "button", name: "Set up" },
+      // 14 Stages' Overrides above it (gap 357).
+      next: { role: "button", name: "Delete Workspace" },
+      belowFirstScreen: 357,
+    },
+    {
+      name: "Delete, asked",
+      shows: { role: "alertdialog", name: "Delete “alpha”?" },
+      // Delete Workspace is destructive, never a default (§2.3).
+      primary: null,
+      next: { role: "button", name: "Delete Workspace" },
+    },
+    {
+      name: "Home, without it",
+      shows: { role: "button", name: "beta" },
+      primary: { role: "button", name: "Workspace" },
     },
   ],
 });

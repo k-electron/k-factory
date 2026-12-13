@@ -149,7 +149,7 @@ export function IdeaChip({
       {...listeners}
       className={cn(
         CHIP,
-        "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:ring-2 aria-[current=true]:ring-primary",
+        "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:border-foreground aria-[current=true]:bg-accent",
         // With a mouse it lifts and a Decor glow fades in behind it, until a drag picks it up.
         "decor-press",
         !isDragging && "decor-lift",
