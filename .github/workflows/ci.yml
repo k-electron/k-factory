@@ -2,8 +2,8 @@
 # (ADR 0051). The Owner, Dec 12: "parallelize local testing and im ok with some relaxing of
 # local in favor of github ci." The repo is public, so GitHub's standard runners cost nothing,
 # and a PR merges when this run's `check` job and OSV-Scanner's `scan` pass on its head commit
-# (CONTRIBUTING.md). Ubuntu, with tmux from apt; the Mac-only install steps are checked by hand
-# on the Host.
+# (CONTRIBUTING.md). Ubuntu, with tmux from apt, but for `host`, which runs the Mac-only steps on
+# a macOS runner.
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
 # minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
@@ -16,8 +16,10 @@
 # change can affect, and the walks with any app change; it reports but doesn't gate (issue 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
-# workflow changes, and every run on main runs it. `check` passes when the plan ran and no other
-# job but `iphone` failed.
+# workflow changes, and every run on main runs it. `host` installs, updates, rolls back and
+# uninstalls on a macOS runner by docs/setup.md's steps (ticket 389), with stand-ins for
+# Tailscale and Claude Code; the plan picks it when a change can move those steps, and every run
+# on main runs it. `check` passes when the plan ran and no other job but `iphone` failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -50,6 +52,7 @@ jobs:
       iphone: ${{ steps.plan.outputs.iphone }}
       iphone-shards: ${{ steps.plan.outputs.iphone-shards }}
       claude-code: ${{ steps.plan.outputs.claude-code }}
+      host: ${{ steps.plan.outputs.host }}
     steps:
       # The merge commit and its first parent, today's main: the diff is what the PR changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -208,6 +211,24 @@ jobs:
           echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
       - run: node scripts/claude-code-check.ts
 
+  # The Host is a Mac (ticket 389): install from a clean runner by docs/setup.md's steps, update
+  # to a newer commit, go back from one that migrates and then doesn't answer (ADR 0052), and
+  # uninstall --purge, checking nothing of k-factory's is left. `scripts/ci-macos-host.sh` says
+  # how; Tailscale, Claude Code and GitHub are stood in for (test/fixtures/host/).
+  host:
+    name: macOS Host
+    needs: plan
+    if: needs.plan.outputs.host == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # docs/setup.md, step 1: the runner has git and gh already.
+      - run: brew install tmux
+      - run: scripts/ci-macos-host.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # Each pull request that closes a ticket adds its retro (ticket 387): the body names the
   # tickets, the merge commit holds docs/retros/. Skipped on main, where each PR was checked.
   retros:
@@ -224,7 +245,7 @@ jobs:
 
   check:
     if: always()
-    needs: [plan, static, unit, e2e, iphone, claude-code, retros]
+    needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -232,10 +253,10 @@ jobs:
       # shown, and warned about when it failed, but not counted (issue 565).
       - env:
           PLAN: ${{ needs.plan.result }}
-          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.claude-code.result }} ${{ needs.retros.result }}
+          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.claude-code.result }} ${{ needs.host.result }} ${{ needs.retros.result }}
           IPHONE: ${{ needs.iphone.result }}
         run: |
-          echo "plan: $PLAN; static, unit, e2e, claude-code and retros: $BLOCKING"
+          echo "plan: $PLAN; static, unit, e2e, claude-code, host and retros: $BLOCKING"
           echo "iphone (not blocking): $IPHONE"
           if [ "$IPHONE" != success ] && [ "$IPHONE" != skipped ]; then
             echo "::warning title=iPhone run::The iPhone (WebKit) run ended in $IPHONE; it doesn't gate the merge (issue 565)"

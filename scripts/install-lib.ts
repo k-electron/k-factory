@@ -2,7 +2,7 @@
 // LaunchAgents. `cli.ts` runs the programs; these only take and return plain data, so they
 // are tested on any machine (test/install-lib.test.ts).
 import { accessSync, constants, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { CLAUDE_CODE_VERSION, versionOf } from "../src/server/claude-code.ts";
 
 export const SERVER_LABEL = "com.k-factory.server";
@@ -60,6 +60,25 @@ export function claudeCodeOnHost(versionOutput: string | null): string {
   if (version === CLAUDE_CODE_VERSION)
     return `${version}, the version k-factory is checked against`;
   return `${version ?? "version unknown"}, k-factory is checked against ${CLAUDE_CODE_VERSION}`;
+}
+
+/**
+ * What is left to delete after `uninstall --purge`: the folder docs/setup.md made for the clone
+ * and the data, when the clone is in it beside the data (ticket 389), else the clone alone.
+ */
+export function leftToDelete(appDir: string, dataDir: string): string {
+  const folder = dirname(appDir);
+  return dirname(dataDir) === folder ? folder : appDir;
+}
+
+/**
+ * The environment the Host's build runs the tests in: `env` with a home inside the checkout's
+ * `.runtime/`, so what the tests and their tools write under a home (Vitest's token in
+ * `~/Library/Application Support/vitest`, for one) is deleted with the checkout and nothing else
+ * on the Mac changes (PRINCIPLES.md 10, ticket 389).
+ */
+export function testEnv(appDir: string, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { ...env, HOME: join(appDir, ".runtime", "home") };
 }
 
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
