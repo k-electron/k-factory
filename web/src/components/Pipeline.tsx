@@ -164,6 +164,21 @@ export function Pipeline({
   const flowOf = new Map(lines.map((line) => [line.id, line]));
   const chipFlow = (idea: Idea) =>
     isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null);
+  const chipFace = (idea: Idea) => (
+    <IdeaChip
+      key={idea.id}
+      idea={idea}
+      flow={chipFlow(idea)}
+      running={running.has(idea.id)}
+      working={working.has(idea.id)}
+      finished={finished.has(idea.id)}
+      attention={attention.get(idea.id) ?? null}
+      context={context.get(idea.id) ?? null}
+      current={idea.id === currentIdeaId}
+      parentTitle={ideas.find((each) => each.id === idea.parentId)?.title}
+      onOpen={() => place.open(idea.id)}
+    />
+  );
   // A chip whose Session needs the Owner carries its Answer, the first of them the board's one
   // default Button (ticket 178, Storyboards 1 and 3).
   const answers = answerByIdea(
@@ -196,21 +211,6 @@ export function Pipeline({
       </div>
     );
   };
-  const chipFace = (idea: Idea) => (
-    <IdeaChip
-      key={idea.id}
-      idea={idea}
-      flow={chipFlow(idea)}
-      running={running.has(idea.id)}
-      working={working.has(idea.id)}
-      finished={finished.has(idea.id)}
-      attention={attention.get(idea.id) ?? null}
-      context={context.get(idea.id) ?? null}
-      current={idea.id === currentIdeaId}
-      parentTitle={ideas.find((each) => each.id === idea.parentId)?.title}
-      onOpen={() => place.open(idea.id)}
-    />
-  );
   const metroLine = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
     <MetroLine
       lineKey={lineKey(line)}
