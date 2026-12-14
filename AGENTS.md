@@ -37,6 +37,12 @@ How the work is run:
   would decide the same thing are flagged and settled before both start.
 - **A retro after each merge,** in `docs/retros/<issue>-<slug>.md`, in the same PR
   (`docs/retros/README.md`).
+- **File a ticket only when a finding would affect real use:** something the Owner would hit
+  on a phone, data loss, a broken flow, or a likely failure. Note obscure edge cases in the
+  retro and drop them. The Owner: every retro will always raise some findings, so judge which ones would actually affect the experience and which are edge cases so obscure they will never occur.
+- **One ordered roadmap:** `ROADMAP.md` (and `docs/roadmap/order.txt`, which the roadmap
+  dashboard reads) lists every open issue in the order it is done, each with one `type:` label
+  and `phase:pre-handoff` or `phase:post-handoff`.
 - **Report only checkable state:** a PR's number, its head commit and its CI verdict, never an
   intention such as "pushing now".
 

@@ -116,7 +116,8 @@ waits for a session that can; the builder never grades its own Storyboard in its
 **What it gets, and nothing else:** the Storyboard file, `docs/ux-principles.md`,
 `docs/design-language.md`, and the pictures the Storyboard's walk saved of each step, light and
 dark (`test-results/storyboards/<project>/NN-slug/` after `pnpm test:e2e`, the `iphone` project
-for WebKit and `phone` for Chromium; on GitHub, each e2e job's `storyboard-pictures` artifact).
+for WebKit and `phone` for Chromium; on GitHub, the e2e jobs' `storyboard-pictures` artifacts
+for Chromium and the iphone jobs' `storyboard-pictures-iphone` ones for WebKit).
 Never the code, the diff, the PR's description or the builder's notes, so what it grades is what
 shows.
 

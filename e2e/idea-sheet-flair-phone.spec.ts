@@ -265,13 +265,31 @@ test("the sheet's top edge only slides up, then holds still while the sections r
 }) => {
   await workspace(page);
   await page.evaluate(() => {
-    const w = window as unknown as { __tops: number[] };
+    const w = window as unknown as {
+      __tops: { top: number; sheet: number; at: number }[];
+      __topsDone: boolean;
+    };
     w.__tops = [];
-    const until = performance.now() + 1500;
+    w.__topsDone = false;
+    // Which sheet element each sample read, so a sample from a new one (a sheet drawn again,
+    // or another) shows in a failure (issue 540).
+    const sheets: Element[] = [];
+    // 1.5 s from the sheet's first frame, however long the tap takes to draw it: on a busy
+    // iPhone run a window started before the tap held as few as five frames of the sheet.
+    let until: number | undefined;
     const frame = () => {
       const sheet = document.querySelector('[data-slot="drawer-popup"]');
-      if (sheet) w.__tops.push(sheet.getBoundingClientRect().top);
-      if (performance.now() < until) requestAnimationFrame(frame);
+      if (sheet) {
+        until ??= performance.now() + 1500;
+        if (!sheets.includes(sheet)) sheets.push(sheet);
+        w.__tops.push({
+          top: sheet.getBoundingClientRect().top,
+          sheet: sheets.indexOf(sheet),
+          at: Math.round(performance.now()),
+        });
+      }
+      if (until === undefined || performance.now() < until) requestAnimationFrame(frame);
+      else w.__topsDone = true;
     };
     requestAnimationFrame(frame);
   });
@@ -283,16 +301,27 @@ test("the sheet's top edge only slides up, then holds still while the sections r
     1500,
   );
   expect(shift).toBeLessThan(0.001);
-  const tops = await page.evaluate<number[]>("window.__tops");
+  await page.waitForFunction("window.__topsDone");
+  const samples =
+    await page.evaluate<{ top: number; sheet: number; at: number }[]>("window.__tops");
+  const tops = samples.map((sample) => sample.top);
   expect(tops.length).toBeGreaterThan(10);
   const rest = tops[tops.length - 1] ?? 0;
+  // Every sample, so a failure says what the sheet did: top px, the sheet read, and when.
+  const seen = samples
+    .map((sample) => `${Math.round(sample.top)}#${sample.sheet}@${sample.at}`)
+    .join(" ");
   // It only ever moves up, never past where it rests, and once there it stays.
-  for (let at = 1; at < tops.length; at++)
-    expect(tops[at] ?? 0).toBeLessThanOrEqual((tops[at - 1] ?? 0) + 0.5);
-  for (const top of tops) expect(top).toBeGreaterThanOrEqual(rest - 0.5);
   const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
-  for (const top of tops.slice(arrived))
-    expect(Math.abs(top - rest)).toBeLessThanOrEqual(0.5);
+  const wrong = tops.flatMap((top, at) => {
+    const before = tops[at - 1];
+    if (before !== undefined && top > before + 0.5) return [`down at ${at}`];
+    if (top < rest - 0.5) return [`past its rest at ${at}`];
+    if (at > arrived && Math.abs(top - rest) > 0.5) return [`left its rest at ${at}`];
+    return [];
+  });
+  expect(wrong, seen).toEqual([]);
+  expect(new Set(samples.map((sample) => sample.sheet)), seen).toEqual(new Set([0]));
   // The sections rose after it arrived, and they only rose.
   expect((await rises(page)).some((each) => each.name === "decor-rise")).toBe(true);
   expect(outsideTheRule(await recorded(page))).toEqual([]);

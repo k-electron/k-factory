@@ -74,7 +74,7 @@ test("Delete Workspace asks as Delete Idea does", async ({ page }) => {
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
   await page.goto(`${h.base}/w/${ws.body.id}/settings`);
-  const settings = page.getByRole("dialog", { name: "Workspace settings" });
+  const settings = page.getByRole("dialog").filter({ hasText: "Workspace settings" });
   await expect(settings).toBeVisible();
   await untilSheetRests(page);
   const deleteWorkspace = await askedBy(page, settings, "Delete Workspace");

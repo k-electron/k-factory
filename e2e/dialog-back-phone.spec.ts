@@ -75,7 +75,7 @@ test("Back closes Delete Workspace's question and leaves Workspace settings open
   });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
-  const settings = page.getByRole("dialog", { name: "Workspace settings" });
+  const settings = page.getByRole("dialog").filter({ hasText: "Workspace settings" });
   await untilSheetRests(page);
   await settings.getByRole("button", { name: "Delete Workspace" }).click();
   await expect(alert(page)).toBeVisible();
