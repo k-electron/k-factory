@@ -18,6 +18,12 @@
   the menu-row size check measured the menu mid-entrance (95% scale). The spec waits for the
   menu's entrance now.
 
+- The first CI run failed twice. A spec pressed the Exited notice's "Close" by its exact name,
+  which is Close Session now; it presses that. And the server crashed its own test: an exited
+  Session's terminal captured a pane whose tmux session had just gone, and the rejection went
+  uncaught (issue 570, which would end the Host's server). A capture that finds the Session
+  gone now closes the terminal as ended, Red then Green in `test/terminal.test.ts`.
+
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
 - Standards: the Exited and Stopped notices' Close Session is one element, not two copies; the
