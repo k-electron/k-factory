@@ -51,7 +51,7 @@ test("when Claude Code exits, the terminal says so and Close removes its pane", 
   await page.reload();
   await expect(page.locator(".xterm-rows")).toContainText("fake claude exited");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
 
   await expect(page).not.toHaveURL(/\/s\//);
   expect(await h.tmux.hasSession(sessionId)).toBe(false);
