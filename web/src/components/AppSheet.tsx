@@ -124,7 +124,9 @@ export function AppSheetContent({
     return (
       <DrawerContent
         ref={popup}
-        className={className}
+        // One fixed height, scrolling inside, so the top edge never moves as the content
+        // changes, an error or another pane included (ticket 191, design language 1.6).
+        className={cn("h-[92dvh]", className)}
         initialFocus={focusSheet ? popup : true}
         data-rested={rested ? "" : undefined}
       >

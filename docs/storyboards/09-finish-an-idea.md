@@ -109,7 +109,6 @@ fold open on it, and the Done Idea's sheet offers the way back (§3.3, Finished)
 | 1    | A drop on Done Finishes into a folded fold                           | The fold opens and holds the chip                                   | #366   |
 | 3    | `Stop its Sessions` reads as stopping without finishing              | `Finish and close Sessions`, and a line saying what's still running | #366   |
 | 4    | The sheet stays open on "Done"; the chip lands in a folded Done fold | The sheet closes, the fold opens and the chip glides into it        | #366   |
-| 3, 4 | The sheet shrinks on Finish and empties as it closes, moving its top | A sheet slides away whole, its top edge never jumping               | #191   |
 | 4    | A Done Idea's sheet offers no Move back                              | `Move back to Retro`, its one default Button                        | #366   |
 
 ## The walk
@@ -117,7 +116,7 @@ fold open on it, and the Done Idea's sheet offers the way back (§3.3, Finished)
 `e2e/storyboard-09-finish-an-idea.spec.ts` (#290) walks it as built on a phone, light and dark:
 the chip at Retro on Small, its sheet's `Finish` (default), and the AlertDialog for its running
 Session, whose `Finish` is its default. Two taps to the dialog. Its Finish, the third, leaves the
-sheet open on Done, shorter, its top edge dropping, a layout shift (#191; as designed the sheet
-closes, #366), so the walk stops at the dialog until those are done; then it walks the sheet's
+sheet open on Done (as designed the sheet closes, #366), at the same height since #191, so the walk
+stops at the dialog until #366 is done; then it walks the sheet's
 close and the chip in the opened Done fold. Each step's picture, light and dark, goes to the test
 output folder, never the repo.
