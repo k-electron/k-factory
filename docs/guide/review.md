@@ -57,6 +57,12 @@ Prototype or Research
   that child's sheet in the same sheet, at the child's own address. Back returns to the parent's
   sheet, and Back again to the board; Close goes straight to the board. Fold the list as you fold
   the Tickets.
+- To add one yourself, tap **Add decision** under the Children (under Progress, on any sheet
+  whose Idea has an Issue and isn't Done). **New decision** opens over the sheet: type the
+  decision, pick what it **Runs on** (Decide, Prototype or Research, each with a line on what it
+  answers) and tap **Add decision**. Its Issue opens under the Idea's, and its row joins the
+  Children. Cancel, Back or a tap outside closes it and keeps what you typed for next time; if
+  the add fails, it stays open with your words and says why.
 - A child's chip names its parent, and so does its sheet, under its title: **Under {parent}**,
   a link to the parent's sheet. One blocked by an open issue is locked, and its sheet says
   what it waits on; it can be Moved once that issue closes.

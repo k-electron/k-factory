@@ -59,12 +59,13 @@ test("after Finish, Back doesn't reopen its question", async ({ page }) => {
   await answerFinish(page, "Finish");
   await expect(alert(page)).toHaveCount(0);
   await expect.poll(async () => (await h.state()).ideas[0]?.doneAt).not.toBeNull();
-  await expect(page).toHaveURL(sheet);
+  // The Finish closes the sheet onto the board (ticket 366).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).not.toHaveURL(sheet);
 
   await page.goBack();
 
   await expect(alert(page)).toHaveCount(0);
-  await expect(page).not.toHaveURL(sheet);
 });
 
 test("Back closes Delete Workspace's question and leaves Workspace settings open", async ({
