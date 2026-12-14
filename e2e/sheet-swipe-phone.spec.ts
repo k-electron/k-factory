@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import { recorded, recordMotion } from "./motion.ts";
 import { untilSheetRests } from "./sheet.ts";
 
@@ -84,66 +85,72 @@ function scroller(sheet: Locator): Promise<number> {
   });
 }
 
-test("a swipe down closes the Idea's sheet onto the board, and history doesn't grow", async ({
-  page,
-}) => {
-  const { ws, chip } = await board(page);
-  const sheet = await openSheet(page, chip);
-  const before = await historyLength(page);
+test(
+  "a swipe down closes the Idea's sheet onto the board, and history doesn't grow",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    const { ws, chip } = await board(page);
+    const sheet = await openSheet(page, chip);
+    const before = await historyLength(page);
 
-  const title = await sheet.getByRole("heading", { name: "Faster sync" }).boundingBox();
-  if (!title) throw new Error("the sheet's title isn't drawn");
-  await swipeDown(page, title.x + 20, title.y + title.height / 2, 400);
+    const title = await sheet.getByRole("heading", { name: "Faster sync" }).boundingBox();
+    if (!title) throw new Error("the sheet's title isn't drawn");
+    await swipeDown(page, title.x + 20, title.y + title.height / 2, 400);
 
-  await expect(sheet).toHaveCount(0);
-  await expect(page).toHaveURL(`${h.base}/w/${ws}`);
-  await expect(chip).toBeVisible();
-  expect(await historyLength(page)).toBe(before);
-});
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(`${h.base}/w/${ws}`);
+    await expect(chip).toBeVisible();
+    expect(await historyLength(page)).toBe(before);
+  },
+);
 
-test("a swipe that starts in the sheet's scrolled content scrolls it rather than closing it", async ({
-  page,
-}) => {
-  // A short screen, so the Idea's sheet is taller than it and scrolls.
-  await page.setViewportSize({ width: 390, height: 560 });
-  const { chip } = await board(page);
-  const sheet = await openSheet(page, chip);
-  expect(await scroller(sheet)).toBeGreaterThanOrEqual(0);
-  const content = page.locator("[data-test-scroller]");
-  await content.evaluate((el) => {
-    el.scrollTop = 200;
-  });
-  const from = await content.evaluate((el) => el.scrollTop);
-  expect(from).toBeGreaterThan(100);
+test(
+  "a swipe that starts in the sheet's scrolled content scrolls it rather than closing it",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // A short screen, so the Idea's sheet is taller than it and scrolls.
+    await page.setViewportSize({ width: 390, height: 560 });
+    const { chip } = await board(page);
+    const sheet = await openSheet(page, chip);
+    expect(await scroller(sheet)).toBeGreaterThanOrEqual(0);
+    const content = page.locator("[data-test-scroller]");
+    await content.evaluate((el) => {
+      el.scrollTop = 200;
+    });
+    const from = await content.evaluate((el) => el.scrollTop);
+    expect(from).toBeGreaterThan(100);
 
-  const box = await content.boundingBox();
-  if (!box) throw new Error("the sheet's content isn't drawn");
-  await swipeDown(page, box.x + box.width / 2, box.y + box.height / 2, 120);
+    const box = await content.boundingBox();
+    if (!box) throw new Error("the sheet's content isn't drawn");
+    await swipeDown(page, box.x + box.width / 2, box.y + box.height / 2, 120);
 
-  await expect(sheet).toBeVisible();
-  await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeLessThan(from);
-});
+    await expect(sheet).toBeVisible();
+    await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeLessThan(from);
+  },
+);
 
-test("with reduced motion, the sheet fades in and a swipe closes it, and it never slides", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { chip } = await board(page);
-  const sheet = await openSheet(page, chip);
-  const slot = await sheet.getAttribute("data-slot");
+test(
+  "with reduced motion, the sheet fades in and a swipe closes it, and it never slides",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { chip } = await board(page);
+    const sheet = await openSheet(page, chip);
+    const slot = await sheet.getAttribute("data-slot");
 
-  const title = await sheet.getByRole("heading", { name: "Faster sync" }).boundingBox();
-  if (!title) throw new Error("the sheet's title isn't drawn");
-  await swipeDown(page, title.x + 20, title.y + title.height / 2, 400);
-  await expect(sheet).toHaveCount(0);
+    const title = await sheet.getByRole("heading", { name: "Faster sync" }).boundingBox();
+    if (!title) throw new Error("the sheet's title isn't drawn");
+    await swipeDown(page, title.x + 20, title.y + title.height / 2, 400);
+    await expect(sheet).toHaveCount(0);
 
-  const panel = (await recorded(page)).filter((each) => each.on === slot);
-  expect(panel.length).toBeGreaterThan(0);
-  expect(panel.flatMap((each) => each.properties)).not.toContainEqual(
-    expect.stringMatching(/transform|translate/),
-  );
-  expect(panel.flatMap((each) => each.properties)).toContain("opacity");
-});
+    const panel = (await recorded(page)).filter((each) => each.on === slot);
+    expect(panel.length).toBeGreaterThan(0);
+    expect(panel.flatMap((each) => each.properties)).not.toContainEqual(
+      expect.stringMatching(/transform|translate/),
+    );
+    expect(panel.flatMap((each) => each.properties)).toContain("opacity");
+  },
+);
 
 test("at rest a phone's sheet carries no transform, so WebKit cuts nothing in it by a fraction of a pixel", async ({
   page,
