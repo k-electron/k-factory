@@ -86,7 +86,8 @@ Host dependencies for development: tmux and git.
   k-factory relies on (ADR 0053): it turns away any other flag with Claude Code's own
   `error: unknown option` and fires only listed hook events, and `test/claude-code.test.ts`
   fails when a launch passes, or a default Stage prompt types, anything the list lacks. A new
-  flag, setting, hook, variable or Stage skill goes on the list first.
+  flag, setting, hook, variable or Stage skill goes on the list first, and a skill the agent
+  docs come to name goes on `BUILD_SKILLS` (`test/claude-code.test.ts` fails until it does).
 - `e2e/`: the browser, against the production build. Phone first. A phone spec runs in WebKit
   too, so it drives the page as both engines allow: a tap or a locator's own scroll, not
   Chrome's DevTools protocol or a mouse wheel. A test that can't run in WebKit passes
@@ -180,7 +181,8 @@ CI's `claude-code` job checks that list against the real Claude Code at the vers
 `src/server/claude-code.ts` (ticket 412, ADR 0053), on GitHub's runner only: it installs that
 version with the checkout's npm, runs every launch flag in print mode with no account, searches
 the program for the settings keys, hook events and variables, and installs Matt Pocock's plugin
-for the Stage skills; made-up names prove each part can see a gap. The plan runs it when a
+for the skills the Stages, k-factory's own development (`BUILD_SKILLS`, the ones `AGENTS.md`,
+`CLAUDE.md` and `docs/agents/` name, ticket 528) and Skills setup use; made-up names prove each part can see a gap. The plan runs it when a
 change touches the list, `src/server/claude-launch.ts`, `src/shared/launch-options.ts`, the
 check's scripts or `ci.yml`, and every run on `main` does. `scripts/claude-code-check.ts`
 refuses to run anywhere but GitHub Actions: never run the real `claude` on a build box.
