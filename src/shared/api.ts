@@ -169,9 +169,15 @@ export interface IssueSummary {
  * queue or Done). `board` is what the board had: the text, or the place's name.
  */
 export interface NotApplied {
-  field: "title" | "notes" | "place";
+  field: NotAppliedField;
   board: string;
 }
+
+/** The fields a board change can go unapplied in. */
+export type NotAppliedField = "title" | "notes" | "place";
+
+export const isNotAppliedField = (value: string): value is NotAppliedField =>
+  value === "title" || value === "notes" || value === "place";
 
 /** One of Matt Pocock's flows (#98): a coloured line through the shared Stages, in order. */
 export interface Flow {

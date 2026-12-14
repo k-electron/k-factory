@@ -63,7 +63,7 @@ An **Idea** with a change on the board that its **Issue** hasn't got, such as on
 _Avoid_: pending, dirty, offline changes
 
 **Not applied**:
-A board change to an **Idea** that a sync didn't make, because GitHub changed the same field first: its title, its notes, or its place. GitHub's value is kept; the **Idea** shows what the board had until the **Owner** dismisses it.
+A board change to an **Idea** that a sync didn't make, because GitHub changed the same field first: its title, its notes, or its place. GitHub's value is kept; the **Idea** shows what the board had until the **Owner** settles it: keeps GitHub's, or puts theirs back.
 _Avoid_: conflict, merge conflict
 
 **Ticket**:
