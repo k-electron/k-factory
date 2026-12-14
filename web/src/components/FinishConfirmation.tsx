@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Session } from "../../../src/shared/api.ts";
 import { failureMessage } from "../action";
-import type { Idea } from "../api";
+import type { AppState, Idea } from "../api";
 import type { ConfirmFinish } from "../move";
 import { useStepHere } from "../route";
 import { Callout } from "./Callout";
@@ -33,15 +33,20 @@ interface Asking {
 
 /**
  * Asks before an Idea with running Sessions is finished (#84): Finish leaves its Sessions
- * open, marked Finished; Stop its Sessions stops them, running or exited. Either way
- * Continue can carry on the Idea's conversation later. An Idea with none running finishes
- * at once.
+ * open, marked Finished; Finish and close Sessions stops them, running or exited; Keep it at
+ * {Stage} leaves the Idea where it is. Each Button says the whole of what it does (ticket 366,
+ * design language 3.4). An Idea with none running finishes at once. Once a Finish lands,
+ * `onFinished` shows where the Idea went (ticket 366, Storyboard 9).
  */
 export function FinishConfirmation({
   sessions,
+  stages,
+  onFinished,
   children,
 }: {
   sessions: Session[];
+  stages: AppState["stages"];
+  onFinished?: (idea: Idea) => void;
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState<Asking>();
@@ -56,6 +61,7 @@ export function FinishConfirmation({
     ).length;
     if (running === 0) {
       await finish(false);
+      onFinished?.(idea);
       return;
     }
     setFailed(undefined);
@@ -71,10 +77,14 @@ export function FinishConfirmation({
     try {
       await asking.finish(stopSessions);
       step.leave();
+      onFinished?.(asking.idea);
     } catch (caught) {
       setFailed({ stopSessions, error: failureMessage(caught) });
     }
   };
+
+  // Where the Idea is, named in the question and on the Button that keeps it there.
+  const at = stages.find((stage) => stage.id === asking?.idea.stageId)?.name;
 
   return (
     <ConfirmFinishContext.Provider value={confirm}>
@@ -89,16 +99,15 @@ export function FinishConfirmation({
               <AlertDialogTitle>Finish {asking.idea.title}?</AlertDialogTitle>
               <AlertDialogDescription>
                 {asking.running === 1
-                  ? "Its Session is still running. Finish leaves it running, marked Finished, until you stop it."
-                  : `${asking.running} of its Sessions are still running. Finish leaves them running, marked Finished, until you stop them.`}{" "}
-                Either way, Continue can carry on the conversation later.
+                  ? `Its Session${at ? ` at ${at}` : ""} is still running. Leave it running, or stop it as the Idea finishes?`
+                  : `${asking.running} of its Sessions are still running. Leave them running, or stop them as the Idea finishes?`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{at ? `Keep it at ${at}` : "Keep it"}</AlertDialogCancel>
               <Callout error={failed?.stopSessions === true ? failed.error : undefined}>
                 <HostDialogAction variant="outline" onClick={answer(true)}>
-                  Stop its Sessions
+                  Finish and close Sessions
                 </HostDialogAction>
               </Callout>
               <Callout error={failed?.stopSessions === false ? failed.error : undefined}>

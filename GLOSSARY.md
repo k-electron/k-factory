@@ -111,7 +111,7 @@ An **Idea** the **Owner** has finished, from any **Stage**. It has left the **Pi
 _Avoid_: archived, closed
 
 **Finished**:
-The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Finish and close Sessions closes them, so they are **Closed** (#84; the Button reads Stop its Sessions until #366).
+The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Finish and close Sessions closes them, so they are **Closed** (#84, #366).
 _Avoid_: Done, for a **Session**
 
 **History**:
