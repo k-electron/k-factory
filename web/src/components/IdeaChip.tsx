@@ -46,7 +46,7 @@ export function chipOf(ideaId: string): Element | null {
 }
 
 const CHIP =
-  "h-auto min-h-8 w-full justify-start gap-1.5 whitespace-normal py-1 text-left font-normal text-xs leading-snug wrap-anywhere";
+  "h-auto min-h-8 pointer-coarse:min-h-11 w-full justify-start gap-1.5 whitespace-normal py-1 text-left font-normal text-xs leading-snug wrap-anywhere";
 
 /**
  * One Idea on the Metro line (#95): a dot in its Flow's colour, its title, and a dot while its

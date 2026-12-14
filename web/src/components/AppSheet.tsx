@@ -131,7 +131,7 @@ export function AppSheetContent({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
-        <DrawerClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
+        <DrawerClose className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden pointer-coarse:top-0.5 pointer-coarse:right-0.5 pointer-coarse:size-11">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </DrawerClose>
