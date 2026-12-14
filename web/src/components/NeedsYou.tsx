@@ -14,15 +14,14 @@ import type { AppState } from "../api";
 import {
   ATTENTION_ICONS,
   ATTENTION_WORDS,
-  answerPlace,
   answerWords,
   type NeedsYou,
   type NeedsYouRow,
   needsYouCounts,
+  useAnswer,
 } from "../attention";
 import { pressHandlers } from "../decoration";
 import { sessionLabel } from "../ending";
-import { navigate } from "../route";
 import { FlowDot } from "./FlowDot";
 
 /**
@@ -126,6 +125,7 @@ function NeedsYouItem({
   primary: boolean;
 }) {
   const { session, idea, workspace } = row;
+  const answer = useAnswer();
   const flow = state.flows.find((each) => each.id === idea?.flowId);
   const stage = state.stages.find((each) => each.id === session.stageId);
   const where = [stage ? `${stage.name} stage` : null, workspace.name]
@@ -154,7 +154,7 @@ function NeedsYouItem({
         <Button
           variant={primary ? "default" : "outline"}
           className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
-          onClick={() => navigate(answerPlace(session), null, idea?.id)}
+          onClick={() => answer(session, idea?.id)}
         >
           {answerWords(session)}
         </Button>
