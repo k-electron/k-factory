@@ -15,8 +15,8 @@ export function AppearanceSection({ step }: { step: number }) {
   const choose = (value: string) => {
     // Pressing the chosen item again would clear a single toggle group; a choice always stands.
     if (!isAppearance(value)) return;
-    chooseAppearance(value);
-    setChoice(value);
+    // The control's own state changes in the cross-fade's frame, so it fades with the page.
+    chooseAppearance(value, () => setChoice(value));
   };
   return (
     <SettingsSection

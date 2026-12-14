@@ -2,8 +2,11 @@
  * The Appearance a Device shows k-factory in (ticket 123): its own colour scheme, followed while a
  * page is open, unless the Owner chose light or dark on it. The choice is kept in this Device's
  * storage and never reaches the Host. `web/index.html` applies it once before the page draws, so
- * the first frame is already right; this keeps it right afterwards.
+ * the first frame is already right; this keeps it right afterwards. A switch afterwards, the
+ * Owner's or the Device's, cross-fades the whole page and the terminal together as one View
+ * Transition (ticket 192, design language 1.6 rule 6).
  */
+import { crossFadePage } from "./pageTransition.ts";
 
 export type Appearance = "system" | "light" | "dark";
 
@@ -54,21 +57,28 @@ function show() {
   if (changed) window.dispatchEvent(new Event(COLOR_SCHEME_CHANGED));
 }
 
-/** Keeps the Owner's choice on this Device and shows it at once. */
-export function chooseAppearance(choice: Appearance): void {
+/**
+ * Keeps the Owner's choice on this Device and cross-fades to it, with `alongside`, such as the
+ * control's own state, changed in the same frame.
+ */
+export function chooseAppearance(choice: Appearance, alongside?: () => void): void {
   try {
     if (choice === "system") localStorage.removeItem(APPEARANCE_KEY);
     else localStorage.setItem(APPEARANCE_KEY, choice);
   } catch {
     // Storage unavailable: the choice just doesn't survive a reload.
   }
-  show();
+  crossFadePage(() => {
+    show();
+    alongside?.();
+  });
 }
 
 /** Shows the Appearance now and whenever the Device switches; returns a stop. */
 export function followAppearance(): () => void {
   const device = window.matchMedia(DEVICE_DARK);
   show();
-  device.addEventListener("change", show);
-  return () => device.removeEventListener("change", show);
+  const switched = () => crossFadePage(show);
+  device.addEventListener("change", switched);
+  return () => device.removeEventListener("change", switched);
 }
