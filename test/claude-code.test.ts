@@ -1,10 +1,16 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { CLAUDE_CODE_INPUTS, CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
+import {
+  BUILD_SKILLS,
+  CLAUDE_CODE_INPUTS,
+  CLAUDE_CODE_VERSION,
+  PLUGIN_SKILLS,
+} from "../src/server/claude-code.ts";
 import { claudeCommand } from "../src/server/claude-launch.ts";
+import { SETUP_SKILL, skillsSetup } from "../src/server/skills-setup.ts";
 import { DEFAULT_STAGES } from "../src/shared/pipeline.ts";
 
 /**
@@ -97,6 +103,31 @@ test("the list names exactly the skills the default Stage prompts type", () => {
   );
   expect(sorted(typed)).toEqual(sorted(CLAUDE_CODE_INPUTS.skills));
   expect(CLAUDE_CODE_INPUTS.skills).toContain("grill-with-docs");
+});
+
+test("the build's own skills are exactly those its agent docs name (ticket 528)", () => {
+  const docs = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ...readdirSync("docs/agents").map((file) => join("docs/agents", file)),
+  ];
+  const named = docs.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/`\/([a-z]+(?:-[a-z]+)*)`/g)].map(
+      (m) => m[1] ?? "",
+    ),
+  );
+  expect(sorted([...new Set(named)])).toEqual(sorted(BUILD_SKILLS));
+  expect(BUILD_SKILLS).toContain("tdd");
+});
+
+test("the pinned check looks in the plugin for every skill a Stage, the build or Skills setup uses (ticket 528)", () => {
+  expect(sorted(PLUGIN_SKILLS)).toEqual(
+    sorted([...new Set([...CLAUDE_CODE_INPUTS.skills, ...BUILD_SKILLS, SETUP_SKILL])]),
+  );
+});
+
+test("k-factory's own Workspace reads as set up for the skills (ticket 528)", () => {
+  expect(skillsSetup(resolve("."), false, false)).toBe("done");
 });
 
 // --- the stand-in keeps to the list ---
