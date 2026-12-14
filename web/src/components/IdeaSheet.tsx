@@ -108,19 +108,35 @@ export function IdeaSheet({
     <AppSheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
         {shown.idea ? (
-          <IdeaPanes
-            key={shown.idea.id}
-            state={state}
-            workspace={workspace}
-            idea={shown.idea}
-            onOpenIdea={onOpenIdea}
-            recovering={shown.recovering}
-            onRecover={onRecover}
-          />
+          <SheetOpening>
+            {(opening) =>
+              shown.idea ? (
+                <IdeaPanes
+                  key={shown.idea.id}
+                  state={state}
+                  workspace={workspace}
+                  idea={shown.idea}
+                  opening={opening}
+                  onOpenIdea={onOpenIdea}
+                  recovering={shown.recovering}
+                  onRecover={onRecover}
+                />
+              ) : null
+            }
+          </SheetOpening>
         ) : null}
       </AppSheetContent>
     </AppSheet>
   );
+}
+
+/**
+ * Whether the sheet is opening, so the sections there now rise in once it has slid up: on
+ * opening only, never on a refresh from the Host, nor when another Idea's sheet or Recover takes
+ * its place, whose content slides in instead (tickets 243 and 468, design language 3.12).
+ */
+function SheetOpening({ children }: { children: (opening: boolean) => ReactNode }) {
+  return children(useFirstDraw({ after: "open" }));
 }
 
 /**
@@ -134,6 +150,7 @@ function IdeaPanes({
   state,
   workspace,
   idea,
+  opening,
   onOpenIdea,
   recovering,
   onRecover,
@@ -141,13 +158,12 @@ function IdeaPanes({
   state: AppState;
   workspace: Workspace;
   idea: Idea;
+  /** Whether the sheet is opening, so the sections there now rise in. */
+  opening: boolean;
   onOpenIdea: (ideaId: string) => void;
   recovering: boolean;
   onRecover: (on: boolean) => void;
 }) {
-  // The sections rise in once the sheet has slid up, on opening only: never on a refresh from
-  // the Host, nor on coming back from Recover (ticket 243, design language 3.12).
-  const opening = useFirstDraw({ after: "open" });
   // While a Move taken here is under way, the moved Idea can arrive before its answer: the
   // sheet keeps what it showed, so nothing on it moves as the page leaves (§1.6 rule 5).
   const [held, setHeld] = useState<{ state: AppState; idea: Idea }>();
