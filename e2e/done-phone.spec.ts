@@ -1,9 +1,28 @@
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { answerFinish } from "./session.ts";
 
 let h: Harness;
+
+/**
+ * Waits for the Idea sheet to have gone and what moved on the board as it closed to come to
+ * rest. Loops, such as a running Session's ripple, never end, so they aren't waited for.
+ */
+async function untilBoardRests(page: Page): Promise<void> {
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+        )
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
+}
 
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
@@ -42,6 +61,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
   await expect(page.getByRole("dialog")).toContainText("Done ·");
   await page.getByRole("button", { name: "Close" }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
+  await untilBoardRests(page);
   expect(await page.getByRole("dialog").count()).toBe(0);
 
   await expect(page.getByRole("region", { name: "Retro" })).not.toContainText(
@@ -83,6 +103,7 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Close" }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
+  await untilBoardRests(page);
   expect(await page.getByRole("dialog").count()).toBe(0);
 
   await page
