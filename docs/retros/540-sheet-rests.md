@@ -41,7 +41,7 @@ before.
 **Did the docs drift?** No page describes the rule; its comment in `index.css` now says why it
 waits for the end. The branch and worktree go with the merge.
 
-**Order:** issue 540 leaves the order.
+**Order:** issue 540 leaves the order. Issue 553 had its third sighting on PR 563, so it moves up, ahead of #262, for a real fix.
 
 **Change**
 
