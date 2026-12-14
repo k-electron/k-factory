@@ -355,7 +355,7 @@ three times today's count. A set is
 | Going into one of many things                | Can grow                         | Item rows, or Cards on Home (2.4); a filter once they pass a screen (3.11)                                                                                                 | A Select to navigate; a Button per thing                     |
 | Marking several of a set                     | Can grow                         | Checkbox rows (2.3)                                                                                                                                                        | A ToggleGroup                                                |
 | Picking a folder on the Host                 | Can grow, nested                 | Breadcrumb and rows (3.11)                                                                                                                                                 | Typing a path                                                |
-| Sizing two places shown side by side        | A wide screen only               | Resizable: a divider dragged, or moved with the arrow keys, its size kept on the Device (3.6, 3.9)                                                                        | A Slider; a width setting in Settings                        |
+| Sizing two places shown side by side         | A wide screen only               | Resizable: a divider dragged, or moved with the arrow keys, its size kept on the Device (3.6, 3.9)                                                                         | A Slider; a width setting in Settings                        |
 
 The rules behind the rows:
 
