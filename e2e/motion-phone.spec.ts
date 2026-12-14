@@ -113,6 +113,27 @@ async function board(page: Page) {
   };
 }
 
+/** The board's first-draw animations still running: the line growing in, the Stops rising. */
+const firstDrawRunning = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((each) => (each as CSSAnimation).animationName)
+      .filter((name) => name === "decor-rise" || name === "decor-grow-y"),
+  );
+/** Waits for the board's first draw to end; a rise a re-render takes off ends as cancelled. */
+const untilFirstDrawEnds = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((each) => {
+          const name = (each as CSSAnimation).animationName;
+          return name === "decor-rise" || name === "decor-grow-y";
+        })
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
 const panels = (page: Page, slot: string) =>
   page.evaluate<Seen[]>(`window.__panels.filter((seen) => seen.slot === "${slot}")`);
 const scripted = async (page: Page) =>
@@ -167,6 +188,10 @@ test("a Move carries the chip down from Grill to Spec, moving only its transform
   page,
 }) => {
   const { move } = await board(page);
+  // The board's first draw has run, so the slide measured is the Move's alone (issue 558); a
+  // Move during the draw-in has its own test below.
+  await untilFirstDrawEnds(page);
+  expect(await firstDrawRunning(page)).toEqual([]);
   await move("Spec");
   // The Stops it passes glide too (ticket 188); this is the chip's own slide.
   const chipSlides = async () =>

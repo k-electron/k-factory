@@ -374,7 +374,9 @@
  * through, forward to the left and back to the right, as Material's shared axis does. Each image
  * fades on the motion tokens, added rather than mixed so a cross-fade never dims.
  */
-html[data-page-move] [data-slot="topbar"] {
+/* Only the page's own TopBar: the first load's, fading away over the page, keeps out of it, as one
+   name may be on one element only and a second skips the whole change (issue 556). */
+html[data-page-move] [data-slot="topbar"]:not([inert] *) {
   view-transition-name: topbar;
 }
 html[data-page-move="forward"] {
