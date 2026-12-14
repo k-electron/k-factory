@@ -13,6 +13,11 @@
 
 - The theme cross-fade shares the incoming image's selector, so it took the page's 450 ms too, and
   its spec caught it. It now keeps `open`, since a theme switch is no page change.
+- The full suite failed ticket 184's Retry test, and it looked like this change's doing. It
+  wasn't: it failed 4 in 16 on main too. The view reads the conversation again by itself each
+  time it hears it change, and once the test let the Host answer, such a read could load it
+  before the press. The test now answers only the read the press starts, so a Retry that did
+  nothing fails it (8 in 8), where before it passed half the time.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
@@ -33,3 +38,5 @@ Storyboard 18's move into Settings says so too.
 
 - When a selector styles more than one kind of View Transition, check each kind's spec, not only
   the one being changed.
+- Before blaming a change for a failing test, run it repeatedly on main: a race the test left
+  open shows there too.
