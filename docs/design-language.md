@@ -678,6 +678,15 @@ Every list, page and panel specifies:
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
 - A create action sits under its list, in the thumb's reach (19).
+- On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
+  full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
+  (ticket 176), its chips at full width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
+  in its order and folds the older ones above them; a ghost `Show all N` under the chips opens
+  them in place and `Show fewer` folds them, a Collapsible remembered per Workspace. A new Idea
+  fades in just above the form as the oldest shown one fades into the fold, so the form stays
+  under the thumb and the Flow tabs on the first screen; opening and folding glide (1.6). With no
+  Ideas, the empty picture sits above the form, where the first chip will go. The whole well
+  takes a dropped chip, folded or not (ticket 259).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
   Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where
@@ -729,7 +738,7 @@ the browser for all this convenience features that need temporary storage."
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
   stops are open per Workspace and Flow, whether a wide board's empty Flows are open per
-  Workspace, which Idea sheet folds are folded, the last view, a scroll
+  Workspace, whether a phone's Idea queue is open per Workspace, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device, the last look at each Workspace (3.8). Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;
