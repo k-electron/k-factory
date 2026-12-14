@@ -60,14 +60,19 @@ export function conversationEndLabel(ended: ConversationEnding | null): string {
 /**
  * Carry on for Session `sessionId`: opens the new Session's terminal, or keeps the server's
  * reason it could not (ticket 149). `inPlace`, from the ended Session's own page, puts the new
- * one's page in its place in history (ticket 405).
+ * one's page in its place in history (ticket 405). `ideaId`, the ended Session's Idea, lets the
+ * new page draw its TopBar whole before the state has the new Session, so nothing in it shifts
+ * (ticket 427, Storyboard 11).
  */
-export function useCarryOn(sessionId: string, { inPlace = false } = {}) {
+export function useCarryOn(
+  sessionId: string,
+  { inPlace = false, ideaId }: { inPlace?: boolean; ideaId?: string | null } = {},
+) {
   const { busy, error, run } = useAction();
   const carryOn = () =>
     run(async () => {
       const carried = await api.carryOn(sessionId);
-      openWithPromptTyped(carried.sessionId, undefined, inPlace);
+      openWithPromptTyped(carried.sessionId, ideaId ?? undefined, inPlace);
     });
   return { carryOn, busy, error };
 }

@@ -19,7 +19,9 @@ import { HostButton, useHostWait } from "./HostWait";
  * While the Session is Waiting, Send is off: Claude Code shows a dialog rather than its input,
  * and the paste and Enter could answer it unseen (spec 140 stories 25 and 26). The draft stays,
  * and the line under the field says to answer in the terminal first. Answer in terminal is then
- * the view's one default Button, so Send steps back (design language 3.4).
+ * the view's one default Button, so Send steps back (design language 3.4). It steps back too
+ * while Claude Code isn't running, since the Exited or Stopped notice's Carry on is then the
+ * page's default (ticket 427).
  */
 export function ComposeField({
   sessionId,
@@ -92,7 +94,7 @@ export function ComposeField({
         <Callout error={sending.error}>
           <HostButton
             type="submit"
-            variant={waiting ? "outline" : "default"}
+            variant={waiting || off ? "outline" : "default"}
             className="min-h-11"
             lineBeside={host.lineId}
             busy={sending.busy}
