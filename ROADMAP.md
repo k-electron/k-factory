@@ -17,42 +17,42 @@ Updated Dec 14, 2026.
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
 |    1 | #2    | chore  | now   | Check the first install on the Mac mini                                                                          |
 |    2 | #353  | grill  | now   | Be told outside the app when a Session needs you (Web Push)                                                      |
-|    3 | #427  | direct | now   | An Exited or Stopped Session's page has Carry on as its one default Button                                       |
-|    4 | #190  | ticket | now   | The Session page holds still                                                                                     |
-|    5 | #257  | ticket | now   | The Idea sheet has one primary action, and opening a Session by hand folds away                                  |
-|    6 | #367  | direct | now   | An Idea at a Stage with no Session yet offers Start Session as its sheet's one primary action                    |
-|    7 | #366  | ticket | now   | Finishing an Idea closes its sheet and lands its chip in the opened Done fold                                    |
-|    8 | #255  | direct | now   | Add a decision from one button and a short dialog, so the Idea sheet isn't carrying an open form                 |
-|    9 | #256  | direct | now   | Open an Idea's Issue on GitHub in one tap from its sheet                                                         |
-|   10 | #362  | direct | now   | Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session      |
-|   11 | #363  | ticket | now   | A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine                              |
-|   12 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied                               |
-|   13 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|   14 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place                            |
-|   15 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox                                       |
-|   16 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
-|   17 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
-|   18 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
-|   19 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
+|    3 | #257  | ticket | now   | The Idea sheet has one primary action, and opening a Session by hand folds away                                  |
+|    4 | #367  | direct | now   | An Idea at a Stage with no Session yet offers Start Session as its sheet's one primary action                    |
+|    5 | #366  | ticket | now   | Finishing an Idea closes its sheet and lands its chip in the opened Done fold                                    |
+|    6 | #255  | direct | now   | Add a decision from one button and a short dialog, so the Idea sheet isn't carrying an open form                 |
+|    7 | #256  | direct | now   | Open an Idea's Issue on GitHub in one tap from its sheet                                                         |
+|    8 | #362  | direct | now   | Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session      |
+|    9 | #363  | ticket | now   | A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine                              |
+|   10 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied                               |
+|   11 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
+|   12 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place                            |
+|   13 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox                                       |
+|   14 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
+|   15 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
+|   16 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
+|   17 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
 
 ## Next: polish across the screens
 
 | Rank | Issue | Type   | Phase | Title                                                                                        |
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
-|   20 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
-|   21 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
-|   22 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
-|   23 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
-|   24 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|   25 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
-|   26 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
-|   27 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
-|   28 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|   18 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
+|   19 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
+|   20 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
+|   21 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
+|   22 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
+|   23 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
+|   24 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|   25 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
+|   26 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|   27 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
 
 ## Later: WebKit bugs and flakes
 
 | Rank | Issue | Type  | Phase | Title                                                                                                     |
 | ---: | ----- | ----- | ----- | --------------------------------------------------------------------------------------------------------- |
+|   28 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
 |   29 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
 |   30 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
 |   31 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
