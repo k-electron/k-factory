@@ -185,6 +185,14 @@ _Avoid_: history, buffer
 A **Session** whose Claude Code has stopped partway through a turn for the **Owner**: a permission prompt, a question it asked, or a plan to approve. Viewing the **Session** doesn't end it; Claude Code carrying on, or the **Owner** typing into it, does (#5). Not a child **Idea** that can't be Moved until a blocking issue closes.
 _Avoid_: blocked, needs input
 
+**Working**:
+A running **Session** whose Claude Code is at work on a turn and needs nothing from the **Owner**: from the message the **Owner** sends until Claude Code answers it, stops for them (**Waiting**), or is interrupted. Live moves only while a **Session** is Working (#354).
+_Avoid_: busy, active, thinking
+
+**Your turn**:
+What a running **Session** says when it isn't **Working**: Claude Code has handed the turn back, by answering, by asking something in plain text as a Grill does, or by being interrupted, or it is **Waiting** or rang the **Bell**. A **Session** that hasn't been sent its first message is the **Owner**'s turn too, its **Prompt** typed in for them to send (#354).
+_Avoid_: idle, done (and not **Finished**, which is about the **Idea**)
+
 **Bell**:
 A **Session**'s program rang the terminal bell while no **Device** was viewing it. Viewing that **Session** clears it (#5). The code calls **Waiting** and **Bell** together a Session's attention; Waiting outranks a Bell.
 _Avoid_: notification, alert
