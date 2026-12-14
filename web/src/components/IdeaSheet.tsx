@@ -431,7 +431,7 @@ function IdeaMoves({
   flows: AppState["flows"];
   /**
    * Whether the Session row's open action is the sheet's default, while Claude Code works or
-   * Waits (#354): the Routes step back to outline then.
+   * Waits (ticket 354): the Routes step back to outline then.
    */
   sessionFirst: boolean;
   /** The sheet's Moves, so one runs at a time and each failure shows at its own control. */
@@ -644,7 +644,7 @@ function OpenSession({
   workspace: Workspace;
   stage: AppState["stages"][number];
   last: Session | undefined;
-  /** Whether the Session row's open action is the sheet's default (#354), so this steps back. */
+  /** Whether the Session row's open action is the sheet's default (ticket 354): this steps back. */
   sessionFirst: boolean;
 }) {
   const [policy, setPolicy] = useState<SessionPolicy>(last ? stage.policy : "fresh");

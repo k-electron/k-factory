@@ -134,7 +134,7 @@ export function Pipeline({
       .filter((session) => session.state === "running")
       .map((session) => session.ideaId),
   );
-  // Ideas a Session of which has Claude Code at work on a turn (#354).
+  // Ideas a Session of which has Claude Code at work on a turn (ticket 354).
   const working = new Set(
     state.sessions
       .filter((session) => session.state === "running" && session.turn === "working")

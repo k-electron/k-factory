@@ -19,9 +19,8 @@ import { HostNotice } from "./HostNotice";
  * opens.
  *
  * Its lower edge is a gradient hairline (ticket 244, design language 3.12). With `live`, a
- * Working Session's page, a light in the Live colour travels along it (#354), and `turn` ends the
- * subtitle with whose turn it is, never cut. With `attention`, a
- * Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453); `lead` and
+ * Working Session's page, a light in the Live colour travels along it (ticket 354), and `turn`
+ * ends the subtitle with whose turn it is, never cut. With `attention`, a Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453); `lead` and
  * `mark` put the rest of the chip's face around it, its Flow's dot and its Live dot (ticket 262).
  *
  * Its arrow is Up, to the place's parent (design language 3.1), on every page: the phone's Back
@@ -42,14 +41,14 @@ export function TopBar({
 }: {
   title: string;
   subtitle?: string;
-  /** At the subtitle's end, kept whole as the rest is cut: "Working" or "Your turn" (#354). */
+  /** "Working" or "Your turn" at the subtitle's end, kept whole as the rest is cut (ticket 354). */
   turn?: string | null;
   onBack?: () => void;
   actions?: ReactNode;
   notice?: ReactNode;
   /** The Idea this page is a Session of, whose chip becomes the title as the page opens. */
   idea?: string;
-  /** True while this page's Session is Working: at work on a turn, needing nothing (#354). */
+  /** True while this page's Session is Working: at work on a turn, needing nothing (ticket 354). */
   live?: boolean;
   /** What this page's Session needs from the Owner, marked at the title's end. */
   attention?: SessionAttention | null;

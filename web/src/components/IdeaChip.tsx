@@ -74,7 +74,7 @@ export function IdeaChip({
   /** The title of the Idea this one is a child of (#91). */
   parentTitle?: string;
   running: boolean;
-  /** Whether a running Session of it has Claude Code at work on a turn (#354). */
+  /** Whether a running Session of it has Claude Code at work on a turn (ticket 354). */
   working?: boolean;
   /** Whether a Session of this Done Idea is still open (#84). */
   finished: boolean;
@@ -365,7 +365,7 @@ function ChipFace({
       {attention ? <AttentionIcon attention={attention} /> : null}
       {running || finished ? (
         // Filled while a Session runs, rippling while it is Working; a ring once the Idea is
-        // Done and its Session is kept (#84, ticket 242, #354).
+        // Done and its Session is kept (#84, tickets 242 and 354).
         <LiveDot finished={finished} attention={attention} working={working} />
       ) : null}
     </>
