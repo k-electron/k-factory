@@ -109,7 +109,7 @@ the hairline says whether it is still working.
 | Failed      | The transcript can't be read: what happened and Retry, in the Reading view (ticket 184). The Session Exited or Stopped: one notice with Carry on and Close Session (Storyboard 11, #174)                                                            |
 | Offline     | Can't reach the Host: the flat attention band, the turns kept with their age (ADR 0040); the view switch stays live (it is the Device's), Send waits for the Host (ADR 0041). The terminal says Reconnecting… after 400 ms (#190)                   |
 | Waiting     | The chip and the TopBar's title show the Waiting icon; the Session's Reading view ends in the question, under the "Waiting for you" notice with Answer in terminal (Storyboard 3)                                                                   |
-| Wide screen | From 1024 px the board's Pipeline sits beside the Session (#59), the Idea's chip Selected there; the sheet opens from the right. The view switch is at the foot as on a phone, so the same job looks the same (principle 25)                        |
+| Wide screen | From 1024 px the board's Pipeline sits beside the Session (#59), the Idea's chip Selected there; the sheet opens from the right. A divider between them (shadcn's Resizable) drags the Pipeline from 240 px to half the screen, or moves with the arrow keys; this Device keeps the width, and the terminal's columns follow it (#72). The view switch is at the foot as on a phone, so the same job looks the same (principle 25) |
 
 ## Gaps
 
@@ -119,6 +119,7 @@ the hairline says whether it is still working.
 | 1–3  | A Session idle at its input looks like one at work                              | Working, or the turn handed back, in the dot, the light and words                           | #354   |
 | 3    | A notice or a view switch can move the Session                                  | The Session page holds still                                                                | #190   |
 | 2, 3 | Flat but for shadcn's shadows                                                   | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351   |
+| 3, wide | The Pipeline beside the Session is a fixed 320 px                             | A divider drags its width, kept on the Device, and the terminal refits                      | #72    |
 
 ## The walk
 
