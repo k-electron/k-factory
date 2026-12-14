@@ -50,6 +50,7 @@ import { continuedSession, flowStarts, moveOffers } from "../move";
 import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
+import { sessionLeads } from "../turn";
 import { AddDecision } from "./AddDecision";
 import {
   AppSheet,
@@ -334,6 +335,7 @@ function IdeaDetails({
           flows={state.flows}
           moving={moving}
           continuedAt={continuedAt}
+          sessionFirst={sessionLeads(last)}
         />
         {present.progress ? (
           <>
@@ -381,6 +383,7 @@ function IdeaDetails({
             workspace={workspace}
             stage={stage}
             last={last}
+            sessionFirst={sessionLeads(last)}
           />
         ) : (
           <p {...riseOf("open", "text-muted-foreground text-sm")}>
@@ -436,11 +439,17 @@ function IdeaMoves({
   flows,
   moving,
   continuedAt,
+  sessionFirst,
 }: {
   rise: Rising;
   idea: Idea;
   stages: AppState["stages"];
   flows: AppState["flows"];
+  /**
+   * Whether the Session row's open action is the sheet's default, while Claude Code works or
+   * Waits (ticket 354): the Routes step back to outline then.
+   */
+  sessionFirst: boolean;
   /** The sheet's Moves, so one runs at a time and each failure shows at its own control. */
   moving: ReturnType<typeof useFailureAt>;
   /** The running Session a Move onto that Stage would carry on, if any (ticket 167). */
@@ -493,7 +502,11 @@ function IdeaMoves({
                 <Callout error={route.error}>
                   <HostButton
                     size="lg"
-                    variant={index === 0 && !childrenOpen ? "default" : "outline"}
+                    variant={
+                      index === 0 && !childrenOpen && !sessionFirst
+                        ? "default"
+                        : "outline"
+                    }
                     className="w-full"
                     busy={route.busy}
                     disabled={moving.busy}
@@ -640,12 +653,15 @@ function OpenSession({
   workspace,
   stage,
   last,
+  sessionFirst,
 }: {
   rise: Rising;
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
   last: Session | undefined;
+  /** Whether the Session row's open action is the sheet's default (ticket 354): this steps back. */
+  sessionFirst: boolean;
 }) {
   const [policy, setPolicy] = useState<SessionPolicy>(last ? stage.policy : "fresh");
   const opening = useAction();
@@ -689,7 +705,12 @@ function OpenSession({
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
-        <HostButton onClick={open} busy={opening.busy} disabled={workspace.missing}>
+        <HostButton
+          variant={sessionFirst ? "outline" : "default"}
+          onClick={open}
+          busy={opening.busy}
+          disabled={workspace.missing}
+        >
           <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
         </HostButton>
       </Callout>

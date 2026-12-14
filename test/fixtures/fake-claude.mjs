@@ -13,6 +13,8 @@
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
 // `/grill-questions` ends its turn with questions in plain text, as a Grill does: no dialog.
+// `/work` starts a turn and keeps at it (#354): Escape or Ctrl+C alone interrupts it, as Claude
+// Code's do, firing no hook, and a line sent meanwhile ends it with its reply and `Stop` first.
 // `/bell` rings the terminal bell. `/fail` ends the program with exit code 1.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
 // Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
@@ -98,6 +100,12 @@ process.stdin.setEncoding("utf8");
 process.stdout.write("\x1b[?2004h");
 process.stdout.write("fake claude ready\r\n> ");
 process.stdin.on("data", (chunk) => {
+  // An interrupt ends a turn at work, as Claude Code's Escape or Ctrl+C does: no hook fires.
+  if (working && (chunk === "\x1b" || chunk === "\x03")) {
+    working = false;
+    process.stdout.write("\r\nInterrupted\r\n> ");
+    return;
+  }
   // Each bracketed paste is recorded whole, so tests can tell a paste from typing.
   for (const part of chunk.split("\x1b[200~").slice(1)) {
     const pasted = part.split("\x1b[201~")[0];
@@ -118,7 +126,19 @@ process.stdin.on("data", (chunk) => {
   }
 });
 
+/** Whether a `/work` turn is still at work. */
+let working = false;
+
+/** Ends a `/work` turn with its reply, as Claude Code answers before it reads what came next. */
+function finishWork() {
+  working = false;
+  record(assistantEntry("Made-up reply to: /work"));
+  runHooks("Stop", {});
+  process.stdout.write("\r\nworked\r\n");
+}
+
 function send() {
+  if (working) finishWork();
   const line = input;
   input = "";
   writeFileSync(saved, "");
@@ -199,6 +219,11 @@ function send() {
   if (stopsForTheOwner) {
     stopsForTheOwner();
     process.stdout.write("Do you want to proceed?\r\n");
+    return;
+  }
+  if (line === "/work") {
+    working = true;
+    process.stdout.write("working on it\r\n");
     return;
   }
   if (line === "/rate-limit") {
