@@ -38,7 +38,7 @@ async function openIdea(page: Page, title = "Dark mode"): Promise<Locator> {
 async function framesUntilGone(page: Page, act: () => Promise<void>) {
   await popup(page).evaluate((sheet) => {
     const frames: { height: number; titled: boolean }[] = [];
-    Object.assign(window, { frames });
+    Object.assign(window, { sheetFrames: frames });
     const note = () => {
       if (!sheet.isConnected) return;
       frames.push({
@@ -52,7 +52,9 @@ async function framesUntilGone(page: Page, act: () => Promise<void>) {
   await act();
   await expect(popup(page)).toHaveCount(0);
   return page.evaluate(
-    () => (window as unknown as { frames: { height: number; titled: boolean }[] }).frames,
+    () =>
+      (window as unknown as { sheetFrames: { height: number; titled: boolean }[] })
+        .sheetFrames,
   );
 }
 
