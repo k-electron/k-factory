@@ -65,4 +65,6 @@ The Terminal view is the real Claude Code, through tmux. Tap it to bring up the 
   and swipe typing. It is on by default; its switch in the keys row turns it off for this
   Session on this Device.
 - If the connection drops, as it does when a phone sleeps, the terminal says **Reconnecting…**.
-  What you type meanwhile is kept and sent once it is back.
+  What you type meanwhile is kept and sent once it is back. Waking the phone checks the
+  connection too: one that died while it slept, even if it still looked open, is replaced within
+  a few seconds, and what you typed into it arrives once.
