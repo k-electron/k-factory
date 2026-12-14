@@ -5,10 +5,13 @@ mostly on a phone, in one or two taps from where you land.
 
 ## Open the Session
 
-1. On the board, tap the Idea whose chip shows a question mark (see [Check](check.md)).
-2. In its sheet, tap the terminal button on its Session's row.
+On the board, a chip whose Session waits for you, with a question mark (see [Check](check.md)),
+has **Answer** beside it; one that rang the bell has **Open Session**. Tap it, or the same button
+on the Session's row on Home. On a phone the Session's page opens in the Reading view, at the
+question; on a wider screen, in the view you used last. Tapping the chip itself still opens the
+Idea's sheet, whose Session row has the same button.
 
-The Session's page opens on the view you used last on this Device. On a phone, the first time,
+Opened any other way, the Session's page opens on the view you used last on this Device. On a phone, the first time,
 that is the Reading view. **Reading** and **Terminal**, at the foot of the page under the Compose
 field or the terminal's keys, switch between the **Reading view** and the **Terminal view**;
 your choice is kept on this Device. A switch changes nothing else: the terminal keeps its size. Each switch is a step: the
