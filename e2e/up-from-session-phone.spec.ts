@@ -97,7 +97,7 @@ test("Up from a Session opened from elsewhere puts its Idea's sheet in the Sessi
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test("Close on an Exited Session's notice lands on its Idea's sheet, and Back goes to the board", async ({
+test("Close Session on an Exited Session's notice lands on its Idea's sheet, and Back goes to the board", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
@@ -109,7 +109,7 @@ test("Close on an Exited Session's notice lands on its Idea's sheet, and Back go
   await page.keyboard.press("Enter");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
 
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
 
   await expect(page).toHaveURL(/\/w\/[^/]+\/i\/[^/]+$/);
   await expect(sheet(page).getByRole("heading", { name: "Dark mode" })).toBeVisible();

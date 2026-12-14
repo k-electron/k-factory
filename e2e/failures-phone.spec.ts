@@ -187,10 +187,10 @@ test("a failed Close of an exited Session stays in its terminal and says why", a
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
 
   await failing(page, "DELETE", /\/api\/sessions\/[^/]+$/);
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
   await expectCalloutAt(
     page,
-    page.getByRole("button", { name: "Close", exact: true }),
+    page.getByRole("button", { name: "Close Session", exact: true }),
     WHY,
   );
   await expect(page).toHaveURL(/\/s\//);
