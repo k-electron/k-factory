@@ -31,7 +31,11 @@ claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
 In each project you add as a Workspace, run `/setup-matt-pocock-skills` once in Claude Code
-(a Grill Session is a fine place to do it).
+(a Grill Session is a fine place to do it). The k-factory repo itself needs none: its
+`CLAUDE.md` and `docs/agents/` are that setup, so added as a Workspace it shows as set up, and
+the skills its own development uses (`/tdd`, `/code-review` and the rest that `AGENTS.md`
+names) come from this same plugin. CI checks that each skill a Stage, k-factory's development or
+Skills setup uses is in the plugin (ticket 528).
 
 ## 3. Clone and install
 
