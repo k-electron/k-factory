@@ -48,7 +48,9 @@ test("a chip tapped just after Close opens its Idea's sheet", async ({ page }) =
     .getByRole("button", { name: "Dark mode", exact: true })
     .elementHandle();
   await openSearch(page);
-  const close = await page.getByRole("button", { name: "Close", exact: true }).elementHandle();
+  const close = await page
+    .getByRole("button", { name: "Close", exact: true })
+    .elementHandle();
 
   await page.evaluate(
     ([closeButton, darkMode]) => {
@@ -71,7 +73,9 @@ test("Close pressed twice before its Back lands leaves the board showing", async
 }) => {
   const workspaceId = await boardFromHome(page);
   await openSearch(page);
-  const close = await page.getByRole("button", { name: "Close", exact: true }).elementHandle();
+  const close = await page
+    .getByRole("button", { name: "Close", exact: true })
+    .elementHandle();
 
   await page.evaluate((closeButton) => {
     (closeButton as HTMLElement).click();
