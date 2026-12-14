@@ -252,7 +252,11 @@ async function say(sessionId: string, line: string): Promise<void> {
   );
 }
 
-const PLANS = ["keep the plan with tabs", "try the plan with a drawer", "go with a sheet"];
+const PLANS = [
+  "keep the plan with tabs",
+  "try the plan with a drawer",
+  "go with a sheet",
+];
 
 /** `count` conversations at Grill, each with its own last reply, all but the last cleared away. */
 async function conversations(page: Page, count: number): Promise<string> {
