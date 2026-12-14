@@ -186,6 +186,22 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
   }
 });
 
+test("a tap that changes page while the first load still fades away runs its transition, one TopBar shared", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings`);
+  // The first load's cover, fading away over the page with a TopBar of its own (issue 556).
+  const cover = page.locator('[inert] [data-slot="topbar"]');
+  await expect(cover).toHaveCount(1);
+  const seen = await oneTransition(page, async () => {
+    await page.getByRole("button", { name: "Show the design language" }).click();
+    await expect(page).toHaveURL(`${h.base}/settings/design`);
+  });
+  expect(seen.move).toBe("forward");
+  expect(seen.old.filter((name) => name === "topbar")).toEqual(["topbar"]);
+  expect(topBarStaysPut(seen)).toBe(true);
+});
+
 test("a Back taken while a page change is still starting lands where the address says", async ({
   page,
 }) => {
