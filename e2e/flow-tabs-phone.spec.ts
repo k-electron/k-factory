@@ -17,7 +17,9 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
 });
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
+  // A state read still on its way through a faked route as the Host closes fails nothing.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await h.close();
 });
 
