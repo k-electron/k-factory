@@ -137,7 +137,6 @@ the child takes one less, and no scroll.
 | 4    | Nothing in the child's sheet names its parent                                            | "Under Onboarding tour", a link to the parent's sheet                                         | #367       |
 | 4    | A child with no Session yet offers `Decided` as its default, Start Session a screen down | Start Session, the one default Button, on its Session row                                     | #367, #257 |
 | 3    | Close scrolled away above the first screen; closing, the sheet empties as it slides away | n/a: the Dialog closes onto the child's row; a sheet slides away whole                        | #255, #191 |
-| 5    | The TopBar's title cut                                                                   | Storyboard 2's TopBar                                                                         | #262       |
 
 ## The walk
 
