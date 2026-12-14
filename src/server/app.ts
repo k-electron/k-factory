@@ -37,6 +37,7 @@ import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
 import type { TranscriptWatches } from "./transcript-watch.ts";
 import { decisionLabel } from "./wayfinder.ts";
+import { triageLabelsNamed } from "./workspace-setup.ts";
 
 export interface AppDeps {
   store: Store;
@@ -232,9 +233,12 @@ export function createApp({
   });
 
   // Taking the offer of Skills setup (ticket 199): its Workspace Session, opened or, while it
-  // runs, the one already open.
+  // runs, the one already open, and the triage labels the repo lacks, unless the repo named its
+  // own (ADR 0057).
   app.post("/api/workspaces/:id/skills-setup", async (c) => {
-    const sessionId = await sessions.openSkillsSetup(c.req.param("id"));
+    const id = c.req.param("id");
+    const sessionId = await sessions.openSkillsSetup(id);
+    if (!triageLabelsNamed(store.workspace(id).folder)) void issues.triageLabels(id);
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
   });
 

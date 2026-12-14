@@ -155,7 +155,7 @@ _Avoid_: terminal, run, agent
 A **Session** that belongs to a **Workspace** rather than an **Idea**, for a job on the whole repo. It runs in the **Workspace**'s folder, has no **Issue** and is not on the **Pipeline**. **Skills setup** is the first.
 
 **Skills setup**:
-The one-time run of `/setup-matt-pocock-skills` in a **Workspace**'s repo, which writes the config the **Stages**' skills read. It is done when the repo has an `## Agent skills` heading in `CLAUDE.md` or `AGENTS.md` and `docs/agents/issue-tracker.md`. Until then the **Workspace** offers it, unless the **Owner** said Not now.
+The one-time run of `/setup-matt-pocock-skills` in a **Workspace**'s repo, which writes the config the **Stages**' skills read. It is done when the repo has an `## Agent skills` heading in `CLAUDE.md` or `AGENTS.md` and `docs/agents/issue-tracker.md`. Until then the **Workspace** offers it, unless the **Owner** said Not now. Before the command is typed, k-factory writes an `AGENTS.md` into a repo that has neither file and makes the five triage labels the repo lacks; it writes over nothing (ADR 0057).
 
 **Transcript**:
 The file Claude Code writes a **Session**'s conversation to, one entry per line, which the **Reading view** reads (ADR 0025).

@@ -30,6 +30,7 @@ import {
   readTranscriptSince,
   reportedTranscript,
 } from "./transcript.ts";
+import { writeAgentsFile } from "./workspace-setup.ts";
 
 export class Refused extends Error {}
 
@@ -304,6 +305,8 @@ export class Sessions {
       if (state === "running") return row.id;
       if (state === "exited") await this.end(row.id);
     }
+    // What needs no question goes in first, so the skill doesn't stop on it (ADR 0057).
+    writeAgentsFile(workspace.folder);
     return this.start(
       {
         owner: { workspaceId },

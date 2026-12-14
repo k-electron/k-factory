@@ -35,7 +35,9 @@ The Stages' Prompts use Matt Pocock's skills, and each repo needs their config o
 1. Under the board's top bar, a notice offers **Set up Matt's skills for this repo**. Tap
    **Set up**.
 2. A Session opens in the Workspace's folder with `/setup-matt-pocock-skills` typed in. Send it
-   (the Enter key, ↵, under the terminal) and answer its few questions there.
+   (the Enter key, ↵, under the terminal) and answer its few questions there. Before it opens,
+   k-factory writes an `AGENTS.md` if the repo has no agent file and makes the triage labels
+   the repo lacks, and nothing else ([onboard a project](onboard.md)).
 3. Back on the board while it runs, the notice says **Skills setup is running**, and **Open
    Session** goes back to it. Once it has written its config, the notice goes and Workspace
    settings says **Matt's skills: set up**. **Not now** hides the offer on every Device; the
