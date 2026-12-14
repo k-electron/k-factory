@@ -8,10 +8,10 @@ export function endingWords(ending: SessionEnding): string {
   switch (ending.kind) {
     case "exited":
       if (ending.code !== null) return `Its exit code was ${ending.code}.`;
-      if (ending.signal !== null) return `It was ended by signal ${ending.signal}.`;
+      if (ending.signal !== null) return `It exited on signal ${ending.signal}.`;
       return "";
     case "stopped":
-      return "tmux or the Host went away, so its terminal is gone. Its conversation is kept.";
+      return "tmux or the Host went away. Its conversation is kept.";
     case "closed":
       return "It was closed.";
   }

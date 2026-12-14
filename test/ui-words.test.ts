@@ -19,7 +19,8 @@ describe("the UI's words follow the glossary", () => {
       [
         'const view = "terminal";',
         'const a = <p className="flex gap-2 terminal">Its terminal still works</p>;',
-        "const b = `Exited on signal ${signal}`;",
+        // A template literal, built so this file holds no placeholder in a plain string.
+        ["const b = `Exited on signal $", "{signal}`;"].join(""),
         'const c = cn("terminal x", "y z");',
         'import { x } from "./a b";',
       ].join("\n"),

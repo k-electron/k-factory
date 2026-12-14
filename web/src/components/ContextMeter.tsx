@@ -3,7 +3,7 @@ import { PopoverHeader, PopoverTitle } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { ContextReading, PlanUsage } from "../../../src/shared/api.ts";
-import { ago } from "../ago";
+import { timeWords } from "../ago";
 import {
   CONTEXT_LINES,
   contextFill,
@@ -95,7 +95,9 @@ export function ContextMeter({
           <p className="text-muted-foreground">
             {TOKENS.format(reading.tokens)} of {TOKENS.format(reading.windowSize)} tokens
           </p>
-          <p className="text-muted-foreground">Read {ago(reading.readAt, Date.now())}</p>
+          <p className="text-muted-foreground">
+            Read {timeWords(reading.readAt, Date.now())}
+          </p>
         </div>
       ) : (
         <p className="text-muted-foreground">

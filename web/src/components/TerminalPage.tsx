@@ -20,7 +20,14 @@ import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../ending";
 import { useIsPhone } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
-import { isSessionView, navigate, type SessionView, sessionParent, upTo } from "../route";
+import {
+  isSessionView,
+  navigate,
+  routePath,
+  type SessionView,
+  sessionParent,
+  upTo,
+} from "../route";
 import { sessionNotice } from "../sessionNotice";
 import {
   chooseView,
@@ -115,7 +122,8 @@ export function TerminalPage({
   const flow = idea ? ideaFlow(idea, state.flows) : undefined;
   // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
   // does closing it here, in place of the Session's entry (Storyboard 11, step 3).
-  const back = () => upTo(sessionParent({ workspaceId, ideaId: idea?.id }));
+  const parent = sessionParent({ workspaceId, ideaId: idea?.id });
+  const back = () => upTo(parent);
 
   // When Claude Code exits, connect again to show the copy of its pane the server keeps:
   // tmux redraws a dead pane badly when the terminal resizes, and its last words could go.
@@ -348,15 +356,31 @@ export function TerminalPage({
       ) : notice === "ended" ? (
         <Alert className="m-2 w-auto">
           <Square />
-          <AlertTitle>This Session has ended</AlertTitle>
+          <AlertTitle>This Session was closed</AlertTitle>
           {ownWorkspace ? (
             <AlertDescription>
               Its Workspace can start Skills setup again.
             </AlertDescription>
           ) : (
-            // Its way on, here rather than on the Idea's sheet (ticket 263).
+            // Its way on, here rather than on the Idea's sheet (ticket 263), and the way to its
+            // Idea, which Up also takes (ticket 184).
             <AlertDescription className="flex flex-wrap items-center gap-2">
-              Carry on continues its conversation in a new Session.
+              <span>
+                Carry on continues its conversation in a new Session, or open{" "}
+                <a
+                  href={routePath(parent)}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                      return;
+                    event.preventDefault();
+                    back();
+                  }}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  its Idea
+                </a>
+                .
+              </span>
               <Callout error={carryingClosed.error}>
                 <HostButton
                   className="pointer-coarse:h-11"
