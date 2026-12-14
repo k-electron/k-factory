@@ -158,7 +158,9 @@ result and warns when it failed (the Owner, Dec 13: the iPhone checks should rep
 it blocking again once its flakes are fixed). Chromium on the Pixel 7 and on desktop gates. A new push to the PR cancels the run it replaces. Both workflows
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
 `pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
-one command (ticket 313).
+one command (ticket 313). An iPhone shard that hits its time limit is cancelled, and GitHub then
+marks the whole run cancelled; the gate reads such a run's jobs and passes it when `check`
+passed and only iPhone shards missed, naming them (ticket 603).
 Before each push, the pre-push hook runs `pnpm check:changed` for each pushed commit locally
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 

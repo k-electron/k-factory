@@ -18,7 +18,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   merge, every test, as the backstop, each merge with its own uncancelled run; OSV-Scanner weekly
   too. The repo is public, so the runners cost nothing. `pnpm pr:gate <PR>` waits for that
   verdict and exits 0 only on a pass, so agents gate a merge with a script in the repo (ticket
-  313); it starts and posts nothing, since the runs already show on the PR.
+  313); it starts and posts nothing, since the runs already show on the PR. A CI run that ends
+  in anything but success passes the gate only when its `check` job passed and every job that
+  missed is a non-blocking iPhone shard (ticket 603).
 - **Local checks stay before every push, lighter.** The pre-push hook runs `pnpm check:changed
   --head <commit>` for each pushed commit (ticket 312): the blast-radius plan below for what the
   commit changes since its merge base with `origin/main` (a stale `origin/main` only widens it;
