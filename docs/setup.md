@@ -75,8 +75,7 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
 - **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 3,
   clone and all: `rm -rf ~/Library/Application\ Support/k-factory`. That ends any running
-  Sessions and removes everything k-factory added, the roadmap dashboard too if you set it up
-  (`docs/agents/builders.md`); CI checks it on a macOS runner (tickets 389 and 578).
+  Sessions and removes everything k-factory added; CI checks it on a macOS runner (ticket 389).
   Without `--purge`, your Workspaces and Ideas are kept in that folder's `data/`, so delete only
   `app/` then.
 
