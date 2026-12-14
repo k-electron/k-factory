@@ -4,7 +4,7 @@
  */
 
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -78,7 +78,9 @@ export async function startHarness(
     heartbeatMs?: number;
   } = {},
 ): Promise<Harness> {
-  const root = mkdtempSync(join(tmpdir(), "kf-test-"));
+  // Its real path: on macOS the temp folder is under /var, a link to /private/var, and the
+  // programs it starts report their folder by its real path (ticket 389).
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "kf-test-")));
   const project = join(root, "projects", "alpha");
   const log = join(root, "claude-log");
   const claudeConfigDir = join(root, "claude-config");
