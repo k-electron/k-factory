@@ -247,10 +247,48 @@ export async function startHarness(
     },
     async close() {
       await server.stop();
+      // Killing tmux returns before the programs in its panes have ended, and one caught
+      // mid-write would put files back into the folder as it goes (ticket 613).
+      const panes = await panePids(socket);
       await tmux.killServer();
+      await eventually(() => {
+        const running = panes.filter(groupRuns);
+        if (running.length > 0)
+          throw new Error(`panes still running: ${running.join(", ")}`);
+      });
       rmSync(root, { recursive: true, force: true });
     },
   };
+}
+
+/** The process of each pane on tmux socket `socket`, none when it has no server. */
+async function panePids(socket: string): Promise<number[]> {
+  try {
+    const { stdout } = await promisify(execFile)("tmux", [
+      "-L",
+      socket,
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid}",
+    ]);
+    return stdout.split("\n").filter(Boolean).map(Number);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Whether any process of the group `pid` leads still runs. tmux starts each pane's process as
+ * the leader of its own group, and what that process starts stays in the group.
+ */
+function groupRuns(pid: number): boolean {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
 }
 
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
