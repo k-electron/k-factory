@@ -147,7 +147,13 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 - **Depth keeps every rule it sits inside:**
   - **Edges:** a border that shows a control's edge stays, at 3:1 against the surface beside it.
-    A shadow adds depth and never replaces a border.
+    A shadow adds depth and never replaces a border. A control's edge is its own token,
+    `control-edge` (`border-control-edge`), apart from shadcn's `input`, which stays its dark
+    fill: Primer's `borderColor-emphasis` in light, and in dark the next step of Primer's neutral
+    scale (`#9198a1`), since `borderColor-emphasis` reads 2.81:1 on `shade-raised` (ticket 373,
+    the Owner's call). Input, Textarea, Select, Combobox, RadioGroup and the outline Toggle use
+    it; `test/contrast.test.ts` holds it at 3:1 on the page, `shade-inset`, `shade-band` and
+    `shade-raised`, and the text on a control's fill at 4.5:1.
   - **Contrast:** foreground and muted text keep 4.5:1, and the Live and Attention markers 3:1, on
     every shade and over the worst point of every shading, in both Appearances, tested as the
     Decor blends are (`test/contrast.test.ts`).
