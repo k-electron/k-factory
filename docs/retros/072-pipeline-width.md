@@ -13,6 +13,12 @@
 
 **Went badly**
 
+- The first floor was 240 px, picked without looking. Recording the demo showed the chip
+  beside the Stops breaking "Dark mode" into "Da rk mo de" at that width; the tests measured the
+  Pipeline's width but not what it held. The floor is now the width the Pipeline was designed
+  at, 320 px, and the test checks at the floor that an Idea's name breaks only between words
+  (Red, then Green). The demo is the step that caught it: a picture of the extreme, not only of
+  the default.
 - The library's double-click resets a panel to its `defaultSize`, which here is the width read
   at mount, not 320 px, so a double-click would have looked like it did nothing. It is turned
   off, and the guide doesn't promise it.
@@ -27,7 +33,7 @@
   shape of the other Device values.
 - Spec: dragging changes the width and the terminal's columns (read from tmux) follow; a reload
   keeps it; the Playwright spec runs on the desktop project. Beyond the ticket, from the
-  Storyboard: the arrow keys, the 240 px floor and the half-screen ceiling, and a wider window
+  Storyboard: the arrow keys, the 320 px floor and the half-screen ceiling, and a wider window
   keeping the Pipeline's pixels.
 
 **Did the UX drift?** No: the control came from the Storyboard's step and the design

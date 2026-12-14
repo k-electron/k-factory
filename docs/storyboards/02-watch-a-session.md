@@ -109,7 +109,7 @@ the hairline says whether it is still working.
 | Failed      | The transcript can't be read: what happened and Retry, in the Reading view (ticket 184). The Session Exited or Stopped: one notice with Carry on and Close Session (Storyboard 11, #174)                                                            |
 | Offline     | Can't reach the Host: the flat attention band, the turns kept with their age (ADR 0040); the view switch stays live (it is the Device's), Send waits for the Host (ADR 0041). The terminal says Reconnecting… after 400 ms (#190)                   |
 | Waiting     | The chip and the TopBar's title show the Waiting icon; the Session's Reading view ends in the question, under the "Waiting for you" notice with Answer in terminal (Storyboard 3)                                                                   |
-| Wide screen | From 1024 px the board's Pipeline sits beside the Session (#59), the Idea's chip Selected there; the sheet opens from the right. A divider between them (shadcn's Resizable) drags the Pipeline from 240 px to half the screen, or moves with the arrow keys; this Device keeps the width, and the terminal's columns follow it (#72). The view switch is at the foot as on a phone, so the same job looks the same (principle 25) |
+| Wide screen | From 1024 px the board's Pipeline sits beside the Session (#59), the Idea's chip Selected there; the sheet opens from the right. A divider between them (shadcn's Resizable) drags the Pipeline from 320 px to half the screen, or moves with the arrow keys; this Device keeps the width, and the terminal's columns follow it (#72). The view switch is at the foot as on a phone, so the same job looks the same (principle 25) |
 
 ## Gaps
 
