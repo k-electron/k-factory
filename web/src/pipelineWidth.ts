@@ -9,8 +9,11 @@ import { deviceValue } from "./deviceStorage.ts";
 /** The Pipeline's width before the Owner sizes it (ticket 189 keeps it from the first frame). */
 export const PIPELINE_WIDTH_DEFAULT = 320;
 
-/** The narrowest the Pipeline goes and stays readable: its Stops' names and chips whole. */
-export const PIPELINE_WIDTH_MIN = 240;
+/**
+ * The narrowest the Pipeline goes: the width it was designed at. Narrower, a chip's column
+ * breaks an Idea's name inside its words.
+ */
+export const PIPELINE_WIDTH_MIN = PIPELINE_WIDTH_DEFAULT;
 
 /** The widest the Pipeline goes, as a share of the page, so the terminal keeps the other half. */
 export const PIPELINE_WIDTH_MAX = "50%";

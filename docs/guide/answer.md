@@ -71,5 +71,5 @@ The Terminal view is the real Claude Code, through tmux. Tap it to bring up the 
   a few seconds, and what you typed into it arrives once.
 - On a computer or a tablet held wide, the Workspace's Pipeline sits beside the Session, its
   Idea marked. Drag the line between them, or focus it and press the arrow keys, to make the
-  Pipeline wider or narrower, from 240 px to half the screen; the terminal refits to what is
+  Pipeline wider or narrower, from 320 px to half the screen; the terminal refits to what is
   left, and this device keeps the width.
