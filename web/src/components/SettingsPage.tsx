@@ -209,7 +209,11 @@ function SettingsPanel({ value, children }: { value: SettingsTab; children: Reac
  */
 function PipelineGlides({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  useGlide(root);
+  // While the sections rise on the page's first draw, their rise is the motion: a glide then
+  // would take the rise's own offset for a move.
+  const rising = useContext(SettingsFirstDraw);
+  const resting = useRef<HTMLDivElement>(null);
+  useGlide(rising ? resting : root);
   return (
     <div ref={root} className="grid">
       {children}
