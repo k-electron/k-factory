@@ -34,6 +34,9 @@ no subagent tool here)
   page, so a check would need a long seeded value. Noted, not filed, since nothing the Owner
   does depends on it beyond reading. The Finish question for a place of Done, and a Stage since
   deleted offering no Use mine, are rare branches left to the code's own reading.
+- check:all found one spec the change left behind: `warnings-attention-phone` looked for the
+  old note by `Yours was:`. It finds the note by `wasn't applied` now and still checks its mark
+  reads in the attention colour.
 
 **Findings that affect real use:** none to file. Obscure and dropped: a Done Idea whose place
 note names the Stage its Finish left shows two `Move back to` Buttons for the same Stage.
