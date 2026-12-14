@@ -15,7 +15,7 @@ design language (3.2) and the code on `main` (`web/src/keepConnected.ts`,
 1. **What is lost today, exactly?** After a sleep iOS can leave a terminal socket looking open
    when it is dead. Keys typed on wake go into it, `send` succeeds, and nothing says otherwise
    until the socket closes, which may take minutes. ADR 0022 keeps keys typed while a socket is
-   *closed*; it names this gap as its open point.
+   _closed_; it names this gap as its open point.
 2. **How does the page find out a socket is dead?** It asks. The page sends `ping`; the server
    answers `pong` at once, before tmux has attached too, since a slow attach isn't a dead
    socket. Anything the server sends counts as an answer: output, an acknowledgement or a pong.
