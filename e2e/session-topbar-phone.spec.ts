@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { pageChanged } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 262 (Storyboard 2's TopBar, grill `docs/grills/2026-12-13-session-page.md`): a
@@ -132,7 +133,9 @@ test("the view switch is in words, at the target size, at the very foot of both 
   await open(page, sessionId, "reading");
   for (const name of ["Reading", "Terminal"] as const) {
     await expect(radio(page, name)).toHaveText(name);
-    expect((await box(radio(page, name))).height).toBeGreaterThanOrEqual(44);
+    expect(tapLength((await box(radio(page, name))).height)).toBeGreaterThanOrEqual(
+      TAP_TARGET,
+    );
   }
   const compose = page.getByRole("form", { name: "Compose field" });
   expect((await box(viewSwitch(page))).y).toBeGreaterThanOrEqual(
@@ -175,6 +178,6 @@ test.describe("on a 390 px phone", () => {
       name: "Enter",
     });
     await expect(enter).toBeInViewport({ ratio: 1 - 1e-6 });
-    expect((await box(enter)).height).toBeGreaterThanOrEqual(44);
+    expect(tapLength((await box(enter)).height)).toBeGreaterThanOrEqual(TAP_TARGET);
   });
 });

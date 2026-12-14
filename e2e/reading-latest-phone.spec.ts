@@ -10,6 +10,7 @@ import {
   shiftDuring,
 } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 235: scrolled up in the Reading view, Go to latest brings the Owner back to the
@@ -147,7 +148,7 @@ test("Go to latest shows once the end is more than half a screen away, shifting 
   // A target the thumb can hit (principle 19, design language 1.4), in the lower right.
   const box = await goToLatest(page).boundingBox();
   const frame = await reading(page).boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan((frame?.width ?? 0) * 0.75);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
     (frame?.y ?? 0) + (frame?.height ?? 0),
