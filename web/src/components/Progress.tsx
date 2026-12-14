@@ -9,6 +9,7 @@ import { useDeviceValue } from "../deviceStorage";
 import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
 import { ticketCount } from "../tickets";
+import { AddDecision } from "./AddDecision";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -17,7 +18,10 @@ import { TicketRows } from "./TicketList";
 /**
  * An Idea's progress, under its Moves (ticket 455, Storyboards 5 and 8): its Tickets and its
  * Child Ideas, each one fold the Device remembers for every Idea sheet (design language 2.3,
- * 3.9), its count on the fold's row. Flat on the sheet, grouped by space (principle 25).
+ * 3.9), its count on the fold's row. Flat on the sheet, grouped by space (principle 25). Add
+ * decision sits under the Children (§3.8: a create action sits under its list; ticket 255); the
+ * child it adds fades in at the list's end, the Children opened onto it, by the sheet's glides
+ * (§1.6 rule 4), which is why its parts are marked.
  */
 export function Progress({
   idea,
@@ -25,6 +29,7 @@ export function Progress({
   flows,
   stages,
   onOpenIdea,
+  canAddDecision,
   className,
   style,
 }: {
@@ -35,29 +40,34 @@ export function Progress({
   stages: AppState["stages"];
   /** Opens a Child Idea's sheet. */
   onOpenIdea: (ideaId: string) => void;
+  /** Whether a decision can go under the Idea: it has an Issue and isn't Done. */
+  canAddDecision: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   const count = ticketCount(idea.tickets);
+  const hasChildren = idea.children.total > 0 || childIdeas.length > 0;
   return (
     <section aria-label="Progress" className={cn("grid gap-1", className)} style={style}>
       {count ? (
-        <Fold fold="tickets" name="Tickets" count={count.short}>
+        <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
           <TicketRows tickets={idea.tickets} />
         </Fold>
       ) : null}
-      {idea.children.total > 0 || childIdeas.length > 0 ? (
+      {hasChildren ? (
         // The count is GitHub's, every child under the Issue; the rows are those on the board,
         // since a child closed before the board read it never became an Idea (ticket 91).
         <Fold
           fold="children"
           name="Children"
           count={`${idea.children.done} of ${idea.children.total} done`}
+          glide="children"
         >
           <ItemGroup aria-label="Children">
             {childIdeas.map((child) => (
               <ChildRow
                 key={child.id}
+                glide={`child:${child.id}`}
                 child={child}
                 flows={flows}
                 stages={stages}
@@ -66,6 +76,18 @@ export function Progress({
             ))}
           </ItemGroup>
         </Fold>
+      ) : null}
+      {canAddDecision ? (
+        <div data-glide="add-decision">
+          <AddDecision
+            idea={idea}
+            flows={flows}
+            // The Children open onto the child just added (Storyboard 8, step 3).
+            onAdded={() =>
+              progressFolds.set(progressFolds.get().filter((fold) => fold !== "children"))
+            }
+          />
+        </div>
       ) : null}
     </section>
   );
@@ -76,16 +98,20 @@ function Fold({
   fold,
   name,
   count,
+  glide,
   children,
 }: {
   fold: ProgressFold;
   name: string;
   count: string;
+  /** Its name for the sheet's glides. */
+  glide: string;
   children: ReactNode;
 }) {
   const open = useDeviceValue(progressFolds, (folded) => !folded.includes(fold));
   return (
     <Collapsible
+      data-glide={glide}
       open={open}
       onOpenChange={(next) => {
         const others = progressFolds.get().filter((each) => each !== fold);
@@ -107,18 +133,21 @@ function Fold({
  */
 function ChildRow({
   child,
+  glide,
   flows,
   stages,
   onOpen,
 }: {
   child: Idea;
+  /** Its name for the sheet's glides, so it fades in as it lands (§1.6 rule 4). */
+  glide: string;
   flows: AppState["flows"];
   stages: AppState["stages"];
   onOpen: () => void;
 }) {
   const waiting = child.doneAt === null && child.waitingOn.length > 0;
   return (
-    <ListRow className="p-0">
+    <ListRow className="p-0" data-glide={glide}>
       <button
         type="button"
         onClick={onOpen}

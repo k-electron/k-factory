@@ -1,41 +1,118 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DECISION_FLOW_NAMES } from "../../../src/shared/decisions.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Idea } from "../api";
+import { setDecisionDraft, useDecisionDraft } from "../decisionDraft";
+import { useStepHere } from "../route";
 import { Callout } from "./Callout";
 import { FlowSelect } from "./FlowPicker";
 import { HostButton } from "./HostWait";
 
 /**
  * Adds a decision under an Idea (#91), as `/wayfinder` would file one: a child Idea on Decide,
- * Prototype or Research, whose Issue opens under the Idea's.
+ * Prototype or Research, whose Issue opens under the Idea's. A rare job, so one outline Button
+ * under the Idea's Children opens a "New decision" Dialog (ticket 255, Storyboard 8, steps 1
+ * and 2). The Dialog is a step the phone's Back closes (ticket 435); what is typed stays on the
+ * Device as a draft until the child exists, and a failed add keeps it open, saying why at the
+ * field (§3.5, §3.10).
  */
-export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flows"] }) {
+export function AddDecision({
+  idea,
+  flows,
+  onAdded,
+}: {
+  idea: Idea;
+  flows: AppState["flows"];
+  /** Runs once the child exists and the Dialog has closed. */
+  onAdded?: () => void;
+}) {
+  const step = useStepHere(`add-decision:${idea.id}`);
+  const adding = useAction();
+  return (
+    <Dialog
+      open={step.shown}
+      onOpenChange={(open) => {
+        if (open) return step.show();
+        step.close();
+        adding.clear();
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="outline" className="w-full">
+          <Plus /> Add decision
+        </Button>
+      </DialogTrigger>
+      {/* On a phone it sits at the top, so it grows only downwards and stays above the keyboard. */}
+      <DialogContent className="max-md:top-[max(--spacing(4),env(safe-area-inset-top))] max-md:translate-y-0 md:max-w-sm">
+        {step.shown ? (
+          <NewDecision
+            idea={idea}
+            flows={flows}
+            adding={adding}
+            onCancel={step.close}
+            onAdded={() => step.leave(onAdded)}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NewDecision({
+  idea,
+  flows,
+  adding,
+  onCancel,
+  onAdded,
+}: {
+  idea: Idea;
+  flows: AppState["flows"];
+  adding: ReturnType<typeof useAction>;
+  onCancel: () => void;
+  onAdded: () => void;
+}) {
   const decisionFlows = DECISION_FLOW_NAMES.flatMap((name) =>
     flows.filter((flow) => flow.name === name),
   );
-  const [title, setTitle] = useState("");
+  const title = useDecisionDraft(idea.id);
   const [flowId, setFlowId] = useState(decisionFlows[0]?.id ?? "");
-  const adding = useAction();
 
-  const add = async () => {
-    if (await adding.run(() => api.addChild(idea.id, title.trim(), flowId))) setTitle("");
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (title.trim() === "" || flowId === "") return;
+    if (await adding.run(() => api.addChild(idea.id, title.trim(), flowId))) {
+      setDecisionDraft(idea.id, "");
+      onAdded();
+    }
   };
 
   return (
-    <FieldSet className="gap-3">
-      <FieldLegend>Add a decision</FieldLegend>
+    <form onSubmit={submit} className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle>New decision</DialogTitle>
+        <DialogDescription>Under {idea.title}</DialogDescription>
+      </DialogHeader>
       <Field>
         <FieldLabel htmlFor="decision-title">Decision</FieldLabel>
         <Callout error={adding.error}>
           <Input
             id="decision-title"
             placeholder="What needs deciding?"
+            className="pointer-coarse:h-11"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => setDecisionDraft(idea.id, event.target.value)}
           />
         </Callout>
       </Field>
@@ -48,16 +125,24 @@ export function AddDecision({ idea, flows }: { idea: Idea; flows: AppState["flow
           onValueChange={setFlowId}
         />
       </Field>
-      <HostButton
-        variant="outline"
-        className="w-full"
-        busy={adding.busy}
-        disabled={title.trim() === "" || flowId === ""}
-        onClick={() => void add()}
-      >
-        <Plus />
-        Add decision
-      </HostButton>
-    </FieldSet>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="pointer-coarse:h-11"
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+        <HostButton
+          type="submit"
+          busy={adding.busy}
+          disabled={title.trim() === "" || flowId === ""}
+          className="pointer-coarse:h-11"
+        >
+          <Plus /> Add decision
+        </HostButton>
+      </div>
+    </form>
   );
 }
