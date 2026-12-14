@@ -104,13 +104,12 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## Gaps
 
-| Step  | As built                                                                                 | As designed                                                                      | Ticket     |
-| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
-| 1, 2  | The view switch icon-only in the TopBar's corner; the title cut short                    | The view switch in words at the foot; the TopBar as Storyboard 2 designs it      | #262       |
-| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #262, #257 |
-| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
-| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
+| Step  | As built                                                                                 | As designed                                                                      | Ticket |
+| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ |
+| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354   |
+| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #257   |
+| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419   |
+| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351   |
 
 ## The walk
 
@@ -120,8 +119,7 @@ taps the Compose field, types a reply (typing is no tap) and Sends it (2); the s
 a question with options, answered by Answer in terminal, Enter on the recommended first option
 and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
 step's one default action (Send, or Answer in terminal while Waiting) and pictures each step in
-light and dark under the test output folder, never the repo. On a 390 px phone it holds the key row's Enter as cut at the right edge while #262 is open; on
-the Pixel 7 the row fits.
+light and dark under the test output folder, never the repo. The key row fits a 390 px phone whole (ticket 262).
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
 the Session's Terminal view with Spec's Prompt: 2 taps) is walked as far as the sheet, whose first

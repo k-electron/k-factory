@@ -47,7 +47,7 @@ import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubS
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
 import { continuedSession, flowStarts, moveOffers } from "../move";
-import { isQueued, moveLabel, placeLabel } from "../place";
+import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
@@ -207,10 +207,7 @@ type Rising = { className?: string; style?: CSSProperties };
  * an Idea in the Idea queue, Done or on no Flow (ticket 243, design language 3.12).
  */
 function washOf(idea: Idea, flows: AppState["flows"]): CSSProperties {
-  const flow =
-    isQueued(idea) || idea.doneAt !== null
-      ? undefined
-      : flows.find((each) => each.id === idea.flowId);
+  const flow = ideaFlow(idea, flows);
   return flow
     ? ({ "--decor-wash-colour": `var(--flow-${flow.color})` } as CSSProperties)
     : {};
@@ -287,12 +284,7 @@ function IdeaDetails({
           </span>
         </AppSheetTitle>
         <AppSheetDescription>
-          {idea.doneAt !== null
-            ? "Done"
-            : stage
-              ? `${stage.name} stage`
-              : "In the Idea queue"}{" "}
-          · {workspace.name}
+          {ideaWhere(state.stages, idea, workspace.name)}
         </AppSheetDescription>
       </AppSheetHeader>
       <AppSheetBody>

@@ -118,7 +118,7 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   // Back on the board, the offer says setup is under way, and Open Session goes back to it
   // (ticket 355).
   const sessionId = sessionOf(page);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
   await expect(running(page)).toBeVisible();
   await expect(offer(page)).toHaveCount(0);
@@ -199,7 +199,7 @@ test("once setup has written its marks, the offer and its settings row are gone"
   writeMarks();
   await h.send(sessionId, "/exit");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
   await expect(offer(page)).toHaveCount(0);

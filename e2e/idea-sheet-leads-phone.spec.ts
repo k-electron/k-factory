@@ -21,7 +21,7 @@ test.afterEach(async () => {
 
 /** Opens the Idea's sheet from its Session's page, by Up, as the Owner does after a look. */
 async function upToSheet(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
   await untilSheetRests(page);

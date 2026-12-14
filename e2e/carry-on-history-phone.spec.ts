@@ -35,7 +35,7 @@ test("Carry on from a stopped Session's page, then Up: the sheet, and Back close
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
   expect(await historyLength(page)).toBe(before);
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+\/i\/[^/?]+$/);
   await expect(sheet(page).getByRole("heading", { name: "Dark mode" })).toBeVisible();
 

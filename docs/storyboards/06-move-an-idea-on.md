@@ -115,14 +115,13 @@ Principle 12: a common job takes at most three.
 
 ## Gaps
 
-| Step | As built                                                                                  | As designed                                                     | Ticket     |
-| ---- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------- |
-| 1    | Nothing says a chip can be dragged                                                        | The Idea queue says it once                                     | #176       |
-| 1    | Chips flat; a dragged chip on `shadow-lg`                                                 | `shadow-resting`, `shadow-raised`, `shadow-dragged`             | #351, #283 |
-| 2    | Two default Buttons in the sheet                                                          | One default for the whole sheet, by what the Idea needs         | #257       |
-| 3    | The TopBar names the Stage the Session opened at ("Review"), not the one the Move reached | The subtitle names the Idea's Stage now ("Retro stage · alpha") | #262       |
-| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it       | The sheet holds still until the page crosses                    | #419       |
-| 4    | Back on the board, the chip is just there                                                 | It glides from the Stop it left to its new one, once            | #365       |
+| Step | As built                                                                            | As designed                                             | Ticket     |
+| ---- | ----------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------- |
+| 1    | Nothing says a chip can be dragged                                                  | The Idea queue says it once                             | #176       |
+| 1    | Chips flat; a dragged chip on `shadow-lg`                                           | `shadow-resting`, `shadow-raised`, `shadow-dragged`     | #351, #283 |
+| 2    | Two default Buttons in the sheet                                                    | One default for the whole sheet, by what the Idea needs | #257       |
+| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses            | #419       |
+| 4    | Back on the board, the chip is just there                                           | It glides from the Stop it left to its new one, once    | #365       |
 
 ## The walk
 
