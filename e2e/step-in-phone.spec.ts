@@ -9,7 +9,7 @@ import { openGrillSession, showTerminal } from "./session.ts";
  * Ticket 263 (Storyboards 11 and 12): stepping in from the Session's page, on a phone too. More
  * in the TopBar holds Recover… and Close Session; Close Session asks nothing, since Carry on
  * undoes it, and lands where Up goes. Each notice of the Session's end offers its way on: Carry
- * on and Close Session where it exited or stopped, Carry on where it ended, Recover where its
+ * on and Close Session where it exited or stopped, Carry on and a link to its Idea where it was closed elsewhere, Recover where its
  * conversation was lost.
  */
 let h: Harness;
@@ -175,15 +175,15 @@ test("a Stopped Session's notice offers Carry on and Close Session", async ({ pa
   await expect(history.getByRole("listitem").last()).toContainText("Closed");
 });
 
-test("an ended Session's notice offers Carry on, which continues its conversation", async ({
+test("a closed Session's notice offers Carry on, which continues its conversation", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
   // Closed from elsewhere, as from another Device: the page's terminal ends.
   await h.api("DELETE", `/api/sessions/${sessionId}`);
-  const notice = alerts(page).filter({ hasText: "This Session has ended" });
+  const notice = alerts(page).filter({ hasText: "This Session was closed" });
   await expect(notice).toContainText(
-    "Carry on continues its conversation in a new Session.",
+    "Carry on continues its conversation in a new Session, or open its Idea.",
   );
 
   await notice.getByRole("button", { name: "Carry on" }).click();

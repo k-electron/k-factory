@@ -1,4 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { type AppState, useAppState } from "./api";
@@ -7,6 +15,7 @@ import { DesignPage } from "./components/DesignPage";
 import { HomePage } from "./components/HomePage";
 import { HostAnnouncement } from "./components/HostNotice";
 import { HostContext } from "./components/hostContext";
+import { PageMain } from "./components/PageMain";
 import { SettingsPage } from "./components/SettingsPage";
 import { TerminalPage } from "./components/TerminalPage";
 import { TopBar } from "./components/TopBar";
@@ -21,7 +30,7 @@ import { forgetLooksOfMissing } from "./lastLook";
 import { NO_FLOW_LINE } from "./metro";
 import { pageTitle } from "./pageTitle";
 import { forgetQueueOpenOfMissing } from "./queueFold";
-import { homeInPlaceOf, type Route, useRoute } from "./route";
+import { homeInPlaceOf, type Route, upTo, useRoute } from "./route";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
 
 export function App() {
@@ -114,8 +123,39 @@ function GoneWorkspace({ workspaceId }: { workspaceId: string }) {
   return null;
 }
 
+/**
+ * An address naming a Workspace this page never had, as an old link opens: it says so, with a
+ * way Home, rather than leaving the Owner somewhere they didn't ask for (ticket 184).
+ */
+function UnknownWorkspace() {
+  const home = () => upTo({ page: "home" });
+  return (
+    <>
+      <TopBar title="No Workspace here" onBack={home} />
+      <PageMain>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>There's no Workspace at this address</EmptyTitle>
+            <EmptyDescription>
+              The Host has no Workspace by that name. It may have been deleted.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button className="pointer-coarse:h-11" onClick={home}>
+              Go Home
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </PageMain>
+    </>
+  );
+}
+
 function Page({ state }: { state: AppState }) {
   const route = useRoute();
+  // Every Workspace this page has had, so one that goes is told from one it never had.
+  const seen = useRef(new Set<string>());
+  for (const workspace of state.workspaces) seen.current.add(workspace.id);
   switch (route.page) {
     case "settings":
       return <SettingsPage state={state} stageId={route.stageId} tab={route.tab} />;
@@ -133,7 +173,12 @@ function Page({ state }: { state: AppState }) {
       );
     case "workspace": {
       const workspace = state.workspaces.find((w) => w.id === route.workspaceId);
-      if (!workspace) return <GoneWorkspace workspaceId={route.workspaceId} />;
+      if (!workspace)
+        return seen.current.has(route.workspaceId) ? (
+          <GoneWorkspace workspaceId={route.workspaceId} />
+        ) : (
+          <UnknownWorkspace />
+        );
       return (
         <WorkspacePage
           state={state}

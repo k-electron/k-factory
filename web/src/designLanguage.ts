@@ -125,7 +125,7 @@ export const COLOUR_ROLES: ColourRole[] = [
   },
   {
     name: "Terminal",
-    means: "The terminal's palette only",
+    means: "The Terminal view's palette only",
     tokens: TERMINAL.map((name) => `terminal-${name}`),
   },
 ];

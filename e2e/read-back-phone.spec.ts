@@ -73,14 +73,14 @@ test("an Issue whose stage label names no Stage waits in the queue, flagged", as
   ).toBeVisible();
 });
 
-test("with no GitHub repo the Workspace says its state stays on your Mac", async ({
+test("with no GitHub repo the Workspace says its state stays on the Host", async ({
   page,
 }) => {
   writeFileSync(join(h.project, "no-github"), "");
   const id = await workspace();
   await page.goto(`${h.base}/w/${id}`);
   await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
-    "No GitHub repo: this Workspace's state stays on your Mac",
+    "No GitHub repo: this Workspace's state stays on the Host",
   );
 });
 

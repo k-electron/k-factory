@@ -4,7 +4,7 @@ import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PopoverHeader, PopoverTitle } from "@/components/ui/popover";
 import type { PlanUsage } from "../../../src/shared/api.ts";
 import { planAt } from "../../../src/shared/plan.ts";
-import { ago } from "../ago";
+import { timeWords } from "../ago";
 import {
   fullerWindow,
   limitedWords,
@@ -88,7 +88,7 @@ export function PlanUsageDetail({ plan }: { plan: PlanUsage }) {
         <WindowRow key={shown.name} shown={shown} />
       ))}
       {plan.readAt !== null ? (
-        <p className="text-muted-foreground">Read {ago(plan.readAt, Date.now())}</p>
+        <p className="text-muted-foreground">Read {timeWords(plan.readAt, Date.now())}</p>
       ) : null}
       {plan.limited ? (
         <p className="text-status-attention">{limitedWords(plan.limited.until)}</p>
