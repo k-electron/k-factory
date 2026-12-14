@@ -74,7 +74,14 @@ export class TerminalSockets {
         return;
       }
       if (state === "exited") {
-        ws.send(await this.tmux.capture(target.sessionId));
+        // Its tmux session can go between the two reads (a Close, a Carry on that replaces
+        // it): then it has ended, as a Session not found has (issue 570).
+        const screen = await this.tmux.capture(target.sessionId).catch(() => undefined);
+        if (screen === undefined) {
+          ws.close(TERMINAL_SESSION_ENDED, "Session ended");
+          return;
+        }
+        ws.send(screen);
         ws.on("error", () => ws.terminate());
         return;
       }
