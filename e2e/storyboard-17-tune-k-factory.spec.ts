@@ -23,7 +23,7 @@ walkStoryboard({
     {
       name: "Home",
       shows: { role: "heading", name: "k-factory", level: 1 },
-      primary: { role: "button", name: "Workspace" },
+      primary: null,
       next: { role: "button", name: "Settings" },
     },
     {

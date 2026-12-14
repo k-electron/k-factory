@@ -165,7 +165,7 @@ test("a default action on its way out, inert and hidden from a screen reader, is
 test("a walk waits for a step's primary action that arrives after its heading", async ({
   page,
 }) => {
-  // As Home's TopBar draws `+ Workspace` once the Host has answered, after the page's heading.
+  // As Home's Needs-you row draws its Answer once the Host has answered, after the page's heading.
   await serve(
     page,
     `<main id="one"><h1>One</h1></main>${TWO}
