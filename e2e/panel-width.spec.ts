@@ -1,6 +1,6 @@
 /**
  * Ticket 72, Storyboard 2 (wide screen): a divider between the Pipeline and the terminal sizes
- * the Pipeline, from 240 px to half the screen, by mouse or by the arrow keys. This Device keeps
+ * the Pipeline, from 320 px to half the screen, by mouse or by the arrow keys. This Device keeps
  * the width, and the terminal's columns follow it.
  */
 import { resolve } from "node:path";
@@ -81,10 +81,28 @@ test("the Pipeline keeps its width on this Device, through a reload and on anoth
   await expect.poll(() => width(page)).toBe(440);
 });
 
-test("the Pipeline stays between 240 px and half the screen", async ({ page }) => {
+test("the Pipeline narrows only as far as its chips' words stay whole, and widens to half the screen", async ({
+  page,
+}) => {
   await openGrillSession(h, page);
   await drag(page, -300);
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(320);
+  // At its narrowest the Idea's name still breaks between words, never inside one.
+  const chip = panel(page).locator("[aria-current='true']");
+  const linesOfDark = await chip.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent?.indexOf("Dark") ?? -1;
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 4);
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+        .size;
+    }
+    return 0;
+  });
+  expect(linesOfDark).toBe(1);
   await drag(page, 900);
   await expect.poll(() => width(page)).toBe(640);
 });
@@ -96,9 +114,10 @@ test("the divider moves with the arrow keys, and says the Pipeline's width", asy
   await divider(page).focus();
   await expect(divider(page)).toBeFocused();
   await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect.poll(() => width(page)).toBeGreaterThan(320);
   await expect(divider(page)).toHaveAttribute("aria-valuenow", /\d/);
+  const wider = await width(page);
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await expect.poll(() => width(page)).toBeLessThan(320);
+  await expect.poll(() => width(page)).toBeLessThan(wider);
 });
