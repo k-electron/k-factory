@@ -199,7 +199,7 @@ test("once setup has written its marks, the offer and its settings row are gone"
   writeMarks();
   await h.send(sessionId, "/exit");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
   await expect(offer(page)).toHaveCount(0);
