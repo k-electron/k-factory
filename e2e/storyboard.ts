@@ -27,8 +27,13 @@ import {
 /** Something on the page, found as a screen reader finds it: by its role and its name. */
 export interface Target {
   role: Parameters<Page["getByRole"]>[0];
-  /** Its accessible name, matched whole. */
-  name: string;
+  /**
+   * Its accessible name, matched whole; or a pattern, where part of the name can't be known
+   * ahead, as a conversation's row is named by when it was seen too.
+   */
+  name: string | RegExp;
+  /** Words it holds, for a role named by none, as a status line is. */
+  text?: RegExp;
   /** A heading's level. */
   level?: number;
   /** The name of the navigation landmark it sits in, where its name shows twice on the page. */
@@ -119,11 +124,11 @@ function locate(page: Page, target: Target): Locator {
   const scope = target.within
     ? page.getByRole("navigation", { name: target.within, exact: true })
     : page;
-  return scope.getByRole(target.role, {
-    name: target.name,
-    exact: true,
+  const found = scope.getByRole(target.role, {
+    ...(target.name === "" ? {} : { name: target.name, exact: true }),
     ...(target.level === undefined ? {} : { level: target.level }),
   });
+  return target.text ? found.filter({ hasText: target.text }) : found;
 }
 
 /**

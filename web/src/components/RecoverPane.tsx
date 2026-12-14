@@ -293,8 +293,12 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
         </ul>
       </div>
       {branch ? (
-        <p role="status" className="flex items-start gap-2 text-sm">
-          <GitBranch className="mt-0.5 size-4 shrink-0" aria-hidden />
+        // It fades in at the Button's place and keeps its height, so nothing under it moves.
+        <p
+          role="status"
+          className="flex min-h-9 animate-in fade-in-0 items-center gap-2 text-sm duration-(--motion-open-duration) ease-(--motion-open-easing) pointer-coarse:min-h-11"
+        >
+          <GitBranch className="size-4 shrink-0" aria-hidden />
           <span>
             Saved to <span className="break-all font-mono">{branch}</span>. The folder is
             as it was.
