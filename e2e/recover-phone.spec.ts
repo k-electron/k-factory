@@ -141,13 +141,89 @@ test("a conversation whose transcript is gone says so, with how long ago it was"
   await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
 });
 
-test("a clean folder has nothing to save", async ({ page }) => {
+test("a clean folder is one line under the conversations, which lead (ticket 362)", async ({
+  page,
+}) => {
   checkoutWithAChange();
   git("commit", "-q", "-am", "Saved");
   const { sheet } = await recovering(page);
   const work = sheet.getByRole("region", { name: "Unsaved work" });
-  await expect(work).toContainText("Nothing to save");
+  await expect(work).toHaveText("Nothing unsaved in the folder");
   await expect(work.getByRole("button", { name: "Save to a branch" })).toHaveCount(0);
+  const conversations = await sheet
+    .getByRole("region", { name: "Conversations" })
+    .boundingBox();
+  const line = await work.boundingBox();
+  expect(conversations && line && conversations.y < line.y).toBe(true);
+});
+
+test("with changed files and three conversations, Unsaved work leads and Save to a branch is in the first screen (ticket 362)", async ({
+  page,
+}) => {
+  checkoutWithAChange();
+  // Three times the files a walk shows, so the well scrolls inside its eight rows.
+  for (let n = 1; n <= 24; n++) writeFileSync(join(h.project, `draft-${n}.md`), `${n}\n`);
+  const { sheet } = await recovering(page, await conversations(page, 3));
+  await expect(
+    sheet.getByRole("region", { name: "Conversations" }).getByRole("listitem"),
+  ).toHaveCount(3);
+  const work = sheet.getByRole("region", { name: "Unsaved work" });
+  const conversationsBox = await sheet
+    .getByRole("region", { name: "Conversations" })
+    .boundingBox();
+  const workBox = await work.boundingBox();
+  expect(workBox && conversationsBox && workBox.y < conversationsBox.y).toBe(true);
+
+  // The files in a well of fixed height that scrolls inside.
+  const files = work.getByRole("list", { name: "Changed files" });
+  await expect(files.getByRole("listitem")).toHaveCount(25);
+  const scrolls = await files.evaluate((el) => {
+    const well = el.closest("[data-well]") ?? el;
+    return well.scrollHeight > well.clientHeight;
+  });
+  expect(scrolls).toBe(true);
+  await expect(work.getByRole("button", { name: "Save to a branch" })).toBeInViewport({
+    ratio: 1,
+  });
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`in ${scheme}, Recover's header keeps the Idea's Flow colour (ticket 362)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const sessionId = await openGrillSession(h, page);
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    await page.getByRole("button", { name: "Up", exact: true }).click();
+    const sheet = page.getByRole("dialog");
+    const header = sheet.locator('[data-slot="sheet-header"]');
+    const wash = (el: Element) => getComputedStyle(el).backgroundImage;
+    await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
+    const details = await header.evaluate(wash);
+    expect(details).toMatch(/gradient/);
+    await sheet.getByRole("button", { name: "Recover" }).click();
+    await expect(sheet.getByRole("heading", { name: "Recover" })).toBeVisible();
+    expect(await header.evaluate(wash)).toBe(details);
+  });
+}
+
+test("a conversation whose Session still runs offers Open Session, which opens it (ticket 362)", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await page.getByRole("button", { name: "Up", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Recover" }).click();
+  await sheet
+    .getByRole("region", { name: "Conversations" })
+    .getByRole("link")
+    .first()
+    .click();
+  const foot = page.getByRole("contentinfo");
+  await expect(foot).toContainText("still runs");
+  await expect(page.getByRole("button", { name: "Carry on" })).toHaveCount(0);
+  await foot.getByRole("button", { name: "Open Session" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}$`));
 });
 
 test("a failed read says so, and Retry reads again", async ({ page }) => {
@@ -176,24 +252,30 @@ async function say(sessionId: string, line: string): Promise<void> {
   );
 }
 
-/** Two conversations at Grill, each with its own last reply, the first cleared away. */
-async function twoConversations(page: Page): Promise<string> {
+const PLANS = ["keep the plan with tabs", "try the plan with a drawer", "go with a sheet"];
+
+/** `count` conversations at Grill, each with its own last reply, all but the last cleared away. */
+async function conversations(page: Page, count: number): Promise<string> {
   const sessionId = await openGrillSession(h, page);
-  await say(sessionId, "keep the plan with tabs");
-  const first = await eventually(async () => {
-    const seen = await h.tmux.reported(sessionId);
-    expect(seen?.transcript).toBeTruthy();
-    return seen?.conversation ?? "";
-  });
-  await pause(500); // k-factory's poll keeps what was reported
-  await h.send(sessionId, "/clear");
-  await eventually(async () =>
-    expect((await h.tmux.reported(sessionId))?.conversation).not.toBe(first),
-  );
-  await say(sessionId, "try the plan with a drawer");
-  await pause(500);
+  for (const [at, plan] of PLANS.slice(0, count).entries()) {
+    if (at > 0) {
+      const before = (await h.tmux.reported(sessionId))?.conversation;
+      await h.send(sessionId, "/clear");
+      await eventually(async () =>
+        expect((await h.tmux.reported(sessionId))?.conversation).not.toBe(before),
+      );
+    }
+    await say(sessionId, plan);
+    await eventually(async () =>
+      expect((await h.tmux.reported(sessionId))?.transcript).toBeTruthy(),
+    );
+    await pause(500); // k-factory's poll keeps what was reported
+  }
   return sessionId;
 }
+
+/** Two conversations at Grill, each with its own last reply, the first cleared away. */
+const twoConversations = (page: Page) => conversations(page, 2);
 
 test("two conversations at one Stage show their own last replies and how each ended (ticket 267)", async ({
   page,
