@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { recorded, recordMotion, shiftDuring } from "./motion.ts";
+import { openGrillSession } from "./session.ts";
 import { untilSheetRests } from "./sheet.ts";
 
 /**
@@ -165,5 +166,62 @@ test("picking Continue fades the Return Prompt in, and the fields below glide", 
   const fades = (await recorded(page)).filter(
     (each) => each.kind === "script" && each.properties.includes("opacity"),
   );
+  expect(fades.length).toBeGreaterThan(0);
+});
+
+test("opening the Done fold fades its chips in and shifts nothing", async ({ page }) => {
+  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
+    folder: h.project,
+  });
+  const idea = await h.api<{ id: string }>(
+    "POST",
+    `/api/workspaces/${ws.body.id}/ideas`,
+    {
+      title: "Dark mode",
+    },
+  );
+  const retro = (await h.state()).stages.find((s) => s.name === "Retro");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: retro?.id });
+  const finished = await h.api("POST", `/api/ideas/${idea.body.id}/finish`, {});
+  expect(finished.status).toBeLessThan(300);
+  await page.goto(`${h.base}/w/${ws.body.id}`);
+  const done = page.getByRole("button", { name: /Done/ });
+  await expect(done).toContainText("1");
+  await page.waitForTimeout(1500);
+  const already = (await recorded(page)).length;
+
+  const shift = await shiftDuring(page, () => done.click());
+  await expect(
+    page.getByRole("button", { name: "Dark mode", exact: true }),
+  ).toBeVisible();
+  expect(shift).toBeLessThan(0.001);
+  const fades = (await recorded(page))
+    .slice(already)
+    .filter((each) => each.properties.includes("opacity"));
+  expect(fades.length).toBeGreaterThan(0);
+});
+
+test("opening a tool call's fold fades its content in", async ({ page }) => {
+  const sessionId = await openGrillSession(h, page);
+  await h.send(sessionId, "/transcript tools");
+  await expect(page.locator(".xterm-rows")).toContainText("wrote transcript");
+  const reading = page.getByRole("radiogroup", { name: "View" }).getByRole("radio", {
+    name: "Reading",
+  });
+  await reading.click();
+  const bash = page
+    .getByRole("region", { name: "Reading view" })
+    .getByRole("button", { name: /^Bash git status/ });
+  await expect(bash).toBeVisible();
+  await page.waitForTimeout(800);
+  const already = (await recorded(page)).length;
+
+  await bash.click();
+  await expect(page.getByText("nothing to commit")).toBeVisible();
+  // The animation's start is told a frame later.
+  await page.waitForTimeout(400);
+  const fades = (await recorded(page))
+    .slice(already)
+    .filter((each) => each.kind === "animation" && each.properties.includes("opacity"));
   expect(fades.length).toBeGreaterThan(0);
 });
