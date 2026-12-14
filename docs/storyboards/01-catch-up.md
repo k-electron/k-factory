@@ -90,7 +90,6 @@ first screen; what moved is in words on each card, and its dots glide to where t
 | 1    | `+ Workspace` is Home's one filled control, in the TopBar; two when empty | An outline `New Workspace` under the cards; one default only when empty | #260   |
 | 2    | The Waiting chip has no Answer                                            | `Answer` on the chip, the board's default while it shows                | #178   |
 | 1, 2 | The page is flat but for shadcn's own shadows                             | Resting and raised elevation, the queue's band                          | #351   |
-| 1, 2 | Controls under target size (the Add button is 36 px tall)                 | 44 px on a coarse pointer                                               | #175   |
 
 ## The walk
 

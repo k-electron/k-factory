@@ -120,6 +120,25 @@ test("the board's controls are touch targets: the add form, the chips and the Fl
   expect(await undersized(whole(page))).toEqual([]);
 });
 
+test("Add Idea sits under the Idea queue, in the thumb's reach", async ({ page }) => {
+  const ws = await workspaceWithIdea();
+  await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Offline cache" });
+  await page.goto(`${h.base}/w/${ws}`);
+  const chips = [
+    page.getByRole("button", { name: "Dark mode", exact: true }),
+    page.getByRole("button", { name: "Offline cache", exact: true }),
+  ];
+  for (const chip of chips) await expect(chip).toBeVisible();
+  await untilBoardRests(page);
+  const add = await page.getByRole("button", { name: "Add Idea" }).boundingBox();
+  const field = await page.getByRole("textbox", { name: "New Idea" }).boundingBox();
+  for (const chip of chips) {
+    const box = await chip.boundingBox();
+    expect(add?.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
+    expect(field?.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
+  }
+});
+
 test("an Idea's sheet is all touch targets: Close, its actions, its History and its Tickets", async ({
   page,
 }) => {
