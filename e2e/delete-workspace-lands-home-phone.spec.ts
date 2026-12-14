@@ -74,7 +74,7 @@ test("deleting a Workspace from its board's settings lands Home, and Back never 
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });
 
@@ -89,7 +89,7 @@ test("deleting a Workspace from a link to its settings lands Home, and Back neve
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });
 
@@ -99,10 +99,13 @@ test("deleting a Workspace whose board was opened from another place puts Home p
   const id = await newWorkspace();
   await page.goto(`${h.base}/settings`);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  // Settings names its tab in the address first, in place of the bare one (ticket 359); a step
+  // pushed before then would be the entry that naming replaces.
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   // The board opened from Settings, as the app's own step does: an entry of its own, then
   // the popstate the route module follows.
   await page.evaluate((board) => {
-    history.pushState({ at: 1, openedFrom: "/settings" }, "", board);
+    history.pushState({ at: 1, openedFrom: "/settings?tab=pipeline" }, "", board);
     dispatchEvent(new PopStateEvent("popstate"));
   }, `/w/${id}`);
   await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
@@ -112,6 +115,6 @@ test("deleting a Workspace whose board was opened from another place puts Home p
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });

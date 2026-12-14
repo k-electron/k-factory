@@ -41,7 +41,7 @@ export function DesignPage() {
   const up = () =>
     whenBackLands(() => {
       if (window.history.state?.from === FROM_SETTINGS.from) goBack();
-      else navigate({ page: "settings" });
+      else navigate({ page: "settings", tab: "k-factory" });
     });
   const scroller = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
