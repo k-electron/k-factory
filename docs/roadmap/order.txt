@@ -5,22 +5,22 @@
 
 # --- Before the handoff (in flight first, then the handoff path; ends at the goal, #526) ---
 #359  001  ticket  pre-handoff  Settings opens in two tabs, Pipeline and k-factory, so Appearance and the Update are in the first screen
-#262  002  ticket  pre-handoff  A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words
-#263  003  ticket  pre-handoff  Close a running Session, open its Idea or Recover from the Session page, on a phone too
-#373  004  direct  pre-handoff  A control's edge reads at 3:1 on every shade, light and dark
-#2  005  chore  pre-handoff  Check the first install on the Mac mini
-#389  006  grill  pre-handoff  Install, update, rollback and uninstall run on a macOS CI runner
-#527  007  ticket  pre-handoff  k-factory's dev environment and scripts run from a k-factory Workspace on the Host
-#528  008  ticket  pre-handoff  The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace
-#529  009  direct  pre-handoff  CI and merging run from the Owner's own GitHub sign-in on the Mac
-#530  010  direct  pre-handoff  The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo
-#531  011  ticket  pre-handoff  Any other project becomes a Workspace with the same flow, and nothing k-factory-specific
-#532  012  ticket  pre-handoff  The roadmap dashboard runs from the repo on the Owner's Mac
-#493  013  flake  pre-handoff  The plan-reset meters test races its own 2-second window on a busy runner
-#546  014  flake  pre-handoff  Flaky check: the lost-conversation notice test lost its tmux pane once
-#536  015  flake  pre-handoff  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#552  016  flake  pre-handoff  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#553  017  flake  pre-handoff  Flaky in WebKit: a chip tapped just after the Idea sheet closes takes focus but opens nothing
+#553  002  flake  pre-handoff  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
+#262  003  ticket  pre-handoff  A Session's page names its Idea in full on a phone, with the view switch in thumb reach and in words
+#263  004  ticket  pre-handoff  Close a running Session, open its Idea or Recover from the Session page, on a phone too
+#373  005  direct  pre-handoff  A control's edge reads at 3:1 on every shade, light and dark
+#2  006  chore  pre-handoff  Check the first install on the Mac mini
+#389  007  grill  pre-handoff  Install, update, rollback and uninstall run on a macOS CI runner
+#527  008  ticket  pre-handoff  k-factory's dev environment and scripts run from a k-factory Workspace on the Host
+#528  009  ticket  pre-handoff  The Stage prompts reach Matt Pocock's skills from the plugin in k-factory's own Workspace
+#529  010  direct  pre-handoff  CI and merging run from the Owner's own GitHub sign-in on the Mac
+#530  011  direct  pre-handoff  The Owner can run the roadmap: AGENTS.md, a builders guide and the triage labels in the repo
+#531  012  ticket  pre-handoff  Any other project becomes a Workspace with the same flow, and nothing k-factory-specific
+#532  013  ticket  pre-handoff  The roadmap dashboard runs from the repo on the Owner's Mac
+#493  014  flake  pre-handoff  The plan-reset meters test races its own 2-second window on a busy runner
+#546  015  flake  pre-handoff  Flaky check: the lost-conversation notice test lost its tmux pane once
+#536  016  flake  pre-handoff  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#552  017  flake  pre-handoff  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
 #559  018  flake  pre-handoff  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
 #560  019  flake  pre-handoff  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
 #392  020  grill  pre-handoff  Keys typed after an iPhone sleeps aren't lost
