@@ -12,11 +12,12 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   listenLoopback,
   publishArgs,
+  publishPlan,
   ROADMAP_HTTPS_PORT,
   ROADMAP_PORT,
   roadmapServer,
 } from "../scripts/roadmap/serve.ts";
-import { DEFAULT_HTTPS_PORT } from "../scripts/tailscale-serve.ts";
+import { DEFAULT_HTTPS_PORT, parseServeConfig } from "../scripts/tailscale-serve.ts";
 
 let dir: string;
 let server: Server;
@@ -108,5 +109,22 @@ describe("publishing on the tailnet", () => {
     ]);
     expect(ROADMAP_HTTPS_PORT).not.toBe(DEFAULT_HTTPS_PORT);
     expect(ROADMAP_HTTPS_PORT).not.toBe(443);
+  });
+
+  test("it publishes on a free port, leaves its own entry alone, and never takes over another", () => {
+    const web = (proxy: string) =>
+      parseServeConfig(
+        JSON.stringify({
+          TCP: { [ROADMAP_HTTPS_PORT]: { HTTPS: true } },
+          Web: {
+            [`mac.tailnet.ts.net:${ROADMAP_HTTPS_PORT}`]: {
+              Handlers: { "/": { Proxy: proxy } },
+            },
+          },
+        }),
+      );
+    expect(publishPlan(parseServeConfig("{}"))).toBe("publish");
+    expect(publishPlan(web(`http://127.0.0.1:${ROADMAP_PORT}`))).toBe("published");
+    expect(publishPlan(web("http://127.0.0.1:3000"))).toBe("taken");
   });
 });
