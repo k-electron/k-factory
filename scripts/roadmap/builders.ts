@@ -8,9 +8,9 @@
  * A port of the cloud build boxes' `kfhook.py` scan and merge, unchanged in behaviour.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readlinkSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { gitEnv } from "../../src/server/git-env.ts";
 import { load, REPO_ROOT, writeWhole } from "./files.ts";
 import type { Agent, Box } from "./model.ts";
@@ -70,13 +70,13 @@ export function discoverRepos(roots = [homedir()], own = REPO_ROOT): string[] {
     "--path-format=absolute",
     "--git-common-dir",
   ]).trim();
-  if (common) found.add(dirname(common));
+  if (common) found.add(realPath(dirname(common)));
   for (const root of roots) {
     for (const folder of foldersDown(root, 2)) {
       if (!existsSync(join(folder, ".git"))) continue;
       if (!statSync(join(folder, ".git")).isDirectory()) continue;
       const url = git(["-C", folder, "config", "--get", "remote.origin.url"]);
-      if (url.includes("k-factory")) found.add(resolve(folder));
+      if (url.includes("k-factory")) found.add(realPath(folder));
     }
   }
   return [...found].sort();
@@ -128,6 +128,19 @@ export function liveCwds(): string[] {
       .map((line) => line.slice(1));
   } catch {
     return [];
+  }
+}
+
+/**
+ * A path with its symlinks followed, as far as it exists: on a Mac /var is /private/var, and git
+ * and lsof need not name a folder the same way.
+ */
+export function realPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(realPath(parent), basename(path));
   }
 }
 
@@ -207,6 +220,8 @@ export function scanBox(
   const names = new Set<string>();
   const leftover: string[] = [];
   const nowIso = stamp(world.now);
+  // Each process folder once, symlinks followed, to compare with each worktree's real path.
+  const cwds = world.cwds.map(realPath);
   for (const repo of repos) {
     const blocks = git(["-C", repo, "worktree", "list", "--porcelain"])
       .trim()
@@ -255,8 +270,8 @@ export function scanBox(
       const ahead = base
         ? Number(git(["-C", path, "rev-list", "--count", `${base}..HEAD`]).trim() || 0)
         : 0;
-      const prefix = `${path.replace(/\/+$/, "")}/`;
-      const alive = world.cwds.some((cwd) => cwd === path || cwd.startsWith(prefix));
+      const real = realPath(path).replace(/\/+$/, "");
+      const alive = cwds.some((cwd) => cwd === real || cwd.startsWith(`${real}/`));
       const pr = branch ? prs.get(branch) : undefined;
       if (pr && (pr.state === "open" || pr.state === "draft")) {
         // Pushes, reviews and running CI are work too.
