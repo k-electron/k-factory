@@ -5,7 +5,7 @@ import { worldOf } from "./storyboard-world.ts";
 /**
  * The walk of Storyboard 12, Recover (`docs/storyboards/12-recover.md`), as built: from the board,
  * the chip of an Idea whose Session was Closed, and its sheet, where `Recover` sits at the foot
- * (gap 263, which reaches it from the Session's page). One tap. Recover switches the sheet to its
+ * (the Session page reaches it too, ticket 263; that fork waits on gap 191 as well). One tap. Recover switches the sheet to its
  * pane with a jump in the sheet's height, a layout shift (gap 191), so the walk stops at the
  * sheet until 191 is done; then it goes on through the pane, the conversation and Carry on.
  */

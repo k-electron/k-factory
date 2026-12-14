@@ -55,7 +55,7 @@ test("an Exited setup Session closes like any Session, back to its Workspace (ti
   await h.send(sessionId, "/exit");
 
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Close Session", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await eventually(async () => expect(await h.tmux.hasSession(sessionId)).toBe(false));
 });

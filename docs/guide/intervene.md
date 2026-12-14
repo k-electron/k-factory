@@ -9,9 +9,12 @@ be lost, so each step says what it keeps. The words in bold are defined in the
 - **From the Idea's sheet:** its latest Session's row, at the top, has a square button:
   **Stop Session** while it runs, **Close Session** once Claude Code has exited. Either ends it
   on purpose, and it reads **Closed**.
-- **From the Session's page,** once Claude Code has exited, the notice offers **Close**, which
+- **From the Session's page,** running or not: tap **⋯** (More) at the top right, then
+  **Close Session** at the menu's foot. It asks nothing, since Carry on undoes it. Once Claude
+  Code has exited or the Session has stopped, its notice offers **Close Session** too. Either
   lands on the Idea's sheet in the Session's place, so the phone's Back then goes to the board,
-  never to the closed Session.
+  never to the closed Session. If it fails, it says why at the button and the page stays; while
+  the Host can't be reached it is off and says it waits for the Host.
 - A **Closed** Session doesn't come back by itself. Moving the Idea to a **Continue** Stage, or
   opening a Session there, carries on its conversation.
 
@@ -35,9 +38,14 @@ went away, after a restart for one.
    Carried on from its own page, the new Session's page takes the old one's place, so the
    phone's Back never returns to the closed Session.
 
+A Session closed from somewhere else, such as another Device, says **This Session has ended**
+on its page; its **Carry on** goes on in the same conversation in a new Session.
+
 ## Recover an Idea's work
 
-When Carry on can't help, open the Idea's sheet and tap **Recover** at its foot
+When Carry on can't help, tap **⋯** (More) on the Session's page, then **Recover…**; or tap
+**Recover** on the notice that its conversation couldn't be found; or open the Idea's sheet and
+tap **Recover** at its foot
 ([ADR 0033](../adr/0033-recover-is-a-pane-in-the-idea-sheet.md)).
 
 <img alt="Recover on a phone for the Share sheet Idea: one Closed Grill conversation with how its last reply began, and Unsaved work listing share.md as Changed above a Save to a branch button" src="../screenshots/recover-light.png" width="300">

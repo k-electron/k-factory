@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CircleAlert,
+  LifeBuoy,
   RotateCcw,
   Square,
   SquareTerminal,
@@ -16,10 +17,10 @@ import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
-import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
+import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../ending";
 import { useIsPhone } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
-import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
+import { isSessionView, navigate, type SessionView, sessionParent, upTo } from "../route";
 import { sessionNotice } from "../sessionNotice";
 import {
   chooseView,
@@ -170,8 +171,22 @@ export function TerminalPage({
   const ending = session?.ending ?? null;
   // Its page takes this one's place, so Back never returns to the ended Session (ticket 405).
   const carrying = useCarryOn(sessionId, { inPlace: true });
+  // Once closed, as from another Device, it carries on in its conversation (ticket 263).
+  const carryingClosed = useCarryOnClosed(idea?.id, sessionId);
   // A failed Close keeps the Owner in the terminal and says why (ticket 170).
   const closing = useAction();
+  // Closed from this page, its terminal ends as the page leaves: the ended notice is for a Close
+  // from elsewhere, so it doesn't flash in and push the page down on the way out (ticket 263).
+  const [closedHere, setClosedHere] = useState(false);
+  const stopHere = async () => {
+    setClosedHere(true);
+    try {
+      await api.stopSession(sessionId);
+    } catch (error) {
+      setClosedHere(false);
+      throw error;
+    }
+  };
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
@@ -185,12 +200,28 @@ export function TerminalPage({
       </HostButton>
     </Callout>
   );
+  // Close Session beside Carry on where the Session exited or stopped (ticket 263): outline,
+  // since Carry on is the notice's default, and it lands where Up goes.
+  const closeButton = (
+    <Callout error={closing.error}>
+      <HostButton
+        variant="outline"
+        className="pointer-coarse:h-11"
+        busy={closing.busy}
+        onClick={async () => {
+          if (await closing.run(stopHere)) back();
+        }}
+      >
+        Close Session
+      </HostButton>
+    </Callout>
+  );
 
   // One notice at a time, the most urgent first (ticket 174, design language 3.2).
   const notice = sessionNotice({
     stopped: ending?.kind === "stopped",
     exited: exited && !ended,
-    ended,
+    ended: ended && !closedHere,
     conversationLost: !!session?.conversationNotFound && !lostSeen,
     // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
     waitingInReading: reading && waiting,
@@ -244,7 +275,13 @@ export function TerminalPage({
                 phone={phone}
               />
               {workspaceId ? (
-                <SessionMore workspaces={state.workspaces} workspaceId={workspaceId} />
+                <SessionMore
+                  workspaces={state.workspaces}
+                  workspaceId={workspaceId}
+                  stop={stopHere}
+                  ideaId={idea?.id}
+                  onClosed={back}
+                />
               ) : null}
             </>
           }
@@ -254,7 +291,26 @@ export function TerminalPage({
         <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
           <CircleAlert />
           <AlertTitle>A new conversation</AlertTitle>
-          <AlertDescription>{NOT_FOUND_WORDS}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            {NOT_FOUND_WORDS}
+            {/* What the lost conversation left can still be rescued (ticket 263). */}
+            {idea && workspaceId ? (
+              <Button
+                variant="outline"
+                className="pointer-coarse:h-11"
+                onClick={() =>
+                  navigate({
+                    page: "workspace",
+                    workspaceId,
+                    ideaId: idea.id,
+                    pane: "recover",
+                  })
+                }
+              >
+                <LifeBuoy /> Recover
+              </Button>
+            ) : null}
+          </AlertDescription>
           {/* The one dismiss control (design language 3.2): an X at the target size. */}
           <Button
             size="icon"
@@ -275,18 +331,7 @@ export function TerminalPage({
             {ending ? endingWords(ending) : null} Its last words stay below until you
             close it.
             {carryOnButton}
-            <Callout error={closing.error}>
-              <HostButton
-                variant="outline"
-                className="pointer-coarse:h-11"
-                busy={closing.busy}
-                onClick={async () => {
-                  if (await closing.run(() => api.stopSession(sessionId))) back();
-                }}
-              >
-                Close
-              </HostButton>
-            </Callout>
+            {closeButton}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -297,17 +342,32 @@ export function TerminalPage({
           <AlertDescription className="flex flex-wrap items-center gap-2">
             {ending ? endingWords(ending) : null}
             {carryOnButton}
+            {closeButton}
           </AlertDescription>
         </Alert>
       ) : notice === "ended" ? (
         <Alert className="m-2 w-auto">
           <Square />
           <AlertTitle>This Session has ended</AlertTitle>
-          <AlertDescription>
-            {ownWorkspace
-              ? "Its Workspace can start Skills setup again."
-              : "Open the Idea to continue its conversation."}
-          </AlertDescription>
+          {ownWorkspace ? (
+            <AlertDescription>
+              Its Workspace can start Skills setup again.
+            </AlertDescription>
+          ) : (
+            // Its way on, here rather than on the Idea's sheet (ticket 263).
+            <AlertDescription className="flex flex-wrap items-center gap-2">
+              Carry on continues its conversation in a new Session.
+              <Callout error={carryingClosed.error}>
+                <HostButton
+                  className="pointer-coarse:h-11"
+                  onClick={() => void carryingClosed.carryOn()}
+                  busy={carryingClosed.busy}
+                >
+                  <RotateCcw /> Carry on
+                </HostButton>
+              </Callout>
+            </AlertDescription>
+          )}
         </Alert>
       ) : null}
       {/* The terminal and its key row keep one size in both views: the Reading view covers
