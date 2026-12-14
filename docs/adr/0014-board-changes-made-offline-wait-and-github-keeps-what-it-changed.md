@@ -1,5 +1,7 @@
 # 14. Board changes made offline wait, and GitHub keeps what it changed meanwhile
 
+Amended by ADR 0060: the note offers Keep GitHub's and Use mine in place of Dismiss (#363).
+
 ADR 0012 writes each board change to its Issue behind the answer, and a write that fails is only logged. ADR 0013 reads GitHub back. When the Host can't reach GitHub, a Move or an edit on the phone has to be kept and reach GitHub later, without undoing what an agent wrote to the Issue meanwhile (#89).
 
 ## Considered Options
