@@ -2,6 +2,12 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { longestBlockDuring, shiftDuring } from "./motion.ts";
+import {
+  oneTransition,
+  recordViewTransitions,
+  type Seen,
+  transitions,
+} from "./view-transitions.ts";
 
 /**
  * Ticket 189: pages move like pages. Every page change, Back included, runs one View
@@ -12,81 +18,15 @@ import { longestBlockDuring, shiftDuring } from "./motion.ts";
  */
 let h: Harness;
 
-/** What a View Transition saw: the names in each state, which way it went, how it animated. */
-interface Seen {
-  move: string | null;
-  old: string[];
-  new: string[];
-  skipped?: boolean;
-  animations?: { pseudo: string; frames: Keyframe[]; duration: number }[];
-}
-
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
-  // Records each View Transition the page starts: the names before and after its update, the
-  // way it goes, and its animations once they run.
-  await context.addInitScript(`
-    window.__transitions = [];
-    const named = () =>
-      [...document.querySelectorAll("*")]
-        .map((el) => getComputedStyle(el).viewTransitionName)
-        .filter((name) => name && name !== "none");
-    const start = Document.prototype.startViewTransition;
-    if (start) {
-      Document.prototype.startViewTransition = function (arg) {
-        const update = typeof arg === "function" ? arg : arg && arg.update;
-        const seen = {
-          move: document.documentElement.getAttribute("data-page-move"),
-          old: named(),
-          new: [],
-        };
-        window.__transitions.push(seen);
-        const transition = start.call(this, async () => {
-          if (update) await update();
-          seen.new = named();
-        });
-        transition.ready.then(
-          () => {
-            seen.animations = document.documentElement
-              .getAnimations({ subtree: true })
-              .filter((a) => String(a.effect && a.effect.pseudoElement).startsWith("::view-transition"))
-              .map((a) => ({
-                pseudo: a.effect.pseudoElement,
-                frames: a.effect.getKeyframes(),
-                duration: Number(a.effect.getComputedTiming().duration) || 0,
-              }));
-          },
-          () => { seen.skipped = true; },
-        );
-        return transition;
-      };
-    }
-  `);
+  await recordViewTransitions(context);
 });
 
 test.afterEach(async () => {
   await h.close();
 });
-
-const transitions = (page: Page) => page.evaluate<Seen[]>("window.__transitions");
-
-/** Runs `act`, then expects it to have run exactly one View Transition, and returns it. */
-async function oneTransition(page: Page, act: () => Promise<void>): Promise<Seen> {
-  const before = (await transitions(page)).length;
-  await act();
-  await expect.poll(async () => (await transitions(page)).length).toBe(before + 1);
-  await expect
-    .poll(async () => (await transitions(page))[before]?.animations)
-    .toBeTruthy();
-  // Nothing else starts once it has run.
-  await page.waitForTimeout(400);
-  const all = await transitions(page);
-  expect(all).toHaveLength(before + 1);
-  const seen = all[before] as Seen;
-  expect(seen.skipped).toBeFalsy();
-  return seen;
-}
 
 /** Whether the TopBar's group stays where it is through the transition. */
 function topBarStaysPut(seen: Seen) {
