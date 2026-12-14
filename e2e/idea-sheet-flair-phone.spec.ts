@@ -396,7 +396,8 @@ test("a refresh from the Host while the sheet is open starts no animation", asyn
 
 test("back from Recover, the sections don't rise again", async ({ page }) => {
   await workspace(page);
-  const sheet = await openSheet(page, "Idea queue");
+  // Recover shows once the Idea has had a Session (ticket 257): the Wayfinder Idea's.
+  const sheet = await openSheet(page, "Wayfinder");
   await page.waitForTimeout(1200);
   const before = (await rises(page)).length;
   expect(before).toBeGreaterThan(0);
