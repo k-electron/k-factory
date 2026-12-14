@@ -58,7 +58,7 @@ export function UpdateFailedNotice({ failed }: { failed: Failed | null }) {
               size="sm"
               variant="outline"
               className="mt-1 h-9 pointer-coarse:h-11"
-              onClick={() => navigate({ page: "settings" }, TO_VERSION)}
+              onClick={() => navigate({ page: "settings", tab: "k-factory" }, TO_VERSION)}
             >
               See the Update
             </Button>

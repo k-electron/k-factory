@@ -48,7 +48,7 @@ test("a failed Update shows on Home in the danger colour, and See the Update ope
   );
 
   await notice.getByRole("button", { name: "See the Update" }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page).toHaveURL(/\/settings\?tab=k-factory$/);
   const version = page.getByRole("region", { name: "Version" });
   await expect(version.getByText(/^Update failed 20 min ago/)).toBeInViewport();
 });

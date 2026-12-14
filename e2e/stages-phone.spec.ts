@@ -49,7 +49,7 @@ test("Home's Settings opens Settings, with the Stages as rows that say their pol
 }) => {
   await page.goto(h.base);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 
   const { stages } = await h.state();
@@ -62,7 +62,12 @@ test("Home's Settings opens Settings, with the Stages as rows that say their pol
   expect(box?.height).toBeGreaterThanOrEqual(44);
 
   // Sections are grouped by heading and space, not Cards (principle 25, design language 2.4).
-  for (const section of ["Stages", "Appearance", "Plan usage", "Version"]) {
+  for (const section of ["Stages", "Flows"]) {
+    await expect(page.getByRole("region", { name: section })).toBeAttached();
+  }
+  await expect(page.locator("main [data-slot=card]")).toHaveCount(0);
+  await page.getByRole("tab", { name: "k-factory" }).click();
+  for (const section of ["Appearance", "Version", "Plan usage", "Design"]) {
     await expect(page.getByRole("region", { name: section })).toBeAttached();
   }
   await expect(page.locator("main [data-slot=card]")).toHaveCount(0);
@@ -102,13 +107,13 @@ test("Back closes the Stage's editor, and Close leaves nothing behind in history
 
   await page.goBack();
   await expect(editorOf(page, "Spec")).toBeHidden();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   await expect(stageList(page)).toBeVisible();
 
   const editor = await openStage(page, "Spec");
   await editor.getByRole("button", { name: "Close" }).click();
   await expect(editor).toBeHidden();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   // Closing went back rather than forward, so the step before Settings is Home.
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/`);
@@ -231,7 +236,7 @@ test("Settings adds a Stage; its editor moves it up and down and removes it afte
     .getByRole("button", { name: "Remove Stage" })
     .click();
   await expect(editor).toBeHidden();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   await expect(rows).toHaveCount(count);
 });
 
