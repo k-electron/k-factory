@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAction } from "../action";
-import { api, type Workspace } from "../api";
+import type { Workspace } from "../api";
 import { pressHandlers } from "../decoration";
 import { swallowNextClick } from "../menuClick";
 import { navigate } from "../route";
@@ -30,13 +30,14 @@ import { useHostWait, WaitingWords } from "./HostWait";
 export function SessionMore({
   workspaces,
   workspaceId,
-  sessionId,
+  stop,
   ideaId,
   onClosed,
 }: {
   workspaces: readonly Workspace[];
   workspaceId: string;
-  sessionId: string;
+  /** Closes the Session; its page knows it closed it, so no ended notice flashes in. */
+  stop: () => Promise<void>;
   ideaId?: string;
   /** Where closing lands: the Session's parent place, as Up. */
   onClosed: () => void;
@@ -45,7 +46,7 @@ export function SessionMore({
   const closing = useAction();
   const host = useHostWait();
   const close = async () => {
-    if (await closing.run(() => api.stopSession(sessionId))) onClosed();
+    if (await closing.run(stop)) onClosed();
   };
   const row = "pointer-coarse:min-h-11";
   return (

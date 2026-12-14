@@ -175,6 +175,18 @@ export function TerminalPage({
   const carryingClosed = useCarryOnClosed(idea?.id, sessionId);
   // A failed Close keeps the Owner in the terminal and says why (ticket 170).
   const closing = useAction();
+  // Closed from this page, its terminal ends as the page leaves: the ended notice is for a Close
+  // from elsewhere, so it doesn't flash in and push the page down on the way out (ticket 263).
+  const [closedHere, setClosedHere] = useState(false);
+  const stopHere = async () => {
+    setClosedHere(true);
+    try {
+      await api.stopSession(sessionId);
+    } catch (error) {
+      setClosedHere(false);
+      throw error;
+    }
+  };
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
@@ -197,7 +209,7 @@ export function TerminalPage({
         className="pointer-coarse:h-11"
         busy={closing.busy}
         onClick={async () => {
-          if (await closing.run(() => api.stopSession(sessionId))) back();
+          if (await closing.run(stopHere)) back();
         }}
       >
         Close Session
@@ -209,7 +221,7 @@ export function TerminalPage({
   const notice = sessionNotice({
     stopped: ending?.kind === "stopped",
     exited: exited && !ended,
-    ended,
+    ended: ended && !closedHere,
     conversationLost: !!session?.conversationNotFound && !lostSeen,
     // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
     waitingInReading: reading && waiting,
@@ -266,7 +278,7 @@ export function TerminalPage({
                 <SessionMore
                   workspaces={state.workspaces}
                   workspaceId={workspaceId}
-                  sessionId={sessionId}
+                  stop={stopHere}
                   ideaId={idea?.id}
                   onClosed={back}
                 />
