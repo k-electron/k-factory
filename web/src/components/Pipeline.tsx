@@ -255,7 +255,16 @@ export function Pipeline({
   );
 
   return (
-    <FinishConfirmation sessions={state.sessions}>
+    <FinishConfirmation
+      sessions={state.sessions}
+      stages={state.stages}
+      // A Finish lands in view: the Done fold opens on the Idea's line, kept open on this Device,
+      // and the sheet, its work here over, closes (ticket 366, Storyboard 9 step 4).
+      onFinished={(idea) => {
+        setDoneOpen(workspace.id, idea.flowId ?? NO_FLOW_LINE, true);
+        if (place.ideaId === idea.id) place.close();
+      }}
+    >
       <BoardDrag
         ideas={ideas}
         stages={state.stages}
