@@ -5,6 +5,7 @@ import { editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour } from "./colour.ts";
 import { worldOf } from "./storyboard-world.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 364 (Storyboard 13, step 1): a change GitHub overruled shows where the Owner looks
@@ -75,6 +76,10 @@ test("a change that wasn't applied is named on the board's GitHub line, and its 
 
   const link = line.getByRole("link", { name: "Dark mode" });
   await expect(link).toBeInViewport();
+  // A control the Owner taps, so a thumb's target on a phone (design language 1.4).
+  expect(tapLength((await link.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   await link.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
