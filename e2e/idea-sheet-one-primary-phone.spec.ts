@@ -94,3 +94,18 @@ test("an Idea that has had a Session shows Recover; a queued one that never had 
   await expect(queued.getByRole("button", { name: "Delete Idea" })).toBeVisible();
   await expect(queued.getByRole("button", { name: "Recover" })).toHaveCount(0);
 });
+
+test("a Closed Session's row offers Carry on, outline, which carries on its conversation (Storyboard 11, step 3)", async ({
+  page,
+}) => {
+  const first = await openGrillSession(h, page);
+  const sheet = await upToSheet(page);
+  const row = sheet.getByRole("region", { name: "Session", exact: true });
+  await row.getByRole("button", { name: "Close Session" }).click();
+  await expect(row).toContainText("Closed");
+  const carryOn = row.getByRole("button", { name: "Carry on" });
+  await expect(carryOn).toHaveAttribute("data-variant", "outline");
+  await carryOn.click();
+  await expect(page).toHaveURL(/\/s\//);
+  expect(new URL(page.url()).pathname).not.toContain(first);
+});
