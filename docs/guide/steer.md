@@ -71,10 +71,16 @@ The Idea queue says how in one line while it holds a chip.
 
 ## Finish an Idea
 
-1. From any Stage, pick **Done** in **Move to**, or take a Route to Done, like Retro's.
+1. From any Stage, pick **Done** in **Move to**, take a Route to Done, like Retro's, or drag
+   the chip onto **Done**.
 2. If the Idea still has a running Session, k-factory asks first:
    - **Finish** leaves the Session running, marked **Finished**.
-   - **Stop its Sessions** stops them too. A later Move can still continue the conversation.
-   - **Cancel**, or the phone's Back, changes nothing and leaves the Idea's sheet open.
-3. The Idea leaves the line for **Done**, folded at its end with a count: tap it to see them.
-   Its Issue is closed as completed, and it keeps its History. A Move brings it back.
+   - **Finish and close Sessions** stops them too. A later Move can still continue the
+     conversation.
+   - **Keep it at {Stage}**, or the phone's Back, changes nothing and leaves the Idea's sheet
+     open.
+3. The sheet closes, and the Idea's chip lands in **Done** at the end of its line, which opens
+   to show it. This device keeps Done open, so the next one lands in view too. Its Issue is
+   closed as completed, and it keeps its History.
+4. To undo it, tap the chip in Done: its sheet offers **Move back to {Stage}**, the Stage it
+   left, as its one blue button. **Move to** still takes it anywhere else.
