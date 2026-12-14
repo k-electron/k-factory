@@ -166,6 +166,7 @@ export class IssueSync {
       } else {
         const open = this.openIdeas(workspaceId);
         if ("issues" in issues) {
+          if (issues.issuesUrl) this.store.setIssuesUrl(workspaceId, issues.issuesUrl);
           const retired = this.store.retiredIssues(workspaceId);
           const kept = issues.issues.filter(
             (issue) =>

@@ -123,15 +123,18 @@ test("each failed save says why under its own field, and keeps what was typed", 
   await failing(page, "PATCH", /\/api\/ideas\/[^/]+$/);
   const failures = callout(page, WHY);
   await sheet.getByLabel("Notes").fill("Follow the phone");
-  await sheet.getByLabel("Issue").click();
+  // The Issue field is behind its row's Change (ticket 256), which opens it focused.
+  await sheet.getByRole("button", { name: "Change the Issue" }).click();
+  const issue = sheet.getByLabel("Issue", { exact: true });
+  await expect(issue).toBeFocused();
   await expectCalloutAt(page, sheet.getByLabel("Notes"), WHY);
   await expect(failures).toHaveCount(1);
-  await sheet.getByLabel("Issue").fill("owner/repo#7");
+  await issue.fill("owner/repo#7");
   await sheet.getByLabel("Title").click();
-  // The notes' failure stays while the Issue's shows at its own field.
+  // The notes' failure stays while the Issue's shows at its own field, which stays open.
   await expect(failures).toHaveCount(2);
   await expect(sheet.getByLabel("Notes")).toHaveValue("Follow the phone");
-  await expect(sheet.getByLabel("Issue")).toHaveValue("owner/repo#7");
+  await expect(issue).toHaveValue("owner/repo#7");
 });
 
 test("a failed Close Session from the Idea's Session row says why", async ({ page }) => {
