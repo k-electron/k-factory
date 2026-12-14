@@ -1496,10 +1496,19 @@ export class Store {
       .run(parentId, JSON.stringify(waitingOn), id);
   }
 
-  /** Clears the Idea's notes about board changes that weren't applied. */
-  clearNotApplied(id: string): void {
+  /**
+   * Clears the Idea's notes about board changes that weren't applied: all of them, or only
+   * `field`'s, as a Use mine settles its own (ticket 363).
+   */
+  clearNotApplied(id: string, field?: NotApplied["field"]): void {
+    const kept =
+      field === undefined
+        ? []
+        : this.idea(id).notApplied.filter((edit) => edit.field !== field);
     this.idea(id);
-    this.db.prepare("UPDATE ideas SET not_applied = '[]' WHERE id = ?").run(id);
+    this.db
+      .prepare("UPDATE ideas SET not_applied = ? WHERE id = ?")
+      .run(JSON.stringify(kept), id);
   }
 
   /** Flags a `stage:` label on the Idea's Issue that names no Stage, or clears it with "". */
