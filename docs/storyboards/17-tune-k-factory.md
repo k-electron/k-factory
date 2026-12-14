@@ -95,9 +95,8 @@ a failed Update, the notice brings the Owner there in one tap.
 
 ## Gaps
 
-| Step | As built                                           | As designed                                     | Ticket |
-| ---- | -------------------------------------------------- | ----------------------------------------------- | ------ |
-| 3    | An Appearance switch's parts may fade on their own | One View Transition, page and terminal together | #192   |
+| Step | As built | As designed | Ticket |
+| ---- | -------- | ----------- | ------ |
 
 ## The walk
 
