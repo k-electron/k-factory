@@ -64,3 +64,30 @@ export function versionOf(output: string): string | null {
 
 /** Matt Pocock's plugin, which holds those skills, as docs/setup.md installs it. */
 export const SKILLS_PLUGIN = "mattpocock-skills@claude-plugins-official";
+
+/**
+ * The skills k-factory's own development runs, as AGENTS.md, CLAUDE.md and docs/agents/ name
+ * them: in the k-factory Workspace on the Host they come from the same plugin, not from a
+ * build box's own setup (ticket 528).
+ */
+export const BUILD_SKILLS = [
+  "code-review",
+  "domain-modeling",
+  "grill-with-docs",
+  "implement",
+  "implement-spec",
+  "improve-codebase-architecture",
+  "tdd",
+  "to-spec",
+  "to-tickets",
+  "triage",
+  "wayfinder",
+] as const;
+
+/**
+ * Every skill the pinned check looks for in the plugin (ADR 0053): the Stages', the build's, and
+ * the one Skills setup types (`setup-matt-pocock-skills`, ticket 198).
+ */
+export const PLUGIN_SKILLS: readonly string[] = [
+  ...new Set([...CLAUDE_CODE_INPUTS.skills, ...BUILD_SKILLS, "setup-matt-pocock-skills"]),
+].sort();
