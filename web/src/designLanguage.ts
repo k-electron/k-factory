@@ -78,6 +78,8 @@ export const COLOUR_ROLES: ColourRole[] = [
       "muted-foreground",
       "border",
       "input",
+      // A control's edge, one step above the border so it reads on every shade (ticket 373).
+      "control-edge",
       // What a dialog dims the page with (ticket 476).
       "overlay",
       ...SHADE_TOKENS,
