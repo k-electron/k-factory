@@ -72,6 +72,15 @@ Host dependencies for development: tmux and git.
   README.md, `docs/guide/` or `docs/*.md` and under 200 KB, or `pnpm check` fails. The
   pictures are compared on Linux only.
 - `pnpm format`: Biome, writing fixes.
+- `pnpm roadmap generate`: the roadmap dashboard's data, from GitHub through your own `gh`
+  sign-in (no token in the repo): the issues, sub-issues, blocked-by links, pull requests, CI and
+  `docs/roadmap/order.txt` on `main`, into `.data/roadmap/roadmap.json` (ignored by git;
+  `KF_ROADMAP_DIR` moves it). Deterministic: it rewrites the file only when the content changed,
+  and `checked.json` says when GitHub was last read. `pnpm roadmap tick` also scans this
+  machine's k-factory worktrees for the Builders view (box name from `KF_BOX`, else `main`) and
+  regenerates when the last read is over 2 minutes old; `pnpm roadmap status` prints what this
+  box shows. A development script, not part of the app (`scripts/roadmap/`); the page and its
+  refresh on the Mac follow in #577 and #578.
 
 ## Tests
 
