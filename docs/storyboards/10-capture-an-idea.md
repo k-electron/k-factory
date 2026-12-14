@@ -102,12 +102,11 @@ step of this one, and costs nothing here.
 
 ## Gaps
 
-| Step | As built                                                                            | As designed                                                               | Ticket |
-| ---- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------ |
-| 1    | Home's one filled control is `+ Workspace`                                          | Opening a Workspace is Home's loud control; New Workspace under the cards | #260   |
-| 1    | Cards wear Tailwind's shadow                                                        | Cards at `shadow-resting`, `shadow-raised` under a mouse                  | #283   |
-| 2    | The Add button is the icon alone, 44 px only on a coarse pointer in the queue's row | Add Idea at the target size beside a full-width field                     | #175   |
-| Wide | The field is squeezed into the board's first column and cuts its words              | The queue spans the board; the field at least 20rem                       | #361   |
+| Step | As built                                                               | As designed                                                               | Ticket |
+| ---- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------ |
+| 1    | Home's one filled control is `+ Workspace`                             | Opening a Workspace is Home's loud control; New Workspace under the cards | #260   |
+| 1    | Cards wear Tailwind's shadow                                           | Cards at `shadow-resting`, `shadow-raised` under a mouse                  | #283   |
+| Wide | The field is squeezed into the board's first column and cuts its words | The queue spans the board; the field at least 20rem                       | #361   |
 
 ## The walk
 
