@@ -47,11 +47,12 @@ Storyboard's walk section names the gap ticket it waits on. Where a Storyboard f
 ## Future Storyboards
 
 Intents not built yet, drawn as designed before any screen for them (the grill's call 3). Each is
-marked not built until its screens arrive.
+marked not built until its screens arrive. None now.
 
-| #   | Job   | Intent                                           | Why it isn't built                    | Storyboard                                                                     | Drawn in |
-| --- | ----- | ------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------ | -------- |
-| 19  | Check | Be told when something needs me, outside the app | ux-principles 18 leaves Web Push open | [19-be-told-when-something-needs-me.md](19-be-told-when-something-needs-me.md) | #285     |
+Storyboard 19, being told outside the app when something needs the Owner, was dropped at the
+Owner's word (Dec 14): a refusal, because nothing may leave the tailnet. A notification on a locked phone travels
+through the browser maker's push service, outside the tailnet, and nothing k-factory does sends
+data off it (principle 2). Home, the board and the page title stay where the Owner finds out.
 
 ## Not Intents
 
