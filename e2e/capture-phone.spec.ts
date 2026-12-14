@@ -4,6 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { hostNotice } from "./host.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 432 (Storyboard 20, steps 1 to 3): from Home, the TopBar's Add Idea opens a Dialog
@@ -214,7 +215,9 @@ test("every control of the capture is a 44 px target on touch (design language 1
 }) => {
   await page.goto(`${h.base}/`);
   const opener = page.getByRole("button", { name: "Add Idea", exact: true });
-  expect((await opener.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await opener.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   await openCapture(page);
   // Measured at rest: the Dialog zooms in from 95% as it opens.
   await capture(page).evaluate((dialog) =>
@@ -226,7 +229,9 @@ test("every control of the capture is a 44 px target on touch (design language 1
     ["Done", capture(page).getByRole("button", { name: "Done", exact: true })],
     ["Add Idea", capture(page).getByRole("button", { name: "Add Idea", exact: true })],
   ] as const)
-    expect((await control.boundingBox())?.height, name).toBeGreaterThanOrEqual(44);
+    expect(tapLength((await control.boundingBox())?.height), name).toBeGreaterThanOrEqual(
+      TAP_TARGET,
+    );
 });
 
 test("a slow add shows Add Idea's Spinner after a second, the words kept until it lands", async ({
