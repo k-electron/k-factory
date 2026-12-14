@@ -30,6 +30,17 @@ const item = (page: Page, name: string) =>
 const alerts = (page: Page) => page.locator('[data-slot="alert"]');
 const sheet = (page: Page) => page.getByRole("dialog");
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+/** Waits for the open menu's entrance (it scales up from 95%) to end, so a row measures whole. */
+const menuRests = (page: Page) =>
+  page
+    .getByRole("menu")
+    .evaluate((menu) =>
+      Promise.all(
+        menu
+          .getAnimations({ subtree: true })
+          .map((each) => each.finished.catch(() => undefined)),
+      ),
+    );
 
 test("Close Session from More takes two taps, lands on the Idea's sheet, and its History says Closed", async ({
   page,
@@ -38,6 +49,7 @@ test("Close Session from More takes two taps, lands on the Idea's sheet, and its
   const before = await historyLength(page);
 
   await more(page).click();
+  await menuRests(page);
   const close = item(page, "Close Session");
   // At the menu's foot, under a separator, in danger text (Storyboard 11, step 2).
   await expect(close).toHaveAttribute("data-variant", "destructive");
@@ -57,6 +69,7 @@ test("More → Recover… opens the Idea's Recover pane", async ({ page }) => {
   await openGrillSession(h, page);
 
   await more(page).click();
+  await menuRests(page);
   const recover = item(page, "Recover…");
   expect((await recover.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await recover.click();
