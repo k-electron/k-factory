@@ -61,3 +61,8 @@ is a tap longer (the k-factory tab), as it designed. Design language 3.1 names t
   Settings then named its tab in place of the bare address, and in WebKit that replace landed on
   the board's new entry. The spec now waits for `?tab=pipeline` first. The window is a few
   milliseconds long, so the Owner can't step away inside it.
+- iPhone: done-colour's Done-ring test tapped the Done fold straight after closing the Idea sheet,
+  and the tap opened nothing: issue 553's third sighting, in a spec this PR doesn't touch. As
+  done-phone already does, it now waits for the board to rest after Close. The helper moved to
+  `e2e/session.ts`, so both specs share it. Issue 553 stays open for the app's side, and a tap
+  during the close keeps its own test.
