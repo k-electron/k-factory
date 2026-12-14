@@ -44,7 +44,7 @@ test("Finish leaves the Idea's running Session running, marked Finished", async 
   const history = page.getByRole("region", { name: "History" });
   await expect(history).toContainText("Running");
   await expect(history).toContainText("Finished");
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: /Done/ }).click();
   const chip = page
     .getByRole("region", { name: "Done", exact: true })

@@ -124,7 +124,7 @@ test("switching the Flow tab adds a step, Back returns to the tab before, and a 
   await expect(page).toHaveURL(
     new RegExp(`/w/${workspaceId}/i/[^/?]+\\?flow=${wayfinder}$`),
   );
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/w/${workspaceId}?flow=${wayfinder}`);
   await expect(flowTab(page, /Wayfinder/)).toHaveAttribute("aria-selected", "true");
 
