@@ -24,17 +24,16 @@ import {
   lineToOpen,
   NO_FLOW_LINE,
 } from "../metro";
-import { IDEA_QUEUE, isQueued } from "../place";
-import { AddIdeaForm } from "./AddIdeaForm";
+import { isQueued } from "../place";
+import { useQueueOpen } from "../queueFold";
 import { BoardDrag } from "./BoardDrag";
 import { FinishConfirmation } from "./FinishConfirmation";
 import { FlowDot } from "./FlowDot";
 import { FlowTabs } from "./FlowTabs";
 import { IdeaChip } from "./IdeaChip";
+import { IdeaQueue } from "./IdeaQueue";
 import { IdeaSheet } from "./IdeaSheet";
-import { MetroLine, Stop, StopCount } from "./MetroLine";
-import { NoIdeasYet } from "./NoIdeasYet";
-import { QueueDragHint } from "./QueueDragHint";
+import { MetroLine, StopCount } from "./MetroLine";
 
 /** Which line's tab shows on a phone's board, kept in the board's address (ticket 401). */
 export interface FlowTabPlace {
@@ -125,6 +124,7 @@ export function Pipeline({
   const openIdea = ideas.find((idea) => idea.id === place.ideaId);
   const doneOpenLines = useDoneOpenLines(workspace.id);
   const emptyOpen = useEmptyFlowsOpen(workspace.id);
+  const queueOpen = useQueueOpen(workspace.id);
 
   const activeOn = (line: BoardLine) =>
     ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
@@ -218,17 +218,16 @@ export function Pipeline({
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">
             <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
-              <Stop
-                stop={{ id: IDEA_QUEUE, name: "Idea queue" }}
-                axis={vertical ? "column" : "row"}
-                count={queued.length}
-                drop={{ target: { lineKey: null, stop: IDEA_QUEUE }, reach, color: null }}
-              >
-                <AddIdeaForm workspaceId={workspace.id} quiet={quietAdd} />
-                {ideas.length === 0 ? <NoIdeasYet /> : null}
-                {queued.length > 0 ? <QueueDragHint /> : null}
-                {queued.map(chip)}
-              </Stop>
+              <IdeaQueue
+                workspaceId={workspace.id}
+                queued={queued}
+                empty={ideas.length === 0}
+                oneColumn={vertical}
+                open={queueOpen}
+                quietAdd={quietAdd}
+                reach={reach}
+                chip={chip}
+              />
             </div>
             {vertical ? (
               <Tabs value={shown} onValueChange={pick} data-glide="flows">
