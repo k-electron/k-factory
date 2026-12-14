@@ -5,6 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { gitEnv } from "../src/server/git-env.ts";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import { showFlow } from "./flows.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
@@ -236,6 +237,16 @@ const SCENES: Scene[] = [
       await page.getByRole("tab", { name: /^Grill/ }).click();
       await blur(page);
       await h.down();
+      // A read that goes out while the Host is down is refused, as it would be without the
+      // placeholder Home in the way: the page learns the Host is gone, and nothing throws.
+      expect(
+        await page.evaluate(() =>
+          fetch("/api/state").then(
+            () => "answered",
+            () => "refused",
+          ),
+        ),
+      ).toBe("refused");
       await expect(hostNotice(page)).toContainText("Last read just now");
     },
   },
@@ -243,17 +254,42 @@ const SCENES: Scene[] = [
     name: "settings",
     appearances: ["light"],
     async open(page) {
-      await page.goto(`${h.base}/settings`);
+      await page.goto(`${h.base}/settings?tab=pipeline`);
       await expect(
         page.getByRole("list", { name: "Stages" }).getByRole("listitem").first(),
       ).toContainText("Grill");
     },
   },
   {
+    name: "settings-k-factory",
+    appearances: ["light"],
+    async open(page) {
+      // The Version names the commit the Host runs, which every commit changes; the picture
+      // shows a fixed one, so it stays the same from commit to commit.
+      await page.route("**/api/version", (route) =>
+        route.fulfill({
+          json: {
+            running: {
+              commit: "1a2b3c4",
+              committedAt: CLOCK.getTime() - 3 * 60 * 60 * 1000,
+              subject: "Merge pull request: Settings opens in two tabs",
+            },
+            lastUpdate: null,
+          },
+        }),
+      );
+      await page.goto(`${h.base}/settings?tab=k-factory`);
+      await expect(page.getByText(/^1a2b3c4/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Show the design language" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "stage-editor",
     appearances: ["light"],
     async open(page) {
-      await page.goto(`${h.base}/settings`);
+      await page.goto(`${h.base}/settings?tab=pipeline`);
       await page.getByRole("link", { name: /^Spec/ }).click();
       const editor = page.getByRole("dialog", { name: "Spec" });
       await expect(editor.getByLabel("Return Prompt")).toBeVisible();
@@ -483,7 +519,10 @@ async function placeholderHome(page: Page) {
       .url()
       .replaceAll(encodeURIComponent(PLACEHOLDER_HOME), encodeURIComponent(h.root))
       .replaceAll(PLACEHOLDER_HOME, h.root);
-    const response = await route.fetch({ url });
+    // A Host that is down refuses the read, as it would the page's own: the host-lost scene
+    // stops it on purpose, and a poll can be in flight when it does.
+    const response = await route.fetch({ url }).catch(() => undefined);
+    if (!response) return route.abort("connectionrefused");
     const type = response.headers()["content-type"] ?? "";
     if (!type.includes("application/json")) return route.fulfill({ response });
     const body = (await response.text()).replaceAll(h.root, PLACEHOLDER_HOME);
@@ -493,23 +532,25 @@ async function placeholderHome(page: Page) {
 
 for (const scene of SCENES) {
   for (const appearance of scene.appearances) {
-    test(`the ${scene.name} screenshot in ${appearance} matches the docs`, async ({
-      page,
-    }) => {
-      const ids = await seed();
-      await page.clock.setFixedTime(CLOCK);
-      await page.emulateMedia({ colorScheme: appearance, reducedMotion: "reduce" });
-      await placeholderHome(page);
-      await scene.open(page, ids);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
-        ...TOLERANCE,
-        ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
-        animations: "disabled",
-        caret: "hide",
-        // At the phone's own pixel density, so the README's picture is sharp on a phone too.
-        scale: "device",
-      });
-    });
+    test(
+      `the ${scene.name} screenshot in ${appearance} matches the docs`,
+      chromiumOnly("the docs' pictures are drawn in Chromium on a Pixel 7"),
+      async ({ page }) => {
+        const ids = await seed();
+        await page.clock.setFixedTime(CLOCK);
+        await page.emulateMedia({ colorScheme: appearance, reducedMotion: "reduce" });
+        await placeholderHome(page);
+        await scene.open(page, ids);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
+          ...TOLERANCE,
+          ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
+          animations: "disabled",
+          caret: "hide",
+          // At the phone's own pixel density, so the README's picture is sharp on a phone too.
+          scale: "device",
+        });
+      },
+    );
   }
 }

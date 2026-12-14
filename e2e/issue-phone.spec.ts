@@ -22,7 +22,7 @@ async function moveToGrill(page: Page) {
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await page.goto(`${h.base}/w/${ws.body.id}`);

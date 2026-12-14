@@ -29,8 +29,9 @@ Workspace.
 
 <img alt="An Idea's sheet on a phone at the Review stage: Merged to Retro in blue at the top, Continues the running Session under it, and Changes requested to Build below" src="../screenshots/routes-light.png" width="300">
 
-1. Tap the Idea's chip. The top of its sheet offers its Stage's **Routes**, the usual next one
-   in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send it back.
+1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
+   next one in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send
+   it back. Any more lead **Move to**, under them.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
    under a Route says which
@@ -46,10 +47,18 @@ The History keeps the Route's name.
 
 ## Move to any Stage
 
-1. In the sheet, open **Stage** and pick any Stage, or **Done**.
-2. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
+1. In the sheet, open **Move to**. It lists the Stage's other Routes first, then the Stages on
+   the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
+   onto, then the **Idea queue** and **Done**. Type to filter it.
+2. Pick one: that is the Move, with nothing to confirm. The line under each item says what it
+   does, like **Opens a Session** or **Continues the running Session**.
+3. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
+
+A queued Idea's sheet keeps **Move to** under its fields, as starting it is the usual step.
 
 ## Drag a chip
+
+The Idea queue says how in one line while it holds a chip.
 
 - **On a phone**, press and hold a chip until it lifts, then drag it to a stop and let go. The
   stops it can reach light up. A quick swipe moves nothing, and a short tap opens the sheet.
@@ -57,10 +66,12 @@ The History keeps the Route's name.
   stop, and Space to drop it; Escape puts it back. A screen reader hears what each drop would
   do.
 - Dropping a chip on the **Idea queue** takes it back off the Pipeline.
+- A drop that opens a Session takes you to it, with its Prompt typed and unsent, just like a
+  Route. Back returns to the board. A drop that opens no Session leaves you on the board.
 
 ## Finish an Idea
 
-1. From any Stage, pick **Done** in the Stage picker, or take a Route to Done, like Retro's.
+1. From any Stage, pick **Done** in **Move to**, or take a Route to Done, like Retro's.
 2. If the Idea still has a running Session, k-factory asks first:
    - **Finish** leaves the Session running, marked **Finished**.
    - **Stop its Sessions** stops them too. A later Move can still continue the conversation.

@@ -12,6 +12,7 @@ import {
   type CSSProperties,
   createContext,
   Fragment,
+  type ReactNode,
   useContext,
   useId,
   useState,
@@ -20,15 +21,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Field,
   FieldDescription,
   FieldGroup,
-  FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
@@ -48,14 +46,8 @@ import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending"
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
-import {
-  continuedSession,
-  flowStarts,
-  moveIdeaTo,
-  moveOffers,
-  moveTargets,
-} from "../move";
-import { ideaFlow, ideaWhere, moveLabel, pickerValueOf, placeLabel } from "../place";
+import { continuedSession, flowStarts, moveOffers } from "../move";
+import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
 import { navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { AddDecision } from "./AddDecision";
@@ -72,8 +64,9 @@ import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
-import { HostButton, HostSelectTrigger } from "./HostWait";
+import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { MoveTo } from "./MoveTo";
 import { OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
@@ -189,6 +182,9 @@ function IdeaPanes({
  * that is on GitHub (ticket 456), then where it goes next, its progress, its fields, then the
  * rarer parts. Those there as the sheet opens rise in this order, a stagger step apart.
  */
+/** The Routes shown as Buttons; the rest sit in Move to's list, as do every Stage (ticket 254). */
+const ROUTE_BUTTONS = 2;
+
 const SECTION_STEPS = [
   "session",
   "note",
@@ -241,6 +237,11 @@ function IdeaDetails({
   const moves = state.moves.filter((m) => m.ideaId === idea.id);
   const opens = state.sessionOpens.filter((o) => o.ideaId === idea.id);
   const childIdeas = state.ideas.filter((each) => each.parentId === idea.id);
+  // The sheet's Moves share one busy state, so one runs at a time, and each failure shows at its
+  // own control (tickets 170, 205), Move to's too where it sits under the fields.
+  const moving = heldWhileMoving(useFailureAt(), useContext(HoldWhileMoving));
+  const continuedAt = (stageId: string | null | undefined) =>
+    continuedSession(idea, stageId, state);
 
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
@@ -310,7 +311,8 @@ function IdeaDetails({
           idea={idea}
           stages={state.stages}
           flows={state.flows}
-          continuedAt={(stageId) => continuedSession(idea, stageId, state)}
+          moving={moving}
+          continuedAt={continuedAt}
         />
         {present.progress ? (
           <>
@@ -326,7 +328,21 @@ function IdeaDetails({
           </>
         ) : null}
         {separator("fields")}
-        <IdeaFields rise={riseOf("fields")} idea={idea} />
+        <IdeaFields rise={riseOf("fields")} idea={idea}>
+          {/* Starting is a queued Idea's job, so Move to sits one level down, under its fields
+              (Storyboard 7, ticket 254). */}
+          {isQueued(idea) ? (
+            <MoveTo
+              idea={idea}
+              stages={state.stages}
+              flows={state.flows}
+              routes={[]}
+              continues={(stageId) => continuedAt(stageId) !== undefined}
+              moving={moving}
+              disabled={isLocked(idea)}
+            />
+          ) : null}
+        </IdeaFields>
         {present.decision ? (
           <>
             {separator("decision")}
@@ -391,32 +407,35 @@ function heldWhileMoving(
   };
 }
 
-/** Where the Idea goes next: what holds it, its Routes and the Stage picker (Storyboard 6). */
+/** Where the Idea goes next: what holds it, its Routes as Buttons and Move to (Storyboard 6). */
 function IdeaMoves({
   rise,
   idea,
   stages,
   flows,
+  moving,
   continuedAt,
 }: {
   rise: Rising;
   idea: Idea;
   stages: AppState["stages"];
   flows: AppState["flows"];
+  /** The sheet's Moves, so one runs at a time and each failure shows at its own control. */
+  moving: ReturnType<typeof useFailureAt>;
   /** The running Session a Move onto that Stage would carry on, if any (ticket 167). */
   continuedAt: (stageId: string | null | undefined) => Session | undefined;
 }) {
   const noteIds = useId();
-  // A failed save or Move says why at its own control, and keeps what was typed (tickets 170, 205).
-  // A failed Move shows at the Route or the picker it came from (ticket 205).
-  const moving = heldWhileMoving(useFailureAt(), useContext(HoldWhileMoving));
-  const picking = moving.at("picker");
 
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
   const offers = locked ? [] : moveOffers(idea, stages, flows, confirmFinish);
+  // The first Route and one more show as Buttons; the rest lead Move to (Storyboard 6, ticket
+  // 254), so the Routes, a set that grows, never push the Idea out of the first screen.
+  const buttons = offers.slice(0, ROUTE_BUTTONS);
+
   // From the Idea queue, the Flows to start on: picked from one list (ticket 253).
   const starts = locked ? [] : flowStarts(idea, flows);
   const childrenOpen = stillOpenWords(idea.children);
@@ -432,7 +451,7 @@ function IdeaMoves({
       {childrenOpen ? (
         <FieldDescription>{childrenOpen}, so the next step can wait.</FieldDescription>
       ) : null}
-      {offers.length > 0 || starts.length > 0 ? (
+      {buttons.length > 0 || starts.length > 0 ? (
         <FieldSet className="gap-2">
           <FieldLegend className="sr-only">Routes</FieldLegend>
           {starts.length > 0 ? (
@@ -443,7 +462,7 @@ function IdeaMoves({
               primary={!childrenOpen}
             />
           ) : null}
-          {offers.map((offer, index) => {
+          {buttons.map((offer, index) => {
             const route = moving.at(offer.key);
             // Carrying on a running Session, its context fill decides Continue or Fresh.
             const continues = continuedAt(offer.toStageId);
@@ -455,6 +474,7 @@ function IdeaMoves({
                     size="lg"
                     variant={index === 0 && !childrenOpen ? "default" : "outline"}
                     className="w-full"
+                    busy={route.busy}
                     disabled={moving.busy}
                     aria-describedby={continues ? noteId : undefined}
                     onClick={() => route.attempt(offer.take())}
@@ -478,35 +498,32 @@ function IdeaMoves({
           })}
         </FieldSet>
       ) : null}
-      <Field>
-        <FieldLabel htmlFor="idea-stage">Stage</FieldLabel>
-        <Select
-          value={pickerValueOf(idea)}
-          disabled={locked || moving.busy}
-          onValueChange={(value) =>
-            picking.attempt(moveIdeaTo(idea, value, confirmFinish))
-          }
-        >
-          <Callout error={picking.error}>
-            <HostSelectTrigger id="idea-stage" className="w-full">
-              <SelectValue />
-            </HostSelectTrigger>
-          </Callout>
-          <SelectContent>
-            {moveTargets(idea, stages).map((target) => (
-              <SelectItem key={target.value} value={target.value}>
-                {target.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+      {isQueued(idea) ? null : (
+        <MoveTo
+          idea={idea}
+          stages={stages}
+          flows={flows}
+          routes={offers.slice(ROUTE_BUTTONS)}
+          continues={(stageId) => continuedAt(stageId) !== undefined}
+          moving={moving}
+          disabled={locked}
+        />
+      )}
     </FieldGroup>
   );
 }
 
 /** The Idea's own fields, saved as they change: its Title, Notes and Issue. */
-function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
+function IdeaFields({
+  rise,
+  idea,
+  children,
+}: {
+  rise: Rising;
+  idea: Idea;
+  /** What sits under the fields: a queued Idea's Move to. */
+  children?: ReactNode;
+}) {
   return (
     <FieldGroup className={rise.className} style={rise.style}>
       <SavedTextField
@@ -548,6 +565,7 @@ function IdeaFields({ rise, idea }: { rise: Rising; idea: Idea }) {
           </>
         }
       />
+      {children}
     </FieldGroup>
   );
 }
@@ -584,7 +602,7 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
           <HostButton
             variant="outline"
             className="justify-self-start pointer-coarse:h-11"
-            disabled={dismissing.busy}
+            busy={dismissing.busy}
             onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
           >
             Dismiss
@@ -650,7 +668,7 @@ function OpenSession({
       </SessionPolicyField>
       {continuesRunning ? null : <LaunchSummary launch={launch} />}
       <Callout error={opening.error}>
-        <HostButton onClick={open} disabled={opening.busy || workspace.missing}>
+        <HostButton onClick={open} busy={opening.busy} disabled={workspace.missing}>
           <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
         </HostButton>
       </Callout>
@@ -759,7 +777,7 @@ function CarryOnButton({ carrying }: { carrying: ReturnType<typeof useCarryOn> }
         size="icon"
         className="size-8"
         aria-label="Carry on"
-        disabled={carrying.busy}
+        busy={carrying.busy}
         onClick={() => void carrying.carryOn()}
       >
         <RotateCcw />
@@ -843,7 +861,7 @@ function SessionItem({
                 size="icon"
                 className="size-8"
                 aria-label={state === "running" ? "Stop Session" : "Close Session"}
-                disabled={stopping.busy}
+                busy={stopping.busy}
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >
                 <Square />

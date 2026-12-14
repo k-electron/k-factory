@@ -5,19 +5,29 @@ saves as you make it. The words in bold are defined in the [glossary](../../GLOS
 
 ## Open Settings
 
-On Home, tap the settings button at the top. Settings lists, in order:
+On Home, tap the settings button at the top. Settings has two tabs, and opens on the one you
+picked last on this Device, **Pipeline** the first time. Each tab has its own address,
+`/settings?tab=pipeline` and `/settings?tab=k-factory`, so a link opens it, and the phone's Back
+returns to the tab before.
 
-<img alt="Settings on a phone: the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+
+**Pipeline**:
 
 1. **Stages**, in Pipeline order, each with its Session policy and model, and **New Stage** at
    the end. Changes apply to Sessions opened from now on; running Sessions keep what they
    started with.
 2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
    it stands; it saves when you leave the field.
-3. **Appearance**: Follow the phone, Light or Dark, on this Device only
+
+**k-factory**:
+
+1. **Appearance**: Follow the phone, Light or Dark, on this Device only
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
-4. **Plan usage**, the **Design** page, and **Version**: the commit the Host runs and how its
-   last Update went.
+2. **Version**: the commit the Host runs and how its last Update went.
+3. **Plan usage**, and the way to the **Design** page.
+
+<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version and how its last Update went, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
 
 ## Edit a Stage
 
@@ -45,11 +55,16 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
 ## Override a Workspace's Launch options
 
-1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet has its
-   own address, `/w/<workspace>/settings`, so a link opens it, and the phone's Back closes it.
-2. Under **Launch options for this Workspace**, each Stage's options follow the Pipeline unless
-   you pick another value here. Picking the Pipeline's value again takes the Override off.
-3. The sheet also says how Skills setup stands (**Matt's skills: set up** once done, with
+1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet, titled
+   with the Workspace's name, has its own address, `/w/<workspace>/settings`, so a link opens it,
+   and the phone's Back closes it.
+2. Under **Launch options for this Workspace**, the sheet lists only the Stages this Workspace
+   overrides; with none, it says **Every Stage follows the Pipeline.**
+3. Tap **Override a Stage** and pick the Stage, typing a few letters to filter the list if you
+   like. Its row comes with its options at the Pipeline's values, written **Pipeline (…)**; pick
+   another value for any of them. Running Sessions keep the options they started with.
+4. Picking a Pipeline value again takes that Override off, and with the Stage's last one its row.
+5. The sheet also says how Skills setup stands (**Matt's skills: set up** once done, with
    **Set up** until then) and renames the Workspace, and deletes it, after asking; the phone's Back closes
    that question onto the sheet. Its folder is never touched. Home takes the deleted Workspace's
    place, so the phone's Back from Home never opens it again.
@@ -57,5 +72,7 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 ## Updates
 
 The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
-with the reason if it failed. To update now, check the Host's status, read its logs or remove
+with the reason if it failed. While the last Update failed, Home says so in a red notice with
+its reason; **See the Update** opens Settings at the Version, and the notice goes once an
+Update works. To update now, check the Host's status, read its logs or remove
 k-factory, see [setup's Afterwards](../setup.md#afterwards).

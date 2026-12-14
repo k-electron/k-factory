@@ -94,6 +94,10 @@ function routeButtons(page: Page) {
     .getByRole("button");
 }
 
+/** The sheet's Move to, whose list takes the Routes past the first two (ticket 254). */
+const moveTo = (page: Page) =>
+  page.getByRole("dialog").getByRole("combobox", { name: "Move to: moves the Idea" });
+
 test("at Review the sheet offers Merged and Changes requested; Changes requested goes to Build and opens its Session", async ({
   page,
 }) => {
@@ -133,16 +137,20 @@ test("Finish still asks when a busy runner draws the sheet's entrance late (#425
   await expect(page.getByRole("dialog")).toContainText("Done ·");
 });
 
-test("at Grill the sheet offers the next Stage and the detours", async ({ page }) => {
+test("at Grill the sheet offers the next Stage and a detour, and the other detours lead Move to", async ({
+  page,
+}) => {
   const wsId = await workspaceWithIdea("Grill");
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   await expect(routeButtons(page)).toHaveText([
     "Move to Spec",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Chart",
-    "Small: build it now → Implement",
   ]);
+  await moveTo(page).click();
+  await expect(
+    page.getByRole("group", { name: "Routes from Grill" }).getByRole("option"),
+  ).toHaveText([/^Too big: chart a map → Chart/, /^Small: build it now → Implement/]);
 });
 
 test("small work goes to Implement on the Small line, and changes requested at its Review go back to Implement (#100)", async ({
@@ -151,7 +159,8 @@ test("small work goes to Implement on the Small line, and changes requested at i
   const wsId = await workspaceWithIdea("Grill");
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
-  await routeButtons(page).filter({ hasText: "Small: build it now" }).click();
+  await moveTo(page).click();
+  await page.getByRole("option", { name: /^Small: build it now/ }).click();
   await expect(page).toHaveURL(/\/s\//);
   const at = await h.state();
   const idea = at.ideas[0];

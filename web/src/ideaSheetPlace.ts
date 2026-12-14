@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closeTo, navigate, type Route, upTo } from "./route";
+import { closeTo, goBack, navigate, type Route, upTo, whenBackLands } from "./route";
 
 /**
  * Where an Idea's sheet is open, and the steps in and out of it: the Idea's details, then its
@@ -59,11 +59,13 @@ export function addressedIdeaSheet(
     open: (id) => navigate({ ...board, ideaId: id }, FROM_BOARD),
     // A step of its own, so Back returns to the parent's sheet (ticket 403, Storyboard 8).
     openInPlace: (id) => navigate({ ...board, ideaId: id }, markWithinSheet("parent")),
-    close: () => {
-      const back = entriesToBoard();
-      if (back > 0) window.history.go(-back);
-      else upTo(board);
-    },
+    // What it reads of history waits for a Back already on its way, as a second Close's would.
+    close: () =>
+      whenBackLands(() => {
+        const back = entriesToBoard();
+        if (back > 0) goBack(back);
+        else upTo(board);
+      }),
     recover: (on) => {
       if (!ideaId) return;
       if (on) navigate({ ...board, ideaId, pane: "recover" }, markWithinSheet("idea"));

@@ -12,7 +12,7 @@ export async function openGrillSession(h: Harness, page: Page): Promise<string> 
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
@@ -53,6 +53,25 @@ export async function showTerminal(page: Page): Promise<void> {
     .getByRole("radio", { name: "Terminal" });
   await terminal.click();
   await expect(terminal).toBeChecked();
+}
+
+/**
+ * Waits for the Idea sheet to have gone and what moved on the board as it closed to come to
+ * rest. Loops, such as a running Session's ripple, never end, so they aren't waited for.
+ */
+export async function untilBoardRests(page: Page): Promise<void> {
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+        )
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
 }
 
 /**

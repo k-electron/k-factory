@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
+import { chromiumOnly } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -61,9 +62,31 @@ const entrances = (page: Page) =>
           duration: Number(timing?.duration),
           endTime: Number(timing?.endTime),
           iterations: Number(timing?.iterations),
+          playState: animation.playState,
         };
       }),
   );
+
+/**
+ * Waits until every entrance on an empty state's picture has finished or been cancelled, however
+ * late the engine started it: WebKit can start a CSS animation a few frames after Chromium does,
+ * so a fixed wait can catch it still running (ticket 391).
+ */
+const drawn = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) =>
+          (animation.effect as KeyframeEffect).target?.matches(
+            '[data-slot="empty-picture"], [data-slot="empty-picture"] *',
+          ),
+        )
+        // A cancelled entrance rejects its `finished`; it no longer runs either, and the check
+        // after this one still sees any entrance that started again.
+        .map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
 
 /** The style of an empty state's title, as the Display style sets it (design language 1.2). */
 const typeOf = (title: Locator) =>
@@ -227,7 +250,7 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await ownContrast(button)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test(`in ${scheme}, a new Workspace's Pipeline shows its picture and words beside the add form, all readable`, async ({
+  test(`in ${scheme}, a new Workspace's Pipeline shows its picture and words above the add form, all readable`, async ({
     page,
   }) => {
     const { url } = await newWorkspace();
@@ -246,13 +269,13 @@ for (const scheme of ["light", "dark"] as const) {
       exact: true,
     });
     await expect(line).toBeVisible();
-    // The add form above it is the one action: the empty state offers no second one.
+    // The add form under it is the one action: the empty state offers no second one.
     await expect(empty.getByRole("button")).toHaveCount(0);
-    // It sits under the add form, where the first chip will go.
+    // It sits above the add form, where the first chip will go (#259).
     const form = await queue.getByRole("textbox", { name: "New Idea" }).boundingBox();
     const box = await empty.boundingBox();
     if (!form || !box) throw new Error("nothing drawn");
-    expect(box.y).toBeGreaterThanOrEqual(form.y + form.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(form.y);
     await page.waitForTimeout(900);
     await expectReadable(empty, [title, line]);
   });
@@ -276,8 +299,29 @@ for (const [place, open] of [
     }
     // It draws in a step at a time.
     expect(new Set(drawing.map((each) => each.delay)).size).toBeGreaterThan(1);
-    await page.waitForTimeout(900);
-    expect(await entrances(page)).toEqual([]);
+    // Once drawn, nothing on it runs again. A finished entrance that holds its last frame is
+    // still listed by WebKit, so only one that is still playing counts.
+    // As WebKit did once on GitHub's runner: an entrance is cancelled while it is awaited.
+    await page.evaluate(() => {
+      setTimeout(
+        () =>
+          document
+            .getAnimations()
+            .find(
+              (animation) =>
+                animation.playState === "running" &&
+                (animation.effect as KeyframeEffect).target?.closest(
+                  '[data-slot="empty-picture"]',
+                ),
+            )
+            ?.cancel(),
+        50,
+      );
+    });
+    await drawn(page);
+    expect(
+      (await entrances(page)).filter((each) => each.playState !== "finished"),
+    ).toEqual([]);
     expect(
       (await runningLoops(page)).filter((loop) => loop.on.startsWith("empty")),
     ).toEqual([]);
@@ -285,24 +329,26 @@ for (const [place, open] of [
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   });
 
-  test(`${place}: under reduced motion its picture only fades in, together, at close`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page);
-    await expect(pictureOf(emptyState(page))).toBeVisible();
-    const fades = await entrances(page);
-    expect(fades.length).toBeGreaterThan(1);
-    for (const fade of fades)
-      expect(fade).toEqual(
-        expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
-      );
-    await page.waitForTimeout(400);
-    const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
-    expect(moved.length).toBeGreaterThan(0);
-    for (const each of moved) expect(each.properties).toEqual(["opacity"]);
-    expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
-  });
+  test(
+    `${place}: under reduced motion its picture only fades in, together, at close`,
+    chromiumOnly("the recorder can miss a short fade in WebKit, issue 520"),
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page);
+      await expect(pictureOf(emptyState(page))).toBeVisible();
+      const fades = await entrances(page);
+      expect(fades.length).toBeGreaterThan(1);
+      for (const fade of fades)
+        expect(fade).toEqual(
+          expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
+        );
+      await page.waitForTimeout(400);
+      const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
+      expect(moved.length).toBeGreaterThan(0);
+      for (const each of moved) expect(each.properties).toEqual(["opacity"]);
+      expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
+    },
+  );
 }
 
 test("the first Idea takes the empty state's place: it fades, the chip comes in, nothing shifts", async ({

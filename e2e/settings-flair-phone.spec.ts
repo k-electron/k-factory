@@ -28,8 +28,13 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** Settings' sections, top to bottom, by their titles. */
-const SECTIONS = ["Stages", "Flows", "Appearance", "Plan usage", "Design", "Version"];
+/** Settings' sections on each tab, top to bottom, by their titles (ticket 359). */
+const TABS = {
+  pipeline: ["Stages", "Flows"],
+  "k-factory": ["Appearance", "Version", "Plan usage", "Design"],
+} as const;
+/** The Pipeline tab's, which Settings opens on the first time. */
+const SECTIONS = TABS.pipeline;
 
 const sections = (page: Page) => page.getByRole("main").getByRole("region");
 
@@ -39,7 +44,9 @@ const entrances = (page: Page) =>
     document
       .getAnimations()
       .filter((animation) =>
-        (animation.effect as KeyframeEffect).target?.matches("main > section"),
+        (animation.effect as KeyframeEffect).target?.matches(
+          '[data-slot="settings-section"]',
+        ),
       )
       .map((animation) => {
         const timing = animation.effect?.getComputedTiming();
@@ -65,19 +72,23 @@ async function settled(page: Page) {
   await page.waitForTimeout(900);
 }
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`in ${scheme}, Settings' sections rise in order and are in place within 700 ms`, async ({
+for (const [scheme, tab] of [
+  ["light", "pipeline"],
+  ["dark", "k-factory"],
+] as const) {
+  test(`in ${scheme}, the ${tab} tab's sections rise in order and are in place within 700 ms`, async ({
     page,
   }) => {
+    const titles = TABS[tab];
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(`${h.base}/settings`);
-    await expect(sections(page)).toHaveCount(SECTIONS.length);
+    await page.goto(`${h.base}/settings?tab=${tab}`);
+    await expect(sections(page)).toHaveCount(titles.length);
     const rises = await entrances(page);
-    expect(rises.map((rise) => rise.section)).toEqual(SECTIONS);
+    expect(rises.map((rise) => rise.section)).toEqual(titles);
     expect(rises.map((rise) => rise.name)).toEqual(
-      Array(SECTIONS.length).fill("decor-rise"),
+      Array(titles.length).fill("decor-rise"),
     );
-    expect(rises.map((rise) => rise.delay)).toEqual([0, 40, 80, 120, 160, 200]);
+    expect(rises.map((rise) => rise.delay)).toEqual(titles.map((_, step) => step * 40));
     for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
     await page.waitForTimeout(800);
     expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
