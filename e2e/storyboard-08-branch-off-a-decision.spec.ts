@@ -5,11 +5,11 @@ import { worldOf } from "./storyboard-world.ts";
 const DECISION = "Which screens does the tour show?";
 
 /**
- * The walk of Storyboard 8, Branch off a decision (`docs/storyboards/08-branch-off-a-decision.md`),
- * as built: the parent's sheet, its always-open Add a decision form below the first screen (gap
- * 255), and the child added, with nothing where the Owner typed showing it and no default left
- * in the sheet. Two taps to add. Following the child starts with Close, which has scrolled away
- * above the first screen (gap 255), so the walk stops at the added child until 255 is done.
+ * The walk of Storyboard 8, Branch off a decision (`docs/storyboards/08-branch-off-a-decision.md`):
+ * the parent's sheet, its outline Add decision under Progress in the first screen; the New
+ * decision Dialog, where the Owner types the decision (no tap) and adds it; the child's row in
+ * the parent's Children (ticket 255); its sheet, Start Session its one default (ticket 367); and
+ * its first Session. Three taps to add, five into its Session.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -24,7 +24,7 @@ walkStoryboard({
     await world.synced();
     await world.sessionOf(tour);
   },
-  budget: 2,
+  budget: 5,
   steps: [
     {
       name: "The parent on the board",
@@ -33,19 +33,33 @@ walkStoryboard({
       next: { role: "button", name: "Onboarding tour" },
     },
     {
-      name: "The parent's sheet, New decision",
+      name: "The parent's sheet, its Progress",
       shows: { role: "heading", name: "Onboarding tour", level: 2 },
-      // Storyboard 6's first Route; this Intent's action is the form's outline Button.
+      // Storyboard 6's first Route; this Intent's action is the outline Add decision.
       primary: { role: "button", name: "Move to Wayfind" },
-      types: { into: { role: "textbox", name: "Decision" }, text: DECISION },
       next: { role: "button", name: "Add decision" },
-      belowFirstScreen: 255,
     },
     {
-      name: "The new child, not shown in the parent",
-      // The field clears where it was typed in, and nothing there shows the child; at the
-      // sheet's top, out of sight, "1 child is still open" and every Route turned outline.
-      shows: { role: "textbox", name: "Decision" },
+      name: "New decision",
+      shows: { role: "heading", name: "New decision", level: 2 },
+      primary: { role: "button", name: "Add decision" },
+      types: { into: { role: "textbox", name: "Decision" }, text: DECISION },
+    },
+    {
+      name: "The new child in the parent's Children",
+      // The parent's next step waits on its children, so no Route is default (Storyboard 6).
+      shows: { role: "list", name: "Children" },
+      primary: null,
+      next: { role: "button", name: `${DECISION} Decide` },
+    },
+    {
+      name: "The child's sheet, start its Session",
+      shows: { role: "heading", name: DECISION, level: 2 },
+      primary: { role: "button", name: "Start Session" },
+    },
+    {
+      name: "The child's first Session",
+      shows: { role: "group", name: "Extra keys" },
       primary: null,
     },
   ],
