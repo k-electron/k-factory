@@ -18,6 +18,35 @@ export interface WorkflowRun {
   created_at: string;
 }
 
+/** A job of a workflow run, as GitHub's REST API lists it, with the fields the gate reads. */
+export interface WorkflowJob {
+  name: string;
+  conclusion: string | null;
+}
+
+/**
+ * CI's own verdict job, and the jobs that never block a merge (`ci.yml`: "`check` passes when
+ * the plan ran and no other job but `iphone` failed"). GitHub marks a run cancelled when an
+ * iPhone shard hits its time limit, even with `continue-on-error` (ticket 603).
+ */
+const CI_PATH = ".github/workflows/ci.yml";
+const CI_VERDICT_JOB = "check";
+const nonBlocking = (job: WorkflowJob) => /^iphone \(/.test(job.name);
+
+/**
+ * The non-blocking jobs that kept a finished CI run from a success, when they alone did and its
+ * `check` job passed; else undefined, and the run's own conclusion stands.
+ */
+function onlyNonBlockingMissed(jobs: WorkflowJob[]): WorkflowJob[] | undefined {
+  const missed = jobs.filter(
+    (job) => job.conclusion !== "success" && job.conclusion !== "skipped",
+  );
+  const verdict = jobs.find((job) => job.name === CI_VERDICT_JOB);
+  if (verdict?.conclusion !== "success") return undefined;
+  if (missed.length === 0 || !missed.every(nonBlocking)) return undefined;
+  return missed;
+}
+
 /** The workflows whose runs on a PR's head commit gate its merge: each one's file, and its name. */
 export const GATE_WORKFLOWS: Record<string, string> = {
   ".github/workflows/ci.yml": "CI",
@@ -53,8 +82,15 @@ export interface GateVerdict {
   lines: string[];
 }
 
-/** The gate's verdict on commit `sha`, from the runs GitHub lists for it. */
-export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
+/**
+ * The gate's verdict on commit `sha`, from the runs GitHub lists for it, and, for a finished CI
+ * run that didn't succeed, its jobs (ticket 603).
+ */
+export function gateVerdict(
+  runs: WorkflowRun[],
+  sha: string,
+  jobs: (run: WorkflowRun) => WorkflowJob[] = () => [],
+): GateVerdict {
   const states = Object.entries(GATE_WORKFLOWS).map(([path, name]) => {
     const latest = runs
       .filter(
@@ -72,6 +108,19 @@ export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
       };
     const outcome =
       latest.status === "completed" ? (latest.conclusion ?? "unknown") : latest.status;
+    const missed =
+      path === CI_PATH && runState(latest) === "fail"
+        ? onlyNonBlockingMissed(jobs(latest))
+        : undefined;
+    if (missed)
+      return {
+        name,
+        outcome: "success",
+        state: "pass" as GateState,
+        line: `${latest.name}: success but for the non-blocking ${missed
+          .map((job) => `${job.name} ${job.conclusion ?? "unknown"}`)
+          .join(", ")} (${latest.html_url})`,
+      };
     return {
       name,
       outcome,
@@ -95,6 +144,8 @@ export interface GateIo {
   head(): string;
   /** The runs GitHub lists for commit `sha` from the pull request. */
   runs(sha: string): WorkflowRun[];
+  /** The jobs of run `runId`, asked only of a finished CI run that didn't succeed (ticket 603). */
+  jobs(runId: number): WorkflowJob[];
   now(): number;
   sleep(ms: number): Promise<void>;
   log(line: string): void;
@@ -138,7 +189,7 @@ async function poll(pr: number, io: GateIo): Promise<GateExit> {
   const started = io.now();
   let shown = "";
   for (;;) {
-    const verdict = gateVerdict(io.runs(sha), sha);
+    const verdict = gateVerdict(io.runs(sha), sha, (run) => io.jobs(run.id));
     // Read after the runs, so a verdict is only ever acted on while its commit is still the head.
     const head = io.head();
     if (head !== sha)

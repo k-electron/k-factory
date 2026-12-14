@@ -69,6 +69,41 @@ describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
     expect(verdict.lines[1]).toMatch(/^OSV-Scanner: failure \(/);
   });
 
+  test("a CI run cancelled only by a non-blocking iPhone shard, its check a success, passes and names the shard (ticket 603)", () => {
+    const ci = run("ci.yml", "cancelled");
+    const jobs = (each: WorkflowRun) =>
+      each.id === ci.id
+        ? [
+            { name: "e2e (1/4)", conclusion: "success" },
+            { name: "iphone (3/4)", conclusion: "cancelled" },
+            { name: "iphone (4/4)", conclusion: "failure" },
+            { name: "check", conclusion: "success" },
+          ]
+        : [];
+    const verdict = gateVerdict([ci, run("osv-scanner.yml", "success")], HEAD, jobs);
+    expect(verdict.state).toBe("pass");
+    expect(verdict.lines[0]).toBe(
+      `CI: success but for the non-blocking iphone (3/4) cancelled, iphone (4/4) failure (${ci.html_url})`,
+    );
+  });
+
+  test("a CI run cancelled with a blocking job cancelled, or with its check not a success, still fails (ticket 603)", () => {
+    const ci = run("ci.yml", "cancelled");
+    const osv = run("osv-scanner.yml", "success");
+    const e2eCancelled = gateVerdict([ci, osv], HEAD, () => [
+      { name: "e2e (2/4)", conclusion: "cancelled" },
+      { name: "iphone (3/4)", conclusion: "cancelled" },
+      { name: "check", conclusion: "success" },
+    ]);
+    expect(e2eCancelled.state).toBe("fail");
+    const checkFailed = gateVerdict([ci, osv], HEAD, () => [
+      { name: "iphone (3/4)", conclusion: "cancelled" },
+      { name: "check", conclusion: "failure" },
+    ]);
+    expect(checkFailed.state).toBe("fail");
+    expect(checkFailed.lines[0]).toMatch(/^CI: cancelled \(/);
+  });
+
   test("fails on a cancelled run", () => {
     const verdict = gateVerdict(
       [run("ci.yml", "cancelled"), run("osv-scanner.yml", "success")],
@@ -120,6 +155,7 @@ describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
 function fakeGitHub(at: {
   head?: (ms: number) => string;
   runs: (ms: number) => WorkflowRun[];
+  jobs?: (runId: number) => { name: string; conclusion: string | null }[];
 }): GateIo & { printed: string[] } {
   let clock = 0;
   const printed: string[] = [];
@@ -131,6 +167,7 @@ function fakeGitHub(at: {
       clock += ms;
     },
     log: (line) => printed.push(line),
+    jobs: (runId) => at.jobs?.(runId) ?? [],
     printed,
   };
 }
@@ -171,6 +208,21 @@ describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313
       code: 1,
       message: "CI did not succeed (timed_out); OSV-Scanner did not succeed (cancelled)",
     });
+  });
+
+  test("a CI run cancelled only by an iPhone shard exits 0, asking GitHub for its jobs (ticket 603)", async () => {
+    const ci = run("ci.yml", "cancelled");
+    const github = fakeGitHub({
+      runs: () => [ci, run("osv-scanner.yml", "success")],
+      jobs: (runId) =>
+        runId === ci.id
+          ? [
+              { name: "iphone (3/4)", conclusion: "cancelled" },
+              { name: "check", conclusion: "success" },
+            ]
+          : [],
+    });
+    expect(await waitForGate(601, github)).toEqual({ code: 0 });
   });
 
   test("a workflow with no run after 2 minutes ends the wait with exit 2, though the other still runs", async () => {
