@@ -55,3 +55,7 @@ Transition works, so the app stays as it is. The test now waits for the page cha
 (Red, then Green). #555 leaves the order.
 
 **Change:** a test that taps on a page it just opened waits for the page change to end.
+
+The third run failed twice more: the Stage list's `Done` click picked nothing on the Pixel (#559),
+and the Reading view didn't follow a reply at the end in WebKit (#560). Ten runs of each on each
+engine on the diagnostic branch all passed, so both wait for a second sighting beside #536.
