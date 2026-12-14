@@ -28,8 +28,12 @@ function Folded({ summary, children }: { summary: ReactNode; children: ReactNode
         <ChevronRight className="size-3.5 shrink-0 transition-transform" aria-hidden />
         <span className="truncate">{summary}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="flex flex-col gap-2 px-2 pb-2">
-        {children}
+      <CollapsibleContent className="px-2 pb-2">
+        {/* What opens fades in at `open`, by opacity alone, as the fold grows downwards (ticket
+            192). It mounts as the fold opens, so the fade runs each time. */}
+        <div className="flex flex-col gap-2 animate-in fade-in-0 duration-(--motion-open-duration) ease-(--motion-open-easing)">
+          {children}
+        </div>
       </CollapsibleContent>
     </Collapsible>
   );

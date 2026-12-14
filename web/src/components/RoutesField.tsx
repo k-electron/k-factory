@@ -42,9 +42,10 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
       <FieldDescription>
         The Moves an Idea here offers first. Every Stage can still be picked.
       </FieldDescription>
-      <ol className="grid gap-3" aria-label={`${stage.name} Routes`}>
+      {/* The editor glides these (ticket 192): a Route moved slides, one added or removed fades. */}
+      <ol className="grid gap-3" aria-label={`${stage.name} Routes`} data-glide="routes">
         {stage.routes.map((route, index) => (
-          <li key={route.id}>
+          <li key={route.id} data-glide={`route:${route.id}`}>
             <RouteRow
               route={route}
               stage={stage}
@@ -57,7 +58,9 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
           </li>
         ))}
       </ol>
-      <NewRoute stage={stage} stages={stages} saves={saves} />
+      <div data-glide="new-route">
+        <NewRoute stage={stage} stages={stages} saves={saves} />
+      </div>
     </FieldSet>
   );
 }
