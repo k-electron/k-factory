@@ -17,7 +17,9 @@ function job(name: string): string[] {
   const lines = workflow.split("\n");
   const start = lines.indexOf(`  ${name}:`);
   expect(start, `job ${name}`).toBeGreaterThan(-1);
-  const end = lines.findIndex((line, at) => at > start && /^ {2}[a-z][\w-]*:$/.test(line));
+  const end = lines.findIndex(
+    (line, at) => at > start && /^ {2}[a-z][\w-]*:$/.test(line),
+  );
   return lines.slice(start, end === -1 ? undefined : end);
 }
 
@@ -43,14 +45,25 @@ function check(env: Record<string, string>) {
 
 const allPass = "success success success skipped success";
 
-describe("the iPhone run reports but doesn't gate (the Owner: iPhone e2e failures should report but no longer block the workflow run)", () => {
+describe('the iPhone run reports but doesn\'t gate (the Owner: the iPhone checks should report without blocking)', () => {
   test("the iphone job's failure doesn't fail the workflow run", () => {
     expect(job("iphone")).toContain("    continue-on-error: true");
   });
 
   test("no other job is let off", () => {
-    for (const name of ["plan", "static", "unit", "e2e", "claude-code", "retros", "check"])
-      expect(job(name).some((line) => line.includes("continue-on-error")), name).toBe(false);
+    for (const name of [
+      "plan",
+      "static",
+      "unit",
+      "e2e",
+      "claude-code",
+      "retros",
+      "check",
+    ])
+      expect(
+        job(name).some((line) => line.includes("continue-on-error")),
+        name,
+      ).toBe(false);
   });
 
   test("check passes when only the iPhone run failed, and says so", () => {
@@ -71,18 +84,24 @@ describe("the iPhone run reports but doesn't gate (the Owner: iPhone e2e failure
   });
 
   test("check fails when the plan didn't run", () => {
-    expect(check({ PLAN: "failure", BLOCKING: allPass, IPHONE: "success" }).status).not.toBe(0);
+    expect(
+      check({ PLAN: "failure", BLOCKING: allPass, IPHONE: "success" }).status,
+    ).not.toBe(0);
   });
 
   test("check passes when everything passed or was skipped", () => {
-    expect(check({ PLAN: "success", BLOCKING: allPass, IPHONE: "skipped" }).status).toBe(0);
+    expect(check({ PLAN: "success", BLOCKING: allPass, IPHONE: "skipped" }).status).toBe(
+      0,
+    );
   });
 
   test("check's blocking results name every job it needs but the iPhone's", () => {
     const text = job("check").join("\n");
-    expect(text).toContain("needs: [plan, static, unit, e2e, iphone, claude-code, retros]");
+    expect(text).toContain(
+      "needs: [plan, static, unit, e2e, iphone, claude-code, retros]",
+    );
     for (const name of ["static", "unit", "e2e", "claude-code", "retros"])
       expect(text).toContain(`needs.${name}.result`);
-    expect(text).toContain("IPHONE: ${{ needs.iphone.result }}");
+    expect(text).toContain("IPHONE: $" + "{{ needs.iphone.result }}");
   });
 });
