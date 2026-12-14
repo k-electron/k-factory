@@ -63,7 +63,7 @@ footprint >"$work/before"
 say "a stand-in for GitHub: this change as main of a local repo"
 git init -q --bare -b main "$origin"
 mkdir "$seed"
-git -C "$here" archive HEAD | tar -x -C "$seed"
+git -C "$here" archive HEAD | tar -xf - -C "$seed"
 git -C "$seed" init -q -b main
 git -C "$seed" add -A
 git -C "$seed" commit -q -m "the change under test"
