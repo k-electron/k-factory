@@ -182,7 +182,8 @@ export function Pipeline({
         data-slot="chip-answer"
         className="flex w-full items-stretch gap-1"
       >
-        {face}
+        {/* The chip is full width on its own; here it shares the row with its Answer. */}
+        <div className="min-w-0 flex-1">{face}</div>
         <Button
           size="sm"
           variant={session === leading ? "default" : "outline"}
