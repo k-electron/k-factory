@@ -3,6 +3,9 @@
  * one refreshing every minute and one serving the page, both back after a reboot, and its data
  * outside the repo's tracked files.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { SERVER_LABEL, UPDATE_LABEL } from "../scripts/install-lib.ts";
 import {
@@ -12,6 +15,7 @@ import {
   REFRESH_LABEL,
   SERVE_LABEL,
 } from "../scripts/roadmap/agent.ts";
+import { dataDir, REPO_ROOT } from "../scripts/roadmap/files.ts";
 
 const HOME = "/Users/owner";
 const agents = dashboardAgents({
@@ -56,6 +60,23 @@ describe("the dashboard's LaunchAgents", () => {
       );
       expect(a.plist).toContain(`<string>${places.logPath}</string>`);
       expect(a.plist).toContain("<key>PATH</key>\n    <string>/usr/bin:/bin</string>");
+    }
+  });
+});
+
+describe("where the data goes", () => {
+  test("KF_ROADMAP_DIR, else the folder install was given, else this clone's .data/roadmap", () => {
+    const home = mkdtempSync(join(tmpdir(), "kf-home-"));
+    try {
+      expect(dataDir({}, home)).toBe(join(REPO_ROOT, ".data", "roadmap"));
+      writeFileSync(
+        join(home, ".kf-box"),
+        JSON.stringify({ box: "box-2", dir: "/srv/shared/data" }),
+      );
+      expect(dataDir({}, home)).toBe("/srv/shared/data");
+      expect(dataDir({ KF_ROADMAP_DIR: "/elsewhere" }, home)).toBe("/elsewhere");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
     }
   });
 });
