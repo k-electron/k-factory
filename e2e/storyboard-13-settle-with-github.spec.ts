@@ -7,8 +7,8 @@ import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 13, Settle with GitHub (`docs/storyboards/13-settle-with-github.md`): on
- * the board, the chip whose notes edit GitHub overruled (described "A change wasn't applied");
- * its sheet, led by the note with both values and Keep GitHub's as its one default, the first
+ * the board, the GitHub status line names the Idea whose notes edit GitHub overruled, as a link
+ * to its sheet (ticket 364); its sheet, led by the note with both values and Keep GitHub's as its one default, the first
  * Route outline meanwhile (ticket 363); and, once kept, the note folded away and the first Route
  * the default again. Two taps.
  */
@@ -48,7 +48,7 @@ walkStoryboard({
       name: "See that something wasn't applied",
       shows: { role: "heading", name: "alpha", level: 1 },
       primary: { role: "button", name: "Add Idea" },
-      next: { role: "button", name: "Dark mode" },
+      next: { role: "link", name: "Dark mode" },
     },
     {
       name: "Read what wasn't applied, and settle it",
