@@ -8,7 +8,7 @@ that it went well. The words in bold are defined in the [glossary](../../GLOSSAR
 
 On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
 
-<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then Move to Review, its Stage, and its Tickets folded under their count, 1 of 3 done" src="../screenshots/idea-sheet-light.png" width="300">
+<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then On GitHub with its Issue's row and Change, then Move to Review, its Stage, and its Tickets folded under their count, 1 of 3 done" src="../screenshots/idea-sheet-light.png" width="300">
 
 It is in the order you use it, what the agent did first:
 
@@ -19,13 +19,16 @@ It is in the order you use it, what the agent did first:
    waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
    on this row too.
 3. A change that wasn't applied, if GitHub kept its own value (see [Intervene](intervene.md)).
-4. **On GitHub**, once a pull request closes the Idea's Issue: its **branch** and its **PR**,
-   with the PR's state (Open, Merged or Closed). Each row opens GitHub in a new tab.
+4. **On GitHub**: its **Issue**, with its title, where its spec and discussion live; once a pull
+   request closes the Issue, its **branch** and its **PR**, with the PR's state (Open, Merged or
+   Closed). Each row opens GitHub in a new tab. To link the Idea to another Issue, tap
+   **Change** on the Issue's row and type its number (`#41`, or `owner/repo#41` for another
+   repo); it saves when you leave the field. An Idea with no Issue says why and shows the field.
+   A queued Idea's sheet, which is for starting it, puts On GitHub under its fields.
 5. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
    and **Move to**, for any other place. A queued Idea's **Move to** sits under its fields.
 6. Its progress: its Tickets and its Child Ideas (below).
-7. **Title**, **Notes** and **Issue**: the number of its Issue in the Workspace's repo on
-   GitHub, where its spec and discussion live.
+7. **Title** and **Notes**.
 
 ## Check its Tickets
 
