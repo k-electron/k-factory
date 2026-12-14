@@ -38,3 +38,10 @@ board screenshots change here. The branch and its worktree are cleared with the 
 I did both review axes myself, one after the other: Standards (biome, the theme and comment rules,
 the device-storage rule in design language 3.9) and Spec (each acceptance criterion of #259,
 #517 and #518 against the phone e2e).
+
+## What the gate found
+
+The iPhone shard failed one test, deterministically: "a chip dropped on a folded queue lands in
+it" drags the chip with a finger through Chrome's DevTools protocol, which WebKit doesn't speak.
+It is tagged `chromiumOnly(THROUGH_CDP)` like every other CDP drag spec; the drop path is the
+same code in both engines, and the WebKit fold tests (Show all, Show fewer, Add) still run.
