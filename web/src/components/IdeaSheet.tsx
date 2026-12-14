@@ -849,7 +849,7 @@ function SessionItem({
               variant="ghost"
               size="icon"
               className="size-8"
-              aria-label="Open terminal"
+              aria-label="Open Session"
               onClick={() =>
                 navigate(
                   { page: "terminal", sessionId: session.id },
@@ -865,7 +865,7 @@ function SessionItem({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                aria-label={state === "running" ? "Stop Session" : "Close Session"}
+                aria-label="Close Session"
                 busy={stopping.busy}
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >

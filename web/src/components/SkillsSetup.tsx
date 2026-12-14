@@ -134,8 +134,8 @@ export function SkillsSetupNotice({
                 </AlertTitle>
                 <AlertDescription>
                   <p>
-                    The Stages' Prompts use them. Setup asks a few questions in the
-                    terminal, then writes the skills' config.
+                    The Stages' Prompts use them. Setup asks a few questions in its
+                    Session, then writes the skills' config.
                   </p>
                   <div className="mt-1 flex gap-2">
                     <Callout error={opening.error}>
@@ -170,7 +170,7 @@ export function SkillsSetupNotice({
                 </AlertTitle>
                 <AlertDescription>
                   <p>
-                    Answer its questions in the terminal. Once it has written the skills'
+                    Answer its questions in its Session. Once it has written the skills'
                     config, Workspace settings says so.
                   </p>
                   <div className="mt-1 flex gap-2">

@@ -40,7 +40,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
   await expect(page.getByRole("dialog")).toContainText("Done ·");
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
   await untilBoardRests(page);
   expect(await page.getByRole("dialog").count()).toBe(0);
@@ -89,7 +89,7 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
       .getByRole("combobox", { name: "Filter" }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
   await untilBoardRests(page);
   expect(await page.getByRole("dialog").count()).toBe(0);

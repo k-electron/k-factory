@@ -28,6 +28,7 @@ The Reading view shows the Session's conversation as a page, with Markdown. Tool
 thinking are folded: tap one to open it. It opens on the latest turns, loads older ones as you
 scroll up, and new turns land as Claude Code writes them. Scrolled up, **Go to latest** takes
 you back to the end, and says when new turns have landed below.
+If the conversation didn't load, as when the Host couldn't be reached, **Retry** asks again.
 
 ## Answer a question in the terminal
 

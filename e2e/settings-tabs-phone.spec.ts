@@ -97,7 +97,7 @@ test("the Pipeline tab shows no default Button, and a Stage's editor closes back
   await page.getByRole("link", { name: /^Grill/ }).click();
   const editor = page.getByRole("dialog", { name: "Grill" });
   await expect(editor).toBeVisible();
-  await editor.getByRole("button", { name: "Close" }).click();
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   await expect(tab(page, "Pipeline")).toHaveAttribute("aria-selected", "true");
