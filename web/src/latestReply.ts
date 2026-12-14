@@ -20,7 +20,7 @@ const UNREADABLE: LatestReply = {
 /** The last reply on a Transcript page, newest turn first, or why there is none. */
 export function latestReplyOf(page: TranscriptPage): LatestReply {
   if (page.status === "restart")
-    return { kind: "words", text: "Restart this Session to read its conversation." };
+    return { kind: "words", text: "Carry on this Session to read its conversation." };
   if (page.status !== "ok") return UNREADABLE;
   for (const turn of [...page.turns].reverse())
     for (const item of [...turn.items].reverse())

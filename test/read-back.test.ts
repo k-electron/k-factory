@@ -198,7 +198,7 @@ test("the Workspace shows when it last read GitHub, and why it couldn't", async 
   });
 });
 
-test("a Workspace with no GitHub repo says its state stays on your Mac", async () => {
+test("a Workspace with no GitHub repo says its state stays on the Host", async () => {
   writeFileSync(join(h.project, "no-github"), "");
   await sync();
   expect((await h.state()).workspaces[0]).toMatchObject({

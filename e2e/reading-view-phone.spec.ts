@@ -114,6 +114,6 @@ test("a Session whose Claude Code reported no transcript asks for a restart", as
   await openGrillSession(h, page);
   await view(page, "Reading").click();
   await expect(reading(page)).toContainText(
-    "Restart this Session to read its conversation",
+    "Carry on this Session to read its conversation",
   );
 });

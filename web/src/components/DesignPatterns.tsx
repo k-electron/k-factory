@@ -193,7 +193,7 @@ const DECORATION = [
   {
     where: "Never on",
     places:
-      "dots, icons, badges, status text, counts, a chip's border, page notices, Callouts, AlertDialogs, the terminal, the Reading view",
+      "dots, icons, badges, status text, counts, a chip's border, page notices, Callouts, AlertDialogs, the Terminal view, the Reading view",
   },
 ];
 

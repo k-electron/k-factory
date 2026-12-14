@@ -272,7 +272,11 @@ const TYPE = [
     use: "Counts, times, badges",
     className: "text-xs text-muted-foreground",
   },
-  { name: "Code", use: "Paths, Prompts, the terminal", className: "font-mono text-xs" },
+  {
+    name: "Code",
+    use: "Paths, Prompts, the Terminal view",
+    className: "font-mono text-xs",
+  },
 ];
 
 function TypeStyle({ name, use, className }: (typeof TYPE)[number]) {

@@ -92,7 +92,7 @@ test("a parent's sheet lists its Child Ideas, and a child's row opens its sheet"
     `Waits on #${index} Which index?`,
   );
   // Close leaves the whole sheet, the parent's too, for the board.
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
 });
@@ -187,7 +187,7 @@ test("a child's sheet loaded at its address closes onto the board", async ({ pag
   ).toBeVisible();
   await untilSheetRests(page);
 
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/w/${ws}$`));
 });
