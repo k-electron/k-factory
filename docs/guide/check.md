@@ -5,7 +5,7 @@ and it takes no taps: each page answers it as it opens.
 
 ## See every Workspace at a glance
 
-<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
+<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it; under the cards, New Workspace" src="../screenshots/home-light.png" width="300">
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
 that needs you has a row: its Idea, with a question mark while it waits or a bell if it rang,
@@ -18,7 +18,7 @@ needs you, Home says **Nothing needs you.**
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**. Each card then shows its folder, how many Ideas wait in its Idea
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
-card to open its board.
+card to open its board. **New Workspace**, under the cards, adds another.
 
 Under the counts, a card says what moved since you last looked at that Workspace on this phone
 or computer, such as **Since you last looked: 2 Moves, 1 Session Exited**. It counts Ideas that
