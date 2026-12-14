@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import { shiftDuring } from "./motion.ts";
 import { touchDrag } from "./touch.ts";
 
@@ -150,32 +151,38 @@ test("a new Idea lands just above the form, the oldest shown folds away, and the
   expect((await box(field)).y).toBeCloseTo(before.y, 0);
 });
 
-test("a chip dropped on a folded queue lands in it", async ({ page }) => {
-  const ws = await queueOf(page, 0);
-  for (let index = 1; index <= 7; index++)
-    await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: title(index) });
-  const ideas = (await h.state()).ideas;
-  const last = ideas.find((idea) => idea.title === title(7));
-  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
-  await h.api("POST", `/api/ideas/${last?.id}/moves`, { to: grill?.id });
-  const queue = queueOn(page);
-  await expect(queue.getByRole("button", { name: "Show all 6" })).toBeVisible();
+test(
+  "a chip dropped on a folded queue lands in it",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    const ws = await queueOf(page, 0);
+    for (let index = 1; index <= 7; index++)
+      await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: title(index) });
+    const ideas = (await h.state()).ideas;
+    const last = ideas.find((idea) => idea.title === title(7));
+    const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+    await h.api("POST", `/api/ideas/${last?.id}/moves`, { to: grill?.id });
+    const queue = queueOn(page);
+    await expect(queue.getByRole("button", { name: "Show all 6" })).toBeVisible();
 
-  const chip = page
-    .getByRole("tabpanel")
-    .getByRole("button", { name: title(7), exact: true });
-  await touchDrag(
-    page,
-    chip,
-    queue.locator("[data-stop]"),
-    600,
-    "Back to the Idea queue",
-  );
-  await expect
-    .poll(
-      async () => (await h.state()).ideas.find((idea) => idea.id === last?.id)?.stageId,
-    )
-    .toBeNull();
-  await expect(queue.getByRole("button", { name: "Show all 7" })).toBeVisible();
-  await expect(queue.getByRole("button", { name: title(7), exact: true })).toBeVisible();
-});
+    const chip = page
+      .getByRole("tabpanel")
+      .getByRole("button", { name: title(7), exact: true });
+    await touchDrag(
+      page,
+      chip,
+      queue.locator("[data-stop]"),
+      600,
+      "Back to the Idea queue",
+    );
+    await expect
+      .poll(
+        async () => (await h.state()).ideas.find((idea) => idea.id === last?.id)?.stageId,
+      )
+      .toBeNull();
+    await expect(queue.getByRole("button", { name: "Show all 7" })).toBeVisible();
+    await expect(
+      queue.getByRole("button", { name: title(7), exact: true }),
+    ).toBeVisible();
+  },
+);
