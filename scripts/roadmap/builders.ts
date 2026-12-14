@@ -158,9 +158,9 @@ const seconds = (time: string | null | undefined) => {
 };
 
 /** The mark a hook leaves when a tool call names the worktree `name`. */
-export function touchMark(name: string): string {
+export function touchMark(name: string, marks = MARKS): string {
   return join(
-    MARKS,
+    marks,
     `kf-touch-${name.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60) || "x"}`,
   );
 }

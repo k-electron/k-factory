@@ -17,7 +17,7 @@ Updated Dec 14, 2026.
 |    1 | #2    | chore  | pre-handoff | Check the first install on the Mac mini                                                                   |
 |    2 | #527  | ticket | pre-handoff | k-factory's dev environment and scripts run from a k-factory Workspace on the Host                        |
 |    3 | #529  | direct | pre-handoff | CI and merging run from the Owner's own GitHub sign-in on the Mac                                         |
-|    4 | #578  | ticket | pre-handoff | The roadmap dashboard runs by itself on the Mac, and the repo copy is the only copy                       |
+|    4 | #581  | chore  | pre-handoff | Move the build boxes to the repo's roadmap scripts and retire the shared-folder copy                      |
 |    5 | #532  | ticket | pre-handoff | The roadmap dashboard runs from the repo on the Owner's Mac                                               |
 |    6 | #493  | flake  | pre-handoff | The plan-reset meters test races its own 2-second window on a busy runner                                 |
 |    7 | #536  | flake  | pre-handoff | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |

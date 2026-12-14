@@ -78,9 +78,60 @@ other lines (headings, blank lines, `#` comments) are ignored. Its lines read:
 
 The roadmap dashboard reads the labels, the sub-issue and blocked-by links, the pull requests
 and their CI, and `docs/roadmap/order.txt` on `main`, and shows each issue's place, type and
-phase. Its generator, worktree scan and page run from the repo: `pnpm roadmap` and
-`pnpm roadmap:serve` (CONTRIBUTING, Everyday commands). The page opens on Roadmap, the one
-order; Builders shows each box's worktrees, Handoff the goal's two phases, Summary the totals,
-Workstreams each track's queue (the view once called Order), Plans the maps and specs, and PRs
-the open pull requests. Past 10 minutes without a read of GitHub it says so at the top. Its
-refresh by itself on the Owner's Mac follows in #578.
+phase, and what each builder is doing. It is a development tool of this repo, not a screen of
+the app (`scripts/roadmap/`; CONTRIBUTING, Everyday commands).
+
+### Set it up on the Mac, once
+
+In a k-factory clone on the Mac (the one `scripts/k-factory install` made will do), run
+`pnpm roadmap install`. It adds two LaunchAgents beside the app's: one runs `pnpm roadmap tick`
+every minute, which reads GitHub again when the last read is 2 minutes old, and one serves the
+page on `127.0.0.1:7785`; both come back after a restart. It publishes the page on your tailnet
+with `tailscale serve` on HTTPS port 8444, never the public internet, and leaves alone anything
+else already on that port. It also adds the Claude Code hooks to `~/.claude/settings.json`
+(a copy of the old file is kept beside it) so the Builders view sees subagents; they load with
+the next session. The data is in `~/Library/Application Support/k-factory/roadmap`, the log in
+`~/Library/Logs/k-factory/roadmap.log`. Every merge to `main` and every change to the order
+shows within about 3 minutes, with nothing for anyone to do.
+
+`pnpm roadmap uninstall` takes all of it away again, the data included (it is only a copy of
+what GitHub and the worktrees say). `scripts/k-factory uninstall` does the same, so removing
+k-factory leaves none of the dashboard behind. `pnpm roadmap status` prints what this Mac shows
+on the Builders view.
+
+### Open it
+
+On your phone or any device on your tailnet, open `https://<your-host>.<tailnet>.ts.net:8444/`:
+your Mac's tailnet name with port 8444 (Share, then Add to Home Screen, keeps it one tap away).
+On the Mac itself, `http://127.0.0.1:7785/`. The refresh button at the top reads the data again;
+the page also does so every minute.
+
+### What each view means
+
+- **Roadmap** (opens first): the one order, `docs/roadmap/order.txt`, top to bottom, with each
+  item's type, status and workstream. Filters narrow it by type or workstream; a search finds an
+  issue by number or words.
+- **Builders**: each box and its agents, one per worktree or subagent, with the stage each is
+  at (implementing, in CI, fixing CI, merging, done), its issue and PR, and whether it is still
+  working.
+- **Handoff**: the handoff goal and its two phases: what has to be done before it, and what is
+  planned for after.
+- **Summary**: how much of the roadmap is done, and how many agents are working, PRs are open
+  and items are blocked or waiting on you, with each workstream's progress.
+- **Workstreams**: the waves, and each workstream's queue across them, Now, Next and Later (the
+  view once called Order).
+- **Plans**: the maps and specs, with their tickets underneath.
+- **PRs**: the open pull requests and their CI, and main's.
+
+An issue's own page shows its lineage, children, blockers, pull requests and history. When
+nothing has read GitHub for more than 10 minutes, a line at the top says so, rather than the page
+looking current; `pnpm roadmap tick` refreshes it by hand.
+
+### Build boxes
+
+A build box runs the same scripts from its clone: `pnpm roadmap install --box box-2` (its own
+name; the Mac is `main`) adds the hooks and starts a watcher that ticks every minute, which the
+hooks restart if the box recycles. Run with `KF_ROADMAP_DIR` set, the box remembers that folder
+for its hooks and watcher, so build boxes can keep writing where the cloud page reads until the
+Mac's dashboard has taken over. `pnpm roadmap uninstall` stops the watcher and removes the
+hooks, leaving a shared folder's data alone.
