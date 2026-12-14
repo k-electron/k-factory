@@ -120,7 +120,6 @@ Typing isn't counted. A rare job, so it may take more than three taps (principle
 | 2, 3 | Stages ordered by Move up and Move down inside the editor; Route rows carry ↑, ↓ and a bin | A drag handle on Stage and Route rows; Place a Combobox of places; More on each Route row    | #264   |
 | 3    | Name first; a Route's target a Select of 14                                                | The Prompt first, "This Stage" at the foot; a Route's target a Combobox                      | #360   |
 | 2, 3 | Reordering, adding and removing rows jump; the Return Prompt appears at once               | Rows glide; folds open smoothly                                                              | #192   |
-| 3    | The sheet's top edge can move as its content changes                                       | Fixed heights on a phone, scrolling inside                                                   | #191   |
 | 3    | shadcn's own shadows; the Prompt fields flat                                               | `shadow-overlay`, a `shade-band` header, `shade-inset` Prompt wells, `shadow-floating` lists | #356   |
 
 ## The walk
