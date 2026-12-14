@@ -194,8 +194,10 @@ export class TerminalSockets {
       });
       ws.on("close", () => {
         // Keys this socket took are typed before its tmux client goes, so a key taken is a key
-        // typed, even when no acknowledgement can reach the page any more (ticket 392).
-        void writes.then(() => pty.kill());
+        // typed, even when no acknowledgement can reach the page any more (ticket 392). A write
+        // only puts the key in the pty: the client is given a moment to pass it on to tmux.
+        const kill = () => setTimeout(() => pty.kill(), PASS_ON_MS);
+        void writes.then(kill, kill);
         const kept = client && this.taken.get(client);
         if (kept) kept.at = Date.now();
         // The Session keeps the size it had: a terminal leaving never resizes it.
@@ -276,6 +278,9 @@ function oneAtATime(task: () => Promise<void>): () => void {
     else void run();
   };
 }
+
+/** How long a closed socket's tmux client stays, to pass on the last keys written to it. */
+const PASS_ON_MS = 250;
 
 /** The longest keys that claim a Session wait for its window to take their terminal's size. */
 const CLAIM_WAIT_MS = 500;
