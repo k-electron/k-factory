@@ -20,6 +20,8 @@ export interface Plan {
   iphone: Selection;
   /** The check against the pinned Claude Code (ticket 412, ADR 0053). */
   claudeCode: boolean;
+  /** Install, update, rollback and uninstall on a macOS runner (ticket 389). */
+  host: boolean;
   /** Why, one line per changed file. */
   reasons: string[];
 }
@@ -66,6 +68,40 @@ export const CLAUDE_CODE_FILES = [
   "scripts/claude-code-check-lib.ts",
   ".github/workflows/ci.yml",
 ];
+
+/**
+ * The files a change to which can move install, update, rollback or uninstall on a Mac (ticket
+ * 389): the command and its helpers, the toolchain it bootstraps, what the server does as it
+ * starts on its data, the run itself and its stand-ins, the setup steps it follows, and the
+ * workflow. A path ending in `/` stands for every file under it.
+ */
+export const HOST_FILES = [
+  "scripts/cli.ts",
+  "scripts/install-lib.ts",
+  "scripts/update-lib.ts",
+  "scripts/tailscale-serve.ts",
+  "scripts/recover-lib.ts",
+  "scripts/bootstrap.sh",
+  "scripts/fix-node-pty.mjs",
+  "scripts/k-factory",
+  "scripts/ci-macos-host.sh",
+  "test/fixtures/host/",
+  "src/server/main.ts",
+  "src/server/config.ts",
+  "src/server/store.ts",
+  "src/server/snapshots.ts",
+  "src/server/version.ts",
+  "docs/setup.md",
+  "package.json",
+  "pnpm-lock.yaml",
+  ".node-version",
+  ".github/workflows/ci.yml",
+];
+
+const isHostFile = (path: string) =>
+  HOST_FILES.some((entry) =>
+    entry.endsWith("/") ? path.startsWith(entry) : path === entry,
+  );
 
 /**
  * The infrastructure that sets WebKit up as well (ticket 391): the Playwright config, the
@@ -280,7 +316,7 @@ function need(
 
 /** Every check, for `reason`. */
 export function everything(...reasons: string[]): Plan {
-  return { static: true, unit: ALL, e2e: ALL, iphone: ALL, claudeCode: true, reasons };
+  return { static: true, unit: ALL, e2e: ALL, iphone: ALL, claudeCode: true, host: true, reasons };
 }
 
 function union(a: Selection, b: Selection): Selection {
@@ -308,6 +344,7 @@ export function testPlan(
   const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
   const claudeCode = changed.some((path) => CLAUDE_CODE_FILES.includes(path));
+  const host = changed.some(isHostFile);
   const walks = Object.keys(sources.e2e)
     .filter((path) => WALK_SPEC.test(path))
     .sort();
@@ -321,7 +358,7 @@ export function testPlan(
     return union(selection, wants);
   }, NONE);
   if (needs.some((each) => each.everything))
-    return { ...everything(...reasons), iphone, claudeCode };
+    return { ...everything(...reasons), iphone, claudeCode, host };
   const withReaders = needs.some((each) => each.readers);
   const unitFiles = [
     ...new Set([
@@ -342,6 +379,7 @@ export function testPlan(
     ),
     iphone,
     claudeCode,
+    host,
     reasons,
   };
 }
@@ -476,6 +514,7 @@ export function githubOutputs(plan: Plan): Record<string, string> {
     iphone: String(plan.iphone.kind !== "none"),
     "iphone-shards": JSON.stringify(browserShards(plan.iphone)),
     "claude-code": String(plan.claudeCode),
+    host: String(plan.host),
   };
 }
 
@@ -500,6 +539,7 @@ export function planSummary(plan: Plan): string {
     `- Browser: ${described(plan.e2e, "every spec")}`,
     `- iPhone (WebKit): ${described(plan.iphone, "every spec")}`,
     `- Pinned Claude Code: ${plan.claudeCode ? "run" : "skipped"}`,
+    `- macOS Host: ${plan.host ? "run" : "skipped"}`,
     "",
     "Why:",
     "",
