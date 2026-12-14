@@ -263,10 +263,24 @@ export class GitHub {
   }
 
   /**
-   * Makes `label` in `folder`'s repo once. One already there (422) is kept as it is; one that
-   * can't be made is tried again next time.
+   * Makes each of `labels` that `folder`'s repo lacks (ticket 531); one it has keeps its colour
+   * and description. Each is tried even when one before it couldn't be made; the first failure
+   * says why.
    */
-  private async ensureLabel(folder: string, label: Label): Promise<void> {
+  async makeLabels(folder: string, labels: readonly Label[]): Promise<WriteOutcome> {
+    let failed: WriteOutcome;
+    for (const label of labels) {
+      const outcome = await this.ensureLabel(folder, label);
+      failed ??= outcome;
+    }
+    return failed;
+  }
+
+  /**
+   * Makes `label` in `folder`'s repo once. One already there (422) is kept as it is; one that
+   * can't be made is tried again next time, and says why.
+   */
+  private async ensureLabel(folder: string, label: Label): Promise<WriteOutcome> {
     const made = this.labelled.get(folder) ?? new Set<string>();
     if (made.has(label.name)) return;
     const response = await this.api(
@@ -276,7 +290,7 @@ export class GitHub {
       ["-X", "POST", ...fields({ ...label })],
       [422],
     );
-    if ("error" in response) return;
+    if ("error" in response) return { error: response.error };
     made.add(label.name);
     this.labelled.set(folder, made);
   }
