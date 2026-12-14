@@ -80,3 +80,24 @@ describe("where the data goes", () => {
     }
   });
 });
+
+describe("the build box's watcher", () => {
+  test.skipIf(process.platform !== "linux")(
+    "a pid file naming some other process isn't the watcher, so uninstall leaves that process alone",
+    async () => {
+      const temp = mkdtempSync(join(tmpdir(), "kf-watch-"));
+      const before = process.env.TMPDIR;
+      process.env.TMPDIR = temp;
+      try {
+        const { watcherRunning } = await import("../scripts/roadmap/agent.ts");
+        // This test's own process is alive, but it isn't `roadmap watch`.
+        writeFileSync(join(temp, "kf-roadmap-watch.pid"), String(process.pid));
+        expect(watcherRunning()).toBe(false);
+      } finally {
+        if (before === undefined) delete process.env.TMPDIR;
+        else process.env.TMPDIR = before;
+        rmSync(temp, { recursive: true, force: true });
+      }
+    },
+  );
+});
