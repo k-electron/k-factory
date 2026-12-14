@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,6 +15,7 @@ import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-opt
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
+import { useGlide } from "../glide";
 import { swapped } from "../order";
 import { useStepHere } from "../route";
 import {
@@ -91,6 +92,8 @@ function StageEditorBody({
   const [launchChanged, setLaunchChanged] = useState<LaunchOption>();
   const policyAt = saves.at("policy");
   const launchAt = saves.at("launch");
+  const fields = useRef<HTMLDivElement>(null);
+  useGlide(fields);
 
   return (
     <>
@@ -101,71 +104,95 @@ function StageEditorBody({
         </AppSheetDescription>
       </AppSheetHeader>
       <AppSheetBody>
-        <FieldGroup>
-          <SavedTextField
-            id={`stage-name-${stage.id}`}
-            label="Name"
-            at={{ on: "stage", id: stage.id, field: "name" }}
-            saved={stage.name}
-          />
-          <SavedTextField
-            id={`stage-prompt-${stage.id}`}
-            label="Prompt"
-            kind="code"
-            at={{ on: "stage", id: stage.id, field: "prompt" }}
-            saved={stage.prompt}
-          >
-            It can use {"{{title}}"}, {"{{notes}}"} and {"{{issue}}"} from the Idea.
-          </SavedTextField>
-          <Callout error={policyAt.error}>
-            <div>
-              <SessionPolicyField
-                savesToHost
-                value={policy}
-                onChange={(next: SessionPolicy) =>
-                  setPolicy(next, policyAt, save({ policy: next }))
-                }
-                lines={{
-                  fresh: "Starts a new Claude conversation.",
-                  continue:
-                    "Carries on the Idea's last conversation, for Stages that build on it.",
-                }}
+        {/* Each field is marked, so a field that comes or goes, a Route among them, fades while
+            those below glide to their new places (ticket 192, design language 1.6 rule 4). */}
+        <div ref={fields}>
+          <FieldGroup data-glide="stage-fields">
+            <div data-glide="stage-field:name">
+              <SavedTextField
+                id={`stage-name-${stage.id}`}
+                label="Name"
+                at={{ on: "stage", id: stage.id, field: "name" }}
+                saved={stage.name}
               />
             </div>
-          </Callout>
-          {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
-          {policy === "continue" && (
-            <SavedTextField
-              id={`stage-return-prompt-${stage.id}`}
-              label="Return Prompt"
-              kind="code"
-              at={{ on: "stage", id: stage.id, field: "returnPrompt" }}
-              saved={stage.returnPrompt}
-            >
-              Typed instead of the Prompt when an Idea comes back here in the same
-              conversation. Leave it empty to type the Prompt again.
-            </SavedTextField>
-          )}
-          <LaunchOptionFields
-            savesToHost
-            idPrefix={`stage-${stage.id}`}
-            value={launch}
-            onChange={(next: LaunchOptions, changed) => {
-              setLaunchChanged(changed);
-              setLaunch(next, launchAt, save({ launch: next }));
-            }}
-            failure={
-              launchAt.error && launchChanged
-                ? { option: launchChanged, error: launchAt.error }
-                : undefined
-            }
-          />
-          <FieldSeparator />
-          <RoutesField stage={stage} stages={stages} saves={saves} />
-          <FieldSeparator />
-          <StagePlace stages={stages} index={index} saves={saves} />
-          <RemoveStage stage={stage} onRemoved={onRemoved} />
-        </FieldGroup>
+            <div data-glide="stage-field:prompt">
+              <SavedTextField
+                id={`stage-prompt-${stage.id}`}
+                label="Prompt"
+                kind="code"
+                at={{ on: "stage", id: stage.id, field: "prompt" }}
+                saved={stage.prompt}
+              >
+                It can use {"{{title}}"}, {"{{notes}}"} and {"{{issue}}"} from the Idea.
+              </SavedTextField>
+            </div>
+            <div data-glide="stage-field:policy">
+              <Callout error={policyAt.error}>
+                <div>
+                  <SessionPolicyField
+                    savesToHost
+                    value={policy}
+                    onChange={(next: SessionPolicy) =>
+                      setPolicy(next, policyAt, save({ policy: next }))
+                    }
+                    lines={{
+                      fresh: "Starts a new Claude conversation.",
+                      continue:
+                        "Carries on the Idea's last conversation, for Stages that build on it.",
+                    }}
+                  />
+                </div>
+              </Callout>
+            </div>
+            {/* Only a Continue Stage can be returned to in the same conversation (issue 101). */}
+            {policy === "continue" && (
+              <div data-glide="stage-field:return-prompt">
+                <SavedTextField
+                  id={`stage-return-prompt-${stage.id}`}
+                  label="Return Prompt"
+                  kind="code"
+                  at={{ on: "stage", id: stage.id, field: "returnPrompt" }}
+                  saved={stage.returnPrompt}
+                >
+                  Typed instead of the Prompt when an Idea comes back here in the same
+                  conversation. Leave it empty to type the Prompt again.
+                </SavedTextField>
+              </div>
+            )}
+            <div data-glide="stage-field:launch">
+              <LaunchOptionFields
+                savesToHost
+                idPrefix={`stage-${stage.id}`}
+                value={launch}
+                onChange={(next: LaunchOptions, changed) => {
+                  setLaunchChanged(changed);
+                  setLaunch(next, launchAt, save({ launch: next }));
+                }}
+                failure={
+                  launchAt.error && launchChanged
+                    ? { option: launchChanged, error: launchAt.error }
+                    : undefined
+                }
+              />
+            </div>
+            <div data-glide="stage-field:routes-line">
+              <FieldSeparator />
+            </div>
+            <div data-glide="stage-field:routes">
+              <RoutesField stage={stage} stages={stages} saves={saves} />
+            </div>
+            <div data-glide="stage-field:place-line">
+              <FieldSeparator />
+            </div>
+            <div data-glide="stage-field:place">
+              <StagePlace stages={stages} index={index} saves={saves} />
+            </div>
+            <div data-glide="stage-field:remove">
+              <RemoveStage stage={stage} onRemoved={onRemoved} />
+            </div>
+          </FieldGroup>
+        </div>
       </AppSheetBody>
     </>
   );
