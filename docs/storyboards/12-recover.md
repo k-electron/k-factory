@@ -130,7 +130,8 @@ Sending the typed Prompt (Enter) is one more tap in every row, as built and as d
 from the board: the chip of an Idea whose Session was Closed, and its sheet, with `Recover` at its
 foot below the first screen. 1 tap. The Session page's ways in (More, Recover…, or Recover on the
 notice, ticket 263) are added as forks with ticket 362. Recover now switches the sheet to its pane
-at the same height (#191, kept by `e2e/sheet-whole-phone.spec.ts`), but the pane's conversation
+at the same height (#191, kept by `e2e/sheet-whole-phone.spec.ts`), its content sliding in place
+(#468), but the pane's conversation
 rows are named by when they were seen, which a walk can't match, so the walk stops at the sheet
 until ticket 362 reworks the pane; then it goes on through the pane, the first conversation and `Carry on`, 4 taps and a scroll from the board, and
 `Save to a branch` as a fork of its own. It saves a picture of each step, light and dark, in the

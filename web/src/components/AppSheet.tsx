@@ -130,7 +130,10 @@ export function AppSheetContent({
         initialFocus={focusSheet ? popup : true}
         data-rested={rested ? "" : undefined}
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          data-slot="sheet-scroll"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           {children}
         </div>
         <DrawerClose className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden pointer-coarse:top-0.5 pointer-coarse:right-0.5 pointer-coarse:size-11">
@@ -144,7 +147,9 @@ export function AppSheetContent({
     <SheetContent
       ref={setSheet}
       side="right"
-      className={cn("max-h-[92dvh] gap-0 overflow-y-auto sm:max-w-lg", className)}
+      // It scrolls inside, as the phone's does, so what it shows can change in place while its
+      // edge and Close stay put (ticket 468).
+      className={cn("max-h-[92dvh] gap-0 overflow-hidden sm:max-w-lg", className)}
       // Escape while a Combobox's list is open is the list's (ticket 438), as a Radix layer's
       // would be: it closes the list and leaves the sheet.
       onEscapeKeyDown={(event) => {
@@ -160,7 +165,14 @@ export function AppSheetContent({
       }
     >
       {/* A Combobox's list is drawn inside the Sheet, within its focus trap and pointer lock. */}
-      <ComboboxContainer.Provider value={sheet}>{children}</ComboboxContainer.Provider>
+      <ComboboxContainer.Provider value={sheet}>
+        <div
+          data-slot="sheet-scroll"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+        >
+          {children}
+        </div>
+      </ComboboxContainer.Provider>
     </SheetContent>
   );
 }
