@@ -728,7 +728,9 @@ rest, so a link opens the same place on any device.
 
 The Reading or Terminal view is the exception: one choice for all of a device's Sessions, the
 last one the Owner tapped. Before any, a phone opens the Reading view and a wider screen the
-terminal. A Session that has just opened with its Prompt typed in and unsent opens in the
+terminal. Settings' tab is one choice too: Settings opened with no tab in its address opens on
+the tab this device picked last, Pipeline the first time, and names it in the address (ticket
+359). A Session that has just opened with its Prompt typed in and unsent opens in the
 terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
 
 **Where it lives.** The Owner allowed it: browser local storage may be used, within reason, for all of these convenience features that need temporary storage.
@@ -737,7 +739,7 @@ terminal, where the Prompt is, without changing the choice (#146, ADR 0034).
   browser's localStorage: Compose drafts per Session, the Add Idea draft per Workspace until
   the Idea exists, edits held while the Host can't be reached until they save, which Done
   stops are open per Workspace and Flow, whether a wide board's empty Flows are open per
-  Workspace, whether a phone's Idea queue is open per Workspace, which Idea sheet folds are folded, the last view, a scroll
+  Workspace, whether a phone's Idea queue is open per Workspace, Settings' last tab, which Idea sheet folds are folded, the last view, a scroll
   place, a notice dismissed on this device, the last look at each Workspace (3.8). Anything durable or shared between devices stays on the Host or
   GitHub (a Workspace's dismissed offer, 3.2, is on the Host).
 - Every key starts `k-factory.`, and every value is stored with the version of its format;

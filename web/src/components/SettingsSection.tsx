@@ -35,7 +35,7 @@ export function SettingsSection({
     <section
       data-slot="settings-section"
       className={cn(
-        "mx-auto mt-5 grid max-w-2xl gap-3 first:mt-0",
+        "mx-auto mt-5 grid w-full max-w-2xl gap-3 first:mt-0",
         rising && "decor-rise",
       )}
       style={stagger(step)}

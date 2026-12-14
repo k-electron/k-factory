@@ -56,6 +56,25 @@ export async function showTerminal(page: Page): Promise<void> {
 }
 
 /**
+ * Waits for the Idea sheet to have gone and what moved on the board as it closed to come to
+ * rest. Loops, such as a running Session's ripple, never end, so they aren't waited for.
+ */
+export async function untilBoardRests(page: Page): Promise<void> {
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+        )
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/**
  * Waits for a page change's View Transition to finish (ticket 189): while it runs, the browser
  * draws the pages' pictures, and a touch or a raw pointer goes to neither page.
  */
