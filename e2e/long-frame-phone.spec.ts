@@ -30,6 +30,7 @@ async function renderers(browser: Browser): Promise<number[]> {
 async function stallMidFrame(
   page: Page,
   browser: Browser,
+  lateMs = 200,
 ): Promise<() => Promise<boolean>> {
   // Found first, so the task's own work before the first hold stays small.
   const pids = await renderers(browser);
@@ -59,7 +60,7 @@ async function stallMidFrame(
   });
   // A busy runner can be late to the first hold: the CI run that found issue 537 was about
   // 150 ms late, and the task's work until then counted as a long frame.
-  await sleep(200);
+  await sleep(lateMs);
   for (let pulse = 0; pulse < 5; pulse++) {
     for (const pid of pids) process.kill(pid, "SIGSTOP");
     await sleep(150);
@@ -83,6 +84,16 @@ test(
 
     expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
     expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
+  },
+);
+
+test(
+  "a runner late to its first hold, past the task's first two seconds, still holds it (issue 568)",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page, browser }) => {
+    await page.setContent("<p>A page that does nothing</p>");
+    const held = await stallMidFrame(page, browser, 2100);
+    expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
   },
 );
 
