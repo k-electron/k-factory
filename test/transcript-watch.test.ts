@@ -21,6 +21,7 @@ function held(
       {
         state: "running",
         attention: null,
+        turn: null,
         conversation,
         transcript: fileOf(conversation),
         nudges,

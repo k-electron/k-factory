@@ -11,6 +11,7 @@ import type {
   ExitStatus,
   SessionAttention,
   SessionState,
+  SessionTurn,
   TerminalSize,
 } from "../shared/api.ts";
 import { type PlanReading, readStatus } from "./meters.ts";
@@ -26,6 +27,12 @@ const PREFIX = "kf-";
  * (`claude-launch.ts`) while it has stopped partway through a turn for the Owner.
  */
 export const WAITING_OPTION = "@kf-waiting";
+/**
+ * The tmux pane option a Session's turn is marked by (#354, ADR 0059): 1 while Claude Code works
+ * on a turn, 0 once the turn is the Owner's. A pane without it was launched before turns were
+ * marked.
+ */
+export const WORKING_OPTION = "@kf-working";
 /**
  * The pane options a Session's `SessionStart` hook sets: the conversation its Claude Code is
  * on, and that conversation's transcript file, empty when Claude Code named none (#141).
@@ -146,6 +153,8 @@ export type HeldSessionState = Exclude<SessionState, "stopped">;
 export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
+  /** Whose turn it is, while it runs (#354); null once Exited. */
+  turn: SessionTurn | null;
   conversation: string;
   /** The transcript file of that conversation, unchecked and "" before any report (#152). */
   transcript: string;
@@ -300,7 +309,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -324,6 +333,7 @@ export class TmuxDriver {
         source,
         nudges,
         limited,
+        working,
         statusAt = "",
         ...transcript
       ] = fields;
@@ -341,6 +351,9 @@ export class TmuxDriver {
       held.set(id, {
         state,
         attention,
+        // A pane its hooks never marked was launched before turns were (ADR 0059): it reads as
+        // Working while it runs, as every running Session did.
+        turn: state === "exited" ? null : working === "0" ? "yours" : "working",
         conversation,
         transcript: transcript.join(" "),
         exit,
@@ -401,6 +414,18 @@ export class TmuxDriver {
   async endWaiting(pane: string): Promise<void> {
     try {
       await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
+    } catch {
+      // The Session has gone.
+    }
+  }
+
+  /**
+   * Ends the turn on `pane`, when the Owner interrupts its Claude Code: an interrupt fires no
+   * hook at the pinned Claude Code (#354, ADR 0059). One tmux call.
+   */
+  async endTurn(pane: string): Promise<void> {
+    try {
+      await this.run(["set-option", "-p", "-t", pane, WORKING_OPTION, "0"]);
     } catch {
       // The Session has gone.
     }

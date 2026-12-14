@@ -18,6 +18,7 @@ test("a new context reading in the same second is still announced", async () => 
   const held = (reading: ContextReading): HeldSession => ({
     state: "running",
     attention: null,
+    turn: null,
     conversation: "c",
     transcript: "",
     exit: null,
