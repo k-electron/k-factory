@@ -45,6 +45,8 @@ test("the screens use the glossary's words", async ({ page }) => {
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
   const sheet = page.getByRole("dialog", { name: "Dark mode" });
+  // The Issue field is one level down, behind its row's Change (ticket 256).
+  await sheet.getByRole("button", { name: "Change the Issue" }).click();
   await expect(sheet.getByLabel("Issue", { exact: true })).toBeVisible();
   await expect(sheet.getByLabel("Issue", { exact: true })).toHaveAttribute(
     "placeholder",

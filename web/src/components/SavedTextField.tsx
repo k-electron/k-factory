@@ -28,6 +28,7 @@ export function useSavedText({
   saved,
   trim = true,
   required = false,
+  onLeftUnchanged,
 }: {
   /** The saved text the field edits. */
   at: SavedText;
@@ -37,6 +38,8 @@ export function useSavedText({
   trim?: boolean;
   /** An empty text isn't saved, and the field shows the last text again. */
   required?: boolean;
+  /** Called when the field is left with nothing to save, so a field opened to edit can close. */
+  onLeftUnchanged?: () => void;
 }) {
   const held = useHeldEdit(at);
   const heldFailure = useHeldFailure(at);
@@ -59,10 +62,13 @@ export function useSavedText({
     const next = trim ? text.trim() : text;
     if (required && next === "") {
       setText(heldEdit(at) ?? saved);
+      onLeftUnchanged?.();
       return;
     }
-    if (next === saved) releaseEdit(at);
-    else if (host.waits) holdEdit(at, next);
+    if (next === saved) {
+      releaseEdit(at);
+      onLeftUnchanged?.();
+    } else if (host.waits) holdEdit(at, next);
     else {
       releaseEdit(at);
       void saving.run(() => saveText(at, next));
@@ -101,6 +107,7 @@ export function SavedTextField({
   autoCapitalize,
   children,
   notes,
+  onLeftUnchanged,
 }: {
   id: string;
   label: ReactNode;
@@ -115,12 +122,15 @@ export function SavedTextField({
   children?: ReactNode;
   /** What the Owner should know about its value now, as FieldDescriptions, under it. */
   notes?: ReactNode;
+  /** Called when the field is left with nothing to save. */
+  onLeftUnchanged?: () => void;
 }) {
   const { field, error, host } = useSavedText({
     at,
     saved,
     trim: kind === "line",
     required,
+    onLeftUnchanged,
   });
   const common = { ...field, id, placeholder, autoCapitalize };
   return (

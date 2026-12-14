@@ -277,7 +277,7 @@ function IdeaDetails({
   const present: Record<Section, boolean> = {
     session: last !== undefined || firstSession,
     note: idea.notApplied.length > 0,
-    github: idea.pullRequest !== null,
+    github: true,
     moves: true,
     progress: idea.tickets.length > 0 || idea.children.total > 0 || childIdeas.length > 0,
     fields: true,
@@ -357,12 +357,17 @@ function IdeaDetails({
             </div>
           </>
         ) : null}
-        {idea.pullRequest ? (
-          <>
-            {separator("github")}
-            <OnGitHub pull={idea.pullRequest} {...riseOf("github")} />
-          </>
-        ) : null}
+        {separator("github")}
+        <OnGitHub
+          idea={idea}
+          issuesUrl={workspace.issuesUrl}
+          notes={
+            idea.unknownStage || idea.unsynced || idea.linkError ? (
+              <IssueNotes idea={idea} />
+            ) : undefined
+          }
+          {...riseOf("github")}
+        />
         {separator("moves")}
         <IdeaMoves
           rise={riseOf("moves")}
@@ -585,7 +590,27 @@ function IdeaMoves({
   );
 }
 
-/** The Idea's own fields, saved as they change: its Title, Notes and Issue. */
+/** How the Idea's Issue stands with GitHub, under its row (On GitHub, ticket 256). */
+function IssueNotes({ idea }: { idea: Idea }) {
+  return (
+    <>
+      {idea.unknownStage && (
+        <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
+      )}
+      {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
+      {idea.linkError && (
+        <FieldDescription>
+          {idea.linkError}. It tries again on the next sync.
+        </FieldDescription>
+      )}
+    </>
+  );
+}
+
+/**
+ * The Idea's own fields, saved as they change: its Title and Notes. Its Issue is under On GitHub
+ * (ticket 256).
+ */
 function IdeaFields({
   rise,
   idea,
@@ -612,30 +637,6 @@ function IdeaFields({
         placeholder="Anything Claude should know"
         at={{ on: "idea", id: idea.id, field: "notes" }}
         saved={idea.notes}
-      />
-      <SavedTextField
-        id="idea-issue"
-        label="Issue"
-        placeholder="Opened when the Idea is added"
-        autoCapitalize="off"
-        at={{ on: "idea", id: idea.id, field: "issue" }}
-        saved={idea.issue}
-        notes={
-          <>
-            {idea.issueError && (
-              <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
-            )}
-            {idea.unknownStage && (
-              <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
-            )}
-            {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
-            {idea.linkError && (
-              <FieldDescription>
-                {idea.linkError}. It tries again on the next sync.
-              </FieldDescription>
-            )}
-          </>
-        }
       />
       {children}
     </FieldGroup>
