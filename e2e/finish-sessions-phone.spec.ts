@@ -23,7 +23,7 @@ async function finishFromBoard(page: Page): Promise<string> {
     .getByRole("region", { name: "Grill" })
     .getByRole("button", { name: "Dark mode", exact: true })
     .click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("still running");
   return sessionId;
@@ -66,7 +66,7 @@ test("Stop its Sessions finishes the Idea and stops them, and Continue carries o
 
   // Continue carries on the conversation: the Spec Stage's Move resumes it.
   const conversation = h.launches()[0]?.args[1];
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Spec" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await expect
@@ -103,7 +103,7 @@ test("an Idea with no running Session finishes without asking", async ({ page })
   await h.api("DELETE", `/api/sessions/${moved.body.sessionId}`);
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
 
   await expect.poll(doneAt).toEqual(expect.any(Number));

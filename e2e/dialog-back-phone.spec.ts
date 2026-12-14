@@ -35,7 +35,7 @@ async function askFinish(page: Page): Promise<string> {
   const sheet = `${h.base}/w/${workspaces[0]?.id}/i/${ideas[0]?.id}`;
   await expect(page).toHaveURL(sheet);
   await untilSheetRests(page);
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await expect(alert(page)).toContainText("still running");
   return sheet;

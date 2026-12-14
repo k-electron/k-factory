@@ -94,7 +94,7 @@ test("a Move still opens the terminal after the Reading view was chosen, and the
   await h.api("POST", `/api/workspaces/${workspaces[0]?.id}/ideas`, { title: "Search" });
   await page.goto(`${h.base}/w/${workspaces[0]?.id}`);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
   await expect(page).toHaveURL(/\/s\//);
   expect(page.url()).not.toContain(first);
@@ -122,7 +122,10 @@ test("a Move beside the Reading view that carries on its Session shows the termi
     .getByRole("region", { name: "Grill", exact: true })
     .getByRole("button", { name: "Dark mode" })
     .click();
-  await page.getByRole("dialog").getByLabel("Stage").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox", { name: "Move to: moves the Idea" })
+    .click();
   await page.getByRole("option", { name: "Spec" }).click();
   await expect(page.locator(".xterm-rows")).toContainText("/to-spec");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();

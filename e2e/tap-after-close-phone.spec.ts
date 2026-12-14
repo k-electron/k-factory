@@ -37,7 +37,9 @@ async function boardFromHome(page: Page): Promise<string> {
 /** Opens Search's sheet from its chip and waits until it is up. */
 async function openSearch(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByLabel("Stage")).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Move to: moves the Idea" }),
+  ).toBeVisible();
 }
 
 test("a chip tapped just after Close opens its Idea's sheet", async ({ page }) => {

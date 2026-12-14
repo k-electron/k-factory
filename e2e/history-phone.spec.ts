@@ -35,7 +35,7 @@ test("the History lists Moves and Session opens in order, and another Device see
   };
   const moveTo = async (from: string, stage: string) => {
     await openIdea(from);
-    await page.getByLabel("Stage").click();
+    await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
     await page.getByRole("option", { name: stage }).click();
     await expect(page).toHaveURL(/\/s\//); // the Move lands in the terminal
   };
