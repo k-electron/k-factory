@@ -108,4 +108,7 @@ test("a Closed Session's row offers Carry on, outline, which carries on its conv
   await carryOn.click();
   await expect(page).toHaveURL(/\/s\//);
   expect(new URL(page.url()).pathname).not.toContain(first);
+  // The sheet stays in history under the new Session, as the row's other Carry on leaves it.
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
