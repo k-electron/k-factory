@@ -17,7 +17,9 @@
   sheet makes the board inert, so the line wasn't there to find. The spec goes Back to the
   board first now (the test was wrong, not the app).
 - The tap-target check came as a second Red after the first, since I saw the link needed one
-  only once I was writing the component.
+  only once I was writing the component. A third came from recording the demo: the link's
+  underline was drawn on the anchor, which doesn't carry it to the title's truncating span, so
+  on a phone, with no hover, the title didn't read as a link. The span carries it now.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
