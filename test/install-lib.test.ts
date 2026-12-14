@@ -6,6 +6,7 @@ import {
   buildLaunchAgentPlist,
   claudeCodeOnHost,
   findPrerequisites,
+  leftToDelete,
   parseTailscaleStatus,
 } from "../scripts/install-lib.ts";
 import {
@@ -103,5 +104,21 @@ describe("install prerequisites", () => {
     expect(Object.keys(found).sort()).toEqual(["claude", "git", "tmux"]);
     expect(missing).toEqual(["gh"]);
     rmSync(dir, { recursive: true });
+  });
+});
+
+describe("uninstall", () => {
+  test("after a purge, the folder setup made for the clone and the data is what's left to delete (ticket 389)", () => {
+    const home = "/Users/someone/Library/Application Support/k-factory";
+    expect(leftToDelete(`${home}/app`, `${home}/data`)).toBe(home);
+  });
+
+  test("a clone anywhere else leaves just itself", () => {
+    expect(
+      leftToDelete(
+        "/Users/someone/src/k-factory",
+        "/Users/someone/Library/k-factory/data",
+      ),
+    ).toBe("/Users/someone/src/k-factory");
   });
 });
