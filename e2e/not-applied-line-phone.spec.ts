@@ -85,9 +85,11 @@ test("a change that wasn't applied is named on the board's GitHub line, and its 
   await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/w/${alpha}/i/`));
 
-  // Settled, the line reads GitHub's last read again.
+  // Settled, the line reads GitHub's last read again, back on the board.
   await sheet.getByRole("button", { name: "Keep GitHub's" }).click();
   await expect(sheet.getByRole("button", { name: "Keep GitHub's" })).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(line).toHaveText(/^Read GitHub/);
   await expect(line.getByRole("link")).toHaveCount(0);
 });
