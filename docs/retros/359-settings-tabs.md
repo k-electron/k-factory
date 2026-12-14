@@ -48,3 +48,5 @@ is a tap longer (the k-factory tab), as it designed. Design language 3.1 names t
 **Change**
 
 - Commit work in progress before switching away, never stash it, so new files survive.
+
+**Order:** #359 leaves the order. Issue 540 had its second sighting on PR 562, so it moves to first, ahead of #262, for a real fix.
