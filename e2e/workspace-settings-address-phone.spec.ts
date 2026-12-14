@@ -68,7 +68,7 @@ test("a link to Workspace settings opens it, and its Close leaves the board with
 
 test("Back closes the New Workspace Dialog and stays on Home", async ({ page }) => {
   await page.goto(h.base);
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await expect(newWorkspace(page)).toBeVisible();
 
   await page.goBack();
@@ -76,7 +76,7 @@ test("Back closes the New Workspace Dialog and stays on Home", async ({ page }) 
   await expect(newWorkspace(page)).toHaveCount(0);
   await expect(page).toHaveURL(`${h.base}/`);
   await expect(
-    page.getByRole("button", { name: "Workspace", exact: true }),
+    page.getByRole("button", { name: "New Workspace", exact: true }),
   ).toBeVisible();
 });
 
@@ -88,12 +88,12 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   mkdirSync(join(dirname(h.project), "beta"));
   await page.goto(`${h.base}/w/${id}`);
   await page.goto(h.base);
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await newWorkspace(page).getByRole("button", { name: "Close", exact: true }).click();
   await expect(newWorkspace(page)).toHaveCount(0);
 
   // Create opens the new board in the Dialog's place: Back from it goes Home, Dialog shut.
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await pickFolder(newWorkspace(page), "beta");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
@@ -125,7 +125,7 @@ test("Create lands the board once, even while the page change is still drawing",
   mkdirSync(join(dirname(h.project), "beta"));
   await page.goto(`${h.base}/w/${id}`);
   await page.goto(h.base);
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await pickFolder(newWorkspace(page), "beta");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
@@ -135,7 +135,7 @@ test("Create lands the board once, even while the page change is still drawing",
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/`);
   await expect(
-    page.getByRole("button", { name: "Workspace", exact: true }),
+    page.getByRole("button", { name: "New Workspace", exact: true }),
   ).toBeVisible();
 });
 
@@ -146,7 +146,7 @@ test("Create's board takes the Dialog's one entry, though Home draws again while
   mkdirSync(join(dirname(h.project), "beta"));
   await page.goto(`${h.base}/w/${id}`);
   await page.goto(h.base);
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await pickFolder(newWorkspace(page), "beta");
   // A crossover whose old page takes a while to capture, as under load: Home is still drawn,
   // and draws again when the state changes, while its board waits to cross over.
