@@ -64,7 +64,8 @@ Prototype or Research
   minutes or hours ago within a day, then as its date and time ("12 Dec, 09:30").
 - The latest Session's controls are on its row at the top of the sheet; History keeps the
   record, with controls only for an older Session.
-- **Recover** lists every conversation the Idea has had, newest first, each with its Stage, its
+- **Recover**, at the foot of the sheet once the Idea has had a Session, lists every
+  conversation the Idea has had, newest first, each with its Stage, its
   state and its last reply. Open one to read it in the Reading view, and carry on in it from
   there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
 
