@@ -8,6 +8,7 @@ import {
   findPrerequisites,
   leftToDelete,
   parseTailscaleStatus,
+  testEnv,
 } from "../scripts/install-lib.ts";
 import {
   parseServeConfig,
@@ -117,5 +118,18 @@ describe("uninstall", () => {
     expect(
       leftToDelete("/Users/owner/src/k-factory", "/Users/owner/Library/k-factory/data"),
     ).toBe("/Users/owner/src/k-factory");
+  });
+});
+
+describe("the Host's build", () => {
+  test("runs the tests with a home inside the checkout, so what they write stays there (ticket 389)", () => {
+    const env = testEnv("/Users/owner/Library/Application Support/k-factory/app", {
+      HOME: "/Users/owner",
+      PATH: "/usr/bin",
+    });
+    expect(env).toEqual({
+      HOME: "/Users/owner/Library/Application Support/k-factory/app/.runtime/home",
+      PATH: "/usr/bin",
+    });
   });
 });
