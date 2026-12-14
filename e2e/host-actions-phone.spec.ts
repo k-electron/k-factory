@@ -172,7 +172,7 @@ test("Send under the Reading view waits for the Host, and keeps the message", as
 test("creating a Workspace waits for the Host", async ({ page }) => {
   mkdirSync(join(h.root, "projects", "beta"));
   await page.goto(`${h.base}/`);
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   const dialog = page.getByRole("dialog");
   // The picker opens beside the newest Workspace (ticket 7); the folder shown is the one picked.
   await pickFolder(dialog, "beta");

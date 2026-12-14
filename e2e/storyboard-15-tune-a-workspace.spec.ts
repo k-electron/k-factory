@@ -55,7 +55,7 @@ walkStoryboard({
     {
       name: "Home, without it",
       shows: { role: "button", name: "beta" },
-      primary: { role: "button", name: "Workspace" },
+      primary: null,
     },
   ],
 });

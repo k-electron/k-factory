@@ -31,13 +31,9 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   await expect(row).toBeVisible();
   await expect(row).toContainText("Grill stage · alpha");
   await expect(row.getByText("Waiting for you")).toBeAttached();
-  // The top row's Answer is Home's one default Button; `+ Workspace` steps back (§3.4).
+  // The top row's Answer is Home's one default Button (§3.4).
   const answer = row.getByRole("button", { name: "Answer" });
   await expect(answer).toHaveAttribute("data-variant", "default");
-  await expect(page.getByRole("button", { name: "Workspace" })).toHaveAttribute(
-    "data-variant",
-    "outline",
-  );
   await expect(page.locator('[data-slot="button"][data-variant="default"]')).toHaveCount(
     1,
   );
@@ -60,9 +56,9 @@ test("with nothing waiting, Home says nothing needs you", async ({ page }) => {
   await expect(page.locator("[data-slot=workspace-card]")).toHaveCount(1);
   await expect(page.getByText("Nothing needs you.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Needs you" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Workspace" })).toHaveAttribute(
-    "data-variant",
-    "default",
+  // Nothing to answer, so Home has no default Button: New Workspace stays quiet (ticket 260).
+  await expect(page.locator('[data-slot="button"][data-variant="default"]')).toHaveCount(
+    0,
   );
 });
 

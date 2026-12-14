@@ -235,7 +235,7 @@ test("a failed new Workspace keeps its dialog and says why at Create", async ({
   await failing(page, "POST", /\/api\/workspaces$/);
   await page.goto(h.base);
   // With a Workspace already there, Home's button for a new one says just "Workspace".
-  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   const dialog = page.getByRole("dialog");
   // It opens beside that Workspace, in projects.
   await pickFolder(dialog, "alpha");
