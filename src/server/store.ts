@@ -1501,11 +1501,9 @@ export class Store {
    * `field`'s, as a Use mine settles its own (ticket 363).
    */
   clearNotApplied(id: string, field?: NotApplied["field"]): void {
+    const { notApplied } = this.idea(id);
     const kept =
-      field === undefined
-        ? []
-        : this.idea(id).notApplied.filter((edit) => edit.field !== field);
-    this.idea(id);
+      field === undefined ? [] : notApplied.filter((edit) => edit.field !== field);
     this.db
       .prepare("UPDATE ideas SET not_applied = ? WHERE id = ?")
       .run(JSON.stringify(kept), id);
