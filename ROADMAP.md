@@ -35,7 +35,7 @@ Updated Dec 14, 2026.
 |   19 | #536  | flake  | pre-handoff | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
 |   20 | #540  | flake  | pre-handoff | Flaky in WebKit, once: the Idea sheet's top edge read 502 px a frame after 58 px                          |
 |   21 | #552  | flake  | pre-handoff | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|   22 | #553  | flake  | pre-handoff | Flaky in WebKit, once: Done stayed folded after a tap just after the Idea sheet closed                    |
+|   22 | #553  | flake  | pre-handoff | Flaky in WebKit: a chip tapped just after the Idea sheet closes takes focus but opens nothing             |
 |   23 | #559  | flake  | pre-handoff | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
 |   24 | #560  | flake  | pre-handoff | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
 |   25 | #392  | grill  | pre-handoff | Keys typed after an iPhone sleeps aren't lost                                                             |
