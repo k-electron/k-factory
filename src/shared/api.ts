@@ -16,6 +16,11 @@ export interface WorkspaceSync {
   syncError: string;
   /** The folder has no GitHub repo, so the Workspace's state stays on the Host. */
   localOnly: boolean;
+  /**
+   * Where the Workspace's Issues are on GitHub, `https://github.com/<owner>/<repo>/issues`, as
+   * last read (ticket 256); "" until a read finds an Issue.
+   */
+  issuesUrl: string;
 }
 
 /**

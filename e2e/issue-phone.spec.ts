@@ -32,6 +32,12 @@ async function moveToGrill(page: Page) {
     .click();
 }
 
+/** The Idea's Issue as its sheet shows it: a row under On GitHub (ticket 256). */
+const issueRow = (page: Page) =>
+  page
+    .getByRole("region", { name: "On GitHub" })
+    .getByRole("link", { name: "Issue #41, Dark mode, on GitHub" });
+
 test("adding an Idea gives it its Issue while it waits in the Idea queue", async ({
   page,
 }) => {
@@ -41,12 +47,12 @@ test("adding an Idea gives it its Issue while it waits in the Idea queue", async
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("#41");
+  await expect(issueRow(page)).toBeVisible();
 });
 
 test("entering the Pipeline gives the Idea its Issue", async ({ page }) => {
   await moveToGrill(page);
-  await expect(page.getByLabel("Issue", { exact: true })).toHaveValue("#41");
+  await expect(issueRow(page)).toBeVisible();
 });
 
 test("with no GitHub repo the Idea says why it has no Issue", async ({ page }) => {

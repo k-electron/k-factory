@@ -7,7 +7,11 @@ const read = (change: {
   syncedAt?: number | null;
   syncError?: string;
   localOnly?: boolean;
-}) => githubStatus({ syncedAt: null, syncError: "", localOnly: false, ...change }, now);
+}) =>
+  githubStatus(
+    { syncedAt: null, syncError: "", localOnly: false, issuesUrl: "", ...change },
+    now,
+  );
 
 test("before its first read the Workspace says it hasn't read GitHub yet", () => {
   expect(read({})).toEqual({ text: "Not read from GitHub yet", kind: "read" });
@@ -29,7 +33,8 @@ test("an older read says how long ago within a day, then the date and time (tick
   const today = new Date(2026, 11, 13, 9, 30).getTime();
   const at = new Date(2026, 11, 11, 18, 5).getTime();
   expect(
-    githubStatus({ syncedAt: at, syncError: "", localOnly: false }, today).text,
+    githubStatus({ syncedAt: at, syncError: "", localOnly: false, issuesUrl: "" }, today)
+      .text,
   ).toBe("Read GitHub 11 Dec, 18:05");
 });
 
