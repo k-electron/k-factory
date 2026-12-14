@@ -75,3 +75,14 @@ test("an Idea with no Issue says why and offers the Issue field", async ({ page 
   await expect(sheet.getByLabel("Issue", { exact: true })).toHaveValue("");
   await expect(issueLink(page)).toHaveCount(0);
 });
+
+test("a queued Idea's Issue sits under its fields, since starting is its sheet's job", async ({
+  page,
+}) => {
+  const sheet = await openDarkMode(page);
+  const row = issueLink(page);
+  await expect(row).toBeVisible();
+  const notes = await sheet.getByLabel("Notes").boundingBox();
+  const issue = await row.boundingBox();
+  expect(notes && issue && issue.y > notes.y + notes.height).toBe(true);
+});
