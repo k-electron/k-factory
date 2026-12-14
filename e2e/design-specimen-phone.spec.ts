@@ -51,7 +51,9 @@ test("the Design page opens from Settings with every section, and Back returns",
   const opened = await entries();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
-  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show the design language" }),
+  ).toBeVisible();
 
   // Up went back rather than forward, so opening the page again doesn't grow the history, and
   // the phone's Back agrees with Up.
@@ -60,14 +62,18 @@ test("the Design page opens from Settings with every section, and Back returns",
   expect(await entries()).toBe(opened);
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
-  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show the design language" }),
+  ).toBeVisible();
 });
 
 test("the Design page opened by its address goes Up to Settings", async ({ page }) => {
   await page.goto(`${h.base}/settings/design`);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
-  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show the design language" }),
+  ).toBeVisible();
 });
 
 test("Light and Dark change the Design page only, its Dialogs included", async ({
@@ -98,7 +104,9 @@ test("Light and Dark change the Design page only, its Dialogs included", async (
   await expect(dialog).toBeHidden();
 
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show the design language" }),
+  ).toBeVisible();
   expect(await backgroundOf(page, "body")).toBe(PRIMER_BACKGROUND.light);
   await expect(
     page

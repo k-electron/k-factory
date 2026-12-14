@@ -119,7 +119,7 @@ export function MetroLine({
 /** How many Ideas sit at a stop, or on a line. */
 export function StopCount({ count }: { count: number }) {
   return (
-    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px]">
+    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs leading-none">
       {count}
     </Badge>
   );
@@ -146,6 +146,7 @@ export function Stop({
   count,
   fold,
   drop,
+  well = false,
   children,
 }: {
   stop: MetroStop;
@@ -157,6 +158,11 @@ export function Stop({
   fold?: Fold;
   /** Where the stop takes a dropped chip; none takes no drop. */
   drop?: StopDrop;
+  /**
+   * The Idea queue on a one-column board (ticket 517): one full-width well, its pill on top and
+   * what sits there under it, at the full width.
+   */
+  well?: boolean;
   children: ReactNode;
 }) {
   const reach = drop ? drop.reach(drop.target) : "idle";
@@ -209,10 +215,16 @@ export function Stop({
     "relative z-10 flex h-7 w-28 shrink-0 items-center justify-between gap-1 rounded-full border-2 bg-background px-2.5 font-medium text-xs transition-colors",
     lit && cn(flowBorder(drop?.color ?? null), "border-solid"),
     lit && isOver && "bg-accent",
+    // The well spans the board, so its pill grows to say its whole name (ticket 517).
+    well && "w-auto min-w-28 self-start",
   );
   const section = cn(
     "relative flex gap-2 transition-opacity",
-    axis === "row" ? "w-40 shrink-0 flex-col items-center" : "items-start",
+    well
+      ? "flex-col items-stretch rounded-lg bg-shade-inset p-2"
+      : axis === "row"
+        ? "w-40 shrink-0 flex-col items-center"
+        : "items-start",
     reach === "out" && "opacity-40",
   );
   const beside = "grid min-w-0 flex-1 gap-1 self-stretch";
@@ -536,7 +548,7 @@ function Lines({
               data-line-name={line.name}
               textAnchor="middle"
               dominantBaseline="middle"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-xs"
               style={{
                 paintOrder: "stroke",
                 stroke: "var(--background)",

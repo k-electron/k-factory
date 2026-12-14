@@ -6,8 +6,20 @@
 #
 #   scripts/bootstrap.sh          # once, and after .node-version, packageManager or
 #                                 # scripts/osv-scanner.sha256 changes
+#   scripts/bootstrap.sh --no-osv-scanner
+#                                 # Node and pnpm only: what CI's jobs use, as none of them runs
+#                                 # the scanner (its own workflow scans with Google's action), so
+#                                 # a refused download of it fails none of them (ticket 496)
 #   . scripts/env.sh              # puts .runtime/bin first on PATH in this shell
 set -eu
+
+osv=yes
+for arg in "$@"; do
+  case "$arg" in
+    --no-osv-scanner) osv=no ;;
+    *) echo "bootstrap: unknown argument $arg (the one option is --no-osv-scanner)" >&2; exit 2 ;;
+  esac
+done
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 runtime="$root/.runtime"
@@ -58,6 +70,11 @@ if [ ! -x "$runtime/pnpm/node_modules/.bin/pnpm" ] || \
     --prefix "$runtime/pnpm" "$pnpm_spec"
 fi
 ln -sf "../pnpm/node_modules/.bin/pnpm" "$runtime/bin/pnpm"
+
+if [ "$osv" = no ]; then
+  echo "bootstrap: Node $("$runtime/bin/node" --version), pnpm $("$runtime/bin/pnpm" --version) in .runtime/ (no OSV-Scanner)"
+  exit 0
+fi
 
 # OSV-Scanner: a single binary from its GitHub release, kept only when its SHA-256 matches the
 # pin in scripts/osv-scanner.sha256 (`pnpm ci:local` checks it again before each scan).

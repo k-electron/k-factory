@@ -181,6 +181,55 @@ const isUnder = (address: string, place: string): boolean =>
 /** What runs once the Back out of a step with no address has landed (ticket 435). */
 let afterStepBack: (() => void) | undefined;
 
+/**
+ * Whether the app's own Back is on its way (issue 547). A browser tells a Back's popstate a moment
+ * after `history.back()` or `go()`, WebKit's later than Chromium's, and that late Back undoes a
+ * step taken in the moment, as the sheet a chip tapped just after Close opens, or makes a second
+ * Close go Back again, off the board. So the app's steps wait for its Back to land.
+ */
+let backOnItsWay = false;
+/** The app's steps taken while its Back was on its way, to take once it lands, in order. */
+const waitingForBack: (() => void)[] = [];
+/**
+ * How long a Back that never lands holds the steps after it: one past the first entry is never
+ * told, and a tap must not wait on it for good.
+ */
+const BACK_LANDS_WITHIN_MS = 1000;
+let backTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Goes `entries` Back, marking the Back on its way until its popstate lands. */
+function startBack(entries: number): void {
+  backOnItsWay = true;
+  clearTimeout(backTimer);
+  backTimer = setTimeout(backLanded, BACK_LANDS_WITHIN_MS);
+  window.history.go(-entries);
+}
+
+/** The app's own Back has landed: the steps that waited on it go, until one goes Back again. */
+function backLanded(): void {
+  backOnItsWay = false;
+  clearTimeout(backTimer);
+  while (!backOnItsWay) {
+    const step = waitingForBack.shift();
+    if (!step) break;
+    step();
+  }
+}
+
+/**
+ * Takes `step` once the app's own Back has landed, or now where none is on its way (issue 547),
+ * so what it reads of history is where the app is.
+ */
+export function whenBackLands(step: () => void): void {
+  if (backOnItsWay) waitingForBack.push(step);
+  else step();
+}
+
+/** Goes `entries` Back as the app's own step, once any Back already on its way has landed. */
+export function goBack(entries = 1): void {
+  whenBackLands(() => startBack(entries));
+}
+
 /** Starts following the address, once, in a browser. */
 if (typeof window !== "undefined") {
   current = parseRoute(here());
@@ -193,6 +242,17 @@ if (typeof window !== "undefined") {
 }
 
 function onPopState(event: PopStateEvent): void {
+  // The browser's own popstate is a Back landing; the app's `arrive` tells one of its own.
+  if (!event.isTrusted) {
+    tellPopState(event);
+    return;
+  }
+  backOnItsWay = false;
+  tellPopState(event);
+  if (!backOnItsWay) backLanded();
+}
+
+function tellPopState(event: PopStateEvent): void {
   if (leavingGone !== undefined && passGone(leavingGone)) return;
   const from = addressed;
   const taking = placeAfterBack;
@@ -239,7 +299,7 @@ function onPopState(event: PopStateEvent): void {
 function passGone(place: string): boolean {
   at = entryIndex(window.history.state) ?? at - 1;
   if (isUnder(here(), place) && at > 0) {
-    window.history.back();
+    startBack(1);
     return true;
   }
   leavingGone = undefined;
@@ -262,6 +322,10 @@ function arrive(route: Route, idea?: string): void {
  * that Idea's name on this page becomes the next page's title as it opens (ticket 189).
  */
 export function navigate(route: Route, state: object | null = null, idea?: string): void {
+  whenBackLands(() => pushRoute(route, state, idea));
+}
+
+function pushRoute(route: Route, state: object | null, idea?: string): void {
   const address = routePath(route);
   // A step within one place, as a switch of view or Flow tab, keeps what the place was opened
   // from and counts itself, so Up can go back past the place's own steps (ticket 401).
@@ -279,7 +343,9 @@ export function navigate(route: Route, state: object | null = null, idea?: strin
  * there already, as when one tap reaches a tab both by its press and by its focus.
  */
 export function stepWithin(route: Route): void {
-  if (routePath(route) !== here()) navigate(route);
+  whenBackLands(() => {
+    if (routePath(route) !== here()) pushRoute(route, null);
+  });
 }
 
 /** The current history entry's state, or nothing where the app didn't add it. */
@@ -323,13 +389,15 @@ export function replaceRoute(
   state: object | null = null,
   idea?: string,
 ): void {
-  // The entry before it is unchanged, so what it was opened from still holds.
-  window.history.replaceState(
-    { ...state, at, openedFrom: openedFromHere() },
-    "",
-    routePath(route),
-  );
-  arrive(route, idea);
+  whenBackLands(() => {
+    // The entry before it is unchanged, so what it was opened from still holds.
+    window.history.replaceState(
+      { ...state, at, openedFrom: openedFromHere() },
+      "",
+      routePath(route),
+    );
+    arrive(route, idea);
+  });
 }
 
 /**
@@ -341,12 +409,14 @@ export function replacePlace(
   state: object | null = null,
   idea?: string,
 ): void {
-  const within = stepsWithinHere();
-  if (within === 0) replaceRoute(route, state, idea);
-  else {
-    placeAfterBack = { route, state, idea };
-    window.history.go(-within);
-  }
+  whenBackLands(() => {
+    const within = stepsWithinHere();
+    if (within === 0) replaceRoute(route, state, idea);
+    else {
+      placeAfterBack = { route, state, idea };
+      startBack(within);
+    }
+  });
 }
 
 /**
@@ -355,12 +425,14 @@ export function replacePlace(
  * putting `parent` in the place's first entry, so Back from there goes where it was opened from.
  */
 export function upTo(parent: Route): void {
-  const within = stepsWithinHere();
-  const openedFrom = openedFromHere();
-  if (openedFrom !== undefined && placeOf(openedFrom) === placeOf(routePath(parent)))
-    window.history.go(-(within + 1));
-  // Back out of the place's own steps first, so Back from the parent never lands in it.
-  else replacePlace(parent);
+  whenBackLands(() => {
+    const within = stepsWithinHere();
+    const openedFrom = openedFromHere();
+    if (openedFrom !== undefined && placeOf(openedFrom) === placeOf(routePath(parent)))
+      startBack(within + 1);
+    // Back out of the place's own steps first, so Back from the parent never lands in it.
+    else replacePlace(parent);
+  });
 }
 
 /**
@@ -397,17 +469,19 @@ export function useStepHere(step: string): {
   const atStep = () => entryState().step === step;
   return {
     shown,
-    show: () => navigate(parseRoute(here()), { step }),
-    close: () => {
-      if (atStep()) window.history.back();
-    },
-    leave: (then) => {
-      if (!atStep()) then?.();
-      else {
-        afterStepBack = then;
-        window.history.back();
-      }
-    },
+    show: () => whenBackLands(() => pushRoute(parseRoute(here()), { step })),
+    close: () =>
+      whenBackLands(() => {
+        if (atStep()) startBack(1);
+      }),
+    leave: (then) =>
+      whenBackLands(() => {
+        if (!atStep()) then?.();
+        else {
+          afterStepBack = then;
+          startBack(1);
+        }
+      }),
   };
 }
 
@@ -419,18 +493,22 @@ export function useStepHere(step: string): {
  * back that far. Back from Home then never reaches what is gone. Once only, while it runs.
  */
 export function homeInPlaceOf(place: string): void {
-  if (leavingGone !== undefined || !isUnder(here(), place)) return;
-  if (at === 0) {
-    replaceRoute({ page: "home" });
-    return;
-  }
-  leavingGone = place;
-  window.history.back();
+  whenBackLands(() => {
+    if (leavingGone !== undefined || !isUnder(here(), place)) return;
+    if (at === 0) {
+      replaceRoute({ page: "home" });
+      return;
+    }
+    leavingGone = place;
+    startBack(1);
+  });
 }
 
 /** Keeps `state` with the current history entry, in place of what it held, keeping its place. */
 export function replaceEntryState(state: object): void {
-  window.history.replaceState({ ...state, at }, "", window.location.href);
+  whenBackLands(() =>
+    window.history.replaceState({ ...state, at }, "", window.location.href),
+  );
 }
 
 /**
@@ -439,8 +517,10 @@ export function replaceEntryState(state: object): void {
  * the phone's Back agree; otherwise as Up goes to `parent` (design language 3.1).
  */
 export function closeTo(parent: Route, from: string): void {
-  if (window.history.state?.from === from) window.history.back();
-  else upTo(parent);
+  whenBackLands(() => {
+    if (window.history.state?.from === from) startBack(1);
+    else upTo(parent);
+  });
 }
 
 function subscribe(listener: () => void): () => void {
