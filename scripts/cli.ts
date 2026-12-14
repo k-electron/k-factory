@@ -27,6 +27,7 @@ import {
   parseTailscaleStatus,
   resolveTailscaleCli,
   SERVER_LABEL,
+  testEnv,
   UPDATE_INTERVAL_SECONDS,
   UPDATE_LABEL,
 } from "./install-lib.ts";
@@ -78,11 +79,15 @@ function loaded(label: string): boolean {
 }
 
 /** Runs a step of the build with this checkout's own Node and pnpm first on PATH. */
-function run(command: string, args: string[]): void {
+function run(
+  command: string,
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): void {
   execFileSync(command, args, {
     cwd: appDir,
     stdio: "inherit",
-    env: { ...process.env, PATH: `${runtimeBin}${delimiter}${process.env.PATH ?? ""}` },
+    env: { ...env, PATH: `${runtimeBin}${delimiter}${process.env.PATH ?? ""}` },
   });
 }
 
@@ -100,7 +105,11 @@ function build(test: boolean): void {
   run(join(runtimeBin, "pnpm"), ["install", "--frozen-lockfile"]);
   run(join(runtimeBin, "node"), ["scripts/fix-node-pty.mjs"]);
   run(join(runtimeBin, "pnpm"), ["build"]);
-  if (test) run(join(runtimeBin, "pnpm"), ["test"]);
+  if (test) {
+    const env = testEnv(appDir, process.env);
+    mkdirSync(env.HOME as string, { recursive: true });
+    run(join(runtimeBin, "pnpm"), ["test"], env);
+  }
 }
 
 /** Whether `check` passes within about `seconds` (20 unless given). */

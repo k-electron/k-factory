@@ -71,6 +71,16 @@ export function leftToDelete(appDir: string, dataDir: string): string {
   return dirname(dataDir) === folder ? folder : appDir;
 }
 
+/**
+ * The environment the Host's build runs the tests in: `env` with a home inside the checkout's
+ * `.runtime/`, so what the tests and their tools write under a home (Vitest's token in
+ * `~/Library/Application Support/vitest`, for one) is deleted with the checkout and nothing else
+ * on the Mac changes (PRINCIPLES.md 10, ticket 389).
+ */
+export function testEnv(appDir: string, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { ...env, HOME: join(appDir, ".runtime", "home") };
+}
+
 /** `tailscale` from PATH, else the CLI inside Tailscale.app, else undefined. */
 export function resolveTailscaleCli(pathDirs: string[]): string | undefined {
   return (
