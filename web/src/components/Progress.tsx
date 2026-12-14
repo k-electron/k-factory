@@ -1,10 +1,6 @@
-import { ChevronRight, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
@@ -14,6 +10,7 @@ import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
 import { ticketCount } from "../tickets";
 import { FlowDot } from "./FlowDot";
+import { FoldTrigger } from "./FoldTrigger";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
@@ -95,14 +92,10 @@ function Fold({
         progressFolds.set(next ? others : [...others, fold]);
       }}
     >
-      <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-2 rounded-md text-left text-sm pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90">
-        <ChevronRight
-          className="size-4 shrink-0 text-muted-foreground transition-transform"
-          aria-hidden
-        />
+      <FoldTrigger>
         <span className="font-medium">{name}</span>
         <span className="ml-auto text-muted-foreground text-xs">{count}</span>
-      </CollapsibleTrigger>
+      </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>
   );
