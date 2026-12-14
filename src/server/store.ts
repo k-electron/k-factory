@@ -348,6 +348,10 @@ Open the tickets as sub-issues of {{issue}}.'
   -- The pull request that closes an Idea's Issue (ticket 456), as last read: JSON, or NULL for none.
   ALTER TABLE ideas ADD COLUMN pull_request TEXT;
   `,
+  `
+  -- Where the Workspace's Issues are on GitHub (ticket 256), as last read; '' until a read finds one.
+  ALTER TABLE workspaces ADD COLUMN issues_url TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -971,16 +975,32 @@ export class Store {
   /** How the Workspace's last read of GitHub went. */
   workspaceSync(id: string): WorkspaceSync {
     const row = this.db
-      .prepare("SELECT synced_at, sync_error, local_only FROM workspaces WHERE id = ?")
+      .prepare(
+        "SELECT synced_at, sync_error, local_only, issues_url FROM workspaces WHERE id = ?",
+      )
       .get(id) as
-      | { synced_at: number | null; sync_error: string; local_only: number }
+      | {
+          synced_at: number | null;
+          sync_error: string;
+          local_only: number;
+          issues_url: string;
+        }
       | undefined;
     if (!row) throw new NotFound("No such Workspace");
     return {
       syncedAt: row.synced_at ?? null,
       syncError: row.sync_error,
       localOnly: row.local_only === 1,
+      issuesUrl: row.issues_url,
     };
+  }
+
+  /** Keeps where the Workspace's Issues are on GitHub, as a read just found (ticket 256). */
+  setIssuesUrl(id: string, issuesUrl: string): void {
+    this.workspace(id);
+    this.db
+      .prepare("UPDATE workspaces SET issues_url = ? WHERE id = ?")
+      .run(issuesUrl, id);
   }
 
   /** Records a read of GitHub: when it worked, or why it didn't, keeping the last good time. */

@@ -47,7 +47,7 @@ import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
 import { useDeviceValue } from "../deviceStorage";
 import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
-import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
+import { notAppliedWords } from "../githubStatus";
 import { useGlide } from "../glide";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
@@ -220,6 +220,7 @@ const SECTION_STEPS = [
   "moves",
   "progress",
   "fields",
+  "githubUnderFields",
   "open",
   "history",
   "actions",
@@ -280,6 +281,9 @@ function IdeaDetails({
   const continuedAt = (stageId: string | null | undefined) =>
     continuedSession(idea, stageId, state);
 
+  // A queued Idea's job is to start, so its Issue sits under its fields (Storyboard 7), unless
+  // a PR already closes it: then the evidence leads, as Storyboard 5 has it.
+  const issueUnderFields = isQueued(idea) && idea.pullRequest === null;
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
   // A decision goes under the Idea's Issue, so only while it has one and isn't Done (ticket 91).
@@ -287,7 +291,7 @@ function IdeaDetails({
   const present: Record<Section, boolean> = {
     session: last !== undefined || firstSession,
     note: idea.notApplied.length > 0,
-    github: idea.pullRequest !== null,
+    github: !issueUnderFields,
     moves: true,
     progress:
       idea.tickets.length > 0 ||
@@ -295,6 +299,7 @@ function IdeaDetails({
       childIdeas.length > 0 ||
       canAddDecision,
     fields: true,
+    githubUnderFields: issueUnderFields,
     open: true,
     history: opens.length > 0 || moves.length > 0,
     actions: true,
@@ -313,6 +318,13 @@ function IdeaDetails({
   const first = SECTION_STEPS.find((name) => present[name]);
   const separator = (name: Section) =>
     name === first ? null : <Separator {...riseOf(name)} />;
+  // On GitHub, in whichever of its two places the Idea takes it.
+  const onGitHub = (name: "github" | "githubUnderFields") => (
+    <Placed name={name}>
+      {separator(name)}
+      <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} {...riseOf(name)} />
+    </Placed>
+  );
   // What lands in a section after the sheet has opened makes room by transform, so nothing under
   // it jumps (§1.6 rule 4, ticket 255): a decision's row as it is added, say. While the sections
   // rise, their rise is the motion, so nothing glides then.
@@ -380,12 +392,7 @@ function IdeaDetails({
             </div>
           </Placed>
         ) : null}
-        {idea.pullRequest ? (
-          <Placed name="github">
-            {separator("github")}
-            <OnGitHub pull={idea.pullRequest} {...riseOf("github")} />
-          </Placed>
-        ) : null}
+        {present.github ? onGitHub("github") : null}
         <Placed name="moves">
           {separator("moves")}
           <IdeaMoves
@@ -431,6 +438,7 @@ function IdeaDetails({
             ) : null}
           </IdeaFields>
         </Placed>
+        {present.githubUnderFields ? onGitHub("githubUnderFields") : null}
         <Placed name="open">
           {separator("open")}
           {stage ? (
@@ -649,7 +657,10 @@ function IdeaMoves({
   );
 }
 
-/** The Idea's own fields, saved as they change: its Title, Notes and Issue. */
+/**
+ * The Idea's own fields, saved as they change: its Title and Notes. Its Issue is under On GitHub
+ * (ticket 256).
+ */
 function IdeaFields({
   rise,
   idea,
@@ -676,30 +687,6 @@ function IdeaFields({
         placeholder="Anything Claude should know"
         at={{ on: "idea", id: idea.id, field: "notes" }}
         saved={idea.notes}
-      />
-      <SavedTextField
-        id="idea-issue"
-        label="Issue"
-        placeholder="Opened when the Idea is added"
-        autoCapitalize="off"
-        at={{ on: "idea", id: idea.id, field: "issue" }}
-        saved={idea.issue}
-        notes={
-          <>
-            {idea.issueError && (
-              <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
-            )}
-            {idea.unknownStage && (
-              <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
-            )}
-            {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
-            {idea.linkError && (
-              <FieldDescription>
-                {idea.linkError}. It tries again on the next sync.
-              </FieldDescription>
-            )}
-          </>
-        }
       />
       {children}
     </FieldGroup>
