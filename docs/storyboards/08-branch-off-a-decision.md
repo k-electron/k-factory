@@ -136,7 +136,7 @@ the child takes one less, and no scroll.
 | 3    | The child joins Children under the Moves, out of view of the form                        | Its row fades into the parent's Children, under which the Button sits                         | #255       |
 | 4    | Nothing in the child's sheet names its parent                                            | "Under Onboarding tour", a link to the parent's sheet                                         | #367       |
 | 4    | A child with no Session yet offers `Decided` as its default, Start Session a screen down | Start Session, the one default Button, on its Session row                                     | #367, #257 |
-| 3    | Close scrolled away above the first screen; closing, the sheet empties as it slides away | n/a: the Dialog closes onto the child's row; a sheet slides away whole                        | #255, #191 |
+| 3    | Close scrolled away above the first screen                                               | n/a: the Dialog closes onto the child's row                                                   | #255       |
 
 ## The walk
 
@@ -144,8 +144,8 @@ the child takes one less, and no scroll.
 dark: the parent's sheet, whose `Move to Wayfind` is its default and whose Add a decision form sits
 below the first screen (#255); the Owner types "Which screens does the tour show?" (no tap) and
 adds it; the field clears, nothing in view shows the child, and no default is left. Two taps to
-add. Following the child starts with Close, scrolled away above the first screen (#255) and
-shifting layout as the sheet empties while it slides away (#191), so the walk stops at the added
-child until #191 is done; then it walks Close, the Decide tab (#258), the child's chip, its sheet
+add. Following the child starts with Close, scrolled away above the first screen (#255); the sheet
+now slides away whole (#191), so the walk stops at the added child until #255 is done; then it
+walks Close, the Decide tab (#258), the child's chip, its sheet
 (`Decided` default, Start Session below, #367) and its Session, 6 taps. Each step's picture, light
 and dark, goes to the test output folder, never the repo.

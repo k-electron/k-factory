@@ -99,17 +99,22 @@ export function IdeaSheet({
   recovering: boolean;
   onRecover: (on: boolean) => void;
 }) {
+  // While it closes, the sheet shows what it showed last, its pane too, so it slides away whole
+  // rather than emptying as it goes (ticket 191, design language 1.6).
+  const [shown, setShown] = useState({ idea, recovering });
+  if (idea && (idea !== shown.idea || recovering !== shown.recovering))
+    setShown({ idea, recovering });
   return (
     <AppSheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
-        {idea ? (
+        {shown.idea ? (
           <IdeaPanes
-            key={idea.id}
+            key={shown.idea.id}
             state={state}
             workspace={workspace}
-            idea={idea}
+            idea={shown.idea}
             onOpenIdea={onOpenIdea}
-            recovering={recovering}
+            recovering={shown.recovering}
             onRecover={onRecover}
           />
         ) : null}

@@ -123,16 +123,15 @@ Sending the typed Prompt (Enter) is one more tap in every row, as built and as d
 | 2    | The changed files sit on the page                                                                    | The files in a `shade-inset` well                                                                                | #362   |
 | 3    | A conversation whose Session still runs offers Carry on, which fails with a Callout                  | Its foot says the Session still runs and offers Open Session                                                     | #362   |
 | 2    | The sheet wears Tailwind's shadow                                                                    | `shadow-overlay`, `shade-raised` in dark                                                                         | #283   |
-| 2    | Switching between the details and Recover changes the sheet's height in a jump                       | The sheet keeps its height as its content changes                                                                | #191   |
 
 ## The walk
 
 `e2e/storyboard-12-recover.spec.ts` (#291) walks the steps as built on a phone, light and dark,
 from the board: the chip of an Idea whose Session was Closed, and its sheet, with `Recover` at its
 foot below the first screen. 1 tap. The Session page's ways in (More, Recover…, or Recover on the
-notice, ticket 263) are added as forks once #191 is done: the pane opened by its address still
-changes its height as it fills. Recover switches the sheet to its pane with a jump in
-the sheet's height (#191), so the walk stops at the sheet until #191 is done; then it goes on
-through the pane, the first conversation and `Carry on`, 4 taps and a scroll from the board, and
+notice, ticket 263) are added as forks with ticket 362. Recover now switches the sheet to its pane
+at the same height (#191, kept by `e2e/sheet-whole-phone.spec.ts`), but the pane's conversation
+rows are named by when they were seen, which a walk can't match, so the walk stops at the sheet
+until ticket 362 reworks the pane; then it goes on through the pane, the first conversation and `Carry on`, 4 taps and a scroll from the board, and
 `Save to a branch` as a fork of its own. It saves a picture of each step, light and dark, in the
 test output folder, never the repo. Ticket 362 moves it to the steps as designed.
