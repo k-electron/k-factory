@@ -54,8 +54,8 @@ const CHIP =
  * Session runs. Tapping it opens the Idea's sheet, where its Routes and Move to are.
  * The chip itself is what is dragged (#96): pressed and moved with a mouse, or held a moment on
  * a phone, so a quick swipe still scrolls. Nothing else on the chip asks for room: no menu, no
- * handle. Its name is the title; its Flow, Running, Working, and how it stands with GitHub are its
- * description, so colour and icons are never the only sign.
+ * handle. Its name is the title; its Flow, Running, Working, and how it stands with GitHub are
+ * its description, so colour and icons are never the only sign.
  */
 export function IdeaChip({
   idea,
