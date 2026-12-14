@@ -12,3 +12,4 @@ in the [glossary](../../GLOSSARY.md).
 6. [Capture](capture.md): add an Idea before it is forgotten.
 7. [Intervene](intervene.md): close a Session, Carry on, or rescue its work.
 8. [Configure](configure.md): tune Stages, Prompts, Routes and defaults.
+9. [Onboard a project](onboard.md): bring another repo, fresh or old, into the same flow.

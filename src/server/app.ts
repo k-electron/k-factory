@@ -233,8 +233,8 @@ export function createApp({
   });
 
   // Taking the offer of Skills setup (ticket 199): its Workspace Session, opened or, while it
-  // runs, the one already open.
-  // It first makes the triage labels the repo lacks, unless the repo named its own (ADR 0057).
+  // runs, the one already open, and the triage labels the repo lacks, unless the repo named its
+  // own (ADR 0057).
   app.post("/api/workspaces/:id/skills-setup", async (c) => {
     const id = c.req.param("id");
     const sessionId = await sessions.openSkillsSetup(id);

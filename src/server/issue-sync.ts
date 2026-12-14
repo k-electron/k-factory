@@ -363,10 +363,6 @@ export class IssueSync {
   }
 
   /**
-   * Runs `job` after the Workspace's earlier jobs. The promise never rejects: a job that throws
-   * is logged.
-   */
-  /**
    * Makes the triage labels the Workspace's repo lacks, for Skills setup (ticket 531). A label
    * that can't be made, as in a folder with no GitHub repo yet, is logged and left to the
    * skill, which makes the labels it lacks once it has wired the repo up.
@@ -379,6 +375,10 @@ export class IssueSync {
     });
   }
 
+  /**
+   * Runs `job` after the Workspace's earlier jobs. The promise never rejects: a job that throws
+   * is logged.
+   */
   private enqueue(workspaceId: string, job: () => Promise<void>): Promise<void> {
     const queued = (this.queue.get(workspaceId) ?? Promise.resolve())
       .then(job)
