@@ -134,7 +134,9 @@ test("the sheet's Start Session and the board's chips wait for the Host too", as
   const sheet = page.getByRole("dialog");
 
   await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: await stageId("Grill") });
-  // The Move opened a Session, so the sheet offers to type into it or start another.
+  // The Move opened a Session, so the sheet offers to type into it or start another, folded
+  // away (ticket 257); the fold is the Device's, so it opens while the Host is lost too.
+  await sheet.getByRole("button", { name: "Open a Session at Grill…" }).click();
   const start = sheet.getByRole("button", { name: /Start Session|Type into Session/ });
   await expect(start).toBeEnabled();
   await loseTheHost(page);

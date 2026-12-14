@@ -21,6 +21,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   FieldDescription,
   FieldGroup,
@@ -43,13 +44,15 @@ import { timeWords } from "../ago";
 import { type AppState, api, type Idea, type Workspace } from "../api";
 import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
+import { useDeviceValue } from "../deviceStorage";
 import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
 import { continuedSession, flowStarts, moveIdeaTo, moveOffers } from "../move";
+import { openSessionUnfolded } from "../openSessionFold";
 import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
-import { navigate } from "../route";
+import { navigate, routePath } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { sessionLeads } from "../turn";
 import { AddDecision } from "./AddDecision";
@@ -66,6 +69,7 @@ import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
+import { FoldTrigger } from "./FoldTrigger";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { MoveTo } from "./MoveTo";
@@ -267,6 +271,9 @@ function IdeaDetails({
           ?.fromStageId;
   const backTo = state.stages.find((each) => each.id === finishedFrom);
   const childIdeas = state.ideas.filter((each) => each.parentId === idea.id);
+  const parent = state.ideas.find((each) => each.id === idea.parentId);
+  // At a Stage with no Session yet, the Idea's one next step is to open it (ticket 367).
+  const firstSession = last === undefined && stage !== undefined && idea.doneAt === null;
   // The sheet's Moves share one busy state, so one runs at a time, and each failure shows at its
   // own control (tickets 170, 205), Move to's too where it sits under the fields.
   const moving = heldWhileMoving(useFailureAt(), useContext(HoldWhileMoving));
@@ -276,7 +283,7 @@ function IdeaDetails({
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
   const present: Record<Section, boolean> = {
-    session: last !== undefined,
+    session: last !== undefined || firstSession,
     note: idea.notApplied.length > 0,
     github: idea.pullRequest !== null,
     moves: true,
@@ -316,10 +323,39 @@ function IdeaDetails({
         <AppSheetDescription>
           {ideaWhere(state.stages, idea, workspace.name)}
         </AppSheetDescription>
+        {parent ? (
+          // A Child Idea names its parent; its sheet's content crosses over in this one's place,
+          // since sheets never stack (ticket 367, design language 2.1).
+          <p className="text-sm">
+            <a
+              className="text-primary underline-offset-4 hover:underline"
+              href={routePath({
+                page: "workspace",
+                workspaceId: workspace.id,
+                ideaId: parent.id,
+              })}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                  return;
+                event.preventDefault();
+                onOpenIdea(parent.id);
+              }}
+            >
+              Under {parent.title}
+            </a>
+          </p>
+        ) : null}
       </AppSheetHeader>
       <AppSheetBody>
         {last ? (
           <SessionRow session={last} stages={state.stages} {...riseOf("session")} />
+        ) : firstSession && stage ? (
+          <FirstSessionRow
+            idea={idea}
+            workspace={workspace}
+            stage={stage}
+            {...riseOf("session")}
+          />
         ) : null}
         {present.note ? (
           <>
@@ -343,7 +379,7 @@ function IdeaDetails({
           flows={state.flows}
           moving={moving}
           continuedAt={continuedAt}
-          sessionFirst={sessionLeads(last)}
+          sessionFirst={sessionLeads(last) || firstSession}
           backTo={backTo}
         />
         {present.progress ? (
@@ -392,7 +428,6 @@ function IdeaDetails({
             workspace={workspace}
             stage={stage}
             last={last}
-            sessionFirst={sessionLeads(last)}
           />
         ) : (
           <p {...riseOf("open", "text-muted-foreground text-sm")}>
@@ -416,9 +451,12 @@ function IdeaDetails({
         ) : null}
         {separator("actions")}
         <div {...riseOf("actions", "grid gap-2")}>
-          <Button variant="outline" className="w-full" onClick={onRecover}>
-            <LifeBuoy /> Recover
-          </Button>
+          {/* Recover means something only once the Idea has had a Session (ticket 257). */}
+          {last || opens.length > 0 ? (
+            <Button variant="outline" className="w-full" onClick={onRecover}>
+              <LifeBuoy /> Recover
+            </Button>
+          ) : null}
           <DeleteIdea idea={idea} />
         </div>
       </AppSheetBody>
@@ -675,27 +713,79 @@ function NotAppliedNote({ idea }: { idea: Idea }) {
   );
 }
 
+/**
+ * The Session row of an Idea at a Stage with no Session yet (ticket 367, Storyboard 8 step 4):
+ * its one next step, Start Session, the sheet's one default Button. It opens the Stage's first
+ * Session, its Prompt typed in and unsent, and lands in it.
+ */
+function FirstSessionRow({
+  idea,
+  workspace,
+  stage,
+  className,
+  style,
+}: {
+  idea: Idea;
+  workspace: Workspace;
+  stage: AppState["stages"][number];
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const opening = useAction();
+  const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
+  const start = () =>
+    void opening.run(async () => {
+      const { sessionId } = await api.openSession(idea.id, { policy: "fresh" });
+      openWithPromptTyped(sessionId, idea.id);
+    });
+  return (
+    <section
+      aria-label="Session"
+      className={cn("grid gap-2 rounded-[10px] bg-shade-band p-3", className)}
+      style={style}
+    >
+      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <Badge variant="outline">No Session yet</Badge>
+        <span className="min-w-0 max-w-full truncate">
+          Session at {stage.name} · {launch.model}
+        </span>
+      </p>
+      <Callout error={opening.error} className="justify-self-end">
+        <HostButton
+          className="pointer-coarse:h-11"
+          busy={opening.busy}
+          disabled={workspace.missing}
+          onClick={start}
+        >
+          <Play /> Start Session
+        </HostButton>
+      </Callout>
+    </section>
+  );
+}
+
+/** Opening a Session by hand at the Idea's Stage, with a chosen Session policy, folded away. */
 function OpenSession({
   rise,
   idea,
   workspace,
   stage,
   last,
-  sessionFirst,
 }: {
   rise: Rising;
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
   last: Session | undefined;
-  /** Whether the Session row's open action is the sheet's default (ticket 354): this steps back. */
-  sessionFirst: boolean;
 }) {
   const [policy, setPolicy] = useState<SessionPolicy>(last ? stage.policy : "fresh");
   const opening = useAction();
   const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
+  // Opening by hand is the rare job, so it folds away; this Device keeps it open once opened
+  // (ticket 257, design language 3.9).
+  const open = useDeviceValue(openSessionUnfolded, (unfolded) => unfolded);
 
-  const open = () =>
+  const start = () =>
     void opening.run(async () => {
       const { sessionId } = await api.openSession(idea.id, { policy });
       openWithPromptTyped(sessionId);
@@ -704,44 +794,46 @@ function OpenSession({
   const continuesRunning = policy === "continue" && last?.state === "running";
 
   return (
-    <section
-      className={cn("grid gap-4", rise.className)}
-      style={rise.style}
-      aria-label="Open a Session"
-    >
+    <section className={rise.className} style={rise.style} aria-label="Open a Session">
       {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
-      <h2 className="font-medium text-base tracking-title">
-        {stage.name}: open a Session
-      </h2>
-      <SessionPolicyField
-        value={policy}
-        onChange={setPolicy}
-        canContinue={last !== undefined}
-        lines={{
-          fresh: "Starts a new Claude conversation.",
-          continue:
-            last?.state === "running"
-              ? "Carries on in the running Session."
-              : "Carries on the Idea's last conversation in a new Session.",
-        }}
-      >
-        The {stage.name} Prompt is typed into Claude Code's input for you to edit and
-        send.
-        {last?.state === "running" ? (
-          <ContextFill reading={last.context} className="mt-1 flex" />
-        ) : null}
-      </SessionPolicyField>
-      {continuesRunning ? null : <LaunchSummary launch={launch} />}
-      <Callout error={opening.error}>
-        <HostButton
-          variant={sessionFirst ? "outline" : "default"}
-          onClick={open}
-          busy={opening.busy}
-          disabled={workspace.missing}
-        >
-          <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
-        </HostButton>
-      </Callout>
+      <Collapsible open={open} onOpenChange={(next) => openSessionUnfolded.set(next)}>
+        <FoldTrigger>
+          <span className="font-medium">Open a Session at {stage.name}…</span>
+        </FoldTrigger>
+        <CollapsibleContent className="grid gap-4 pt-2 pb-1 pl-6">
+          <SessionPolicyField
+            value={policy}
+            onChange={setPolicy}
+            canContinue={last !== undefined}
+            lines={{
+              fresh: "Starts a new Claude conversation.",
+              continue:
+                last?.state === "running"
+                  ? "Carries on in the running Session."
+                  : "Carries on the Idea's last conversation in a new Session.",
+            }}
+          >
+            The {stage.name} Prompt is typed into Claude Code's input for you to edit and
+            send.
+            {last?.state === "running" ? (
+              <ContextFill reading={last.context} className="mt-1 flex" />
+            ) : null}
+          </SessionPolicyField>
+          {continuesRunning ? null : <LaunchSummary launch={launch} />}
+          {/* Outline: the sheet keeps one default Button, its Session's or its first Route
+              (design language 3.4, ticket 257). */}
+          <Callout error={opening.error}>
+            <HostButton
+              variant="outline"
+              onClick={start}
+              busy={opening.busy}
+              disabled={workspace.missing}
+            >
+              <Play /> {continuesRunning ? "Type into Session" : "Start Session"}
+            </HostButton>
+          </Callout>
+        </CollapsibleContent>
+      </Collapsible>
     </section>
   );
 }

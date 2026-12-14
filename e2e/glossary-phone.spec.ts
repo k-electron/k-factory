@@ -54,6 +54,8 @@ test("the screens use the glossary's words", async ({ page }) => {
     "placeholder",
     "Anything Claude should know",
   );
+  // Opening a Session by hand folds away (ticket 257).
+  await sheet.getByRole("button", { name: "Open a Session at Grill…" }).click();
   await expect(sheet.getByText("Session policy", { exact: true })).toBeVisible();
   await sheet.getByRole("radio", { name: "Continue" }).click();
   await expect(
