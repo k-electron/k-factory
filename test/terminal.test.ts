@@ -75,6 +75,78 @@ test("input sent the moment the socket opens isn't lost (#51)", async () => {
   socket.close();
 });
 
+/** A socket of one terminal on a page, `client`, as the page opens each of its sockets. */
+function connectAs(sessionId: string, client: string) {
+  const url = `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30&client=${client}`;
+  const socket = new WebSocket(url, {
+    headers: { "tailscale-user-login": LOGIN, origin: h.base },
+  });
+  let screen = "";
+  const answers: Record<string, unknown>[] = [];
+  socket.on("message", (data, binary) => {
+    if (binary) answers.push(JSON.parse(data.toString()));
+    else screen += data.toString();
+  });
+  return { socket, screen: () => screen, answers };
+}
+
+test("a ping is answered at once with a binary pong, before tmux has attached (ticket 392)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const terminal = connectAs(sessionId, "page-one-terminal");
+  terminal.socket.once("open", () =>
+    terminal.socket.send(JSON.stringify({ type: "ping" })),
+  );
+  await eventually(() => expect(terminal.answers).toContainEqual({ type: "pong" }));
+  terminal.socket.close();
+});
+
+test("the Owner's numbered keys are acknowledged once written, and sent again on another socket of the same terminal they go once (ticket 392)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const keys = [
+    { type: "input", data: "\x15ab", seq: 1 },
+    { type: "input", data: "c\r", seq: 2 },
+  ];
+  const first = connectAs(sessionId, "page-two-terminal");
+  first.socket.once("open", () => {
+    for (const key of keys) first.socket.send(JSON.stringify(key));
+  });
+  await eventually(() => expect(first.answers).toContainEqual({ type: "ack", seq: 2 }));
+  await eventually(() => expect(first.screen()).toContain("got: abc"));
+  first.socket.close();
+
+  // Its acknowledgement was lost, say: the page sends both again on its next socket.
+  const second = connectAs(sessionId, "page-two-terminal");
+  second.socket.once("open", () => {
+    for (const key of [...keys, { type: "input", data: "\x15d\r", seq: 3 }])
+      second.socket.send(JSON.stringify(key));
+  });
+  await eventually(() => expect(second.answers).toContainEqual({ type: "ack", seq: 3 }));
+  await eventually(() => expect(second.screen()).toContain("got: d"));
+  const pane = await h.screen(sessionId);
+  expect(pane.split("got: abc").length - 1).toBe(1);
+
+  // Another terminal's keys are its own: the same numbers from it are typed.
+  const other = connectAs(sessionId, "page-three-terminal");
+  other.socket.once("open", () =>
+    other.socket.send(JSON.stringify({ type: "input", data: "\x15e\r", seq: 1 })),
+  );
+  await eventually(() => expect(other.screen()).toContain("got: e"));
+  second.socket.close();
+  other.socket.close();
+});
+
+test("keys a socket took are typed even when it closes straight after (ticket 392)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  const terminal = connectAs(sessionId, "page-four-terminal");
+  await new Promise((resolve) => terminal.socket.once("message", resolve));
+  terminal.socket.send(JSON.stringify({ type: "input", data: "\x15gone\r", seq: 1 }));
+  terminal.socket.close();
+  await eventually(async () => expect(await h.screen(sessionId)).toContain("got: gone"));
+});
+
 test("a socket that closes while the server finds its Session leaves no tmux client behind", async () => {
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
