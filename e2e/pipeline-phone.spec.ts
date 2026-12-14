@@ -98,9 +98,9 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
   await openIdea(page, "Idea queue");
   const sheet = page.getByRole("dialog");
   const next = sheet.getByRole("button", { name: "Start Grill" });
-  // Both read in one go, as the sheet may still be sliding up: Start sits just above the
-  // Stage picker now that the Flows are one picker (ticket 253).
-  const stage = sheet.getByLabel("Stage");
+  // Both read in one go, as the sheet may still be sliding up: Start sits above Move to, which
+  // a queued Idea keeps under its fields (tickets 253, 254).
+  const stage = sheet.getByRole("combobox", { name: "Move to: moves the Idea" });
   await expect
     .poll(async () => {
       const [nextBox, pickerBox] = await Promise.all([
@@ -124,24 +124,28 @@ test("an Idea's sheet offers its Stage's Routes first, then every place", async 
   await expect(sheet.getByRole("button", { name: /^Move to/ }).first()).toHaveText(
     "Move to Spec",
   );
-  await sheet.getByLabel("Stage").click();
+  await sheet.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
+  // Grouped by Flow (ticket 254): the Routes past the Buttons, Grill's Stops, the other Flows'
+  // Stages, then the Idea queue and Done.
   await expect(page.getByRole("option")).toHaveText([
-    "Idea queue",
-    "Grill",
-    "Chart",
-    "Wayfind",
-    "Prototype",
-    "Research",
-    "Decide",
-    "Spec",
-    "Tickets",
-    "Build",
-    "Implement",
-    "Review",
-    "Retro",
-    "Triage",
-    "Diagnose",
-    "Done",
+    /^Too big: chart a map → Chart/,
+    /^Small: build it now → Implement/,
+    /^Grill/,
+    /^Spec/,
+    /^Tickets/,
+    /^Build/,
+    /^Review/,
+    /^Retro/,
+    /^Chart/,
+    /^Wayfind/,
+    /^Prototype/,
+    /^Research/,
+    /^Decide/,
+    /^Implement/,
+    /^Triage/,
+    /^Diagnose/,
+    /^Idea queue/,
+    /^Done/,
   ]);
 });
 

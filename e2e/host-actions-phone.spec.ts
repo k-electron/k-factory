@@ -99,8 +99,10 @@ test("a Route in the Idea's sheet is off while the Host is lost, and Moves once 
   // Its line sits in the Route's own box, beside its name.
   await expectWaiting(route, route.getByText(WAITS));
   await expect(route).toContainText("Start Grill");
-  // So does the Stage picker, which Moves too.
-  await expect(sheet.getByLabel("Stage")).toBeDisabled();
+  // So does Move to, which Moves too.
+  await expect(
+    sheet.getByRole("combobox", { name: "Move to: moves the Idea" }),
+  ).toBeDisabled();
   // Going off moves only opacity and transform (design language 1.6, rule 1).
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 
