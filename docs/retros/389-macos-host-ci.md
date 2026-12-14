@@ -12,6 +12,13 @@
 **Went badly**
 
 - No macOS here, so the script could only be tried on GitHub's runner; each try is one run.
+- The first run did its job: the Owner's install would have stopped, as five unit tests failed
+  on a Mac. The harness named its folders through macOS's `/var` link while the programs it
+  starts report `/private/var`; it uses real paths now (Red with a linked temp folder, as on a
+  Mac). And the launch log test passed 1.2 MB of arguments, past macOS's 1 MiB; it passes 600 KB.
+- The second run's "nothing left" check found Vitest's token in
+  `~/Library/Application Support/vitest`, written by the tests install runs. The Host's build
+  now runs them with a home inside the checkout's `.runtime/`, so it goes with the checkout.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
