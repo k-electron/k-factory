@@ -29,6 +29,11 @@
   scan's `git -C` calls read it instead of each clone. The scan and the order fallback now run
   git with the repo's `gitEnv`, which #578's hooks need; a test sets `GIT_DIR` and scans.
 
+- The macOS Host job: on a Mac the temporary folder is under `/var`, a symlink to
+  `/private/var`, so a worktree and the process working in it were named by different paths and
+  the scan missed it. The scan now follows symlinks on both sides (`realPath`), for the clones
+  it finds too; a test passes the process's folder through a symlink.
+
 **UX drift:** none; no page changes here (the page is #577).
 
 **Way through:** no step changes.
@@ -39,5 +44,6 @@ with the merge.
 
 **Change**
 
+- Run a new scan's tests with paths that differ only by a symlink; the Mac is where it runs.
 - When porting, capture real inputs once and compare outputs byte for byte before writing tests;
   it finds the language's quiet differences that hand-written cases miss.
