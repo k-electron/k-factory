@@ -17,4 +17,4 @@ A phone drops its sockets when it sleeps, changes network or loses signal. Each 
 
 ## Consequences
 
-- Keys typed into a socket that iOS left looking open after a sleep, but is dead, are still lost: nothing says it is dead until it closes. k-bench has the same gap. A heartbeat would close it sooner; not built.
+- Keys typed into a socket that iOS left looking open after a sleep, but is dead, were still lost: nothing said it was dead until it closed. k-bench has the same gap. Closed by ADR 0058 (ticket 392): a ping as the page wakes, and keys kept until the server acknowledges them.
