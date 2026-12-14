@@ -25,7 +25,8 @@ phone, reachable only on your tailnet.
 ## What it does
 
 - **Workspaces**: one per project folder on your Mac, each with an **Idea queue** to drop
-  Ideas into whenever they come.
+  Ideas into whenever they come. Any repo, fresh or with history, takes the same flow:
+  [onboard a project](docs/guide/onboard.md).
 - **The Pipeline**: Ideas move through **Stages** on **Flows**, each drawn as a Metro line:
   Matt Pocock's grill, spec, tickets, build and review, with lines for small work, wayfinding,
   triage and bugs.
