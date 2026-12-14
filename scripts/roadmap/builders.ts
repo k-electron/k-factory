@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readlinkSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { gitEnv } from "../../src/server/git-env.ts";
 import { load, REPO_ROOT, writeWhole } from "./files.ts";
 import type { Agent, Box } from "./model.ts";
 import { ageMinutes, canonicalJson, sortBy, stamp } from "./text.ts";
@@ -51,6 +52,8 @@ function git(args: string[], timeout = 10_000): string {
       encoding: "utf8",
       timeout,
       stdio: ["ignore", "pipe", "ignore"],
+      // Inside a git hook, GIT_DIR would point every `git -C` at the pushing repo.
+      env: gitEnv(),
     });
   } catch {
     return "";
