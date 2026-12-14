@@ -2,6 +2,7 @@ import { ServerOff } from "lucide-react";
 import { type ComponentProps, type ReactNode, useContext, useId } from "react";
 import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ComboboxTrigger } from "@/components/ui/combobox";
 import { SelectTrigger } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -360,5 +361,30 @@ export function HostDialogAction({
         {children}
       </WaitingWords>
     </AlertDialogAction>
+  );
+}
+
+/**
+ * A Combobox's trigger whose pick needs the Host (ticket 254): off while it can't be reached,
+ * saying "Waits for the Host" under its value in its own box, as `HostSelectTrigger` does.
+ */
+export function HostComboboxTrigger({
+  disabled,
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof ComboboxTrigger>) {
+  const { waits, lineId, describedBy } = useHostWait();
+  return (
+    <ComboboxTrigger
+      {...props}
+      disabled={disabled || waits}
+      aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
+      className={cn("relative", className)}
+    >
+      <WaitingWords waits={waits} lineId={lineId} start>
+        {children}
+      </WaitingWords>
+    </ComboboxTrigger>
   );
 }
