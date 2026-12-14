@@ -5,7 +5,7 @@ and it takes no taps: each page answers it as it opens.
 
 ## See every Workspace at a glance
 
-<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it" src="../screenshots/home-light.png" width="300">
+<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it; under the cards, New Workspace" src="../screenshots/home-light.png" width="300">
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
 that needs you has a row: its Idea, with a question mark while it waits or a bell if it rang,
