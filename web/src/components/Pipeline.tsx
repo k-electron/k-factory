@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
@@ -8,7 +9,14 @@ import {
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
-import { attentionByIdea, needsYouByFlow } from "../attention";
+import {
+  answerByIdea,
+  answerOrder,
+  answerWords,
+  attentionByIdea,
+  needsYouByFlow,
+  useAnswer,
+} from "../attention";
 import { useFirstDraw } from "../decoration";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
@@ -156,7 +164,38 @@ export function Pipeline({
   const flowOf = new Map(lines.map((line) => [line.id, line]));
   const chipFlow = (idea: Idea) =>
     isQueued(idea) || idea.doneAt !== null ? null : (flowOf.get(idea.flowId) ?? null);
-  const chip = (idea: Idea) => (
+  // A chip whose Session needs the Owner carries its Answer, the first of them the board's one
+  // default Button (ticket 178, Storyboards 1 and 3).
+  const answers = answerByIdea(
+    state.sessions.filter((session) => ideas.some((idea) => idea.id === session.ideaId)),
+  );
+  const leading = [...answers.values()].sort(answerOrder)[0];
+  const answer = useAnswer();
+  const chip = (idea: Idea) => {
+    const face = chipFace(idea);
+    const session = answers.get(idea.id);
+    if (!session) return face;
+    const words = answerWords(session);
+    return (
+      <div
+        key={idea.id}
+        data-slot="chip-answer"
+        className="flex w-full items-stretch gap-1"
+      >
+        {face}
+        <Button
+          size="sm"
+          variant={session === leading ? "default" : "outline"}
+          className="h-auto min-h-8 shrink-0 pointer-coarse:min-h-11"
+          aria-label={`${words} ${idea.title}`}
+          onClick={() => answer(session, idea.id)}
+        >
+          {words}
+        </Button>
+      </div>
+    );
+  };
+  const chipFace = (idea: Idea) => (
     <IdeaChip
       key={idea.id}
       idea={idea}

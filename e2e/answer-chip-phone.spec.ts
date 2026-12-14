@@ -70,7 +70,13 @@ test("a Waiting chip's Answer opens its Session in the Reading view, at the ques
 
 test("a Bell chip's Open Session does the same", async ({ page }) => {
   const sessionId = await onTheBoard(page);
-  await h.send(sessionId, "/bell");
+  // A bell is kept only once no terminal is attached, as the Session page's goes on leaving.
+  await expect
+    .poll(async () => {
+      await h.send(sessionId, "/bell");
+      return (await h.state()).sessions.find((each) => each.id === sessionId)?.attention;
+    })
+    .toBe("bell");
   await expect(chip(page)).toHaveAccessibleDescription(/Rang the bell/);
   await line(page).getByRole("button", { name: "Open Session Dark mode" }).click();
   await expectAtTheQuestion(page, sessionId);
