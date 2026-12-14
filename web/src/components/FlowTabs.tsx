@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { needsYouWords } from "../attention";
 import { pressHandlers } from "../decoration";
 import { type FlowTabLine, flowTabs } from "../flowTabs";
 import { swallowNextClick } from "../menuClick";
@@ -33,6 +35,7 @@ const MORE_GUESS = 48;
  * under More, a DropdownMenu opened by an `Ellipsis` icon Button (design language 1.7) beside the
  * tab list (a tablist holds only tabs). Each tab and row shows its Flow's dot, name and Idea
  * count, and what needs the Owner in words (ticket 452).
+ * When a Flow under More needs the Owner, More says so in words beside its icon (ticket 535).
  * Picking a row shows its line as picking a tab does. The row never scrolls sideways: it
  * measures its tabs and keeps those that fit (`flowTabs`). More keeps the row's end, so a tab
  * that comes at the end of the row moves nothing (design language 1.6).
@@ -64,6 +67,8 @@ export function FlowTabs({
     room,
     moreWidth,
   });
+  // What needs the Owner on the Flows under More, said on More itself (ticket 535).
+  const moreWords = needsYouWords(fit.moreNeeds);
 
   // Measures what is drawn, before it is painted, so a tab that doesn't fit never shows; each
   // width carries the gap after it. It settles once nothing it measures changes.
@@ -128,7 +133,7 @@ export function FlowTabs({
               // underline, in its Flow's colour, cross-fades under reduced motion; otherwise the
               // one underline below glides between them. It sits 1 px under its tab, inside the
               // bar, which clips what hangs below.
-              className="flex-none gap-1 px-1.5 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
+              className="flex-none gap-1 px-1 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
             >
               {lineName(line)}
             </TabsTrigger>
@@ -142,11 +147,17 @@ export function FlowTabs({
             <Button
               ref={moreButton}
               variant="ghost"
-              size="icon"
-              aria-label="More Flows"
-              className="decor-press ml-auto flex-none text-foreground/60 pointer-coarse:size-11 dark:text-muted-foreground"
+              size={moreWords.length > 0 ? "default" : "icon"}
+              aria-label={["More Flows", ...moreWords].join(", ")}
+              className={cn(
+                "decor-press ml-auto flex-none text-foreground/60 dark:text-muted-foreground",
+                moreWords.length > 0
+                  ? "gap-1.5 px-2 pointer-coarse:min-h-11"
+                  : "pointer-coarse:size-11",
+              )}
               {...pressHandlers}
             >
+              <NeedsYouWords needs={fit.moreNeeds} />
               <Ellipsis />
             </Button>
           </DropdownMenuTrigger>

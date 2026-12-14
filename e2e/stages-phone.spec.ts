@@ -62,7 +62,12 @@ test("Home's Settings opens Settings, with the Stages as rows that say their pol
   expect(box?.height).toBeGreaterThanOrEqual(44);
 
   // Sections are grouped by heading and space, not Cards (principle 25, design language 2.4).
-  for (const section of ["Stages", "Appearance", "Plan usage", "Version"]) {
+  for (const section of ["Stages", "Flows"]) {
+    await expect(page.getByRole("region", { name: section })).toBeAttached();
+  }
+  await expect(page.locator("main [data-slot=card]")).toHaveCount(0);
+  await page.getByRole("tab", { name: "k-factory" }).click();
+  for (const section of ["Appearance", "Version", "Plan usage", "Design"]) {
     await expect(page.getByRole("region", { name: section })).toBeAttached();
   }
   await expect(page.locator("main [data-slot=card]")).toHaveCount(0);

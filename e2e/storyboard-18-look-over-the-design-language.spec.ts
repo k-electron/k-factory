@@ -3,7 +3,7 @@ import { walkStoryboard } from "./storyboard.ts";
 /**
  * The walk of Storyboard 18, Look over the design language
  * (`docs/storyboards/18-look-over-the-design-language.md`), as built: from Home, through
- * Settings, to the Design page and one of its sections, in three taps.
+ * Settings and its k-factory tab, to the Design page and one of its sections, in four taps.
  */
 walkStoryboard({
   intent: 18,
@@ -13,7 +13,7 @@ walkStoryboard({
   setup: async (h) => {
     await h.api("POST", "/api/workspaces", { folder: h.project });
   },
-  budget: 3,
+  budget: 4,
   steps: [
     {
       name: "Home",
@@ -22,11 +22,16 @@ walkStoryboard({
       next: { role: "button", name: "Settings" },
     },
     {
-      name: "Settings",
-      shows: { role: "heading", name: "Settings", level: 1 },
+      name: "Settings, picking the k-factory tab",
+      shows: { role: "tablist", name: "Settings" },
+      primary: null,
+      next: { role: "tab", name: "k-factory" },
+    },
+    {
+      name: "The k-factory tab",
+      shows: { role: "region", name: "Design" },
       primary: null,
       next: { role: "button", name: "Show the design language" },
-      belowFirstScreen: 359,
     },
     {
       name: "Design",

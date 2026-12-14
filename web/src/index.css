@@ -56,6 +56,9 @@
   --status-danger: #d1242f; /* fgColor-danger */
   /* Work that is finished: a done Ticket, a Finished Session (ticket 475). */
   --status-done: #8250df; /* fgColor-done */
+  /* What a dialog dims the page with, in both Appearances (ticket 476): today's black at 50%,
+     not Primer's lighter backdrop, so a dialog over a sheet still stands apart in dark. */
+  --overlay: rgb(0 0 0 / 0.5);
   /* Each Flow's line and dot (#95). Light keeps each hue, darker and inside sRGB, so every line
      reaches 3:1 on every light surface (#126; test/contrast.test.ts checks). */
   --flow-blue: oklch(0.55 0.17 255);
@@ -371,7 +374,9 @@
  * through, forward to the left and back to the right, as Material's shared axis does. Each image
  * fades on the motion tokens, added rather than mixed so a cross-fade never dims.
  */
-html[data-page-move] [data-slot="topbar"] {
+/* Only the page's own TopBar: the first load's, fading away over the page, keeps out of it, as one
+   name may be on one element only and a second skips the whole change (issue 556). */
+html[data-page-move] [data-slot="topbar"]:not([inert] *) {
   view-transition-name: topbar;
 }
 html[data-page-move="forward"] {
@@ -864,6 +869,7 @@ html[data-page-fade]::view-transition-new(root) {
   --color-status-attention-muted: var(--status-attention-muted);
   --color-status-danger: var(--status-danger);
   --color-status-done: var(--status-done);
+  --color-overlay: var(--overlay);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);
   --color-flow-purple: var(--flow-purple);
@@ -933,6 +939,25 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
+ * The Code style's block (design language 1.2, ticket 476): Claude's Markdown code and a tool's
+ * shown text read one way, in the code font at 13 px on muted with the 6 px inner radius,
+ * wrapping its lines, since a sideways scroll inside a turn is a second scroll to find.
+ */
+@layer components {
+  .code-block,
+  .markdown pre {
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    line-height: 1.5;
+    background: var(--muted);
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
  * Markdown in the Reading view (ticket 141): Claude's replies and the Owner's messages, in
  * Primer's type scale, with code in the terminal's font. The one place k-factory styles HTML
  * it didn't build: sanitised Markdown can't hold components (ADR 0025).
@@ -984,18 +1009,13 @@ html[data-page-fade]::view-transition-new(root) {
       font-family: var(--font-mono);
       font-size: 0.85em;
       background: var(--muted);
-      border-radius: 0.25rem;
+      border-radius: 0.375rem;
       padding: 0.1em 0.3em;
     }
-    & pre {
-      overflow-x: auto;
-      background: var(--muted);
-      border-radius: 0.375rem;
-      padding: 0.5rem 0.75rem;
-      & code {
-        background: none;
-        padding: 0;
-      }
+    & pre code {
+      font-size: inherit;
+      background: none;
+      padding: 0;
     }
     & table {
       display: block;

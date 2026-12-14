@@ -18,6 +18,7 @@ import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { useFirstDraw } from "../decoration";
+import { reducedMotion } from "../motion";
 import {
   closeTo,
   followLink,
@@ -43,6 +44,7 @@ import { SettingsFirstDraw, SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
 import { TabUnderline } from "./TabUnderline";
 import { TopBar } from "./TopBar";
+import { TO_VERSION } from "./UpdateFailedNotice";
 
 /**
  * Settings (ticket 181) in two Tabs (ticket 359, Storyboards 16 and 17): **Pipeline**, its Stages
@@ -298,6 +300,16 @@ function VersionSection({ step }: { step: number }) {
   useEffect(() => {
     api.version().then(setVersion, (caught) => setError((caught as Error).message));
   }, []);
+  // From Home's failed-Update notice, Settings opens at the Version (ticket 176), once it says
+  // how the last Update went; the scroll glides unless motion is reduced.
+  const known = version !== undefined || error !== undefined;
+  useEffect(() => {
+    if (!known || window.history.state?.section !== TO_VERSION.section) return;
+    document
+      .getElementById("version")
+      ?.closest("section")
+      ?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+  }, [known]);
   return (
     <SettingsSection id="version" step={step} title="Version" className="grid gap-1">
       {/* A page notice, since reading the version isn't something the Owner did (3.10). */}

@@ -188,6 +188,22 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
   }
 });
 
+test("a tap that changes page while the first load still fades away runs its transition, one TopBar shared", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings?tab=k-factory`);
+  // The first load's cover, fading away over the page with a TopBar of its own (issue 556).
+  const cover = page.locator('[inert] [data-slot="topbar"]');
+  await expect(cover).toHaveCount(1);
+  const seen = await oneTransition(page, async () => {
+    await page.getByRole("button", { name: "Show the design language" }).click();
+    await expect(page).toHaveURL(`${h.base}/settings/design`);
+  });
+  expect(seen.move).toBe("forward");
+  expect(seen.old.filter((name) => name === "topbar")).toEqual(["topbar"]);
+  expect(topBarStaysPut(seen)).toBe(true);
+});
+
 test("a Back taken while a page change is still starting lands where the address says", async ({
   page,
 }) => {
@@ -374,7 +390,8 @@ test("the fonts are preloaded, and each fallback takes its font's room", async (
       monoFallback: measure('"Monaspace Fallback"'),
     };
   });
-  expect(sizes.family).toMatch(/"Geist Variable", "Geist Fallback"/);
+  // Chromium quotes a family name with a space in it, WebKit doesn't: the same list either way.
+  expect(sizes.family.replaceAll('"', "")).toMatch(/^Geist Variable, Geist Fallback\b/);
   // Within 1% of the width: a proportional font's width ratio varies a little with the text.
   expect(Math.abs(sizes.geistFallback.width / sizes.geist.width - 1)).toBeLessThan(0.01);
   expect(Math.abs(sizes.geistFallback.height - sizes.geist.height)).toBeLessThanOrEqual(

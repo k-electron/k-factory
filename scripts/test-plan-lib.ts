@@ -14,8 +14,10 @@ export interface Plan {
   static: boolean;
   /** Unit tests: `some` names the files for `vitest related` (sources and tests alike). */
   unit: Selection;
-  /** Browser specs. */
+  /** Browser specs, on the Pixel 7 in Chromium and on desktop. */
   e2e: Selection;
+  /** The phone specs and Storyboard walks in WebKit on an iPhone (ticket 391). */
+  iphone: Selection;
   /** The check against the pinned Claude Code (ticket 412, ADR 0053). */
   claudeCode: boolean;
   /** Why, one line per changed file. */
@@ -64,6 +66,22 @@ export const CLAUDE_CODE_FILES = [
   "scripts/claude-code-check-lib.ts",
   ".github/workflows/ci.yml",
 ];
+
+/**
+ * The infrastructure that sets WebKit up as well (ticket 391): the Playwright config, the
+ * lockfile and package.json, which pin Playwright and so its WebKit, and the workflow. A change
+ * here runs the whole iPhone project; other infrastructure only walks the Storyboards there.
+ */
+export const WEBKIT_FILES = [
+  "playwright.config.ts",
+  "pnpm-lock.yaml",
+  "package.json",
+  ".github/workflows/ci.yml",
+];
+
+/** The specs the iPhone project runs (`playwright.config.ts`): phone specs and walks. */
+const IPHONE_SPEC = /^e2e\/(?:[^/]+-phone|storyboard-\d{2}-[a-z0-9-]+)\.spec\.ts$/;
+const WALK_SPEC = /^e2e\/storyboard-\d{2}-[a-z0-9-]+\.spec\.ts$/;
 
 const NONE: Selection = { kind: "none" };
 const ALL: Selection = { kind: "all" };
@@ -139,7 +157,16 @@ interface Need {
   allUnit?: boolean;
   unit?: string[];
   e2e?: Selection;
+  /** In WebKit on the iPhone; `walks` for the Storyboard walks, whichever there are. */
+  iphone?: Selection | "walks";
   reason: string;
+}
+
+/** Of `specs`, those the iPhone project runs. */
+function onIphone(specs: Selection): Selection {
+  if (specs.kind !== "some") return specs;
+  const files = specs.files.filter((file) => IPHONE_SPEC.test(file));
+  return files.length > 0 ? { kind: "some", files } : NONE;
 }
 
 /** A browser file's need: its specs, lint and typecheck, and only the repo readers naming it. */
@@ -148,6 +175,7 @@ function browserNeed(specs: Selection, why: string, readBy: string[]): Need {
     static: true,
     unit: readBy,
     e2e: specs,
+    iphone: onIphone(specs),
     reason: readBy.length > 0 ? `${why}, read by ${readBy.join(", ")}` : why,
   };
 }
@@ -168,7 +196,17 @@ function need(
       entry.endsWith("/") ? path.startsWith(entry) : path === entry,
     )
   )
-    return { everything: true, reason: `${path}: infrastructure, so everything runs` };
+    return WEBKIT_FILES.includes(path)
+      ? {
+          everything: true,
+          iphone: ALL,
+          reason: `${path}: infrastructure that sets up WebKit too, so everything runs, the iPhone's WebKit run whole`,
+        }
+      : {
+          everything: true,
+          iphone: "walks",
+          reason: `${path}: infrastructure, so everything runs`,
+        };
   if (path === "osv-scanner.toml")
     return { reason: `${path}: OSV-Scanner runs on every PR, no test suite` };
   if ((path.startsWith("src/") || path.startsWith("web/")) && deleted)
@@ -177,6 +215,7 @@ function need(
       readers: true,
       allUnit: true,
       e2e: ALL,
+      iphone: "walks",
       reason: `${path}: deleted app code, so every unit test and every browser test runs`,
     };
   if (path.startsWith("src/") || path.startsWith("web/"))
@@ -185,6 +224,7 @@ function need(
       readers: true,
       unit: [path],
       e2e: ALL,
+      iphone: "walks",
       reason: `${path}: the app: unit tests that import it, the repo readers, every browser test`,
     };
   if (/^test\/[^/]+\.test\.ts$/.test(path))
@@ -233,13 +273,14 @@ function need(
   }
   return {
     everything: true,
+    iphone: ALL,
     reason: `${path}: not known to the rules, so everything runs`,
   };
 }
 
 /** Every check, for `reason`. */
 export function everything(...reasons: string[]): Plan {
-  return { static: true, unit: ALL, e2e: ALL, claudeCode: true, reasons };
+  return { static: true, unit: ALL, e2e: ALL, iphone: ALL, claudeCode: true, reasons };
 }
 
 function union(a: Selection, b: Selection): Selection {
@@ -267,8 +308,20 @@ export function testPlan(
   const needs = changed.map((path) => need(path, sources, readers, gone.has(path)));
   const reasons = needs.map((each) => each.reason);
   const claudeCode = changed.some((path) => CLAUDE_CODE_FILES.includes(path));
+  const walks = Object.keys(sources.e2e)
+    .filter((path) => WALK_SPEC.test(path))
+    .sort();
+  const iphone = needs.reduce<Selection>((selection, each) => {
+    const wants =
+      each.iphone === "walks"
+        ? walks.length > 0
+          ? { kind: "some" as const, files: walks }
+          : NONE
+        : (each.iphone ?? NONE);
+    return union(selection, wants);
+  }, NONE);
   if (needs.some((each) => each.everything))
-    return { ...everything(...reasons), claudeCode };
+    return { ...everything(...reasons), iphone, claudeCode };
   const withReaders = needs.some((each) => each.readers);
   const unitFiles = [
     ...new Set([
@@ -287,19 +340,41 @@ export function testPlan(
       (selection, each) => union(selection, each.e2e ?? NONE),
       NONE,
     ),
+    iphone,
     claudeCode,
     reasons,
   };
 }
 
+/** The Playwright projects each browser job runs: together, every project. */
+const PROJECTS = { e2e: ["phone", "desktop"], iphone: ["iphone"] } as const;
+
+/** `pnpm test:e2e` on `selection`, in `projects` (every one when left out). */
+function browserCommand(
+  selection: Selection,
+  sharded: string[],
+  projects: readonly string[] = [],
+): string[] {
+  const command = [
+    "pnpm",
+    "test:e2e",
+    ...projects.map((project) => `--project=${project}`),
+    ...sharded,
+  ];
+  return selection.kind === "some"
+    ? [...command, "--pass-with-no-tests", ...selection.files]
+    : command;
+}
+
 /**
- * The command that runs `suite`'s part of `plan` in shard `shard` (`1/2`; the whole suite when
- * left out), or null when the suite has nothing to run. Everything is the command
- * `pnpm ci:local` runs too.
+ * The command that runs `suite`'s part of `plan` on GitHub in shard `shard` (`1/2`; the whole
+ * suite when left out), or null when the suite has nothing to run. Everything is the command
+ * `pnpm ci:local` runs too, the browser suite split by Playwright project between the e2e and
+ * iPhone jobs (ticket 391).
  */
 export function suiteCommand(
   plan: Plan,
-  suite: "unit" | "e2e",
+  suite: "unit" | "e2e" | "iphone",
   shard?: string,
 ): string[] | null {
   const selection = plan[suite];
@@ -318,9 +393,7 @@ export function suiteCommand(
           ...sharded,
           ...selection.files,
         ];
-  return selection.kind === "all"
-    ? ["pnpm", "test:e2e", ...sharded]
-    : ["pnpm", "test:e2e", ...sharded, "--pass-with-no-tests", ...selection.files];
+  return browserCommand(selection, sharded, PROJECTS[suite]);
 }
 
 /** One step of the local check. */
@@ -359,14 +432,13 @@ export function localRun(plan: Plan): LocalRun {
           ? `unit tests related to ${counted(plan.unit.files.length, "file", "files")}`
           : "every unit test",
     });
+  // Every project the checkout has, so in WebKit too where it is installed (ticket 391).
   if (plan.e2e.kind === "some") {
-    const command = suiteCommand(plan, "e2e");
-    if (command)
-      steps.push({
-        name: "browser",
-        command,
-        what: `${plan.e2e.files.length === 1 ? "browser spec" : "browser specs"} ${described(plan.e2e, "")}`,
-      });
+    steps.push({
+      name: "browser",
+      command: browserCommand(plan.e2e, []),
+      what: `${plan.e2e.files.length === 1 ? "browser spec" : "browser specs"} ${described(plan.e2e, "")}`,
+    });
   }
   return { steps, onGitHub: plan.e2e.kind === "all" ? ["every browser spec"] : [] };
 }
@@ -384,13 +456,13 @@ const MAX_E2E_SHARDS = 4;
 /** Picked specs per browser shard, so a handful runs in one and many spread out. */
 const SPECS_PER_SHARD = 10;
 
-/** The browser shards: four for every spec, one per ten picked specs, up to four. */
-function e2eShards(plan: Plan): string[] {
-  if (plan.e2e.kind === "none") return [];
+/** A browser job's shards: four for every spec, one per ten picked specs, up to four. */
+function browserShards(selection: Selection): string[] {
+  if (selection.kind === "none") return [];
   const count =
-    plan.e2e.kind === "all"
+    selection.kind === "all"
       ? MAX_E2E_SHARDS
-      : Math.min(MAX_E2E_SHARDS, Math.ceil(plan.e2e.files.length / SPECS_PER_SHARD));
+      : Math.min(MAX_E2E_SHARDS, Math.ceil(selection.files.length / SPECS_PER_SHARD));
   return Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
 }
 
@@ -400,7 +472,9 @@ export function githubOutputs(plan: Plan): Record<string, string> {
     static: String(plan.static),
     unit: String(plan.unit.kind !== "none"),
     e2e: String(plan.e2e.kind !== "none"),
-    "e2e-shards": JSON.stringify(e2eShards(plan)),
+    "e2e-shards": JSON.stringify(browserShards(plan.e2e)),
+    iphone: String(plan.iphone.kind !== "none"),
+    "iphone-shards": JSON.stringify(browserShards(plan.iphone)),
     "claude-code": String(plan.claudeCode),
   };
 }
@@ -424,6 +498,7 @@ export function planSummary(plan: Plan): string {
     `- Lint and typecheck: ${plan.static ? "run" : "skipped"}`,
     `- Unit: ${described(plan.unit, "every test", ", with the unit tests that import them")}`,
     `- Browser: ${described(plan.e2e, "every spec")}`,
+    `- iPhone (WebKit): ${described(plan.iphone, "every spec")}`,
     `- Pinned Claude Code: ${plan.claudeCode ? "run" : "skipped"}`,
     "",
     "Why:",

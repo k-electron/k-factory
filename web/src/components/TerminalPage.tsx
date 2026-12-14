@@ -20,6 +20,7 @@ import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
 import { useIsPhone } from "../hooks";
 import { PLAN_LINES } from "../meters";
 import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
+import { sessionNotice } from "../sessionNotice";
 import {
   chooseView,
   ideaOpenedHere,
@@ -174,20 +175,22 @@ export function TerminalPage({
       <HostButton
         className="pointer-coarse:h-11"
         onClick={() => void carrying.carryOn()}
-        disabled={carrying.busy}
+        busy={carrying.busy}
       >
         <RotateCcw /> Carry on
       </HostButton>
     </Callout>
   );
 
-  const sessionNoticeShows =
-    (session?.conversationNotFound && !lostSeen) ||
-    (exited && !ended) ||
-    ending?.kind === "stopped" ||
-    ended;
-  // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
-  const waitingNoticeShows = reading && waiting;
+  // One notice at a time, the most urgent first (ticket 174, design language 3.2).
+  const notice = sessionNotice({
+    stopped: ending?.kind === "stopped",
+    exited: exited && !ended,
+    ended,
+    conversationLost: !!session?.conversationNotFound && !lostSeen,
+    // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
+    waitingInReading: reading && waiting,
+  });
 
   const terminal = (
     <div
@@ -214,14 +217,9 @@ export function TerminalPage({
           // The light along the hairline means Running, as the Live dot's ripple does: it goes
           // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
           live={running && !session?.finished && session?.attention === null}
-          // One notice at a time (design language 3.2): this Session's own end outranks it,
-          // and so does the Waiting notice, since Waiting needs the Owner and Limited goes by
-          // itself.
-          notice={
-            sessionNoticeShows || waitingNoticeShows ? undefined : (
-              <LimitedNotice plan={state.plan} />
-            )
-          }
+          // One notice at a time (design language 3.2): every notice of the Session's own
+          // outranks Limited, since Limited goes by itself.
+          notice={notice ? undefined : <LimitedNotice plan={state.plan} />}
           actions={
             <>
               <ContextMeter reading={session?.context ?? null} plan={state.plan} />
@@ -243,7 +241,7 @@ export function TerminalPage({
           }
         />
       )}
-      {session?.conversationNotFound && !lostSeen ? (
+      {notice === "conversation-lost" ? (
         <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
           <CircleAlert />
           <AlertTitle>A new conversation</AlertTitle>
@@ -260,7 +258,7 @@ export function TerminalPage({
           </Button>
         </Alert>
       ) : null}
-      {exited && !ended ? (
+      {notice === "exited" ? (
         <Alert className="m-2 w-auto">
           <RotateCcw />
           <AlertTitle>Claude Code has exited</AlertTitle>
@@ -272,7 +270,7 @@ export function TerminalPage({
               <HostButton
                 variant="outline"
                 className="pointer-coarse:h-11"
-                disabled={closing.busy}
+                busy={closing.busy}
                 onClick={async () => {
                   if (await closing.run(() => api.stopSession(sessionId))) back();
                 }}
@@ -283,16 +281,16 @@ export function TerminalPage({
           </AlertDescription>
         </Alert>
       ) : null}
-      {ending?.kind === "stopped" ? (
+      {notice === "stopped" ? (
         <Alert className="m-2 w-auto">
           <RotateCcw />
           <AlertTitle>This Session stopped</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-2">
-            {endingWords(ending)}
+            {ending ? endingWords(ending) : null}
             {carryOnButton}
           </AlertDescription>
         </Alert>
-      ) : ended ? (
+      ) : notice === "ended" ? (
         <Alert className="m-2 w-auto">
           <Square />
           <AlertTitle>This Session has ended</AlertTitle>
@@ -313,7 +311,10 @@ export function TerminalPage({
               <Suspense fallback={null}>
                 <ReadingView source={transcript} latest={goToLatest} />
               </Suspense>
-              <WaitingNotice waiting={waiting} onAnswer={() => switchView("terminal")} />
+              <WaitingNotice
+                waiting={notice === "waiting"}
+                onAnswer={() => switchView("terminal")}
+              />
             </div>
             <ComposeField
               sessionId={sessionId}

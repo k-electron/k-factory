@@ -39,7 +39,7 @@ const seenSince = (page: Page) =>
   page.evaluate(() => (window as unknown as { seen: string[] }).seen.splice(0));
 
 async function deleteFromSettings(page: Page, id: string): Promise<void> {
-  const settings = page.getByRole("dialog", { name: "Workspace settings" });
+  const settings = page.getByRole("dialog").filter({ hasText: "Workspace settings" });
   await expect(settings).toBeVisible();
   await untilSheetRests(page);
   await settings.getByRole("button", { name: "Delete Workspace" }).click();

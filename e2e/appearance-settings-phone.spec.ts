@@ -32,7 +32,7 @@ async function anotherDevice(browser: Browser, scheme: "light" | "dark") {
   });
   const page = await context.newPage();
   await page.goto(`${h.base}/settings?tab=k-factory`);
-  await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
+  await expect(appearance(page)).toBeVisible();
   return { page, close: () => context.close() };
 }
 

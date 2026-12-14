@@ -50,7 +50,7 @@ export function DeleteIdea({ idea }: { idea: Idea }) {
           <Callout error={deleting.error}>
             <HostDialogAction
               variant="destructive"
-              disabled={deleting.busy}
+              busy={deleting.busy}
               onClick={async (event) => {
                 event.preventDefault();
                 if (await deleting.run(() => api.deleteIdea(idea.id))) asking.leave();
