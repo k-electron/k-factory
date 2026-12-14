@@ -56,3 +56,12 @@ redrew the Idea sheet, Routes and start pictures. The branch and worktree go wit
   moved, not only for the control that was renamed.
 
 **Order:** #254 leaves the order; #359 is first.
+
+**What the gate found**
+
+- iPhone: "Done is offered at any Stage" timed out with Move to's list still open. The spec
+  pressed Escape after clicking Move to; WebKit moves focus into the list's filter a frame after
+  the list draws, and an Escape before then is lost, as in issue 538. The spec now waits for the
+  filter's focus first. On a phone there is no Escape key, so the Owner never meets this.
+- iPhone: the Idea sheet's top-edge test failed again (issue 540, second sighting), on a sheet in
+  the Idea queue; see that issue.

@@ -100,6 +100,13 @@ test("Done is offered at any Stage, but not in the Idea queue", async ({ page })
   await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await expect(page.getByRole("option", { name: "Grill" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Done" })).toHaveCount(0);
+  // Keys go to the list once its filter has focus. WebKit moves focus there a frame after the
+  // list draws, and an Escape pressed before then is lost (issue 538).
+  await expect(
+    page
+      .getByRole("dialog", { name: "Places to move the Idea to" })
+      .getByRole("combobox", { name: "Filter" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Close" }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
