@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { worldOf } from "./storyboard-world.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 434 (Storyboard 20, step 1 from a Session page): the Session page's TopBar gains More,
@@ -117,7 +118,9 @@ test("More's menu floats at shadow-floating, and its rows and button are 44 px o
 }) => {
   const { session } = await sessionInAlpha(page);
   await page.goto(`${h.base}/s/${session}`);
-  expect((await more(page).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await more(page).boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   await more(page).click();
   const menu = page.getByRole("menu");
   await expect(menu).toHaveClass(/shadow-floating/);
@@ -128,7 +131,7 @@ test("More's menu floats at shadow-floating, and its rows and button are 44 px o
   // Its laid-out height: under the popper's transform its box reads 43.999996 on a phone's 2.625
   // pixel ratio from float rounding alone.
   const rowHeight = await addRow(page).evaluate((row) => getComputedStyle(row).height);
-  expect(Number.parseFloat(rowHeight)).toBeGreaterThanOrEqual(44);
+  expect(tapLength(Number.parseFloat(rowHeight))).toBeGreaterThanOrEqual(TAP_TARGET);
 });
 
 test("a tap outside closes More and changes nothing, and the page answers taps after the capture", async ({

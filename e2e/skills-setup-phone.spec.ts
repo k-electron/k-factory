@@ -6,6 +6,7 @@ import { pickFolder } from "./folders.ts";
 import { hostNotice } from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 200: a Workspace that hasn't had Matt's skills set up offers it, as a page notice at
@@ -104,7 +105,9 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   // Thumb-sized targets on a phone (design language 1.4).
   for (const name of ["Set up", "Not now"]) {
     const button = offer(page).getByRole("button", { name, exact: true });
-    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(tapLength((await button.boundingBox())?.height)).toBeGreaterThanOrEqual(
+      TAP_TARGET,
+    );
   }
 
   await offer(page).getByRole("button", { name: "Set up", exact: true }).click();
@@ -126,7 +129,9 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   await expect(running(page).getByRole("button", { name: "Not now" })).toHaveCount(0);
   const open = running(page).getByRole("button", { name: "Open Session", exact: true });
   await expect(open).toHaveAttribute("data-variant", "outline");
-  expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await open.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   // Add Idea is the board's one default again once the offer is answered.
   expect(await defaultButtons(page)).toEqual(["Add Idea"]);
   await open.click();

@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { type Motion, outsideTheRule, recorded, recordMotion } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 236: a fold the Owner opens or closes in the Reading view keeps its line under the
@@ -243,5 +244,5 @@ test("with reduced motion, closing a fold at the end only fades", async ({ page 
 test("a fold's line is a 44 px row on a coarse pointer", async ({ page }) => {
   await openAtToolsTurn(page);
   const box = await gitStatus(page).boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height ?? 0)).toBeGreaterThanOrEqual(TAP_TARGET);
 });
