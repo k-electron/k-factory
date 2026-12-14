@@ -305,6 +305,13 @@ function IdeaDetails({
   const first = SECTION_STEPS.find((name) => present[name]);
   const separator = (name: Section) =>
     name === first ? null : <Separator {...riseOf(name)} />;
+  // On GitHub, in whichever of its two places the Idea takes it.
+  const onGitHub = (name: "github" | "githubUnderFields") => (
+    <>
+      {separator(name)}
+      <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} {...riseOf(name)} />
+    </>
+  );
 
   return (
     <>
@@ -362,12 +369,7 @@ function IdeaDetails({
             </div>
           </>
         ) : null}
-        {present.github ? (
-          <>
-            {separator("github")}
-            <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} {...riseOf("github")} />
-          </>
-        ) : null}
+        {present.github ? onGitHub("github") : null}
         {separator("moves")}
         <IdeaMoves
           rise={riseOf("moves")}
@@ -407,16 +409,7 @@ function IdeaDetails({
             />
           ) : null}
         </IdeaFields>
-        {present.githubUnderFields ? (
-          <>
-            {separator("githubUnderFields")}
-            <OnGitHub
-              idea={idea}
-              issuesUrl={workspace.issuesUrl}
-              {...riseOf("githubUnderFields")}
-            />
-          </>
-        ) : null}
+        {present.githubUnderFields ? onGitHub("githubUnderFields") : null}
         {present.decision ? (
           <>
             {separator("decision")}
