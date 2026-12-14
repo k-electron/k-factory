@@ -21,6 +21,7 @@ import { TerminalPage } from "./components/TerminalPage";
 import { TopBar } from "./components/TopBar";
 import { WorkspacePage } from "./components/WorkspacePage";
 import { forgetComposeDraftsOfMissing } from "./composeDraft";
+import { forgetDecisionDraftsOfMissing } from "./decisionDraft";
 import { forgetDoneOpenOfMissing } from "./doneOpen";
 import { forgetEmptyFlowsOpenOfMissing } from "./emptyFlowsOpen";
 import { forgetHeldEditsOfMissing, saveHeldEdits } from "./heldEdits";
@@ -38,6 +39,7 @@ export function App() {
   const route = useRoute();
   useForgetGoneSessions(state, route);
   useForgetGoneWorkspaces(state);
+  useForgetGoneIdeas(state);
   useSaveHeldEdits(state, host.lost);
   // One title for every place, counting what needs the Owner (ticket 453).
   const title = pageTitle(route, state);
@@ -238,6 +240,14 @@ function useForgetGoneWorkspaces(state: AppState | undefined): void {
     forgetEmptyFlowsOpenOfMissing(present);
     forgetQueueOpenOfMissing(present);
   }, [workspaces, flows]);
+}
+
+/** Drops the decision drafts of Ideas that have gone, whatever page is open (ticket 255). */
+function useForgetGoneIdeas(state: AppState | undefined): void {
+  const ideas = state?.ideas;
+  useEffect(() => {
+    if (ideas) forgetDecisionDraftsOfMissing(new Set(ideas.map((idea) => idea.id)));
+  }, [ideas]);
 }
 
 /**
