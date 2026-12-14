@@ -375,6 +375,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       iphone: "true",
       "iphone-shards": '["1/4","2/4","3/4","4/4"]',
       "claude-code": "true",
+      host: "true",
     });
     expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
       static: "true",
@@ -384,6 +385,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       iphone: "false",
       "iphone-shards": "[]",
       "claude-code": "false",
+      host: "false",
     });
     expect(githubOutputs(testPlan(["README.md"], SOURCES))).toEqual({
       static: "false",
@@ -393,7 +395,40 @@ describe("the blast-radius plan (ticket 311)", () => {
       iphone: "false",
       "iphone-shards": "[]",
       "claude-code": "false",
+      host: "false",
     });
+  });
+
+  test("the run on a macOS Host runs only when a change could move install, update or uninstall (ticket 389)", () => {
+    const picks = (files: string[] | null) => testPlan(files, SOURCES).host;
+    for (const file of [
+      "scripts/cli.ts",
+      "scripts/install-lib.ts",
+      "scripts/update-lib.ts",
+      "scripts/tailscale-serve.ts",
+      "scripts/bootstrap.sh",
+      "scripts/k-factory",
+      "scripts/ci-macos-host.sh",
+      "test/fixtures/host/tailscale",
+      "src/server/main.ts",
+      "src/server/snapshots.ts",
+      "docs/setup.md",
+      "pnpm-lock.yaml",
+      ".github/workflows/ci.yml",
+    ])
+      expect(picks([file]), file).toBe(true);
+    expect(picks(["scripts/test-plan.ts"])).toBe(false);
+    expect(picks(["README.md"])).toBe(false);
+    expect(picks(["web/src/App.tsx"])).toBe(false);
+    expect(picks(null)).toBe(true);
+    expect(picks([])).toBe(true);
+    expect(everything("a push run checks everything").host).toBe(true);
+    expect(planSummary(testPlan(["scripts/cli.ts"], SOURCES))).toContain(
+      "- macOS Host: run",
+    );
+    expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
+      "- macOS Host: skipped",
+    );
   });
 
   test("the check against the pinned Claude Code runs only when a change could move it (ticket 412)", () => {
@@ -461,6 +496,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "- Browser: e2e/drag.spec.ts",
         "- iPhone (WebKit): none",
         "- Pinned Claude Code: skipped",
+        "- macOS Host: skipped",
         "",
         "Why:",
         "",
@@ -470,7 +506,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       ].join("\n"),
     );
     expect(planSummary(testPlan(null, SOURCES))).toContain(
-      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- iPhone (WebKit): every spec\n- Pinned Claude Code: run\n",
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- iPhone (WebKit): every spec\n- Pinned Claude Code: run\n- macOS Host: run\n",
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
       "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- iPhone (WebKit): none\n- Pinned Claude Code: skipped\n",
