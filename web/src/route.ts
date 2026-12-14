@@ -1,6 +1,6 @@
 /** Where the app is: the URL is the one record, so the back button and reloads just work. */
 import { type MouseEvent, useSyncExternalStore } from "react";
-import { changePage, type Step } from "./pageTransition.ts";
+import { changePage, changeSheet, type Step } from "./pageTransition.ts";
 
 /** The two views of a Session (ticket 141). */
 export type SessionView = "reading" | "terminal";
@@ -133,6 +133,19 @@ const LEVEL: Record<Route["page"], number> = {
  */
 export function stepBetween(from: Route, to: Route): Step {
   return LEVEL[to.page] < LEVEL[from.page] ? "back" : "forward";
+}
+
+/**
+ * The way the open Idea sheet's content goes where `to` shows another thing in its place
+ * (ticket 468, ADR 0033): into Recover forward and out of it back; from one Idea's sheet to
+ * another's, as a child's from its parent's, the way history went. Nothing where the sheet opens,
+ * closes or stays as it is.
+ */
+export function sheetStep(from: Route, to: Route, step: Step): Step | undefined {
+  if (from.page !== "workspace" || to.page !== "workspace") return undefined;
+  if (!from.ideaId || !to.ideaId || from.settings || to.settings) return undefined;
+  if (from.pane !== to.pane) return to.pane === "recover" ? "forward" : "back";
+  return from.ideaId !== to.ideaId ? step : undefined;
 }
 
 /** The place in this tab's history an entry holds, which says which way the phone's Back went. */
@@ -284,10 +297,14 @@ function tellPopState(event: PopStateEvent): void {
     current = addressed;
     for (const listener of listeners) listener();
   };
-  // A sheet or a pane over the same page moves by itself; a swipe back the browser animated
-  // has already shown the page coming (design language 1.6, rule 5).
-  if (pageOf(addressed) === pageOf(from) || event.hasUAVisualTransition) apply();
-  else changePage(apply, step, mine?.idea);
+  // A sheet or a pane over the same page moves by itself, and what a sheet shows in its place
+  // slides inside it; a swipe back the browser animated has already shown the page coming
+  // (design language 1.6, rule 5).
+  const inSheet = sheetStep(from, addressed, step);
+  if (event.hasUAVisualTransition) apply();
+  else if (pageOf(addressed) !== pageOf(from)) changePage(apply, step, mine?.idea);
+  else if (inSheet) changeSheet(apply, inSheet);
+  else apply();
   then?.();
 }
 

@@ -111,3 +111,71 @@ export function crossFadePage(apply: () => void): void {
   const fade = document.startViewTransition(() => flushSync(apply));
   void fade.finished.catch(() => {}).finally(() => root.removeAttribute(FADING));
 }
+
+/** On the page's root while a view change inside a sheet runs, saying which way it goes. */
+const SHEET_MOVING = "data-sheet-move";
+
+/** The names a view change inside a sheet shares: its scrolling body, title and Close. */
+const SHEET_PANE = "sheet-pane";
+const SHEET_TITLE = "sheet-title";
+const SHEET_CLOSE = "sheet-close";
+
+/** The view change inside a sheet running now, so one that ends late leaves a newer one be. */
+let runningInSheet: ViewTransition | undefined;
+
+/**
+ * Changes what the open sheet shows with `apply`, as a view change inside it (ticket 468, design
+ * language 1.6 rule 5, ADR 0033): a Child Idea's sheet in its parent's place, or Recover in the
+ * Idea's details'. The sheet stays put, its Close too, and the page behind it is never captured;
+ * the outgoing content slides out `step`'s way at `close` and the incoming slides in at `open`,
+ * starting at its top, while the header's title, where it shows, is carried rather than slid.
+ * Under reduced motion the content and its title only fade (rule 8). Where no sheet is open or the browser has
+ * no View Transitions, it just changes.
+ */
+export function changeSheet(apply: () => void, step: Step): void {
+  const body = lastShown('[data-slot="sheet-scroll"]');
+  if (!document.startViewTransition || document.visibilityState === "hidden" || !body) {
+    apply();
+    return;
+  }
+  const root = document.documentElement;
+  root.setAttribute(SHEET_MOVING, step);
+  const close = body.parentElement?.querySelector<HTMLElement>(":scope > button") ?? null;
+  const named = new Set<HTMLElement>();
+  const name = (element: HTMLElement | null, as: string) => {
+    if (!element) return;
+    element.style.viewTransitionName = as;
+    named.add(element);
+  };
+  name(body, SHEET_PANE);
+  name(close, SHEET_CLOSE);
+  // Under reduced motion nothing crosses the screen, so the title fades with the content.
+  const titled = reducedMotion() ? null : titleShown(body);
+  name(titled, SHEET_TITLE);
+  const change = document.startViewTransition(() => {
+    // The old content is captured by now; its title leaves with it.
+    if (titled) titled.style.viewTransitionName = "";
+    flushSync(apply);
+    body.scrollTop = 0;
+    // The title is shared only where it showed on both sides.
+    if (titled) name(titleShown(body), SHEET_TITLE);
+  });
+  runningInSheet = change;
+  void change.finished
+    .catch(() => {})
+    .finally(() => {
+      for (const element of named) element.style.viewTransitionName = "";
+      if (runningInSheet !== change) return;
+      runningInSheet = undefined;
+      root.removeAttribute(SHEET_MOVING);
+    });
+}
+
+/** The sheet's title, where the whole of it shows in the sheet's scrolling `body`. */
+function titleShown(body: HTMLElement): HTMLElement | null {
+  const title = body.querySelector<HTMLElement>('[data-slot="sheet-title"]');
+  if (!title) return null;
+  const inside = body.getBoundingClientRect();
+  const at = title.getBoundingClientRect();
+  return at.top >= inside.top && at.bottom <= inside.bottom ? title : null;
+}
