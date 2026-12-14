@@ -148,13 +148,15 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
       "forward",
       async () => {
         await page.getByRole("button", { name: "Settings" }).click();
-        await expect(page).toHaveURL(`${h.base}/settings`);
+        await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
       },
       "into Settings",
     ],
     [
       "forward",
       async () => {
+        // The Design page's way in is on the k-factory tab, a step within Settings (ticket 359).
+        await page.getByRole("tab", { name: "k-factory" }).click();
         await page.getByRole("button", { name: "Show the design language" }).click();
         await expect(page).toHaveURL(`${h.base}/settings/design`);
       },
@@ -164,7 +166,7 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
       "back",
       async () => {
         await page.getByRole("button", { name: "Back" }).click();
-        await expect(page).toHaveURL(`${h.base}/settings`);
+        await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
       },
       "Up to Settings",
     ],
