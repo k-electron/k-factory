@@ -10,15 +10,21 @@
  *   .cache/        the last read of each issue's sub-issues and blocked-by links
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 /** The clone these scripts run from. */
 export const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
 
-/** The dashboard's data folder. */
-export function dataDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.KF_ROADMAP_DIR
-    ? resolve(env.KF_ROADMAP_DIR)
+/**
+ * The dashboard's data folder: `KF_ROADMAP_DIR`, else the one `pnpm roadmap install` was given
+ * (kept in `~/.kf-box`, so the hooks and the watcher write there too), else this clone's own.
+ */
+export function dataDir(env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
+  if (env.KF_ROADMAP_DIR) return resolve(env.KF_ROADMAP_DIR);
+  const saved = load<{ dir?: unknown }>(join(home, ".kf-box"), {}).dir;
+  return typeof saved === "string" && saved
+    ? resolve(saved)
     : join(REPO_ROOT, ".data", "roadmap");
 }
 
