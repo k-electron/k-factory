@@ -160,7 +160,7 @@ function Places() {
             </DialogHeader>
             <Field>
               <FieldLabel htmlFor="design-dialog-name">Name</FieldLabel>
-              <Input id="design-dialog-name" placeholder="Its name" />
+              <Input id="design-dialog-name" placeholder="Security review" />
             </Field>
             <DialogFooter>
               <DialogClose asChild>

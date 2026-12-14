@@ -107,7 +107,7 @@ export function ComposeField({
       ) : waiting ? (
         <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
       ) : lineStarted ? (
-        <FieldNote>What you typed in the terminal will join this message.</FieldNote>
+        <FieldNote>What you typed in the Terminal view will join this message.</FieldNote>
       ) : null}
     </form>
   );

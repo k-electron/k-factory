@@ -7,8 +7,7 @@ be lost, so each step says what it keeps. The words in bold are defined in the
 ## Stop or close a Session
 
 - **From the Idea's sheet:** its latest Session's row, at the top, has a square button:
-  **Stop Session** while it runs, **Close Session** once Claude Code has exited. Either ends it
-  on purpose, and it reads **Closed**.
+  **Close Session**, running or not. It ends it on purpose, and it reads **Closed**.
 - **From the Session's page,** running or not: tap **⋯** (More) at the top right, then
   **Close Session** at the menu's foot. It asks nothing, since Carry on undoes it. Once Claude
   Code has exited or the Session has stopped, its notice offers **Close Session** too. Either
@@ -25,8 +24,8 @@ To redirect a running Session rather than end it, type to it: see [Answer](answe
 A Session is **Exited** when Claude Code ended by itself, and **Stopped** when tmux or the Host
 went away, after a restart for one.
 
-1. Its page and its row at the top of the Idea's sheet say which, and why: an exit code, or that its terminal is gone
-   and its conversation kept. The page shows one notice at a time, the most urgent first: the
+1. Its page and its row at the top of the Idea's sheet say which, and why: an exit code, or that tmux or the Host went
+   away and its conversation is kept. The page shows one notice at a time, the most urgent first: the
    Session's end, then a lost conversation, then Waiting's. The next shows once you deal with
    the one before.
 2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
@@ -38,8 +37,9 @@ went away, after a restart for one.
    Carried on from its own page, the new Session's page takes the old one's place, so the
    phone's Back never returns to the closed Session.
 
-A Session closed from somewhere else, such as another Device, says **This Session has ended**
-on its page; its **Carry on** goes on in the same conversation in a new Session.
+A Session closed from somewhere else, such as another Device, says **This Session was closed**
+on its page; its **Carry on** goes on in the same conversation in a new Session, and **its
+Idea** opens the Idea's sheet.
 
 ## Recover an Idea's work
 

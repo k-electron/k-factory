@@ -1,6 +1,6 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
 import type { NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
-import { ago } from "./ago.ts";
+import { timeWords } from "./ago.ts";
 
 export interface GithubStatus {
   text: string;
@@ -11,13 +11,15 @@ export interface GithubStatus {
 export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatus {
   if (workspace.localOnly) {
     return {
-      text: "No GitHub repo: this Workspace's state stays on your Mac",
+      text: "No GitHub repo: this Workspace's state stays on the Host",
       kind: "local",
     };
   }
   if (workspace.syncError) {
     const last =
-      workspace.syncedAt === null ? "" : `. Last read ${ago(workspace.syncedAt, now)}`;
+      workspace.syncedAt === null
+        ? ""
+        : `. Last read ${timeWords(workspace.syncedAt, now)}`;
     return {
       text: `Couldn't read GitHub: ${workspace.syncError}${last}`,
       kind: "trouble",
@@ -25,7 +27,7 @@ export function githubStatus(workspace: WorkspaceSync, now: number): GithubStatu
   }
   if (workspace.syncedAt === null)
     return { text: "Not read from GitHub yet", kind: "read" };
-  return { text: `Read GitHub ${ago(workspace.syncedAt, now)}`, kind: "read" };
+  return { text: `Read GitHub ${timeWords(workspace.syncedAt, now)}`, kind: "read" };
 }
 
 /**

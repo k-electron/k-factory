@@ -60,6 +60,8 @@ export interface TranscriptPages {
   earlier: "idle" | "loading" | "failed";
   /** Fetches the page before the turns and adds it above, unless it is on its way already. */
   loadEarlier: () => void;
+  /** Asks for the latest page again, after it didn't load (ticket 184). */
+  retry: () => void;
 }
 
 interface Fetched {
@@ -230,6 +232,11 @@ export function useTranscriptPages(source: TranscriptSource): TranscriptPages {
     source.page(before).then(add, () => add(undefined));
   }, [source, before, reloads, fetchLatest]);
 
+  const retry = useCallback(() => {
+    setFetched((shown) => ({ ...LOADING, reloads: shown.reloads }));
+    fetchLatest(live.current.reloads);
+  }, [fetchLatest]);
+
   return {
     status: fetched.status,
     turns: fetched.turns,
@@ -238,5 +245,6 @@ export function useTranscriptPages(source: TranscriptSource): TranscriptPages {
     atStart: fetched.before === null,
     earlier: fetched.earlier,
     loadEarlier,
+    retry,
   };
 }

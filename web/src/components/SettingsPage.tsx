@@ -350,7 +350,7 @@ function AddStageForm() {
             <Callout error={adding.error}>
               <Input
                 id="new-stage"
-                placeholder="Its name"
+                placeholder="Security review"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />

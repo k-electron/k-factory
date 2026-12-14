@@ -97,7 +97,7 @@ export function SessionRow({
                 variant="ghost"
                 size="icon"
                 className="pointer-coarse:size-11"
-                aria-label={state === "running" ? "Stop Session" : "Close Session"}
+                aria-label="Close Session"
                 busy={stopping.busy}
                 onClick={() => void stopping.run(() => api.stopSession(session.id))}
               >

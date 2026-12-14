@@ -62,6 +62,6 @@ test("the History lists Moves and Session opens in order, and another Device see
   await expect(
     page
       .getByRole("region", { name: "Session", exact: true })
-      .getByRole("button", { name: "Stop Session" }),
+      .getByRole("button", { name: "Close Session" }),
   ).toBeVisible();
 });

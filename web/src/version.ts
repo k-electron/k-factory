@@ -1,6 +1,6 @@
 /** The Version card's words in Settings (#8). */
 import type { RunningCommit, UpdateRecord } from "../../src/shared/api.ts";
-import { ago } from "./ago.ts";
+import { timeWords } from "./ago.ts";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const DAY_AND_YEAR = new Intl.DateTimeFormat("en-GB", {
@@ -20,7 +20,7 @@ export function runningWords(running: RunningCommit | null, now: number): string
 
 export function lastUpdateWords(record: UpdateRecord | null, now: number): string {
   if (!record) return "No update has run on this Host yet";
-  const when = ago(record.at, now);
+  const when = timeWords(record.at, now);
   switch (record.outcome) {
     case "up-to-date":
       return `Up to date, checked ${when}`;
