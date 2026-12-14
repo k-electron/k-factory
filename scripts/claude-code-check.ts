@@ -10,8 +10,9 @@
 //   Code's `error: unknown option`, and the made-up flag must be refused;
 // - searches the installed program for each settings key, hook event, matcher and variable on
 //   the list, and for a made-up name, which must be missing;
-// - installs Matt Pocock's plugin with the pinned Claude Code and looks for each Stage skill,
-//   and for a made-up one, which must be missing.
+// - installs Matt Pocock's plugin with the pinned Claude Code and looks for each skill a Stage,
+//   k-factory's own development or Skills setup uses (ticket 528), and for a made-up one, which
+//   must be missing.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -30,6 +31,7 @@ import {
   CLAUDE_CODE_INPUTS,
   CLAUDE_CODE_PACKAGE,
   CLAUDE_CODE_VERSION,
+  PLUGIN_SKILLS,
   SKILLS_PLUGIN,
   versionOf,
 } from "../src/server/claude-code.ts";
@@ -205,7 +207,7 @@ show(
   40,
 );
 const skills = skillsIn(SKILLS_PLUGIN, skillFiles);
-for (const skill of [...CLAUDE_CODE_INPUTS.skills, MADE_UP.skill]) {
+for (const skill of [...PLUGIN_SKILLS, MADE_UP.skill]) {
   const madeUp = skill === MADE_UP.skill;
   results.push({
     what: `${madeUp ? "the made-up skill" : "skill"} /${skill}`,
