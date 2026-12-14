@@ -1,4 +1,4 @@
-/** Whose turn a running Session is on, in motion and in words (#354, ADR 0059). */
+/** Whose turn a running Session is on, in motion and in words (ticket 354, ADR 0059). */
 import type { Session } from "../../src/shared/api.ts";
 
 /**

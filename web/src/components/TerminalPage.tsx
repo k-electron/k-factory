@@ -279,7 +279,7 @@ export function TerminalPage({
           }
           // The light along the hairline means Working, as the Live dot's ripple does: it goes
           // as the turn is handed back, or the Session waits, rings, is Finished, exits or is
-          // stopped (ticket 244, #354).
+          // stopped (tickets 244 and 354).
           live={isWorking(session)}
           // One notice at a time (design language 3.2): every notice of the Session's own
           // outranks Limited, since Limited goes by itself.

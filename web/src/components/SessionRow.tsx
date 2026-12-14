@@ -106,7 +106,7 @@ export function SessionRow({
                 <Square />
               </HostButton>
             </Callout>
-            {/* The sheet's one default Button while Claude Code works or Waits (#354). */}
+            {/* The sheet's one default Button while Claude Code works or Waits (ticket 354). */}
             <Button
               variant={sessionLeads(session) ? "default" : "outline"}
               className="pointer-coarse:h-11"
@@ -137,7 +137,7 @@ export function plainOf(text: string): string {
 }
 
 /**
- * "Working" or "Your turn" beside a running Session's badges (#354). Both words' room is kept
+ * "Working" or "Your turn" beside a running Session's badges (ticket 354). Both words' room is kept
  * whichever shows, so the row never moves as they change.
  */
 function TurnWords({ session }: { session: Session }) {
