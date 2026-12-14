@@ -38,7 +38,8 @@ Workspace.
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
 
 The sheet has one blue button: its Session's **Answer** or **Open Session** while Claude Code
-waits for you or works on a turn, else the first Route. To open a Session by hand, with Fresh or
+waits for you or works on a turn, **Start Session** at a Stage where the Idea has had no Session
+yet, else the first Route. To open a Session by hand, with Fresh or
 Continue picked yourself, open **Open a Session at {Stage}…** further down the sheet; this
 device keeps it open once you have.
 
