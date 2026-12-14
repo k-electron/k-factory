@@ -848,7 +848,7 @@ function SessionItem({
   stages: AppState["stages"];
 }) {
   const state = session?.state ?? "stopped";
-  const carrying = useCarryOn(session?.id ?? "");
+  const carrying = useCarryOn(session?.id ?? "", { ideaId: session?.ideaId });
   const stopping = useAction();
   const why =
     newest && session?.ending && canCarryOn(session.ending)

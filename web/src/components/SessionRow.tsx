@@ -40,7 +40,7 @@ export function SessionRow({
   style?: CSSProperties;
 }) {
   const reply = useLatestReply(session);
-  const carrying = useCarryOn(session.id);
+  const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
   const stopping = useAction();
   const { state } = session;
   const why =

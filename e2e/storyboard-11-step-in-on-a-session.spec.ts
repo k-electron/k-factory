@@ -118,15 +118,16 @@ walkStoryboard({
       primary: { role: "button", name: "Carry on" },
     },
     {
+      // In the Terminal view, where the Prompt is typed: the key row's Enter sends it.
       name: "Carried on, its Prompt typed",
-      shows: { role: "heading", name: "Export to CSV", level: 1 },
-      primary: { role: "button", name: "Send" },
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
       next: { role: "button", name: "Enter" },
     },
     {
       name: "Carried on",
-      shows: { role: "heading", name: "Export to CSV", level: 1 },
-      primary: { role: "button", name: "Send" },
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
     },
   ],
 });
