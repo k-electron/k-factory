@@ -6,6 +6,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { IssueSummary, PullRequest, Ticket } from "../shared/api.ts";
+import { issuesPage } from "../shared/issue-link.ts";
 import { type Label, STAGE_PREFIX } from "./stage-label.ts";
 import { subIssueKind } from "./wayfinder.ts";
 
@@ -50,7 +51,14 @@ export interface GitHubIssue {
  * A read of the Issues labelled `idea` in a repo: all of them, `unchanged` when GitHub says
  * nothing changed since the last full read of that folder, or why they couldn't be read.
  */
-export type IdeaIssues = { issues: GitHubIssue[] } | { unchanged: true } | GhError;
+export type IdeaIssues =
+  | {
+      issues: GitHubIssue[];
+      /** Where the repo's Issues are on GitHub, from the first one read; absent with none. */
+      issuesUrl?: string;
+    }
+  | { unchanged: true }
+  | GhError;
 
 /** Why gh couldn't do something; `noRepo` when the folder has no GitHub repo to do it in. */
 export interface GhError {
@@ -308,6 +316,7 @@ export class GitHub {
    */
   async readIdeaIssues(folder: string): Promise<IdeaIssues> {
     const issues: GitHubIssue[] = [];
+    let issuesUrl: string | undefined;
     let etag: string | undefined;
     for (let page = 1; ; page++) {
       const known = page === 1 ? this.etags.get(folder) : undefined;
@@ -325,12 +334,13 @@ export class GitHub {
       if (response.status === 304) return { unchanged: true };
       if (page === 1) etag = response.headers.get("etag");
       const read = JSON.parse(response.body) as RestIssue[];
+      issuesUrl ??= read.map((issue) => issuesPage(issue.html_url)).find(Boolean);
       issues.push(...read.filter((issue) => !issue.pull_request).map(fromRest));
       if (read.length < PAGE) break;
     }
     if (etag) this.etags.set(folder, etag);
     else this.etags.delete(folder);
-    return { issues };
+    return issuesUrl ? { issues, issuesUrl } : { issues };
   }
 
   /**

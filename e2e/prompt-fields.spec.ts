@@ -46,11 +46,20 @@ async function openIdea(page: Page) {
     await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
   ).body.id;
   await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Dark mode" });
+  // With its Issue opened, so the sheet shows the Issue's row, its field behind Change.
+  await expect.poll(async () => (await h.state()).ideas[0]?.issue).toBeTruthy();
   await page.goto(`${h.base}/w/${ws}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
   return sheet;
+}
+
+/** The sheet's field by its label; the Issue's opens with Change (ticket 256). */
+async function sheetField(sheet: Locator, label: string): Promise<Locator> {
+  if (label === "Issue")
+    await sheet.getByRole("button", { name: "Change the Issue" }).click();
+  return sheet.getByLabel(label, { exact: true });
 }
 
 test("on a phone, a Stage's Prompt and Return Prompt are typed at 16 px in the code font, so the page doesn't zoom", async ({
@@ -99,7 +108,7 @@ test("on a phone turned sideways, past the wide-screen width, every field still 
   }
   const sheet = await openIdea(page);
   for (const label of ["Title", "Notes", "Issue"]) {
-    const field = sheet.getByLabel(label, { exact: true });
+    const field = await sheetField(sheet, label);
     expect(await fontSize(field), label).toBeGreaterThanOrEqual(16);
   }
 });
@@ -119,6 +128,6 @@ test("on a wide screen with a mouse, a Prompt is in the Code style, 13 px, and o
   expect(await fontSize(editor.getByLabel("Name", { exact: true }))).toBe(16);
   const sheet = await openIdea(page);
   for (const label of ["Title", "Notes", "Issue"]) {
-    expect(await fontSize(sheet.getByLabel(label, { exact: true })), label).toBe(16);
+    expect(await fontSize(await sheetField(sheet, label)), label).toBe(16);
   }
 });

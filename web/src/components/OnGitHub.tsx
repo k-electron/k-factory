@@ -1,4 +1,5 @@
 import {
+  CircleDot,
   ExternalLink,
   GitBranch,
   GitMerge,
@@ -6,11 +7,17 @@ import {
   GitPullRequestClosed,
   type LucideIcon,
 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FieldDescription } from "@/components/ui/field";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { PullRequest } from "../../../src/shared/api.ts";
+import { issueLink } from "../../../src/shared/issue-link.ts";
+import type { Idea } from "../api";
+import { NOT_SYNCED_SHEET, unknownStageWords } from "../githubStatus";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { SavedTextField } from "./SavedTextField";
 
 /** The PR's state in words, and the icon GitHub draws for it. */
 const PULL_STATES: Record<PullRequest["state"], { words: string; icon: LucideIcon }> = {
@@ -20,22 +27,27 @@ const PULL_STATES: Record<PullRequest["state"], { words: string; icon: LucideIco
 };
 
 /**
- * Where the Idea's work is on GitHub, under its Session row (ticket 456, Storyboard 5): the
- * branch and the PR that closes its Issue, each an Item row that opens GitHub in a new tab (going
- * into one of a fixed few, design language 2.4), the PR's state in words. On one `shade-band`
- * ground, flat, so the rows read as one group inside the sheet (1.5). The sheet shows none of it
- * until a PR closes the Issue.
+ * Where the Idea's work is on GitHub, under its Session row (tickets 456 and 256, Storyboard 5):
+ * its Issue, then the branch and the PR that closes it, each an Item row that opens GitHub in a
+ * new tab (going into one of a fixed few, design language 2.4), the PR's state in words. On one
+ * `shade-band` ground, flat, so the rows read as one group inside the sheet (1.5). Relinking the
+ * Issue is rare, so its field is one level down, behind Change (ticket 256); an Idea with no
+ * Issue it can link says why and shows the field.
  */
 export function OnGitHub({
-  pull,
+  idea,
+  issuesUrl,
   className,
   style,
 }: {
-  pull: PullRequest;
+  idea: Idea;
+  /** Where the Workspace's Issues are on GitHub, as last read; "" until known. */
+  issuesUrl: string;
   className?: string;
   style?: CSSProperties;
 }) {
-  const state = PULL_STATES[pull.state];
+  const pull = idea.pullRequest;
+  const state = pull ? PULL_STATES[pull.state] : undefined;
   return (
     <section
       aria-label="On GitHub"
@@ -43,22 +55,126 @@ export function OnGitHub({
       style={style}
     >
       <h2 className="font-medium text-base tracking-title">On GitHub</h2>
-      <ItemGroup>
-        <LinkRow
-          href={pull.branchUrl}
-          label={`Branch ${pull.branch}`}
-          icon={GitBranch}
-          title={pull.branch}
-        />
-        <LinkRow
-          href={pull.url}
-          label={`PR #${pull.number}, ${state.words.toLowerCase()}`}
-          icon={state.icon}
-          title={`PR #${pull.number}`}
-          words={state.words}
-        />
-      </ItemGroup>
+      <IssueRow
+        idea={idea}
+        issuesUrl={issuesUrl}
+        notes={
+          idea.unknownStage || idea.unsynced || idea.linkError ? (
+            <IssueNotes idea={idea} />
+          ) : undefined
+        }
+      />
+      {pull && state ? (
+        <ItemGroup>
+          <LinkRow
+            href={pull.branchUrl}
+            label={`Branch ${pull.branch}`}
+            icon={GitBranch}
+            title={pull.branch}
+          />
+          <LinkRow
+            href={pull.url}
+            label={`PR #${pull.number}, ${state.words.toLowerCase()}`}
+            icon={state.icon}
+            title={`PR #${pull.number}`}
+            words={state.words}
+          />
+        </ItemGroup>
+      ) : null}
     </section>
+  );
+}
+
+/** How the Idea's Issue stands with GitHub, under its row. */
+function IssueNotes({ idea }: { idea: Idea }) {
+  return (
+    <>
+      {idea.unknownStage && (
+        <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
+      )}
+      {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
+      {idea.linkError && (
+        <FieldDescription>
+          {idea.linkError}. It tries again on the next sync.
+        </FieldDescription>
+      )}
+    </>
+  );
+}
+
+/**
+ * The Idea's Issue: a row that opens it on GitHub, with Change to relink it in place, or, when
+ * there is no Issue to link, the field and why. The field stays open until what was typed is
+ * saved, so a failed save keeps it and says why at the field (design language 3.10).
+ */
+function IssueRow({
+  idea,
+  issuesUrl,
+  notes,
+}: {
+  idea: Idea;
+  issuesUrl: string;
+  notes?: ReactNode;
+}) {
+  const link = issueLink(idea.issue, issuesUrl);
+  const [changing, setChanging] = useState(false);
+  const savedWhenOpened = useRef(idea.issue);
+  // A new Issue saved closes the field onto its row.
+  useEffect(() => {
+    if (changing && idea.issue !== savedWhenOpened.current) setChanging(false);
+  }, [changing, idea.issue]);
+  // Change moves focus into the field it opens.
+  useEffect(() => {
+    if (changing) document.getElementById("idea-issue")?.focus();
+  }, [changing]);
+  const field = (
+    <SavedTextField
+      id="idea-issue"
+      label="Issue"
+      placeholder="Opened when the Idea is added"
+      autoCapitalize="off"
+      at={{ on: "idea", id: idea.id, field: "issue" }}
+      saved={idea.issue}
+      onLeftUnchanged={() => setChanging(false)}
+      notes={
+        <>
+          {idea.issueError && (
+            <FieldDescription>No Issue was opened: {idea.issueError}</FieldDescription>
+          )}
+          {notes}
+        </>
+      }
+    />
+  );
+  if (!link) return field;
+  if (changing) return field;
+  return (
+    <ItemGroup>
+      <LinkRow
+        href={link.href}
+        label={`Issue ${link.name}, ${idea.title}`}
+        icon={CircleDot}
+        title={`Issue ${link.name}`}
+        detail={idea.title}
+        action={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Change the Issue"
+            className="shrink-0 pointer-coarse:h-11"
+            onClick={() => {
+              savedWhenOpened.current = idea.issue;
+              setChanging(true);
+            }}
+          >
+            Change
+          </Button>
+        }
+      />
+      {notes ? (
+        <div className="grid gap-1 text-muted-foreground text-sm">{notes}</div>
+      ) : null}
+    </ItemGroup>
   );
 }
 
@@ -68,13 +184,19 @@ function LinkRow({
   label,
   icon: Icon,
   title,
+  detail,
   words,
+  action,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   title: string;
+  /** A second line under the title, such as the Issue's title. */
+  detail?: string;
   words?: string;
+  /** A control at the row's end, beside the link, such as the Issue's Change. */
+  action?: ReactNode;
 }) {
   return (
     <ListRow className="p-0">
@@ -83,19 +205,26 @@ function LinkRow({
         target="_blank"
         rel="noreferrer"
         aria-label={`${label}, on GitHub`}
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-accent pointer-coarse:min-h-11"
+        className={cn(
+          "-ml-2 flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-accent pointer-coarse:min-h-11",
+          action ? "flex-1" : "-mr-2 w-[calc(100%+1rem)]",
+        )}
       >
         <ItemMedia>
           <Icon aria-hidden className="size-4 text-muted-foreground" />
         </ItemMedia>
         <ItemContent className="min-w-0">
           <ListRowTitle className="block truncate">{title}</ListRowTitle>
+          {detail ? (
+            <ItemDescription className="block truncate text-xs">{detail}</ItemDescription>
+          ) : null}
         </ItemContent>
         {words ? (
           <ItemDescription className="shrink-0 text-xs">{words}</ItemDescription>
         ) : null}
         <ExternalLink aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       </a>
+      {action}
     </ListRow>
   );
 }
