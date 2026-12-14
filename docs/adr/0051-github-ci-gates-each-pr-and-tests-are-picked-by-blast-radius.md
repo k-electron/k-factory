@@ -78,6 +78,14 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   Dec 13 it reports but doesn't gate (the Owner: the iPhone checks should report without blocking): the job has
   `continue-on-error`, and `check` prints its result, warns when it failed and leaves it out of
   the verdict, while WebKit on GitHub's runner is flaky. Issue 565 makes it blocking again.
+- **The Host's own steps run on a macOS runner** (ticket 389, grill
+  `docs/grills/2026-12-14-macos-host-ci.md`). The Host is a Mac and every other job is Ubuntu,
+  so a `host` job on `macos-latest` installs from a clean runner by `docs/setup.md`, updates to
+  a newer commit, goes back from one that migrates and then never answers, and uninstalls with
+  `--purge`, comparing what it left with the runner before (`scripts/ci-macos-host.sh`).
+  Tailscale and Claude Code are stand-ins (`test/fixtures/host/`), GitHub a local bare repo.
+  The plan picks it from the files that can move those steps (`HOST_FILES`), and every run on
+  `main` runs it; `check` counts it, since install runs the tests on the Host.
 - **Parallel local runs take one of a few slots** (ticket 312). Two runs in different checkouts
   share no port, temp folder or tmux socket: `test/harness.ts` starts each server on port 0, in
   its own `mkdtemp` folder, with tmux on a socket named after the test process's id and a

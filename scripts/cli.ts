@@ -22,6 +22,7 @@ import {
   buildLaunchAgentPlist,
   claudeCodeOnHost,
   findPrerequisites,
+  leftToDelete,
   type Prerequisite,
   parseTailscaleStatus,
   resolveTailscaleCli,
@@ -440,7 +441,9 @@ async function uninstall(argv: string[]): Promise<void> {
     rmSync(config.dataDir, { recursive: true, force: true });
     rmSync(logDir, { recursive: true, force: true });
     console.log(`deleted ${config.dataDir} and ${logDir}`);
-    console.log(`\nDelete this checkout to finish: rm -rf "${appDir}"`);
+    console.log(
+      `\nDelete this checkout to finish: rm -rf "${leftToDelete(appDir, config.dataDir)}"`,
+    );
   } else {
     console.log(`\nKept your data in ${config.dataDir}. Add --purge to delete it.`);
   }
