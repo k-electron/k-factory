@@ -14,8 +14,12 @@
 - Calling the TopBar's arrow "Up" collided with the key row's arrow key, also named "Up": every
   spec that pressed Up on a Session page hit two buttons. The keys are "Up arrow" and so on now.
 - The band takes about 50 px from the Reading view, and 23 Reading-view specs assumed the
-  many-turns fixture's last question and answer fit one screen. The fixture's answers are a
-  quarter shorter; the checks are unchanged.
+  many-turns fixture's last question and answer fit one screen. By the time this merged, `main`
+  had already halved the fixture's answers for the iPhone's shorter screen (ticket 391), which
+  leaves room for the band too; the checks are unchanged.
+- The branch waited a day behind other work, and `main` had renamed nothing but added specs and
+  Storyboard steps that still pressed the TopBar's "Back"; the merge moved them to "Up". A
+  comment naming "#190" read as a hex colour to the theme check.
 - "At least half the bar" for the title can't hold beside two meters and More on a 412 px phone,
   even with both meters short: the bar has about 400 px and the meters and More take 150. The
   title takes what they leave, on two lines, and the check is the ticket's own (20 characters).
