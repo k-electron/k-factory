@@ -32,7 +32,6 @@ import {
   UPDATE_LABEL,
 } from "./install-lib.ts";
 import { recoveryReport, rescueIdea, shellQuote } from "./recover-lib.ts";
-import { removeDashboard } from "./roadmap/agent.ts";
 import {
   DEFAULT_HTTPS_PORT,
   findOwnEntries,
@@ -444,8 +443,6 @@ async function uninstall(argv: string[]): Promise<void> {
       console.log(`stopped publishing on port ${entry.port}`);
     }
   }
-  // The roadmap dashboard, where a k-factory clone on this Mac set it up (ticket 578).
-  removeDashboard();
   if (succeeds("tmux", ["-L", config.tmuxSocket, "kill-server"])) {
     console.log("ended the running Sessions");
   }
