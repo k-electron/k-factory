@@ -20,7 +20,9 @@ test.afterEach(async () => {
 
 test("on a wide screen a Waiting chip's Answer opens its Session in the Device's view", async ({
   page,
+  isMobile,
 }) => {
+  test.skip(isMobile, "the wide layout");
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "/ask");
   const { workspaces } = await h.state();
