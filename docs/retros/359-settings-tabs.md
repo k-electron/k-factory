@@ -50,3 +50,14 @@ is a tap longer (the k-factory tab), as it designed. Design language 3.1 names t
 - Commit work in progress before switching away, never stash it, so new files survive.
 
 **Order:** #359 leaves the order. Issue 540 had its second sighting on PR 562, so it moves to first, ahead of #262, for a real fix.
+
+## What the gate found
+
+- iPhone: Storyboard 16's walk tapped Spec's row, the seventh of 14. The phone runs in an iPhone
+  14's 664 px first screen, and under the tabs that holds six rows of 74 px, so Spec's was cut at
+  the edge. The walk still needs its row wholly in the first screen; it now fixes Grill's, the
+  first Stage, and the Storyboard says why.
+- iPhone: a Delete Workspace spec pushed a board onto history straight after opening `/settings`.
+  Settings then named its tab in place of the bare address, and in WebKit that replace landed on
+  the board's new entry. The spec now waits for `?tab=pipeline` first. The window is a few
+  milliseconds long, so the Owner can't step away inside it.
