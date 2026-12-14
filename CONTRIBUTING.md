@@ -95,7 +95,10 @@ Host dependencies for development: tmux and git.
   gets its issue named in the why. Motion is measured in Chromium: in WebKit the long-frame and
   layout-shift checks read nothing. A spec that drags a chip
   lets go only once the chip in the air says what the drop does, and drops on a stop clear of
-  the board's bottom fifth, where a held chip scrolls the board.
+  the board's bottom fifth, where a held chip scrolls the board. A control's 44 px tap target
+  is checked as `expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET)`, from
+  `e2e/tap.ts`: to a hundredth of a pixel, since a box placed by a transform reads 43.99997 px
+  on a phone's 2.625 pixel ratio from float rounding alone (ticket 612).
 - A test that takes a Workspace's folder away renames it out of place rather than removing it:
   an Idea's GitHub work may still be running in the folder, and a remove can find a new entry
   mid-walk.

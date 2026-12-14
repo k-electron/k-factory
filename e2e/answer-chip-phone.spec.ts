@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 178 (Storyboards 1 and 3): a Waiting or Bell chip on the board carries its Answer, which
@@ -70,7 +71,7 @@ test("a Waiting chip's Answer opens its Session in the Reading view, at the ques
   // The board's one default Button while it shows (Storyboard 1).
   await expect(answer).toHaveAttribute("data-variant", "default");
   const box = await answer.boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
 
   await answer.click();
   await expectAtTheQuestion(page, sessionId);

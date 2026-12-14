@@ -4,6 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { hostNotice } from "./host.ts";
 import { openGrillSession, showTerminal } from "./session.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 263 (Storyboards 11 and 12): stepping in from the Session's page, on a phone too. More
@@ -53,7 +54,9 @@ test("Close Session from More takes two taps, lands on the Idea's sheet, and its
   const close = item(page, "Close Session");
   // At the menu's foot, under a separator, in danger text (Storyboard 11, step 2).
   await expect(close).toHaveAttribute("data-variant", "destructive");
-  expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await close.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   await expect(page.getByRole("menu").getByRole("separator")).toHaveCount(1);
   await close.click();
 
@@ -71,7 +74,9 @@ test("More → Recover… opens the Idea's Recover pane", async ({ page }) => {
   await more(page).click();
   await menuRests(page);
   const recover = item(page, "Recover…");
-  expect((await recover.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await recover.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
   await recover.click();
 
   await expect(page).toHaveURL(/\/w\/[^/]+\/i\/[^/]+\/recover$/);
