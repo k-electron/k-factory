@@ -19,54 +19,53 @@ Updated 2026-12-14.
 |    2 | #353  | grill  | now   | Be told outside the app when a Session needs you (Web Push)                                                      |
 |    3 | #366  | ticket | now   | Finishing an Idea closes its sheet and lands its chip in the opened Done fold                                    |
 |    4 | #255  | direct | now   | Add a decision from one button and a short dialog, so the Idea sheet isn't carrying an open form                 |
-|    5 | #256  | direct | now   | Open an Idea's Issue on GitHub in one tap from its sheet                                                         |
-|    6 | #362  | direct | now   | Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session      |
-|    7 | #363  | ticket | now   | A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine                              |
-|    8 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied                               |
-|    9 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|   10 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place                            |
-|   11 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox                                       |
-|   12 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
-|   13 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
-|   14 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
-|   15 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
+|    5 | #362  | direct | now   | Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session      |
+|    6 | #363  | ticket | now   | A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine                              |
+|    7 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied                               |
+|    8 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
+|    9 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place                            |
+|   10 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox                                       |
+|   11 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
+|   12 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
+|   13 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
+|   14 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
 
 ## Next: polish across the screens
 
 | Rank | Issue | Type   | Phase | Title                                                                                        |
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
-|   16 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
-|   17 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
-|   18 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
-|   19 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
-|   20 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|   21 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
-|   22 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
-|   23 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
-|   24 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
-|   25 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
+|   15 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
+|   16 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
+|   17 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
+|   18 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
+|   19 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
+|   20 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
+|   21 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|   22 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
+|   23 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|   24 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
 
 ## Later: WebKit bugs and flakes
 
 | Rank | Issue | Type  | Phase | Title                                                                                                     |
 | ---: | ----- | ----- | ----- | --------------------------------------------------------------------------------------------------------- |
-|   26 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
-|   27 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
-|   28 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
-|   29 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
-|   30 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
-|   31 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
-|   32 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
-|   33 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
-|   34 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
-|   35 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|   36 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
-|   37 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
-|   38 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|   39 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
+|   25 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
+|   26 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
+|   27 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
+|   28 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
+|   29 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
+|   30 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
+|   31 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
+|   32 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
+|   33 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
+|   34 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
+|   35 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
+|   36 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
+|   37 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|   38 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   40 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   39 | #10   | grill | parked | Per-Workspace Stages and prompts |
