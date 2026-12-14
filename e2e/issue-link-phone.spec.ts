@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { untilSheetRests } from "./sheet.ts";
 
 let h: Harness;
 
@@ -82,6 +83,8 @@ test("a queued Idea's Issue sits under its fields, since starting is its sheet's
   const sheet = await openDarkMode(page);
   const row = issueLink(page);
   await expect(row).toBeVisible();
+  // Measured where the sections rest, not partway through their rise.
+  await untilSheetRests(page);
   const notes = await sheet.getByLabel("Notes").boundingBox();
   const issue = await row.boundingBox();
   expect(notes && issue && issue.y > notes.y + notes.height).toBe(true);
