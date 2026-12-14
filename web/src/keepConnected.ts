@@ -195,10 +195,10 @@ export function keepConnected(options: KeepConnectedOptions): KeptConnection {
     else ask();
   });
 
-  // While the page is visible, a server quiet for a beat is asked.
+  // While the page is visible, a server quiet for a beat is asked, checked every second.
   const beat = setInterval(() => {
     if (!stopped && awake() && Date.now() - heard >= BEAT_MS) ask();
-  }, BEAT_MS);
+  }, 1000);
 
   const stop = () => {
     stopped = true;
