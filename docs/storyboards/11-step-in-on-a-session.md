@@ -139,14 +139,14 @@ starts once it runs.
 
 ## Gaps
 
-| Step | As built                                                                                       | As designed                                                                                  | Ticket     |
-| ---- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------- |
-| 2    | Closing a running Session from its History row, a 32 px icon labelled `Stop Session`           | `Close Session`, one name, running or not; History rows at the target size                   | #184, #175 |
-| 3    | Close lands on the Idea's sheet, but its Session row isn't first and has no Carry on beside it | Its Session row first, `Closed`, with Carry on beside it                                     | #257       |
-| 3    | The Session's title doesn't carry to the sheet's title on a Close                              | One View Transition, Back, the Idea's title as the shared element                            | #190       |
-| C    | A notice that arrives pushes the Reading view down                                             | It slides in over the top; the terminal keeps its size                                       | #190       |
-| C    | Send stays a default Button beside the notice's Carry on                                       | Carry on the page's one default; Send outline, as while Waiting                              | #427       |
-| 2    | The sheet and menus wear Tailwind's shadows                                                    | `shadow-overlay` for the sheet, `shadow-floating` for the menu, `shade-raised` faces in dark | #283       |
+| Step | As built                                                                                       | As designed                                                                                  | Ticket |
+| ---- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------ |
+| 2    | Closing a running Session from its History row, an icon labelled `Stop Session`                | `Close Session`, one name, running or not                                                    | #184   |
+| 3    | Close lands on the Idea's sheet, but its Session row isn't first and has no Carry on beside it | Its Session row first, `Closed`, with Carry on beside it                                     | #257   |
+| 3    | The Session's title doesn't carry to the sheet's title on a Close                              | One View Transition, Back, the Idea's title as the shared element                            | #190   |
+| C    | A notice that arrives pushes the Reading view down                                             | It slides in over the top; the terminal keeps its size                                       | #190   |
+| C    | Send stays a default Button beside the notice's Carry on                                       | Carry on the page's one default; Send outline, as while Waiting                              | #427   |
+| 2    | The sheet and menus wear Tailwind's shadows                                                    | `shadow-overlay` for the sheet, `shadow-floating` for the menu, `shade-raised` faces in dark | #283   |
 
 ## The walk
 

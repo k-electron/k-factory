@@ -98,7 +98,7 @@ the hairline says whether it is still working.
 
 | Counted from | As built                                                                                                            | As designed                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| The board    | 2 taps and two scrolls (down 1.8 screens, then sideways at 390 px) to a 32 px icon; opens in the Device's last view | 1 tap to see the latest reply (the sheet's Session row); 2 taps to the live Reading view |
+| The board    | 2 taps and two scrolls (down 1.8 screens, then sideways at 390 px) to a 44 px icon; opens in the Device's last view | 1 tap to see the latest reply (the sheet's Session row); 2 taps to the live Reading view |
 
 ## The branches
 
@@ -118,7 +118,6 @@ the hairline says whether it is still working.
 | 2    | Two default Buttons; three controls to one Session; the manual open always open | One default by the Session's state; one way to the Session; the manual open folded          | #257   |
 | 1–3  | A Session idle at its input looks like one at work                              | Working, or the turn handed back, in the dot, the light and words                           | #354   |
 | 3    | A notice or a view switch can move the Session                                  | The Session page holds still                                                                | #190   |
-| 2    | Row icons at 32 px                                                              | 44 px on a coarse pointer                                                                   | #175   |
 | 2, 3 | Flat but for shadcn's shadows                                                   | `shadow-overlay` sheet with its band; the Session row flat on `shade-band`; the foot's band | #351   |
 
 ## The walk
