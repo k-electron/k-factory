@@ -1,5 +1,5 @@
 /** What a Workspace's board says about its last read of GitHub (#88). */
-import type { NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
+import type { Idea, NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
 import { timeWords } from "./ago.ts";
 
 export interface GithubStatus {
@@ -77,4 +77,37 @@ export function notAppliedWords(edit: NotApplied): { text: string; yours?: strin
   }
   const move = edit.board === "Done" ? "Finish" : `Move to ${placeNamed(edit.board)}`;
   return { text: `Your ${move} wasn't applied: ${why}` };
+}
+
+/** How many board changes a sync didn't apply, as words: "A change wasn't applied" (ticket 364). */
+export function notAppliedCountWords(count: number): string {
+  return count === 1 ? "A change wasn't applied" : `${count} changes weren't applied`;
+}
+
+/**
+ * What the board's GitHub status line says while a change wasn't applied (ticket 364, Storyboard
+ * 13): the count, and the first Idea with one, whose title links to its sheet. Each field GitHub
+ * overruled is a change. Null when nothing waits to be settled.
+ */
+export function notAppliedLine(
+  ideas: readonly Idea[],
+): { words: string; idea: Idea } | null {
+  const overruled = ideas.filter((idea) => idea.notApplied.length > 0);
+  const first = overruled[0];
+  if (!first) return null;
+  const count = overruled.reduce((sum, idea) => sum + idea.notApplied.length, 0);
+  return { words: `${notAppliedCountWords(count)}:`, idea: first };
+}
+
+/** How many changes weren't applied in each Workspace that has any, for Home's cards. */
+export function notAppliedByWorkspace(ideas: readonly Idea[]): Map<string, number> {
+  const byWorkspace = new Map<string, number>();
+  for (const idea of ideas) {
+    if (idea.notApplied.length === 0) continue;
+    byWorkspace.set(
+      idea.workspaceId,
+      (byWorkspace.get(idea.workspaceId) ?? 0) + idea.notApplied.length,
+    );
+  }
+  return byWorkspace;
 }
