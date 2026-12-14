@@ -107,7 +107,7 @@ fold open on it, and the Done Idea's sheet offers the way back (§3.3, Finished)
 | Step    | As built                          | As designed                                                                          | Ticket |
 | ------- | --------------------------------- | ------------------------------------------------------------------------------------ | ------ |
 | 1, 2, 4 | Chips flat; shadcn's Sheet shadow | Chips at `shadow-resting`; the sheet at `shadow-overlay`, its header on `shade-band` | #351   |
-| 3       | shadcn's AlertDialog shadow       | `shadow-overlay`, the overlay's dim behind it                                        | #283   |
+| 3       | shadcn's AlertDialog shadow       | `shadow-overlay`, the overlay's dim behind it                                        | #351   |
 
 ## The walk
 
