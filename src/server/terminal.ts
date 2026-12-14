@@ -12,6 +12,7 @@ import {
   TERMINAL_PATH,
   TERMINAL_SESSION_ENDED,
   type TerminalClientMessage,
+  type TerminalServerMessage,
   type TerminalSize,
 } from "../shared/api.ts";
 import type { TmuxDriver } from "./tmux.ts";
@@ -20,6 +21,19 @@ import type { TmuxDriver } from "./tmux.ts";
 interface OpenTerminal {
   size: TerminalSize;
 }
+
+/** What a terminal socket asks for: its Session, its size, and the terminal on a page it is. */
+export interface TerminalTarget {
+  sessionId: string;
+  cols: number;
+  rows: number;
+  /** The terminal on a page, the same for each of its sockets; absent from an older page. */
+  client?: string;
+}
+
+/** How long the server remembers a terminal's last key after its last socket, and how many. */
+const KEPT_CLIENT_MS = 60 * 60 * 1000;
+const KEPT_CLIENTS = 500;
 
 export class TerminalSockets {
   private readonly wss = new WebSocketServer({ noServer: true });
@@ -31,23 +45,29 @@ export class TerminalSockets {
   private readonly holders = new Map<string, OpenTerminal>();
   /** Per Session with window resizes under way, the last of them. They run in order. */
   private readonly windowResizes = new Map<string, Promise<void>>();
+  /**
+   * Per Session and terminal on a page, the highest of its keys taken and when it was last
+   * heard from, oldest first: a key it sends again on a new socket isn't typed twice (ticket
+   * 392, ADR 0058).
+   */
+  private readonly taken = new Map<string, { seq: number; at: number }>();
 
   constructor(tmux: TmuxDriver) {
     this.tmux = tmux;
   }
 
   /** The Session a terminal upgrade asks for, or undefined when it is not one. */
-  static match(
-    request: IncomingMessage,
-  ): { sessionId: string; cols: number; rows: number } | undefined {
+  static match(request: IncomingMessage): TerminalTarget | undefined {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith(TERMINAL_PATH)) return undefined;
     const sessionId = url.pathname.slice(TERMINAL_PATH.length);
     if (!/^[0-9a-f-]{36}$/.test(sessionId)) return undefined;
+    const client = url.searchParams.get("client") ?? "";
     return {
       sessionId,
       cols: clamp(Number(url.searchParams.get("cols")), 80),
       rows: clamp(Number(url.searchParams.get("rows")), 24),
+      ...(/^[\w-]{8,64}$/.test(client) ? { client } : {}),
     };
   }
 
@@ -55,9 +75,17 @@ export class TerminalSockets {
     request: IncomingMessage,
     socket: Duplex,
     head: Buffer,
-    target: { sessionId: string; cols: number; rows: number },
+    target: TerminalTarget,
   ): void {
     this.wss.handleUpgrade(request, socket, head, async (ws) => {
+      // A ping is answered at once, whatever the socket is doing: a slow attach isn't a dead
+      // socket (ticket 392).
+      const say = (message: TerminalServerMessage) => {
+        if (ws.readyState === ws.OPEN) ws.send(Buffer.from(JSON.stringify(message)));
+      };
+      ws.on("message", (raw: RawData) => {
+        if (decode(raw.toString())?.type === "ping") say({ type: "pong" });
+      });
       // A reconnecting terminal sends what was typed while it was down the moment it opens
       // (#51). Keep it until tmux has attached: it must find the Session first, and until
       // tmux puts its pty in raw mode, the line discipline would turn ^U and Enter into
@@ -95,11 +123,16 @@ export class TerminalSockets {
       // for its window to take this terminal's size, at most half a second, so Claude Code
       // reads them at the size it will draw at (from k-bench's 9520c0a).
       let writes = Promise.resolve();
-      const write = (data: string, first?: Promise<void>) => {
+      const write = (data: string, first?: Promise<void>, seq?: number) => {
         writes = writes
           .then(() => first && Promise.race([first, delay(CLAIM_WAIT_MS)]))
-          .then(() => pty.write(data));
+          .then(() => {
+            pty.write(data);
+            if (seq !== undefined) say({ type: "ack", seq });
+          });
       };
+      const client = target.client && `${target.sessionId} ${target.client}`;
+      if (client) this.forgetOldClients();
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
         name: "xterm-256color",
         cols: target.cols,
@@ -115,11 +148,23 @@ export class TerminalSockets {
       const onMessage = (raw: RawData) => {
         const message = decode(raw.toString());
         if (message?.type === "input") {
+          // A key this terminal sent before, on a socket whose acknowledgement was lost, was
+          // taken then: it is acknowledged again, not typed twice (ticket 392).
+          const seq = message.seq;
+          if (client && seq !== undefined) {
+            const last = this.taken.get(client)?.seq ?? 0;
+            this.taken.delete(client);
+            this.taken.set(client, { seq: Math.max(last, seq), at: Date.now() });
+            if (seq <= last) {
+              say({ type: "ack", seq: last });
+              return;
+            }
+          }
           // The Owner's own key ends Waiting, since a denied tool fires no hook, and turns the
           // Session to this terminal. Scrolling, and what the terminal answered by itself,
           // aren't the Owner answering (#5, #52).
           const owners = !message.automatic && !isOnlyMouseReports(message.data);
-          write(message.data, owners && !holds() ? claim() : undefined);
+          write(message.data, owners && !holds() ? claim() : undefined, seq);
           if (owners) endWaiting();
         } else if (message?.type === "resize") {
           terminal.size = {
@@ -148,7 +193,11 @@ export class TerminalSockets {
         if (ws.readyState === ws.OPEN) ws.close(TERMINAL_SESSION_ENDED, "Session ended");
       });
       ws.on("close", () => {
-        pty.kill();
+        // Keys this socket took are typed before its tmux client goes, so a key taken is a key
+        // typed, even when no acknowledgement can reach the page any more (ticket 392).
+        void writes.then(() => pty.kill());
+        const kept = client && this.taken.get(client);
+        if (kept) kept.at = Date.now();
         // The Session keeps the size it had: a terminal leaving never resizes it.
         if (holds()) this.holders.delete(target.sessionId);
       });
@@ -174,6 +223,16 @@ export class TerminalSockets {
         this.windowResizes.delete(sessionId);
     });
     return resize;
+  }
+
+  /** Forgets terminals not heard from for an hour, and the oldest beyond 500. */
+  private forgetOldClients(): void {
+    const now = Date.now();
+    for (const [client, { at }] of this.taken) {
+      if (now - at > KEPT_CLIENT_MS || this.taken.size > KEPT_CLIENTS)
+        this.taken.delete(client);
+      else break;
+    }
   }
 
   closeAll(): void {
@@ -230,11 +289,18 @@ function clamp(value: number, fallback: number): number {
 function decode(text: string): TerminalClientMessage | undefined {
   try {
     const message = JSON.parse(text) as TerminalClientMessage;
-    if (message.type === "input" && typeof message.data === "string") return message;
+    if (message.type === "input" && typeof message.data === "string") {
+      // A key's number is a whole number from 1; any other is no number at all.
+      const { seq } = message;
+      if (seq !== undefined && !(Number.isSafeInteger(seq) && seq > 0))
+        delete message.seq;
+      return message;
+    }
     if (
       message.type === "resize" ||
       message.type === "claim" ||
-      message.type === "release"
+      message.type === "release" ||
+      message.type === "ping"
     )
       return message;
   } catch {
