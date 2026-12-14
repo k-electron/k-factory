@@ -76,15 +76,24 @@ test("nothing needs the Owner: no rows", () => {
   ).toEqual([]);
 });
 
-test("Answer opens a Waiting Session in the Terminal view, where its dialog is; others in the Device's view", () => {
-  expect(answerPlace(session("w", "share", "waiting"))).toEqual({
+test("on a phone, Answer opens a Waiting or Bell Session in the Reading view, at the question (ticket 178)", () => {
+  for (const attention of ["waiting", "bell"] as const)
+    expect(answerPlace(session("w", "share", attention), false)).toEqual({
+      page: "terminal",
+      sessionId: "w",
+      view: "reading",
+    });
+});
+
+test("on a wide screen, and for a Session needing nothing, it opens in the Device's view", () => {
+  for (const attention of ["waiting", "bell"] as const)
+    expect(answerPlace(session("w", "share", attention), true)).toEqual({
+      page: "terminal",
+      sessionId: "w",
+    });
+  expect(answerPlace(session("r", "share", null), false)).toEqual({
     page: "terminal",
-    sessionId: "w",
-    view: "terminal",
-  });
-  expect(answerPlace(session("b", "share", "bell"))).toEqual({
-    page: "terminal",
-    sessionId: "b",
+    sessionId: "r",
   });
 });
 
