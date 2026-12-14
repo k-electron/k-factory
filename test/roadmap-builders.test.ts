@@ -4,7 +4,7 @@
  * whether anything still works in it.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -134,6 +134,14 @@ describe("the worktree scan", () => {
   test("a running process in the worktree makes it alive", () => {
     const path = worktree("t9", "ticket-9-live");
     expect(scan([join(path, "src")]).t9?.alive).toBe(true);
+  });
+
+  test("a process seen through a symlinked folder is in the worktree too, as on a Mac's /var", () => {
+    worktree("t9", "ticket-9-live");
+    const link = join(root, "linked");
+    symlinkSync(join(root, "wt"), link);
+    expect(scan([join(link, "t9", "src")]).t9?.alive).toBe(true);
+    expect(scan([join(link, "t9")]).t9?.alive).toBe(true);
   });
 
   test("run from a git hook, where git points at the pushing repo, it still reads each clone", () => {
