@@ -191,6 +191,19 @@ test("an ended Session's notice offers Carry on, which continues its conversatio
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
 });
 
+test("a Session closed elsewhere says it was closed and links to its Idea (ticket 184)", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await h.api("DELETE", `/api/sessions/${sessionId}`);
+  const notice = alerts(page).filter({ hasText: "This Session was closed" });
+  await expect(notice).toBeVisible();
+
+  await notice.getByRole("link", { name: "its Idea" }).click();
+  await expect(page).toHaveURL(/\/w\/[^/]+\/i\/[^/?]+$/);
+  await expect(sheet(page)).toContainText("Dark mode");
+});
+
 test("a lost conversation's notice offers Recover beside its Dismiss", async ({
   page,
 }) => {
