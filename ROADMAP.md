@@ -47,23 +47,22 @@ Updated 2026-12-14.
 | ---: | ----- | ----- | ----- | --------------------------------------------------------------------------------------------------------- |
 |   21 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
 |   22 | #608  | flake | later | The macOS Host job on main is sometimes cancelled after 15 minutes without a runner                       |
-|   23 | #612  | flake | later | The Answer chip's 44 px check reads 43.99997 px once in CI, from float rounding                           |
-|   24 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
-|   25 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
-|   26 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
-|   27 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
-|   28 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
-|   29 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
-|   30 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
-|   31 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
-|   32 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|   33 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
-|   34 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
-|   35 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|   36 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
+|   23 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
+|   24 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
+|   25 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
+|   26 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
+|   27 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
+|   28 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
+|   29 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
+|   30 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
+|   31 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
+|   32 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
+|   33 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
+|   34 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|   35 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   37 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   36 | #10   | grill | parked | Per-Workspace Stages and prompts |

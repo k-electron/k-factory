@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { worldOf } from "./storyboard-world.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 260 (Storyboards 1 and 14): Home's one loud control is opening a Workspace, so New
@@ -48,7 +49,7 @@ test("with Workspaces, New Workspace is a quiet outline Button under the cards, 
   const box = await add.boundingBox();
   expect(box && last && box.y >= last.y + last.height).toBe(true);
   // 44 px on touch (ticket 175).
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
   // Nothing needs the Owner, so Home has no default Button (Storyboard 1).
   await expect(defaults(page)).toHaveCount(0);
 
