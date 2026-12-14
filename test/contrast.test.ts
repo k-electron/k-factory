@@ -494,3 +494,61 @@ describe("the attention wash", () => {
     expect(DARK.has("--status-attention-muted")).toBe(true);
   });
 });
+
+describe("a control's edge (ticket 373, design language 1.5)", () => {
+  /** Where a control stands: the page, a group's band, a sheet's or menu's raised face, a well. */
+  const GROUNDS = ["--background", "--shade-inset", "--shade-band", "--shade-raised"];
+
+  it("is Primer's borderColor-emphasis in light, and a step lighter on Primer's scale in dark", () => {
+    expect(value(SCHEMES.light, "--control-edge")).toBe("#818b98");
+    expect(value(SCHEMES.dark, "--control-edge")).toBe("#9198a1");
+  });
+
+  for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+    it(`in ${appearance}, reaches 3:1 on every ground a control stands on`, () => {
+      const belowBar = GROUNDS.map(
+        (ground) =>
+          [
+            ground,
+            contrast(value(scheme, "--control-edge"), value(scheme, ground)),
+          ] as const,
+      )
+        .filter(([, ratio]) => ratio < 3)
+        .map(([ground, ratio]) => `${ground}: ${ratio.toFixed(2)}`);
+      expect(belowBar).toEqual([]);
+    });
+
+    it(`in ${appearance}, placeholder and control text keep 4.5:1 on the control's own fill`, () => {
+      const belowBar: string[] = [];
+      for (const ground of GROUNDS) {
+        // A control's fill: clear in light, `--input` at 30% over its ground in dark (shadcn's
+        // `dark:bg-input/30`), which the edge no longer shares.
+        const fill =
+          appearance === "dark"
+            ? blend(value(scheme, "--input"), value(scheme, ground), 0.3)
+            : value(scheme, ground);
+        for (const ink of ["--foreground", "--muted-foreground"]) {
+          const ratio = contrast(value(scheme, ink), fill);
+          if (ratio < 4.5) belowBar.push(`${ink} on ${ground}: ${ratio.toFixed(2)}`);
+        }
+      }
+      expect(belowBar).toEqual([]);
+    });
+  }
+
+  it("is the edge of every vendored control, and none takes its edge from the fill's token", () => {
+    const ui = join(import.meta.dirname, "..", "web", "src", "components", "ui");
+    for (const file of [
+      "input",
+      "textarea",
+      "select",
+      "combobox",
+      "radio-group",
+      "toggle",
+    ]) {
+      const source = readFileSync(join(ui, `${file}.tsx`), "utf8");
+      expect(source, file).toContain("border-control-edge");
+      expect(source, file).not.toMatch(/\bborder-input\b/);
+    }
+  });
+});
