@@ -11,8 +11,8 @@ and it takes no taps: each page answers it as it opens.
 that needs you has a row: its Idea, with a question mark while it waits or a bell if it rang,
 over its Stage and Workspace, such as "Grill stage · alpha". Waiting Sessions come first, then
 an Idea's Session that **Exited** or **Stopped** by itself, then the bells. Tap **Answer** on a
-Waiting row to go straight to its question in the terminal, or **Open Session** on any other to
-open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
+Waiting row to go straight to its question (on a phone, in the Reading view, where **Answer in
+terminal** opens it in the terminal), or **Open Session** on any other to open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
 needs you, Home says **Nothing needs you.**
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
@@ -59,14 +59,14 @@ waiting on you.
 A Session needs you when Claude Code has stopped partway through a turn for you: a permission
 prompt, a question, or a plan to approve. That is **Waiting**.
 
-- A Waiting Idea's chip shows a question mark, and its sheet's Session row says **Waiting for
-  you**. Home lists it under **Needs you**, and its Flow's tab and its Workspace's card count
+- A Waiting Idea's chip shows a question mark and has **Answer** beside it, and its sheet's
+  Session row says **Waiting for you**. Home lists it under **Needs you**, and its Flow's tab and its Workspace's card count
   it too, so you see it without opening anything.
 - The page title counts every Session that needs you, as **(1) Home · k-factory**, so another
   browser tab or your phone's app switcher shows it too. A Session's own page ends its title
   with the question mark while it waits.
 - A Session whose program rang the terminal bell while you weren't looking says **Rang the
-  bell**. Viewing the Session clears it.
+  bell**, and its chip has **Open Session** beside it. Viewing the Session clears it.
 - Waiting doesn't end when you look; it ends when you answer or Claude Code carries on. To
   answer, see [Answer](answer.md).
 
