@@ -144,7 +144,14 @@ test("Recover slides in forward, and its arrow slides the details back", async (
   const ws = (
     await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
   ).body.id;
-  await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Dark mode" });
+  const idea = (
+    await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+      title: "Dark mode",
+    })
+  ).body.id;
+  // Recover shows once the Idea has had a Session (ticket 257).
+  const grill = (await h.state()).stages.find((s) => s.name === "Grill");
+  await h.api("POST", `/api/ideas/${idea}/moves`, { to: grill?.id });
   const sheet = await openSheet(page, ws, "Dark mode");
   const edge = await popup(page).boundingBox();
 

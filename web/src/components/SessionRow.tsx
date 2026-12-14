@@ -13,6 +13,7 @@ import {
   NOT_FOUND_WORDS,
   sessionLabel,
   useCarryOn,
+  useCarryOnClosed,
 } from "../ending";
 import { useLatestReply } from "../latestReply";
 import { placeLabel } from "../place";
@@ -40,7 +41,13 @@ export function SessionRow({
   style?: CSSProperties;
 }) {
   const reply = useLatestReply(session);
-  const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
+  const carryingOn = useCarryOn(session.id, { ideaId: session.ideaId });
+  const carryingClosed = useCarryOnClosed(session.ideaId ?? undefined, session.id, {
+    inPlace: false,
+  });
+  // A Closed Session carries on its conversation too (ticket 257, Storyboard 11 step 3).
+  const closed = session.ending?.kind === "closed";
+  const carrying = closed ? carryingClosed : carryingOn;
   const stopping = useAction();
   const answer = useAnswer();
   const { state } = session;
@@ -81,7 +88,7 @@ export function SessionRow({
             Read more
           </a>
         </Button>
-        {canCarryOn(session.ending) ? (
+        {closed || canCarryOn(session.ending) ? (
           <Callout error={carrying.error}>
             <HostButton
               variant="outline"

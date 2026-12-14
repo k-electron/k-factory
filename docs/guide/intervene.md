@@ -14,8 +14,9 @@ be lost, so each step says what it keeps. The words in bold are defined in the
   lands on the Idea's sheet in the Session's place, so the phone's Back then goes to the board,
   never to the closed Session. If it fails, it says why at the button and the page stays; while
   the Host can't be reached it is off and says it waits for the Host.
-- A **Closed** Session doesn't come back by itself. Moving the Idea to a **Continue** Stage, or
-  opening a Session there, carries on its conversation.
+- A **Closed** Session doesn't come back by itself. Its row on the Idea's sheet offers
+  **Carry on**, which opens a new Session in the same conversation with the Prompt typed in and
+  unsent; moving the Idea to a **Continue** Stage, or opening a Session there, does too.
 
 To redirect a running Session rather than end it, type to it: see [Answer](answer.md).
 

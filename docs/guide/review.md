@@ -54,8 +54,11 @@ Prototype or Research
   that child's sheet in the same sheet, at the child's own address. Back returns to the parent's
   sheet, and Back again to the board; Close goes straight to the board. Fold the list as you fold
   the Tickets.
-- A child's chip names its parent. One blocked by an open issue is locked, and its sheet says
+- A child's chip names its parent, and so does its sheet, under its title: **Under {parent}**,
+  a link to the parent's sheet. One blocked by an open issue is locked, and its sheet says
   what it waits on; it can be Moved once that issue closes.
+- A child that hasn't had a Session yet leads its sheet with **Start Session**, its one blue
+  button: it opens the Stage's Session with its Prompt typed in, for you to read and send.
 
 ## Read its History and past conversations
 
@@ -64,7 +67,8 @@ Prototype or Research
   minutes or hours ago within a day, then as its date and time ("12 Dec, 09:30").
 - The latest Session's controls are on its row at the top of the sheet; History keeps the
   record, with controls only for an older Session.
-- **Recover** lists every conversation the Idea has had, newest first, each with its Stage, its
+- **Recover**, at the foot of the sheet once the Idea has had a Session, lists every
+  conversation the Idea has had, newest first, each with its Stage, its
   state and its last reply. Open one to read it in the Reading view, and carry on in it from
   there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
 
