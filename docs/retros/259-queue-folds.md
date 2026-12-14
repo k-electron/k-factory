@@ -31,6 +31,8 @@ checks that line instead. The demo showed the queue's pill cut to `Idea que… 1
 designed. **Did the docs drift?** The guide, Storyboards 1, 7 and 10, the design language and the
 board screenshots change here. The branch and its worktree are cleared with the merge.
 
+**Order:** #259, #517 and #518 leave the order, and #254 is first.
+
 ## Reviews
 
 I did both review axes myself, one after the other: Standards (biome, the theme and comment rules,
