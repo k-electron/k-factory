@@ -76,3 +76,39 @@ export async function silentLink(port: number) {
     },
   };
 }
+
+/**
+ * Passes the terminal's sockets through to the server until `silence()`, which stops passing
+ * anything on the sockets open then, without closing them: the page's socket stays open and
+ * dead, as iOS leaves one after a sleep (ticket 392). `toPage` alone keeps passing what the
+ * page sends, so the server has the keys but the page hears nothing back. Sockets opened later
+ * pass everything. `opened()` counts the sockets the page has opened.
+ */
+export async function sleepableSockets(page: Page) {
+  let opened = 0;
+  const live: { silence(toServer: boolean): void }[] = [];
+  await page.routeWebSocket(/\/api\/terminal\//, (ws) => {
+    opened += 1;
+    const server = ws.connectToServer();
+    let toServer = true;
+    let toPage = true;
+    ws.onMessage((message) => {
+      if (toServer) server.send(message);
+    });
+    server.onMessage((message) => {
+      if (toPage) ws.send(message);
+    });
+    live.push({
+      silence(both) {
+        toPage = false;
+        if (both) toServer = false;
+      },
+    });
+  });
+  return {
+    opened: () => opened,
+    silence({ toPage = false }: { toPage?: boolean } = {}) {
+      for (const socket of live.splice(0)) socket.silence(!toPage);
+    },
+  };
+}

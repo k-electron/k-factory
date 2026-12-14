@@ -36,11 +36,31 @@ class FakeSocket implements ReconnectingSocket {
   says(data: string) {
     this.onmessage?.({ data });
   }
+  /** A message of the server's own, `ack` or `pong`: a binary frame, as the server sends it. */
+  answers(message: object) {
+    this.onmessage?.({ data: new TextEncoder().encode(JSON.stringify(message)).buffer });
+  }
+  /** What this socket sent, read back as messages. */
+  messages(): Record<string, unknown>[] {
+    return this.sent.map((data) => JSON.parse(data));
+  }
 }
+
+/** The Owner's keys a socket sent: their data and number. */
+const keysSent = (socket: FakeSocket) =>
+  socket
+    .messages()
+    .filter((m) => m.type === "input")
+    .map((m) => `${m.data}${m.seq === undefined ? "" : `#${m.seq}`}`);
+
+const key = (data: string) => ({ type: "input" as const, data });
+const pings = (socket: FakeSocket) =>
+  socket.messages().filter((m) => m.type === "ping").length;
 
 let sockets: FakeSocket[];
 let events: string[];
 let wake: (() => void) | undefined;
+let awake: boolean;
 const latest = () => sockets.at(-1) as FakeSocket;
 
 function connection() {
@@ -60,6 +80,7 @@ function connection() {
       events.push(`${replacesScreen ? "new " : ""}${data}`),
     reconnecting: (on) => events.push(on ? "reconnecting" : "connected"),
     ended: () => events.push("ended"),
+    awake: () => awake,
   });
 }
 
@@ -68,6 +89,7 @@ beforeEach(() => {
   sockets = [];
   events = [];
   wake = undefined;
+  awake = true;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -117,24 +139,138 @@ test("a socket the server closes before anything arrives doesn't reset the backo
 
 test("what is sent while disconnected goes once, in order, when the socket opens", () => {
   const terminal = connection();
-  terminal.send("before it opens");
+  terminal.send(key("before it opens"));
   latest().opens();
-  terminal.send("a");
+  terminal.send(key("a"));
+  latest().answers({ type: "ack", seq: 2 });
   latest().drops();
-  terminal.send("b");
-  terminal.send("c");
+  terminal.send(key("b"));
+  terminal.send(key("c"));
   vi.advanceTimersByTime(500);
-  terminal.send("d");
+  terminal.send(key("d"));
   latest().opens();
-  terminal.send("e");
-  expect(sockets.flatMap((socket) => socket.sent)).toEqual([
-    "before it opens",
-    "a",
-    "b",
-    "c",
-    "d",
-    "e",
+  terminal.send(key("e"));
+  expect(sockets.map(keysSent)).toEqual([
+    ["before it opens#1", "a#2"],
+    ["b#3", "c#4", "d#5", "e#6"],
   ]);
+});
+
+test("the Owner's keys are kept until acknowledged, and sent again in order on the next socket, never one acknowledged (ticket 392)", () => {
+  const terminal = connection();
+  latest().opens();
+  terminal.send(key("a"));
+  terminal.send(key("b"));
+  terminal.send(key("c"));
+  latest().answers({ type: "ack", seq: 1 });
+  latest().drops();
+  terminal.send(key("d"));
+  vi.advanceTimersByTime(500);
+  latest().opens();
+  expect(keysSent(latest())).toEqual(["b#2", "c#3", "d#4"]);
+  latest().answers({ type: "ack", seq: 4 });
+  latest().drops();
+  vi.advanceTimersByTime(1000);
+  latest().opens();
+  expect(keysSent(latest())).toEqual([]);
+});
+
+test("what the terminal answers by itself, and resizes, aren't numbered or sent again (ticket 392)", () => {
+  const terminal = connection();
+  latest().opens();
+  terminal.send({ type: "input", data: "\x1b[0n", automatic: true });
+  terminal.send({ type: "resize", cols: 80, rows: 24 });
+  expect(latest().messages()).toEqual([
+    { type: "input", data: "\x1b[0n", automatic: true },
+    { type: "resize", cols: 80, rows: 24 },
+  ]);
+  latest().drops();
+  vi.advanceTimersByTime(500);
+  latest().opens();
+  expect(latest().sent).toEqual([]);
+});
+
+test("acknowledgements and pongs aren't output, and don't take the first output's place (ticket 392)", () => {
+  connection();
+  latest().opens();
+  latest().answers({ type: "pong" });
+  latest().answers({ type: "ack", seq: 0 });
+  latest().says("screen");
+  expect(events).toEqual(["new screen"]);
+});
+
+test("waking asks an open socket whether it is alive; one that doesn't answer in 3 s is left, and a new one opens at once with the kept keys (ticket 392)", () => {
+  const terminal = connection();
+  latest().opens();
+  latest().says("screen");
+  terminal.send(key("a"));
+  latest().answers({ type: "ack", seq: 1 });
+  const dead = latest();
+  wake?.();
+  expect(pings(dead)).toBe(1);
+  terminal.send(key("b"));
+  vi.advanceTimersByTime(2999);
+  expect(sockets).toHaveLength(1);
+  vi.advanceTimersByTime(1);
+  expect(sockets).toHaveLength(2);
+  expect(events).toEqual(["new screen", "reconnecting"]);
+  expect(dead.readyState).toBe(CLOSED);
+  // The dead socket closing late changes nothing.
+  dead.drops();
+  expect(sockets).toHaveLength(2);
+  latest().opens();
+  expect(keysSent(latest())).toEqual(["b#2"]);
+  expect(events).toEqual(["new screen", "reconnecting", "connected"]);
+});
+
+test("any answer within 3 s keeps the socket (ticket 392)", () => {
+  connection();
+  latest().opens();
+  latest().says("screen");
+  wake?.();
+  vi.advanceTimersByTime(2000);
+  latest().answers({ type: "pong" });
+  vi.advanceTimersByTime(2500);
+  expect(sockets).toHaveLength(1);
+  wake?.();
+  vi.advanceTimersByTime(2000);
+  latest().says("more output");
+  vi.advanceTimersByTime(2500);
+  expect(sockets).toHaveLength(1);
+});
+
+test("an Owner's key that isn't acknowledged in 3 s starts the same wait (ticket 392)", () => {
+  const terminal = connection();
+  latest().opens();
+  latest().says("screen");
+  terminal.send(key("a"));
+  vi.advanceTimersByTime(1000);
+  latest().answers({ type: "ack", seq: 1 });
+  vi.advanceTimersByTime(4000);
+  expect(sockets).toHaveLength(1);
+  terminal.send(key("b"));
+  vi.advanceTimersByTime(3000);
+  expect(sockets).toHaveLength(2);
+  latest().opens();
+  expect(keysSent(latest())).toEqual(["b#2"]);
+});
+
+test("a visible page asks every 5 s the server has been quiet; a hidden one doesn't (ticket 392)", () => {
+  connection();
+  latest().opens();
+  latest().says("screen");
+  vi.advanceTimersByTime(4999);
+  expect(pings(latest())).toBe(0);
+  vi.advanceTimersByTime(1);
+  expect(pings(latest())).toBe(1);
+  latest().answers({ type: "pong" });
+  vi.advanceTimersByTime(5000);
+  expect(pings(latest())).toBe(2);
+  latest().answers({ type: "pong" });
+  awake = false;
+  vi.advanceTimersByTime(30_000);
+  expect(pings(latest())).toBe(2);
+  expect(sockets).toHaveLength(1);
 });
 
 test("waking the page retries at once, not after the backoff", () => {

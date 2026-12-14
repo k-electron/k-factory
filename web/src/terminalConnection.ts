@@ -102,9 +102,10 @@ const RELEASE: TerminalClientMessage = { type: "release" };
 const isVisible = () => document.visibilityState !== "hidden";
 
 /**
- * Retries when the page becomes visible again, or the browser comes back online while the
- * page is visible: a hidden page is a sleeping phone, where a socket only drops again (k-bench
- * fixed the same in its reconnect).
+ * Retries, or asks an open socket whether it is alive (ticket 392), when the page becomes
+ * visible again, is shown again from the back-forward cache, or the browser comes back online
+ * while the page is visible: a hidden page is a sleeping phone, where a socket only drops again
+ * (k-bench fixed the same in its reconnect).
  */
 function retryWhenAwake(retry: () => void): () => void {
   const retryIfVisible = () => {
@@ -112,10 +113,24 @@ function retryWhenAwake(retry: () => void): () => void {
   };
   document.addEventListener("visibilitychange", retryIfVisible);
   window.addEventListener("online", retryIfVisible);
+  window.addEventListener("pageshow", retryIfVisible);
   return () => {
     document.removeEventListener("visibilitychange", retryIfVisible);
     window.removeEventListener("online", retryIfVisible);
+    window.removeEventListener("pageshow", retryIfVisible);
   };
+}
+
+/**
+ * Who this terminal is to the server, the same for each of its sockets, so a key sent again on
+ * a new socket isn't typed twice (ticket 392). Random; `crypto.randomUUID` needs a secure page,
+ * which a Device on the tailnet's address is, and the Dev instance on a LAN address isn't.
+ */
+function clientId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 /**
@@ -197,8 +212,8 @@ export function connectTerminal(
   let connection: KeptConnection | undefined;
   let disposed = false;
 
-  const send = (message: TerminalClientMessage) =>
-    connection?.send(JSON.stringify(message));
+  const send = (message: TerminalClientMessage) => connection?.send(message);
+  const client = clientId();
 
   // Connects once the font is in and the size is final: tmux starts at the size the socket
   // asks for. Each retry opens at the terminal's size then.
@@ -207,8 +222,10 @@ export function connectTerminal(
       open: () => {
         const scheme = window.location.protocol === "https:" ? "wss" : "ws";
         const socket = new WebSocket(
-          `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}`,
+          `${scheme}://${window.location.host}${TERMINAL_PATH}${sessionId}?cols=${terminal.cols}&rows=${terminal.rows}&client=${client}`,
         );
+        // The server's acknowledgements and pongs come as binary frames (ticket 392).
+        socket.binaryType = "arraybuffer";
         // Each socket, reconnects included, claims the Session's size only if the Owner can
         // see the page as it opens. Ahead of what was typed meanwhile.
         socket.addEventListener("open", () => {
@@ -217,6 +234,7 @@ export function connectTerminal(
         return socket;
       },
       wake: retryWhenAwake,
+      awake: isVisible,
       output: (data, replacesScreen) =>
         terminal.write(replacesScreen ? RESET_AND_HOLD_FRAMES + data : data),
       reconnecting: (on) => {
