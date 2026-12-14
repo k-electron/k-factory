@@ -77,7 +77,9 @@ export function WithPipelinePanel({
           </section>
         </ResizablePanel>
       ) : null}
-      {wide ? <ResizableHandle withHandle disableDoubleClick aria-label="Pipeline width" /> : null}
+      {wide ? (
+        <ResizableHandle withHandle disableDoubleClick aria-label="Pipeline width" />
+      ) : null}
       <ResizablePanel id="session" className="min-w-0">
         {children}
       </ResizablePanel>
