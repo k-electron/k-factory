@@ -78,5 +78,9 @@ other lines (headings, blank lines, `#` comments) are ignored. Its lines read:
 
 The roadmap dashboard reads the labels, the sub-issue and blocked-by links, the pull requests
 and their CI, and `docs/roadmap/order.txt` on `main`, and shows each issue's place, type and
-phase. Its generator and worktree scan run from the repo: `pnpm roadmap` (CONTRIBUTING,
-Everyday commands). The page and its refresh on the Owner's Mac follow in #577 and #578.
+phase. Its generator, worktree scan and page run from the repo: `pnpm roadmap` and
+`pnpm roadmap:serve` (CONTRIBUTING, Everyday commands). The page opens on Roadmap, the one
+order; Builders shows each box's worktrees, Handoff the goal's two phases, Summary the totals,
+Workstreams each track's queue (the view once called Order), Plans the maps and specs, and PRs
+the open pull requests. Past 10 minutes without a read of GitHub it says so at the top. Its
+refresh by itself on the Owner's Mac follows in #578.

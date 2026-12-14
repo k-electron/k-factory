@@ -79,8 +79,13 @@ Host dependencies for development: tmux and git.
   and `checked.json` says when GitHub was last read. `pnpm roadmap tick` also scans this
   machine's k-factory worktrees for the Builders view (box name from `KF_BOX`, else `main`) and
   regenerates when the last read is over 2 minutes old; `pnpm roadmap status` prints what this
-  box shows. A development script, not part of the app (`scripts/roadmap/`); the page and its
-  refresh on the Mac follow in #577 and #578.
+  box shows. A development script, not part of the app (`scripts/roadmap/`); its refresh on the
+  Mac follows in #578.
+- `pnpm roadmap:serve`: the dashboard page and that data on `http://127.0.0.1:7785/` only
+  (`KF_ROADMAP_PORT` moves it), opening on the Roadmap view. Nothing else is served, and the
+  page loads nothing from elsewhere. `pnpm roadmap publish` puts it on your tailnet with
+  `tailscale serve` on its own HTTPS port, 8444, never the public internet (principle 2); it
+  leaves alone anything else already on that port.
 
 ## Tests
 
