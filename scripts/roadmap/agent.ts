@@ -10,7 +10,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { buildLaunchAgentPlist, resolveTailscaleCli } from "../install-lib.ts";
 import { findOwnEntries, readServeConfig, serveOffArgs } from "../tailscale-serve.ts";
 import { load, REPO_ROOT, writeWhole } from "./files.ts";
@@ -67,12 +67,14 @@ function editSettings(change: (settings: Settings) => Settings): string {
   const current = before ? (JSON.parse(before) as Settings) : {};
   const next = change(current);
   if (JSON.stringify(next) === JSON.stringify(current)) return "unchanged";
-  if (before !== null) {
+  if (before !== null && Object.keys(next).length > 0) {
     let backup = `${path}.bak-kf-${Date.now()}`;
     while (existsSync(backup)) backup += "-1";
     writeFileSync(backup, before);
   }
-  writeWhole(path, `${JSON.stringify(next, null, 2)}\n`);
+  // Settings left with nothing in them were the dashboard's alone: install wrote the file.
+  if (Object.keys(next).length === 0) rmSync(path);
+  else writeWhole(path, `${JSON.stringify(next, null, 2)}\n`);
   return before === null ? "written" : "changed (a copy of the old file is beside it)";
 }
 
@@ -111,8 +113,17 @@ export function claimWatcher(): boolean {
 
 /** Sets the dashboard up on this machine; prints each step. */
 export function installDashboard(options: { box: string; hooks: boolean }): void {
-  writeWhole(BOX_FILE(), `${JSON.stringify({ box: options.box }, null, 1)}\n`);
-  console.log(`box name: ${options.box} (saved in ~/.kf-box)`);
+  // A box that writes somewhere else keeps that, for the hooks and the watcher (not on a Mac,
+  // whose agents name their own folder).
+  const given = process.env.KF_ROADMAP_DIR;
+  const dir = process.platform === "darwin" || !given ? undefined : resolve(given);
+  writeWhole(
+    BOX_FILE(),
+    `${JSON.stringify({ box: options.box, ...(dir ? { dir } : {}) }, null, 1)}\n`,
+  );
+  console.log(
+    `box name: ${options.box} (saved in ~/.kf-box)${dir ? `, data in ${dir}` : ""}`,
+  );
   if (options.hooks) {
     const done = editSettings((s) =>
       withHooks(s, hookCommand(process.execPath, REPO_ROOT)),
@@ -213,6 +224,7 @@ export function removeDashboard(options: { quiet?: boolean } = {}): void {
       say(`deleted the dashboard's data in ${dir}`);
     }
   }
-  if (load<{ box?: string }>(BOX_FILE(), {}).box !== undefined)
-    rmSync(BOX_FILE(), { force: true });
+  const saved = load<{ box?: string; dir?: string }>(BOX_FILE(), {});
+  if (saved.dir) say(`left the data in ${saved.dir}: other boxes may share it`);
+  if (saved.box !== undefined) rmSync(BOX_FILE(), { force: true });
 }
