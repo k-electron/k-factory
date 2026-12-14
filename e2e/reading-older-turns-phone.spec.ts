@@ -105,11 +105,36 @@ test("a page of older turns that didn't load says so and loads on Try again", as
 test("a conversation that didn't load says so and loads on Retry (ticket 184)", async ({
   page,
 }) => {
-  let failing = true;
-  // The latest page only: neither the turns `since` nor an older page.
+  // The latest page only: neither the turns `since` nor an older page. The Host is out of reach
+  // for every read but the one Retry starts, marked below: the view also reads again by itself
+  // each time it hears the conversation change, and such a read, answered, would load it before
+  // the press and take Retry away, or load it with Retry doing nothing.
   await page.route(/\/transcript$/, (route) =>
-    failing ? route.abort() : route.continue(),
+    route.request().headers()["x-retry-read"] ? route.continue() : route.abort(),
   );
+  await page.addInitScript(() => {
+    // Only what the press's own handler asks for, within the click's dispatch, is marked.
+    let retrying = false;
+    window.addEventListener(
+      "click",
+      (event) => {
+        const button =
+          event.target instanceof Element ? event.target.closest("button") : null;
+        retrying = button?.textContent?.trim() === "Retry";
+      },
+      true,
+    );
+    window.addEventListener("click", () => {
+      retrying = false;
+    });
+    const fetchAsBefore = window.fetch;
+    window.fetch = (input, init) => {
+      if (!retrying) return fetchAsBefore(input, init);
+      const headers = new Headers(init?.headers);
+      headers.set("x-retry-read", "1");
+      return fetchAsBefore(input, { ...init, headers });
+    };
+  });
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "/transcript many");
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript many");
@@ -119,7 +144,6 @@ test("a conversation that didn't load says so and loads on Retry (ticket 184)", 
     .click();
   await expect(reading(page)).toContainText("The conversation didn't load");
 
-  failing = false;
   await reading(page).getByRole("button", { name: "Retry", exact: true }).click();
   await expect(question(page, 45)).toBeInViewport();
   await expect(reading(page)).not.toContainText("The conversation didn't load");
