@@ -173,12 +173,14 @@ export interface TerminalEvents {
   onReconnecting(on: boolean): void;
   /** The Owner sent `data`: a key, a paste or a click, never the terminal's own answers. */
   onTyped?(data: string): void;
+  /** The Session drew for the first time, so the terminal can fade in on it (ticket 190). */
+  onDrawn?(): void;
 }
 
 export function connectTerminal(
   element: HTMLElement,
   sessionId: string,
-  { onEnded, onReconnecting, onTyped }: TerminalEvents,
+  { onEnded, onReconnecting, onTyped, onDrawn }: TerminalEvents,
 ): TerminalConnection {
   // Until its font has loaded the terminal uses a fallback: xterm.js measures its cells when
   // it opens, and cells measured with the fallback would leave too many rows for the font.
@@ -211,6 +213,7 @@ export function connectTerminal(
 
   let connection: KeptConnection | undefined;
   let disposed = false;
+  let drawn = false;
 
   const send = (message: TerminalClientMessage) => connection?.send(message);
   const client = clientId();
@@ -235,8 +238,13 @@ export function connectTerminal(
       },
       wake: retryWhenAwake,
       awake: isVisible,
-      output: (data, replacesScreen) =>
-        terminal.write(replacesScreen ? RESET_AND_HOLD_FRAMES + data : data),
+      output: (data, replacesScreen) => {
+        terminal.write(replacesScreen ? RESET_AND_HOLD_FRAMES + data : data);
+        if (!drawn) {
+          drawn = true;
+          onDrawn?.();
+        }
+      },
       reconnecting: (on) => {
         onReconnecting(on);
         typedLine?.clear(); // the keyboard starts a fresh line as the socket drops, and as it returns

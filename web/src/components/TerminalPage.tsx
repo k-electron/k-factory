@@ -55,14 +55,22 @@ import { HostButton, useHostWait } from "./HostWait";
 import { LiveDot } from "./LiveDot";
 import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice } from "./PlanMeter";
+import { usePresence, useSteadyFlag } from "./presence";
 import { SessionMore } from "./SessionMore";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 import { WaitingNotice } from "./WaitingNotice";
 
+/**
+ * How long a dropped connection lasts before Reconnecting… shows, how long it then stays at
+ * least, and how long the connection must be back before it goes (ticket 190).
+ */
+const RECONNECTING = { after: 400, atLeast: 600, offFor: 250 };
+
 // Its Markdown renderer is the size of the rest of the app, so it loads on first use.
+const loadReadingView = () => import("./ReadingView");
 const ReadingView = lazy(() =>
-  import("./ReadingView").then(({ ReadingView }) => ({ default: ReadingView })),
+  loadReadingView().then(({ ReadingView }) => ({ default: ReadingView })),
 );
 
 /**
@@ -96,6 +104,10 @@ export function TerminalPage({
   // follows it.
   const [connection, setConnection] = useState<TerminalConnection>();
   const [reconnecting, setReconnecting] = useState(false);
+  // A drop shorter than 400 ms shows nothing; once shown, the badge is up at least 600 ms.
+  const reconnectingBadge = usePresence(
+    useSteadyFlag(reconnecting, RECONNECTING) ? true : null,
+  );
   // Which view of the Session shows (ticket 141): the one its address names (ticket 401), else
   // the one last chosen on this Device, or the terminal where a Prompt was just typed in
   // (ticket 146). The terminal stays connected under the Reading view, so switching back draws
@@ -105,6 +117,14 @@ export function TerminalPage({
   // A Move beside this page that types a Prompt into this same Session shows the terminal.
   useEffect(() => onPromptTyped(() => setOpened("terminal")), []);
   const reading = view === "reading";
+  // The Reading view fades in over the terminal and out from it, a cross-fade (ticket 190).
+  const readingLayer = usePresence(reading ? true : null);
+  // Its code loads with the page, so the first switch has no empty frame (ticket 190).
+  useEffect(() => {
+    void loadReadingView();
+  }, []);
+  // The terminal fades in on its first output rather than showing an empty box (ticket 190).
+  const [drawn, setDrawn] = useState(false);
   // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
   // joins the next message the Compose field sends, so the Reading view says so.
   const [lineStarted, setLineStarted] = useState(false);
@@ -140,6 +160,7 @@ export function TerminalPage({
       onEnded: () => setEnded(true),
       onReconnecting: setReconnecting,
       onTyped: (data) => setLineStarted((started) => lineStartedAfter(started, data)),
+      onDrawn: () => setDrawn(true),
     });
     setConnection(conn);
     const observer = new ResizeObserver(() => conn.fit());
@@ -305,105 +326,6 @@ export function TerminalPage({
           }
         />
       )}
-      {notice === "conversation-lost" ? (
-        <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
-          <CircleAlert />
-          <AlertTitle>A new conversation</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            {NOT_FOUND_WORDS}
-            {/* What the lost conversation left can still be rescued (ticket 263). */}
-            {idea && workspaceId ? (
-              <Button
-                variant="outline"
-                className="pointer-coarse:h-11"
-                onClick={() =>
-                  navigate({
-                    page: "workspace",
-                    workspaceId,
-                    ideaId: idea.id,
-                    pane: "recover",
-                  })
-                }
-              >
-                <LifeBuoy /> Recover
-              </Button>
-            ) : null}
-          </AlertDescription>
-          {/* The one dismiss control (design language 3.2): an X at the target size. */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="absolute top-1 right-1 size-9 pointer-coarse:size-11"
-            aria-label="Dismiss"
-            onClick={() => setLostSeen(true)}
-          >
-            <X />
-          </Button>
-        </Alert>
-      ) : null}
-      {notice === "exited" ? (
-        <Alert className="m-2 w-auto">
-          <RotateCcw />
-          <AlertTitle>Claude Code has exited</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            {ending ? endingWords(ending) : null} Its last words stay below until you
-            close it.
-            {carryOnButton}
-            {closeButton}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {notice === "stopped" ? (
-        <Alert className="m-2 w-auto">
-          <RotateCcw />
-          <AlertTitle>This Session stopped</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            {ending ? endingWords(ending) : null}
-            {carryOnButton}
-            {closeButton}
-          </AlertDescription>
-        </Alert>
-      ) : notice === "ended" ? (
-        <Alert className="m-2 w-auto">
-          <Square />
-          <AlertTitle>This Session was closed</AlertTitle>
-          {ownWorkspace ? (
-            <AlertDescription>
-              Its Workspace can start Skills setup again.
-            </AlertDescription>
-          ) : (
-            // Its way on, here rather than on the Idea's sheet (ticket 263), and the way to its
-            // Idea, which Up also takes (ticket 184).
-            <AlertDescription className="flex flex-wrap items-center gap-2">
-              <span>
-                Carry on continues its conversation in a new Session, or open{" "}
-                <a
-                  href={routePath(parent)}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                      return;
-                    event.preventDefault();
-                    back();
-                  }}
-                  className="font-medium text-foreground underline underline-offset-4"
-                >
-                  its Idea
-                </a>
-                .
-              </span>
-              <Callout error={carryingClosed.error}>
-                <HostButton
-                  className="pointer-coarse:h-11"
-                  onClick={() => void carryingClosed.carryOn()}
-                  busy={carryingClosed.busy}
-                >
-                  <RotateCcw /> Carry on
-                </HostButton>
-              </Callout>
-            </AlertDescription>
-          )}
-        </Alert>
-      ) : null}
       {/* The terminal and its key row keep one size in both views: the Reading view covers
           them together, the key row laid out under it, so a switch never resizes the Session
           (ticket 262, settled with ticket 190). */}
@@ -411,7 +333,12 @@ export function TerminalPage({
         <div className="relative min-h-0 flex-1 bg-background p-1">
           {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
               the Reading view covers it, it takes no keys and no taps (inert). */}
-          <div ref={container} className="h-full w-full touch-none" inert={reading} />
+          <div
+            ref={container}
+            data-drawn={drawn || undefined}
+            className="h-full w-full touch-none opacity-0 transition-opacity duration-(--motion-open-duration) ease-(--motion-open-easing) data-drawn:opacity-100"
+            inert={reading}
+          />
         </div>
         {!touch ? null : (
           <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
@@ -432,8 +359,12 @@ export function TerminalPage({
             )}
           </div>
         )}
-        {reading ? (
-          <div className="absolute inset-0 flex flex-col bg-background">
+        {readingLayer.shown ? (
+          <div
+            data-state={readingLayer.leaving ? "closed" : "open"}
+            inert={readingLayer.leaving}
+            className="absolute inset-0 flex flex-col bg-background data-[state=closed]:pointer-events-none data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)"
+          >
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
                 <ReadingView source={transcript} latest={goToLatest} />
@@ -456,9 +387,127 @@ export function TerminalPage({
             />
           </div>
         ) : null}
-        {reconnecting ? (
-          // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51).
-          <Badge role="status" variant="secondary" className="absolute top-2 left-2">
+        {/* The Session's own notice lies over the top of the terminal and the Reading view,
+            sliding in as it arrives, so the page never moves and the Session keeps its size
+            (ticket 190, design language 1.6 rule 3). */}
+        <div
+          data-slot="session-notice"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto *:animate-in *:fade-in-0 *:slide-in-from-top-2 *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
+        >
+          {notice === "conversation-lost" ? (
+            <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
+              <CircleAlert />
+              <AlertTitle>A new conversation</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                {NOT_FOUND_WORDS}
+                {/* What the lost conversation left can still be rescued (ticket 263). */}
+                {idea && workspaceId ? (
+                  <Button
+                    variant="outline"
+                    className="pointer-coarse:h-11"
+                    onClick={() =>
+                      navigate({
+                        page: "workspace",
+                        workspaceId,
+                        ideaId: idea.id,
+                        pane: "recover",
+                      })
+                    }
+                  >
+                    <LifeBuoy /> Recover
+                  </Button>
+                ) : null}
+              </AlertDescription>
+              {/* The one dismiss control (design language 3.2): an X at the target size. */}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="absolute top-1 right-1 size-9 pointer-coarse:size-11"
+                aria-label="Dismiss"
+                onClick={() => setLostSeen(true)}
+              >
+                <X />
+              </Button>
+            </Alert>
+          ) : null}
+          {notice === "exited" ? (
+            <Alert className="m-2 w-auto">
+              <RotateCcw />
+              <AlertTitle>Claude Code has exited</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                {ending ? endingWords(ending) : null} Its last words stay below until you
+                close it.
+                {carryOnButton}
+                {closeButton}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {notice === "stopped" ? (
+            <Alert className="m-2 w-auto">
+              <RotateCcw />
+              <AlertTitle>This Session stopped</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center gap-2">
+                {ending ? endingWords(ending) : null}
+                {carryOnButton}
+                {closeButton}
+              </AlertDescription>
+            </Alert>
+          ) : notice === "ended" ? (
+            <Alert className="m-2 w-auto">
+              <Square />
+              <AlertTitle>This Session was closed</AlertTitle>
+              {ownWorkspace ? (
+                <AlertDescription>
+                  Its Workspace can start Skills setup again.
+                </AlertDescription>
+              ) : (
+                // Its way on, here rather than on the Idea's sheet (ticket 263), and the way to its
+                // Idea, which Up also takes (ticket 184).
+                <AlertDescription className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Carry on continues its conversation in a new Session, or open{" "}
+                    <a
+                      href={routePath(parent)}
+                      onClick={(event) => {
+                        if (
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        )
+                          return;
+                        event.preventDefault();
+                        back();
+                      }}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      its Idea
+                    </a>
+                    .
+                  </span>
+                  <Callout error={carryingClosed.error}>
+                    <HostButton
+                      className="pointer-coarse:h-11"
+                      onClick={() => void carryingClosed.carryOn()}
+                      busy={carryingClosed.busy}
+                    >
+                      <RotateCcw /> Carry on
+                    </HostButton>
+                  </Callout>
+                </AlertDescription>
+              )}
+            </Alert>
+          ) : null}
+        </div>
+        {reconnectingBadge.shown ? (
+          // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51). It fades
+          // in once the drop has lasted 400 ms and stays at least 600 ms (ticket 190).
+          <Badge
+            role="status"
+            variant="secondary"
+            data-state={reconnectingBadge.leaving ? "closed" : "open"}
+            className="absolute top-2 left-2 data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)"
+          >
             <Spinner />
             Reconnecting…
           </Badge>
