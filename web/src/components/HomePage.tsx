@@ -125,6 +125,7 @@ export function HomePage({ state }: { state: AppState }) {
               size="sm"
               variant={needs.length > 0 ? "outline" : "default"}
               onClick={creating.show}
+              className="pointer-coarse:h-11"
             >
               <Plus /> Workspace
             </Button>

@@ -118,7 +118,7 @@ export function FlowTabs({
         ref={list}
         aria-label="Flows"
         variant="line"
-        className="relative h-auto min-w-0 justify-start overflow-hidden"
+        className="relative h-auto min-w-0 justify-start overflow-hidden pointer-coarse:group-data-[orientation=horizontal]/tabs:h-[50px]"
       >
         {fit.tabs.map((key) => {
           const line = byKey.get(key);
@@ -132,8 +132,8 @@ export function FlowTabs({
               // Tight, so a phone fits three Flows with work beside More. Each tab's own
               // underline, in its Flow's colour, cross-fades under reduced motion; otherwise the
               // one underline below glides between them. It sits 1 px under its tab, inside the
-              // bar, which clips what hangs below.
-              className="flex-none gap-1 px-1 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
+              // bar, which clips what hangs below. A 44 px target on touch (ticket 175).
+              className="flex-none gap-1 px-1 pointer-coarse:min-h-11 group-data-[orientation=horizontal]/tabs:after:bottom-[-3px] after:bg-(--tab-colour) motion-safe:after:hidden motion-reduce:after:duration-(--motion-close-duration)"
             >
               {lineName(line)}
             </TabsTrigger>

@@ -240,17 +240,26 @@ export function Stop({
           className={section}
         >
           {glow}
+          {/* On touch the trigger reaches 8 px past the pill each way, a 44 px target, while
+              the pill keeps the line's size (ticket 175). */}
           <CollapsibleTrigger
-            data-stop={stop.id}
-            {...marks}
             {...rise}
             className={cn(
-              pill,
-              "group cursor-pointer border-dashed outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "group relative z-10 shrink-0 cursor-pointer rounded-full outline-none pointer-coarse:-my-2 pointer-coarse:py-2",
+              well && "self-start",
               rise.className,
             )}
           >
-            {name}
+            <span
+              data-stop={stop.id}
+              {...marks}
+              className={cn(
+                pill,
+                "border-dashed group-hover:bg-accent group-focus-visible:border-ring group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50",
+              )}
+            >
+              {name}
+            </span>
           </CollapsibleTrigger>
           <CollapsibleContent {...rise} className={cn(beside, rise.className)}>
             {children}
