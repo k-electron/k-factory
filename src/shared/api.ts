@@ -197,6 +197,11 @@ export interface Session {
   finished: boolean;
   /** What the Session needs from the Owner, if anything (#5). */
   attention: SessionAttention | null;
+  /**
+   * Whose turn it is while it runs (#354, ADR 0059): Claude Code's, at work on one, or the
+   * Owner's; null once it no longer runs.
+   */
+  turn: SessionTurn | null;
   /** Why it is no longer running; null while it runs (#149). */
   ending: SessionEnding | null;
   /**
@@ -274,6 +279,9 @@ export type SessionEnding =
  * viewed the Session. Waiting outranks a Bell (#5, ADR 0020).
  */
 export type SessionAttention = "waiting" | "bell";
+
+/** Whose turn a running Session is on (#354): Claude Code is Working, or it is Your turn. */
+export type SessionTurn = "working" | "yours";
 
 /**
  * Running while Claude Code runs. Exited once it has ended: its pane stays, so its last words

@@ -194,6 +194,7 @@ export class Sessions {
         ...row,
         state,
         attention: tmux?.attention ?? null,
+        turn: null,
         finished: state !== "stopped" && row.ideaId !== null && done.has(row.ideaId),
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),

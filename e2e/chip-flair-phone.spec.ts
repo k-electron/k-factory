@@ -11,7 +11,7 @@ import {
   shiftDuring,
   shiftSinceLoad,
 } from "./motion.ts";
-import { untilGrillPromptShows } from "./session.ts";
+import { startWork, untilGrillPromptShows } from "./session.ts";
 
 /**
  * Ticket 242 (spec 238, ADR 0046): Idea chips answer the touch, and a running Session's dot
@@ -35,13 +35,13 @@ test.afterEach(async () => {
 interface Board {
   ws: string;
   grill: string;
-  /** Opens a Session for a new Idea at Grill, and returns the Session's id. */
+  /** Opens a Session for a new Idea at Grill, Working on a turn (#354), and returns its id. */
   run: (title: string) => Promise<string>;
 }
 
 /**
- * A Workspace whose Ideas go to Grill, where each opens a Session of the fake Claude Code, ready
- * for keys once `run` returns.
+ * A Workspace whose Ideas go to Grill, where each opens a Session of the fake Claude Code, at work
+ * on a turn and ready for keys once `run` returns.
  */
 async function workspace(): Promise<Board> {
   const ws = (
@@ -60,6 +60,7 @@ async function workspace(): Promise<Board> {
     );
     if (!moved.body.sessionId) throw new Error(`${title} opened no Session`);
     await untilGrillPromptShows(h, moved.body.sessionId);
+    await startWork(h, moved.body.sessionId);
     return moved.body.sessionId;
   };
   return { ws, grill: grill.id, run };
@@ -143,7 +144,7 @@ async function everyState(page: Page) {
 const dot = (chip: Locator) => chip.locator('[data-slot="live-dot"]');
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`in ${scheme}, only a running Session's dot ripples, and its neighbours keep still marks`, async ({
+  test(`in ${scheme}, only a Working Session's dot ripples, and its neighbours keep still marks`, async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ colorScheme: scheme });
