@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import type { PullRequest } from "../../../src/shared/api.ts";
 import { issueLink } from "../../../src/shared/issue-link.ts";
 import type { Idea } from "../api";
+import { NOT_SYNCED_SHEET, unknownStageWords } from "../githubStatus";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { SavedTextField } from "./SavedTextField";
 
@@ -36,15 +37,12 @@ const PULL_STATES: Record<PullRequest["state"], { words: string; icon: LucideIco
 export function OnGitHub({
   idea,
   issuesUrl,
-  notes,
   className,
   style,
 }: {
   idea: Idea;
   /** Where the Workspace's Issues are on GitHub, as last read; "" until known. */
   issuesUrl: string;
-  /** What the Owner should know about the Issue's sync, under its row. */
-  notes?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -57,7 +55,15 @@ export function OnGitHub({
       style={style}
     >
       <h2 className="font-medium text-base tracking-title">On GitHub</h2>
-      <IssueRow idea={idea} issuesUrl={issuesUrl} notes={notes} />
+      <IssueRow
+        idea={idea}
+        issuesUrl={issuesUrl}
+        notes={
+          idea.unknownStage || idea.unsynced || idea.linkError ? (
+            <IssueNotes idea={idea} />
+          ) : undefined
+        }
+      />
       {pull && state ? (
         <ItemGroup>
           <LinkRow
@@ -76,6 +82,23 @@ export function OnGitHub({
         </ItemGroup>
       ) : null}
     </section>
+  );
+}
+
+/** How the Idea's Issue stands with GitHub, under its row. */
+function IssueNotes({ idea }: { idea: Idea }) {
+  return (
+    <>
+      {idea.unknownStage && (
+        <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
+      )}
+      {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
+      {idea.linkError && (
+        <FieldDescription>
+          {idea.linkError}. It tries again on the next sync.
+        </FieldDescription>
+      )}
+    </>
   );
 }
 

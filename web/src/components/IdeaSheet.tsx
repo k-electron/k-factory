@@ -45,7 +45,7 @@ import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
 import { useDeviceValue } from "../deviceStorage";
 import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
-import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubStatus";
+import { notAppliedWords } from "../githubStatus";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
 import { continuedSession, flowStarts, moveOffers } from "../move";
@@ -218,6 +218,7 @@ const SECTION_STEPS = [
   "moves",
   "progress",
   "fields",
+  "githubUnderFields",
   "decision",
   "open",
   "history",
@@ -272,15 +273,19 @@ function IdeaDetails({
   const continuedAt = (stageId: string | null | undefined) =>
     continuedSession(idea, stageId, state);
 
+  // A queued Idea's job is to start, so its Issue sits under its fields (Storyboard 7), unless
+  // a PR already closes it: then the evidence leads, as Storyboard 5 has it.
+  const issueUnderFields = isQueued(idea) && idea.pullRequest === null;
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
   const present: Record<Section, boolean> = {
     session: last !== undefined || firstSession,
     note: idea.notApplied.length > 0,
-    github: true,
+    github: !issueUnderFields,
     moves: true,
     progress: idea.tickets.length > 0 || idea.children.total > 0 || childIdeas.length > 0,
     fields: true,
+    githubUnderFields: issueUnderFields,
     decision: Boolean(idea.issue) && idea.doneAt === null,
     open: true,
     history: opens.length > 0 || moves.length > 0,
@@ -357,17 +362,12 @@ function IdeaDetails({
             </div>
           </>
         ) : null}
-        {separator("github")}
-        <OnGitHub
-          idea={idea}
-          issuesUrl={workspace.issuesUrl}
-          notes={
-            idea.unknownStage || idea.unsynced || idea.linkError ? (
-              <IssueNotes idea={idea} />
-            ) : undefined
-          }
-          {...riseOf("github")}
-        />
+        {present.github ? (
+          <>
+            {separator("github")}
+            <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} {...riseOf("github")} />
+          </>
+        ) : null}
         {separator("moves")}
         <IdeaMoves
           rise={riseOf("moves")}
@@ -407,6 +407,16 @@ function IdeaDetails({
             />
           ) : null}
         </IdeaFields>
+        {present.githubUnderFields ? (
+          <>
+            {separator("githubUnderFields")}
+            <OnGitHub
+              idea={idea}
+              issuesUrl={workspace.issuesUrl}
+              {...riseOf("githubUnderFields")}
+            />
+          </>
+        ) : null}
         {present.decision ? (
           <>
             {separator("decision")}
@@ -587,23 +597,6 @@ function IdeaMoves({
         />
       )}
     </FieldGroup>
-  );
-}
-
-/** How the Idea's Issue stands with GitHub, under its row (On GitHub, ticket 256). */
-function IssueNotes({ idea }: { idea: Idea }) {
-  return (
-    <>
-      {idea.unknownStage && (
-        <FieldDescription>{unknownStageWords(idea.unknownStage)}</FieldDescription>
-      )}
-      {idea.unsynced && <FieldDescription>{NOT_SYNCED_SHEET}</FieldDescription>}
-      {idea.linkError && (
-        <FieldDescription>
-          {idea.linkError}. It tries again on the next sync.
-        </FieldDescription>
-      )}
-    </>
   );
 }
 
