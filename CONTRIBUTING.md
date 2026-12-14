@@ -151,7 +151,10 @@ The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). Wh
 
 The merge gate on each pull request is GitHub CI (ADR 0051): the CI and OSV-Scanner workflows
 run on every pull request to `main`, and a PR merges when CI's `check` job and OSV-Scanner's
-`scan` pass on its head commit. A new push to the PR cancels the run it replaces. Both workflows
+`scan` pass on its head commit. The `iphone` job (WebKit on an iPhone 14) runs and reports on
+every run but doesn't gate: its failure fails neither the run nor `check`, which prints its
+result and warns when it failed (the Owner, Dec 13: the iPhone checks should report without blocking; issue 565 makes
+it blocking again once its flakes are fixed). Chromium on the Pixel 7 and on desktop gates. A new push to the PR cancels the run it replaces. Both workflows
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
 `pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
 one command (ticket 313).
