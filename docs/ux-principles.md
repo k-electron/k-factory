@@ -90,7 +90,8 @@ the domain deeply and use k-factory every day.
     icon or a count on the thing), a notice (in the page until resolved or dismissed) and
     blocking (only for a choice that must be made now or can't be undone). At most one page
     notice shows at a time; a failed action's error sits beside its control instead. Outside
-    the app, nothing reaches the Owner yet (an open question: Web Push over Tailscale).
+    the app, nothing reaches the Owner: a push notification would travel off the tailnet, and
+    nothing k-factory does leaves it (the Owner, Dec 14: "Nope. No leaving the tailnet.").
 19. **Designed for the thumb.** Frequent actions sit in the lower and middle of the screen.
     On a touch screen controls are 44 px (36 px with a mouse), never under 24 px, with the whole
     row as the target and space between targets.
