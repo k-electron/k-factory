@@ -32,7 +32,7 @@ test("a Move from the Idea queue lands in the Grill Session's terminal with the 
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
 
   // Moved onto the Pipeline at Grill, a Fresh Stage: the Move opens a Session there.
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
 
   // The terminal shows the Claude Code TUI (here its stand-in) in the Workspace's folder, with

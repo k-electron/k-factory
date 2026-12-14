@@ -22,7 +22,7 @@ It is in the order you use it, what the agent did first:
 4. **On GitHub**, once a pull request closes the Idea's Issue: its **branch** and its **PR**,
    with the PR's state (Open, Merged or Closed). Each row opens GitHub in a new tab.
 5. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
-   and the **Stage** picker.
+   and **Move to**, for any other place. A queued Idea's **Move to** sits under its fields.
 6. Its progress: its Tickets and its Child Ideas (below).
 7. **Title**, **Notes** and **Issue**: the number of its Issue in the Workspace's repo on
    GitHub, where its spec and discussion live.

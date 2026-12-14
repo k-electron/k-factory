@@ -2,36 +2,8 @@ import type { Flow, Session } from "../../src/shared/api.ts";
 import { openToContinue } from "../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
-import {
-  DONE,
-  IDEA_QUEUE,
-  type RouteWords,
-  routesOffered,
-  routeWords,
-  toStageId,
-} from "./place";
+import { DONE, type RouteWords, routesOffered, routeWords, toStageId } from "./place";
 import { openWithPromptTyped } from "./sessionView";
-
-/** Where an Idea can be moved, as a picker lists it. */
-export interface MoveTarget {
-  value: string;
-  label: string;
-}
-
-/**
- * The Idea queue, every Stage, and Done when the Idea is at a Stage or already Done: an Idea in
- * the Idea queue can't be finished.
- */
-export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
-  const targets = [
-    { value: IDEA_QUEUE, label: "Idea queue" },
-    ...stages.map((stage) => ({ value: stage.id, label: stage.name })),
-  ];
-  if (idea.stageId !== null || idea.doneAt !== null) {
-    targets.push({ value: DONE, label: "Done" });
-  }
-  return targets;
-}
 
 /**
  * Finishes an Idea with `finish`, asking first whether its running Sessions should stop
@@ -42,7 +14,7 @@ export type ConfirmFinish = (
   finish: (stopSessions: boolean) => Promise<unknown>,
 ) => Promise<void>;
 
-/** A Move an Idea offers as a button, ahead of the picker. */
+/** A Move an Idea offers: a Route, shown as a Button or in Move to's list. */
 export interface MoveOffer extends RouteWords {
   key: string;
   /** The Stage a Route goes to; undefined for an offer that isn't a Route. */

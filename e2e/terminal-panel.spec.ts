@@ -89,7 +89,12 @@ test("the panel follows an Idea that a Route takes onto another Flow", async ({
     .getByRole("button")
     .first()
     .click();
-  await page.getByRole("dialog").getByText("Too big: chart a map").click();
+  // The detour leads Move to's list, past the first two Routes (ticket 254).
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox", { name: "Move to: moves the Idea" })
+    .click();
+  await page.getByRole("option", { name: /^Too big: chart a map/ }).click();
   await page.keyboard.press("Escape");
   await expect(panel(page).getByRole("tab", { name: /Wayfinder/ })).toHaveAttribute(
     "aria-selected",
