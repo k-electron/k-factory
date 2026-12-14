@@ -25,6 +25,10 @@
   stack's own tools only, and CONTRIBUTING on running it by hand. Call: the search-API fallback
   for boxes without repo access is dropped.
 
+- The push's own check: inside a git hook, git sets `GIT_DIR` to the pushing repo, so the
+  scan's `git -C` calls read it instead of each clone. The scan and the order fallback now run
+  git with the repo's `gitEnv`, which #578's hooks need; a test sets `GIT_DIR` and scans.
+
 **UX drift:** none; no page changes here (the page is #577).
 
 **Way through:** no step changes.
