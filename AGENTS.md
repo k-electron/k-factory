@@ -47,7 +47,9 @@ How the work is run:
   obscure it will never hit".
 - **One ordered roadmap:** `ROADMAP.md` (and `docs/roadmap/order.txt`, which the roadmap
   dashboard reads) lists every open issue in the order it is done, each with one `type:` label
-  and `phase:pre-handoff` or `phase:post-handoff`.
+  and `phase:pre-handoff` or `phase:post-handoff`. How issues are filed, linked and ordered, and
+  how work runs in parallel, is in the builders guide, `docs/agents/builders.md`; every label in
+  use is in `docs/agents/triage-labels.md`.
 - **Report only checkable state:** a PR's number, its head commit and its CI verdict, never an
   intention such as "pushing now".
 
