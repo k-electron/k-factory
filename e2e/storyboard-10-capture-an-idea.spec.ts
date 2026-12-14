@@ -6,7 +6,7 @@ const THOUGHT = "Stream the export";
 
 /**
  * The walk of Storyboard 10, Capture an Idea (`docs/storyboards/10-capture-an-idea.md`), as
- * built: from Home, whose one default is `+ Workspace` (gap 260), the card `alpha`; on its board,
+ * built: from Home, which has no default Button (ticket 260), the card `alpha`; on its board,
  * the field `New Idea`, the thought typed (no tap), and `Add Idea`; the chip in the Idea queue.
  * Three taps from Home.
  */
@@ -29,7 +29,7 @@ walkStoryboard({
     {
       name: "Pick the Workspace on Home",
       shows: { role: "button", name: "beta" },
-      primary: { role: "button", name: "Workspace" },
+      primary: null,
       next: { role: "button", name: "alpha" },
     },
     {

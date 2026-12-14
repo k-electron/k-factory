@@ -1,5 +1,5 @@
 import { Plus, Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import {
   useFirstDraw,
   usePresence,
 } from "../decoration";
+import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
 import { motionToken, reducedMotion } from "../motion";
 import { isQueued } from "../place";
@@ -50,6 +51,12 @@ export function HomePage({ state }: { state: AppState }) {
   useCaptureAddress(likely !== undefined);
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
+  // A card that arrives or goes glides the cards after it and New Workspace under them, so
+  // nothing jumps (ticket 260); not while they rise on the first draw, which a glide would take
+  // for a move.
+  const cardsRoot = useRef<HTMLDivElement>(null);
+  const resting = useRef<HTMLDivElement>(null);
+  useGlide(firstDraw ? resting : cardsRoot);
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
   // list that takes its place fades in (ticket 248).
   const empty = usePresence(state.workspaces.length === 0);
@@ -118,17 +125,6 @@ export function HomePage({ state }: { state: AppState }) {
         actions={
           <>
             <PlanMeter plan={state.plan} />
-            {/* Until ticket 260 gives New Workspace its place, kept apart from Add Idea so the
-                two pluses aren't side by side. While a Needs-you row offers its action, that is
-                Home's one default, so this steps back to outline (design language 3.4). */}
-            <Button
-              size="sm"
-              variant={needs.length > 0 ? "outline" : "default"}
-              onClick={creating.show}
-              className="pointer-coarse:h-11"
-            >
-              <Plus /> Workspace
-            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -188,6 +184,7 @@ export function HomePage({ state }: { state: AppState }) {
         )}
         {state.workspaces.length === 0 ? null : (
           <div
+            ref={cardsRoot}
             className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
           >
             {/* What needs the Owner first, full width over the cards at any size; it rises in
@@ -209,6 +206,7 @@ export function HomePage({ state }: { state: AppState }) {
                   <li
                     key={workspace.id}
                     data-slot="workspace-card"
+                    data-glide={`workspace:${workspace.id}`}
                     className={cn(firstDraw && "decor-rise")}
                     style={stagger(index + 1)}
                   >
@@ -257,6 +255,20 @@ export function HomePage({ state }: { state: AppState }) {
                 );
               })}
             </ul>
+            {/* Home's rarest job, so a quiet Button under the cards: the loud thing on Home is
+                opening a Workspace (ticket 260, Storyboards 1 and 14, design language 3.8). */}
+            <Button
+              data-glide="new-workspace"
+              variant="outline"
+              onClick={creating.show}
+              className={cn(
+                "justify-self-start pointer-coarse:h-11",
+                firstDraw && "decor-rise",
+              )}
+              style={stagger(state.workspaces.length + 1)}
+            >
+              <Plus /> New Workspace
+            </Button>
           </div>
         )}
       </PageMain>

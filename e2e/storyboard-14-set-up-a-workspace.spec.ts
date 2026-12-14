@@ -6,7 +6,7 @@ import { installSetupSkill, worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 14, Set up a Workspace (`docs/storyboards/14-set-up-a-workspace.md`), as
- * built: Home's `+ Workspace` (gap 260), the New Workspace Dialog, and the folder gamma, where
+ * built: Home's New Workspace under the cards (ticket 260), the New Workspace Dialog, and the folder gamma, where
  * `Create Workspace` still names no folder (gap 261); Create lands on the new board, whose one
  * default is the offer's Set up (ticket 355), and Set up opens Skills setup's Session with its
  * command typed, sent by the key row's Enter. 5 taps.
@@ -30,7 +30,10 @@ walkStoryboard({
     {
       name: "Home",
       shows: { role: "button", name: "alpha" },
-      primary: { role: "button", name: "Workspace" },
+      // Home has no default Button with nothing needing the Owner; New Workspace is an outline
+      // Button under the cards, in the first screen with two Workspaces (ticket 260).
+      primary: null,
+      next: { role: "button", name: "New Workspace" },
     },
     {
       name: "New Workspace, picking the folder",
