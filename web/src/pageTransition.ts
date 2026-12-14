@@ -128,9 +128,9 @@ let runningInSheet: ViewTransition | undefined;
  * language 1.6 rule 5, ADR 0033): a Child Idea's sheet in its parent's place, or Recover in the
  * Idea's details'. The sheet stays put, its Close too, and the page behind it is never captured;
  * the outgoing content slides out `step`'s way at `close` and the incoming slides in at `open`,
- * starting at its top, while the header's title, where it shows, is carried rather than slid.
- * Under reduced motion the content and its title only fade (rule 8). Where no sheet is open or the browser has
- * no View Transitions, it just changes.
+ * at its top, while the header's title, where it shows, is carried rather than slid. Under
+ * reduced motion the content and its title only fade (rule 8). Where no sheet is open or the
+ * browser has no View Transitions, it just changes.
  */
 export function changeSheet(apply: () => void, step: Step): void {
   const body = lastShown('[data-slot="sheet-scroll"]');

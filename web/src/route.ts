@@ -141,7 +141,7 @@ export function stepBetween(from: Route, to: Route): Step {
  * another's, as a child's from its parent's, the way history went. Nothing where the sheet opens,
  * closes or stays as it is.
  */
-export function sheetStep(from: Route, to: Route, step: Step): Step | undefined {
+function sheetStep(from: Route, to: Route, step: Step): Step | undefined {
   if (from.page !== "workspace" || to.page !== "workspace") return undefined;
   if (!from.ideaId || !to.ideaId || from.settings || to.settings) return undefined;
   if (from.pane !== to.pane) return to.pane === "recover" ? "forward" : "back";
