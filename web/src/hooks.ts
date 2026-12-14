@@ -18,6 +18,14 @@ export function useIsPhone(): boolean {
 }
 
 /**
+ * Whether the Device is touched (a coarse pointer): a phone or a tablet, whatever its width.
+ * What the Owner taps by finger, such as the terminal's key rows, follows this (ticket 175).
+ */
+export function useIsTouch(): boolean {
+  return useMediaQuery("(pointer: coarse)");
+}
+
+/**
  * Whether the page is wide enough for the Pipeline beside the terminal (#59): a tablet in
  * landscape or a desktop. Narrower, the terminal is a page of its own.
  */

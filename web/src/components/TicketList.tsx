@@ -54,7 +54,13 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
         ) : null}
       </ItemContent>
       <ItemActions className="self-start">
-        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+        {/* A 44 px target on touch, the number at its right edge (ticket 175). */}
+        <Button
+          asChild
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-xs pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-end"
+        >
           <a
             href={ticket.url}
             target="_blank"

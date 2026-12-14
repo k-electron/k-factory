@@ -18,7 +18,7 @@ import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
 import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../ending";
-import { useIsPhone } from "../hooks";
+import { useIsPhone, useIsTouch } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
 import { isSessionView, navigate, type SessionView, sessionParent, upTo } from "../route";
 import { sessionNotice } from "../sessionNotice";
@@ -72,7 +72,10 @@ export function TerminalPage({
   view?: SessionView;
 }) {
   const phone = useIsPhone();
-  const aboveKeyboard = useKeyboardUp(phone);
+  // The key rows, and the keyboard they sit above, follow touch, not width: a tablet is
+  // touched too (ticket 175).
+  const touch = useIsTouch();
+  const aboveKeyboard = useKeyboardUp(touch);
   const container = useRef<HTMLDivElement>(null);
   // The Reading view's go-to-latest, which a Send that works calls (ticket 235).
   const goToLatest = useRef<(() => void) | null>(null);
@@ -379,7 +382,7 @@ export function TerminalPage({
               the Reading view covers it, it takes no keys and no taps (inert). */}
           <div ref={container} className="h-full w-full touch-none" inert={reading} />
         </div>
-        {!phone ? null : (
+        {!touch ? null : (
           <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
             {aboveKeyboard && !reading ? (
               <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />

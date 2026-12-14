@@ -30,7 +30,8 @@ const MINIMUM = 24;
  * Every control in `scope` the Owner can tap now that is smaller than it should be: under 44 px
  * tall, or under 24 px wide, or, for a Dense control (`data-dense`, a second control inside a row
  * that is itself a target), under 32 px. The terminal's own field is left out: xterm.js keeps it
- * a pixel wide. A radio or checkbox is measured by its label, where it has one.
+ * a pixel wide. A radio or checkbox is measured by its label, where it has one, and a control
+ * stretched over its card by the card.
  */
 async function undersized(scope: Locator): Promise<string[]> {
   return scope.evaluate(
@@ -49,7 +50,16 @@ async function undersized(scope: Locator): Promise<string[]> {
         )
           ? (control.closest("label") ?? control)
           : control;
-        const box = hit.getBoundingClientRect();
+        // A control stretched over its card by an absolute ::after (ButtonCard) is tapped
+        // anywhere on the card.
+        const after = getComputedStyle(control, "::after");
+        const stretched =
+          after.position === "absolute" &&
+          after.content !== "none" &&
+          after.inset === "0px";
+        const box = (
+          stretched ? ((control.offsetParent as HTMLElement | null) ?? hit) : hit
+        ).getBoundingClientRect();
         if (box.width === 0 || box.height === 0) continue;
         const style = getComputedStyle(control);
         if (style.visibility === "hidden" || style.opacity === "0") continue;
@@ -94,7 +104,7 @@ test("Home's controls are touch targets", async ({ page }) => {
 
   await workspaceWithIdea();
   await page.reload();
-  await expect(page.getByRole("link", { name: /project/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "alpha" })).toBeVisible();
   expect(await undersized(whole(page))).toEqual([]);
 });
 
