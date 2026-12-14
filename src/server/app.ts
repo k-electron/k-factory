@@ -17,7 +17,7 @@ import type {
   VersionInfo,
   Workspace,
 } from "../shared/api.ts";
-import { HEARTBEAT_MS } from "../shared/api.ts";
+import { HEARTBEAT_MS, isNotAppliedField } from "../shared/api.ts";
 import {
   assertLaunchOptions,
   assertLaunchOverrides,
@@ -455,6 +455,13 @@ export function createApp({
 
   app.delete("/api/ideas/:id/not-applied", (c) => {
     store.clearNotApplied(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/ideas/:id/not-applied/:field", (c) => {
+    const field = c.req.param("field");
+    if (!isNotAppliedField(field)) return c.json({ error: "No such field" }, 400);
+    store.clearNotApplied(c.req.param("id"), field);
     return c.body(null, 204);
   });
 
