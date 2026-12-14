@@ -134,6 +134,12 @@ export function Pipeline({
       .filter((session) => session.state === "running")
       .map((session) => session.ideaId),
   );
+  // Ideas a Session of which has Claude Code at work on a turn (#354).
+  const working = new Set(
+    state.sessions
+      .filter((session) => session.state === "running" && session.turn === "working")
+      .map((session) => session.ideaId),
+  );
   const finished = new Set(
     state.sessions.filter((session) => session.finished).map((session) => session.ideaId),
   );
@@ -156,6 +162,7 @@ export function Pipeline({
       idea={idea}
       flow={chipFlow(idea)}
       running={running.has(idea.id)}
+      working={working.has(idea.id)}
       finished={finished.has(idea.id)}
       attention={attention.get(idea.id) ?? null}
       context={context.get(idea.id) ?? null}

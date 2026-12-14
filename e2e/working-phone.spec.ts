@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { recordMotion, runningLoops } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, untilBoardRests } from "./session.ts";
 import { untilSheetRests } from "./sheet.ts";
 
 /**
@@ -82,7 +82,9 @@ test("on the board, a chip's dot ripples only while its Session works, and says 
 }) => {
   const sessionId = await openGrillSession(h, page);
   await page.getByRole("button", { name: "Up", exact: true }).click();
+  await untilSheetRests(page);
   await page.keyboard.press("Escape");
+  await untilBoardRests(page);
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });
   await expect(chip).toHaveAccessibleDescription(/Running/);
   await expect(chip).not.toHaveAccessibleDescription(/Working/);

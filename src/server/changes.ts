@@ -52,9 +52,12 @@ export class Changes {
       }
       const panes = [...sessions]
         .map(
-          ([id, { state, attention, conversationNotFound, context, plan, limitedAt }]) =>
+          ([
+            id,
+            { state, attention, turn, conversationNotFound, context, plan, limitedAt },
+          ]) =>
             // Readings carry whole seconds, so two in one second differ only in their numbers.
-            `${id}:${state}:${attention}:${conversationNotFound}:${JSON.stringify(context)}:${JSON.stringify(plan)}:${limitedAt}`,
+            `${id}:${state}:${attention}:${turn}:${conversationNotFound}:${JSON.stringify(context)}:${JSON.stringify(plan)}:${limitedAt}`,
         )
         .sort()
         .join(",");

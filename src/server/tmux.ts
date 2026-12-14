@@ -309,7 +309,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -333,6 +333,7 @@ export class TmuxDriver {
         source,
         nudges,
         limited,
+        working,
         statusAt = "",
         ...transcript
       ] = fields;
@@ -350,7 +351,9 @@ export class TmuxDriver {
       held.set(id, {
         state,
         attention,
-        turn: null,
+        // A pane its hooks never marked was launched before turns were (ADR 0059): it reads as
+        // Working while it runs, as every running Session did.
+        turn: state === "exited" ? null : working === "0" ? "yours" : "working",
         conversation,
         transcript: transcript.join(" "),
         exit,
@@ -411,6 +414,18 @@ export class TmuxDriver {
   async endWaiting(pane: string): Promise<void> {
     try {
       await this.run(["set-option", "-p", "-u", "-t", pane, WAITING_OPTION]);
+    } catch {
+      // The Session has gone.
+    }
+  }
+
+  /**
+   * Ends the turn on `pane`, when the Owner interrupts its Claude Code: an interrupt fires no
+   * hook at the pinned Claude Code (#354, ADR 0059). One tmux call.
+   */
+  async endTurn(pane: string): Promise<void> {
+    try {
+      await this.run(["set-option", "-p", "-t", pane, WORKING_OPTION, "0"]);
     } catch {
       // The Session has gone.
     }
