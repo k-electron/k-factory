@@ -14,7 +14,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("from Retro the Idea is finished, and shows in the collapsed Done list with its History", async ({
+test("from Retro the Idea is finished, the sheet closes, and it shows in the opened Done list with its History", async ({
   page,
 }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
@@ -39,9 +39,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
   await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
-  await expect(page.getByRole("dialog")).toContainText("Done ·");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
+  // The sheet closes itself and the Done list opens on the chip (ticket 366).
   await untilBoardRests(page);
   expect(await page.getByRole("dialog").count()).toBe(0);
 
@@ -50,8 +48,7 @@ test("from Retro the Idea is finished, and shows in the collapsed Done list with
   );
   const doneList = page.getByRole("button", { name: /Done/ });
   await expect(doneList).toContainText("1");
-  await expect(page.getByRole("button", { name: "Dark mode", exact: true })).toBeHidden();
-  await doneList.click();
+  await expect(doneList).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "History" }).getByRole("listitem").first(),

@@ -4,10 +4,9 @@ import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 9, Finish an Idea (`docs/storyboards/09-finish-an-idea.md`), as built:
- * the chip at Retro on Small, its sheet's `Finish`, and the AlertDialog for its running Session,
- * whose `Finish` is its default: two taps to it. Its Finish, the third tap, leaves the sheet open
- * on Done (gap 366 closes the sheet instead), so the walk stops at the AlertDialog until 366 is
- * done.
+ * the chip at Retro on Small, its sheet's `Finish`, the AlertDialog for its running Session,
+ * whose `Finish` is its default, and the outcome: the sheet closes itself and the chip shows in
+ * Small's Done fold, opened for it (ticket 366). Three taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -22,7 +21,7 @@ walkStoryboard({
     await world.synced();
     await world.sessionOf(history);
   },
-  budget: 2,
+  budget: 3,
   steps: [
     {
       name: "The Idea on the board",
@@ -39,6 +38,13 @@ walkStoryboard({
       name: "Sessions still running",
       shows: { role: "alertdialog", name: "Finish Price history?" },
       primary: { role: "button", name: "Finish" },
+    },
+    {
+      name: "The outcome, the chip in Done",
+      // The chip has left Small's line, so its one place on the board is the Done fold.
+      shows: { role: "button", name: "Price history" },
+      // The board's own default; nothing on it is default for this Intent.
+      primary: { role: "button", name: "Add Idea" },
     },
   ],
 });
