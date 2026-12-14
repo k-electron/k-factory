@@ -13,10 +13,12 @@ over its Stage and Workspace, such as "Grill stage · alpha". Waiting Sessions c
 an Idea's Session that **Exited** or **Stopped** by itself, then the bells. Tap **Answer** on a
 Waiting row to go straight to its question (on a phone, in the Reading view, where **Answer in
 terminal** opens it in the terminal), or **Open Session** on any other to open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
-needs you, Home says **Nothing needs you.**
+needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
+Workspace's card says.
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
-**1 Waiting** or **2 Bells**. Each card then shows its folder, how many Ideas wait in its Idea
+**1 Waiting** or **2 Bells**, and with **A change wasn't applied** where GitHub kept its own value
+over a change of yours (see [Intervene](intervene.md)). Each card then shows its folder, how many Ideas wait in its Idea
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
 card to open its board. **New Workspace**, under the cards, adds another.
 
