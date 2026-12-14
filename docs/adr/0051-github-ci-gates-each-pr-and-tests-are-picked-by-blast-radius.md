@@ -74,7 +74,10 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   break from app code is so caught by `main`'s run at worst, one merge late, rather than doubling
   the browser time of nearly every PR. A test WebKit can't run passes `chromiumOnly(why)`
   (`e2e/engines.ts`) and the `iphone` project leaves it out. The `iphone` job installs the
-  browsers as the e2e job does, past a third-party apt source that is down (#489).
+  browsers as the e2e job does, past a third-party apt source that is down (#489). Since
+  Dec 13 it reports but doesn't gate (the Owner: the iPhone checks should report without blocking): the job has
+  `continue-on-error`, and `check` prints its result, warns when it failed and leaves it out of
+  the verdict, while WebKit on GitHub's runner is flaky. Issue 565 makes it blocking again.
 - **Parallel local runs take one of a few slots** (ticket 312). Two runs in different checkouts
   share no port, temp folder or tmux socket: `test/harness.ts` starts each server on port 0, in
   its own `mkdtemp` folder, with tmux on a socket named after the test process's id and a
