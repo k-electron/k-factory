@@ -22,7 +22,9 @@
 - Standards: the hook command quotes the Node and script paths (Application Support has a
   space); a settings file that can't be read is left as it is; settings that held only the
   dashboard's hooks are removed rather than left as `{}`; the hook catches everything so a tool
-  is never stopped.
+  is never stopped. A second read, after main moved, found that a watcher pid left from before a
+  reboot could name another process, which uninstall would then kill; the watcher now counts only
+  while that pid is still `roadmap watch` (Red, then Green).
 - Spec: refresh every minute, page always on, both through a restart; hooks in and out; uninstall
   takes the agents, the tailnet entry, the hooks and the data. The guide on opening the dashboard
   and on each view is the builders guide, since the dashboard is a development tool (grill for
