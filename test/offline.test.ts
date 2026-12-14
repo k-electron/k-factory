@@ -261,3 +261,42 @@ test("the Owner's notes put back after GitHub's were kept reach the Issue's body
     }),
   );
 });
+
+/** An Idea whose offline Move to Grill and title edit GitHub both overruled. */
+async function movedElsewhere() {
+  const id = await added();
+  offline();
+  await move(id, (await stage("Grill")).id);
+  await h.api("PATCH", `/api/ideas/${id}`, { title: "Dark theme" });
+  editIssue(h.project, 41, (each) => {
+    each.title = "Night mode";
+    each.labels = ["idea", "stage:spec"];
+  });
+  await online();
+  await sync();
+  await eventually(async () => expect((await ideaOf(id))?.notApplied).toHaveLength(2));
+  return id;
+}
+
+test("a Move of the Owner's settles the place in question, and keeps the title's note (ticket 363)", async () => {
+  const id = await movedElsewhere();
+  expect((await move(id, (await stage("Grill")).id)).status).toBe(200);
+  expect(await ideaOf(id)).toMatchObject({
+    stageId: (await stage("Grill")).id,
+    notApplied: [{ field: "title", board: "Dark theme" }],
+  });
+});
+
+test("a Finish settles the place in question too (ticket 363)", async () => {
+  const id = await movedElsewhere();
+  expect((await h.api("POST", `/api/ideas/${id}/finish`)).status).toBe(200);
+  expect((await ideaOf(id))?.notApplied).toEqual([
+    { field: "title", board: "Dark theme" },
+  ]);
+});
+
+test("a Move to where the Idea already is leaves the place in question (ticket 363)", async () => {
+  const id = await movedElsewhere();
+  await move(id, (await stage("Spec")).id);
+  expect((await ideaOf(id))?.notApplied).toHaveLength(2);
+});
