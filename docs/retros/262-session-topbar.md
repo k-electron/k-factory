@@ -24,6 +24,10 @@
   even with both meters short: the bar has about 400 px and the meters and More take 150. The
   title takes what they leave, on two lines, and the check is the ticket's own (20 characters).
 
+- Its first CI run failed once on the long-frame helper's own stall test, which saw no hold when
+  the runner was late past the task's two seconds (issue 568, closed here): the task now spins
+  until it sees a hold, and the test keeps holding until it does.
+
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
 
 - Standards: the sheet header and the TopBar built "Build stage · alpha" each their own way
