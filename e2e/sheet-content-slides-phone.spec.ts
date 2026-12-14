@@ -119,6 +119,25 @@ test("opening a child from its parent's sheet slides the content forward while t
   expect(await popup(page).boundingBox()).toEqual(edge);
 });
 
+test("the child's sections slide in with its content, rather than rising again", async ({
+  page,
+}) => {
+  const ws = await parentWithChild();
+  const sheet = await openSheet(page, ws, "Search");
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => {
+    const w = window as unknown as { __rose: number };
+    w.__rose = 0;
+    addEventListener("animationstart", (event) => {
+      if (event.animationName === "decor-rise") w.__rose += 1;
+    });
+  });
+  await sheet.getByRole("button", { name: /^Which index\?/ }).click();
+  await expect(sheet.getByRole("heading", { name: "Which index?" })).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate("window.__rose")).toBe(0);
+});
+
 test("Recover slides in forward, and its arrow slides the details back", async ({
   page,
 }) => {
