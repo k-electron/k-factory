@@ -78,4 +78,5 @@ other lines (headings, blank lines, `#` comments) are ignored. Its lines read:
 
 The roadmap dashboard reads the labels, the sub-issue and blocked-by links, the pull requests
 and their CI, and `docs/roadmap/order.txt` on `main`, and shows each issue's place, type and
-phase. Moving it into the repo, to run on the Owner's Mac, is #532.
+phase. Its generator and worktree scan run from the repo: `pnpm roadmap` (CONTRIBUTING,
+Everyday commands). The page and its refresh on the Owner's Mac follow in #577 and #578.
