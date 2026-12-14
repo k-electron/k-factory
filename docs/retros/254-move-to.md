@@ -54,3 +54,5 @@ redrew the Idea sheet, Routes and start pictures. The branch and worktree go wit
 
 - When a change moves controls from Buttons into a list, `grep` the specs for every label that
   moved, not only for the control that was renamed.
+
+**Order:** #254 leaves the order; #359 is first.
