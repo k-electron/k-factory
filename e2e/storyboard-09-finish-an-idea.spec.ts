@@ -6,8 +6,8 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 9, Finish an Idea (`docs/storyboards/09-finish-an-idea.md`), as built:
  * the chip at Retro on Small, its sheet's `Finish`, and the AlertDialog for its running Session,
  * whose `Finish` is its default: two taps to it. Its Finish, the third tap, leaves the sheet open
- * on Done, shorter, its top edge dropping, a layout shift (gap 191; gap 366 closes the sheet
- * instead), so the walk stops at the AlertDialog until those are done.
+ * on Done (gap 366 closes the sheet instead), so the walk stops at the AlertDialog until 366 is
+ * done.
  */
 test.describe.configure({ timeout: 90_000 });
 

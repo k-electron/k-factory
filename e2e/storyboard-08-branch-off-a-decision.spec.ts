@@ -9,8 +9,7 @@ const DECISION = "Which screens does the tour show?";
  * as built: the parent's sheet, its always-open Add a decision form below the first screen (gap
  * 255), and the child added, with nothing where the Owner typed showing it and no default left
  * in the sheet. Two taps to add. Following the child starts with Close, which has scrolled away
- * above the first screen (gap 255) and shifts layout as the sheet empties while it slides away
- * (gap 191), so the walk stops at the added child until 191 is done.
+ * above the first screen (gap 255), so the walk stops at the added child until 255 is done.
  */
 test.describe.configure({ timeout: 90_000 });
 

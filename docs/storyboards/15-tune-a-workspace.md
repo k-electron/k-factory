@@ -119,11 +119,10 @@ keep them.
 
 ## Gaps
 
-| Step | As built                                             | As designed                                                    | Ticket |
-| ---- | ---------------------------------------------------- | -------------------------------------------------------------- | ------ |
-| 2    | The sheet's top edge can move as its content changes | Fixed heights on a phone, scrolling inside                     | #191   |
-| 2, 3 | shadcn's own shadows                                 | `shadow-overlay`, `shade-band` header, `shadow-floating` lists | #356   |
-| 4    | The deleted card isn't drawn                         | It leaves where it was and the cards below glide up            | #358   |
+| Step | As built                     | As designed                                                    | Ticket |
+| ---- | ---------------------------- | -------------------------------------------------------------- | ------ |
+| 2, 3 | shadcn's own shadows         | `shadow-overlay`, `shade-band` header, `shadow-floating` lists | #356   |
+| 4    | The deleted card isn't drawn | It leaves where it was and the cards below glide up            | #358   |
 
 ## The walk
 
