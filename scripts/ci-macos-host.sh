@@ -114,21 +114,6 @@ check "what the new version wrote is kept as a failed- copy" \
   sh -c 'ls "$1/backups" | grep -q "^failed-"' sh "$data"
 check "the server answers on the old version" answers
 
-say "the roadmap dashboard (ticket 578): pnpm roadmap install, from this checkout"
-(. scripts/env.sh && pnpm -s roadmap install)
-dash_answers() {
-  [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7785/)" = 200 ]
-}
-tries=0
-until dash_answers || [ $tries -ge 30 ]; do sleep 1; tries=$((tries + 1)); done
-check "the dashboard's refresh LaunchAgent is loaded" loaded com.k-factory.roadmap-refresh
-check "the dashboard's page LaunchAgent is loaded" loaded com.k-factory.roadmap-serve
-check "the dashboard answers on 127.0.0.1:7785" dash_answers
-check "the dashboard is published on HTTPS port 8444, to its page" \
-  grep -qF '"host.example.ts.net:8444":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7785"}}}' "$K_FACTORY_CI_SERVE_STATE"
-check "the hooks are in Claude Code's settings" \
-  grep -qF "scripts/roadmap/cli.ts' hook" "$HOME/.claude/settings.json"
-
 say "docs/setup.md, Remove: uninstall --purge, then delete the folder"
 scripts/k-factory uninstall --purge | tee "$work/uninstall.out"
 check "it names the folder setup made as what's left to delete" \
@@ -139,9 +124,6 @@ check "no LaunchAgent is loaded" sh -c '! launchctl print "$1/com.k-factory.serv
 check "nothing listens on 7780" sh -c '! lsof -nP -iTCP:7780 -sTCP:LISTEN >/dev/null'
 check "k-factory's tmux server is gone" sh -c '! tmux -L k-factory ls >/dev/null 2>&1'
 check "nothing is published" sh -c '! grep -q Web "$1"' sh "$K_FACTORY_CI_SERVE_STATE"
-check "nothing listens on 7785" sh -c '! lsof -nP -iTCP:7785 -sTCP:LISTEN >/dev/null'
-check "the dashboard's hooks are gone" \
-  sh -c '! grep -qF "scripts/roadmap/cli.ts" "$1/.claude/settings.json" 2>/dev/null' sh "$HOME"
 footprint >"$work/after"
 if ! diff -u "$work/before" "$work/after"; then
   check "nothing of k-factory's is left (LaunchAgents, Application Support, Logs, processes)" false

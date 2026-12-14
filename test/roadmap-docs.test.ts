@@ -21,13 +21,31 @@ test("the labels doc names every type the roadmap order uses", () => {
   expect(types.filter((type) => !labels().includes(`\`type:${type}\``))).toEqual([]);
 });
 
-test("the labels doc names every phase the roadmap order uses, and the handoff goal", () => {
-  const label = (phase: string) =>
-    phase === "goal" ? "goal:handoff" : phase === "parked" ? "parked" : `phase:${phase}`;
+test("the labels doc names every phase the roadmap order uses", () => {
+  const label = (phase: string) => (phase === "parked" ? "parked" : `phase:${phase}`);
   const phases = [...new Set(items().map((item) => label(item[3] ?? "")))];
   expect(phases.filter((phase) => !labels().includes(`\`${phase}\``))).toEqual([]);
   for (const kind of ["track:", "wave:", "size:"])
     expect(labels()).toContain(`\`${kind}`);
+});
+
+/**
+ * The plan is plain (the Owner, Dec 14): the order runs now, next, later and parked, and neither
+ * it nor the guides that keep it plan around a handoff.
+ */
+test("the order's phases are now, next, later and parked, and nothing plans a handoff", () => {
+  const phases = [...new Set(items().map((item) => item[3] ?? ""))];
+  expect(
+    phases.filter((phase) => !["now", "next", "later", "parked"].includes(phase)),
+  ).toEqual([]);
+  for (const file of [
+    "docs/roadmap/order.txt",
+    "ROADMAP.md",
+    "AGENTS.md",
+    "docs/agents/builders.md",
+    "docs/agents/triage-labels.md",
+  ])
+    expect(read(file), file).not.toMatch(/handoff/i);
 });
 
 test("AGENTS.md points to the labels doc and the builders guide, which keeps the order", () => {
