@@ -13,6 +13,10 @@ afterEach(async () => {
   await h.close();
 });
 
+/**
+ * Opens a Grill Session and waits until its Claude Code has the Grill's opening prompt, so keys
+ * a test types never race that paste (ticket 597).
+ */
 async function openSession(): Promise<string> {
   const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
     .body;
@@ -27,6 +31,7 @@ async function openSession(): Promise<string> {
       to: grill?.id,
     },
   );
+  await eventually(() => expect(h.launches()[0]?.pastes).toHaveLength(1));
   return moved.body.sessionId;
 }
 
