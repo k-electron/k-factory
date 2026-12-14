@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  ChevronRight,
   LifeBuoy,
   Lock,
   Play,
@@ -21,11 +20,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   FieldDescription,
   FieldGroup,
@@ -73,6 +68,7 @@ import { ContextFill } from "./ContextMeter";
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowStart } from "./FlowPicker";
+import { FoldTrigger } from "./FoldTrigger";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { MoveTo } from "./MoveTo";
@@ -690,13 +686,9 @@ function OpenSession({
     <section className={rise.className} style={rise.style} aria-label="Open a Session">
       {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
       <Collapsible open={open} onOpenChange={(next) => openSessionUnfolded.set(next)}>
-        <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-2 rounded-md text-left text-sm pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90">
-          <ChevronRight
-            className="size-4 shrink-0 text-muted-foreground transition-transform"
-            aria-hidden
-          />
+        <FoldTrigger>
           <span className="font-medium">Open a Session at {stage.name}…</span>
-        </CollapsibleTrigger>
+        </FoldTrigger>
         <CollapsibleContent className="grid gap-4 pt-2 pb-1 pl-6">
           <SessionPolicyField
             value={policy}
