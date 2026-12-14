@@ -1,5 +1,5 @@
-import { test } from "@playwright/test";
-import type { Harness } from "../test/harness.ts";
+import { expect, test } from "@playwright/test";
+import { eventually, type Harness } from "../test/harness.ts";
 import { walkStoryboard } from "./storyboard.ts";
 import { worldOf } from "./storyboard-world.ts";
 
@@ -89,6 +89,44 @@ walkStoryboard({
       shows: { role: "dialog", name: "Export to CSV" },
       // The sheet's one default is the Idea's first Route, Storyboard 6's (step 3).
       primary: { role: "button", name: "Move to Review" },
+    },
+  ],
+});
+
+/**
+ * Carry on, from the Exited notice (ticket 427): Carry on, the page's one default Button, opens
+ * a new Session in the same conversation with its Prompt typed, and the key row's Enter sends it.
+ * Two taps.
+ */
+walkStoryboard({
+  intent: 11,
+  slug: "step-in-on-a-session",
+  way: "Carry on",
+  lands: async (h) => `/s/${(await h.state()).sessions[0]?.id}`,
+  setup: async (h) => {
+    const session = await building(h);
+    await h.send(session, "/exit");
+    await eventually(async () =>
+      expect((await h.state()).sessions[0]?.ending?.kind).toBe("exited"),
+    );
+  },
+  budget: 2,
+  steps: [
+    {
+      name: "The Exited notice",
+      shows: { role: "heading", name: "Export to CSV", level: 1 },
+      primary: { role: "button", name: "Carry on" },
+    },
+    {
+      name: "Carried on, its Prompt typed",
+      shows: { role: "heading", name: "Export to CSV", level: 1 },
+      primary: { role: "button", name: "Send" },
+      next: { role: "button", name: "Enter" },
+    },
+    {
+      name: "Carried on",
+      shows: { role: "heading", name: "Export to CSV", level: 1 },
+      primary: { role: "button", name: "Send" },
     },
   ],
 });
