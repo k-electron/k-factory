@@ -104,12 +104,12 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## Gaps
 
-| Step  | As built                                                                                 | As designed                                                                      | Ticket     |
-| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354       |
-| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #257 |
-| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419       |
-| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351       |
+| Step  | As built                                                                                 | As designed                                                                      | Ticket |
+| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ |
+| 1, 3  | The Live light travels while Claude Code waits for the Owner's reply                     | It rests when the turn is handed back; "Your turn" in the subtitle               | #354   |
+| 4     | Up lands on the sheet (#400), but its first Route is the default while Claude Code works | Up to the Idea's sheet, its first Route the default once the turn is handed back | #257   |
+| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35)                   | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5)      | #419   |
+| 1–3   | Flat; no ground for the foot                                                             | The foot band                                                                    | #351   |
 
 ## The walk
 

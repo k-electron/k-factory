@@ -16,7 +16,7 @@ test.afterEach(async () => {
 });
 
 test("Settings shows the running commit and the last update", async ({ page }) => {
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const card = page.getByRole("region", { name: "Version" });
   await expect(card.getByText(/^[0-9a-f]{7} · /)).toBeVisible();
   await expect(card.getByText("No update has run on this Host yet")).toBeVisible();
@@ -45,7 +45,7 @@ test("Settings says when the version can't be read", async ({ page }) => {
   await page.route("**/api/version", (route) =>
     route.fulfill({ status: 500, body: "{}" }),
   );
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const card = page.getByRole("region", { name: "Version" });
   // A failed read is failing work, announced as an alert (ticket 474, design language 3.2).
   await expect(card.getByRole("alert")).toContainText("Can't read the version");

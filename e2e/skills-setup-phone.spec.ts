@@ -270,11 +270,15 @@ test("losing the Host outranks the offer, which comes back sliding in over the p
 
   const moved = (await recorded(page)).filter((each) => each.on === "alert");
   expect(outsideTheRule(moved)).toEqual([]);
-  // The offer arrives with a slide and a fade at `open`, and left with only a fade.
-  expect(moved.at(-1)).toMatchObject({
-    properties: expect.arrayContaining(["opacity", "transform"]),
-    durationMs: 300,
-  });
+  // The offer arrives with a slide and a fade at `open`, and left with only a fade. WebKit
+  // reports the Host notice's leaving fade after the offer's arrival has started, so the
+  // arrival is found by what it is rather than by being reported last.
+  expect(moved).toContainEqual(
+    expect.objectContaining({
+      properties: expect.arrayContaining(["opacity", "transform"]),
+      durationMs: 300,
+    }),
+  );
   expect(moved.some((each) => each.properties.join() === "opacity")).toBe(true);
 });
 

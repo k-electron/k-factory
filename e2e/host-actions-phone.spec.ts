@@ -99,8 +99,10 @@ test("a Route in the Idea's sheet is off while the Host is lost, and Moves once 
   // Its line sits in the Route's own box, beside its name.
   await expectWaiting(route, route.getByText(WAITS));
   await expect(route).toContainText("Start Grill");
-  // So does the Stage picker, which Moves too.
-  await expect(sheet.getByLabel("Stage")).toBeDisabled();
+  // So does Move to, which Moves too.
+  await expect(
+    sheet.getByRole("combobox", { name: "Move to: moves the Idea" }),
+  ).toBeDisabled();
   // Going off moves only opacity and transform (design language 1.6, rule 1).
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 
@@ -370,19 +372,30 @@ test("an edit held while the Host is lost outlives the sheet and the page, and s
 test("a Workspace's name waits for the Host, and its Overrides are off", async ({
   page,
 }) => {
+  const stages = await h.api<{ stages: { id: string }[] }>("GET", "/api/state");
+  await h.api(
+    "PUT",
+    `/api/workspaces/${workspaceId}/overrides/${stages.body.stages[0]?.id}`,
+    {
+      model: "haiku",
+    },
+  );
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
-  const sheet = page.getByRole("dialog", { name: "Workspace settings" });
+  const sheet = page.getByRole("dialog").filter({ hasText: "Workspace settings" });
   const name = sheet.getByRole("textbox", { name: "Name" });
   await expect(name).toBeVisible();
   const model = sheet.getByRole("combobox", { name: "Model" }).first();
+  const overrideAStage = sheet.getByRole("combobox", { name: "Override a Stage" });
   await expect(model).toBeEnabled();
+  await expect(overrideAStage).toBeEnabled();
 
   const back = await loseTheHost(page);
   await expect(name).toBeEditable();
   await expect(name).toHaveAccessibleDescription(/waits for the Host/i);
   // An Override is a choice saved as it is made: off, as a Stage's Launch options are.
   await expect(model).toBeDisabled();
+  await expect(overrideAStage).toBeDisabled();
   await expect(model).toHaveAccessibleDescription(/waits for the Host/i);
   await name.fill("alpha two");
   await name.press("Enter");

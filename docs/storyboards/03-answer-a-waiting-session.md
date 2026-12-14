@@ -108,14 +108,13 @@ TopBar's Waiting icon turns to the Live dot and light, where the Owner is alread
 
 ## Gaps
 
-| Step | As built                                                                                                      | As designed                                                                 | Ticket     |
-| ---- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- |
-| 1, 2 | No Answer on the chip; Home's row's Answer opens the Terminal view, skipping the question in the Reading view | Answer, opening the Session at the question                                 | #178       |
-| 2    | The Session row's Answer is outline; the first Route stays the default                                        | Answer the sheet's default while it waits                                   | #257       |
-| 2    | An ended Session's notice and Waiting's can both show                                                         | One notice at a time                                                        | #174       |
-| 3    | The key row fits at 390 px, but its keys are narrower than the target | 44 px keys on a coarse pointer | #175 |
-| 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy                                  | It travels while Claude Code works                                          | #354       |
-| 2    | Flat; no ground for the foot                                                                                  | The foot band                                                               | #351       |
+| Step | As built                                                                                                      | As designed                                 | Ticket |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------ |
+| 1, 2 | No Answer on the chip; Home's row's Answer opens the Terminal view, skipping the question in the Reading view | Answer, opening the Session at the question | #178   |
+| 2    | The Session row's Answer is outline; the first Route stays the default                                        | Answer the sheet's default while it waits   | #257   |
+| 3    | The key row fits at 390 px, but its keys are narrower than the target                                         | 44 px keys on a coarse pointer              | #175   |
+| 4    | The Live light shows "runs and needs nothing", so an idle Session looks busy                                  | It travels while Claude Code works          | #354   |
+| 2    | Flat; no ground for the foot                                                                                  | The foot band                               | #351   |
 
 ## The walk
 

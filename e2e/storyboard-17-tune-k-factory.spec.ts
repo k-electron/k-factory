@@ -3,9 +3,9 @@ import { walkStoryboard } from "./storyboard.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
- * The walk of Storyboard 17, Tune k-factory (`docs/storyboards/17-tune-k-factory.md`), as built:
- * Home's Settings, Appearance three screens down the one page (gap 359), and Dark, which turns the
- * page in one cross-fade.
+ * The walk of Storyboard 17, Tune k-factory (`docs/storyboards/17-tune-k-factory.md`): Home's
+ * Settings, opening on the Pipeline tab the first time; the k-factory tab, with Appearance in its
+ * first screen (ticket 359); and Dark, which turns the page in one cross-fade. Three taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -18,7 +18,7 @@ walkStoryboard({
     await world.idea(await world.workspace("alpha"), "Offline drafts");
     await world.workspace("beta");
   },
-  budget: 2,
+  budget: 3,
   steps: [
     {
       name: "Home",
@@ -27,11 +27,16 @@ walkStoryboard({
       next: { role: "button", name: "Settings" },
     },
     {
-      name: "Settings, the k-factory part",
-      shows: { role: "list", name: "Stages" },
+      name: "Settings, picking the k-factory tab",
+      shows: { role: "tablist", name: "Settings" },
+      primary: null,
+      next: { role: "tab", name: "k-factory" },
+    },
+    {
+      name: "The k-factory tab",
+      shows: { role: "region", name: "Appearance" },
       primary: null,
       next: { role: "radio", name: "Dark" },
-      belowFirstScreen: 359,
     },
     {
       name: "Dark",

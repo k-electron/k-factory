@@ -2,36 +2,8 @@ import type { Flow, Session } from "../../src/shared/api.ts";
 import { openToContinue } from "../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
-import {
-  DONE,
-  IDEA_QUEUE,
-  type RouteWords,
-  routesOffered,
-  routeWords,
-  toStageId,
-} from "./place";
+import { DONE, type RouteWords, routesOffered, routeWords, toStageId } from "./place";
 import { openWithPromptTyped } from "./sessionView";
-
-/** Where an Idea can be moved, as a picker lists it. */
-export interface MoveTarget {
-  value: string;
-  label: string;
-}
-
-/**
- * The Idea queue, every Stage, and Done when the Idea is at a Stage or already Done: an Idea in
- * the Idea queue can't be finished.
- */
-export function moveTargets(idea: Idea, stages: Stage[]): MoveTarget[] {
-  const targets = [
-    { value: IDEA_QUEUE, label: "Idea queue" },
-    ...stages.map((stage) => ({ value: stage.id, label: stage.name })),
-  ];
-  if (idea.stageId !== null || idea.doneAt !== null) {
-    targets.push({ value: DONE, label: "Done" });
-  }
-  return targets;
-}
 
 /**
  * Finishes an Idea with `finish`, asking first whether its running Sessions should stop
@@ -42,7 +14,7 @@ export type ConfirmFinish = (
   finish: (stopSessions: boolean) => Promise<unknown>,
 ) => Promise<void>;
 
-/** A Move an Idea offers as a button, ahead of the picker. */
+/** A Move an Idea offers: a Route, shown as a Button or in Move to's list. */
 export interface MoveOffer extends RouteWords {
   key: string;
   /** The Stage a Route goes to; undefined for an offer that isn't a Route. */
@@ -135,36 +107,31 @@ function takeRoute(
   idea: Idea,
   route: Route,
   confirmFinish: ConfirmFinish,
-  land: Land = landIn,
 ): Promise<void> {
   return route.toStageId === null
     ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
-    : api.takeRoute(idea.id, route.id).then(({ sessionId }) => land(sessionId, idea.id));
+    : api
+        .takeRoute(idea.id, route.id)
+        .then(({ sessionId }) => landIn(sessionId, idea.id));
 }
 
 /**
- * Makes the Move a drop on a stop stands for (#96), then hands `land` the Session it opened or
- * carried on, if any: the board stays where it is, and a terminal beside it may switch (#94).
+ * Makes the Move a drop on a stop stands for (#96), and lands in the Session it opened or
+ * carried on, if any, as a Route does, on the board or beside a terminal (ticket 180). Back
+ * returns to where the drop was made; a Move that opens no Session stays put.
  */
 export function takeDrop(
   idea: Idea,
   drop: Drop,
   confirmFinish: ConfirmFinish,
-  land: Land,
 ): Promise<void> {
-  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish, land);
+  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish);
   if (drop.kind === "finish")
     return confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
   return api
     .moveIdea(idea.id, drop.to, drop.flowId)
-    .then(({ sessionId }) => land(sessionId, idea.id));
+    .then(({ sessionId }) => landIn(sessionId, idea.id));
 }
-
-/**
- * What to do with the Session a Move of the Idea `ideaId` opened or carried on, or null when it
- * opened none.
- */
-export type Land = (sessionId: string | null, ideaId: string) => void;
 
 /**
  * Goes to the terminal of the Session a Move opened or carried on, if it did, the Idea's name

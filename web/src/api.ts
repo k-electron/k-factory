@@ -14,6 +14,7 @@ import type {
   SavedToBranch,
   Stage,
   StageChange,
+  UpdateRecord,
   VersionInfo,
   Workspace,
 } from "../../src/shared/api.ts";
@@ -218,7 +219,7 @@ export function onTranscriptChange(sessionId: string, onChange: () => void): () 
   };
 }
 
-export type { AppState, Idea, Route, Stage, VersionInfo, Workspace };
+export type { AppState, Idea, Route, Stage, UpdateRecord, VersionInfo, Workspace };
 
 /**
  * How long a read of the state may take before it counts as failed: past 10 s the Owner is told

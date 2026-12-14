@@ -68,7 +68,7 @@ export function ConversationPage({
         <Callout error={carrying.error}>
           <HostButton
             className="w-full pointer-coarse:h-11"
-            disabled={carrying.busy}
+            busy={carrying.busy}
             onClick={() =>
               void carrying.run(async () => {
                 const opened = await api.carryOnIn(ideaId, conversationId);

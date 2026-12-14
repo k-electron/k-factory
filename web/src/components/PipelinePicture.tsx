@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import { flowBorder, flowDot } from "../flowColor";
@@ -38,11 +38,42 @@ const dotPlace = (each: PictureDot, dot: number) =>
 export function PipelinePicture({
   state,
   workspaceId,
+  seen,
+  glideAfter = 0,
 }: {
   state: AppState;
   workspaceId: string;
+  /**
+   * The state as the Device last saw this Workspace (ticket 350): the picture first draws each Idea
+   * that Moved since where it stood, then glides it to where it is now, `glideAfter` ms on, once
+   * the card has risen in. Under reduced motion the moved dot fades in where it is instead.
+   * Read on the first draw only (design language 1.6, rule 11).
+   */
+  seen?: AppState;
+  glideAfter?: number;
 }) {
-  const { lines, dots, dot } = pipelinePicture(state, workspaceId);
+  const [from] = useState(() => (reducedMotion() ? undefined : seen));
+  const [arrived, setArrived] = useState(from === undefined);
+  useEffect(() => {
+    if (arrived) return;
+    // A frame paints the old places before the change, so it is a glide, not a jump.
+    let frame = 0;
+    const timer = setTimeout(() => {
+      frame = requestAnimationFrame(() => setArrived(true));
+    }, glideAfter);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [arrived, glideAfter]);
+  const { lines, dots, dot } = pipelinePicture(
+    arrived ? state : (from ?? state),
+    workspaceId,
+  );
+  // Under reduced motion, a dot whose Idea moved since the last look fades in where it is.
+  const [movedSince] = useState(() =>
+    seen && reducedMotion() ? movedIdeas(seen, state, workspaceId) : new Set<string>(),
+  );
   const reduced = reducedMotion();
   const station = Math.max(2, dot - 2);
   // A line is 2 px, or a hairline where many lines draw close together, so its dots still show.
@@ -54,7 +85,10 @@ export function PipelinePicture({
   // What the card's first draw holds comes in with the card's own rise (ticket 240); what comes
   // in later, a new Idea or, under reduced motion, a dot drawn afresh where it landed, fades in.
   const first = useRef<Set<string>>(undefined);
-  first.current ??= new Set([...lines.map(lineKey), ...dots.map(dotKey)]);
+  first.current ??= new Set([
+    ...lines.map(lineKey),
+    ...dots.filter((each) => !movedSince.has(each.idea.id)).map(dotKey),
+  ]);
   const appear = (key: string) => (first.current?.has(key) ? undefined : "decor-appear");
 
   return (
@@ -117,5 +151,20 @@ export function PipelinePicture({
         );
       })}
     </div>
+  );
+}
+
+/** The Ideas of the Workspace whose dot stands somewhere else in `now` than in `seen`. */
+function movedIdeas(seen: AppState, now: AppState, workspaceId: string): Set<string> {
+  const placeOf = (state: AppState) =>
+    new Map(
+      pipelinePicture(state, workspaceId).dots.map((each) => [
+        each.idea.id,
+        `${each.line}/${each.stop}`,
+      ]),
+    );
+  const before = placeOf(seen);
+  return new Set(
+    [...placeOf(now)].filter(([id, place]) => before.get(id) !== place).map(([id]) => id),
   );
 }
