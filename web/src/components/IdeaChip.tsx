@@ -24,6 +24,7 @@ import type { BoardLine } from "../metro";
 import { motionToken, reducedMotion } from "../motion";
 import type { RouteWords } from "../place";
 import { ticketCount } from "../tickets";
+import { WORKING_WORDS } from "../turn";
 import { FlowDot } from "./FlowDot";
 import { useHostWait, WAITS_FOR_HOST } from "./HostWait";
 import { LiveDot } from "./LiveDot";
@@ -53,13 +54,14 @@ const CHIP =
  * Session runs. Tapping it opens the Idea's sheet, where its Routes and Move to are.
  * The chip itself is what is dragged (#96): pressed and moved with a mouse, or held a moment on
  * a phone, so a quick swipe still scrolls. Nothing else on the chip asks for room: no menu, no
- * handle. Its name is the title; its Flow, Running, and how it stands with GitHub are its
- * description, so colour and icons are never the only sign.
+ * handle. Its name is the title; its Flow, Running, Working, and how it stands with GitHub are
+ * its description, so colour and icons are never the only sign.
  */
 export function IdeaChip({
   idea,
   flow,
   running,
+  working = false,
   finished,
   attention = null,
   context = null,
@@ -72,6 +74,8 @@ export function IdeaChip({
   /** The title of the Idea this one is a child of (#91). */
   parentTitle?: string;
   running: boolean;
+  /** Whether a running Session of it has Claude Code at work on a turn (ticket 354). */
+  working?: boolean;
   /** Whether a Session of this Done Idea is still open (#84). */
   finished: boolean;
   /** What its Sessions need from the Owner (#5). */
@@ -102,6 +106,7 @@ export function IdeaChip({
     attention && ATTENTION_WORDS[attention],
     contextChipWords(context),
     running && "Running",
+    running && working && !finished && !attention && WORKING_WORDS,
     finished && "Finished",
     idea.unknownStage && unknownStageWords(idea.unknownStage),
     idea.unsynced && NOT_SYNCED_CHIP,
@@ -162,6 +167,7 @@ export function IdeaChip({
         idea={idea}
         flow={flow}
         running={running}
+        working={working}
         finished={finished}
         attention={attention}
         context={context}
@@ -320,6 +326,7 @@ function ChipFace({
   idea,
   flow,
   running,
+  working = false,
   finished,
   attention = null,
   context = null,
@@ -329,6 +336,7 @@ function ChipFace({
   idea: Idea;
   flow: ChipFlow;
   running: boolean;
+  working?: boolean;
   finished: boolean;
   attention?: SessionAttention | null;
   context?: number | null;
@@ -356,9 +364,9 @@ function ChipFace({
       {children}
       {attention ? <AttentionIcon attention={attention} /> : null}
       {running || finished ? (
-        // Filled while a Session runs, rippling while it needs nothing; a ring once the Idea is
-        // Done and its Session is kept (#84, ticket 242).
-        <LiveDot finished={finished} attention={attention} />
+        // Filled while a Session runs, rippling while it is Working; a ring once the Idea is
+        // Done and its Session is kept (#84, tickets 242 and 354).
+        <LiveDot finished={finished} attention={attention} working={working} />
       ) : null}
     </>
   );

@@ -37,7 +37,22 @@ device, there's no line.
    there, such as **1 Waiting**; the empty Flows wait under **More** at the end of the row. The
    board opens on the Flow that needs you, else the one that moved last. A Flow is drawn as a
    **Metro line**: its Stages as stops in order, then **Done**.
-4. Each Idea sits at its Stage as a chip. A green dot means its Session is running.
+4. Each Idea sits at its Stage as a chip. A green dot means its Session is running; it ripples
+   while Claude Code is working on a turn, and rests once the turn is yours.
+
+## See whether Claude Code is working
+
+A running Session is either **Working**, Claude Code at work on the turn you gave it, or **Your
+turn**: it answered, asked you something in plain text as a Grill does, was interrupted, or is
+waiting on you.
+
+- A Working Session's chip dot ripples, and a light travels along the bottom of its page's top
+  bar. Both rest once the turn is yours; the dot stays, still.
+- A Session's page says it in words at the end of the line under its title, as **Grill stage ·
+  alpha · Your turn**, and so does its row at the top of the Idea's sheet.
+- While Claude Code works, **Open Session** on that row is filled and the Routes are outlined.
+  Once the turn is yours, the first Route is filled instead, to move the Idea on.
+- Pressing Escape or Ctrl+C in the terminal interrupts Claude Code, and the turn is yours again.
 
 ## Know when a Session needs you
 

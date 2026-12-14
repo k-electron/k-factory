@@ -44,6 +44,7 @@ import {
 } from "../smartTyping";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { sessionTranscript } from "../transcriptPages";
+import { isWorking, turnWords } from "../turn";
 import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
@@ -260,6 +261,7 @@ export function TerminalPage({
                   .join(" · ")
               : ownWorkspace?.name
           }
+          turn={turnWords(session)}
           onBack={back}
           idea={idea?.id}
           // The Idea's chip face, as it lands from the chip (Storyboard 2): its Flow's dot,
@@ -268,12 +270,17 @@ export function TerminalPage({
           attention={session?.attention}
           mark={
             running || session?.finished ? (
-              <LiveDot finished={!!session?.finished} attention={session?.attention} />
+              <LiveDot
+                finished={!!session?.finished}
+                attention={session?.attention}
+                working={session?.turn === "working"}
+              />
             ) : undefined
           }
-          // The light along the hairline means Running, as the Live dot's ripple does: it goes
-          // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
-          live={running && !session?.finished && session?.attention === null}
+          // The light along the hairline means Working, as the Live dot's ripple does: it goes
+          // as the turn is handed back, or the Session waits, rings, is Finished, exits or is
+          // stopped (tickets 244 and 354).
+          live={isWorking(session)}
           // One notice at a time (design language 3.2): every notice of the Session's own
           // outranks Limited, since Limited goes by itself.
           notice={notice ? undefined : <LimitedNotice plan={state.plan} />}

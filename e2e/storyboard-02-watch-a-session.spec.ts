@@ -1,11 +1,13 @@
 import { test } from "@playwright/test";
+import { startWork } from "./session.ts";
 import { walkStoryboard } from "./storyboard.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 2, Watch a Session work (`docs/storyboards/02-watch-a-session.md`), as
- * built: from the board, the running chip opens its sheet, which leads with the Session's row
- * (ticket 454); its Open Session opens the Session's Reading view, a phone's first. Two taps.
+ * built: from the board, the chip of a Session at work on a turn opens its sheet, which leads with
+ * the Session's row (ticket 454); its Open Session, the sheet's default while Claude Code works
+ * (#354), opens the Session's Reading view, a phone's first. Two taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -20,7 +22,7 @@ walkStoryboard({
     const exporting = await world.idea(alpha, "Export to CSV");
     await world.move(exporting, "Build", "Grill");
     await world.synced();
-    await world.sessionOf(exporting);
+    await startWork(h, await world.sessionOf(exporting));
   },
   budget: 2,
   steps: [
@@ -33,10 +35,9 @@ walkStoryboard({
     {
       name: "The Idea's sheet",
       shows: { role: "heading", name: "Export to CSV", level: 2 },
-      // Move on, another Intent's action (Storyboard 6), is the sheet's default (gap 257).
-      primary: { role: "button", name: "Move to Review" },
-      // The Session's row, first in the sheet, with its latest reply (ticket 454).
-      next: { role: "button", name: "Open Session" },
+      // While Claude Code works, the Session row's Open Session is the sheet's default and the
+      // first Route steps back (#354); the row leads the sheet, with its latest reply (ticket 454).
+      primary: { role: "button", name: "Open Session" },
     },
     {
       name: "The Reading view",

@@ -90,6 +90,7 @@ const session = (
   state,
   finished: false,
   attention: null,
+  turn: null,
   ending: null,
   conversationNotFound: false,
   context,
@@ -112,6 +113,7 @@ test("a Workspace Session's context and attention mark no Idea's chip (ticket 19
     stageId: null,
     workspaceId: "alpha",
     attention: "waiting",
+    turn: null,
   };
   expect([...contextByIdea([setup])]).toEqual([]);
   expect([...attentionByIdea([setup])]).toEqual([]);

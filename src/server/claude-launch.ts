@@ -13,6 +13,7 @@ import {
   SOURCE_OPTION,
   TRANSCRIPT_OPTION,
   WAITING_OPTION,
+  WORKING_OPTION,
 } from "./tmux.ts";
 
 /** Which Claude conversation a Session runs, and whether it carries on a saved one. */
@@ -128,6 +129,32 @@ const WAITING_EVENTS: {
 ];
 
 /**
+ * The hook that marks its own pane's turn (#354, ADR 0059): `1` while Claude Code works on one,
+ * `0` once it is the Owner's, unless its stdin matches one of `ignore`. Plain `sh`, as
+ * `waitingHook`.
+ */
+function turnHook(working: boolean, ignore: string[]): string {
+  const skip = `printf '%s' "$input" | grep -Eq '${ignore.join("|")}'`;
+  return silentHook(
+    "input=$(tr -d '\\n');",
+    `if ${skip}; then :; elif [ -n "$TMUX_PANE" ]; then tmux set-option -p -t "$TMUX_PANE" ${WORKING_OPTION} ${working ? 1 : 0}; fi;`,
+  );
+}
+
+/**
+ * Which hook events start and end a turn (#354): `UserPromptSubmit` starts one; `Stop` and
+ * `StopFailure` end it, and so does `SessionStart` except on compaction, which keeps the turn. A
+ * subagent's events never change it. An interrupt fires no hook at the pinned Claude Code, so
+ * the Owner's own Escape or Ctrl+C ends a turn too (`TerminalSockets`).
+ */
+const TURN_EVENTS: { event: string; working: boolean; ignore: string[] }[] = [
+  { event: "UserPromptSubmit", working: true, ignore: [FROM_A_SUBAGENT] },
+  { event: "Stop", working: false, ignore: [FROM_A_SUBAGENT] },
+  { event: "StopFailure", working: false, ignore: [FROM_A_SUBAGENT] },
+  { event: "SessionStart", working: false, ignore: [ON_COMPACTION] },
+];
+
+/**
  * This hook nudges the server that a turn began or ended (ticket 143): it adds one to its
  * pane's count, with tmux's own arithmetic, so the Reading view refetches even when the
  * transcript file's change went unseen, as the file can trail the screen.
@@ -153,9 +180,9 @@ const RATE_LIMIT_HOOK = silentHook(
 type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
 
 /**
- * The hooks every launch passes: the ready hook, those that keep Waiting (#5), those that
- * nudge the Reading view (ticket 143), and the one that notes a stop on the rate limit
- * (ticket 166).
+ * The hooks every launch passes: the ready hook, those that keep Waiting (#5) and the turn
+ * (#354), those that nudge the Reading view (ticket 143), and the one that notes a stop on the
+ * rate limit (ticket 166).
  */
 function hooks(): Record<string, HookGroup[]> {
   const all: Record<string, HookGroup[]> = {
@@ -174,6 +201,12 @@ function hooks(): Record<string, HookGroup[]> {
       hooks: [{ type: "command", command: waitingHook(waiting, ignore) }],
     };
     all[event] = [...(all[event] ?? []), group];
+  }
+  for (const { event, working, ignore } of TURN_EVENTS) {
+    all[event] = [
+      ...(all[event] ?? []),
+      { hooks: [{ type: "command", command: turnHook(working, ignore) }] },
+    ];
   }
   for (const event of NUDGE_EVENTS) {
     all[event] = [

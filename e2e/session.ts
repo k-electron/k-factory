@@ -33,6 +33,15 @@ export async function untilGrillPromptShows(
 }
 
 /**
+ * Sends `/work` to Session `sessionId`'s stand-in Claude Code, which takes the turn and keeps at
+ * it, so the Session is Working (#354) until a line is sent or the Owner interrupts it.
+ */
+export async function startWork(h: Harness, sessionId: string): Promise<void> {
+  await h.send(sessionId, "/work");
+  await expect.poll(() => h.screen(sessionId)).toContain("working on it");
+}
+
+/**
  * Answers the question Finish asks when the Idea's Session still runs (#84): "Finish" leaves
  * it running, "Stop its Sessions" stops it.
  */

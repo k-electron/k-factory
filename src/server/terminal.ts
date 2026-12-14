@@ -31,6 +31,9 @@ export interface TerminalTarget {
   client?: string;
 }
 
+/** The Owner's keys that interrupt Claude Code's turn when typed alone: Escape and Ctrl+C. */
+const INTERRUPTS = new Set(["\x1b", "\x03"]);
+
 /** How long the server remembers a terminal's last key after its last socket, and how many. */
 const KEPT_CLIENT_MS = 60 * 60 * 1000;
 const KEPT_CLIENTS = 500;
@@ -145,6 +148,10 @@ export class TerminalSockets {
         const pane = await claudePane;
         if (pane) await this.tmux.endWaiting(pane);
       });
+      const endTurn = oneAtATime(async () => {
+        const pane = await claudePane;
+        if (pane) await this.tmux.endTurn(pane);
+      });
       const onMessage = (raw: RawData) => {
         const message = decode(raw.toString());
         if (message?.type === "input") {
@@ -166,6 +173,8 @@ export class TerminalSockets {
           const owners = !message.automatic && !isOnlyMouseReports(message.data);
           write(message.data, owners && !holds() ? claim() : undefined, seq);
           if (owners) endWaiting();
+          // Escape or Ctrl+C alone interrupts Claude Code's turn, which fires no hook (#354).
+          if (owners && INTERRUPTS.has(message.data)) endTurn();
         } else if (message?.type === "resize") {
           terminal.size = {
             cols: clamp(message.cols, 80),
