@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openEmptyFlows, showFlow } from "./flows.ts";
+import { airWords, centre, touchDrag } from "./touch.ts";
 
 /**
  * #96: Idea chips are dragged along the Metro lines, by mouse on a wide screen and by a long
@@ -68,12 +69,6 @@ const chip = (page: Page) => page.getByRole("button", { name: "Dark mode", exact
 const pill = (line: Locator, stop: string) =>
   line.getByRole("region", { name: stop, exact: true }).locator("[data-stop]");
 
-async function centre(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("not on screen");
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
 /**
  * Whether `stop` sits in the band along the board's bottom edge where a chip held over it scrolls
  * the board: dnd-kit's auto-scroll, within a fifth of the board's height of its edge. The board
@@ -87,9 +82,6 @@ async function inScrollingBand(page: Page, stop: Locator): Promise<boolean> {
   if (!board) throw new Error("no board");
   return (await centre(stop)).y > board.y + board.height - board.height / 5;
 }
-
-/** The words over the chip in the air: what a drop where it is would do. */
-const airWords = (page: Page) => page.locator("div:has(> [data-dragged-chip]) > p");
 
 /**
  * Presses the mouse on `from` and carries it to `to`, holding it there until `drop`, which lets
@@ -109,38 +101,6 @@ async function mouseDrag(page: Page, from: Locator, to: Locator) {
       await page.mouse.up();
     },
   };
-}
-
-/**
- * A finger pressed on `from` for `holdMs`, then moved to `to` and lifted: once the chip in the air
- * `says` what the drop does, when it was held long enough to pick the chip up.
- */
-async function touchDrag(
-  page: Page,
-  from: Locator,
-  to: Locator,
-  holdMs: number,
-  says?: string,
-) {
-  const cdp = await page.context().newCDPSession(page);
-  const a = await centre(from);
-  const b = await centre(to);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
-    cdp.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
-    });
-  await touch("touchStart", a.x, a.y);
-  await page.waitForTimeout(holdMs);
-  for (let step = 1; step <= 12; step++) {
-    await touch(
-      "touchMove",
-      a.x + ((b.x - a.x) * step) / 12,
-      a.y + ((b.y - a.y) * step) / 12,
-    );
-  }
-  if (says) await expect(airWords(page)).toHaveText(says);
-  await touch("touchEnd", b.x, b.y);
 }
 
 test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chip turns red", async ({

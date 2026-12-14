@@ -5,11 +5,16 @@ title and one tap. The words in bold are defined in the [glossary](../../GLOSSAR
 
 ## Add an Idea
 
-<img alt="A Workspace's board on a phone with Price alerts typed into the Drop an Idea field, beside the Idea queue" src="../screenshots/add-idea-light.png" width="300">
+<img alt="A Workspace's board on a phone with Price alerts typed into the Drop an Idea field, under the Idea queue's chips" src="../screenshots/add-idea-light.png" width="300">
 
 1. Open the Workspace from [Home](check.md#see-every-workspace-at-a-glance).
-2. Type a title in **Drop an Idea…** at the top of the board.
-3. Tap **+**. The Idea joins the **Idea queue**, and the field is ready for the next one.
+2. Type a title in **Drop an Idea…**, under the Idea queue's chips.
+3. Tap **+**. The Idea joins the **Idea queue** just above the field, and the field is ready for
+   the next one.
+
+On a phone a long Idea queue shows its five newest Ideas. Tap **Show all** under them to see the
+rest, and **Show fewer** to fold them again; your phone remembers which, for each Workspace. The
+Flow tabs stay on the first screen however many Ideas wait.
 
 An Issue labelled `idea` is opened for it in the Workspace's repo on GitHub
 ([ADR 0011](../adr/0011-the-issue-opens-when-the-idea-is-added.md)). If GitHub can't be
