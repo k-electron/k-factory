@@ -12,8 +12,8 @@ test.describe.configure({ timeout: 90_000 });
 
 /**
  * From Home (ticket 432): the TopBar's Add Idea, the thought typed (no tap) and Add Idea in the
- * Dialog; the chip under the field, Home still under the Dialog. Two taps. Home's one default
- * is still `+ Workspace` until New Workspace moves under the cards (gap 260).
+ * Dialog; the chip under the field, Home still under the Dialog. Two taps. Home has no default
+ * Button, New Workspace being under the cards (ticket 260).
  */
 walkStoryboard({
   intent: 20,
@@ -31,7 +31,7 @@ walkStoryboard({
     {
       name: "Open the capture",
       shows: { role: "heading", name: "k-factory", level: 1 },
-      primary: { role: "button", name: "Workspace" },
+      primary: null,
       next: { role: "button", name: "Add Idea" },
     },
     {

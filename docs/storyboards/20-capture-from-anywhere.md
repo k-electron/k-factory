@@ -28,8 +28,7 @@ rather than New Workspace, and More arriving on the Session page with Add Ideaâ€
 
 ## The steps
 
-Each step is drawn as designed; from Home it is built as drawn (#432), with `+ Workspace` still in
-Home's TopBar before Settings until #260 moves it under the cards.
+Each step is drawn as designed; from Home it is built as drawn (#432), with New Workspace under the cards (#260).
 
 ### Step 1: open the capture
 
@@ -124,14 +123,13 @@ unchanged, under the Dialog.
 
 ## Gaps
 
-| Step | As built                                                       | As designed                                                                   | Ticket |
-| ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------ |
-| 1    | Home's TopBar holds a filled `+ Workspace`, Home's one default | New Workspace under the cards; Home's TopBar with Settings and Add Idea alone | #260   |
+| Step | As built | As designed | Ticket |
+| ---- | -------- | ----------- | ------ |
 
 ## The walk
 
 `e2e/storyboard-20-capture-from-anywhere.spec.ts`, one walk per way in. From Home: 2 taps, at the
-budget; its first step's default is still `+ Workspace` (gap 260). From the bookmark: 1 tap, at the
+budget; its first step has no default Button (#260). From the bookmark: 1 tap, at the
 budget, landing at `/` with the Dialog over Home. From a Session page: 3 taps, at the budget, with
 the menu modal while it is up, so no default shows under it, and a tap outside it only
 closes it.
