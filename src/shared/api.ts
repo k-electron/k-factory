@@ -371,8 +371,12 @@ export interface TerminalSize {
 }
 
 export type TerminalClientMessage =
-  /** `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). */
-  | { type: "input"; data: string; automatic?: boolean }
+  /**
+   * `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). The
+   * Owner's own keys carry `seq`, numbered from 1 for the life of the terminal on its page: the
+   * server acknowledges them, and drops one it already took (ticket 392, ADR 0058).
+   */
+  | { type: "input"; data: string; automatic?: boolean; seq?: number }
   | { type: "resize"; cols: number; rows: number }
   /**
    * The Session takes this terminal's size, and follows its resizes, until another terminal
@@ -380,7 +384,16 @@ export type TerminalClientMessage =
    */
   | { type: "claim" }
   /** The page was hidden: if this terminal sizes its Session, it stops, and the size stays. */
-  | { type: "release" };
+  | { type: "release" }
+  /** Is this socket alive? The server answers `pong` at once (ticket 392, ADR 0058). */
+  | { type: "ping" };
+
+/**
+ * What the server says on a terminal socket besides the Session's output, as a binary frame
+ * with JSON inside, so it can't be taken for output (ticket 392, ADR 0058): `ack` names the
+ * highest of the Owner's keys written to the Session; `pong` answers a `ping`.
+ */
+export type TerminalServerMessage = { type: "ack"; seq: number } | { type: "pong" };
 
 /** The commit a Host runs (#8): read from its checkout when the server starts. */
 export interface RunningCommit {
