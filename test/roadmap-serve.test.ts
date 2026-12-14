@@ -66,6 +66,16 @@ describe("the dashboard's server", () => {
     });
   });
 
+  test("serves the page's script and styles from its own address", async () => {
+    const js = await fetch(`${base}/dashboard.js`);
+    expect(js.status).toBe(200);
+    expect(js.headers.get("content-type")).toMatch(/^text\/javascript/);
+    const css = await fetch(`${base}/dashboard.css`);
+    expect(css.headers.get("content-type")).toMatch(/^text\/css/);
+    const policy = js.headers.get("content-security-policy") ?? "";
+    expect(policy).toContain("script-src 'self';");
+  });
+
   test("serves the page's font", async () => {
     const res = await fetch(`${base}/fonts/geist.woff2`);
     expect(res.status).toBe(200);
@@ -87,6 +97,9 @@ describe("the dashboard's server", () => {
       "/scripts/roadmap/serve.ts",
       "/index.html/",
       "/fonts/geist-latin-wght-normal.woff2",
+      "/page/index.html",
+      "/constructor",
+      "/__proto__",
     ]) {
       expect((await fetch(`${base}${path}`)).status, path).toBe(404);
     }
