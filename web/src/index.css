@@ -436,6 +436,14 @@ html[data-page-fade]::view-transition-new(root) {
   animation-duration: var(--motion-open-duration);
   animation-timing-function: var(--motion-open-easing);
 }
+/* While the page cross-fades, nothing on it fades on its own: the theme's new colours land in the
+   new picture at once, which the cross-fade alone brings in (ticket 192). */
+:where(html[data-page-fade]) *,
+:where(html[data-page-fade]) *::before,
+:where(html[data-page-fade]) *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: has to win over every element's own transition. */
+  transition: none !important;
+}
 
 @keyframes page-out {
   to {

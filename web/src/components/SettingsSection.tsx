@@ -21,6 +21,7 @@ export function SettingsSection({
   description,
   children,
   className,
+  glide,
 }: {
   id: string;
   /** The section's place on the page, from 0 at the top: when it rises in. */
@@ -29,11 +30,14 @@ export function SettingsSection({
   description?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Its name for a glide around it, where it moves as a list above it changes (ticket 192). */
+  glide?: string;
 }) {
   const rising = useContext(SettingsFirstDraw);
   return (
     <section
       data-slot="settings-section"
+      data-glide={glide}
       className={cn(
         "mx-auto mt-5 grid w-full max-w-2xl gap-3 first:mt-0",
         rising && "decor-rise",
