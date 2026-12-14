@@ -26,8 +26,19 @@ test.afterEach(async () => {
 
 const popup = (page: Page) => page.locator('[data-slot="drawer-popup"]');
 
-async function openIdea(page: Page, title = "Dark mode"): Promise<Locator> {
-  await h.api("POST", `/api/workspaces/${workspaceId}/ideas`, { title });
+async function openIdea(
+  page: Page,
+  title = "Dark mode",
+  { hadSession = false } = {},
+): Promise<Locator> {
+  const idea = (
+    await h.api<{ id: string }>("POST", `/api/workspaces/${workspaceId}/ideas`, { title })
+  ).body.id;
+  if (hadSession) {
+    // Recover shows once the Idea has had a Session (ticket 257).
+    const grill = (await h.state()).stages.find((s) => s.name === "Grill");
+    await h.api("POST", `/api/ideas/${idea}/moves`, { to: grill?.id });
+  }
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: title, exact: true }).click();
   await untilSheetRests(page);
@@ -74,7 +85,7 @@ test("the Idea sheet keeps its height and its content on every frame of its clos
 test("the sheet keeps its height as it switches to Recover and back", async ({
   page,
 }) => {
-  const sheet = await openIdea(page);
+  const sheet = await openIdea(page, "Dark mode", { hadSession: true });
   const top = async () => (await popup(page).boundingBox())?.y;
   const before = await top();
   await sheet.getByRole("button", { name: "Recover" }).click();
