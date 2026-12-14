@@ -26,7 +26,9 @@ async function openChildSheet(page: Page) {
     await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
   ).body.id;
   const parent = (
-    await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, { title: "Search" })
+    await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+      title: "Search",
+    })
   ).body.id;
   await eventually(async () =>
     expect((await h.state()).ideas.find((idea) => idea.id === parent)?.issue).toBe("#41"),
@@ -85,7 +87,9 @@ test("an Idea whose Session has exited keeps Carry on, not Start Session", async
     expect((await h.state()).sessions[0]?.ending?.kind).toBe("exited"),
   );
   await page.getByRole("button", { name: "Up", exact: true }).click();
-  const row = page.getByRole("dialog").getByRole("region", { name: "Session", exact: true });
+  const row = page
+    .getByRole("dialog")
+    .getByRole("region", { name: "Session", exact: true });
   await expect(row.getByRole("button", { name: "Carry on" })).toBeVisible();
   await expect(row.getByRole("button", { name: "Start Session" })).toHaveCount(0);
 });
