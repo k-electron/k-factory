@@ -136,6 +136,27 @@ describe("the worktree scan", () => {
     expect(scan([join(path, "src")]).t9?.alive).toBe(true);
   });
 
+  test("run from a git hook, where git points at the pushing repo, it still reads each clone", () => {
+    worktree("t12", "ticket-12-fresh");
+    const elsewhere = join(root, "elsewhere");
+    mkdirSync(elsewhere);
+    git(elsewhere, "init", "-q", "-b", "main");
+    const saved = { dir: process.env.GIT_DIR, tree: process.env.GIT_WORK_TREE };
+    process.env.GIT_DIR = join(elsewhere, ".git");
+    process.env.GIT_WORK_TREE = elsewhere;
+    try {
+      expect(Object.keys(scan())).toEqual(["t12"]);
+    } finally {
+      for (const [name, value] of [
+        ["GIT_DIR", saved.dir],
+        ["GIT_WORK_TREE", saved.tree],
+      ] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
   test("the scan is written for the merge, and builders.json lists the box with its agents", () => {
     worktree("t12", "ticket-12-fresh");
     scan();
