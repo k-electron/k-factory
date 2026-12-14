@@ -18,6 +18,7 @@ import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { useFirstDraw } from "../decoration";
+import { useGlide } from "../glide";
 import { reducedMotion } from "../motion";
 import {
   closeTo,
@@ -109,23 +110,28 @@ export function SettingsPage({
           >
             <SettingsTabs />
             <SettingsPanel value="pipeline">
-              <SettingsSection
-                id="stages"
-                step={0}
-                title="Stages"
-                description="Changes apply to Sessions opened from now on. Running Sessions keep what they started with."
-              >
-                <StageList stages={state.stages} />
-                <AddStageForm />
-              </SettingsSection>
-              <SettingsSection
-                id="flows"
-                step={1}
-                title="Flows"
-                description="Each Flow's line on when to pick it, shown when an Idea starts."
-              >
-                <FlowLines flows={state.flows} />
-              </SettingsSection>
+              <PipelineGlides>
+                <SettingsSection
+                  id="stages"
+                  step={0}
+                  title="Stages"
+                  description="Changes apply to Sessions opened from now on. Running Sessions keep what they started with."
+                >
+                  <StageList stages={state.stages} />
+                  <div data-glide="add-stage">
+                    <AddStageForm />
+                  </div>
+                </SettingsSection>
+                <SettingsSection
+                  id="flows"
+                  glide="flows"
+                  step={1}
+                  title="Flows"
+                  description="Each Flow's line on when to pick it, shown when an Idea starts."
+                >
+                  <FlowLines flows={state.flows} />
+                </SettingsSection>
+              </PipelineGlides>
             </SettingsPanel>
             <SettingsPanel value="k-factory">
               <AppearanceSection step={0} />
@@ -196,14 +202,29 @@ function SettingsPanel({ value, children }: { value: SettingsTab; children: Reac
   );
 }
 
+/**
+ * The Pipeline tab's lists glide (ticket 192, design language 1.6 rule 4): a Stage moved in its
+ * editor slides to its new row behind the sheet, one added or removed fades, and what sits
+ * below follows by transform, so nothing shifts.
+ */
+function PipelineGlides({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useGlide(root);
+  return (
+    <div ref={root} className="grid">
+      {children}
+    </div>
+  );
+}
+
 /** The Stages in Pipeline order, each a row that opens its editor (design language 2.4). */
 function StageList({ stages }: { stages: Stage[] }) {
   return (
-    <ol className="divide-y border-y" aria-label="Stages">
+    <ol className="divide-y border-y" aria-label="Stages" data-glide="stages">
       {stages.map((stage) => {
         const route = { page: "settings", stageId: stage.id } as const;
         return (
-          <li key={stage.id}>
+          <li key={stage.id} data-glide={`stage:${stage.id}`}>
             <Item asChild size="sm" className="rounded-none px-1">
               <a href={routePath(route)} onClick={followLink(route, FROM_SETTINGS)}>
                 <ItemContent className="gap-0.5">
