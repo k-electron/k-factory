@@ -20,44 +20,42 @@
 
 # --- After the handoff: the Owner's roadmap, developed with k-factory ---
 #72  014  direct  post-handoff  Drag the panel's width beside the terminal, kept per Device
-#238  015  spec  post-handoff  Spec: k-factory gets its pizzaz: decoration that sits inside Primer, light and dark
-#260  016  direct  post-handoff  Home's one loud control is opening a Workspace, and New Workspace is a quiet Add in the TopBar
-#261  017  direct  post-handoff  New Workspace's Create button names the folder it will use
-#354  018  ticket  post-handoff  A Session shows whether Claude Code is working or has handed the turn back
-#358  019  direct  post-handoff  A deleted Workspace's card leaves Home where the Owner can see it go
-#362  020  direct  post-handoff  Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session
-#363  021  ticket  post-handoff  A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine
-#366  022  ticket  post-handoff  Finishing an Idea closes its sheet and lands its chip in the opened Done fold
-#390  023  grill  post-handoff  Update now from Settings on the phone
-#186  024  ticket  post-handoff  Keyboard shortcuts on a wide screen
-#190  025  ticket  post-handoff  The Session page holds still
-#255  026  direct  post-handoff  Add a decision from one button and a short dialog, so the Idea sheet isn't carrying an open form
-#256  027  direct  post-handoff  Open an Idea's Issue on GitHub in one tap from its sheet
-#257  028  ticket  post-handoff  The Idea sheet has one primary action, and opening a Session by hand folds away
-#264  029  ticket  post-handoff  Put Stages and Routes in order by dragging them in their lists, or by picking a place
-#293  030  direct  post-handoff  Every built Intent has its Storyboard and its walk, and a check holds them
-#280  031  spec  post-handoff  Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades
-#351  032  ticket  post-handoff  Check and Answer's screens take their shadows and shades, step by step
-#361  033  direct  post-handoff  From a wide screen, the Idea queue spans the board and its Add field shows a title whole
-#364  034  direct  post-handoff  The board's GitHub line and Home's Workspace card say when a change wasn't applied
-#365  035  direct  post-handoff  Back from a Move's Session, the chip glides from the Stop it left to its new one
-#427  036  direct  post-handoff  An Exited or Stopped Session's page has Carry on as its one default Button
-#468  037  ticket  post-handoff  An Idea sheet's content slides when it shows a child or Recover in its place
-#173  038  spec  post-handoff  Every place has an address, and Back undoes a step
-#509  039  bug  post-handoff  A Design language section's address lands short of it in WebKit
-#510  040  bug  post-handoff  The plan meter's ticks read under 3:1 in WebKit on an iPhone
-#512  041  flake  post-handoff  A failed Workspace override's Callout wasn't found once on GitHub CI
-#519  042  bug  post-handoff  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
-#520  043  flake  post-handoff  The motion recorder can miss a short fade in WebKit
-#521  044  bug  post-handoff  In WebKit, a refresh from the Host can fade a Home card in again
-#80  045  grill  post-handoff  Should an Idea sit on parallel tracks?
-#353  046  grill  post-handoff  Be told outside the app when a Session needs you (Web Push)
-#356  047  ticket  post-handoff  Configure's places take their elevation and shades as their Storyboards design them
-#360  048  direct  post-handoff  A Stage's editor leads with its Prompt, and a Route's target is a Combobox
-#367  049  direct  post-handoff  An Idea at a Stage with no Session yet offers Start Session as its sheet's one primary action
-#178  050  ticket  post-handoff  A Waiting Session opens at its question in one tap
-#169  051  spec  post-handoff  Spec: today's UI follows the UX philosophy and design language
-#1  052  prd  post-handoff  PRD: k-factory, the software factory interface
+#261  015  direct  post-handoff  New Workspace's Create button names the folder it will use
+#354  016  ticket  post-handoff  A Session shows whether Claude Code is working or has handed the turn back
+#358  017  direct  post-handoff  A deleted Workspace's card leaves Home where the Owner can see it go
+#362  018  direct  post-handoff  Recover leads with unsaved work and keeps the Idea's colour, and a running conversation offers Open Session
+#363  019  ticket  post-handoff  A change that wasn't applied leads the Idea's sheet, with Keep GitHub's or Use mine
+#366  020  ticket  post-handoff  Finishing an Idea closes its sheet and lands its chip in the opened Done fold
+#390  021  grill  post-handoff  Update now from Settings on the phone
+#186  022  ticket  post-handoff  Keyboard shortcuts on a wide screen
+#190  023  ticket  post-handoff  The Session page holds still
+#255  024  direct  post-handoff  Add a decision from one button and a short dialog, so the Idea sheet isn't carrying an open form
+#256  025  direct  post-handoff  Open an Idea's Issue on GitHub in one tap from its sheet
+#257  026  ticket  post-handoff  The Idea sheet has one primary action, and opening a Session by hand folds away
+#264  027  ticket  post-handoff  Put Stages and Routes in order by dragging them in their lists, or by picking a place
+#293  028  direct  post-handoff  Every built Intent has its Storyboard and its walk, and a check holds them
+#280  029  spec  post-handoff  Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades
+#351  030  ticket  post-handoff  Check and Answer's screens take their shadows and shades, step by step
+#361  031  direct  post-handoff  From a wide screen, the Idea queue spans the board and its Add field shows a title whole
+#364  032  direct  post-handoff  The board's GitHub line and Home's Workspace card say when a change wasn't applied
+#365  033  direct  post-handoff  Back from a Move's Session, the chip glides from the Stop it left to its new one
+#427  034  direct  post-handoff  An Exited or Stopped Session's page has Carry on as its one default Button
+#468  035  ticket  post-handoff  An Idea sheet's content slides when it shows a child or Recover in its place
+#173  036  spec  post-handoff  Every place has an address, and Back undoes a step
+#509  037  bug  post-handoff  A Design language section's address lands short of it in WebKit
+#510  038  bug  post-handoff  The plan meter's ticks read under 3:1 in WebKit on an iPhone
+#512  039  flake  post-handoff  A failed Workspace override's Callout wasn't found once on GitHub CI
+#519  040  bug  post-handoff  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
+#520  041  flake  post-handoff  The motion recorder can miss a short fade in WebKit
+#521  042  bug  post-handoff  In WebKit, a refresh from the Host can fade a Home card in again
+#80  043  grill  post-handoff  Should an Idea sit on parallel tracks?
+#353  044  grill  post-handoff  Be told outside the app when a Session needs you (Web Push)
+#356  045  ticket  post-handoff  Configure's places take their elevation and shades as their Storyboards design them
+#360  046  direct  post-handoff  A Stage's editor leads with its Prompt, and a Route's target is a Combobox
+#367  047  direct  post-handoff  An Idea at a Stage with no Session yet offers Start Session as its sheet's one primary action
+#178  048  ticket  post-handoff  A Waiting Session opens at its question in one tap
+#169  049  spec  post-handoff  Spec: today's UI follows the UX philosophy and design language
+#1  050  prd  post-handoff  PRD: k-factory, the software factory interface
 
 # --- Parked: out of the active order, waits on the Owner ---
-#10  053  grill  parked  Per-Workspace Stages and prompts
+#10  051  grill  parked  Per-Workspace Stages and prompts

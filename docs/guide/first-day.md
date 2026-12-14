@@ -12,7 +12,8 @@ add a Workspace, set up Matt Pocock's skills, add an Idea and start it.
    its icon, like an app.
 
 You land on **Home**, which opens on what needs you across your Workspaces, then lists them.
-On the first day it has none: tap **New Workspace**.
+On the first day it has none: tap **New Workspace**. Once you have some, **New Workspace** sits
+under their cards.
 
 ## Add a Workspace
 

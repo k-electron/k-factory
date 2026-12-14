@@ -18,7 +18,7 @@ needs you, Home says **Nothing needs you.**
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**. Each card then shows its folder, how many Ideas wait in its Idea
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
-card to open its board.
+card to open its board. **New Workspace**, under the cards, adds another.
 
 Under the counts, a card says what moved since you last looked at that Workspace on this phone
 or computer, such as **Since you last looked: 2 Moves, 1 Session Exited**. It counts Ideas that
