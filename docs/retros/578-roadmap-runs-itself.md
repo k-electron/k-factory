@@ -11,7 +11,7 @@
 
 **Went badly**
 
-- The repo's private-text test caught `/Users/someone` and `/home/builder` in the new tests,
+- The repo's private-text test caught two made-up account paths in the new tests,
   after they were written; `/Users/owner` and `/home/owner` are the repo's placeholders.
 - A first version of uninstall deleted the `KF_ROADMAP_DIR` folder too. On a build box that is
   the shared folder every box writes and the cloud page reads, so uninstalling one box would have
