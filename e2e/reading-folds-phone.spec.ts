@@ -244,5 +244,5 @@ test("with reduced motion, closing a fold at the end only fades", async ({ page 
 test("a fold's line is a 44 px row on a coarse pointer", async ({ page }) => {
   await openAtToolsTurn(page);
   const box = await gitStatus(page).boundingBox();
-  expect(tapLength(box?.height ?? 0)).toBeGreaterThanOrEqual(TAP_TARGET);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
 });
