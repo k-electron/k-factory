@@ -86,5 +86,12 @@ Host prints the same conversations and the command that saves the work: see
 - **Not synced yet:** a change made on the board while GitHub couldn't be reached. The Idea's
   chip and sheet say so, and the next sync writes it to the Issue. Nothing to do.
 - **A change wasn't applied:** GitHub changed the same thing first, so GitHub's value is kept.
-  The Idea's sheet says which change and why, and for a title or notes edit shows your text, so
-  you can put it back by hand. Tap **Dismiss** once you've read it.
+  The note leads the Idea's sheet: which change and why, with GitHub's value and yours side by
+  side (**Show all** opens a long one). Settle it:
+  - **Keep GitHub's** clears the note; nothing else changes. It is the sheet's default while
+    the note shows.
+  - **Use mine** puts yours back: a title saves at once; notes ask first, since they replace
+    the Issue's body (GitHub keeps its edit history), so tap **Replace notes**; a place reads
+    **Move back to** its Stage (or **Finish**) and Moves the Idea. The next sync writes it to
+    the Issue, and the Idea says Not synced yet until then. Any Move you make settles a place
+    that wasn't applied.
