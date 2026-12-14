@@ -104,7 +104,7 @@ test("an Idea's chip names its Flow, and the board opens on the Flow it moved to
   // The Move opens the terminal; Up goes to the Idea's sheet (ticket 400), and closing it shows
   // the board on the line it moved to.
   await page.getByRole("button", { name: "Up", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     page.getByRole("tablist", { name: "Flows" }).getByRole("tab", { name: /Wayfinder/ }),
   ).toHaveAttribute("aria-selected", "true");

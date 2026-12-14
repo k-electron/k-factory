@@ -89,7 +89,7 @@ test("the latest Session's controls are on its row, and History keeps the record
   const again = await upToSheet(page);
   const stop = again
     .getByRole("region", { name: "Session", exact: true })
-    .getByRole("button", { name: "Stop Session" });
+    .getByRole("button", { name: "Close Session" });
   await stop.click();
   await expect(again.getByRole("region", { name: "Session", exact: true })).toContainText(
     /Closed|Stopped/,

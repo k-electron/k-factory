@@ -128,7 +128,7 @@ test("a Move beside the Reading view that carries on its Session shows the termi
     .click();
   await page.getByRole("option", { name: "Spec" }).click();
   await expect(page.locator(".xterm-rows")).toContainText("/to-spec");
-  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(page.url()).toContain(sessionId);
   await expectView(page, "Terminal");

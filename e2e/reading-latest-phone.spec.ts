@@ -386,7 +386,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
   await view(page, "Reading").click();
   const note = compose(page).getByText(
-    "What you typed in the terminal will join this message.",
+    "What you typed in the Terminal view will join this message.",
   );
   await expect(note).toBeVisible();
   await pause(400);
