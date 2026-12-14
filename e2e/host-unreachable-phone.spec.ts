@@ -9,6 +9,7 @@ import {
 } from "./host.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { silentLink } from "./network.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 171: losing the Host is a page notice under the TopBar, "Can't reach the Host", with
@@ -132,7 +133,9 @@ test("a failed first load offers Retry, and Retry loads", async ({ page }) => {
   await expect(workspace(page)).toBeHidden();
   // A thumb's target on a phone (design language 1.4).
   const retry = notice(page).getByRole("button", { name: "Retry" });
-  expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength((await retry.boundingBox())?.height)).toBeGreaterThanOrEqual(
+    TAP_TARGET,
+  );
 
   // Long enough that the next try by itself is seconds away, so only Retry can load it soon.
   await page.waitForTimeout(4000);
