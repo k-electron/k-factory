@@ -69,9 +69,11 @@ It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>
 - **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
 - **Recovery**: when Carry on can't help or k-factory's page doesn't load, see
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
-- **Remove**: `scripts/k-factory uninstall --purge`, then delete the clone. That ends any
-  running Sessions and removes everything k-factory added. Without `--purge`, your Workspaces
-  and Ideas are kept.
+- **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 3,
+  clone and all: `rm -rf ~/Library/Application\ Support/k-factory`. That ends any running
+  Sessions and removes everything k-factory added; CI checks it on a macOS runner (ticket 389).
+  Without `--purge`, your Workspaces and Ideas are kept in that folder's `data/`, so delete only
+  `app/` then.
 
 Your running Sessions keep running through updates and restarts: they live in tmux.
 

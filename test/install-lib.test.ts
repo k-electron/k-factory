@@ -6,7 +6,9 @@ import {
   buildLaunchAgentPlist,
   claudeCodeOnHost,
   findPrerequisites,
+  leftToDelete,
   parseTailscaleStatus,
+  testEnv,
 } from "../scripts/install-lib.ts";
 import {
   parseServeConfig,
@@ -103,5 +105,31 @@ describe("install prerequisites", () => {
     expect(Object.keys(found).sort()).toEqual(["claude", "git", "tmux"]);
     expect(missing).toEqual(["gh"]);
     rmSync(dir, { recursive: true });
+  });
+});
+
+describe("uninstall", () => {
+  test("after a purge, the folder setup made for the clone and the data is what's left to delete (ticket 389)", () => {
+    const home = "/Users/owner/Library/Application Support/k-factory";
+    expect(leftToDelete(`${home}/app`, `${home}/data`)).toBe(home);
+  });
+
+  test("a clone anywhere else leaves just itself", () => {
+    expect(
+      leftToDelete("/Users/owner/src/k-factory", "/Users/owner/Library/k-factory/data"),
+    ).toBe("/Users/owner/src/k-factory");
+  });
+});
+
+describe("the Host's build", () => {
+  test("runs the tests with a home inside the checkout, so what they write stays there (ticket 389)", () => {
+    const env = testEnv("/Users/owner/Library/Application Support/k-factory/app", {
+      HOME: "/Users/owner",
+      PATH: "/usr/bin",
+    });
+    expect(env).toEqual({
+      HOME: "/Users/owner/Library/Application Support/k-factory/app/.runtime/home",
+      PATH: "/usr/bin",
+    });
   });
 });
