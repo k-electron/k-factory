@@ -109,16 +109,13 @@ describe("install prerequisites", () => {
 
 describe("uninstall", () => {
   test("after a purge, the folder setup made for the clone and the data is what's left to delete (ticket 389)", () => {
-    const home = "/Users/someone/Library/Application Support/k-factory";
+    const home = "/Users/owner/Library/Application Support/k-factory";
     expect(leftToDelete(`${home}/app`, `${home}/data`)).toBe(home);
   });
 
   test("a clone anywhere else leaves just itself", () => {
     expect(
-      leftToDelete(
-        "/Users/someone/src/k-factory",
-        "/Users/someone/Library/k-factory/data",
-      ),
-    ).toBe("/Users/someone/src/k-factory");
+      leftToDelete("/Users/owner/src/k-factory", "/Users/owner/Library/k-factory/data"),
+    ).toBe("/Users/owner/src/k-factory");
   });
 });
