@@ -254,17 +254,42 @@ const SCENES: Scene[] = [
     name: "settings",
     appearances: ["light"],
     async open(page) {
-      await page.goto(`${h.base}/settings`);
+      await page.goto(`${h.base}/settings?tab=pipeline`);
       await expect(
         page.getByRole("list", { name: "Stages" }).getByRole("listitem").first(),
       ).toContainText("Grill");
     },
   },
   {
+    name: "settings-k-factory",
+    appearances: ["light"],
+    async open(page) {
+      // The Version names the commit the Host runs, which every commit changes; the picture
+      // shows a fixed one, so it stays the same from commit to commit.
+      await page.route("**/api/version", (route) =>
+        route.fulfill({
+          json: {
+            running: {
+              commit: "1a2b3c4",
+              committedAt: CLOCK.getTime() - 3 * 60 * 60 * 1000,
+              subject: "Merge pull request: Settings opens in two tabs",
+            },
+            lastUpdate: null,
+          },
+        }),
+      );
+      await page.goto(`${h.base}/settings?tab=k-factory`);
+      await expect(page.getByText(/^1a2b3c4/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Show the design language" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "stage-editor",
     appearances: ["light"],
     async open(page) {
-      await page.goto(`${h.base}/settings`);
+      await page.goto(`${h.base}/settings?tab=pipeline`);
       await page.getByRole("link", { name: /^Spec/ }).click();
       const editor = page.getByRole("dialog", { name: "Spec" });
       await expect(editor.getByLabel("Return Prompt")).toBeVisible();

@@ -24,6 +24,21 @@ describe("Settings' addresses (ticket 181)", () => {
     expect(parseRoute("/settings/design")).toEqual({ page: "design" });
   });
 
+  test("Settings' tab is in its address, and an unknown one names none (ticket 359)", () => {
+    expect(parseRoute("/settings?tab=k-factory")).toEqual({
+      page: "settings",
+      tab: "k-factory",
+    });
+    expect(parseRoute("/settings?tab=pipeline")).toEqual({
+      page: "settings",
+      tab: "pipeline",
+    });
+    expect(parseRoute("/settings?tab=stages")).toEqual({ page: "settings" });
+    expect(routePath({ page: "settings", tab: "k-factory" })).toBe(
+      "/settings?tab=k-factory",
+    );
+  });
+
   test("an address under stages with no Stage is Settings", () => {
     expect(parseRoute("/settings/stages")).toEqual({ page: "settings" });
     expect(parseRoute("/settings/stages/")).toEqual({ page: "settings" });
