@@ -28,7 +28,7 @@ import {
   sessionParent,
   upTo,
 } from "../route";
-import { sessionNotice } from "../sessionNotice";
+import { type SessionNotice, sessionNotice } from "../sessionNotice";
 import {
   chooseView,
   ideaOpenedHere,
@@ -210,7 +210,7 @@ export function TerminalPage({
 
   const ending = session?.ending ?? null;
   // Its page takes this one's place, so Back never returns to the ended Session (ticket 405).
-  const carrying = useCarryOn(sessionId, { inPlace: true });
+  const carrying = useCarryOn(sessionId, { inPlace: true, ideaId: idea?.id });
   // Once closed, as from another Device, it carries on in its conversation (ticket 263).
   const carryingClosed = useCarryOnClosed(idea?.id, sessionId);
   // A failed Close keeps the Owner in the terminal and says why (ticket 170).
@@ -229,11 +229,19 @@ export function TerminalPage({
   };
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
+  // Carried on from here, the page keeps the notice it showed until the new Session's page takes
+  // its place: the old Session closes meanwhile, and its notice going would move the page up on
+  // the way out (ticket 427, design language 1.6 rule 3). A Carry on that fails lets it go.
+  const [heldNotice, setHeldNotice] = useState<SessionNotice | null>();
+  const carryOnHere = async () => {
+    setHeldNotice(notice);
+    if (!(await carrying.carryOn())) setHeldNotice(undefined);
+  };
   const carryOnButton = (
     <Callout error={carrying.error}>
       <HostButton
         className="pointer-coarse:h-11"
-        onClick={() => void carrying.carryOn()}
+        onClick={() => void carryOnHere()}
         busy={carrying.busy}
       >
         <RotateCcw /> Carry on
@@ -258,7 +266,7 @@ export function TerminalPage({
   );
 
   // One notice at a time, the most urgent first (ticket 174, design language 3.2).
-  const notice = sessionNotice({
+  const shownNotice = sessionNotice({
     stopped: ending?.kind === "stopped",
     exited: exited && !ended,
     ended: ended && !closedHere,
@@ -266,6 +274,7 @@ export function TerminalPage({
     // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
     waitingInReading: reading && waiting,
   });
+  const notice = heldNotice === undefined ? shownNotice : heldNotice;
 
   const terminal = (
     <div
