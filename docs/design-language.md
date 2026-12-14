@@ -534,7 +534,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                        |
 
 One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
-outranks them all, on every page. On the Session page, its own end (Stopped, Exited, its terminal gone) outranks a lost
+outranks them all, on every page. On the Session page, its own end (Stopped, Exited, or Closed from elsewhere) outranks a lost
 conversation, which outranks Waiting's notice over the Reading view, which outranks Limited,
 since Waiting needs the Owner and Limited goes by itself (ticket 174). On Home, a failed
 Update outranks Limited for the same reason (ticket 176). A failed action's Callout floats at its

@@ -2,7 +2,7 @@ import { ServerOff } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ago } from "../ago";
+import { timeWords } from "../ago";
 import type { HostView } from "../api";
 import { HostContext } from "./hostContext";
 import { PageNotice } from "./PageNotice";
@@ -62,8 +62,8 @@ function HostWords({ host }: { host: HostView }) {
           </>
         ) : (
           <p>
-            Last read {ago(host.readAt, now)}. The page updates by itself once the Host
-            answers.
+            Last read {timeWords(host.readAt, now)}. The page updates by itself once the
+            Host answers.
           </p>
         )}
       </AlertDescription>

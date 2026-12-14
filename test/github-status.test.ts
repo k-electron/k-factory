@@ -20,12 +20,17 @@ test("a read under a minute ago is just now", () => {
   });
 });
 
-test("an older read says how long ago, in minutes, then hours, then days", () => {
+test("an older read says how long ago within a day, then the date and time (ticket 184)", () => {
   expect(read({ syncedAt: now - 5 * MIN }).text).toBe("Read GitHub 5 min ago");
   expect(read({ syncedAt: now - 59 * MIN }).text).toBe("Read GitHub 59 min ago");
   expect(read({ syncedAt: now - 60 * MIN }).text).toBe("Read GitHub 1 h ago");
-  expect(read({ syncedAt: now - 47 * 60 * MIN }).text).toBe("Read GitHub 47 h ago");
-  expect(read({ syncedAt: now - 48 * 60 * MIN }).text).toBe("Read GitHub 2 days ago");
+  expect(read({ syncedAt: now - 23 * 60 * MIN }).text).toBe("Read GitHub 23 h ago");
+  // Local times, so the words don't depend on the runner's time zone.
+  const today = new Date(2026, 11, 13, 9, 30).getTime();
+  const at = new Date(2026, 11, 11, 18, 5).getTime();
+  expect(
+    githubStatus({ syncedAt: at, syncError: "", localOnly: false }, today).text,
+  ).toBe("Read GitHub 11 Dec, 18:05");
 });
 
 test("a failed read says why, and when the last good one was", () => {
@@ -39,9 +44,9 @@ test("a failed read says why, and when the last good one was", () => {
   });
 });
 
-test("with no GitHub repo the Workspace says its state stays on your Mac", () => {
+test("with no GitHub repo the Workspace says its state stays on the Host", () => {
   expect(read({ localOnly: true, syncError: "no git remotes found" })).toEqual({
-    text: "No GitHub repo: this Workspace's state stays on your Mac",
+    text: "No GitHub repo: this Workspace's state stays on the Host",
     kind: "local",
   });
 });

@@ -85,7 +85,7 @@ test("a running Session's dot is Live and a Finished Session's ring is Done", as
   await expect
     .poll(async () => (await h.state()).ideas[0]?.doneAt)
     .toEqual(expect.any(Number));
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
   await untilBoardRests(page);
   await page.getByRole("button", { name: /Done/ }).click();

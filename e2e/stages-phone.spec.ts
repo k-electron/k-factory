@@ -111,7 +111,7 @@ test("Back closes the Stage's editor, and Close leaves nothing behind in history
   await expect(stageList(page)).toBeVisible();
 
   const editor = await openStage(page, "Spec");
-  await editor.getByRole("button", { name: "Close" }).click();
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
   await expect(editor).toBeHidden();
   await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   // Closing went back rather than forward, so the step before Settings is Home.

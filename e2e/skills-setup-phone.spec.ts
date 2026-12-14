@@ -27,7 +27,7 @@ test.afterEach(async () => {
 
 const TITLE = "Set up Matt's skills for this repo";
 const BODY =
-  "The Stages' Prompts use them. Setup asks a few questions in the terminal, then writes the skills' config.";
+  "The Stages' Prompts use them. Setup asks a few questions in its Session, then writes the skills' config.";
 
 /** The notice's face that shows: it keeps both, the other hidden for its size (ticket 355). */
 const shownFace = (page: Page, words: string): Locator =>

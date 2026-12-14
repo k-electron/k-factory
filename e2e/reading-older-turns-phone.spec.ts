@@ -102,6 +102,29 @@ test("a page of older turns that didn't load says so and loads on Try again", as
   await expect(question(page, 26)).toBeInViewport();
 });
 
+test("a conversation that didn't load says so and loads on Retry (ticket 184)", async ({
+  page,
+}) => {
+  let failing = true;
+  // The latest page only: neither the turns `since` nor an older page.
+  await page.route(/\/transcript$/, (route) =>
+    failing ? route.abort() : route.continue(),
+  );
+  const sessionId = await openGrillSession(h, page);
+  await h.send(sessionId, "/transcript many");
+  await expect(page.locator(".xterm-rows")).toContainText("wrote transcript many");
+  await page
+    .getByRole("radiogroup", { name: "View" })
+    .getByRole("radio", { name: "Reading" })
+    .click();
+  await expect(reading(page)).toContainText("The conversation didn't load");
+
+  failing = false;
+  await reading(page).getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(question(page, 45)).toBeInViewport();
+  await expect(reading(page)).not.toContainText("The conversation didn't load");
+});
+
 test("once the conversation changed under it, scrolling up shows the latest page of the one Claude Code is on", async ({
   page,
 }) => {

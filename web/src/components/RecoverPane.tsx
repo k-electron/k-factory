@@ -19,7 +19,7 @@ import type {
   UnsavedWork,
 } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
-import { ago } from "../ago";
+import { timeWords } from "../ago";
 import { api, type Idea } from "../api";
 import { conversationEndLabel } from "../ending";
 import { useSpinnerDue } from "../hooks";
@@ -207,7 +207,7 @@ function ConversationRow({
                 dateTime={new Date(conversation.seenAt).toISOString()}
                 title={new Date(conversation.seenAt).toLocaleString()}
               >
-                {ago(conversation.seenAt, Date.now())}
+                {timeWords(conversation.seenAt, Date.now())}
               </time>
               <Badge variant={conversation.ended === null ? "secondary" : "outline"}>
                 {ended}

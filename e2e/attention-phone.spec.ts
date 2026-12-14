@@ -40,6 +40,6 @@ test("a Session waiting for you shows on its Idea's chip and in its sheet", asyn
   await expect(page.getByRole("region", { name: "History" })).toContainText(
     "Rang the bell",
   );
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(chip).toHaveAccessibleDescription(/Rang the bell/);
 });

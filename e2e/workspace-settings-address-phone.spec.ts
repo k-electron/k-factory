@@ -59,7 +59,7 @@ test("a link to Workspace settings opens it, and its Close leaves the board with
   await expect(settingsSheet(page)).toBeVisible();
   const before = await historyLength(page);
 
-  await settingsSheet(page).getByRole("button", { name: "Close" }).click();
+  await settingsSheet(page).getByRole("button", { name: "Close", exact: true }).click();
 
   await expect(page).toHaveURL(`${h.base}/w/${id}`);
   await expect(settingsSheet(page)).toHaveCount(0);
@@ -89,7 +89,7 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   await page.goto(`${h.base}/w/${id}`);
   await page.goto(h.base);
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await newWorkspace(page).getByRole("button", { name: "Close" }).click();
+  await newWorkspace(page).getByRole("button", { name: "Close", exact: true }).click();
   await expect(newWorkspace(page)).toHaveCount(0);
 
   // Create opens the new board in the Dialog's place: Back from it goes Home, Dialog shut.

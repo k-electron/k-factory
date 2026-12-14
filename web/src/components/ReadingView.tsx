@@ -1,6 +1,7 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, RotateCw } from "lucide-react";
 import { type RefObject, useEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
@@ -12,18 +13,18 @@ import { GoToLatest } from "./GoToLatest";
 import { OlderTurns } from "./OlderTurns";
 import { TranscriptItemView } from "./TranscriptItem";
 
-type Notice = { title: string; description: string };
+type Notice = { title: string; description: string; retry?: true };
 
 /** Why a Transcript can't show, in the Owner's words. */
 const NOTICES: Record<Exclude<TranscriptPage["status"], "ok" | "changed">, Notice> = {
   restart: {
-    title: "Restart this Session to read its conversation",
+    title: "Carry on this Session to read its conversation",
     description:
-      "It started before k-factory followed its conversation. Its terminal still works.",
+      "It started before k-factory followed its conversation. Its Terminal view still works.",
   },
   unreadable: {
     title: "The conversation can't be read",
-    description: "Its terminal still shows it.",
+    description: "Its Terminal view still shows it.",
   },
 };
 
@@ -36,7 +37,8 @@ const PAST_UNREADABLE: Notice = {
 
 const NOT_LOADED: Notice = {
   title: "The conversation didn't load",
-  description: "Check the connection and try again.",
+  description: "The Host couldn't be asked for it.",
+  retry: true,
 };
 
 /**
@@ -106,16 +108,28 @@ export function ReadingView({
             <Alert>
               <CircleAlert />
               <AlertTitle>{notice.title}</AlertTitle>
-              <AlertDescription>{notice.description}</AlertDescription>
+              <AlertDescription>
+                {notice.description}
+                {notice.retry ? (
+                  // What failed and the next step (design language 3.3, 4): a read again.
+                  <Button
+                    variant="outline"
+                    className="mt-1 pointer-coarse:h-11"
+                    onClick={page.retry}
+                  >
+                    <RotateCw /> Retry
+                  </Button>
+                ) : null}
+              </AlertDescription>
             </Alert>
           ) : page.status === "loading" ? (
             <TurnsSkeleton />
           ) : page.status === "ok" && page.turns.length === 0 ? (
             <Empty>
               <EmptyHeader>
-                <EmptyTitle>No messages yet</EmptyTitle>
+                <EmptyTitle>Claude Code hasn't written anything yet</EmptyTitle>
                 <EmptyDescription>
-                  Claude Code's replies show here as it writes them. Write below to start.
+                  Its turns show here as they land. Write below to start.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

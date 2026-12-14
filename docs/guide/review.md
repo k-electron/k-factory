@@ -13,7 +13,7 @@ On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
 It is in the order you use it, what the agent did first:
 
 1. Its title, Stage and Workspace.
-2. **Its latest Session**: whether it is running, waiting for you or has ended, its Stage and
+2. **Its latest Session**: whether it is running, waiting for you, Exited, Stopped or Closed, its Stage and
    model, and the first three lines of the agent's latest reply. **Read more** opens the whole
    conversation in the Reading view; **Open Session** opens its page (**Answer** while it is
    waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
