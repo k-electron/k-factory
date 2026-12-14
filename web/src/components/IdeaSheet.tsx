@@ -528,6 +528,8 @@ function IdeaMoves({
         <Callout error={back.error}>
           <HostButton
             size="lg"
+            // A Session that leads keeps the sheet's one default (ticket 257).
+            variant={sessionFirst ? "outline" : "default"}
             className="w-full"
             busy={back.busy}
             disabled={moving.busy}
