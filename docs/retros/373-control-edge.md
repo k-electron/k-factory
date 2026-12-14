@@ -10,7 +10,9 @@
 
 **Went badly**
 
-- Nothing in the build. The ticket waited a day for the Owner's call, which was right: a value
+- The Design page's own test caught that the new token had no colour role; it is Neutral now,
+  beside `border` and `input`, so the Design page shows it.
+- The ticket waited a day for the Owner's call, which was right: a value
   outside Primer, or 2.81:1 accepted, was not the agent's to pick.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff)
