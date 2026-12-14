@@ -58,6 +58,11 @@ const OVERRULED: Record<NotApplied["field"], string> = {
   place: "the Issue moved on GitHub first",
 };
 
+/** A place as the note on a change GitHub overruled names it: a Stage, the Idea queue or Done. */
+export function placeNamed(place: string): string {
+  return place === "Idea queue" ? "the Idea queue" : place;
+}
+
 /**
  * Says which board change wasn't applied and why, and, for a title or notes edit, the
  * board's text, which is otherwise gone.
@@ -70,9 +75,6 @@ export function notAppliedWords(edit: NotApplied): { text: string; yours?: strin
       yours: edit.board,
     };
   }
-  const move =
-    edit.board === "Done"
-      ? "Finish"
-      : `Move to ${edit.board === "Idea queue" ? "the Idea queue" : edit.board}`;
+  const move = edit.board === "Done" ? "Finish" : `Move to ${placeNamed(edit.board)}`;
   return { text: `Your ${move} wasn't applied: ${why}` };
 }
