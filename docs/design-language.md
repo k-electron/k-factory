@@ -355,6 +355,7 @@ three times today's count. A set is
 | Going into one of many things                | Can grow                         | Item rows, or Cards on Home (2.4); a filter once they pass a screen (3.11)                                                                                                 | A Select to navigate; a Button per thing                     |
 | Marking several of a set                     | Can grow                         | Checkbox rows (2.3)                                                                                                                                                        | A ToggleGroup                                                |
 | Picking a folder on the Host                 | Can grow, nested                 | Breadcrumb and rows (3.11)                                                                                                                                                 | Typing a path                                                |
+| Sizing two places shown side by side         | A wide screen only               | Resizable: a divider dragged, or moved with the arrow keys, its size kept on the Device (3.6, 3.9)                                                                         | A Slider; a width setting in Settings                        |
 
 The rules behind the rows:
 
@@ -629,6 +630,10 @@ Every list, page and panel specifies:
   with a soft glow in it behind them (3.12), and the rest dim. Dropping where nothing happens puts it back. The lift, the drop into its slot and
   the return all animate, and the chip never reappears where it came from (1.6, rule 7).
 - **Every drag has a tap:** the Idea sheet's Routes and Move to do the same Move.
+- **A divider** (shadcn's Resizable) sizes two places shown side by side on a wide screen: the
+  Pipeline beside a Session (Storyboard 2). It drags under a mouse and moves with the arrow keys
+  once focused; each place keeps a size it stays readable at, and the Device keeps what the Owner
+  set (3.9). A phone shows one place, so it has none.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
