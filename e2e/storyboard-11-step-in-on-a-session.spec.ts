@@ -57,3 +57,37 @@ walkStoryboard({
     },
   ],
 });
+
+/**
+ * Close it, the main line (ticket 263): More, then Close Session, which asks nothing, since Carry
+ * on undoes it, and lands on the Idea's sheet, where Up goes. Two taps.
+ */
+walkStoryboard({
+  intent: 11,
+  slug: "step-in-on-a-session",
+  way: "Close it",
+  lands: async (h) => `/s/${(await h.state()).sessions[0]?.id}`,
+  setup: async (h) => {
+    await building(h);
+  },
+  budget: 2,
+  steps: [
+    {
+      name: "The Session's page, deciding",
+      shows: { role: "heading", name: "Export to CSV", level: 1 },
+      primary: { role: "button", name: "Send" },
+      next: { role: "button", name: "More" },
+    },
+    {
+      name: "More, Close Session at its foot",
+      shows: { role: "menu", name: "More" },
+      primary: null,
+      next: { role: "menuitem", name: "Close Session" },
+    },
+    {
+      name: "Closed, on the Idea's sheet",
+      shows: { role: "dialog", name: "Export to CSV" },
+      primary: null,
+    },
+  ],
+});
