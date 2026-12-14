@@ -130,7 +130,7 @@ describe("publishing on the tailnet", () => {
         JSON.stringify({
           TCP: { [ROADMAP_HTTPS_PORT]: { HTTPS: true } },
           Web: {
-            [`mac.tailnet.ts.net:${ROADMAP_HTTPS_PORT}`]: {
+            [`mac.example.ts.net:${ROADMAP_HTTPS_PORT}`]: {
               Handlers: { "/": { Proxy: proxy } },
             },
           },
