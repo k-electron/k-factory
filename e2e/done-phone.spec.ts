@@ -1,28 +1,9 @@
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { answerFinish } from "./session.ts";
+import { answerFinish, untilBoardRests } from "./session.ts";
 
 let h: Harness;
-
-/**
- * Waits for the Idea sheet to have gone and what moved on the board as it closed to come to
- * rest. Loops, such as a running Session's ripple, never end, so they aren't waited for.
- */
-async function untilBoardRests(page: Page): Promise<void> {
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter(
-          (each) =>
-            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
-        )
-        .map((each) => each.finished.catch(() => undefined)),
-    ),
-  );
-}
 
 test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
