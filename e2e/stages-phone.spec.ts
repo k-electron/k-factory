@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 let h: Harness;
 
@@ -59,7 +60,7 @@ test("Home's Settings opens Settings, with the Stages as rows that say their pol
   await expect(stageRow(page, "Grill")).toContainText(`Model: ${grill.launch.model}`);
   // Each row is a thumb-sized target (design language 1.4).
   const box = await stageRow(page, "Grill").boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
 
   // Sections are grouped by heading and space, not Cards (principle 25, design language 2.4).
   for (const section of ["Stages", "Flows"]) {
@@ -227,7 +228,7 @@ test("Settings adds a Stage; its editor moves it up and down and removes it afte
   await expect(editor).toContainText(`Stage ${count + 1} of ${count + 1}`);
   for (const name of ["Move up", "Move down", "Remove Stage"]) {
     const box = await editor.getByRole("button", { name }).boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
   }
 
   await editor.getByRole("button", { name: "Remove Stage" }).click();
