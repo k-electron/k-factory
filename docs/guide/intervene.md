@@ -51,16 +51,20 @@ When Carry on can't help, tap **⋯** (More) on the Session's page, then **Recov
 tap **Recover** at its foot
 ([ADR 0033](../adr/0033-recover-is-a-pane-in-the-idea-sheet.md)).
 
-<img alt="Recover on a phone for the Share sheet Idea: one Closed Grill conversation with how its last reply began, and Unsaved work listing share.md as Changed above a Save to a branch button" src="../screenshots/recover-light.png" width="300">
+<img alt="Recover on a phone for the Share sheet Idea, its header in the Idea's colour: Unsaved work first, listing share.md as Changed in an inset well above a Save to a branch button, then one Closed Grill conversation with how its last reply began" src="../screenshots/recover-light.png" width="300">
 
+- **Unsaved work** comes first when the Workspace folder has anything uncommitted, since that
+  is what can be lost for good. Its files sit in a well that scrolls after eight, so **Save to a
+  branch** stays in reach: it commits all of it, new files included, to a new `rescue/` branch,
+  and says its name. Your working tree, staged changes and current branch stay as they were.
+  With nothing uncommitted, one line under the conversations says `Nothing unsaved in the
+  folder`.
 - **Conversations** lists every conversation the Idea has had, newest first, each with its
   Stage, its state and how its last reply began. Open one to read it in the Reading view, then
-  tap **Carry on** at its foot: it goes on in a new Session at the Idea's Stage.
-- **Unsaved work** lists what the Workspace folder hasn't committed. **Save to a branch**
-  commits all of it, new files included, to a new `rescue/` branch, and says its name. Your
-  working tree, staged changes and current branch stay as they were.
+  tap **Carry on** at its foot: it goes on in a new Session at the Idea's Stage. While a Session
+  still runs in that conversation, the foot says so and offers **Open Session** instead.
 
-Either can come first. If k-factory's page won't load at all, `scripts/k-factory recover` on the
+If k-factory's page won't load at all, `scripts/k-factory recover` on the
 Host prints the same conversations and the command that saves the work: see
 [recovery](../recovery.md).
 
