@@ -59,3 +59,11 @@ Transition works, so the app stays as it is. The test now waits for the page cha
 The third run failed twice more: the Stage list's `Done` click picked nothing on the Pixel (#559),
 and the Reading view didn't follow a reply at the end in WebKit (#560). Ten runs of each on each
 engine on the diagnostic branch all passed, so both wait for a second sighting beside #536.
+
+The fourth run failed `done-phone` in WebKit: after Escape on the Stage list and Close, the next
+chip took focus and opened nothing, the second sighting of #553. Twenty WebKit runs on the
+diagnostic branch, logging every history step, popstate and tap, all passed, so the app's cause
+is still unknown. Both sightings tapped the board while the sheet was still closing; a tap in that
+moment has its own test (`tap-after-close-phone`, issue 547), which holds. `done-phone` is about
+which Stages offer Done, so it now waits for the board to rest after Close (Red, then Green), and
+#553 stays open for the app's side.
