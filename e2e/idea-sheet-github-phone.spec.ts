@@ -89,10 +89,12 @@ test("an Idea whose Issue a PR closes shows its branch and PR, each a link to Gi
   );
 });
 
-test("an Idea with no PR shows no On GitHub rows", async ({ page }) => {
+test("an Idea with no PR shows only its Issue's row On GitHub", async ({ page }) => {
   const ws = await exporting();
   await h.api("POST", `/api/workspaces/${ws}/sync`);
   const sheet = await openSheet(page, ws);
   await expect(sheet.getByRole("group", { name: "Routes" })).toBeVisible();
-  await expect(sheet.getByRole("region", { name: "On GitHub" })).toHaveCount(0);
+  const github = sheet.getByRole("region", { name: "On GitHub" });
+  await expect(github.getByRole("link", { name: /^Issue #\d+, / })).toBeVisible();
+  await expect(github.getByRole("link")).toHaveCount(1);
 });

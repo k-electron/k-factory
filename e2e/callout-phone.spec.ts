@@ -140,16 +140,16 @@ test("a retry that works closes the Callout", async ({ page }) => {
 test("near the bottom of the screen a Callout opens above its control", async ({
   page,
 }) => {
-  // A short screen, as with the keyboard up, so the sheet scrolls and Issue can sit at its
+  // A short screen, as with the keyboard up, so the sheet scrolls and Notes can sit at its
   // foot: a queued Idea's sheet is short since its Flows are one picker (ticket 253).
   await page.setViewportSize({ width: 412, height: 560 });
   const sheet = await openIdea(page);
   await savesFail(page);
-  const issue = sheet.getByLabel("Issue");
-  await issue.evaluate((field) => field.scrollIntoView({ block: "end" }));
-  await issue.fill("owner/repo#7");
+  const notes = sheet.getByLabel("Notes");
+  await notes.evaluate((field) => field.scrollIntoView({ block: "end" }));
+  await notes.fill("Follow the phone");
   // Leaving the field saves it; a blur doesn't scroll, so it stays at the bottom.
-  await issue.evaluate((field) => (field as HTMLElement).blur());
-  const shown = await expectCalloutAt(page, issue, WHY);
-  await expect.poll(() => placeAgainst(shown, issue)).toBe("above");
+  await notes.evaluate((field) => (field as HTMLElement).blur());
+  const shown = await expectCalloutAt(page, notes, WHY);
+  await expect.poll(() => placeAgainst(shown, notes)).toBe("above");
 });
