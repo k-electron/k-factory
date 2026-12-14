@@ -29,6 +29,11 @@ async function finishFromBoard(page: Page): Promise<string> {
   return sessionId;
 }
 
+const doneChip = (page: Page) =>
+  page
+    .getByRole("region", { name: "Done", exact: true })
+    .getByRole("button", { name: "Dark mode", exact: true });
+
 const sessionState = async (id: string) =>
   (await h.state()).sessions.find((s) => s.id === id)?.state;
 const doneAt = async () => (await h.state()).ideas[0]?.doneAt;
@@ -41,31 +46,30 @@ test("Finish leaves the Idea's running Session running, marked Finished", async 
 
   await expect.poll(doneAt).toEqual(expect.any(Number));
   expect(await sessionState(sessionId)).toBe("running");
+  // The sheet closes onto the board, the chip in the opened Done fold (ticket 366).
+  const chip = doneChip(page);
+  await expect(chip).toHaveAccessibleDescription(/Finished/);
+  await chip.click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history).toContainText("Running");
   await expect(history).toContainText("Finished");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: /Done/ }).click();
-  const chip = page
-    .getByRole("region", { name: "Done", exact: true })
-    .getByRole("button", { name: "Dark mode", exact: true });
-  await expect(chip).toHaveAccessibleDescription(/Finished/);
 
   await page.goto(`${h.base}/s/${sessionId}`);
   await expect(page.getByRole("banner")).toContainText("Finished");
 });
 
-test("Stop its Sessions finishes the Idea and stops them, and Continue carries on later", async ({
+test("Finish and close Sessions finishes the Idea and stops them, and Continue carries on later", async ({
   page,
 }) => {
   const sessionId = await finishFromBoard(page);
-  await answerFinish(page, "Stop its Sessions");
+  await answerFinish(page, "Finish and close Sessions");
 
   await expect.poll(doneAt).toEqual(expect.any(Number));
   await expect.poll(() => sessionState(sessionId)).toBe("stopped");
 
   // Continue carries on the conversation: the Spec Stage's Move resumes it.
   const conversation = h.launches()[0]?.args[1];
+  await doneChip(page).click();
   await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Spec" }).click();
   await expect(page).toHaveURL(/\/s\//);
@@ -74,9 +78,11 @@ test("Stop its Sessions finishes the Idea and stops them, and Continue carries o
     .toContainEqual(["--resume", conversation]);
 });
 
-test("Cancel neither finishes the Idea nor stops its Session", async ({ page }) => {
+test("Keep it at Grill neither finishes the Idea nor stops its Session", async ({
+  page,
+}) => {
   const sessionId = await finishFromBoard(page);
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Keep it at Grill" }).click();
 
   await expect(page.getByRole("alertdialog")).toBeHidden();
   expect(await doneAt()).toBeNull();
