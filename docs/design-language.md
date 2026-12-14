@@ -208,6 +208,8 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
    and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
    other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
+   A shared name is on one element only, or the browser skips the whole change: the first load's
+   cover, fading away with a TopBar of its own, keeps out of it (issue 556).
    Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
    3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
