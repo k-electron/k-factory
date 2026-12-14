@@ -312,7 +312,7 @@ export function TerminalPage({
       ) : null}
       {/* The terminal and its key row keep one size in both views: the Reading view covers
           them together, the key row laid out under it, so a switch never resizes the Session
-          (ticket 262, settled with #190). */}
+          (ticket 262, settled with ticket 190). */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="relative min-h-0 flex-1 bg-background p-1">
           {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
