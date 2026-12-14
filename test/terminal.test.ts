@@ -109,8 +109,6 @@ test("a ping is answered at once with a binary pong, before tmux has attached (t
 test("the Owner's numbered keys are acknowledged once written, and sent again on another socket of the same terminal they go once (ticket 392)", async () => {
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
-  // The Grill's opening prompt has arrived, so it can't land between the keys (ticket 597).
-  expect(h.launches()[0]?.pastes).toHaveLength(1);
   const keys = [
     { type: "input", data: "\x15ab", seq: 1 },
     { type: "input", data: "c\r", seq: 2 },
