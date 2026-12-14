@@ -60,8 +60,13 @@ test("a Waiting chip's Answer opens its Session in the Reading view, at the ques
   await expect(answer).toBeVisible();
   // The chip makes room for it: the whole Answer is on screen, beside the chip.
   await expect(answer).toBeInViewport({ ratio: 1 });
-  const [chipBox, answerBox] = [await chip(page).boundingBox(), await answer.boundingBox()];
-  expect((chipBox?.x ?? 0) + (chipBox?.width ?? 0)).toBeLessThanOrEqual(answerBox?.x ?? 0);
+  const [chipBox, answerBox] = [
+    await chip(page).boundingBox(),
+    await answer.boundingBox(),
+  ];
+  expect((chipBox?.x ?? 0) + (chipBox?.width ?? 0)).toBeLessThanOrEqual(
+    answerBox?.x ?? 0,
+  );
   // The board's one default Button while it shows (Storyboard 1).
   await expect(answer).toHaveAttribute("data-variant", "default");
   const box = await answer.boundingBox();
