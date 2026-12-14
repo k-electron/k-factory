@@ -23,7 +23,7 @@ test.afterEach(async () => {
 });
 
 async function openDesign(page: Page) {
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   await page.getByRole("button", { name: "Show the design language" }).click();
   await expect(page).toHaveURL(`${h.base}/settings/design`);
   await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
@@ -209,7 +209,7 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
   await expect(page).toHaveURL(/#1\.6$/);
   expect(await entries()).toBe(opened);
   await page.goBack();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
 
   // Up still goes back rather than forward once a section is in the address.
@@ -217,7 +217,7 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
   await index(page).getByRole("link", { name: "2.3 Choosing and acting" }).click();
   await expect(page).toHaveURL(/#2\.3$/);
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
   expect(await entries()).toBe(opened);
 });
 
@@ -323,7 +323,7 @@ test("a section chosen in the index before its part has drawn still opens (issue
   // A slow phone: the parts below the first screen draw one by one in the background (ticket
   // 284), and the Owner can tap the index before the last has drawn.
   const cdp = await page.context().newCDPSession(page);
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
   await page.getByRole("button", { name: "Show the design language" }).click();
   await index(page).getByRole("link", { name: "3.12 Decoration" }).click();

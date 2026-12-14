@@ -31,7 +31,7 @@ async function anotherDevice(browser: Browser, scheme: "light" | "dark") {
     extraHTTPHeaders: { "Tailscale-User-Login": LOGIN },
   });
   const page = await context.newPage();
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   await expect(page.getByRole("list", { name: "Stages" })).toBeVisible();
   return { page, close: () => context.close() };
 }
@@ -45,7 +45,7 @@ test("choosing Light overrides the phone, survives a reload, and stays on this D
   page.on("request", (request) => {
     if (request.method() !== "GET") writes.push(`${request.method()} ${request.url()}`);
   });
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const choices = appearance(page);
   await expect(choices.getByRole("radio", { name: "Follow the phone" })).toBeChecked();
   expect(await background(page)).toBe(PRIMER_BACKGROUND.dark);
@@ -68,7 +68,7 @@ test("choosing Light overrides the phone, survives a reload, and stays on this D
 
 test("Follow the phone tracks the phone again", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const choices = appearance(page);
   await choices.getByRole("radio", { name: "Dark" }).click();
   await expect.poll(() => background(page)).toBe(PRIMER_BACKGROUND.dark);
@@ -89,7 +89,7 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     // Ticket 441, design language 1.1: Selected is `accent` with a `foreground` border.
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(`${h.base}/settings`);
+    await page.goto(`${h.base}/settings?tab=k-factory`);
     const choices = appearance(page);
     await expect(choices.getByRole("radio", { name: "Follow the phone" })).toBeChecked();
     const foreground = await page.evaluate<string>(

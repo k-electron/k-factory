@@ -198,7 +198,7 @@ test("the Design page's decoration blocks no frame for long", async ({
   // The page's first draw held up for 150 ms, as a loaded runner holds it (issue 321): drawing
   // the whole Design page is the page's own cost, about 100 ms on main with no decoration.
   await holdUpFirstDraw(context, STAGGER_ITEM);
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   await page.getByRole("button", { name: "Show the design language" }).click();
   // Counted from the list's first rise, while it rises and the ripple plays, however late the
   // test looks: the frame that drew the page ended before anything in it moved.

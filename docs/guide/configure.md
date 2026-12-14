@@ -5,19 +5,27 @@ saves as you make it. The words in bold are defined in the [glossary](../../GLOS
 
 ## Open Settings
 
-On Home, tap the settings button at the top. Settings lists, in order:
+On Home, tap the settings button at the top. Settings has two tabs, and opens on the one you
+picked last on this Device, **Pipeline** the first time. Each tab has its own address,
+`/settings?tab=pipeline` and `/settings?tab=k-factory`, so a link opens it, and the phone's Back
+returns to the tab before.
 
-<img alt="Settings on a phone: the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+
+**Pipeline**:
 
 1. **Stages**, in Pipeline order, each with its Session policy and model, and **New Stage** at
    the end. Changes apply to Sessions opened from now on; running Sessions keep what they
    started with.
 2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
    it stands; it saves when you leave the field.
-3. **Appearance**: Follow the phone, Light or Dark, on this Device only
+
+**k-factory**:
+
+1. **Appearance**: Follow the phone, Light or Dark, on this Device only
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
-4. **Plan usage**, the **Design** page, and **Version**: the commit the Host runs and how its
-   last Update went.
+2. **Version**: the commit the Host runs and how its last Update went.
+3. **Plan usage**, and the way to the **Design** page.
 
 ## Edit a Stage
 

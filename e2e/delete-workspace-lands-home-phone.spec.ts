@@ -74,7 +74,7 @@ test("deleting a Workspace from its board's settings lands Home, and Back never 
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });
 
@@ -89,7 +89,7 @@ test("deleting a Workspace from a link to its settings lands Home, and Back neve
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });
 
@@ -112,6 +112,6 @@ test("deleting a Workspace whose board was opened from another place puts Home p
 
   await page.goBack();
 
-  await expect(page).toHaveURL(`${h.base}/settings`);
+  await expect(page).toHaveURL(`${h.base}/settings?tab=pipeline`);
   expect(await seenSince(page)).not.toContainEqual(expect.stringContaining(`/w/${id}`));
 });

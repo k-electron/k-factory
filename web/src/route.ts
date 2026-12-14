@@ -8,14 +8,23 @@ export type SessionView = "reading" | "terminal";
 export const isSessionView = (value: unknown): value is SessionView =>
   value === "reading" || value === "terminal";
 
+/** Settings' two tabs (ticket 359): the Pipeline's Stages and Flows, and k-factory's own. */
+export type SettingsTab = "pipeline" | "k-factory";
+
+export const isSettingsTab = (value: unknown): value is SettingsTab =>
+  value === "pipeline" || value === "k-factory";
+
 /**
  * A place, with what its address keeps of the page beside where it is (ticket 401): a board's
  * Flow tab, kept under a sheet or pane over it, and a Session's view.
  */
 export type Route =
   | { page: "home" }
-  /** Settings, with one Stage's editor open over it where `stageId` is given (ticket 181). */
-  | { page: "settings"; stageId?: string }
+  /**
+   * Settings on its `tab` (ticket 359), with one Stage's editor open over its Pipeline tab where
+   * `stageId` is given (ticket 181).
+   */
+  | { page: "settings"; stageId?: string; tab?: SettingsTab }
   /** Settings → Design: the design language as the app renders it (ticket 201). */
   | { page: "design" }
   /**
@@ -62,7 +71,8 @@ export function parseRoute(address: string): Route {
   if (kind === "settings") {
     if (id === "design") return { page: "design" };
     if (id === "stages" && detail) return { page: "settings", stageId: detail };
-    return { page: "settings" };
+    const tab = params.get("tab");
+    return isSettingsTab(tab) ? { page: "settings", tab } : { page: "settings" };
   }
   return { page: "home" };
 }
@@ -72,7 +82,8 @@ export function routePath(route: Route): string {
     case "home":
       return "/";
     case "settings":
-      return route.stageId ? `/settings/stages/${route.stageId}` : "/settings";
+      if (route.stageId) return `/settings/stages/${route.stageId}`;
+      return route.tab ? `/settings?tab=${route.tab}` : "/settings";
     case "design":
       return "/settings/design";
     case "workspace": {

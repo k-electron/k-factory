@@ -18,6 +18,7 @@ import { likelyWorkspace } from "../capture";
 import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
+import { settingsTabToOpen } from "../settingsTab";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
@@ -86,7 +87,7 @@ export function HomePage({ state }: { state: AppState }) {
               variant="ghost"
               size="icon"
               aria-label="Settings"
-              onClick={() => navigate({ page: "settings" })}
+              onClick={() => navigate({ page: "settings", tab: settingsTabToOpen() })}
             >
               <Settings />
             </Button>
