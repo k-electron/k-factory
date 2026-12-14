@@ -78,12 +78,18 @@ function editSettings(change: (settings: Settings) => Settings): string {
   return before === null ? "written" : "changed (a copy of the old file is beside it)";
 }
 
-/** Whether the build box's watcher runs; true when it does. */
+/**
+ * Whether the build box's watcher runs; true when it does. The pid file's process must still be
+ * `roadmap watch`: after a reboot its pid may belong to something else, which uninstall would kill.
+ */
 export function watcherRunning(): boolean {
   try {
     const pid = Number(readFileSync(WATCH_PID(), "utf8").trim());
     process.kill(pid, 0);
-    return true;
+    const cmdline = `/proc/${pid}/cmdline`;
+    if (!existsSync(cmdline)) return true;
+    const args = readFileSync(cmdline, "utf8").split("\0");
+    return args.some((arg) => arg.endsWith("roadmap/cli.ts")) && args.includes("watch");
   } catch {
     return false;
   }
