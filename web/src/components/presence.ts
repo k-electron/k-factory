@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motionToken } from "../motion";
 
 /**
@@ -28,4 +28,28 @@ export function usePresence<T>(value: T | null): { shown: T | null; leaving: boo
     return () => clearTimeout(timer);
   }, [leaving]);
   return { shown: value ?? kept, leaving };
+}
+
+/**
+ * A state that shows only once it has held `after` ms, then stays at least `atLeast` ms, and goes
+ * only once it has been off for `offFor` ms (ticket 190): a blip never flashes a badge, one that
+ * shows can be read, and an off that flips straight back on (a socket that opens and drops at
+ * once) doesn't make it blink. Behaviour timings, not motion tokens (design language 1.6).
+ */
+export function useSteadyFlag(
+  on: boolean,
+  { after, atLeast, offFor }: { after: number; atLeast: number; offFor: number },
+): boolean {
+  const [shown, setShown] = useState(false);
+  const since = useRef(0);
+  useEffect(() => {
+    if (on === shown) return;
+    const wait = on ? after : Math.max(offFor, atLeast - (Date.now() - since.current));
+    const timer = setTimeout(() => {
+      if (on) since.current = Date.now();
+      setShown(on);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [on, shown, after, atLeast, offFor]);
+  return shown;
 }
