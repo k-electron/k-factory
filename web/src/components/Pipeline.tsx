@@ -131,6 +131,8 @@ export function Pipeline({
   }, [currentFlow]);
   const openIdea = ideas.find((idea) => idea.id === place.ideaId);
   const doneOpenLines = useDoneOpenLines(workspace.id);
+  // The line the latest Finish landed on, until the board is left (ticket 366).
+  const [landedLine, setLandedLine] = useState<string>();
   const emptyOpen = useEmptyFlowsOpen(workspace.id);
   const queueOpen = useQueueOpen(workspace.id);
 
@@ -237,8 +239,11 @@ export function Pipeline({
 
   // On a wide screen every line shows; the empty ones fold under one row after those with
   // work, open or folded on this Device (ticket 500).
-  const busyLines = lines.filter((line) => hasWork(tabLine(line)));
-  const emptyLines = lines.filter((line) => !hasWork(tabLine(line)));
+  // A line a Finish just emptied stays with the busy ones, so its chip lands in view (ticket 366).
+  const busy = (line: BoardLine) =>
+    hasWork(tabLine(line)) || lineKey(line) === landedLine;
+  const busyLines = lines.filter(busy);
+  const emptyLines = lines.filter((line) => !busy(line));
   const lineSection = (line: BoardLine, reach: (target: DropTarget) => Reach) => (
     <section
       key={lineKey(line)}
@@ -255,7 +260,17 @@ export function Pipeline({
   );
 
   return (
-    <FinishConfirmation sessions={state.sessions}>
+    <FinishConfirmation
+      sessions={state.sessions}
+      stages={state.stages}
+      // A Finish lands in view: the Done fold opens on the Idea's line, kept open on this Device,
+      // and the sheet, its work here over, closes (ticket 366, Storyboard 9 step 4).
+      onFinished={(idea) => {
+        setDoneOpen(workspace.id, idea.flowId ?? NO_FLOW_LINE, true);
+        setLandedLine(idea.flowId ?? NO_FLOW_LINE);
+        if (place.ideaId === idea.id) place.close();
+      }}
+    >
       <BoardDrag
         ideas={ideas}
         stages={state.stages}
