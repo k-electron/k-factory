@@ -30,7 +30,8 @@ function owner(chain: Node[]): string | null {
     if (node.type === "CallExpression") {
       const callee = node.callee as Node;
       if (callee.type === "Identifier") return String(callee.name);
-      if (callee.type === "MemberExpression") return String((callee.property as Node).name);
+      if (callee.type === "MemberExpression")
+        return String((callee.property as Node).name);
     }
     if (/^Import|^Export(All|Named)|^TS/.test(node.type)) return "code";
     if (/Statement$|Declaration$/.test(node.type)) return null;
@@ -56,7 +57,9 @@ export function prose(source: string): { text: string; line: number }[] {
     else if (node.type === "TemplateLiteral")
       add(
         node,
-        (node.quasis as Node[]).map((quasi) => (quasi.value as { cooked: string }).cooked).join("…"),
+        (node.quasis as Node[])
+          .map((quasi) => (quasi.value as { cooked: string }).cooked)
+          .join("…"),
         chain,
       );
     for (const value of Object.values(node))
@@ -73,7 +76,9 @@ export function avoidedWords(files: string[]): string[] {
     prose(readFileSync(file, "utf8")).flatMap(({ text, line }) =>
       AVOIDED.flatMap(({ word, use }) => {
         const hit = word.exec(text);
-        return hit ? [`${relative(WEB, file)}:${line}: ${hit[0]} in "${text}" (use ${use})`] : [];
+        return hit
+          ? [`${relative(WEB, file)}:${line}: ${hit[0]} in "${text}" (use ${use})`]
+          : [];
       }),
     ),
   );
