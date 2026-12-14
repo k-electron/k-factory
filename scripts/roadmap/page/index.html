@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>k-factory roadmap</title>
+<!-- Served by `pnpm roadmap serve` (scripts/roadmap/serve.ts): the page, its data and the Geist font, nothing from elsewhere. -->
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <h1><span class="logo" aria-hidden="true"></span>k-factory roadmap</h1>
+    <div class="fresh" id="fresh">Loading</div>
+    <button type="button" class="ibtn" id="refresh" aria-label="Refresh now" title="Refresh now"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Views"></nav>
+</header>
+<div id="stale" role="status" style="max-width:1100px;margin:0 auto;padding:0 16px"></div>
+<main class="wrap" id="app" aria-live="polite">
+  <div class="card hero"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:40%"></div></div>
+</main>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>
