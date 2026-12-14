@@ -30,7 +30,8 @@ test.describe("on a tablet, touched", () => {
   });
 });
 
-test("with a mouse, a window as wide shows none", async ({ page }) => {
+test("with a mouse, a window as wide shows none", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the phone project's pointer is a finger");
   await page.setViewportSize({ width: 820, height: 1180 });
   await openGrillSession(h, page);
   await expect(page.getByRole("button", { name: "Escape" })).toHaveCount(0);

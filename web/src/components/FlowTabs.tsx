@@ -118,7 +118,7 @@ export function FlowTabs({
         ref={list}
         aria-label="Flows"
         variant="line"
-        className="relative h-auto min-w-0 justify-start overflow-hidden"
+        className="relative h-auto min-w-0 justify-start overflow-hidden pointer-coarse:group-data-[orientation=horizontal]/tabs:h-[50px]"
       >
         {fit.tabs.map((key) => {
           const line = byKey.get(key);

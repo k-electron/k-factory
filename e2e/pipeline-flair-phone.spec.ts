@@ -328,7 +328,10 @@ async function holdAndCarry(page: Page, from: Locator, to: Locator) {
 const glows = (line: Locator) =>
   line.locator("[data-stop]").evaluateAll((pills) =>
     pills.map((pill) => {
-      const glow = pill.parentElement?.querySelector(':scope > [data-slot="reach-glow"]');
+      // The Stop's own glow: a folded Stop's pill sits inside its fold's trigger (ticket 175).
+      const glow = pill
+        .closest("section")
+        ?.querySelector(':scope > [data-slot="reach-glow"]');
       return {
         stop: pill.getAttribute("data-stop"),
         reachable: pill.hasAttribute("data-reachable"),
