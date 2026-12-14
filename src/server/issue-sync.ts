@@ -35,6 +35,7 @@ import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
 import { type IssueRead, NotFound, type Store } from "./store.ts";
 import { decisionLabel } from "./wayfinder.ts";
+import { TRIAGE_LABELS } from "./workspace-setup.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
 export interface IssueText {
@@ -358,6 +359,19 @@ export class IssueSync {
       const failed = await send(issue, idea);
       if (failed) console.error(`Issue for Idea ${ideaId}: ${failed.error}`);
       else void this.sync(workspaceId);
+    });
+  }
+
+  /**
+   * Makes the triage labels the Workspace's repo lacks, for Skills setup (ticket 531). A label
+   * that can't be made, as in a folder with no GitHub repo yet, is logged and left to the
+   * skill, which makes the labels it lacks once it has wired the repo up.
+   */
+  triageLabels(workspaceId: string): Promise<void> {
+    const { folder } = this.store.workspace(workspaceId);
+    return this.enqueue(workspaceId, async () => {
+      const failed = await this.github.makeLabels(folder, TRIAGE_LABELS);
+      if (failed) console.error(`Triage labels in ${folder}: ${failed.error}`);
     });
   }
 
