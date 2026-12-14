@@ -122,7 +122,12 @@ test("Finish takes the Idea to Done", async ({ page }) => {
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
-  await expect(page.getByRole("dialog")).toContainText("Done ·");
+  // The Finish closes the sheet, the chip in the opened Done fold (ticket 366).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Dark mode", exact: true }),
+  ).toBeVisible();
+  await expect.poll(async () => (await h.state()).ideas[0]?.doneAt).not.toBeNull();
 });
 
 test("Finish still asks when a busy runner draws the sheet's entrance late (#425)", async ({
@@ -134,7 +139,12 @@ test("Finish still asks when a busy runner draws the sheet's entrance late (#425
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
   await answerFinish(page);
-  await expect(page.getByRole("dialog")).toContainText("Done ·");
+  // The Finish closes the sheet, the chip in the opened Done fold (ticket 366).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Dark mode", exact: true }),
+  ).toBeVisible();
+  await expect.poll(async () => (await h.state()).ideas[0]?.doneAt).not.toBeNull();
 });
 
 test("at Grill the sheet offers the next Stage and a detour, and the other detours lead Move to", async ({

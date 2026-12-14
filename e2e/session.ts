@@ -43,13 +43,16 @@ export async function startWork(h: Harness, sessionId: string): Promise<void> {
 
 /**
  * Answers the question Finish asks when the Idea's Session still runs (#84): "Finish" leaves
- * it running, "Stop its Sessions" stops it.
+ * it running, "Finish and close Sessions" stops it (ticket 366).
  */
 export async function answerFinish(
   page: Page,
-  answer: "Finish" | "Stop its Sessions" = "Finish",
+  answer: "Finish" | "Finish and close Sessions" = "Finish",
 ): Promise<void> {
-  await page.getByRole("alertdialog").getByRole("button", { name: answer }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: answer, exact: true })
+    .click();
 }
 
 /**
