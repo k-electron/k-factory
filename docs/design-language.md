@@ -630,9 +630,9 @@ Every list, page and panel specifies:
   the return all animate, and the chip never reappears where it came from (1.6, rule 7).
 - **Every drag has a tap:** the Idea sheet's Routes and Move to do the same Move.
 - **A divider** (shadcn's Resizable) sizes two places shown side by side on a wide screen: the
-  Pipeline beside a Session (Storyboard 2). It drags under a mouse, moves with the arrow keys once
-  focused, and double-clicks back to its default; each place keeps a size it stays readable at,
-  and the Device keeps what the Owner set (3.9). A phone shows one place, so it has none.
+  Pipeline beside a Session (Storyboard 2). It drags under a mouse and moves with the arrow keys
+  once focused; each place keeps a size it stays readable at, and the Device keeps what the Owner
+  set (3.9). A phone shows one place, so it has none.
 - **A Move that opens a Session takes the Owner to it**, wherever it started, because sending its
   Prompt is the Owner's next step (2). Back returns to where the Move began.
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
