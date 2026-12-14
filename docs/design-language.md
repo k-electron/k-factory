@@ -185,12 +185,12 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 ### 1.6 Motion
 
-| Token    | Duration and easing                                       | For                                                                                   |
-| -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `open`   | 300 ms, Primer's enter curve                              | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide |
-| `close`  | 200 ms, Primer's exit curve                               | Anything leaving                                                                      |
-| `hover`  | 100 ms                                                    | Hover and press feedback                                                              |
-| `reveal` | 450 ms, Stripe's out-curve `cubic-bezier(0.2, 1, 0.2, 1)` | Decoration rising into place: an 8 px rise with a fade, a line drawing in             |
+| Token    | Duration and easing                                       | For                                                                                                            |
+| -------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `open`   | 300 ms, Primer's enter curve                              | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide                          |
+| `close`  | 200 ms, Primer's exit curve                               | Anything leaving                                                                                               |
+| `hover`  | 100 ms                                                    | Hover and press feedback                                                                                       |
+| `reveal` | 450 ms, Stripe's out-curve `cubic-bezier(0.2, 1, 0.2, 1)` | Decoration rising into place: an 8 px rise with a fade, a line drawing in, a page's content as it crosses over |
 
 Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens. So is
 the **stagger**: 40 ms a step and six steps at most (`STAGGER_STEP_MS`, `STAGGER_STEPS` in
@@ -217,7 +217,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    A shared name is on one element only, or the browser skips the whole change: the first load's
    cover, fading away with a TopBar of its own, keeps out of it (issue 556).
    Where the browser animates a swipe back itself, the app doesn't animate again. The pages slide
-   3rem and fade through, the outgoing one at `close` and the incoming at `open`; the phone's
+   3rem and fade through, the outgoing one at `close`; the incoming one's content rises 8 px into
+   place as it fades in, on the `reveal` curve, and comes down 8 px on Back, Stripe's way
+   (ticket 249). Under reduced motion it is the fade alone, at `close`. The phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
    forward. A sheet or pane over a page is no page change: arriving at a sheet's address, as by
    Up from a Session, the page crosses over first and the sheet slides up over it at `open` once
