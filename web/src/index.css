@@ -391,9 +391,11 @@ html[data-page-move] [data-slot="topbar"]:not([inert] *) {
 }
 html[data-page-move="forward"] {
   --page-shift: 3rem;
+  --page-rise: 8px;
 }
 html[data-page-move="back"] {
   --page-shift: -3rem;
+  --page-rise: -8px;
 }
 ::view-transition-group(*) {
   animation-duration: var(--motion-open-duration);
@@ -413,8 +415,12 @@ html[data-page-move="back"] {
 ::view-transition-old(root) {
   animation-name: page-out;
 }
+/* The incoming page's content rises into place on the `reveal` curve, Stripe's way (ticket 249),
+   and comes down into place on Back. */
 ::view-transition-new(root) {
   animation-name: page-in;
+  animation-duration: var(--motion-reveal-duration);
+  animation-timing-function: var(--motion-reveal-easing);
 }
 
 /*
@@ -426,6 +432,9 @@ html[data-page-fade]::view-transition-old(root) {
 }
 html[data-page-fade]::view-transition-new(root) {
   animation-name: motion-fade-in;
+  /* A theme switch fades in at `open`: the page's rise is for a page change. */
+  animation-duration: var(--motion-open-duration);
+  animation-timing-function: var(--motion-open-easing);
 }
 /* While the page cross-fades, nothing on it fades on its own: the theme's new colours land in the
    new picture at once, which the cross-fade alone brings in (ticket 192). */
@@ -446,7 +455,7 @@ html[data-page-fade]::view-transition-new(root) {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateX(var(--page-shift));
+    transform: translate(var(--page-shift), var(--page-rise));
   }
 }
 
@@ -772,6 +781,7 @@ html[data-page-fade]::view-transition-new(root) {
   }
   ::view-transition-new(root) {
     animation-name: motion-fade-in;
+    animation-timing-function: var(--motion-open-easing);
   }
   html[data-page-fade]::view-transition-new(root) {
     animation-duration: var(--motion-close-duration);

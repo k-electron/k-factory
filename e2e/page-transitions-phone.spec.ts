@@ -401,6 +401,36 @@ test("the fonts are preloaded, and each fallback takes its font's room", async (
   expect(Math.abs(sizes.monoFallback.height - sizes.mono.height)).toBeLessThanOrEqual(1);
 });
 
+test("the incoming page's content rises 8 px into place on the reveal curve, and comes down on Back", async ({
+  page,
+}) => {
+  // Ticket 249 (design language 1.6 rule 5, the `reveal` token): as a page crosses over, its
+  // content rises into place, Stripe's way, while the TopBar stays put.
+  const { ws } = await workspaceWithIdea();
+  await openHome(page, ws);
+  const incoming = (seen: Seen) =>
+    seen.animations?.find((each) => each.pseudo === "::view-transition-new(root)");
+
+  const forward = await oneTransition(page, async () => {
+    await page.getByRole("button", { name: ws.name }).click();
+    await expect(page).toHaveURL(`${h.base}/w/${ws.id}`);
+  });
+  const rising = incoming(forward);
+  expect(rising?.duration).toBe(450);
+  expect(String(rising?.frames[0]?.transform)).toMatch(/, 8px\)$/);
+  expect(String(rising?.frames[0]?.opacity)).toBe("0");
+  expect(topBarStaysPut(forward)).toBe(true);
+
+  const back = await oneTransition(page, async () => {
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "k-factory" })).toBeVisible();
+  });
+  const coming = incoming(back);
+  expect(coming?.duration).toBe(450);
+  expect(String(coming?.frames[0]?.transform)).toMatch(/, -8px\)$/);
+  expect(topBarStaysPut(back)).toBe(true);
+});
+
 test("with reduced motion, a page change fades in place", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { ws } = await workspaceWithIdea();
