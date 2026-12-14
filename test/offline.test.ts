@@ -214,3 +214,50 @@ test("a label added on GitHub to a Done Idea's closed Issue stays", async () => 
   expect(issue()?.labels).toEqual(["idea", "stage:polish"]);
   expect(await ideaOf(id)).toMatchObject({ unsynced: false });
 });
+
+/** An Idea whose offline title and notes edits GitHub both overruled. */
+async function overruled() {
+  const id = await added();
+  offline();
+  await h.api("PATCH", `/api/ideas/${id}`, {
+    title: "Dark theme",
+    notes: "Use the OS setting",
+  });
+  editIssue(h.project, 41, (each) => {
+    each.title = "Night mode";
+    each.body = "## Spec";
+  });
+  await online();
+  await sync();
+  await eventually(async () => expect((await ideaOf(id))?.notApplied).toHaveLength(2));
+  return id;
+}
+
+test("settling one field's note keeps the other's (ticket 363)", async () => {
+  const id = await overruled();
+  expect((await h.api("DELETE", `/api/ideas/${id}/not-applied/title`)).status).toBe(204);
+  expect((await ideaOf(id))?.notApplied).toEqual([
+    { field: "notes", board: "Use the OS setting" },
+  ]);
+});
+
+test("a field's note that isn't one of the three is refused (ticket 363)", async () => {
+  const id = await overruled();
+  expect((await h.api("DELETE", `/api/ideas/${id}/not-applied/labels`)).status).toBe(400);
+  expect((await ideaOf(id))?.notApplied).toHaveLength(2);
+});
+
+test("the Owner's notes put back after GitHub's were kept reach the Issue's body on the next sync (ticket 363)", async () => {
+  const id = await overruled();
+  await h.api("PATCH", `/api/ideas/${id}`, { notes: "Use the OS setting" });
+  await h.api("DELETE", `/api/ideas/${id}/not-applied/notes`);
+  await sync();
+  await eventually(() => expect(issue()?.body).toBe("Use the OS setting"));
+  await eventually(async () =>
+    expect(await ideaOf(id)).toMatchObject({
+      notes: "Use the OS setting",
+      unsynced: false,
+      notApplied: [{ field: "title", board: "Dark theme" }],
+    }),
+  );
+});
