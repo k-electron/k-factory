@@ -67,7 +67,7 @@ test("GitHub out of reach and a change it didn't apply read in the attention col
   await inAttention(mark);
 
   await chip.click();
-  const note = page.getByRole("status").filter({ hasText: "Yours was:" });
+  const note = page.getByRole("status").filter({ hasText: "wasn't applied" });
   await expect(note).toBeVisible();
   await inAttention(note.locator("svg.lucide-triangle-alert"));
 });
