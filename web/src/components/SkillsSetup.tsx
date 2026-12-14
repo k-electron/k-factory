@@ -7,8 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Session } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { api, type Workspace } from "../api";
-import { answerPlace, answerWords } from "../attention";
-import { navigate } from "../route";
+import { answerWords, useAnswer } from "../attention";
 import { openWorkspaceSessionTyped } from "../sessionView";
 import { Callout } from "./Callout";
 import { PageNotice } from "./PageNotice";
@@ -41,12 +40,13 @@ export function offerWaits(workspace: Workspace, sessions: readonly Session[]): 
 
 /** Opens the running Skills setup Session, worded as Home and the Idea sheet word it. */
 function OpenSetupSession({ session }: { session: Session }) {
+  const answer = useAnswer();
   return (
     <Button
       size="sm"
       variant="outline"
       className={TARGET}
-      onClick={() => navigate(answerPlace(session))}
+      onClick={() => answer(session)}
     >
       {answerWords(session)}
     </Button>

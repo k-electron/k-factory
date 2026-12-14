@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { Session } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
-import { ATTENTION_WORDS, answerPlace, answerWords } from "../attention";
+import { ATTENTION_WORDS, answerWords, useAnswer } from "../attention";
 import {
   canCarryOn,
   endingWords,
@@ -16,7 +16,7 @@ import {
 } from "../ending";
 import { useLatestReply } from "../latestReply";
 import { placeLabel } from "../place";
-import { followLink, navigate, routePath } from "../route";
+import { followLink, routePath } from "../route";
 import { sessionLeads, turnWords } from "../turn";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
@@ -42,6 +42,7 @@ export function SessionRow({
   const reply = useLatestReply(session);
   const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
   const stopping = useAction();
+  const answer = useAnswer();
   const { state } = session;
   const why =
     session.ending && canCarryOn(session.ending) ? endingWords(session.ending) : "";
@@ -110,7 +111,7 @@ export function SessionRow({
             <Button
               variant={sessionLeads(session) ? "default" : "outline"}
               className="pointer-coarse:h-11"
-              onClick={() => navigate(answerPlace(session), null, idea)}
+              onClick={() => answer(session, idea)}
             >
               <SquareTerminal /> {answerWords(session)}
             </Button>

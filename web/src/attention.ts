@@ -8,8 +8,9 @@ import type {
   Workspace,
 } from "../../src/shared/api.ts";
 import { canCarryOn } from "./carryOn.ts";
+import { useIsWide } from "./hooks.ts";
 import { isQueued } from "./place.ts";
-import type { Route } from "./route.ts";
+import { navigate, type Route } from "./route.ts";
 
 export const ATTENTION_WORDS: Record<SessionAttention, string> = {
   waiting: "Waiting for you",
@@ -34,6 +35,25 @@ export function attentionByIdea(
     if (attention && byIdea.get(ideaId) !== "waiting") byIdea.set(ideaId, attention);
   }
   return byIdea;
+}
+
+/**
+ * The Session each Idea's Answer opens (ticket 178): a Waiting one before one that rang the Bell,
+ * the longest needing the Owner first, as Home's rows are ordered.
+ */
+export function answerByIdea(sessions: readonly Session[]): Map<string, Session> {
+  const byIdea = new Map<string, Session>();
+  for (const session of [...sessions].sort(answerOrder)) {
+    if (session.ideaId === null || session.attention === null) continue;
+    if (!byIdea.has(session.ideaId)) byIdea.set(session.ideaId, session);
+  }
+  return byIdea;
+}
+
+/** Waiting before the Bell, then the older first. */
+export function answerOrder(a: Session, b: Session): number {
+  const rank = (session: Session) => (session.attention === "waiting" ? 0 : 1);
+  return rank(a) - rank(b) || a.createdAt - b.createdAt;
 }
 
 /** How many Sessions are Waiting and how many rang the Bell, somewhere (ticket 452). */
@@ -164,13 +184,25 @@ export function needsYouRows(
 }
 
 /**
- * Where a Session's Answer or Open Session goes (tickets 454, 471): a Waiting Session's page in
- * the Terminal view, where every dialog is answered (ADR 0035); any other in the Device's view.
+ * Where a Session's Answer or Open Session goes (tickets 454, 471, 178; Storyboard 3): on a phone,
+ * a Waiting or Bell Session's page in the Reading view, which opens at its end, where the question
+ * is, its notice leading to the terminal for a dialog (ADR 0035). On a `wide` screen, and for a
+ * Session that needs nothing, the Device's own view. The address names the view, so the
+ * Device's choice of view isn't changed (design language 3.9).
  */
-export function answerPlace(session: Session): Route {
-  return session.attention === "waiting"
-    ? { page: "terminal", sessionId: session.id, view: "terminal" }
+export function answerPlace(session: Session, wide: boolean): Route {
+  return session.attention !== null && !wide
+    ? { page: "terminal", sessionId: session.id, view: "reading" }
     : { page: "terminal", sessionId: session.id };
+}
+
+/**
+ * Goes to a Session's Answer place for this screen's width, carrying its Idea's name to the
+ * Session's title where `ideaId` is given (ticket 189).
+ */
+export function useAnswer(): (session: Session, ideaId?: string) => void {
+  const wide = useIsWide();
+  return (session, ideaId) => navigate(answerPlace(session, wide), null, ideaId);
 }
 
 /** The word on a Session's Answer or Open Session, the same on Home and in the Idea's sheet. */
