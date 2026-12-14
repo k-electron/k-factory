@@ -115,7 +115,9 @@ check "what the new version wrote is kept as a failed- copy" \
 check "the server answers on the old version" answers
 
 say "docs/setup.md, Remove: uninstall --purge, then delete the folder"
-scripts/k-factory uninstall --purge
+scripts/k-factory uninstall --purge | tee "$work/uninstall.out"
+check "it names the folder setup made as what's left to delete" \
+  grep -qF "rm -rf \"$support\"" "$work/uninstall.out"
 cd "$HOME"
 rm -rf "$support"
 check "no LaunchAgent is loaded" sh -c '! launchctl print "$1/com.k-factory.server" >/dev/null 2>&1 && ! launchctl print "$1/com.k-factory.update" >/dev/null 2>&1' sh "$domain"

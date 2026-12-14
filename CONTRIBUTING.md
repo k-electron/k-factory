@@ -185,6 +185,20 @@ change touches the list, `src/server/claude-launch.ts`, `src/shared/launch-optio
 check's scripts or `ci.yml`, and every run on `main` does. `scripts/claude-code-check.ts`
 refuses to run anywhere but GitHub Actions: never run the real `claude` on a build box.
 
+CI's `host` job runs the Host's own steps on a macOS runner (ticket 389, grill
+`docs/grills/2026-12-14-macos-host-ci.md`), by `scripts/ci-macos-host.sh`: from a clean Mac it
+follows `docs/setup.md` (clone, `install --dry-run`, `install`) and checks the server answers and
+the LaunchAgents are loaded; `update` moves it to a newer commit; an update to a commit that
+migrates the database and then never answers (`test/fixtures/host/forced-failure.ts`) must go
+back with the code and the data (ADR 0052); and `uninstall --purge` must leave the runner's
+LaunchAgents, Application Support, Logs, processes and tmux as they were before the install. A
+local bare repo stands in for GitHub, and `test/fixtures/host/` for Tailscale and Claude Code;
+the real `gh` signs in with the job's token. The plan runs it when a change touches the
+`k-factory` command or its helpers, the toolchain, the server's start on its data, the run's own
+files, `docs/setup.md` or `ci.yml`, and every run on `main` does. It gates: install runs the
+tests on the Host, so a test that fails on a Mac would stop the Owner's install. The script
+refuses to run outside CI, as it changes the Mac's own LaunchAgents.
+
 **Moving the pin**: in a pull request, set `CLAUDE_CODE_VERSION` to Claude Code's newest
 `stable` release that is at least three days old (the npm package's `stable` tag), and nothing
 else. The plan picks the check for it; merge when it passes, and when it fails, fix k-factory
