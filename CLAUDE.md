@@ -8,7 +8,7 @@ Issues and specs live in GitHub Issues on k-electron/k-factory, via the `gh` CLI
 
 ### Triage labels
 
-The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`, which also lists every other label in use; how they are set is in `docs/agents/builders.md`.
 
 ### Domain docs
 
