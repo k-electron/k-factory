@@ -95,19 +95,22 @@ export function NeedsYouWords({
 export function NeedsYouList({
   state,
   rows,
-  calm = true,
+  nothingElseNeedsYou = true,
   className,
   style,
 }: {
   state: AppState;
   rows: readonly NeedsYouRow[];
-  /** Whether nothing else needs the Owner either, so no rows may say so (ticket 364). */
-  calm?: boolean;
+  /**
+   * Whether nothing outside the rows needs the Owner either, such as a change a sync didn't
+   * apply, so that no rows can say "Nothing needs you." (ticket 364).
+   */
+  nothingElseNeedsYou?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   const heading = useId();
-  if (rows.length === 0 && !calm) return null;
+  if (rows.length === 0 && !nothingElseNeedsYou) return null;
   if (rows.length === 0)
     return (
       <p className={cn("px-1 text-muted-foreground text-sm", className)} style={style}>

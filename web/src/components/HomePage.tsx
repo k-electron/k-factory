@@ -195,7 +195,7 @@ export function HomePage({ state }: { state: AppState }) {
             <NeedsYouList
               state={state}
               rows={needs}
-              calm={notApplied.size === 0}
+              nothingElseNeedsYou={notApplied.size === 0}
               className={cn(firstDraw && "decor-rise")}
               style={stagger(0)}
             />
