@@ -1,0 +1,10 @@
+#!/bin/sh
+# A stand-in for Claude Code on the macOS runner (ticket 389, scripts/ci-macos-host.sh): install
+# and status only ask its version. No Session starts in that run.
+case "$*" in
+  --version) echo "0.0.0 (Claude Code)" ;;
+  *)
+    echo "claude stand-in: only --version" >&2
+    exit 2
+    ;;
+esac

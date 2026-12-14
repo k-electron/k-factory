@@ -1,0 +1,26 @@
+#!/bin/sh
+# A stand-in for the Tailscale CLI on the macOS runner (ticket 389, scripts/ci-macos-host.sh):
+# the four calls `k-factory` makes, with what `tailscale serve` publishes kept in one JSON file.
+# The login and name are placeholders.
+set -eu
+state=${K_FACTORY_CI_SERVE_STATE:-${TMPDIR:-/tmp}/k-factory-ci-serve.json}
+name=host.example.ts.net
+case "$*" in
+  "status --json")
+    echo '{"Self":{"UserID":1,"DNSName":"'"$name"'."},"User":{"1":{"LoginName":"owner@example.com"}}}'
+    ;;
+  "serve status --json")
+    if [ -s "$state" ]; then cat "$state"; else echo '{}'; fi
+    ;;
+  "serve --bg --https="*)
+    port=${3#--https=}
+    echo '{"Web":{"'"$name:$port"'":{"Handlers":{"/":{"Proxy":"'"$4"'"}}}}}' >"$state"
+    ;;
+  "serve --https="*" off")
+    echo '{}' >"$state"
+    ;;
+  *)
+    echo "tailscale stand-in: no answer for: $*" >&2
+    exit 2
+    ;;
+esac

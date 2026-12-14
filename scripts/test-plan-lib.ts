@@ -316,7 +316,15 @@ function need(
 
 /** Every check, for `reason`. */
 export function everything(...reasons: string[]): Plan {
-  return { static: true, unit: ALL, e2e: ALL, iphone: ALL, claudeCode: true, host: true, reasons };
+  return {
+    static: true,
+    unit: ALL,
+    e2e: ALL,
+    iphone: ALL,
+    claudeCode: true,
+    host: true,
+    reasons,
+  };
 }
 
 function union(a: Selection, b: Selection): Selection {
