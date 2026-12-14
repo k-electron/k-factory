@@ -24,7 +24,7 @@ async function renderers(browser: Browser): Promise<number[]> {
 /**
  * Starts a task that spins, in short turns, until the runner has held the page off the CPU once
  * (a gap of over 100 ms between two reads of the clock), then holds the page's renderers off the CPU for
- * 150 ms at a time, five times, as a loaded runner does: the task's frame is long by the clock,
+ * 150 ms at a time, five times or until the task has seen a hold, as a loaded runner does: the task's frame is long by the clock,
  * though it does almost nothing. Returns whether the task saw the runner hold it.
  */
 async function stallMidFrame(
@@ -40,7 +40,8 @@ async function stallMidFrame(
     // The task spins in 20 ms turns, each its own task, so however late the runner is to the
     // first hold, the work in any one frame stays small (issue 537). A message starts the next
     // turn at once, where a nested timer would wait 4 ms and let a hold land between turns.
-    const deadline = performance.now() + 2000;
+    // Until it sees a hold, however late the runner is to it (issue 568), within ten seconds.
+    const deadline = performance.now() + 10_000;
     const next = new MessageChannel();
     const turn = () => {
       const end = Math.min(performance.now() + 20, deadline);
@@ -61,14 +62,18 @@ async function stallMidFrame(
   // A busy runner can be late to the first hold: the CI run that found issue 537 was about
   // 150 ms late, and the task's work until then counted as a long frame.
   await sleep(lateMs);
-  for (let pulse = 0; pulse < 5; pulse++) {
+  const seen = () =>
+    page.evaluate(() => (window as unknown as { __held?: boolean }).__held === true);
+  // Holds until the task has seen one, up to ten times: a hold that lands between two of its
+  // turns goes unseen, and only takes another (issue 568).
+  for (let pulse = 0; pulse < 10; pulse++) {
     for (const pid of pids) process.kill(pid, "SIGSTOP");
     await sleep(150);
     for (const pid of pids) process.kill(pid, "SIGCONT");
     await sleep(2);
+    if (pulse >= 4 && (await seen())) break;
   }
-  return () =>
-    page.evaluate(() => (window as unknown as { __held?: boolean }).__held === true);
+  return seen;
 }
 
 test(
