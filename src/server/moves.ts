@@ -35,6 +35,7 @@ export class Moves {
   async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
     const before = this.unlocked(ideaId);
     this.store.moveIdea(ideaId, to, flowId);
+    this.settlePlace(ideaId, before);
     return this.arrive(ideaId, before);
   }
 
@@ -52,6 +53,7 @@ export class Moves {
     }
     const before = this.unlocked(ideaId);
     this.store.takeRoute(ideaId, routeId);
+    this.settlePlace(ideaId, before);
     await this.stopIfAsked(ideaId, finishing);
     return this.arrive(ideaId, before);
   }
@@ -74,11 +76,25 @@ export class Moves {
    * unless `stopSessions` asks to stop them (#84).
    */
   async finish(ideaId: string, finishing: Finishing = {}): Promise<Idea> {
-    this.unlocked(ideaId);
-    const idea = this.store.finishIdea(ideaId);
+    const before = this.unlocked(ideaId);
+    this.store.finishIdea(ideaId);
+    this.settlePlace(ideaId, before);
+    const idea = this.store.idea(ideaId);
     void this.issues.place(ideaId);
     await this.stopIfAsked(ideaId, finishing);
     return idea;
+  }
+
+  /**
+   * A Move of the Owner's that changed the Idea's place decides it anew, so a note that GitHub
+   * overruled an earlier one is settled (ticket 363, ADR 0060). Moves read from GitHub's
+   * labels go through the store, not here, so they leave the note.
+   */
+  private settlePlace(ideaId: string, before: Idea): void {
+    const now = this.store.idea(ideaId);
+    if (now.stageId === before.stageId && now.doneAt === before.doneAt) return;
+    if (now.notApplied.some((edit) => edit.field === "place"))
+      this.store.clearNotApplied(ideaId, "place");
   }
 
   private async stopIfAsked(ideaId: string, { stopSessions }: Finishing): Promise<void> {

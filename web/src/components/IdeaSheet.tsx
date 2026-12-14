@@ -6,7 +6,6 @@ import {
   RotateCcw,
   Square,
   SquareTerminal,
-  TriangleAlert,
   Undo2,
 } from "lucide-react";
 import {
@@ -47,7 +46,6 @@ import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
 import { useDeviceValue } from "../deviceStorage";
 import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
-import { notAppliedWords } from "../githubStatus";
 import { useGlide } from "../glide";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
@@ -74,6 +72,7 @@ import { FoldTrigger } from "./FoldTrigger";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { MoveTo } from "./MoveTo";
+import { NotAppliedNote } from "./NotAppliedNote";
 import { OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
@@ -384,6 +383,7 @@ function IdeaDetails({
               idea={idea}
               workspace={workspace}
               stage={stage}
+              primary={!present.note}
               {...riseOf("session")}
             />
           </Placed>
@@ -392,7 +392,11 @@ function IdeaDetails({
           <Placed name="note">
             {separator("note")}
             <div {...riseOf("note")}>
-              <NotAppliedNote idea={idea} />
+              <NotAppliedNote
+                idea={idea}
+                stages={state.stages}
+                primary={!sessionLeads(last)}
+              />
             </div>
           </Placed>
         ) : null}
@@ -406,7 +410,7 @@ function IdeaDetails({
             flows={state.flows}
             moving={moving}
             continuedAt={continuedAt}
-            sessionFirst={sessionLeads(last) || firstSession}
+            defaultAbove={sessionLeads(last) || firstSession || present.note}
             backTo={backTo}
           />
         </Placed>
@@ -526,7 +530,7 @@ function IdeaMoves({
   flows,
   moving,
   continuedAt,
-  sessionFirst,
+  defaultAbove,
   backTo,
 }: {
   rise: Rising;
@@ -536,10 +540,12 @@ function IdeaMoves({
   stages: AppState["stages"];
   flows: AppState["flows"];
   /**
-   * Whether the Session row's open action is the sheet's default, while Claude Code works or
-   * Waits (ticket 354): the Routes step back to outline then.
+   * Whether a row above the Routes holds the sheet's one default: the Session row's open action
+   * while Claude Code works or Waits (ticket 354), Start Session (ticket 367), or Keep GitHub's
+   * while a change GitHub overruled is in question (ticket 363). The Routes step back to
+   * outline then.
    */
-  sessionFirst: boolean;
+  defaultAbove: boolean;
   /** The sheet's Moves, so one runs at a time and each failure shows at its own control. */
   moving: ReturnType<typeof useFailureAt>;
   /** The running Session a Move onto that Stage would carry on, if any (ticket 167). */
@@ -569,7 +575,7 @@ function IdeaMoves({
           <HostButton
             size="lg"
             // A Session that leads keeps the sheet's one default (ticket 257).
-            variant={sessionFirst ? "outline" : "default"}
+            variant={defaultAbove ? "outline" : "default"}
             className="w-full"
             busy={back.busy}
             disabled={moving.busy}
@@ -601,7 +607,7 @@ function IdeaMoves({
               idea={idea}
               flows={starts}
               moving={moving}
-              primary={!childrenOpen}
+              primary={!childrenOpen && !defaultAbove}
             />
           ) : null}
           {buttons.map((offer, index) => {
@@ -615,7 +621,7 @@ function IdeaMoves({
                   <HostButton
                     size="lg"
                     variant={
-                      index === 0 && !childrenOpen && !sessionFirst
+                      index === 0 && !childrenOpen && !defaultAbove
                         ? "default"
                         : "outline"
                     }
@@ -698,49 +704,6 @@ function IdeaFields({
 }
 
 /**
- * The board changes a sync didn't apply because GitHub changed the same field first (#89), with
- * the board's text of an overruled edit, until the Owner dismisses them.
- */
-function NotAppliedNote({ idea }: { idea: Idea }) {
-  const dismissing = useAction();
-  return (
-    <Alert variant="attention" role="status">
-      <TriangleAlert />
-      <AlertTitle>
-        {idea.notApplied.length === 1
-          ? "A change wasn't applied"
-          : `${idea.notApplied.length} changes weren't applied`}
-      </AlertTitle>
-      <AlertDescription className="gap-2">
-        {idea.notApplied.map((edit) => {
-          const { text, yours } = notAppliedWords(edit);
-          return (
-            <div key={edit.field} className="grid gap-1">
-              <p>{text}</p>
-              {yours === undefined ? null : (
-                <p className="whitespace-pre-wrap text-muted-foreground">
-                  Yours was: {yours}
-                </p>
-              )}
-            </div>
-          );
-        })}
-        <Callout error={dismissing.error}>
-          <HostButton
-            variant="outline"
-            className="justify-self-start pointer-coarse:h-11"
-            busy={dismissing.busy}
-            onClick={() => void dismissing.run(() => api.dismissNotApplied(idea.id))}
-          >
-            Dismiss
-          </HostButton>
-        </Callout>
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-/**
  * The Session row of an Idea at a Stage with no Session yet (ticket 367, Storyboard 8 step 4):
  * its one next step, Start Session, the sheet's one default Button. It opens the Stage's first
  * Session, its Prompt typed in and unsent, and lands in it.
@@ -749,12 +712,15 @@ function FirstSessionRow({
   idea,
   workspace,
   stage,
+  primary,
   className,
   style,
 }: {
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
+  /** Whether Start Session is the sheet's default: not while a change GitHub overruled leads. */
+  primary: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -779,6 +745,7 @@ function FirstSessionRow({
       </p>
       <Callout error={opening.error} className="justify-self-end">
         <HostButton
+          variant={primary ? "default" : "outline"}
           className="pointer-coarse:h-11"
           busy={opening.busy}
           disabled={workspace.missing}
