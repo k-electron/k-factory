@@ -42,7 +42,9 @@ export function SessionRow({
 }) {
   const reply = useLatestReply(session);
   const carryingOn = useCarryOn(session.id, { ideaId: session.ideaId });
-  const carryingClosed = useCarryOnClosed(session.ideaId ?? undefined, session.id);
+  const carryingClosed = useCarryOnClosed(session.ideaId ?? undefined, session.id, {
+    inPlace: false,
+  });
   // A Closed Session carries on its conversation too (ticket 257, Storyboard 11 step 3).
   const closed = session.ending?.kind === "closed";
   const carrying = closed ? carryingClosed : carryingOn;
