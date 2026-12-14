@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CircleAlert,
+  LifeBuoy,
   RotateCcw,
   Square,
   SquareTerminal,
@@ -16,10 +17,10 @@ import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
-import { endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
+import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../ending";
 import { useIsPhone } from "../hooks";
-import { PLAN_LINES } from "../meters";
-import { isSessionView, type SessionView, sessionParent, upTo } from "../route";
+import { ideaFlow, ideaWhere } from "../place";
+import { isSessionView, navigate, type SessionView, sessionParent, upTo } from "../route";
 import { sessionNotice } from "../sessionNotice";
 import {
   chooseView,
@@ -40,10 +41,12 @@ import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
-import { ContextMeter } from "./ContextMeter";
+import { SessionMeters } from "./ContextMeter";
+import { FlowDot } from "./FlowDot";
 import { HostButton, useHostWait } from "./HostWait";
+import { LiveDot } from "./LiveDot";
 import { WithPipelinePanel } from "./PipelinePanel";
-import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { LimitedNotice } from "./PlanMeter";
 import { SessionMore } from "./SessionMore";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
@@ -101,13 +104,15 @@ export function TerminalPage({
   // Opened as a Workspace Session, such as Skills setup's, the page knows its Workspace too.
   const [openedIn] = useState(workspaceOpenedHere);
   const idea = state.ideas.find((i) => i.id === (session?.ideaId ?? openedFor));
-  const stage = state.stages.find((s) => s.id === session?.stageId);
   // A Workspace Session belongs to its Workspace rather than an Idea (ADR 0031): Skills setup's.
   const workspaceId = idea?.workspaceId ?? session?.workspaceId ?? openedIn;
   const ownWorkspaceId = session ? session.workspaceId : openedIn;
   const ownWorkspace = ownWorkspaceId
     ? state.workspaces.find((w) => w.id === ownWorkspaceId)
     : undefined;
+  const workspace = state.workspaces.find((w) => w.id === workspaceId);
+  // The Flow its chip's dot shows: none in the Idea queue or Done (ticket 262).
+  const flow = idea ? ideaFlow(idea, state.flows) : undefined;
   // Up goes to the Session's parent place, its Idea's sheet over its board (ticket 400), and so
   // does closing it here, in place of the Session's entry (Storyboard 11, step 3).
   const back = () => upTo(sessionParent({ workspaceId, ideaId: idea?.id }));
@@ -166,8 +171,22 @@ export function TerminalPage({
   const ending = session?.ending ?? null;
   // Its page takes this one's place, so Back never returns to the ended Session (ticket 405).
   const carrying = useCarryOn(sessionId, { inPlace: true });
+  // Once closed, as from another Device, it carries on in its conversation (ticket 263).
+  const carryingClosed = useCarryOnClosed(idea?.id, sessionId);
   // A failed Close keeps the Owner in the terminal and says why (ticket 170).
   const closing = useAction();
+  // Closed from this page, its terminal ends as the page leaves: the ended notice is for a Close
+  // from elsewhere, so it doesn't flash in and push the page down on the way out (ticket 263).
+  const [closedHere, setClosedHere] = useState(false);
+  const stopHere = async () => {
+    setClosedHere(true);
+    try {
+      await api.stopSession(sessionId);
+    } catch (error) {
+      setClosedHere(false);
+      throw error;
+    }
+  };
   // Said until dismissed on this page; the Idea's History keeps it (ticket 150).
   const [lostSeen, setLostSeen] = useState(false);
   const carryOnButton = (
@@ -181,12 +200,28 @@ export function TerminalPage({
       </HostButton>
     </Callout>
   );
+  // Close Session beside Carry on where the Session exited or stopped (ticket 263): outline,
+  // since Carry on is the notice's default, and it lands where Up goes.
+  const closeButton = (
+    <Callout error={closing.error}>
+      <HostButton
+        variant="outline"
+        className="pointer-coarse:h-11"
+        busy={closing.busy}
+        onClick={async () => {
+          if (await closing.run(stopHere)) back();
+        }}
+      >
+        Close Session
+      </HostButton>
+    </Callout>
+  );
 
   // One notice at a time, the most urgent first (ticket 174, design language 3.2).
   const notice = sessionNotice({
     stopped: ending?.kind === "stopped",
     exited: exited && !ended,
-    ended,
+    ended: ended && !closedHere,
     conversationLost: !!session?.conversationNotFound && !lostSeen,
     // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
     waitingInReading: reading && waiting,
@@ -202,18 +237,29 @@ export function TerminalPage({
       {aboveKeyboard ? null : (
         <TopBar
           title={idea?.title ?? (ownWorkspace ? "Skills setup" : "Session")}
+          // The Idea sheet header's words, so the thread reads the same (ticket 262); the model
+          // is in the context meter's Popover.
           subtitle={
-            stage
-              ? [stage.name, session?.launch.model, session?.finished && "Finished"]
+            idea && workspace
+              ? [
+                  ideaWhere(state.stages, idea, workspace.name),
+                  session?.finished && "Finished",
+                ]
                   .filter(Boolean)
                   .join(" · ")
-              : ownWorkspace
-                ? [ownWorkspace.name, session?.launch.model].filter(Boolean).join(" · ")
-                : undefined
+              : ownWorkspace?.name
           }
           onBack={back}
           idea={idea?.id}
+          // The Idea's chip face, as it lands from the chip (Storyboard 2): its Flow's dot,
+          // its title, then its marks.
+          lead={flow ? <FlowDot color={flow.color} /> : undefined}
           attention={session?.attention}
+          mark={
+            running || session?.finished ? (
+              <LiveDot finished={!!session?.finished} attention={session?.attention} />
+            ) : undefined
+          }
           // The light along the hairline means Running, as the Live dot's ripple does: it goes
           // as the Session waits, rings, is Finished, exits or is stopped (ticket 244).
           live={running && !session?.finished && session?.attention === null}
@@ -222,20 +268,20 @@ export function TerminalPage({
           notice={notice ? undefined : <LimitedNotice plan={state.plan} />}
           actions={
             <>
-              <ContextMeter reading={session?.context ?? null} plan={state.plan} />
-              {/* The plan's own meter joins once it passes its first line, short, so the
-                  Idea's name keeps its room (ticket 168). */}
-              <PlanMeter plan={state.plan} from={PLAN_LINES.attention} compact />
-              <ViewSwitch
-                view={view}
-                onChange={(next) => {
-                  chooseView(next);
-                  switchView(next);
-                }}
-                error={carryingDraft.error}
+              <SessionMeters
+                reading={session?.context ?? null}
+                plan={state.plan}
+                model={session?.launch.model}
+                phone={phone}
               />
               {workspaceId ? (
-                <SessionMore workspaces={state.workspaces} workspaceId={workspaceId} />
+                <SessionMore
+                  workspaces={state.workspaces}
+                  workspaceId={workspaceId}
+                  stop={stopHere}
+                  ideaId={idea?.id}
+                  onClosed={back}
+                />
               ) : null}
             </>
           }
@@ -245,7 +291,26 @@ export function TerminalPage({
         <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
           <CircleAlert />
           <AlertTitle>A new conversation</AlertTitle>
-          <AlertDescription>{NOT_FOUND_WORDS}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            {NOT_FOUND_WORDS}
+            {/* What the lost conversation left can still be rescued (ticket 263). */}
+            {idea && workspaceId ? (
+              <Button
+                variant="outline"
+                className="pointer-coarse:h-11"
+                onClick={() =>
+                  navigate({
+                    page: "workspace",
+                    workspaceId,
+                    ideaId: idea.id,
+                    pane: "recover",
+                  })
+                }
+              >
+                <LifeBuoy /> Recover
+              </Button>
+            ) : null}
+          </AlertDescription>
           {/* The one dismiss control (design language 3.2): an X at the target size. */}
           <Button
             size="icon"
@@ -266,18 +331,7 @@ export function TerminalPage({
             {ending ? endingWords(ending) : null} Its last words stay below until you
             close it.
             {carryOnButton}
-            <Callout error={closing.error}>
-              <HostButton
-                variant="outline"
-                className="pointer-coarse:h-11"
-                busy={closing.busy}
-                onClick={async () => {
-                  if (await closing.run(() => api.stopSession(sessionId))) back();
-                }}
-              >
-                Close
-              </HostButton>
-            </Callout>
+            {closeButton}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -288,25 +342,64 @@ export function TerminalPage({
           <AlertDescription className="flex flex-wrap items-center gap-2">
             {ending ? endingWords(ending) : null}
             {carryOnButton}
+            {closeButton}
           </AlertDescription>
         </Alert>
       ) : notice === "ended" ? (
         <Alert className="m-2 w-auto">
           <Square />
           <AlertTitle>This Session has ended</AlertTitle>
-          <AlertDescription>
-            {ownWorkspace
-              ? "Its Workspace can start Skills setup again."
-              : "Open the Idea to continue its conversation."}
-          </AlertDescription>
+          {ownWorkspace ? (
+            <AlertDescription>
+              Its Workspace can start Skills setup again.
+            </AlertDescription>
+          ) : (
+            // Its way on, here rather than on the Idea's sheet (ticket 263).
+            <AlertDescription className="flex flex-wrap items-center gap-2">
+              Carry on continues its conversation in a new Session.
+              <Callout error={carryingClosed.error}>
+                <HostButton
+                  className="pointer-coarse:h-11"
+                  onClick={() => void carryingClosed.carryOn()}
+                  busy={carryingClosed.busy}
+                >
+                  <RotateCcw /> Carry on
+                </HostButton>
+              </Callout>
+            </AlertDescription>
+          )}
         </Alert>
       ) : null}
-      <div className="relative min-h-0 flex-1 bg-background p-1">
-        {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
-            the Reading view covers it, it takes no keys and no taps (inert). */}
-        <div ref={container} className="h-full w-full touch-none" inert={reading} />
+      {/* The terminal and its key row keep one size in both views: the Reading view covers
+          them together, the key row laid out under it, so a switch never resizes the Session
+          (ticket 262, settled with ticket 190). */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1 bg-background p-1">
+          {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
+              the Reading view covers it, it takes no keys and no taps (inert). */}
+          <div ref={container} className="h-full w-full touch-none" inert={reading} />
+        </div>
+        {!phone ? null : (
+          <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
+            {aboveKeyboard && !reading ? (
+              <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
+            ) : (
+              <ExtraKeys
+                onKey={typeKey}
+                smartTyping={
+                  smartTypingOffered
+                    ? {
+                        on: smartTypingChosen,
+                        set: (on) => setSmartTyping(sessionId, on),
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        )}
         {reading ? (
-          <div className="absolute inset-0 flex flex-col">
+          <div className="absolute inset-0 flex flex-col bg-background">
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
                 <ReadingView source={transcript} latest={goToLatest} />
@@ -337,16 +430,17 @@ export function TerminalPage({
           </Badge>
         ) : null}
       </div>
-      {!phone || reading ? null : aboveKeyboard ? (
-        <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
-      ) : (
-        <ExtraKeys
-          onKey={typeKey}
-          smartTyping={
-            smartTypingOffered
-              ? { on: smartTypingChosen, set: (on) => setSmartTyping(sessionId, on) }
-              : undefined
-          }
+      {/* The foot band: the view switch, in words, where the thumb rests, the same in both
+          views and never moved by a switch (ticket 262). With the keyboard up it goes, as the
+          TopBar does. */}
+      {aboveKeyboard ? null : (
+        <ViewSwitch
+          view={view}
+          onChange={(next) => {
+            chooseView(next);
+            switchView(next);
+          }}
+          error={carryingDraft.error}
         />
       )}
     </div>
@@ -360,8 +454,10 @@ export function TerminalPage({
 }
 
 /**
- * The switch between a Session's Reading view and its terminal (ticket 141). `error` says why
- * the Compose field's draft didn't go into the terminal on the last switch (ticket 144).
+ * The switch between a Session's Reading view and its terminal (ticket 141), in the foot band of
+ * both views (ticket 262): Reading and Terminal in words with their icons, full width, at the
+ * target size, where the thumb rests. `error` says why the Compose field's draft didn't go into
+ * the terminal on the last switch (ticket 144).
  */
 function ViewSwitch({
   view,
@@ -373,31 +469,28 @@ function ViewSwitch({
   error: string | undefined;
 }) {
   return (
-    <Callout error={error}>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        aria-label="View"
-        value={view}
-        // Radix sends "" when the chosen item is pressed again: the view stays.
-        onValueChange={(value) => isSessionView(value) && onChange(value)}
-      >
-        <ToggleGroupItem
-          value="reading"
-          aria-label="Reading"
-          className="min-h-9 min-w-11"
+    <div
+      data-slot="view-band"
+      className="shrink-0 border-t bg-background px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
+    >
+      <Callout error={error}>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          aria-label="View"
+          className="w-full"
+          value={view}
+          // Radix sends "" when the chosen item is pressed again: the view stays.
+          onValueChange={(value) => isSessionView(value) && onChange(value)}
         >
-          <BookOpen />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="terminal"
-          aria-label="Terminal"
-          className="min-h-9 min-w-11"
-        >
-          <SquareTerminal />
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </Callout>
+          <ToggleGroupItem value="reading" className="h-9 flex-1 pointer-coarse:h-11">
+            <BookOpen /> Reading
+          </ToggleGroupItem>
+          <ToggleGroupItem value="terminal" className="h-9 flex-1 pointer-coarse:h-11">
+            <SquareTerminal /> Terminal
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Callout>
+    </div>
   );
 }

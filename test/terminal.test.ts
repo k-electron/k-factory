@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
-import type { Idea, Workspace } from "../src/shared/api.ts";
+import { TmuxDriver } from "../src/server/tmux.ts";
+import { type Idea, TERMINAL_SESSION_ENDED, type Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 let h: Harness;
@@ -8,6 +9,7 @@ beforeEach(async () => {
   h = await startHarness();
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   await h.close();
 });
 
@@ -243,4 +245,21 @@ test("a terminal upgrade from another site, or with no Origin, is refused", asyn
     await refusal(connect(sessionId, { ...login, origin: "https://evil.example" })),
   ).toBe(403);
   expect(await refusal(connect(sessionId, login))).toBe(403);
+});
+
+test("an exited Session whose tmux session goes as its terminal opens says it ended, and the server stays up (issue 570)", async () => {
+  const sessionId = await openSession();
+  await eventually(() => expect(h.launches()).toHaveLength(1));
+  process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+  await eventually(async () =>
+    expect((await h.state()).sessions[0]?.ending?.kind).toBe("exited"),
+  );
+  // Gone between the server reading the Session's state and capturing its pane.
+  vi.spyOn(TmuxDriver.prototype, "capture").mockRejectedValueOnce(
+    new Error("can't find session"),
+  );
+  const socket = connect(sessionId, { "tailscale-user-login": LOGIN, origin: h.base });
+  const code = await new Promise<number>((resolve) => socket.once("close", resolve));
+  expect(code).toBe(TERMINAL_SESSION_ENDED);
+  expect((await h.api("GET", "/api/state")).status).toBe(200);
 });

@@ -62,7 +62,9 @@ prompt, a question, or a plan to approve. That is **Waiting**.
   attention from 75% and to danger from 90%, in words as well as colour. Tap it for both
   windows and when each resets.
 - **Context fill** shows on a Session's page: how much of the model's window its conversation
-  takes. A chip shows it too from 15%. Tap it for the tokens, the window and the reading's age.
+  takes. A chip shows it too from 15%. Tap it for the tokens, the window, the reading's age and
+  the Session's model. Once plan usage passes 75% it shows beside it on a Session's page, and on
+  a phone both show short, as their icon and number, so the Idea's name keeps its room.
 - A Session stopped by the plan's rate limit says **Limited**, with when it resets.
 
 ## When the Host can't be reached

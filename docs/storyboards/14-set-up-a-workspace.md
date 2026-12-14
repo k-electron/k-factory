@@ -121,13 +121,13 @@ Typing a Name is optional and isn't counted.
 
 ## Gaps
 
-| Step | As built                                                                            | As designed                                                                                                                             | Ticket     |
-| ---- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1    | A filled `+ Workspace` in the TopBar; two defaults with two labels on the first run | An outline `New Workspace` under the cards, Home's TopBar Add being Add Idea (Storyboard 20); one default on the first run, named alike | #260       |
-| 1, 2 | The TopBar's button 32 px, Create and the Name and Filter fields 36 px on touch     | 44 px on touch (§1.4)                                                                                                                   | #175       |
-| 2    | `Create Workspace` names no folder; repo folders unmarked                           | Create “gamma”; repo folders marked; a line when the folder isn't a repo                                                                | #261       |
-| 1, 2 | Cards and the Dialog on Tailwind's shadows; the rows region flat                    | `shadow-resting`, `shadow-raised`, `shadow-overlay`; the rows region a `shade-inset` well                                               | #356       |
-| 4    | The key row cut at 390 px, ↵ at its right edge                                      | The key row fits, ↵ whole, its keys 44 px on touch                                                                                      | #262, #175 |
+| Step | As built                                                                            | As designed                                                                                                                             | Ticket |
+| ---- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | A filled `+ Workspace` in the TopBar; two defaults with two labels on the first run | An outline `New Workspace` under the cards, Home's TopBar Add being Add Idea (Storyboard 20); one default on the first run, named alike | #260   |
+| 1, 2 | The TopBar's button 32 px, Create and the Name and Filter fields 36 px on touch     | 44 px on touch (§1.4)                                                                                                                   | #175   |
+| 2    | `Create Workspace` names no folder; repo folders unmarked                           | Create “gamma”; repo folders marked; a line when the folder isn't a repo                                                                | #261   |
+| 1, 2 | Cards and the Dialog on Tailwind's shadows; the rows region flat                    | `shadow-resting`, `shadow-raised`, `shadow-overlay`; the rows region a `shade-inset` well                                               | #356   |
+| 4    | The key row fits at 390 px, but its keys are narrower than the target               | Its keys 44 px on touch                                                                                                                 | #175   |
 
 ## The walk
 

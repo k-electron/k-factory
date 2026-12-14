@@ -71,3 +71,23 @@ export function useCarryOn(sessionId: string, { inPlace = false } = {}) {
     });
   return { carryOn, busy, error };
 }
+
+/**
+ * Carry on for Session `sessionId` of Idea `ideaId` once it has been closed, as from another
+ * Device (ticket 263): a closed Session can't be carried on itself, so its conversation, found
+ * in the Idea's Recover list, goes on in a new Session at the Idea's Stage, as Recover's Carry on
+ * does. The new page takes the ended one's place in history.
+ */
+export function useCarryOnClosed(ideaId: string | undefined, sessionId: string) {
+  const { busy, error, run } = useAction();
+  const carryOn = () =>
+    run(async () => {
+      if (!ideaId) throw new Error("This Session has no Idea to carry on in");
+      const { conversations } = await api.recover(ideaId);
+      const conversation = conversations.find((each) => each.sessionId === sessionId);
+      if (!conversation) throw new Error("This Session's conversation couldn't be found");
+      const carried = await api.carryOnIn(ideaId, conversation.conversationId);
+      openWithPromptTyped(carried.sessionId, undefined, true);
+    });
+  return { carryOn, busy, error };
+}
