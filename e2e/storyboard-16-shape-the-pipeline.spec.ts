@@ -6,9 +6,10 @@ const PROMPT = { role: "textbox", name: "Prompt" } as const;
 
 /**
  * The walk of Storyboard 16, Shape the Pipeline (`docs/storyboards/16-shape-the-pipeline.md`):
- * Home's Settings on its Pipeline tab (ticket 359), Spec's row in the first screen (Review, 11th
- * of 14, sits below it by design), its editor, the Prompt edited (no tap), which saves on its own,
- * and Close, back to the list, where nothing is a default Button. Four taps.
+ * Home's Settings on its Pipeline tab (ticket 359), Grill's row in the first screen (an iPhone's
+ * first screen holds six of the 14 rows under the tabs), its editor, the Prompt edited (no tap),
+ * which saves on its own, and Close, back to the list, where nothing is a default Button. Four
+ * taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -33,11 +34,11 @@ walkStoryboard({
       name: "Settings, the Pipeline tab",
       shows: { role: "list", name: "Stages" },
       primary: null,
-      next: { role: "link", name: "Spec Continue · Model: opus" },
+      next: { role: "link", name: "Grill Continue · Model: opus" },
     },
     {
       name: "A Stage's editor",
-      shows: { role: "heading", name: "Spec", level: 2 },
+      shows: { role: "heading", name: "Grill", level: 2 },
       primary: null,
       next: PROMPT,
     },
@@ -47,7 +48,7 @@ walkStoryboard({
       primary: null,
       types: {
         into: PROMPT,
-        text: "Write the spec for {title}, from the grill's answers",
+        text: "Grill me on {title}, one question at a time",
       },
       next: { role: "button", name: "Close" },
     },

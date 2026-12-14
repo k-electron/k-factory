@@ -127,8 +127,9 @@ Typing isn't counted. A rare job, so it may take more than three taps (principle
 ## The walk
 
 `e2e/storyboard-16-shape-the-pipeline.spec.ts` (#292) walks fixing a Prompt on a phone, light and
-dark: Home's Settings, opening on the Pipeline tab (#359); Spec's row, in the first screen
-(Review, 11th of 14, sits below it by design, so the walk fixes Spec's); its editor; the Prompt
+dark: Home's Settings, opening on the Pipeline tab (#359); Grill's row, in the first screen
+(an iPhone's first screen holds six of the 14 rows under the tabs, so the walk fixes the first
+Stage's); its editor; the Prompt
 edited (no tap), which saves on its own; and Close, back to the list, where nothing is a default
 Button. 4 taps, each move held to §1.6. It saves a picture of each step, light and dark, in the
 test output folder, never the repo. The gap tickets move it to the steps as designed as they
