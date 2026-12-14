@@ -7,6 +7,7 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { gitEnv } from "../../src/server/git-env.ts";
 import { dataDir, load, REPO_ROOT, writeWhole } from "./files.ts";
 import {
   assemble,
@@ -210,12 +211,11 @@ export async function fetchOrder(gh: Gh, repo = REPO_ROOT): Promise<number[] | n
     return orderOf(Buffer.from(content, "base64").toString("utf8"));
   } catch {
     try {
-      const { stdout } = await run("git", [
-        "-C",
-        repo,
-        "show",
-        `origin/main:${ORDER_FILE}`,
-      ]);
+      const { stdout } = await run(
+        "git",
+        ["-C", repo, "show", `origin/main:${ORDER_FILE}`],
+        { env: gitEnv() },
+      );
       return orderOf(stdout);
     } catch {
       return null;
