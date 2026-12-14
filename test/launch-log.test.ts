@@ -48,7 +48,9 @@ test("reading the launch log while the stand-in starts always sees whole launche
   // Long arguments make each launch's record long enough to write that a reader polling between
   // them would land inside one if it could. Each launch is cleared once it has been read whole,
   // so a poll stays quick and lands often.
-  const args = Array.from({ length: 12 }, (_, n) => `${n}:${"x".repeat(100_000)}`);
+  // About 600 KB in all, inside macOS's 1 MiB for a program's arguments and environment
+  // (ticket 389).
+  const args = Array.from({ length: 6 }, (_, n) => `${n}:${"x".repeat(100_000)}`);
   const folder = log;
   let launches = 20;
   let launching = true;
