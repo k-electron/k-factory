@@ -84,7 +84,7 @@ test("the sheet has one Add decision Button, not an open form; its Dialog adds t
 
   // The Dialog closes onto the sheet, whose Children open on the new child's row.
   await expect(dialog).toBeHidden();
-  const children = progress.getByRole("group", { name: "Children" });
+  const children = progress.getByRole("list", { name: "Children" });
   const row = children.getByRole("button", { name: /How do others rank\?/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText("Research");
