@@ -36,6 +36,8 @@
   --destructive: #cf222e; /* bgColor-danger-emphasis */
   --border: #d1d9e0; /* borderColor-default */
   --input: #d1d9e0;
+  /* A control's edge, apart from its fill (ticket 373): 3:1 on every shade (design language 1.5). */
+  --control-edge: #818b98; /* borderColor-emphasis */
   --ring: var(--primary);
   --radius: 0.625rem;
   --sidebar: #f6f8fa; /* bgColor-muted */
@@ -134,6 +136,9 @@
   --destructive: #da3633; /* bgColor-danger-emphasis */
   --border: #3d444d; /* borderColor-default */
   --input: #3d444d;
+  /* Primer's borderColor-emphasis reads 2.81:1 on shade-raised in dark, so the edge takes the
+     next step of Primer's neutral scale (ticket 373, the Owner's call). */
+  --control-edge: #9198a1; /* the next step of Primer's neutral scale, as fgColor-muted */
   --sidebar: #010409; /* bgColor-inset */
   --status-live: #3fb950; /* fgColor-success */
   --status-attention: #d29922; /* fgColor-attention */
@@ -857,6 +862,7 @@ html[data-page-fade]::view-transition-new(root) {
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-control-edge: var(--control-edge);
   --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
