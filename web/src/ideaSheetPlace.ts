@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { changeSheet } from "./pageTransition.ts";
 import { closeTo, goBack, navigate, type Route, upTo, whenBackLands } from "./route";
 
 /**
@@ -88,11 +89,13 @@ export function useLocalIdeaSheet(): IdeaSheetPlace {
       setRecovering(false);
       setIdeaId(id);
     },
-    openInPlace: (id) => {
-      setRecovering(false);
-      setIdeaId(id);
-    },
+    // What the sheet shows in its place slides inside it, as the board's sheet does (ticket 468).
+    openInPlace: (id) =>
+      changeSheet(() => {
+        setRecovering(false);
+        setIdeaId(id);
+      }, "forward"),
     close: () => setIdeaId(undefined),
-    recover: setRecovering,
+    recover: (on) => changeSheet(() => setRecovering(on), on ? "forward" : "back"),
   };
 }

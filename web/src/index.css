@@ -424,6 +424,53 @@ html[data-page-move="back"] {
 }
 
 /*
+ * A view change inside a sheet (ticket 468, design language 1.6 rule 5, ADR 0033): what the
+ * sheet shows in its place, a Child Idea's sheet or Recover, slides as pages do while the sheet
+ * stays put. Only the sheet's scrolling body, its title and its Close are captured (changeSheet in
+ * pageTransition.ts); the page behind is drawn live, never a picture. The content slides 3rem and
+ * fades through, the outgoing at `close` and the incoming at `open`, clipped to the sheet; the
+ * title cross-fades in place and Close stays as it is.
+ */
+html[data-sheet-move] {
+  view-transition-name: none;
+}
+html[data-sheet-move="forward"] {
+  --page-shift: 3rem;
+}
+html[data-sheet-move="back"] {
+  --page-shift: -3rem;
+}
+::view-transition-image-pair(sheet-pane) {
+  clip-path: inset(0);
+}
+::view-transition-old(sheet-pane) {
+  animation-name: sheet-out;
+}
+::view-transition-new(sheet-pane) {
+  animation-name: sheet-in;
+}
+::view-transition-old(sheet-close) {
+  display: none;
+}
+::view-transition-new(sheet-close) {
+  animation: none;
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--page-shift)));
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--page-shift));
+  }
+}
+
+/*
  * A cross-fade in place (issue 398, design language 1.6 rule 6): a theme switch fades the old
  * picture out at `close` and the new one in at `open`, with no slide (crossFadePage).
  */
@@ -774,10 +821,15 @@ html[data-page-fade]::view-transition-new(root) {
   animation: motion-fade-out var(--motion-open-duration) var(--motion-open-easing) both;
 }
 
-/* Under reduced motion a page change only fades, at the close timing (rule 8). */
+/* Under reduced motion a page change, or a view change inside a sheet, only fades, at the close
+   timing (rule 8). */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root) {
+  ::view-transition-old(root),
+  ::view-transition-old(sheet-pane) {
     animation-name: motion-fade-out;
+  }
+  ::view-transition-new(sheet-pane) {
+    animation-name: motion-fade-in;
   }
   ::view-transition-new(root) {
     animation-name: motion-fade-in;
