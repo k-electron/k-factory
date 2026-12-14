@@ -327,6 +327,52 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
+test("the sheet keeps its layer and its slide's transform until it has arrived, then rests with neither (issue 540)", async ({
+  page,
+}) => {
+  await workspace(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __frames: string[]; __framesDone: boolean };
+    w.__frames = [];
+    w.__framesDone = false;
+    let until: number | undefined;
+    const frame = () => {
+      const sheet = document.querySelector<HTMLElement>('[data-slot="drawer-popup"]');
+      if (sheet) {
+        until ??= performance.now() + 1200;
+        const style = getComputedStyle(sheet);
+        const sliding = sheet
+          .getAnimations()
+          .some(
+            (each) =>
+              (each as CSSTransition).transitionProperty === "transform" &&
+              each.playState === "running",
+          );
+        w.__frames.push(
+          `${sliding ? "sliding" : "still"}|${style.willChange}|${style.transform}`,
+        );
+      }
+      if (until === undefined || performance.now() < until) requestAnimationFrame(frame);
+      else w.__framesDone = true;
+    };
+    requestAnimationFrame(frame);
+  });
+  await openSheet(page, "Idea queue");
+  await page.waitForFunction("window.__framesDone");
+  const frames = await page.evaluate<string[]>("window.__frames");
+  const sliding = frames.filter((each) => each.startsWith("sliding"));
+  expect(sliding.length, frames.join("\n")).toBeGreaterThan(2);
+  // While it slides it stays on a layer of its own and moves between two translations: a slide
+  // toward `none`, its layer dropped mid-way, is where WebKit drew one frame far below.
+  for (const each of sliding) {
+    const [, willChange, transform] = each.split("|");
+    expect(willChange, frames.join("\n")).toBe("transform");
+    expect(transform, frames.join("\n")).not.toBe("none");
+  }
+  // At rest it carries neither, so WebKit's clip through a transform can't cut its edge.
+  expect(frames.at(-1), frames.join("\n")).toBe("still|auto|none");
+});
+
 test("a refresh from the Host while the sheet is open starts no animation", async ({
   page,
 }) => {
