@@ -27,7 +27,8 @@ went away, after a restart for one.
 1. Its page and its row at the top of the Idea's sheet say which, and why: an exit code, or that tmux or the Host went
    away and its conversation is kept. The page shows one notice at a time, the most urgent first: the
    Session's end, then a lost conversation, then Waiting's. The next shows once you deal with
-   the one before.
+   the one before. A notice lies over the top of the Session as it arrives, so nothing on the
+   page moves and the terminal keeps its size.
 2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
    the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
    typed in and not sent.

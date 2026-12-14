@@ -68,7 +68,8 @@ The Terminal view is the real Claude Code, through tmux. Tap it to bring up the 
 - On an iPhone, **Smart typing** lets you type into the Session with autocorrect, suggestions
   and swipe typing. It is on by default; its switch in the keys row turns it off for this
   Session on this Device.
-- If the connection drops, as it does when a phone sleeps, the terminal says **Reconnecting…**.
+- If the connection drops, as it does when a phone sleeps, the terminal says **Reconnecting…**
+  once the drop has lasted a moment, so a blip shows nothing.
   What you type meanwhile is kept and sent once it is back. Waking the phone checks the
   connection too: one that died while it slept, even if it still looked open, is replaced within
   a few seconds, and what you typed into it arrives once.
