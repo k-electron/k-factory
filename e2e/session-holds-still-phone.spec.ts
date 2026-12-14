@@ -96,3 +96,19 @@ test("a 300 ms drop in the connection shows no Reconnecting badge", async ({ pag
   await watching;
   expect(seen).toBe(false);
 });
+
+test("the Exited notice is a flat band the page's full width, so the terminal never shows at its sides", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await h.send(sessionId, "first");
+  await showTerminal(page);
+  await h.send(sessionId, "/exit");
+  const notice = page.getByRole("status").filter({ hasText: "Claude Code has exited" });
+  await expect(notice).toBeVisible();
+  await pause(600);
+  const box = await notice.boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(box?.x).toBe(0);
+  expect(box?.width).toBe(width);
+});
