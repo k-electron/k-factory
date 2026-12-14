@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { githubStatus, unknownStageWords } from "../web/src/githubStatus.ts";
+import type { Idea, NotApplied } from "../src/shared/api.ts";
+import {
+  githubStatus,
+  notAppliedByWorkspace,
+  notAppliedCountWords,
+  notAppliedLine,
+  unknownStageWords,
+} from "../web/src/githubStatus.ts";
 
 const MIN = 60_000;
 const now = 10_000 * MIN;
@@ -63,4 +70,47 @@ test("an Issue with more than one stage label leaves its Idea where it is, and s
   expect(unknownStageWords("stage:grill,stage:spec")).toBe(
     "Its Issue has more than one stage: label (stage:grill, stage:spec), so the Idea stays where it is",
   );
+});
+
+/** Ticket 364 (Storyboard 13, step 1): a change GitHub overruled shows beyond its chip. */
+const idea = (id: string, title: string, workspaceId: string, notApplied: NotApplied[]) =>
+  ({ id, title, workspaceId, notApplied }) as unknown as Idea;
+const notes: NotApplied = { field: "notes", board: "Follow the system setting" };
+const title: NotApplied = { field: "title", board: "Night mode" };
+
+test("with nothing GitHub overruled, the board's line has nothing to say about it (ticket 364)", () => {
+  expect(notAppliedLine([idea("dark", "Dark mode", "alpha", [])])).toBeNull();
+});
+
+test("one change GitHub overruled names its Idea (ticket 364)", () => {
+  const dark = idea("dark", "Dark mode", "alpha", [notes]);
+  expect(notAppliedLine([idea("share", "Share sheet", "alpha", []), dark])).toEqual({
+    words: "A change wasn't applied:",
+    idea: dark,
+  });
+});
+
+test("two changes are counted, and the first Idea is named (ticket 364)", () => {
+  const share = idea("share", "Share sheet", "alpha", [title]);
+  const dark = idea("dark", "Dark mode", "alpha", [notes]);
+  expect(notAppliedLine([share, dark])).toEqual({
+    words: "2 changes weren't applied:",
+    idea: share,
+  });
+  // Two fields of one Idea are two changes.
+  expect(
+    notAppliedLine([idea("dark", "Dark mode", "alpha", [notes, title])])?.words,
+  ).toBe("2 changes weren't applied:");
+});
+
+test("Home's Workspace card counts each Workspace's changes, in the line's words (ticket 364)", () => {
+  const byWorkspace = notAppliedByWorkspace([
+    idea("share", "Share sheet", "alpha", [title]),
+    idea("dark", "Dark mode", "alpha", [notes]),
+    idea("digest", "Digest", "beta", [notes]),
+    idea("tour", "Tour", "gamma", []),
+  ]);
+  expect(Object.fromEntries(byWorkspace)).toEqual({ alpha: 2, beta: 1 });
+  expect(notAppliedCountWords(1)).toBe("A change wasn't applied");
+  expect(notAppliedCountWords(2)).toBe("2 changes weren't applied");
 });
