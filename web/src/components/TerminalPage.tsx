@@ -68,6 +68,13 @@ import { WaitingNotice } from "./WaitingNotice";
 const RECONNECTING = { after: 400, atLeast: 600, offFor: 250 };
 
 // Its Markdown renderer is the size of the rest of the app, so it loads on first use.
+/**
+ * The Session's own notice is a flat band the page's full width, lying over the top of the
+ * Session (Storyboard 11, design language 1.5 "Page notices stay flat"): set in as a box, the
+ * terminal showed through at its sides (ticket 190).
+ */
+const SESSION_NOTICE = "w-full rounded-none border-x-0 border-t-0 bg-background";
+
 const loadReadingView = () => import("./ReadingView");
 const ReadingView = lazy(() =>
   loadReadingView().then(({ ReadingView }) => ({ default: ReadingView })),
@@ -395,7 +402,7 @@ export function TerminalPage({
           className="pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto *:animate-in *:fade-in-0 *:slide-in-from-top-2 *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
         >
           {notice === "conversation-lost" ? (
-            <Alert className="m-2 w-auto pr-14 pointer-coarse:pr-16">
+            <Alert className={cn(SESSION_NOTICE, "pr-14 pointer-coarse:pr-16")}>
               <CircleAlert />
               <AlertTitle>A new conversation</AlertTitle>
               <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -431,7 +438,7 @@ export function TerminalPage({
             </Alert>
           ) : null}
           {notice === "exited" ? (
-            <Alert className="m-2 w-auto">
+            <Alert className={SESSION_NOTICE}>
               <RotateCcw />
               <AlertTitle>Claude Code has exited</AlertTitle>
               <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -443,7 +450,7 @@ export function TerminalPage({
             </Alert>
           ) : null}
           {notice === "stopped" ? (
-            <Alert className="m-2 w-auto">
+            <Alert className={SESSION_NOTICE}>
               <RotateCcw />
               <AlertTitle>This Session stopped</AlertTitle>
               <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -453,7 +460,7 @@ export function TerminalPage({
               </AlertDescription>
             </Alert>
           ) : notice === "ended" ? (
-            <Alert className="m-2 w-auto">
+            <Alert className={SESSION_NOTICE}>
               <Square />
               <AlertTitle>This Session was closed</AlertTitle>
               {ownWorkspace ? (
