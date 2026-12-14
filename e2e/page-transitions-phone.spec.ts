@@ -165,7 +165,7 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
     [
       "back",
       async () => {
-        await page.getByRole("button", { name: "Back" }).click();
+        await page.getByRole("button", { name: "Up", exact: true }).click();
         await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
       },
       "Up to Settings",
@@ -173,7 +173,7 @@ test("Home to a Workspace and Back, then Settings to Design and Back: one transi
     [
       "back",
       async () => {
-        await page.getByRole("button", { name: "Back" }).click();
+        await page.getByRole("button", { name: "Up", exact: true }).click();
         await expect(home).toBeVisible();
       },
       "Up to Home",

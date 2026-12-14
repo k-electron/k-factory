@@ -23,10 +23,10 @@ const KEYS = {
   tab: { name: "Tab", label: "Tab", data: "\t" },
   shiftTab: { name: "Shift-Tab", label: "⇧Tab", data: "\x1b[Z" },
   controlC: { name: "Control-C", label: "^C", data: "\x03" },
-  left: { name: "Left", label: <ArrowLeft />, data: "\x1b[D" },
-  up: { name: "Up", label: <ArrowUp />, data: "\x1b[A" },
-  down: { name: "Down", label: <ArrowDown />, data: "\x1b[B" },
-  right: { name: "Right", label: <ArrowRight />, data: "\x1b[C" },
+  left: { name: "Left arrow", label: <ArrowLeft />, data: "\x1b[D" },
+  up: { name: "Up arrow", label: <ArrowUp />, data: "\x1b[A" },
+  down: { name: "Down arrow", label: <ArrowDown />, data: "\x1b[B" },
+  right: { name: "Right arrow", label: <ArrowRight />, data: "\x1b[C" },
   enter: { name: "Enter", label: <CornerDownLeft />, data: "\r" },
   // A line feed: Claude Code's new line in its input, where Enter sends a carriage return.
   newLine: { name: "New line", label: "⇧⏎", data: "\n" },
@@ -61,7 +61,9 @@ const TYPING_KEYS: Key[] = [
 const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
 const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t p-1";
-const KEY_BUTTON_CLASS = "min-w-10 flex-1";
+// The keys share the row's width, so it fits a 390 px phone whole (ticket 262); 44 px tall on a
+// coarse pointer.
+const KEY_BUTTON_CLASS = "min-w-0 flex-1 px-0 pointer-coarse:h-11";
 
 /** One key of a row: pressing it leaves the terminal focused. */
 function KeyButton({
@@ -94,7 +96,8 @@ function canReadClipboard(): boolean {
 
 /**
  * The row under the terminal while the keyboard is down: every key a phone keyboard lacks,
- * then, where it is offered, the Smart typing switch for the Session.
+ * then, where it is offered, the Smart typing switch for the Session. The view switch's band
+ * sits under it, at the foot (ticket 262).
  */
 export function ExtraKeys({
   onKey,
@@ -105,11 +108,7 @@ export function ExtraKeys({
 }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: shadcn ButtonGroup joins its buttons into one bar, and these keys stay apart to be easy to hit; a <fieldset> brings form styling
-    <div
-      role="group"
-      aria-label="Extra keys"
-      className={`${ROW} pb-[calc(env(safe-area-inset-bottom)+0.25rem)]`}
-    >
+    <div role="group" aria-label="Extra keys" className={ROW}>
       {EXTRA_KEYS.map((key) => (
         <KeyButton
           key={key.name}

@@ -58,9 +58,6 @@ walkStoryboard({
       shows: { role: "group", name: "Extra keys" },
       primary: null,
       next: { role: "button", name: "Enter" },
-      // The key row is cut at the right on a 390 px phone; on the Pixel 7 it fits (gap 262).
-      belowFirstScreen: 262,
-      belowFirstScreenUnder: 412,
     },
     {
       name: "Answered",
@@ -73,7 +70,7 @@ walkStoryboard({
       shows: { role: "region", name: "Reading view" },
       primary: { role: "button", name: "Send" },
       // Up, its arrow still labelled Back (gap 262).
-      next: { role: "button", name: "Back" },
+      next: { role: "button", name: "Up" },
     },
     {
       name: "The Idea's sheet",

@@ -89,7 +89,7 @@ test("Up after switching views still goes back to the Idea's sheet, growing noth
   await viewRadio(page, "Reading").click();
   await expect(page).toHaveURL(/\?view=reading$/);
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
 
   await expect(page).toHaveURL(/\/w\/[^/]+\/i\/[^/?]+$/);
   await expect(
@@ -142,7 +142,7 @@ test("Up after switching views on a Session opened from elsewhere leaves nothing
   await viewRadio(page, "Terminal").click();
   await expect(page).toHaveURL(/\?view=terminal$/);
 
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
 
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/i/[^/?]+$`));
   await expect(
