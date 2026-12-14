@@ -3,7 +3,7 @@ import { expect, type Locator, test } from "@playwright/test";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour } from "./colour.ts";
-import { answerFinish, openGrillSession } from "./session.ts";
+import { answerFinish, openGrillSession, untilBoardRests } from "./session.ts";
 
 /**
  * Ticket 475 (#182, design language 1.1): green means running only. A finished Ticket's mark and
@@ -79,13 +79,15 @@ test("a running Session's dot is Live and a Finished Session's ring is Done", as
     .toBe(live);
 
   await running.click();
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await answerFinish(page, "Finish");
   await expect
     .poll(async () => (await h.state()).ideas[0]?.doneAt)
     .toEqual(expect.any(Number));
   await page.getByRole("button", { name: "Close" }).click();
+  // The next tap lands on a board at rest (issue 553); a tap during the close has its own test.
+  await untilBoardRests(page);
   await page.getByRole("button", { name: /Done/ }).click();
   const finished = page
     .getByRole("region", { name: "Done", exact: true })

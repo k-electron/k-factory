@@ -34,15 +34,15 @@ column is what the walk holds today.
 
 ### Step 2: Settings
 
-| Part                | As built                                                                                                                                                      | As designed                                                                                                                                                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Settings page, `/settings`                                                                                                                                    | Settings' k-factory tab, `/settings?tab=k-factory` (#359)                                                                                                                                                                                                                                                   |
-| First screen        | TopBar (Back, Settings, k-factory under it), then Stages: its line and the first Stage rows. Nothing of this Intent shows                                     | TopBar (Up, Settings, and its subtitle k-factory, #398); the Tabs, Pipeline and k-factory; the k-factory tab's Appearance, Version, Plan usage and Design, all in the first screen (#359)                                                                                                                   |
-| Primary action      | None: no default action in the first screen                                                                                                                   | **Show the design language**, an outline Button in the k-factory tab's first screen ("Going to a place"), with no default Button: the job is rare (principle 4). The first time, the k-factory tab comes before it (Tabs, Storyboard 17's step 2); once the Device remembers the tab (§3.9), it opens there |
-| Actions beside it   | Show the design language: "Going to a place" row, an outline Button in the Design section, the fifth section, about three screens down. This Intent's move on | The Pipeline tab (Storyboard 16) and the k-factory tab, by the "Moving between sections" row, fixed and fitting the phone, Tabs (#359); Appearance, Version and Plan usage (Storyboard 17)                                                                                                                  |
-| Way back            | Back in the TopBar, to Home                                                                                                                                   | Up to Home. Picking a tab adds a history entry (§3.1), so the phone's Back returns to the tab before, then to Home                                                                                                                                                                                          |
-| Decoration          | The sections rise in on the page's first draw (§3.12, ticket 246)                                                                                             | The sections rise at `reveal` on Settings' first draw only (rule 11), never again on a tab switch. A tab switch slides the underline to the picked tab at `open` and cross-fades the panel, the old out at `close` and the new in at `open` (rule 2), with no layout shift (#359)                           |
-| Elevation and shade | Flat                                                                                                                                                          | Line Tabs flat on the page, the picked tab Selected (`accent` and a `foreground` underline), never raised; the rows and Buttons flat, since Settings stays the densest page (§1.5, §3.12; Storyboard 17, #356)                                                                                              |
+| Part                | As built                                                                                                                                                                                                                                                                                                    | As designed |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Place and address   | Settings' k-factory tab, `/settings?tab=k-factory`                                                                                                                                                                                                                                                          | Same        |
+| First screen        | TopBar (Up, Settings, and its subtitle k-factory, #398); the Tabs, Pipeline and k-factory; the k-factory tab's Appearance, Version, Plan usage and Design, all in the first screen                                                                                                                          | Same        |
+| Primary action      | **Show the design language**, an outline Button in the k-factory tab's first screen ("Going to a place"), with no default Button: the job is rare (principle 4). The first time, the k-factory tab comes before it (Tabs, Storyboard 17's step 2); once the Device remembers the tab (§3.9), it opens there | Same        |
+| Actions beside it   | The Pipeline tab (Storyboard 16) and the k-factory tab, by the "Moving between sections" row, fixed and fitting the phone, Tabs; Appearance, Version and Plan usage (Storyboard 17)                                                                                                                         | Same        |
+| Way back            | Up to Home. Picking a tab adds a history entry (§3.1), so the phone's Back returns to the tab before, then to Home                                                                                                                                                                                          | Same        |
+| Decoration          | The sections rise at `reveal` on Settings' first draw only (rule 11), never again on a tab switch. A tab switch slides the underline to the picked tab at `open` and fades the new panel in at `open` (rule 2), with no layout shift                                                                        | Same        |
+| Elevation and shade | Line Tabs flat on the page, the picked tab Selected (`accent` and a `foreground` underline), never raised; the rows and Buttons flat, since Settings stays the densest page (§1.5, §3.12; Storyboard 17, #356)                                                                                              | Same        |
 
 ### Step 3: the Design page
 
@@ -94,14 +94,13 @@ once to land there.
 
 ## The budget
 
-| Counted from | As built | As designed                                           |
-| ------------ | -------- | ----------------------------------------------------- |
-| Home         | 3 taps   | 4 taps; 3 once the Device remembers the k-factory tab |
+| Counted from | As built                                              | As designed                                           |
+| ------------ | ----------------------------------------------------- | ----------------------------------------------------- |
+| Home         | 4 taps; 3 once the Device remembers the k-factory tab | 4 taps; 3 once the Device remembers the k-factory tab |
 
-Taps from where the Owner lands to the outcome (principle 12). As designed it is a tap longer,
-the k-factory tab (none once the Device remembers it, §3.9), but no step needs a scroll to find
-its way on: as built, step 2's way on sits about three screens down. The walk holds the as-built
-count; a tap more fails it.
+Taps from where the Owner lands to the outcome (principle 12). The k-factory tab costs a tap the
+first time (none once the Device remembers it, §3.9), and no step needs a scroll to find its way
+on. The walk holds that count; a tap more fails it.
 
 ## The branches
 
@@ -119,14 +118,12 @@ count; a tap more fails it.
 | Step | As built                                                                       | As designed                                                                                              | Ticket |
 | ---- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------ |
 | 1    | `+ Workspace` is Home's one default Button, the loudest control for a rare job | Opening a Workspace by its card, no default Button; New Workspace the TopBar's ghost Add (Storyboard 14) | #260   |
-| 2    | Show the design language sits in the fifth section, about three screens down   | Settings' k-factory tab shows it in the first screen                                                     | #359   |
 | 1-3  | Cards, the index and the sticky bar are flat or on Tailwind's own shadow       | Elevation and shades as Configure's Storyboards design them                                              | #356   |
 
 ## The walk
 
 `e2e/storyboard-18-look-over-the-design-language.spec.ts`, through the shared walk helper
-(`e2e/storyboard.ts`): Home with one Workspace, then the four steps, at a budget of 3 taps, in
-WebKit at an iPhone's 390 px and in Chromium on the Pixel 7, once in light and once in dark. It
-holds step 2's gap (#359) too, so the walk fails once Show the design language reaches the first
-screen, and this Storyboard moves to as designed. Each step's picture goes to the test output
+(`e2e/storyboard.ts`): Home with one Workspace, then Settings, its k-factory tab, the Design page
+and one of its sections, at a budget of 4 taps, in WebKit at an iPhone's 390 px and in Chromium
+on the Pixel 7, once in light and once in dark. Each step's picture goes to the test output
 folder, `test-results/storyboards/<project>/18-look-over-the-design-language/`, never the repo.

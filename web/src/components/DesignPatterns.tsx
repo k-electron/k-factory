@@ -83,7 +83,7 @@ export function DesignPatterns() {
       <Specimen number="3.6">
         <Example
           name="Every drag has a tap"
-          note="A chip drags to its next Stage; the Stage picker does the same Move."
+          note="A chip drags to its next Stage; Move to in its sheet does the same Move."
         >
           <SampleRow title="Faster sync" detail="On Grill">
             <Select defaultValue="grill">

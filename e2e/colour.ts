@@ -50,9 +50,10 @@ export async function backdropContrast(text: Locator): Promise<Backdrop> {
       text-shadow: none !important; transition: none !important; }`;
     document.head.append(hide);
   });
-  const box = await text.boundingBox();
-  if (!box) throw new Error("the text has no box to look behind");
-  const shot = await page.screenshot({ clip: box });
+  // The element's own shot scrolls it into view and waits for it to stand still at the moment
+  // of the shot, so a page that lays out again after the scroll can't leave the clip outside
+  // the image (issue 503).
+  const shot = await text.screenshot();
   await text.evaluate((el) => {
     el.removeAttribute("data-backdrop-probe");
     document.getElementById("backdrop-probe")?.remove();

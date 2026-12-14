@@ -43,6 +43,7 @@ test("only the Flows with work have tabs, in the board's order; the rest go unde
   ).toEqual({
     tabs: ["grill", "wayfinder", "decide"],
     more: ["small", "triage", "diagnose", "prototype", "research"],
+    moreNeeds: { waiting: 0, bell: 0 },
   });
 });
 
@@ -68,7 +69,11 @@ test("with every Flow holding work and room for all, there is no More", () => {
       room: 412,
       moreWidth: 80,
     }),
-  ).toEqual({ tabs: ["grill", "small", "wayfinder"], more: [] });
+  ).toEqual({
+    tabs: ["grill", "small", "wayfinder"],
+    more: [],
+    moreNeeds: { waiting: 0, bell: 0 },
+  });
 });
 
 test("short of room, the shown Flow, then Waiting, then a Bell, then the busiest keep a tab", () => {
@@ -129,4 +134,32 @@ test("the shown Flow keeps its tab even when it alone is wider than the room", (
       moreWidth: 80,
     }).tabs,
   ).toEqual(["grill"]);
+});
+
+test("More says what needs the Owner under it, so a Bell is never in a closed menu unsaid (535)", () => {
+  const lines = [
+    line("grill", 3, { waiting: 1, bell: 0 }),
+    line("small"),
+    line("wayfinder", 2, { waiting: 0, bell: 1 }),
+    line("decide", 1, { waiting: 0, bell: 2 }),
+  ];
+  // A 390 px row: the shown Flow alone fits beside More.
+  const fit = flowTabs({
+    lines,
+    shown: "grill",
+    widths: new Map(lines.map(({ key }) => [key, 170])),
+    room: 366,
+    moreWidth: 48,
+  });
+  expect(fit.tabs).toEqual(["grill"]);
+  expect(fit.moreNeeds).toEqual({ waiting: 0, bell: 3 });
+  // With room for all, nothing under More needs the Owner.
+  const roomy = flowTabs({
+    lines,
+    shown: "grill",
+    widths: widths(10),
+    room: 999,
+    moreWidth: 48,
+  });
+  expect(roomy.moreNeeds).toEqual({ waiting: 0, bell: 0 });
 });

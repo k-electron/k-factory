@@ -86,7 +86,7 @@ test("nothing shows before any reading, or when the plan reports no limits", asy
   await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
   await expect(planMeter(page)).toHaveCount(0);
 
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const section = page.getByRole("region", { name: "Plan usage" });
   await expect(section).toContainText("No usage to show");
   await expect(planMeter(section)).toHaveCount(0);
@@ -176,7 +176,7 @@ test("Settings shows both windows with their reset times", async ({ page }) => {
   const sessionId = await openGrillSession(h, page);
   await replyWithPlan(sessionId, "one", 62);
 
-  await page.goto(`${h.base}/settings`);
+  await page.goto(`${h.base}/settings?tab=k-factory`);
   const section = page.getByRole("region", { name: "Plan usage" });
   await section.scrollIntoViewIfNeeded();
   await expect(planMeter(section)).toHaveCount(2);

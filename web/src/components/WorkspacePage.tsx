@@ -5,6 +5,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { addressedIdeaSheet, FROM_BOARD } from "../ideaSheetPlace";
+import { useKeepLook, useVisit } from "../lastLook";
 import { afterPageChange } from "../pageTransition";
 import { closeTo, navigate, replaceRoute, stepWithin } from "../route";
 import { useGithubSync } from "../useGithubSync";
@@ -42,6 +43,9 @@ export function WorkspacePage({
   flow?: string;
 }) {
   const phone = useIsPhone();
+  // The board is where the Owner looks at this Workspace, so its look clears Home's "Since you
+  // last looked" line for it (ticket 350).
+  useKeepLook(state, [workspace.id], useVisit());
   const board = { page: "workspace", workspaceId: workspace.id, flow } as const;
   // Arriving at a sheet's address, as by Up from a Session, the board crosses over first and the
   // sheet slides up over it once it has (ticket 422, design language §1.6 rule 5).

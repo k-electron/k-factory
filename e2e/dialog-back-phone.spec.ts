@@ -35,7 +35,7 @@ async function askFinish(page: Page): Promise<string> {
   const sheet = `${h.base}/w/${workspaces[0]?.id}/i/${ideas[0]?.id}`;
   await expect(page).toHaveURL(sheet);
   await untilSheetRests(page);
-  await page.getByLabel("Stage").click();
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Done" }).click();
   await expect(alert(page)).toContainText("still running");
   return sheet;
@@ -75,7 +75,7 @@ test("Back closes Delete Workspace's question and leaves Workspace settings open
   });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
-  const settings = page.getByRole("dialog", { name: "Workspace settings" });
+  const settings = page.getByRole("dialog").filter({ hasText: "Workspace settings" });
   await untilSheetRests(page);
   await settings.getByRole("button", { name: "Delete Workspace" }).click();
   await expect(alert(page)).toBeVisible();

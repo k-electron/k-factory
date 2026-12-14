@@ -2,8 +2,11 @@ import { ServerOff } from "lucide-react";
 import { type ComponentProps, type ReactNode, useContext, useId } from "react";
 import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ComboboxTrigger } from "@/components/ui/combobox";
 import { SelectTrigger } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { useSpinnerDue } from "../hooks";
 import { HostContext } from "./hostContext";
 import { usePresence } from "./presence";
 
@@ -31,9 +34,28 @@ export function useHostWait(): {
  */
 export const WAITING_WORDS_ROOM = "relative min-w-36";
 
+/** The least a text button is wide, so a Spinner fits before its centred words (3.4). */
+const BUSY_ROOM = "min-w-24";
+
 /** Both faces of a control fade at `open` as they arrive and at `close` as they go (1.6). */
 const arriving = "duration-(--motion-open-duration) ease-(--motion-open-easing)";
 const leaving = "duration-(--motion-close-duration) ease-(--motion-close-easing)";
+
+/**
+ * The Spinner a busy control shows beside its words once its action has taken a second (design
+ * language 3.4, ticket 480). It stands outside the words' flow, so nothing moves as it comes; it
+ * is hidden from a screen reader, as the control's aria-busy says it is on its way.
+ */
+function BusyMark({ className }: { className?: string }) {
+  return (
+    <Spinner
+      role="presentation"
+      aria-label={undefined}
+      aria-hidden
+      className={className}
+    />
+  );
+}
 
 /**
  * The words "Waits for the Host", there only while they're needed: they fade in at `open` and
@@ -76,6 +98,7 @@ export function WaitingWords({
   waits,
   lineId,
   start = false,
+  spinning = false,
   children,
 }: {
   waits: boolean;
@@ -83,16 +106,19 @@ export function WaitingWords({
   lineId: string;
   /** The line starts where the words do, as a picker's value does, rather than centred. */
   start?: boolean;
+  /** Its action has taken a second: a Spinner stands just before the words (3.4). */
+  spinning?: boolean;
   children: ReactNode;
 }) {
   return (
     <>
       <span
         className={cn(
-          "inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration)",
+          "relative inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration)",
           waits ? cn("-translate-y-2", arriving) : leaving,
         )}
       >
+        {spinning ? <BusyMark className="absolute right-full mr-2" /> : null}
         {children}
       </span>
       <WaitLine
@@ -115,11 +141,14 @@ export function WaitingWords({
 function WaitingIcon({
   waits,
   lineId,
+  spinning = false,
   children,
 }: {
   waits: boolean;
   /** The id for its words, or none where a line beside it says them. */
   lineId?: string;
+  /** Its action has taken a second: a Spinner stands in its icon's place (3.4). */
+  spinning?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -128,11 +157,12 @@ function WaitingIcon({
       <span
         className={cn(
           "inline-flex transition-opacity",
-          waits ? cn("opacity-0", leaving) : cn("opacity-100", arriving),
+          waits || spinning ? cn("opacity-0", leaving) : cn("opacity-100", arriving),
         )}
       >
         {children}
       </span>
+      {spinning ? <BusyMark /> : null}
       <ServerOff
         aria-hidden
         className={cn(
@@ -146,16 +176,21 @@ function WaitingIcon({
 
 /**
  * A Button whose action needs the Host (ticket 215, design language 3.3): while the Host can't be
- * reached it is off and says so in its own box, and it comes back once the Host answers.
+ * reached it is off and says so in its own box, and it comes back once the Host answers. While
+ * its action is on its way (`busy`) it is off at once and says so to a screen reader, and after a
+ * second a Spinner shows beside its words, which stay (3.4, ticket 480).
  */
 export function HostButton({
   disabled,
+  busy = false,
   children,
   className,
   size,
   lineBeside,
   ...props
 }: ComponentProps<typeof Button> & {
+  /** Its action is on its way to the Host. */
+  busy?: boolean;
   /**
    * The id of a line beside it that says it waits, such as a WaitingBeside or a field's note, in
    * place of its own: an icon button's, or one too narrow for the words.
@@ -164,25 +199,35 @@ export function HostButton({
 }) {
   const own = useHostWait();
   const waits = own.waits;
+  const spinning = useSpinnerDue(busy);
   const describedBy = waits ? (lineBeside ?? own.lineId) : undefined;
   const face = size?.startsWith("icon") ? (
-    <WaitingIcon waits={waits} lineId={lineBeside ? undefined : own.lineId}>
+    <WaitingIcon
+      waits={waits}
+      lineId={lineBeside ? undefined : own.lineId}
+      spinning={spinning}
+    >
       {children}
     </WaitingIcon>
   ) : lineBeside ? (
-    children
+    <span className="relative inline-flex items-center gap-2">
+      {spinning ? <BusyMark className="absolute right-full mr-2" /> : null}
+      {children}
+    </span>
   ) : (
-    <WaitingWords waits={waits} lineId={own.lineId}>
+    <WaitingWords waits={waits} lineId={own.lineId} spinning={spinning}>
       {children}
     </WaitingWords>
   );
-  // A button that says it in its own box keeps room for the words from the start (1.6, rule 3).
-  const room = !size?.startsWith("icon") && !lineBeside && WAITING_WORDS_ROOM;
+  // A button that says it in its own box keeps room for the words from the start (1.6, rule 3);
+  // one whose line is beside it keeps room for the Spinner before its words (3.4).
+  const room = !size?.startsWith("icon") && (lineBeside ? BUSY_ROOM : WAITING_WORDS_ROOM);
   return (
     <Button
       {...props}
       size={size}
-      disabled={disabled || waits}
+      disabled={disabled || busy || waits}
+      aria-busy={busy || undefined}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
       className={cn("relative", room, className)}
     >
@@ -289,25 +334,57 @@ export function WaitingAtLabel({ waits, lineId }: { waits: boolean; lineId: stri
 
 /**
  * A confirmation's answer that is a request to the Host, such as Delete or Finish (ticket 215):
- * off while the Host can't be reached, saying so in its own box.
+ * off while the Host can't be reached, saying so in its own box. While it is on its way (`busy`)
+ * it is off at once, and after a second a Spinner shows beside its words (3.4, ticket 480).
  */
 export function HostDialogAction({
+  disabled,
+  busy = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof AlertDialogAction> & {
+  /** Its request is on its way to the Host. */
+  busy?: boolean;
+}) {
+  const { waits, lineId, describedBy } = useHostWait();
+  const spinning = useSpinnerDue(busy);
+  return (
+    <AlertDialogAction
+      {...props}
+      disabled={disabled || busy || waits}
+      aria-busy={busy || undefined}
+      aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
+      className={cn(WAITING_WORDS_ROOM, className)}
+    >
+      <WaitingWords waits={waits} lineId={lineId} spinning={spinning}>
+        {children}
+      </WaitingWords>
+    </AlertDialogAction>
+  );
+}
+
+/**
+ * A Combobox's trigger whose pick needs the Host (ticket 254): off while it can't be reached,
+ * saying "Waits for the Host" under its value in its own box, as `HostSelectTrigger` does.
+ */
+export function HostComboboxTrigger({
   disabled,
   className,
   children,
   ...props
-}: ComponentProps<typeof AlertDialogAction>) {
+}: ComponentProps<typeof ComboboxTrigger>) {
   const { waits, lineId, describedBy } = useHostWait();
   return (
-    <AlertDialogAction
+    <ComboboxTrigger
       {...props}
       disabled={disabled || waits}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
-      className={cn(WAITING_WORDS_ROOM, className)}
+      className={cn("relative", className)}
     >
-      <WaitingWords waits={waits} lineId={lineId}>
+      <WaitingWords waits={waits} lineId={lineId} start>
         {children}
       </WaitingWords>
-    </AlertDialogAction>
+    </ComboboxTrigger>
   );
 }
