@@ -280,18 +280,17 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
         What the Workspace folder hasn't committed. Save to a branch keeps all of it on a
         new rescue branch and leaves the folder as it is.
       </p>
-      <div data-well className="max-h-64 overflow-y-auto rounded-lg bg-shade-inset py-1">
-        <ul aria-label="Changed files">
-          {files.map((file) => (
-            <li key={file.path} className="flex h-8 items-center gap-2 px-3">
-              <span className="min-w-0 flex-1 truncate font-mono text-sm">
-                {file.path}
-              </span>
-              <Badge variant="outline">{STATUS_WORDS[file.status]}</Badge>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <ul
+        aria-label="Changed files"
+        className="max-h-64 overflow-y-auto rounded-lg bg-shade-inset py-1"
+      >
+        {files.map((file) => (
+          <li key={file.path} className="flex h-8 items-center gap-2 px-3">
+            <span className="min-w-0 flex-1 truncate font-mono text-sm">{file.path}</span>
+            <Badge variant="outline">{STATUS_WORDS[file.status]}</Badge>
+          </li>
+        ))}
+      </ul>
       {branch ? (
         // It fades in at the Button's place and keeps its height, so nothing under it moves.
         <p

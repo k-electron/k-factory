@@ -177,11 +177,9 @@ test("with changed files and three conversations, Unsaved work leads and Save to
   // The files in a well of fixed height that scrolls inside.
   const files = work.getByRole("list", { name: "Changed files" });
   await expect(files.getByRole("listitem")).toHaveCount(25);
-  const scrolls = await files.evaluate((el) => {
-    const well = el.closest("[data-well]") ?? el;
-    return well.scrollHeight > well.clientHeight;
-  });
-  expect(scrolls).toBe(true);
+  expect(await files.evaluate((well) => well.scrollHeight > well.clientHeight)).toBe(
+    true,
+  );
   await expect(work.getByRole("button", { name: "Save to a branch" })).toBeInViewport({
     ratio: 1,
   });
