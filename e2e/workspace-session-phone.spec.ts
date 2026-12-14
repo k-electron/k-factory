@@ -33,11 +33,14 @@ test("Skills setup's Session has its terminal page at its own address, and Back 
   await page.goto(`${h.base}/s/${sessionId}`);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Skills setup");
-  await expect(page.getByText("alpha · opus")).toBeVisible();
+  // Its Workspace under the title; the model is in the context meter's details (ticket 262).
+  await expect(
+    page.locator("[data-slot=topbar]").getByText("alpha", { exact: true }),
+  ).toBeVisible();
   await showTerminal(page);
   await expect(page.locator(".xterm-rows")).toContainText("/setup-matt-pocock-skills");
 
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
 });

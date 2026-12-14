@@ -138,9 +138,7 @@ test("a tap outside closes More and changes nothing, and the page answers taps a
   await page.goto(`${h.base}/s/${session}`);
   // The TopBar's arrow lies outside the menu: a tap there only closes it (Storyboard 11, step 2).
   // Measured first, since the open menu hides the page under it from the accessibility tree.
-  const arrow = await page
-    .getByRole("button", { name: "Back", exact: true })
-    .boundingBox();
+  const arrow = await page.getByRole("button", { name: "Up", exact: true }).boundingBox();
   if (!arrow) throw new Error("the TopBar's arrow has no box");
   await more(page).click();
   await expect(page.getByRole("menu")).toBeVisible();

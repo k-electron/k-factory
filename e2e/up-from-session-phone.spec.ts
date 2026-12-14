@@ -32,7 +32,7 @@ test.afterEach(async () => {
 });
 
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
-const up = (page: Page) => page.getByRole("button", { name: "Back", exact: true });
+const up = (page: Page) => page.getByRole("button", { name: "Up", exact: true });
 const sheet = (page: Page) => page.getByRole("dialog");
 
 /** A Workspace with the Idea "Dark mode" at Grill, its Session open, and where each lives. */

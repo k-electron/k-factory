@@ -20,7 +20,11 @@ import { HostNotice } from "./HostNotice";
  *
  * Its lower edge is a gradient hairline (ticket 244, design language 3.12). With `live`, a
  * running Session's page, a light in the Live colour travels along it. With `attention`, a
- * Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453).
+ * Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453); `lead` and
+ * `mark` put the rest of the chip's face around it, its Flow's dot and its Live dot (ticket 262).
+ *
+ * Its arrow is Up, to the place's parent (design language 3.1), on every page: the phone's Back
+ * is another thing. The title wraps onto a second line rather than being cut to a word.
  */
 export function TopBar({
   title,
@@ -31,6 +35,8 @@ export function TopBar({
   idea,
   live,
   attention,
+  lead,
+  mark,
 }: {
   title: string;
   subtitle?: string;
@@ -43,31 +49,35 @@ export function TopBar({
   live?: boolean;
   /** What this page's Session needs from the Owner, marked at the title's end. */
   attention?: SessionAttention | null;
+  /** Before the title: the Idea's Flow dot, as on its chip. */
+  lead?: ReactNode;
+  /** After the title and its attention icon: the chip's Live dot. */
+  mark?: ReactNode;
 }) {
   return (
     <header
       data-slot="topbar"
-      className="decor-hairline relative flex h-14 shrink-0 items-center gap-2 border-b px-2 pt-[env(safe-area-inset-top)]"
+      className="decor-hairline relative flex min-h-14 shrink-0 items-center gap-2 border-b px-2 pt-[env(safe-area-inset-top)]"
     >
       {onBack ? (
-        <Button variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
+        <Button variant="ghost" size="icon" aria-label="Up" onClick={onBack}>
           <ArrowLeft />
         </Button>
       ) : (
         <div className="w-2" />
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 py-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <h1 className="min-w-0 truncate font-semibold leading-tight tracking-title">
+          {lead}
+          {/* Up to two lines, then cut: a name is never cut to a word (ticket 262). */}
+          <h1 className="min-w-0 font-semibold leading-tight tracking-title">
             {/* Sized to its words, so an Idea's name landing here scales rather than stretches. */}
-            <span
-              data-lands-idea={idea}
-              className="inline-block max-w-full truncate align-top"
-            >
+            <span data-lands-idea={idea} className="line-clamp-2 max-w-full break-words">
               {title}
             </span>
           </h1>
           {attention ? <AttentionMark attention={attention} /> : null}
+          {mark}
         </div>
         {subtitle ? (
           <p className="truncate text-muted-foreground text-xs leading-tight">

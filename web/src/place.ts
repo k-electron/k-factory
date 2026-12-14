@@ -31,7 +31,7 @@ export function pickerValueOf(idea: Idea): string {
 }
 
 /** Whether the Idea waits in the Idea queue: it has no Stage and isn't Done. */
-export function isQueued(idea: Idea): boolean {
+export function isQueued(idea: Pick<Idea, "stageId" | "doneAt">): boolean {
   return idea.stageId === null && idea.doneAt === null;
 }
 
@@ -44,6 +44,34 @@ export function placeLabel(
   if (done) return "Done";
   if (stageId === null) return "Idea queue";
   return stages.find((s) => s.id === stageId)?.name ?? "A removed Stage";
+}
+
+/**
+ * Where an Idea is and whose it is, as its sheet's header and its Session's TopBar both say it
+ * (ticket 262), so the thread reads the same: "Review stage · alpha", "In the Idea queue · alpha"
+ * or "Done · alpha".
+ */
+export function ideaWhere(
+  stages: readonly Stage[],
+  idea: Pick<Idea, "stageId" | "doneAt">,
+  workspaceName: string,
+): string {
+  const stage = stages.find((each) => each.id === idea.stageId);
+  const where =
+    idea.doneAt !== null ? "Done" : stage ? `${stage.name} stage` : "In the Idea queue";
+  return `${where} · ${workspaceName}`;
+}
+
+/**
+ * The Flow an Idea's chip shows, its dot and its sheet's wash: none while it waits in the Idea
+ * queue or is Done (ticket 243), and none if its Flow has gone.
+ */
+export function ideaFlow<F extends { id: string }>(
+  idea: Pick<Idea, "stageId" | "doneAt" | "flowId">,
+  flows: readonly F[],
+): F | undefined {
+  if (isQueued(idea) || idea.doneAt !== null) return undefined;
+  return flows.find((each) => each.id === idea.flowId);
 }
 
 /** A stop read aloud while a chip is dragged (#97): a Stage's name, Done, or the Idea queue. */

@@ -68,7 +68,7 @@ test("the Device reopens Settings on the tab last picked, and a link naming a ta
   await tab(page, "k-factory").click();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
   // Up leaves Settings in one step, past its own tab steps.
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/`);
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
