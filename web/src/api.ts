@@ -6,6 +6,7 @@ import type {
   FolderListing,
   Idea,
   MoveResponse,
+  NotAppliedField,
   OpenSessionRequest,
   OpenSessionResponse,
   RecoverView,
@@ -69,9 +70,12 @@ export const api = {
   renameWorkspace: (id: string, name: string) =>
     request<void>("PATCH", `/api/workspaces/${id}`, { name }),
   deleteWorkspace: (id: string) => request<void>("DELETE", `/api/workspaces/${id}`),
-  /** Clears an Idea's notes about board changes a sync didn't apply (#89). */
-  dismissNotApplied: (ideaId: string) =>
+  /** Keeps GitHub's value for every board change a sync didn't apply (#89, ticket 363). */
+  keepGitHubs: (ideaId: string) =>
     request<void>("DELETE", `/api/ideas/${ideaId}/not-applied`),
+  /** Settles one field's board change a sync didn't apply, as its Use mine does (ticket 363). */
+  clearNotApplied: (ideaId: string, field: NotAppliedField) =>
+    request<void>("DELETE", `/api/ideas/${ideaId}/not-applied/${field}`),
   /** Reads the Workspace's Issues back from GitHub onto the board (#88). */
   syncWorkspace: (id: string) => request<void>("POST", `/api/workspaces/${id}/sync`),
   setOverrides: (workspaceId: string, stageId: string, overrides: LaunchOverrides) =>

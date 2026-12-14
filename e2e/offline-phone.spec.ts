@@ -92,7 +92,7 @@ test("a notes edit that GitHub overruled says so, with the board's text, until d
     "Your notes edit wasn't applied: the Issue's body changed on GitHub first",
   );
   await expect(note).toContainText("Use the OS setting");
-  await note.getByRole("button", { name: "Dismiss" }).click();
+  await note.getByRole("button", { name: "Keep GitHub's" }).click();
   await expect(note).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(chip).not.toHaveAccessibleDescription(/A change wasn't applied/);
