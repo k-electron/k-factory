@@ -31,7 +31,7 @@ test("a conversation that couldn't be found says so, on the page and in the Hist
   await expect(page.getByText(notice)).toBeVisible();
 
   // Up from the Session opens its Idea's sheet (ticket 400).
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history.getByRole("listitem").last()).toContainText(notice);
 });
@@ -65,7 +65,7 @@ test("one notice at a time: a Session that exited says so, and its lost conversa
   await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
 
   // Nothing is lost: the Idea's History still says the conversation couldn't be found.
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Up", exact: true }).click();
   const history = page.getByRole("region", { name: "History" });
   await expect(history).toContainText(NOT_FOUND);
 });

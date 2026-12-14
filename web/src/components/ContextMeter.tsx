@@ -4,23 +4,67 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { ContextReading, PlanUsage } from "../../../src/shared/api.ts";
 import { ago } from "../ago";
-import { CONTEXT_LINES, contextFill, contextValueText, contextWords } from "../meters";
+import {
+  CONTEXT_LINES,
+  contextFill,
+  contextValueText,
+  contextWords,
+  fullerWindow,
+  PLAN_LINES,
+} from "../meters";
 import { LEVEL_TEXT, levelOf, Meter, MeterPopover, meterNumber } from "./Meter";
-import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
+import { PlanMeter, PlanUsageDetail, usePlanNow } from "./PlanMeter";
 
 const TOKENS = new Intl.NumberFormat("en-US");
 
 /**
+ * A Session's meters in its TopBar: context fill, and the plan's usage beside it once it passes
+ * its first line, short (ticket 168). On a phone, while both show, context fill goes short too,
+ * its icon and number, so the Idea's name keeps at least half the bar (ticket 262).
+ */
+export function SessionMeters({
+  reading,
+  plan,
+  model,
+  phone,
+}: {
+  reading: ContextReading | null;
+  plan: PlanUsage;
+  model: string | undefined;
+  phone: boolean;
+}) {
+  const shown = fullerWindow(usePlanNow(plan));
+  const planShows =
+    !!shown && Math.round(shown.window.usedPercentage) >= PLAN_LINES.attention;
+  return (
+    <>
+      <ContextMeter
+        reading={reading}
+        plan={plan}
+        model={model}
+        compact={phone && planShows}
+      />
+      <PlanMeter plan={plan} from={PLAN_LINES.attention} compact />
+    </>
+  );
+}
+
+/**
  * A Session's context fill in its TopBar (ticket 167), in the terminal and the Reading view
  * alike. A tap opens the detail: the tokens against the whole window, how old the reading is,
- * and the plan's usage.
+ * the Session's model (ticket 262) and the plan's usage.
  */
 export function ContextMeter({
   reading,
   plan,
+  model,
+  compact = false,
 }: {
   reading: ContextReading | null;
   plan: PlanUsage;
+  model?: string;
+  /** Its icon and number only, beside the plan's meter in a phone's TopBar. */
+  compact?: boolean;
 }) {
   const fill = contextFill(reading);
   const words = contextWords(fill);
@@ -31,10 +75,12 @@ export function ContextMeter({
       value={fill}
       lines={CONTEXT_LINES}
       valueText={contextValueText(fill)}
+      compact={compact}
     >
       <PopoverHeader>
         <PopoverTitle>Context fill</PopoverTitle>
       </PopoverHeader>
+      {model ? <p className="text-muted-foreground">Model: {model}</p> : null}
       {reading ? (
         <div className="grid gap-1.5">
           <Meter
