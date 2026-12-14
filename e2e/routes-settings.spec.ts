@@ -61,6 +61,15 @@ async function offersAt(page: Page, wsId: string, stageName: string) {
     .getByRole("button");
 }
 
+/** The Routes past the first two, which lead the open sheet's Move to (ticket 254). */
+async function listedRoutes(page: Page) {
+  await page
+    .getByRole("dialog")
+    .getByRole("combobox", { name: "Move to: moves the Idea" })
+    .click();
+  return page.getByRole("group", { name: /^Routes from/ }).getByRole("option");
+}
+
 test("removing a Route in Settings takes it off the Idea, and adding it back brings it back", async ({
   page,
 }) => {
@@ -104,9 +113,9 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   await expect(await offersAt(page, wsId, "Review")).toHaveText([
     "Needs work → Spec",
     "Merged → Retro",
-    // The other "Changes requested" is now the only one, so it's offered (#100).
-    "Changes requested → Implement",
   ]);
+  // The other "Changes requested" is now the only one, so it's offered (#100), in Move to.
+  await expect(await listedRoutes(page)).toHaveText([/^Changes requested → Implement/]);
 });
 
 test("a Route to Done with no name offers Finish", async ({ page }) => {
@@ -119,9 +128,11 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
   await expect(await offersAt(page, wsId, "Grill")).toHaveText([
     "Move to Spec",
     "Needs a prototype → Prototype",
-    "Too big: chart a map → Chart",
-    "Small: build it now → Implement",
-    "Finish",
+  ]);
+  await expect(await listedRoutes(page)).toHaveText([
+    /^Too big: chart a map → Chart/,
+    /^Small: build it now → Implement/,
+    /^Finish/,
   ]);
 });
 

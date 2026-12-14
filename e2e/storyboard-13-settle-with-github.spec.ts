@@ -29,6 +29,10 @@ walkStoryboard({
     const issue = Number(
       (await h.state()).ideas.find((each) => each.id === dark)?.issue?.slice(1),
     );
+    // Nothing on its way to GitHub first: a sync still reading when the notes change queues
+    // its own write of them, which would run once GitHub is back, before the sync below reads,
+    // and leave nothing to settle.
+    await h.api("POST", `/api/workspaces/${alpha}/sync`);
     // GitHub out of reach while the board's notes change, and the Issue's body meanwhile.
     writeFileSync(join(h.project, "gh-silent"), "");
     await h.api("PATCH", `/api/ideas/${dark}`, { notes: "Follow the system setting" });

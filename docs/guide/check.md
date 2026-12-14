@@ -20,6 +20,13 @@ Your Workspaces follow. A card whose Sessions need you leads with it in words, s
 queue and how many are on the Pipeline, and a small line for each Flow with work on it. Tap a
 card to open its board.
 
+Under the counts, a card says what moved since you last looked at that Workspace on this phone
+or computer, such as **Since you last looked: 2 Moves, 1 Session Exited**. It counts Ideas that
+moved or went to Done, and Sessions that started, Exited or Stopped. Looking at the Workspace's
+board counts as looking too. When the line shows, the dots of the Ideas that moved slide from
+where they were to where they are now. When nothing has moved, or it's your first visit on this
+device, there's no line.
+
 ## Read a Workspace's board
 
 <img alt="A Workspace's board on a phone: the Idea queue, the Grill tab saying 1 Waiting, then the Grill Flow's Metro line with an Idea at Grill waiting for you, one at Spec and one at Build" src="../screenshots/board-light.png" width="300">

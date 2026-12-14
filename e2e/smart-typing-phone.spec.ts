@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly } from "./engines.ts";
 import { openGrillSession } from "./session.ts";
 
 /** Safari on an iPhone: Smart typing is offered only there. */
@@ -108,8 +109,12 @@ test.describe("on an iPhone", () => {
   });
 });
 
-test("a phone that isn't an iPhone has no Smart typing switch", async ({ page }) => {
-  await openGrillSession(h, page);
-  await expect(page.getByRole("button", { name: "Enter" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Smart typing" })).toHaveCount(0);
-});
+test(
+  "a phone that isn't an iPhone has no Smart typing switch",
+  chromiumOnly("it is about a phone that isn't an iPhone"),
+  async ({ page }) => {
+    await openGrillSession(h, page);
+    await expect(page.getByRole("button", { name: "Enter" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Smart typing" })).toHaveCount(0);
+  },
+);

@@ -15,9 +15,20 @@ import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import { needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
-import { pressHandlers, stagger, useFirstDraw, usePresence } from "../decoration";
+import {
+  pressHandlers,
+  STAGGER_STEP_MS,
+  STAGGER_STEPS,
+  stagger,
+  useFirstDraw,
+  usePresence,
+} from "../decoration";
+import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
+import { motionToken, reducedMotion } from "../motion";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
+import { settingsTabToOpen } from "../settingsTab";
+import { sinceLook, sinceWords, thenState } from "../sinceLook";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
@@ -28,6 +39,7 @@ import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
 import { TopBar } from "./TopBar";
+import { UpdateFailedNotice, useFailedUpdate } from "./UpdateFailedNotice";
 
 export function HomePage({ state }: { state: AppState }) {
   // The New Workspace Dialog is a step the phone's Back undoes (ticket 402, Storyboard 14).
@@ -46,6 +58,35 @@ export function HomePage({ state }: { state: AppState }) {
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
   const needs = needsYouRows(state);
+  // What moved in each Workspace since this Device last showed it (ticket 350): counted on each
+  // visit's first draw against the looks as Home found them, and held for the visit, so a line
+  // never appears, grows or goes while the Owner watches (design language 1.6, rule 3). Home
+  // then keeps the looks up to what it shows.
+  const visit = useVisit();
+  const looks = useLooksOfVisit(visit);
+  const workspaceIds = state.workspaces.map((workspace) => workspace.id);
+  useKeepLook(state, workspaceIds, visit);
+  const since = useOncePerVisit(
+    visit,
+    () =>
+      new Map(
+        workspaceIds.map((id) => [id, sinceWords(sinceLook(state, id, looks[id]))]),
+      ),
+  );
+  // Where each Idea that Moved since stood, for the picture to glide it from once the card has
+  // risen in; a picture reads it on its first draw only.
+  const seenOf = (workspaceId: string) => {
+    const seen = thenState(state, workspaceId, looks[workspaceId]);
+    return seen === state ? undefined : seen;
+  };
+  const glideAfter = (index: number) =>
+    firstDraw && !reducedMotion()
+      ? motionToken("reveal").duration +
+        Math.min(index + 1, STAGGER_STEPS - 1) * STAGGER_STEP_MS
+      : 0;
+  // A failed Update shows here until a good one, and outranks Limited, which goes by itself
+  // (ticket 176, design language 3.2).
+  const failedUpdate = useFailedUpdate();
   const openWorkspace = (workspaceId: string) =>
     navigate({ page: "workspace", workspaceId });
   // A new Workspace opens its page once the state has it (ticket 200), so the page can offer
@@ -68,7 +109,12 @@ export function HomePage({ state }: { state: AppState }) {
       <TopBar
         title="k-factory"
         subtitle="Workspaces"
-        notice={<LimitedNotice plan={state.plan} />}
+        notice={
+          <>
+            <UpdateFailedNotice failed={failedUpdate} />
+            <LimitedNotice plan={state.plan} outranked={failedUpdate !== null} />
+          </>
+        }
         actions={
           <>
             <PlanMeter plan={state.plan} />
@@ -86,7 +132,7 @@ export function HomePage({ state }: { state: AppState }) {
               variant="ghost"
               size="icon"
               aria-label="Settings"
-              onClick={() => navigate({ page: "settings" })}
+              onClick={() => navigate({ page: "settings", tab: settingsTabToOpen() })}
             >
               <Settings />
             </Button>
@@ -189,12 +235,20 @@ export function HomePage({ state }: { state: AppState }) {
                           {inIdeaQueue} in the Idea queue ·{" "}
                           {ideas.length - inIdeaQueue - done} on the Pipeline
                         </CardDescription>
+                        <SinceLastLooked words={since.get(workspace.id) ?? null} />
                       </CardHeader>
                       {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
                         Missing Workspace has only its Badge and words. */}
                       {workspace.missing ? null : (
                         <div className="mt-1 px-4">
-                          <PipelinePicture state={state} workspaceId={workspace.id} />
+                          {/* A new visit draws the picture afresh, from what was seen. */}
+                          <PipelinePicture
+                            key={visit}
+                            state={state}
+                            workspaceId={workspace.id}
+                            seen={seenOf(workspace.id)}
+                            glideAfter={glideAfter(index)}
+                          />
                         </div>
                       )}
                     </ButtonCard>
@@ -216,5 +270,15 @@ export function HomePage({ state }: { state: AppState }) {
         onCreated={setCreated}
       />
     </div>
+  );
+}
+
+/** What moved since the last look, under a card's counts, in the Caption style (ticket 350, 1.2, 3.8). */
+function SinceLastLooked({ words }: { words: string | null }) {
+  if (words === null) return null;
+  return (
+    <CardDescription data-slot="since-last-look" className="text-xs">
+      {words}
+    </CardDescription>
   );
 }

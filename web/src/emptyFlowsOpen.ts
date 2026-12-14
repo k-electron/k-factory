@@ -3,31 +3,13 @@
  * starts folded, and this Device keeps the Workspaces where the Owner opened it (design language
  * 3.9), so a reload opens it again.
  */
-import { deviceValue, useDeviceValue } from "./deviceStorage.ts";
+import { workspaceFold } from "./workspaceFold.ts";
 
-const open = deviceValue<readonly string[]>({
-  name: "empty-flows-open",
-  version: 1,
-  empty: [],
-  read: (value) =>
-    Array.isArray(value) ? value.filter((id) => typeof id === "string") : undefined,
-  write: (value) => (value.length === 0 ? undefined : [...value]),
-});
+const fold = workspaceFold("empty-flows-open");
 
 /** Whether the Workspace's empty Flows are open, drawn again as it changes. */
-export function useEmptyFlowsOpen(workspaceId: string): boolean {
-  return useDeviceValue(open, (all) => all.includes(workspaceId));
-}
-
+export const useEmptyFlowsOpen = fold.useOpen;
 /** Opens or folds the Workspace's empty Flows. */
-export function setEmptyFlowsOpen(workspaceId: string, isOpen: boolean): void {
-  const others = open.get().filter((id) => id !== workspaceId);
-  open.set(isOpen ? [...others, workspaceId] : others);
-}
-
+export const setEmptyFlowsOpen = fold.setOpen;
 /** Forgets the Workspaces that have gone. */
-export function forgetEmptyFlowsOpenOfMissing(workspaces: ReadonlySet<string>): void {
-  const all = open.get();
-  const kept = all.filter((id) => workspaces.has(id));
-  if (kept.length !== all.length) open.set(kept);
-}
+export const forgetEmptyFlowsOpenOfMissing = fold.forgetMissing;

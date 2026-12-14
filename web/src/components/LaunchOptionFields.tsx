@@ -47,9 +47,10 @@ type Props = {
 );
 
 /**
- * The three Launch options as Selects, in a row. Given `inherited`, it edits a Workspace's
- * Overrides: each Select also offers the global value, shown in its label, and choosing it
- * unsets the option.
+ * The three Launch options as Selects, stacked one a row on a phone, each its label above, so no
+ * value is cut, and side by side from 768 px (ticket 357). Given `inherited`, it edits a
+ * Workspace's Overrides: each Select also offers the Pipeline's value first, "Pipeline (opus)",
+ * and choosing it unsets the option.
  */
 export function LaunchOptionFields(props: Props) {
   const { idPrefix, value } = props;
@@ -63,11 +64,11 @@ export function LaunchOptionFields(props: Props) {
     props.onChange(choice === INHERIT ? rest : { ...rest, [option]: choice }, option);
   };
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid gap-2 md:grid-cols-3">
       {LAUNCH_OPTION_NAMES.map((option) => {
-        const global =
+        const pipeline =
           props.inherited !== undefined
-            ? `Global (${props.inherited[option]})`
+            ? `Pipeline (${props.inherited[option]})`
             : undefined;
         return (
           <Field key={option}>
@@ -84,13 +85,13 @@ export function LaunchOptionFields(props: Props) {
                   }
                 >
                   <Trigger id={`${idPrefix}-${option}`} className="w-full">
-                    <SelectValue>{value[option] ?? global}</SelectValue>
+                    <SelectValue>{value[option] ?? pipeline}</SelectValue>
                   </Trigger>
                 </Callout>
               }
             >
-              {global !== undefined ? (
-                <SelectItem value={INHERIT}>{global}</SelectItem>
+              {pipeline !== undefined ? (
+                <SelectItem value={INHERIT}>{pipeline}</SelectItem>
               ) : null}
               {LAUNCH_CHOICES[option].map((choice) => (
                 <SelectItem key={choice} value={choice}>

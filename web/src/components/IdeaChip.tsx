@@ -50,7 +50,7 @@ const CHIP =
 
 /**
  * One Idea on the Metro line (#95): a dot in its Flow's colour, its title, and a dot while its
- * Session runs. Tapping it opens the Idea's sheet, where its Routes and the Stage picker are.
+ * Session runs. Tapping it opens the Idea's sheet, where its Routes and Move to are.
  * The chip itself is what is dragged (#96): pressed and moved with a mouse, or held a moment on
  * a phone, so a quick swipe still scrolls. Nothing else on the chip asks for room: no menu, no
  * handle. Its name is the title; its Flow, Running, and how it stands with GitHub are its
