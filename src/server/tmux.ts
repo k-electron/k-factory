@@ -11,6 +11,7 @@ import type {
   ExitStatus,
   SessionAttention,
   SessionState,
+  SessionTurn,
   TerminalSize,
 } from "../shared/api.ts";
 import { type PlanReading, readStatus } from "./meters.ts";
@@ -26,6 +27,12 @@ const PREFIX = "kf-";
  * (`claude-launch.ts`) while it has stopped partway through a turn for the Owner.
  */
 export const WAITING_OPTION = "@kf-waiting";
+/**
+ * The tmux pane option a Session's turn is marked by (#354, ADR 0059): 1 while Claude Code works
+ * on a turn, 0 once the turn is the Owner's. A pane without it was launched before turns were
+ * marked.
+ */
+export const WORKING_OPTION = "@kf-working";
 /**
  * The pane options a Session's `SessionStart` hook sets: the conversation its Claude Code is
  * on, and that conversation's transcript file, empty when Claude Code named none (#141).
@@ -146,6 +153,8 @@ export type HeldSessionState = Exclude<SessionState, "stopped">;
 export interface HeldSession {
   state: HeldSessionState;
   attention: SessionAttention | null;
+  /** Whose turn it is, while it runs (#354); null once Exited. */
+  turn: SessionTurn | null;
   conversation: string;
   /** The transcript file of that conversation, unchecked and "" before any report (#152). */
   transcript: string;
@@ -341,6 +350,7 @@ export class TmuxDriver {
       held.set(id, {
         state,
         attention,
+        turn: null,
         conversation,
         transcript: transcript.join(" "),
         exit,
