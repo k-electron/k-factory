@@ -76,6 +76,13 @@ test("a change that wasn't applied is named on the board's GitHub line, and its 
 
   const link = line.getByRole("link", { name: "Dark mode" });
   await expect(link).toBeInViewport();
+  // A link reads as one without a hover, which a phone has none of.
+  expect(
+    await link.evaluate(
+      (element) =>
+        getComputedStyle(element.firstElementChild ?? element).textDecorationLine,
+    ),
+  ).toContain("underline");
   // A control the Owner taps, so a thumb's target on a phone (design language 1.4).
   expect(tapLength((await link.boundingBox())?.height)).toBeGreaterThanOrEqual(
     TAP_TARGET,
