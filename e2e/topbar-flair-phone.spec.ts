@@ -11,7 +11,7 @@ import {
   setPageHidden,
   shiftDuring,
 } from "./motion.ts";
-import { openGrillSession, untilGrillPromptShows } from "./session.ts";
+import { openGrillSession, startWork, untilGrillPromptShows } from "./session.ts";
 
 /**
  * Ticket 244 (spec 238, ADR 0046): every TopBar's lower edge is a gradient hairline, from the
@@ -85,7 +85,10 @@ async function workspace(): Promise<string> {
     .body.id;
 }
 
-/** A Session of the fake Claude Code at Grill for a new Idea on the Workspace, ready for keys. */
+/**
+ * A Session of the fake Claude Code at Grill for a new Idea on the Workspace, Working on a turn
+ * (#354) and ready for keys.
+ */
 async function runningSession(title = "Alpha") {
   const ws = await workspace();
   const grill = (await h.state()).flows.find((flow) => flow.name === "Grill");
@@ -102,6 +105,7 @@ async function runningSession(title = "Alpha") {
   );
   if (!moved.body.sessionId) throw new Error(`${title} opened no Session`);
   await untilGrillPromptShows(h, moved.body.sessionId);
+  await startWork(h, moved.body.sessionId);
   return { ws, idea, session: moved.body.sessionId };
 }
 
@@ -147,10 +151,11 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("a running Session's light travels, fades out while it waits and comes back as it runs, and the terminal keeps its size", async ({
+test("a Working Session's light travels, fades out while it waits and comes back as it works, and the terminal keeps its size", async ({
   page,
 }, testInfo) => {
   const sessionId = await openGrillSession(h, page);
+  await startWork(h, sessionId);
   await expect.poll(() => lights(page)).toHaveLength(1);
   const pane = await h.paneSize(sessionId);
   const bar = await topBar(page).boundingBox();
@@ -245,11 +250,14 @@ test("the light over a live terminal blocks no frame for long and shifts nothing
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
+  await startWork(h, sessionId);
   await expect.poll(() => lights(page)).toHaveLength(1);
   const blocked = await longestBlockDuring(page, async () => {
-    for (const line of ["one", "two", "three"]) {
-      await h.send(sessionId, line);
-      await expect(page.locator(".xterm-rows")).toContainText(`got: ${line}`);
+    // Typing redraws the terminal under the light, and keeps the turn at work.
+    const keys = page.locator(".xterm-helper-textarea");
+    for (const word of ["one", "two", "three"]) {
+      await keys.pressSequentially(` ${word}`);
+      await expect(page.locator(".xterm-rows")).toContainText(word);
     }
     await page.waitForTimeout(1500);
   });

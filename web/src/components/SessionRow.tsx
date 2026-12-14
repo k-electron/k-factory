@@ -17,6 +17,7 @@ import {
 import { useLatestReply } from "../latestReply";
 import { placeLabel } from "../place";
 import { followLink, navigate, routePath } from "../route";
+import { sessionLeads, turnWords } from "../turn";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { HostButton } from "./HostWait";
@@ -54,6 +55,7 @@ export function SessionRow({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <SessionBadges session={session} marks />
+        <TurnWords session={session} />
         <span className="min-w-0 max-w-full truncate">
           Session at {placeLabel(stages, session.stageId)} · {session.launch.model}
         </span>
@@ -104,8 +106,9 @@ export function SessionRow({
                 <Square />
               </HostButton>
             </Callout>
+            {/* The sheet's one default Button while Claude Code works or Waits (ticket 354). */}
             <Button
-              variant="outline"
+              variant={sessionLeads(session) ? "default" : "outline"}
               className="pointer-coarse:h-11"
               onClick={() => navigate(answerPlace(session), null, idea)}
             >
@@ -131,6 +134,27 @@ export function plainOf(text: string): string {
     )
     .filter((line) => line.trim() !== "")
     .join("\n");
+}
+
+/**
+ * "Working" or "Your turn" beside a running Session's badges (ticket 354). Both words' room is kept
+ * whichever shows, so the row never moves as they change.
+ */
+function TurnWords({ session }: { session: Session }) {
+  const words = turnWords(session);
+  if (words === null) return null;
+  return (
+    <span
+      data-slot="session-turn"
+      className={cn(
+        "inline-grid shrink-0 text-muted-foreground",
+        "before:invisible before:col-start-1 before:row-start-1 before:content-['Working']",
+        "after:invisible after:col-start-1 after:row-start-1 after:content-['Your_turn']",
+      )}
+    >
+      <span className="col-start-1 row-start-1">{words}</span>
+    </span>
+  );
 }
 
 /**
