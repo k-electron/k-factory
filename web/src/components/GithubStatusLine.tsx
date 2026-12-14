@@ -71,10 +71,10 @@ function OverruledWords({
       <Button
         asChild
         variant="link"
-        className="relative h-auto min-w-0 p-0 text-inherit text-xs underline pointer-coarse:-my-3.5 pointer-coarse:h-11"
+        className="relative h-auto min-w-0 p-0 text-inherit text-xs pointer-coarse:-my-3.5 pointer-coarse:h-11"
       >
         <a href={routePath(sheet)} onClick={followLink(sheet, FROM_BOARD)}>
-          <span className="truncate">{idea.title}</span>
+          <span className="truncate underline underline-offset-2">{idea.title}</span>
         </a>
       </Button>
     </span>
