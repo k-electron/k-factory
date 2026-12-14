@@ -7,6 +7,7 @@ import {
   Square,
   SquareTerminal,
   TriangleAlert,
+  Undo2,
 } from "lucide-react";
 import {
   type CSSProperties,
@@ -50,7 +51,7 @@ import { NOT_SYNCED_SHEET, notAppliedWords, unknownStageWords } from "../githubS
 import { useGlide } from "../glide";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
-import { continuedSession, flowStarts, moveOffers } from "../move";
+import { continuedSession, flowStarts, moveIdeaTo, moveOffers } from "../move";
 import { openSessionUnfolded } from "../openSessionFold";
 import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
 import { navigate, routePath } from "../route";
@@ -262,6 +263,13 @@ function IdeaDetails({
   const last = sessions[0];
   const moves = state.moves.filter((m) => m.ideaId === idea.id);
   const opens = state.sessionOpens.filter((o) => o.ideaId === idea.id);
+  // A Done Idea's way back: the Stage its Finish left (ticket 366, Storyboard 9 step 4).
+  const finishedFrom =
+    idea.doneAt === null
+      ? undefined
+      : moves.filter((move) => move.toDone).sort((a, b) => b.createdAt - a.createdAt)[0]
+          ?.fromStageId;
+  const backTo = state.stages.find((each) => each.id === finishedFrom);
   const childIdeas = state.ideas.filter((each) => each.parentId === idea.id);
   const parent = state.ideas.find((each) => each.id === idea.parentId);
   // At a Stage with no Session yet, the Idea's one next step is to open it (ticket 367).
@@ -388,6 +396,7 @@ function IdeaDetails({
             moving={moving}
             continuedAt={continuedAt}
             sessionFirst={sessionLeads(last) || firstSession}
+            backTo={backTo}
           />
         </Placed>
         {present.progress ? (
@@ -506,8 +515,11 @@ function IdeaMoves({
   moving,
   continuedAt,
   sessionFirst,
+  backTo,
 }: {
   rise: Rising;
+  /** A Done Idea's last Stage, which Move back returns it to, its sheet's one default. */
+  backTo?: AppState["stages"][number];
   idea: Idea;
   stages: AppState["stages"];
   flows: AppState["flows"];
@@ -535,8 +547,26 @@ function IdeaMoves({
   // From the Idea queue, the Flows to start on: picked from one list (ticket 253).
   const starts = locked ? [] : flowStarts(idea, flows);
   const childrenOpen = stillOpenWords(idea.children);
+  const back = moving.at("back");
   return (
     <FieldGroup className={rise.className} style={rise.style}>
+      {backTo ? (
+        // Undoing the Finish is the one thing a Done Idea's sheet is for (design language 3.3,
+        // Finished; ticket 366); Move to stays under it for any other Stage.
+        <Callout error={back.error}>
+          <HostButton
+            size="lg"
+            // A Session that leads keeps the sheet's one default (ticket 257).
+            variant={sessionFirst ? "outline" : "default"}
+            className="w-full"
+            busy={back.busy}
+            disabled={moving.busy}
+            onClick={() => back.attempt(moveIdeaTo(idea, backTo.id, confirmFinish))}
+          >
+            <Undo2 /> Move back to {backTo.name}
+          </HostButton>
+        </Callout>
+      ) : null}
       {locked ? (
         <Alert>
           <Lock />

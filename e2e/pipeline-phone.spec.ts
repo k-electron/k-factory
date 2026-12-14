@@ -155,7 +155,12 @@ test("at Retro the first offer is Finish", async ({ page }) => {
   await openIdea(page, "Retro");
   await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
   await answerFinish(page); // its Session still runs, so Finish asks first (#84)
-  await expect(page.getByRole("dialog")).toContainText("Done ·");
+  // The Finish closes the sheet, the chip in the opened Done fold (ticket 366).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Dark mode", exact: true }),
+  ).toBeVisible();
+  await expect.poll(async () => (await h.state()).ideas[0]?.doneAt).not.toBeNull();
 });
 
 test("an Idea's sheet deletes it, once the Owner confirms", async ({ page }) => {
