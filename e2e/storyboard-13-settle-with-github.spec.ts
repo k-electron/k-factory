@@ -6,12 +6,11 @@ import { walkStoryboard } from "./storyboard.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
- * The walk of Storyboard 13, Settle with GitHub (`docs/storyboards/13-settle-with-github.md`), as
- * built: on the board, the chip whose notes edit GitHub overruled (described "A change wasn't
- * applied"); its sheet, whose first Route stays its default while the note and its `Dismiss` sit
- * in the first screen, right under the Session row's place (ticket 454). One tap to the note. `Dismiss` takes the note away at once,
- * moving what is under it up, a layout shift (gap 363 folds it away), so the walk stops at the
- * sheet until 363 is done.
+ * The walk of Storyboard 13, Settle with GitHub (`docs/storyboards/13-settle-with-github.md`): on
+ * the board, the chip whose notes edit GitHub overruled (described "A change wasn't applied");
+ * its sheet, led by the note with both values and Keep GitHub's as its one default, the first
+ * Route outline meanwhile (ticket 363); and, once kept, the note folded away and the first Route
+ * the default again. Two taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -43,7 +42,7 @@ walkStoryboard({
     rmSync(join(h.project, "gh-silent"), { force: true });
     await h.api("POST", `/api/workspaces/${alpha}/sync`);
   },
-  budget: 1,
+  budget: 2,
   steps: [
     {
       name: "See that something wasn't applied",
@@ -54,8 +53,12 @@ walkStoryboard({
     {
       name: "Read what wasn't applied, and settle it",
       shows: { role: "heading", name: "Dark mode", level: 2 },
+      primary: { role: "button", name: "Keep GitHub's" },
+    },
+    {
+      name: "Settled",
+      shows: { role: "button", name: "Move to Tickets" },
       primary: { role: "button", name: "Move to Tickets" },
-      next: { role: "button", name: "Dismiss" },
     },
   ],
 });
