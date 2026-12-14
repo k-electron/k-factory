@@ -28,7 +28,8 @@ went away, after a restart for one.
    away and its conversation is kept. The page shows one notice at a time, the most urgent first: the
    Session's end, then a lost conversation, then Waiting's. The next shows once you deal with
    the one before.
-2. Tap **Carry on**. A new Session opens at the same Stage, with the same Launch options, in
+2. Tap **Carry on**, the page's one highlighted button: **Send** under the Reading view steps
+   back while Claude Code isn't running, since there is nothing to send to. A new Session opens at the same Stage, with the same Launch options, in
    the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
    typed in and not sent.
 3. Read it, edit it if you like, and send it. The old Session is **Closed**, so it carries on
