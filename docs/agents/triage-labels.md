@@ -16,9 +16,9 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Every label in use
 
-Beside the triage roles, these are the labels on k-electron/k-factory's issues. The roadmap
-dashboard and `docs/roadmap/order.txt` read them; `docs/agents/builders.md` says how they are
-set when an issue is filed or triaged.
+Beside the triage roles, these are the labels on k-electron/k-factory's issues;
+`docs/agents/builders.md` says how they are set when an issue is filed or triaged, and how
+`docs/roadmap/order.txt` orders them.
 
 ### Kind of work: `type:`, exactly one per issue
 
@@ -40,8 +40,8 @@ set when an issue is filed or triaged.
 | `type:chore`     | A one-off step, such as a check on the Host                      |
 
 The wayfinder skill's own labels (`wayfinder:map`, `wayfinder:grilling`, `wayfinder:research`,
-`wayfinder:prototype`, `wayfinder:task`) mark a map's decision tickets; the dashboard counts
-them as the matching type.
+`wayfinder:prototype`, `wayfinder:task`) mark a map's decision tickets, each counting as the
+matching type.
 
 ### Route: `size:`
 
@@ -62,15 +62,14 @@ and `track:motion` (transitions and movement).
 
 `wave:1` (red `main`, flakes, blockers, foundations), `wave:2` and `wave:3` (each builds on the
 one before), `wave:4` (last, or waits on the Owner). The order in `docs/roadmap/order.txt`
-comes first; waves are what the dashboard falls back to without it.
+comes first; waves only group work within it.
 
-### The handoff: `phase:` and `goal:handoff`
+### Phase: `phase:`
 
-- `goal:handoff` on exactly one issue: the handoff goal, the Owner developing k-factory with
-  k-factory.
-- `phase:pre-handoff`: comes before the handoff. Anything the goal waits on counts as before it
-  without the label.
-- `phase:post-handoff`: planned for after it, the Owner's roadmap. Mark it explicitly.
+- `phase:now`: what most makes k-factory a better AI-DLC orchestrator: the Idea, grill, spec,
+  tickets, build, review and retro flow, and Sessions.
+- `phase:next`: polish across the screens: elevation, motion, Storyboards and layout.
+- `phase:later`: WebKit bugs and flakes that don't block a merge.
 - `parked`: kept for later, out of the active order, until the Owner brings it back.
 
 ### Others
