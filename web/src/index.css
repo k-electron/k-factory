@@ -332,15 +332,20 @@
 /*
  * At rest the sheet carries no transform, and no layer of its own: WebKit maps a clip through a
  * transformed ancestor a 64th of a pixel short, cutting the edge of what it holds (Storyboards 2
- * and 3). It moves by transform only while it opens, closes or follows a finger.
+ * and 3). It moves by transform only while it opens, closes or follows a finger. "At rest" is
+ * once the open has finished (`data-rested`, issue 540): keyed on `data-open` alone, the rule
+ * held from the slide's second frame, so the sheet slid toward `none` with its layer dropped, and
+ * WebKit drew one frame of it about 450 px below where it was.
  */
-[data-slot="drawer-popup"][data-open]:not(
+[data-slot="drawer-popup"][data-rested]:not(
   [data-starting-style],
   [data-ending-style],
   [data-swiping]
 ) {
   transform: none;
   will-change: auto;
+  /* From the slide's end to none is no move at all, so no transition carries it. */
+  transition-property: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

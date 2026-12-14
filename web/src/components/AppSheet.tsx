@@ -23,6 +23,12 @@ import { useIsPhone } from "../hooks";
 const IsDrawer = React.createContext(false);
 
 /**
+ * Whether the phone's sheet has finished sliding up and rests open (issue 540). It drops its
+ * transform and its layer only then: index.css explains why it carries neither at rest.
+ */
+const Rested = React.createContext(false);
+
+/**
  * The app's Sheet (design language 2.1): on a phone a Drawer from the bottom, which a swipe down
  * closes just as Close does (ticket 404); on a wider screen a Sheet from the right. Its parts
  * below follow whichever it is.
@@ -37,11 +43,16 @@ export function AppSheet({
   children: React.ReactNode;
 }) {
   const phone = useIsPhone();
+  // Set once Base UI says the open has finished, and cleared as soon as the sheet is asked to
+  // close, so the next opening slides on its layer from the start.
+  const [rested, setRested] = React.useState(false);
+  if (!open && rested) setRested(false);
   return (
     <IsDrawer.Provider value={phone}>
       {phone ? (
         <Drawer
           open={open}
+          onOpenChangeComplete={setRested}
           onOpenChange={(next, details) => {
             // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
             // drawn outside it: a press in it is that layer's, and so is Escape while one is
@@ -56,7 +67,7 @@ export function AppSheet({
             onOpenChange(next);
           }}
         >
-          {children}
+          <Rested.Provider value={rested}>{children}</Rested.Provider>
         </Drawer>
       ) : (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -106,6 +117,7 @@ export function AppSheetContent({
   focusSheet?: boolean;
 }) {
   const drawer = React.useContext(IsDrawer);
+  const rested = React.useContext(Rested);
   const popup = React.useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
   if (drawer) {
@@ -114,6 +126,7 @@ export function AppSheetContent({
         ref={popup}
         className={className}
         initialFocus={focusSheet ? popup : true}
+        data-rested={rested ? "" : undefined}
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
