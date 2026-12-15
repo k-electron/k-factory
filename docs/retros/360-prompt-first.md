@@ -16,6 +16,10 @@
 - `pnpm <script>` in a worktree re-links the shared node_modules (pnpm's check before a script
   sees another project folder) and reruns node-pty's build. Its native build was untouched.
   Typechecks in worktrees now call `tsc` directly.
+- CI caught a race in the target test, once in six runs here too: the New Route target's words
+  were filled into the first list's Filter while that list was still closing, so the new list
+  never narrowed. The test now waits for the first Filter to go and the new one to take focus.
+  It was the test's fault: the Owner types into the list they have just opened.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
