@@ -7,7 +7,7 @@
 // no `timeout`.
 //
 //   node scripts/ci-browser-install.ts <seconds per try> <install command…>
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const [seconds, command, ...args] = process.argv.slice(2);
 const limit = Number(seconds);
@@ -18,6 +18,15 @@ if (command === undefined || !(limit > 0)) {
   process.exit(2);
 }
 const program: string = command;
+
+/**
+ * Stops a late try's apt-get (ticket 670). Playwright runs it as root under sudo, so the stop of
+ * the try's group can't reach it, and it would keep dpkg's lock through the next try. Only apt-get
+ * is stopped: a dpkg it started finishes its batch. Where sudo needs a password, it does nothing.
+ */
+function stopApt() {
+  spawnSync("sudo", ["-n", "pkill", "-KILL", "-x", "apt-get"], { stdio: "ignore" });
+}
 
 /**
  * Runs the install once, in a process group of its own so that a stop at the limit reaches what
@@ -45,6 +54,7 @@ function tryOnce(): Promise<number | "late"> {
 for (const attempt of [1, 2]) {
   const status = await tryOnce();
   if (status === 0) process.exit(0);
+  if (status === "late") stopApt();
   console.log(
     status === "late"
       ? `ci-browser-install: try ${attempt} ran past ${limit} s`
