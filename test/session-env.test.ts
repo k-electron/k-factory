@@ -7,7 +7,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
@@ -92,4 +92,15 @@ test("a tmux server an older Host started, with its K_FACTORY_ settings, hands n
   );
   const env = await commandEnv(await openSession());
   expect(hostOwn(env)).toEqual([]);
+});
+
+test("a command Claude runs finds nothing of k-factory's own checkout on its PATH (ticket 618)", async () => {
+  const checkout = resolve(".");
+  const env = await commandEnv(await openSession());
+  const path = (env.get("PATH") ?? "").split(":");
+  expect(
+    path.filter((dir) => dir === checkout || dir.startsWith(`${checkout}/`)),
+  ).toEqual([]);
+  // The rest of the PATH is kept, so the system's own programs are still found.
+  expect(path).toContain("/usr/bin");
 });
