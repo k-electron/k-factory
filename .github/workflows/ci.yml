@@ -251,7 +251,20 @@ jobs:
     needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Only to read this run's jobs, for the step below.
+    permissions:
+      contents: read
+      actions: read
     steps:
+      # Each job GitHub cancelled before any runner took it, named as the queue's, not the
+      # change's (ticket 608): a hosted macOS job can wait and be dropped with no step run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci-no-runner.sh
+          sparse-checkout-cone-mode: false
+      - run: scripts/ci-no-runner.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       # A job the plan skipped passes; the plan itself must have run. The iPhone's result is
       # shown, and warned about when it failed, but not counted (issue 565).
       - env:
