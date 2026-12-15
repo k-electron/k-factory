@@ -646,7 +646,8 @@ Every list, page and panel specifies:
 - **Long-press** means drag, nothing else. **Swipe** scrolls, and closes a bottom sheet
   downwards: a phone's sheet is shadcn's Base UI Drawer (ADR 0055), and a swipe down closes it
   as Close does, leaving nothing in history; a swipe that starts in content scrolled down
-  scrolls it first. **The phone's Back gesture** is history Back.
+  scrolls it first. A closing sheet takes no touch while it slides away, so a tap meant for
+  what it uncovers lands there at once (issue 553). **The phone's Back gesture** is history Back.
 - **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
   with a visible control too, which names its key in `aria-keyshortcuts` (#186). A single letter
   each: **U** Up, **N** the next Session that needs the Owner, **V** a Session's other view,
