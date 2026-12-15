@@ -43,6 +43,13 @@ iPhone in Safari (390 × 664) the first screen holds it because the sheet is in 
 (ticket 632): On GitHub leads only once a PR closes the Issue, the evidence Storyboard 5 shows,
 and Move to, the way off the Routes, sits under Progress.
 
+Progress's **Tickets** take one action too (ticket 659): an open Ticket that nothing open blocks
+has `Build`, an outline Button with `Hammer` at its row's end beside its number, 44 px on touch.
+It opens a fresh Session of the Idea at its Build Stage, with that Stage's Launch options, in the
+Idea's worktree, and `/implement #N` typed in and unsent; the Idea doesn't move, and the
+Session's row reads "Session at Build for Ticket #N". It is outline because building the Idea
+whole, from its Session row, stays the usual job (principle 4).
+
 ### Step 2: New decision
 
 | Part                | As built                                                                                                                                                                                                                                                             | As designed                                                                                                                                                                                                                                                                                                                                                                     |
