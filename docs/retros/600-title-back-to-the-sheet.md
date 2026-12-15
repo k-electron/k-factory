@@ -16,6 +16,10 @@
 - Ticket 422's two specs said "the sheet waits for the board to cross over", which this change
   makes untrue on purpose. They now say the sheet's sections wait, which is what the budget
   needs.
+- CI caught what my local runs missed: `untilSheetRests` took the sheet's header, shown alone
+  while the page crossed, for a sheet at rest, so a Session row was measured mid-rise. The
+  framed header now carries `data-framed`, and the wait holds until it has gone. Every spec that
+  uses the wait passed after it, 104 on the phone and 7 on desktop.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
