@@ -1,6 +1,6 @@
 /** Settings edits each Stage's Routes (#64), and an Idea offers what Settings shows. */
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 
 let h: Harness;
@@ -48,6 +48,15 @@ async function editStage(page: Page, stageName: string) {
   return editor;
 }
 
+/**
+ * Takes `action` from the More of a Route row (ticket 264): Move up, Move down or Remove Route.
+ * `label` is the Route's name, or the Stage it goes to when it has none.
+ */
+async function fromMore(page: Page, row: Locator, label: string, action: string) {
+  await row.getByRole("button", { name: `More for Route ${label}` }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+}
+
 /** The Route buttons an Idea at `stageName` offers in its sheet. */
 async function offersAt(page: Page, wsId: string, stageName: string) {
   await page.goto(`${h.base}/w/${wsId}`);
@@ -76,10 +85,12 @@ test("removing a Route in Settings takes it off the Idea, and adding it back bri
   const wsId = await workspaceWithIdeaAt("Spec");
   await editStage(page, "Spec");
   await expect(routesOf(page, "Spec")).toHaveCount(2);
-  await routesOf(page, "Spec")
-    .nth(1)
-    .getByRole("button", { name: "Remove Route Needs more grilling" })
-    .click();
+  await fromMore(
+    page,
+    routesOf(page, "Spec").nth(1),
+    "Needs more grilling",
+    "Remove Route",
+  );
   await expect(routesOf(page, "Spec")).toHaveCount(1);
   await expect(await offersAt(page, wsId, "Spec")).toHaveText(["Move to Tickets"]);
 
@@ -106,7 +117,7 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   await name.blur();
   await changes.getByRole("combobox", { name: "Goes to" }).click();
   await page.getByRole("option", { name: "Spec" }).click();
-  await changes.getByRole("button", { name: "Move Route Needs work up" }).click();
+  await fromMore(page, changes, "Needs work", "Move up");
   await expect(routesOf(page, "Review").nth(0).getByRole("textbox")).toHaveValue(
     "Needs work",
   );
@@ -140,14 +151,42 @@ test("changing a Route keeps a Prompt being typed, and saves it", async ({ page 
   const spec = await editStage(page, "Spec");
   const prompt = spec.getByRole("textbox", { name: "Prompt", exact: true });
   await prompt.fill("Half-typed prompt");
-  await routesOf(page, "Spec")
-    .nth(1)
-    .getByRole("button", { name: "Remove Route Needs more grilling" })
-    .click();
+  await fromMore(
+    page,
+    routesOf(page, "Spec").nth(1),
+    "Needs more grilling",
+    "Remove Route",
+  );
   await expect(routesOf(page, "Spec")).toHaveCount(1);
   await expect(prompt).toHaveValue("Half-typed prompt");
   await eventually(async () => {
     const saved = (await h.state()).stages.find((s) => s.name === "Spec");
     expect(saved?.prompt).toBe("Half-typed prompt");
   });
+});
+
+test("a Route row shows its name, its target and one More, which offers its moves and Remove Route", async ({
+  page,
+}) => {
+  const editor = await editStage(page, "Review");
+  const rows = routesOf(page, "Review");
+  const first = rows.nth(0);
+  // Its name, where it goes, and one More: no other button on the row.
+  await expect(first.getByRole("textbox", { name: "Route name" })).toBeVisible();
+  await expect(first.getByRole("combobox", { name: "Goes to" })).toBeVisible();
+  await expect(first.getByRole("button")).toHaveCount(1);
+  const label = (await first.getByRole("textbox").inputValue()) || "Move to Retro";
+  await first.getByRole("button", { name: `More for Route ${label}` }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Move up",
+    "Move down",
+    "Remove Route",
+  ]);
+  // The first Route can't go up; it can go down.
+  await expect(menu.getByRole("menuitem", { name: "Move up" })).toBeDisabled();
+  await expect(menu.getByRole("menuitem", { name: "Move down" })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(editor).toBeVisible();
 });
