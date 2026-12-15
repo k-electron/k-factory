@@ -480,7 +480,7 @@ function statusLineEnv() {
  * (hooks reference, "Persist environment variables"). Offered only while k-factory's list of
  * the Claude Code inputs it relies on names `CLAUDE_ENV_FILE` (ticket 527).
  */
-const envFile = CLAUDE_CODE_INPUTS.environment.includes("CLAUDE_ENV_FILE")
+const envFile = CLAUDE_CODE_INPUTS.hookVariables.includes("CLAUDE_ENV_FILE")
   ? `${log}.claude-env`
   : null;
 if (envFile) writeFileSync(envFile, "");
