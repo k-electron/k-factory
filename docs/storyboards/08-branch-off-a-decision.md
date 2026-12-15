@@ -44,7 +44,7 @@ iPhone in Safari (390 × 664) the first screen holds it because the sheet is in 
 and Move to, the way off the Routes, sits under Progress.
 
 Progress's **Tickets** take one action too (ticket 659): an open Ticket that nothing open blocks
-has `Build`, an outline Button with `Hammer` at its row's end beside its number, 44 px on touch.
+has Build, an outline icon Button (`Hammer`, named "Build #N") at its row's end beside its number, 44 px on touch, so the title keeps its line.
 It opens a fresh Session of the Idea at its Build Stage, with that Stage's Launch options, in the
 Idea's worktree, and `/implement #N` typed in and unsent; the Idea doesn't move, and the
 Session's row reads "Session at Build for Ticket #N". It is outline because building the Idea

@@ -15,6 +15,9 @@
   the rule moved into `src/shared/pipeline.ts` before the Green commit.
 - `check:all` found two things the focused runs didn't: the upgrade test's Sessions lacked the
   new `ticket`, and the walk compared its tap target with a bare 44 rather than `TAP_TARGET`.
+- The docs screenshot showed what the focused runs didn't: a worded Build keeps room for "Waits
+  for the Host" and pushed the title onto two lines. Build is now an icon, its target spilling
+  over the row as the number's does.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
@@ -27,8 +30,8 @@ no subagent tool here)
 
 **Findings that affect real use:** none to file.
 
-**Did the UX drift?** No: one outline Button on rows that already had an action, under
-Storyboard 8's Progress.
+**Did the UX drift?** No: one outline icon Button on rows that already had an action, under
+Storyboard 8's Progress; the rows keep their height.
 
 **Did the docs drift?** The guide, the glossary and Storyboard 8 now say it. The branch and
 worktree go with the merge.
