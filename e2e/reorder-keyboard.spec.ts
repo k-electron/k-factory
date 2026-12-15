@@ -69,10 +69,14 @@ test("Escape puts a lifted Stage back where it was, and nothing is saved", async
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  await expect(stageList(page).getByRole("link").nth(3)).toHaveAccessibleName(
-    new RegExp(`^${second.name} `),
-  );
+  // Held two places down: a screen reader hears where it would land.
+  await expect(
+    page.getByRole("status").filter({ hasText: `${second.name}, place 4 of` }),
+  ).toBeAttached();
   await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("status").filter({ hasText: `${second.name} put back` }),
+  ).toBeAttached();
   await expect(stageList(page).getByRole("link").nth(1)).toHaveAccessibleName(
     new RegExp(`^${second.name} `),
   );
