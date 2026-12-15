@@ -181,6 +181,9 @@ passed and only iPhone shards missed, naming them (ticket 603).
 A hosted macOS job can wait in GitHub's queue and be cancelled with no runner and no step run.
 The run still fails, since the job didn't run, but `check` and the gate both name it as the
 queue's, not the change's (ticket 608); re-run it once.
+Each browser shard installs Playwright's browsers and their libraries in two tries of two
+minutes, so a slow Ubuntu mirror fails the install step by name, not a shard cut off mid-download
+(ticket 602); re-run such a job once.
 Before each push, the pre-push hook runs `pnpm check:changed` for each pushed commit locally
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 
