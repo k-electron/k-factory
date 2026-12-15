@@ -487,6 +487,14 @@ const SECTIONS = {
       "## Made-up plan\n\n- Tidy the made-up notes\n- Read notes/plan.md again\n\n```ts\nconst answer = 42;\n```\n\nThe made-up guide is at https://links.example.test/guide and <b>not html</b> stays text.",
     ),
   ],
+  // One turn whose reply names a dev server on the Host's loopback (ticket 654), on the port a
+  // `devserver-port` file in `$KF_TEST_LOG` names, else 5173.
+  devserver: () => [
+    userEntry("Start the made-up app so I can look at it."),
+    assistantEntry(
+      `The dev server is running at http://localhost:${existsSync(join(dir, "devserver-port")) ? readFileSync(join(dir, "devserver-port"), "utf8").trim() : "5173"}/ for you to try.`,
+    ),
+  ],
   // The opening of a made-up Grill, for the docs' Reading view picture (ticket 298): the Grill
   // Prompt sent, a file read, and the first question with a recommendation, which then waits
   // for the Owner.

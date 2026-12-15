@@ -83,6 +83,9 @@ check "the update's LaunchAgent is loaded" loaded com.k-factory.update
 check "it is published on HTTPS port 8443, to the server" \
   grep -q '"host.example.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7780"}}}' \
   "$K_FACTORY_CI_SERVE_STATE"
+check "its Preview is published on HTTPS port 10000, to its own listener (ticket 654)" \
+  grep -q '"host.example.ts.net:10000":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:7781"}}}' \
+  "$K_FACTORY_CI_SERVE_STATE"
 scripts/k-factory status
 before=$(schema)
 check "the database has a schema" test "$before" -gt 0
@@ -223,6 +226,7 @@ cd "$HOME"
 rm -rf "$support"
 check "no LaunchAgent is loaded" sh -c '! launchctl print "$1/com.k-factory.server" >/dev/null 2>&1 && ! launchctl print "$1/com.k-factory.update" >/dev/null 2>&1' sh "$domain"
 check "nothing listens on 7780" sh -c '! lsof -nP -iTCP:7780 -sTCP:LISTEN >/dev/null'
+check "nothing listens on 7781" sh -c '! lsof -nP -iTCP:7781 -sTCP:LISTEN >/dev/null'
 check "k-factory's tmux server is gone" sh -c '! tmux -L k-factory ls >/dev/null 2>&1'
 check "nothing is published" sh -c '! grep -q Web "$1"' sh "$K_FACTORY_CI_SERVE_STATE"
 footprint | grep -vxF -f "$work/ws-own" >"$work/after" || true
