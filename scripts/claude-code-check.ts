@@ -163,6 +163,7 @@ const named = [
   ...CLAUDE_CODE_INPUTS.hookEvents.map((name) => ({ kind: "hook event", name })),
   ...CLAUDE_CODE_INPUTS.hookMatchers.map((name) => ({ kind: "hook matcher", name })),
   ...CLAUDE_CODE_INPUTS.environment.map((name) => ({ kind: "variable", name })),
+  ...CLAUDE_CODE_INPUTS.hookVariables.map((name) => ({ kind: "variable", name })),
 ];
 const found = new Set<string>();
 const sought = [...named.map((each) => each.name), MADE_UP.name];
