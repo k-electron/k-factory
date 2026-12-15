@@ -77,7 +77,7 @@ for (const scheme of ["light", "dark"] as const) {
       await token(page, "background-color", "var(--shade-band)"),
     );
     expect(await shadowed(page)).toEqual(["drawer-popup"]);
-    await sheet.getByRole("button", { name: "Override a Stage" }).click();
+    await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
     const list = page.locator('[data-slot="combobox-content"]');
     await expect(list).toBeVisible();
     expect(await shadowOf(list)).toBe(
