@@ -39,7 +39,11 @@ Not monumental: nothing leaves the tailnet, and the one login still guards every
    path on the preview's origin. One at a time keeps it small; opening another link switches.
    The port is kept in memory: a restart forgets it and the preview says so.
 8. **What is proxied?** Every request at its own path and query, with its body, and WebSocket
-   upgrades (a dev server's live reload), to `127.0.0.1:<port>`.
+   upgrades (a dev server's live reload), to `127.0.0.1:<port>`. **(call)** Addressed as the dev
+   server expects to be: `Host` is `localhost:<port>` (Vite refuses a Host it doesn't know, its
+   `server.allowedHosts`), and an `Origin`, already checked against the Preview's own, becomes
+   `http://localhost:<port>`. A redirect the app makes to its own loopback address becomes a path
+   on the Preview.
 9. **What if nothing answers?** **(call)** The preview answers 502 with one plain line: nothing
    answers on that port on the Host, so start the dev server and reload. With no port chosen yet
    it says to open a running app's address from a Session's Reading view.

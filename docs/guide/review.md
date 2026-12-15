@@ -99,6 +99,16 @@ every commit is merged or pushed; otherwise both stay, for
 Workspace's folder
 ([ADR 0061](../adr/0061-each-idea-works-in-its-own-worktree.md)).
 
+## See the running app
+
+When the agent starts the project's dev server, Claude Code prints its address on the Host,
+such as `http://localhost:5173/`. Tap that link in the Session's **Reading view**: it opens the
+**Preview**, the app as it runs on the Host, at `https://<your-host>.<tailnet>.ts.net:10000/`
+on your tailnet, behind the same login as k-factory. The Preview shows the app you opened last;
+tap another address to switch. If nothing answers there, it says so: ask the agent to start the
+dev server, then reload. Addresses in the Terminal view aren't links
+([ADR 0064](../adr/0064-the-running-app-opens-on-the-preview.md)).
+
 ## Look at the code on GitHub
 
 The agent's branch and pull request are in the Workspace's repo on GitHub, beside the Idea's
