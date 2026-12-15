@@ -12,6 +12,7 @@ import type { Workspace } from "../api";
 import { pressHandlers } from "../decoration";
 import { swallowNextClick } from "../menuClick";
 import { navigate } from "../route";
+import { useShortcut } from "../useShortcut";
 import { Callout } from "./Callout";
 import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
 import { useHostWait, WaitingWords } from "./HostWait";
@@ -43,6 +44,8 @@ export function SessionMore({
   onClosed: () => void;
 }) {
   const capturing = useCaptureStep();
+  // C opens the capture on a fine pointer's keyboard (ticket 186).
+  const captureKey = useShortcut("capture", capturing.show);
   const closing = useAction();
   const host = useHostWait();
   const close = async () => {
@@ -67,7 +70,11 @@ export function SessionMore({
           </DropdownMenuTrigger>
         </Callout>
         <DropdownMenuContent align="end" onPointerDownOutside={swallowNextClick}>
-          <DropdownMenuItem className={row} onSelect={capturing.show}>
+          <DropdownMenuItem
+            className={row}
+            aria-keyshortcuts={captureKey}
+            onSelect={capturing.show}
+          >
             <Plus />
             Add Idea…
           </DropdownMenuItem>
