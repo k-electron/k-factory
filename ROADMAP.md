@@ -17,7 +17,7 @@ Updated 2026-12-14.
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
 |    1 | #2    | chore  | now   | Check the first install on the Mac mini                                                                          |
 |    2 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|    3 | #618  | ticket | now   | A Session's PATH leaves out the Host's own Node and pnpm                                                         |
+|    3 | #623  | ticket | now   | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                               |
 |    4 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
 |    5 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
 |    6 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
