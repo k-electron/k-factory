@@ -65,7 +65,7 @@ export function ComposeField({
       aria-label="Compose field"
       data-compose-field
       // The view switch's band sits under it, at the foot, and takes the safe area (ticket 262).
-      className="relative flex flex-col border-t bg-background px-3 pt-2 pb-2"
+      className="relative flex flex-col border-t bg-shade-band px-3 pt-2 pb-2"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
