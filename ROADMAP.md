@@ -25,8 +25,8 @@ Updated 2026-12-14.
 | Rank | Issue | Type   | Phase | Title                                                                                        |
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
 |    5 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|    6 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
-|    7 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|    6 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|    7 | #624  | bug    | next  | In dark, danger words and grey words under a wash fall below 4.5:1 on a raised face          |
 |    8 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
 |    9 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
 |   10 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |

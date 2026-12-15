@@ -139,7 +139,9 @@ async function washAgainst(page: Page, sheet: Locator, hue: string) {
   await sheet.evaluate((el, hue) => {
     const probe = document.createElement("div");
     probe.id = "wash-probe";
-    probe.style.cssText = `position:absolute;left:0;bottom:0;width:8px;height:8px;background-color:color-mix(in oklch, ${hue} calc(var(--decor-wash-alpha) * 100%), transparent)`;
+    // The wash over the header's own ground, a band (ticket 351).
+    const wash = `color-mix(in oklch, ${hue} calc(var(--decor-wash-alpha) * 100%), transparent)`;
+    probe.style.cssText = `position:absolute;left:0;bottom:0;width:8px;height:8px;background:linear-gradient(${wash}, ${wash}), var(--shade-band)`;
     el.append(probe);
   }, hue);
   const probe = await page.locator("#wash-probe").boundingBox();
