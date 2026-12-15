@@ -22,26 +22,27 @@
 #293  014  direct  next  Every built Intent has its Storyboard and its walk, and a check holds them
 #280  015  spec  next  Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades
 #356  016  ticket  next  Configure's places take their elevation and shades as their Storyboards design them
-#169  017  spec  next  Spec: today's UI follows the UX philosophy and design language
-#1  018  prd  next  PRD: k-factory, the software factory interface
-#600  019  direct  next  Close Session carries the Idea's title to its sheet in one Back View Transition
+#624  017  bug  next  In dark, danger words and grey words under a wash fall below 4.5:1 on a raised face
+#169  018  spec  next  Spec: today's UI follows the UX philosophy and design language
+#1  019  prd  next  PRD: k-factory, the software factory interface
+#600  020  direct  next  Close Session carries the Idea's title to its sheet in one Back View Transition
 
 # --- Later: WebKit bugs and flakes ---
-#602  020  flake  later  An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries
-#608  021  flake  later  The macOS Host job on main is sometimes cancelled after 15 minutes without a runner
-#590  022  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#512  023  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
-#509  024  bug  later  A Design language section's address lands short of it in WebKit
-#510  025  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
-#519  026  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
-#521  027  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
-#520  028  flake  later  The motion recorder can miss a short fade in WebKit
-#536  029  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#552  030  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#553  031  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
-#559  032  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
-#560  033  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#565  034  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
+#602  021  flake  later  An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries
+#608  022  flake  later  The macOS Host job on main is sometimes cancelled after 15 minutes without a runner
+#590  023  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#512  024  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
+#509  025  bug  later  A Design language section's address lands short of it in WebKit
+#510  026  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
+#519  027  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
+#521  028  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
+#520  029  flake  later  The motion recorder can miss a short fade in WebKit
+#536  030  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#552  031  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
+#553  032  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
+#559  033  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
+#560  034  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#565  035  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
 
 # --- Parked ---
-#10  035  grill  parked  Per-Workspace Stages and prompts
+#10  036  grill  parked  Per-Workspace Stages and prompts
