@@ -213,6 +213,7 @@ export class Sessions {
         conversationNotFound: notFound.has(row.id),
         context: tmux?.context ?? null,
         carriedOnAfterLimitAt: carriedOn.get(row.id)?.at ?? null,
+        promptTyped: tmux?.promptTyped ?? false,
       };
     });
   }
@@ -763,8 +764,8 @@ export class Sessions {
    * so they arrive in order.
    */
   async sendMessage(id: string, text: string): Promise<void> {
-    await this.intoRunning(id, text);
-    await this.tmux.sendMessage(id, text);
+    const after = await this.intoRunning(id, text);
+    await this.tmux.sendMessage(id, after + text);
   }
 
   /**
@@ -772,15 +773,16 @@ export class Sessions {
    * (ticket 144, ADR-0006): the Owner finishes it in the Terminal view.
    */
   async typeDraft(id: string, text: string): Promise<void> {
-    await this.intoRunning(id, text);
-    await this.tmux.typePrompt(id, text);
+    const after = await this.intoRunning(id, text);
+    await this.tmux.typePrompt(id, after + text, { draft: true });
   }
 
   /**
    * Checks that `text` can go into Session `id` now, once its owed Prompts have gone in: its
-   * Claude Code runs and isn't Waiting.
+   * Claude Code runs and isn't Waiting. Returns what goes before it: a blank line while a Prompt
+   * k-factory typed still waits unsent, so the text goes under it, not glued on (ticket 668).
    */
-  private async intoRunning(id: string, text: string): Promise<void> {
+  private async intoRunning(id: string, text: string): Promise<string> {
     if (text.trim() === "") throw new RangeError("A message needs text");
     this.store.session(id); // throws if there is no such Session
     const held = (await this.tmux.held()).get(id);
@@ -802,6 +804,8 @@ export class Sessions {
       );
     }
     await this.typing.get(id);
+    // Read again once owed Prompts are in: one may have been typed meanwhile.
+    return (await this.tmux.held()).get(id)?.promptTyped ? "\n\n" : "";
   }
 
   async stop(sessionId: string): Promise<void> {

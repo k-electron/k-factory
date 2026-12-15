@@ -29,6 +29,7 @@ test("a new context reading in the same second is still announced", async () => 
     plan: null,
     limitedAt: null,
     limitedNudges: null,
+    promptTyped: false,
   });
   let current = held(context(16_000));
   const changes = new Changes();
