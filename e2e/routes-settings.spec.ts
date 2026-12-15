@@ -212,8 +212,11 @@ test("a Route's target is a Combobox: typing imp narrows it to Implement, and pi
     expect(route?.toStageId).toBe(implement?.id);
   });
 
-  // New Route's target is one too, opening on nothing picked.
+  // New Route's target is one too, opening on nothing picked. The first list's Filter goes
+  // with its list first, so the words go into the new one's.
+  await expect(filter).toHaveCount(0);
   await review.getByRole("combobox", { name: "New Route goes to" }).click();
-  await page.getByRole("combobox", { name: "Filter" }).fill("don");
+  await expect(filter).toBeFocused();
+  await filter.fill("don");
   await expect(page.getByRole("option")).toHaveText(["Done"]);
 });
