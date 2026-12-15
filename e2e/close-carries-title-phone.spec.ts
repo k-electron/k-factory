@@ -64,7 +64,7 @@ const whileCrossing = (page: Page) =>
   });
 
 async function closeSession(page: Page) {
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Close Session" }).click();
 }
 
@@ -82,9 +82,9 @@ test("Close Session carries the Idea's title to its sheet in one Back View Trans
   expect(seen.old, "the Session page's title leaves").toContain("idea-title");
   expect(seen.new, "and lands as the sheet's title").toContain("idea-title");
   await expect(sheet(page).getByRole("heading", { name: "Dark mode" })).toBeVisible();
-  await expect(sheet(page).getByRole("region", { name: "Session" })).toContainText(
-    "Closed",
-  );
+  await expect(
+    sheet(page).getByRole("region", { name: "Session", exact: true }),
+  ).toContainText("Closed");
   expect(await whileCrossing(page)).toEqual({ title: true, row: false });
   expect(block, "no frame of the move blocks 100 ms").toBeLessThan(100);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
@@ -101,6 +101,9 @@ test("Up carries the Idea's title to its sheet the same way", async ({ page }) =
   expect(seen.old).toContain("idea-title");
   expect(seen.new).toContain("idea-title");
   await expect(sheet(page).getByRole("heading", { name: "Dark mode" })).toBeVisible();
+  await expect(
+    sheet(page).getByRole("region", { name: "Session", exact: true }),
+  ).toBeVisible();
   expect(await whileCrossing(page)).toEqual({ title: true, row: false });
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
