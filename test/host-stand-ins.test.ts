@@ -3,7 +3,7 @@
  * the way `k-factory` reads Tailscale and Claude Code, so a failure there is k-factory's.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -50,4 +50,50 @@ test("the Tailscale stand-in publishes and takes down what install and uninstall
 test("the Claude Code stand-in answers its version", () => {
   const printed = execFileSync(join(host, "claude"), ["--version"], { encoding: "utf8" });
   expect(versionOf(printed)).toBe("0.0.0");
+});
+
+test("the Claude Code stand-in runs a Session under the Host's Node (ticket 527)", async () => {
+  // The Node of the Host docs/setup.md installs, by its path under a made-up home.
+  const bin = join(
+    dir,
+    "home",
+    "Library",
+    "Application Support",
+    "k-factory",
+    "app",
+    ".runtime",
+    "bin",
+  );
+  mkdirSync(bin, { recursive: true });
+  symlinkSync(process.execPath, join(bin, "node"));
+  const socket = `kf-host-claude-${process.pid}`;
+  const log = join(dir, "claude-log");
+  try {
+    execFileSync("tmux", [
+      "-L",
+      socket,
+      "new-session",
+      "-d",
+      "-s",
+      "s",
+      "-x",
+      "80",
+      "-y",
+      "20",
+      "--",
+      "env",
+      `HOME=${join(dir, "home")}`,
+      `KF_TEST_LOG=${log}`,
+      join(host, "claude"),
+      "--session-id",
+      "00000000-0000-4000-8000-000000000001",
+    ]);
+    const screen = () =>
+      execFileSync("tmux", ["-L", socket, "capture-pane", "-p", "-t", "s"], {
+        encoding: "utf8",
+      });
+    await expect.poll(screen, { timeout: 10_000 }).toContain("fake claude ready");
+  } finally {
+    execFileSync("tmux", ["-L", socket, "kill-server"]);
+  }
 });
