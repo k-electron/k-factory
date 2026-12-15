@@ -6,7 +6,7 @@
  * Claude Code's Bash tool does.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { envHook } from "../src/server/claude-launch.ts";
@@ -43,8 +43,10 @@ async function openSession(): Promise<string> {
 /** The environment a command Claude runs in the Session sees, by name. */
 async function commandEnv(sessionId: string): Promise<Map<string, string>> {
   const out = join(h.root, "command-env");
-  await h.send(sessionId, `/bash env > ${out}`);
-  await eventually(async () => expect(await h.screen(sessionId)).toContain("got: /bash"));
+  // The stand-in shows the line before it runs the command, so the file is written whole and
+  // then moved into place: once it is there, it is all there (a slow macOS runner read it first).
+  await h.send(sessionId, `/bash env > ${out}.part && mv ${out}.part ${out}`);
+  await eventually(async () => expect(existsSync(out)).toBe(true));
   const lines = readFileSync(out, "utf8").split("\n");
   return new Map(
     lines
