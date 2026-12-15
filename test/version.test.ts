@@ -198,7 +198,7 @@ describe("an Update's Progress (ticket 390)", () => {
     });
     expect(progressOf("restart")).toEqual({
       place: 3,
-      words: "Restarting k-factory, step 3 of 3",
+      words: "Starting the new version, step 3 of 3",
     });
   });
 

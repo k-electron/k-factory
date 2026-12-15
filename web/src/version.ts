@@ -37,7 +37,7 @@ export const UPDATE_STEPS = 3;
 const STEP_WORDS: Record<UpdateStep, string> = {
   fetch: "Getting main",
   build: "Building and testing",
-  restart: "Restarting k-factory",
+  restart: "Starting the new version",
   back: "The new version didn't answer, going back",
 };
 
