@@ -22,7 +22,8 @@ It is in the order you use it, what the agent did first:
 4. **On GitHub**: its **Issue**, with its title, where its spec and discussion live; from its
    first Session in a git Workspace, the **branch** of its own worktree (below); once a pull
    request closes the Issue, its **branch** and its **PR**, with the PR's state (Open, Merged or
-   Closed). Each row opens GitHub in a new tab. To link the Idea to another Issue, tap
+   Closed) and, under the PR, how its checks stand on its newest commit: **Checks passing**,
+   **Checks running** or, in red, how many are failing. Each row opens GitHub in a new tab. To link the Idea to another Issue, tap
    **Change** on the Issue's row and type its number (`#41`, or `owner/repo#41` for another
    repo); it saves when you leave the field. An Idea with no Issue says why and shows the field.
    On GitHub sits here once a pull request closes the Issue, or when its Issue row has
@@ -117,3 +118,8 @@ sheet's **On GitHub** rows lead to both: tap **PR** to review it there as you wo
 request, or the branch to browse its code. k-factory reads them on each sync with GitHub
 ([ADR 0056](../adr/0056-an-ideas-pull-request-is-the-one-that-closes-its-issue.md)); if several
 pull requests close it, the sheet shows an open one first, then a merged one.
+
+Under the PR, the row says how the checks GitHub ran on its newest commit stand, as of the last
+sync: **Checks passing**, **Checks running**, or how many are failing, in red, so you know
+before you open it whether CI is green. A PR with no checks says nothing about them; open it
+to see each check's log.
