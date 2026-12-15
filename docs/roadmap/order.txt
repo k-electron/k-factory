@@ -28,7 +28,8 @@
 #553  018  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
 #559  019  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
 #560  020  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#565  021  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
+#678  021  flake  later  Flaky on CI, once: the terminal docs screenshot found an animation still running after its at-rest wait
+#565  022  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
 
 # --- Parked ---
-#10  022  grill  parked  Per-Workspace Stages and prompts
+#10  023  grill  parked  Per-Workspace Stages and prompts
