@@ -196,7 +196,7 @@ test("a Route's target is a Combobox: typing imp narrows it to Implement, and pi
   page,
 }) => {
   const review = await editStage(page, "Review");
-  const merged = routesOf(page, "Review").nth(1);
+  const merged = routesOf(page, "Review").nth(0);
   await merged.getByRole("combobox", { name: "Goes to" }).click();
   const filter = page.getByRole("combobox", { name: "Filter" });
   await expect(filter).toBeFocused();
