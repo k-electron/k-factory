@@ -62,10 +62,26 @@ export function useAsDrawn(
     [settled],
   );
   useEffect(() => {
-    if (!settled && crossed && !covered) setSettled(true);
+    if (settled || !crossed || covered) return;
+    // A sheet over the board has gone from the address but still slides away: glide once it
+    // has, so the Owner sees the chip move rather than the sheet's back.
+    return whenNoDialog(() => setSettled(true));
   }, [settled, crossed, covered]);
   useEffect(() => {
     if (board && settled && !covered) noteDrawn(ideas);
   });
   return settled ? ideas : asLastDrawn(ideas);
+}
+
+/** Calls `then` once no dialog is drawn on the page, or after a second at most. */
+function whenNoDialog(then: () => void): () => void {
+  const until = performance.now() + 1000;
+  let frame = 0;
+  const look = () => {
+    if (document.querySelector('[role="dialog"]') && performance.now() < until)
+      frame = requestAnimationFrame(look);
+    else then();
+  };
+  frame = requestAnimationFrame(look);
+  return () => cancelAnimationFrame(frame);
 }
