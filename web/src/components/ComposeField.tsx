@@ -22,12 +22,16 @@ import { HostButton, useHostWait } from "./HostWait";
  * the view's one default Button, so Send steps back (design language 3.4). It steps back too
  * while Claude Code isn't running, since the Exited or Stopped notice's Carry on is then the
  * page's default (ticket 427).
+ *
+ * While a Prompt k-factory typed waits unsent in Claude Code's input, the line says so: Send puts
+ * the message under it, after a blank line (ticket 668).
  */
 export function ComposeField({
   sessionId,
   off,
   waiting,
   lineStarted,
+  promptTyped,
   onSent,
 }: {
   sessionId: string;
@@ -37,6 +41,8 @@ export function ComposeField({
   waiting: boolean;
   /** The Owner typed into the terminal since its last Enter: that line joins the message. */
   lineStarted: boolean;
+  /** A Prompt k-factory typed waits unsent in Claude Code's input: the message goes under it. */
+  promptTyped: boolean;
   onSent: () => void;
 }) {
   const id = useId();
@@ -108,6 +114,8 @@ export function ComposeField({
         <FieldNote id={host.lineId}>Sending waits for the Host.</FieldNote>
       ) : waiting ? (
         <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
+      ) : promptTyped ? (
+        <FieldNote>A Prompt waits unsent; Send adds your words under it.</FieldNote>
       ) : lineStarted ? (
         <FieldNote>What you typed in the Terminal view will join this message.</FieldNote>
       ) : null}

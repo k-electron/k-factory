@@ -95,6 +95,7 @@ const session = (
   conversationNotFound: false,
   context,
   carriedOnAfterLimitAt: null,
+  promptTyped: false,
   ticket: null,
 });
 

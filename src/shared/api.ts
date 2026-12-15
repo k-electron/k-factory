@@ -251,6 +251,11 @@ export interface Session {
    * epoch; null if it never has.
    */
   carriedOnAfterLimitAt: number | null;
+  /**
+   * A Prompt k-factory typed into Claude Code's input still waits there unsent (ticket
+   * 668): a message sent now goes under it.
+   */
+  promptTyped: boolean;
   /** The Ticket it was opened to build on its own (ticket 659); null for any other. */
   ticket: number | null;
 }

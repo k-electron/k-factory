@@ -75,6 +75,12 @@ export const LIMITED_OPTION = "@kf-limited-at";
  * is still that, nothing was sent to the Session after its stop on the rate limit.
  */
 export const LIMITED_NUDGES_OPTION = "@kf-limited-nudges";
+/**
+ * The pane option k-factory sets to its pane's nudge count as it types text in unsent (ticket
+ * 668): while the count is still that, no message has been sent since, so the text still waits in
+ * Claude Code's input.
+ */
+export const TYPED_NUDGES_OPTION = "@kf-typed-nudges";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -187,6 +193,8 @@ export interface HeldSession {
    * or for a pane launched before k-factory marked it.
    */
   limitedNudges: number | null;
+  /** A Prompt or draft k-factory typed in still waits unsent in Claude Code's input (ticket 668). */
+  promptTyped: boolean;
 }
 
 export class TmuxDriver {
@@ -328,7 +336,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} 0#{${COMPACTIONS_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${LIMITED_NUDGES_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} 0#{${COMPACTIONS_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${LIMITED_NUDGES_OPTION}} #{${TYPED_NUDGES_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -355,6 +363,7 @@ export class TmuxDriver {
         limited,
         working,
         limitedNudges,
+        typedNudges,
         statusAt = "",
         ...transcript
       ] = fields;
@@ -384,6 +393,8 @@ export class TmuxDriver {
         ...readStatus(statusJson, statusAt),
         limitedAt: limitedAt === null ? null : limitedAt * 1000,
         limitedNudges: numberOrNull(limitedNudges),
+        promptTyped:
+          state === "running" && numberOrNull(typedNudges) === (Number(nudges) || 0),
       });
     }
     return held;
@@ -549,13 +560,32 @@ export class TmuxDriver {
    * Types `text` into the Session's input without sending it: one paste, bracketed when the
    * program asked for bracketed paste. `-r` keeps line breaks as line feeds, which Claude Code
    * takes as new lines in its input, where carriage returns would press Enter. Nothing presses
-   * Enter after it (ADR-0006).
+   * Enter after it (ADR-0006). A Prompt k-factory types is marked as waiting (ticket 668); the
+   * Owner's own draft, carried to the Terminal view, is not.
    */
-  async typePrompt(id: string, text: string): Promise<void> {
+  async typePrompt(id: string, text: string, { draft = false } = {}): Promise<void> {
+    if (draft) return this.paste(id, text);
+    await this.paste(id, text, [
+      // The count as the text goes in: a message sent later moves it on (ticket 668).
+      [
+        "set-option",
+        "-p",
+        "-t",
+        this.paneTarget(id),
+        "-F",
+        TYPED_NUDGES_OPTION,
+        `0#{${NUDGES_OPTION}}`,
+      ],
+    ]);
+  }
+
+  /** Pastes `text` into the Session's program as one paste, line breaks kept, then runs `after`. */
+  private async paste(id: string, text: string, after: string[][] = []): Promise<void> {
     const buffer = `${PREFIX}prompt-${id}`;
     await this.run(
       ["set-buffer", "-b", buffer, "--", text],
       ["paste-buffer", "-p", "-r", "-d", "-b", buffer, "-t", this.paneTarget(id)],
+      ...after,
     );
   }
 
@@ -565,7 +595,7 @@ export class TmuxDriver {
    * before Enter arrives and Enter sends it rather than joining it.
    */
   async sendMessage(id: string, text: string): Promise<void> {
-    await this.typePrompt(id, text);
+    await this.paste(id, text);
     await this.run(["send-keys", "-t", this.paneTarget(id), "Enter"]);
   }
 
