@@ -371,6 +371,10 @@ Open the tickets as sub-issues of {{issue}}.'
   );
   INSERT INTO host_settings (id) VALUES (1);
   `,
+  `
+  -- The Ticket a Session was opened to build on its own (ticket 659); NULL for any other.
+  ALTER TABLE sessions ADD COLUMN ticket INTEGER;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -427,11 +431,13 @@ export interface SessionRow {
   conversationId: string;
   launch: LaunchOptions;
   createdAt: number;
+  /** The Ticket it builds on its own (ticket 659); null for any other. */
+  ticket: number | null;
 }
 
 /** A Session to record: an Idea's at a Stage, or a Workspace's. */
 export type NewSessionRow = Pick<SessionRow, "id" | "conversationId" | "launch"> &
-  ({ ideaId: string; stageId: string } | { workspaceId: string });
+  ({ ideaId: string; stageId: string; ticket?: number } | { workspaceId: string });
 
 /** A conversation one of an Idea's Sessions had, as Recover lists it (#152). */
 export interface ConversationRow {
@@ -1949,6 +1955,7 @@ export class Store {
       "workspaceId" in session
         ? { ideaId: null, stageId: null, workspaceId: session.workspaceId }
         : { ideaId: session.ideaId, stageId: session.stageId, workspaceId: null };
+    const ticket = "ticket" in session ? (session.ticket ?? null) : null;
     this.db
       .prepare(
         `INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (${placeholders(SESSION_COLUMNS)})`,
@@ -1963,6 +1970,7 @@ export class Store {
         session.launch.effort,
         session.launch.advisor,
         createdAt,
+        ticket,
       );
     this.noteConversation(session.id, session.conversationId);
     return {
@@ -1971,6 +1979,7 @@ export class Store {
       conversationId: session.conversationId,
       launch: session.launch,
       createdAt,
+      ticket,
     };
   }
 
@@ -2114,7 +2123,7 @@ const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
 const SESSION_OPEN_COLUMNS =
   "id, idea_id, session_id, stage_id, carried_on, created_at, conversation_id";
 const SESSION_COLUMNS =
-  "id, idea_id, stage_id, workspace_id, conversation_id, model, effort, advisor, created_at";
+  "id, idea_id, stage_id, workspace_id, conversation_id, model, effort, advisor, created_at, ticket";
 
 /** One `?` for each column in `columns`. */
 function placeholders(columns: string): string {
@@ -2302,6 +2311,7 @@ function toSession(row: Record<string, string | number | null>): SessionRow {
     conversationId: row.conversation_id as string,
     launch: launchFromRow(row),
     createdAt: row.created_at as number,
+    ticket: (row.ticket as number | null) ?? null,
   };
 }
 
