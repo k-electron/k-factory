@@ -1,4 +1,4 @@
-import { CircleAlert, Folder } from "lucide-react";
+import { CircleAlert, Folder, FolderGit2 } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -25,11 +25,17 @@ import { useSpinnerDue } from "../hooks";
 /** What the picker has shown: a listing, or why the folder couldn't be read. */
 type Read = { listing: FolderListing } | { error: string };
 
+/** The folder the picker shows, which is the one picked, and whether it is a git repo. */
+export interface PickedFolder {
+  path: string;
+  repo: boolean;
+}
+
 /**
  * Picks a folder on the Host under Home, one folder at a time (ticket 7, design language 3.11).
  * It opens where the server says, beside the newest Workspace or at Home. The folder shown is the
- * one picked, reported through `onPick`; Home itself is never picked, so it reports undefined
- * there and while nothing is shown.
+ * one picked, reported through `onPick` with whether it is a git repo (ticket 261); Home itself is
+ * never picked, so it reports undefined there and while nothing is shown.
  */
 export function FolderPicker({
   workspaces,
@@ -37,7 +43,7 @@ export function FolderPicker({
   className,
 }: {
   workspaces: readonly WorkspaceFolder[];
-  onPick: (folder: string | undefined) => void;
+  onPick: (folder: PickedFolder | undefined) => void;
   className?: string;
 }) {
   // Undefined until the Owner moves: where the server opens the picker. Each try is a new
@@ -64,11 +70,12 @@ export function FolderPicker({
   const listing = read && "listing" in read ? read.listing : undefined;
   const picked =
     settled && listing && listing.path !== listing.root ? listing.path : undefined;
+  const repo = listing?.repo ?? false;
   const pick = useRef(onPick);
   pick.current = onPick;
   useEffect(() => {
-    pick.current(picked);
-  }, [picked]);
+    pick.current(picked === undefined ? undefined : { path: picked, repo });
+  }, [picked, repo]);
 
   return (
     <FolderView
@@ -213,7 +220,10 @@ function Crumbs({
   );
 }
 
-/** The folder's folders, each a row that goes in; it fades in as it lands (1.6, rule 9). */
+/**
+ * The folder's folders, each a row that goes in, a git repo's with its own icon; it fades in as
+ * it lands (1.6, rule 9).
+ */
 function Folders({
   listing,
   filter,
@@ -241,6 +251,14 @@ function Folders({
           {folders.map((folder, index) => {
             const workspace = workspaceAt(workspaces, folder.path);
             const mark = `${id}-${index}`;
+            const repoMark = `${id}-${index}-repo`;
+            const described = [
+              workspace === undefined ? undefined : mark,
+              folder.repo ? repoMark : undefined,
+            ]
+              .filter(Boolean)
+              .join(" ");
+            const Icon = folder.repo ? FolderGit2 : Folder;
             return (
               <li key={folder.path}>
                 <Item
@@ -251,11 +269,17 @@ function Folders({
                   <button
                     type="button"
                     aria-label={folder.name}
-                    aria-describedby={workspace === undefined ? undefined : mark}
+                    aria-describedby={described || undefined}
                     onClick={() => onGo(folder.path)}
                   >
-                    <Folder className="size-4 shrink-0 text-muted-foreground" />
+                    {/* A repo's own icon, so the project folders stand out (ticket 261). */}
+                    <Icon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+                    {folder.repo && (
+                      <span id={repoMark} className="sr-only">
+                        git repo
+                      </span>
+                    )}
                     {workspace !== undefined && (
                       <Badge
                         id={mark}

@@ -213,7 +213,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
    causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.
 4. **Lists glide.** An item fades in or out, and every item that moved, neighbours included, slides
-   from where it was (FLIP, by transform).
+   from where it was (FLIP, by transform). The board remembers where it last drew each chip, so
+   a Move made from a sheet that lands in a Session glides too, once, when the Owner comes back
+   and the board is in view (ticket 365).
 5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
    and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
    other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
@@ -225,8 +227,10 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    (ticket 249). Under reduced motion it is the fade alone, at `close`. The phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
    forward. A sheet or pane over a page is no page change: arriving at a sheet's address, as by
-   Up from a Session, the page crosses over first and the sheet slides up over it at `open` once
-   it has, so the crossover draws only the page (`afterPageChange`, ticket 422). A sheet that shows another thing in
+   Up or Close Session from a Session's page, the sheet crosses over with the page, its header
+   alone, and draws its sections once the page has crossed (`afterPageChange`), so the crossover
+   draws little (ticket 422); the Session page's title lands as the sheet's title (ticket 600).
+   A sheet that shows another thing in
    its place (a Child Idea's sheet opened from its parent's, the Recover pane from the Idea's
    details, ADR 0033) is a view change inside the sheet: the sheet stays put and its content
    slides as pages do, forward one way and Back the other, the outgoing at `close` and the
@@ -644,7 +648,10 @@ Every list, page and panel specifies:
   as Close does, leaving nothing in history; a swipe that starts in content scrolled down
   scrolls it first. **The phone's Back gesture** is history Back.
 - **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
-  with a visible control too.
+  with a visible control too, which names its key in `aria-keyshortcuts` (#186). A single letter
+  each: **U** Up, **N** the next Session that needs the Owner, **V** a Session's other view,
+  **C** the capture; Enter opens a focused chip. None acts while a field or the terminal has the
+  focus, while a dialog, sheet or menu is open, or with Ctrl, Cmd or Alt held.
 
 ### 3.7 Agent transparency (3, 7)
 
@@ -709,7 +716,10 @@ Every list, page and panel specifies:
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
   under the thumb and the Flow tabs on the first screen; opening and folding glide (1.6). With no
   Ideas, the empty picture sits above the form, where the first chip will go. The whole well
-  takes a dropped chip, folded or not (ticket 259).
+  takes a dropped chip, folded or not (ticket 259). From 1024 px it is the same well spanning
+  the board above the Metro lines, its chips in rows of cells at least 14rem wide, the fold's
+  button under them, and the add form at most 36rem wide, so its field (at least 20rem) shows
+  `Drop an Idea…` and a typical title whole (ticket 361).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
   Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where

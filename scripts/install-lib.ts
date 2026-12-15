@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { CLAUDE_CODE_VERSION, versionOf } from "../src/server/claude-code.ts";
 
 export const SERVER_LABEL = "com.k-factory.server";
-export const UPDATE_LABEL = "com.k-factory.update";
+export { UPDATE_LABEL } from "../src/server/updater.ts";
 /** How often the update agent looks for a new version of main, in seconds. */
 export const UPDATE_INTERVAL_SECONDS = 3600;
 
