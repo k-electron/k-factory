@@ -127,6 +127,7 @@ export function IdeaSheet({
               workspace={workspace}
               idea={shown.idea}
               onOpenIdea={onOpenIdea}
+              framed
             />
           )
         ) : shown.idea ? (
@@ -171,11 +172,14 @@ function IdeaHeader({
   workspace,
   idea,
   onOpenIdea,
+  framed = false,
 }: {
   state: AppState;
   workspace: Workspace;
   idea: Idea;
   onOpenIdea: (ideaId: string) => void;
+  /** Shown alone while the page crosses over, its sections still to draw (ticket 600). */
+  framed?: boolean;
 }) {
   const parent = state.ideas.find((each) => each.id === idea.parentId);
   // The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. Its text
@@ -185,6 +189,7 @@ function IdeaHeader({
       // A band, the sheet's own ground for its header, under the Flow's wash (ticket 351).
       className="decor-wash bg-shade-band pr-10"
       style={washOf(idea, state.flows)}
+      data-framed={framed ? "" : undefined}
     >
       <AppSheetTitle className="tracking-title">
         {/* Sized to its words: a page change carries them to and from the Session's title. */}
