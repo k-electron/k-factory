@@ -25,6 +25,10 @@
   message went in after the Prompt, on the same line, and the stand-in read no `/bash`. The
   script now waits for the Prompt before clearing it, and stops after two minutes, showing the
   pane, when the command hasn't started.
+- The second macOS run found a real gap in CONTRIBUTING.md's steps: a plain `pnpm install` on
+  macOS leaves node-pty's prebuilt `spawn-helper` without its execute bit, so every test that
+  opens a terminal failed with "posix_spawnp failed". Only `k-factory install` restored the
+  bit. `pnpm install` now does too, as a `postinstall` script.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
