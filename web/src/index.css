@@ -144,7 +144,9 @@
   --status-attention: #d29922; /* fgColor-attention */
   /* bgColor-attention-muted, #bb800926, written solid as it shows over the page. */
   --status-attention-muted: #272215;
-  --status-danger: #f85149; /* fgColor-danger */
+  /* Primer's fgColor-danger (#f85149) reads 4.44:1 on shade-raised, the face of what floats, so
+    danger takes the next step of Primer's red, the terminal's own ansi red (ticket 624). */
+  --status-danger: #ff7b72; /* base.color.red.3 */
   --status-done: #ab7df8; /* fgColor-done */
   /* Each Flow's line and dot, as first tuned for dark (#95). */
   --flow-blue: oklch(0.65 0.17 255);

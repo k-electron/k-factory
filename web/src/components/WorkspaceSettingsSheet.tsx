@@ -64,7 +64,8 @@ export function WorkspaceSettingsSheet({
   return (
     <AppSheet open={open} onOpenChange={onOpenChange}>
       <AppSheetContent>
-        <AppSheetHeader>
+        {/* The header stands on a band, as every sheet's does (Storyboard 15, ticket 356). */}
+        <AppSheetHeader className="bg-shade-band">
           <AppSheetTitle>{workspace.name}</AppSheetTitle>
           <AppSheetDescription>
             Workspace settings ·{" "}
