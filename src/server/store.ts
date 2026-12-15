@@ -2122,10 +2122,14 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     children: JSON.parse(row.children as string) as ChildCount,
     waitingOn: JSON.parse(row.waiting_on as string) as IssueSummary[],
     linkError: row.link_error as string,
+    // A pull request read before checks were (ticket 657) has none until the next sync.
     pullRequest:
       row.pull_request === null
         ? null
-        : (JSON.parse(row.pull_request as string) as PullRequest),
+        : {
+            checks: null,
+            ...(JSON.parse(row.pull_request as string) as Omit<PullRequest, "checks">),
+          },
     updatedAt: row.updated_at as number,
   };
 }
