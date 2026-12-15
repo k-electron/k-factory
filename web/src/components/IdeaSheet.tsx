@@ -339,7 +339,11 @@ function IdeaDetails({
     <>
       {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
       {/* Its text stops short of the Close button, so no line runs under it. */}
-      <AppSheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
+      <AppSheetHeader
+        // A band, the sheet's own ground for its header, under the Flow's wash (ticket 351).
+        className="decor-wash bg-shade-band pr-10"
+        style={washOf(idea, state.flows)}
+      >
         <AppSheetTitle className="tracking-title">
           {/* Sized to its words: a Move's page change carries them to the Session's title. */}
           <span data-idea-title={idea.id} className="inline-block max-w-full">

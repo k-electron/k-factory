@@ -575,7 +575,7 @@ function ViewSwitch({
   return (
     <div
       data-slot="view-band"
-      className="shrink-0 border-t bg-background px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
+      className="shrink-0 border-t bg-shade-band px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
     >
       <Callout error={error}>
         <ToggleGroup
