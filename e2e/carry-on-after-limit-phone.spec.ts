@@ -54,7 +54,7 @@ test("the Session row says it carried on after the plan's limit", async ({ page 
   await send(sessionId, "/rate-limit");
 
   await page.goto(`${h.base}/w/${ws.id}/i/${idea.id}`);
-  const row = page.getByRole("region", { name: "Session" });
+  const row = page.getByRole("region", { name: "Session", exact: true });
   await expect(row).toBeVisible();
   await expect(row.getByText("Carried on after the plan's limit")).toHaveCount(0);
 

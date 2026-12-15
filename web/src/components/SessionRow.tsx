@@ -9,6 +9,7 @@ import { type AppState, api } from "../api";
 import { ATTENTION_WORDS, answerWords, useAnswer } from "../attention";
 import {
   canCarryOn,
+  carriedOnAfterLimitWords,
   endingWords,
   NOT_FOUND_WORDS,
   sessionLabel,
@@ -73,6 +74,11 @@ export function SessionRow({
         <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
       ) : null}
       {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
+      {session.carriedOnAfterLimitAt !== null ? (
+        <p className="text-muted-foreground text-sm">
+          {carriedOnAfterLimitWords(session.carriedOnAfterLimitAt)}
+        </p>
+      ) : null}
       {/* Three lines' room whatever lands in it, so a reply arriving never moves the sheet. */}
       <p
         className={cn(

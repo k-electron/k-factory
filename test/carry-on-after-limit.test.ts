@@ -30,11 +30,11 @@ function held(over: Partial<HeldSession> = {}): HeldSession {
     transcript: "",
     exit: null,
     conversationNotFound: false,
-    nudges: 0,
+    nudges: 4,
     context: null,
     plan: null,
     limitedAt: NOW - 3_600_000,
-    promptedAt: NOW - 3_600_000,
+    limitedNudges: 4,
     ...over,
   };
 }
@@ -66,16 +66,15 @@ describe("the limit has reset", () => {
 describe("which Sessions carry on", () => {
   test("a running Session whose last turn ended on the limit, not yet answered", () => {
     expect(carriesOnAfterLimit(held(), null)).toBe(true);
-    // The stop can land in the same second as the message it stopped.
-    expect(carriesOnAfterLimit(held({ promptedAt: NOW - 3_600_000 }), null)).toBe(true);
   });
 
-  test("not one sent something after its stop", () => {
-    expect(carriesOnAfterLimit(held({ promptedAt: NOW - 3_599_000 }), null)).toBe(false);
+  test("not one sent something after its stop, which nudged", () => {
+    // However soon after the stop, even in the same second.
+    expect(carriesOnAfterLimit(held({ nudges: 5 }), null)).toBe(false);
   });
 
-  test("not one launched before k-factory marked what was sent", () => {
-    expect(carriesOnAfterLimit(held({ promptedAt: null }), null)).toBe(false);
+  test("not one launched before k-factory noted its nudges at a stop", () => {
+    expect(carriesOnAfterLimit(held({ limitedNudges: null }), null)).toBe(false);
   });
 
   test("not one that never stopped on the limit, or whose stop is answered", () => {

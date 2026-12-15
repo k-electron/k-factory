@@ -69,6 +69,8 @@ export async function startServer(
   changes.watchSessions(async () => {
     const held = await sessions.held();
     transcripts.seen(held);
+    // Each read is also when a Session the plan's limit stopped is carried on (ticket 656).
+    if (await sessions.carryOnAfterLimit(held)) changes.notify();
     return held;
   }, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);

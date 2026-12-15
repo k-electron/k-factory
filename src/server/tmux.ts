@@ -65,6 +65,11 @@ export const STATUS_OPTION = "@kf-status";
 export const STATUS_AT_OPTION = "@kf-status-at";
 /** The pane option the `StopFailure` hook sets to the second a turn stopped on the rate limit. */
 export const LIMITED_OPTION = "@kf-limited-at";
+/**
+ * The pane option the same hook sets to its pane's nudge count then (ticket 656): while the count
+ * is still that, nothing was sent to the Session after its stop on the rate limit.
+ */
+export const LIMITED_NUDGES_OPTION = "@kf-limited-nudges";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -170,6 +175,11 @@ export interface HeldSession {
   plan: PlanReading | null;
   /** When it last stopped on the rate limit, in ms since the epoch; null if it never has. */
   limitedAt: number | null;
+  /**
+   * Its nudge count when it last stopped on the rate limit (ticket 656); null if it never has,
+   * or for a pane launched before k-factory marked it.
+   */
+  limitedNudges: number | null;
 }
 
 export class TmuxDriver {
@@ -311,7 +321,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${LIMITED_NUDGES_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -336,6 +346,7 @@ export class TmuxDriver {
         nudges,
         limited,
         working,
+        limitedNudges,
         statusAt = "",
         ...transcript
       ] = fields;
@@ -363,6 +374,7 @@ export class TmuxDriver {
         nudges: Number(nudges) || 0,
         ...readStatus(statusJson, statusAt),
         limitedAt: limitedAt === null ? null : limitedAt * 1000,
+        limitedNudges: numberOrNull(limitedNudges),
       });
     }
     return held;

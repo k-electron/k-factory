@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   ChildCount,
   Flow,
+  HostSettings,
   Idea,
   IssueSummary,
   Move,
@@ -50,6 +51,7 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
+import type { PlanLimit } from "./carry-on-after-limit.ts";
 import type { IssueOutcome, IssueRef } from "./github.ts";
 import type { PlanReading } from "./meters.ts";
 import { takeSnapshot } from "./snapshots.ts";
@@ -351,6 +353,17 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- Where the Workspace's Issues are on GitHub (ticket 256), as last read; '' until a read finds one.
   ALTER TABLE workspaces ADD COLUMN issues_url TEXT NOT NULL DEFAULT '';
+  `,
+  `
+  -- Carry on after limit (ticket 656): the stop on the rate limit a Session was last carried on
+  -- from, as its pane noted it, and when. The Host's own settings, one row: carrying on is on.
+  ALTER TABLE sessions ADD COLUMN limit_answered INTEGER;
+  ALTER TABLE sessions ADD COLUMN limit_carried_on_at INTEGER;
+  CREATE TABLE host_settings (
+    id                   INTEGER PRIMARY KEY CHECK (id = 1),
+    carry_on_after_limit INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT INTO host_settings (id) VALUES (1);
   `,
 ];
 
@@ -1800,6 +1813,42 @@ export class Store {
     return new Set(rows.map((row) => row.id));
   }
 
+  /**
+   * Records that Session `id` was carried on at `at` from its stop on the rate limit at `stop`
+   * (ticket 656), so that stop is answered once.
+   */
+  answerLimit(id: string, stop: number, at: number): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET limit_answered = ?, limit_carried_on_at = ? WHERE id = ?",
+      )
+      .run(stop, at, id);
+  }
+
+  /** Each Session carried on after the plan's limit: the stop it answered, and when. */
+  limitsAnswered(): ReadonlyMap<string, { stop: number; at: number }> {
+    const rows = this.db
+      .prepare(
+        "SELECT id, limit_answered AS stop, limit_carried_on_at AS at FROM sessions WHERE limit_answered IS NOT NULL",
+      )
+      .all() as Array<{ id: string; stop: number; at: number }>;
+    return new Map(rows.map(({ id, stop, at }) => [id, { stop, at }]));
+  }
+
+  /** The Host's own settings (ticket 656). */
+  settings(): HostSettings {
+    const row = this.db
+      .prepare("SELECT carry_on_after_limit FROM host_settings WHERE id = 1")
+      .get() as { carry_on_after_limit: number };
+    return { carryOnAfterLimit: row.carry_on_after_limit === 1 };
+  }
+
+  setSettings(settings: HostSettings): void {
+    this.db
+      .prepare("UPDATE host_settings SET carry_on_after_limit = ? WHERE id = 1")
+      .run(settings.carryOnAfterLimit ? 1 : 0);
+  }
+
   /** The ids of every Session closed on purpose (#149). */
   closedSessions(): ReadonlySet<string> {
     const rows = this.db
@@ -1973,6 +2022,14 @@ export class Store {
     this.db
       .prepare("UPDATE plan_usage SET limited_at = ?, limited_until = ? WHERE id = 1")
       .run(at, windows[0]?.resetsAt ?? null);
+  }
+
+  /** The newest stop on the rate limit and the reset it waits for; null before any. */
+  planLimit(): PlanLimit | null {
+    const row = this.planRow();
+    return row.limited_at === null
+      ? null
+      : { at: row.limited_at, until: row.limited_until };
   }
 
   /** The plan's usage as of `now` (ticket 166), by the rule the app redraws by. */

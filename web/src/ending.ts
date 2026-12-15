@@ -1,5 +1,6 @@
 import type { ConversationEnding, Session, SessionEnding } from "../../src/shared/api.ts";
 import { useAction } from "./action";
+import { timeWords } from "./ago";
 import { api } from "./api";
 import { openWithPromptTyped } from "./sessionView";
 
@@ -20,6 +21,14 @@ export function endingWords(ending: SessionEnding): string {
 /** What a Session whose resume found no conversation says, on its page and its row (ticket 150). */
 export const NOT_FOUND_WORDS =
   "Its conversation couldn't be found, so this is a new one.";
+
+/**
+ * That k-factory carried a Session on once the plan's limit reset, and when, on its row and in
+ * its History (ticket 656).
+ */
+export function carriedOnAfterLimitWords(at: number, now = Date.now()): string {
+  return `Carried on after the plan's limit, ${timeWords(at, now)}`;
+}
 
 export { canCarryOn } from "./carryOn";
 
