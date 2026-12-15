@@ -29,6 +29,17 @@ const IsDrawer = React.createContext(false);
 const Rested = React.createContext(false);
 
 /**
+ * Whether the sheet opened while a page change ran, so it arrives with its page rather than
+ * sliding in on its own over the page's slide (ticket 600, design language 1.6 rule 5).
+ */
+const WithPage = React.createContext(false);
+
+/** Whether a page change is under way (`changePage` marks the page's root while it runs). */
+const pageMoving = () =>
+  typeof document !== "undefined" &&
+  document.documentElement.hasAttribute("data-page-move");
+
+/**
  * The app's Sheet (design language 2.1): on a phone a Drawer from the bottom, which a swipe down
  * closes just as Close does (ticket 404); on a wider screen a Sheet from the right. Its parts
  * below follow whichever it is.
@@ -47,6 +58,9 @@ export function AppSheet({
   // close, so the next opening slides on its layer from the start.
   const [rested, setRested] = React.useState(false);
   if (!open && rested) setRested(false);
+  // Noted as the sheet opens, and kept while it stays open.
+  const [opened, setOpened] = React.useState({ open, withPage: open && pageMoving() });
+  if (open !== opened.open) setOpened({ open, withPage: open && pageMoving() });
   return (
     <IsDrawer.Provider value={phone}>
       {phone ? (
@@ -71,7 +85,7 @@ export function AppSheet({
         </Drawer>
       ) : (
         <Sheet open={open} onOpenChange={onOpenChange}>
-          {children}
+          <WithPage.Provider value={opened.withPage}>{children}</WithPage.Provider>
         </Sheet>
       )}
     </IsDrawer.Provider>
@@ -120,6 +134,7 @@ export function AppSheetContent({
   const rested = React.useContext(Rested);
   const popup = React.useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
+  const withPage = React.useContext(WithPage);
   if (drawer) {
     return (
       <DrawerContent
@@ -148,8 +163,14 @@ export function AppSheetContent({
       ref={setSheet}
       side="right"
       // It scrolls inside, as the phone's does, so what it shows can change in place while its
-      // edge and Close stay put (ticket 468).
-      className={cn("max-h-[92dvh] gap-0 overflow-hidden sm:max-w-lg", className)}
+      // edge and Close stay put (ticket 468). Opened with its page, it and its overlay arrive with
+      // the page and don't slide or fade in again.
+      className={cn(
+        "max-h-[92dvh] gap-0 overflow-hidden sm:max-w-lg",
+        withPage && "data-[state=open]:animate-none",
+        className,
+      )}
+      overlayClassName={withPage ? "data-[state=open]:animate-none" : undefined}
       // Escape while a Combobox's list is open is the list's (ticket 438), as a Radix layer's
       // would be: it closes the list and leaves the sheet.
       onEscapeKeyDown={(event) => {
