@@ -23,6 +23,10 @@ two review passes.
   now needs a commit, and keeps the folder otherwise.
 - `git rev-list --exclude` takes patterns without `refs/heads/` for `--branches`; the first try
   let Finish remove a branch with a commit of its own. The test for that case caught it.
+- The pre-push hook runs the tests with `GIT_DIR` set to k-factory's own repo, and the stand-in's
+  git, unlike the server's `gitEnv()`, kept it: the worktrees went into k-factory's checkout and
+  the tests failed only there. The stand-in now drops those variables, with a test that sets
+  them.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff; no
 subagent tool here)
