@@ -176,6 +176,22 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
     );
   });
 
+  test("a try cut at its limit also stops its apt-get, which runs as root out of the stop's reach (#670)", () => {
+    // PR #671's run: try 1's apt-get kept dpkg's lock on a slow mirror, past try 2's minute's wait.
+    const bin = mkdtempSync(join(tmpdir(), "browser-install-sudo-"));
+    planted.push(bin);
+    const log = join(bin, "sudo.log");
+    writeFileSync(join(bin, "sudo"), `#!/bin/sh\necho "$*" >> ${log}\n`, { mode: 0o755 });
+    const run = install("1", "sleep 30", {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
+    });
+    expect(run.status).toBe(1);
+    expect(readFileSync(log, "utf8")).toBe(
+      "-n pkill -KILL -x apt-get\n-n pkill -KILL -x apt-get\n",
+    );
+  });
+
   test("a browser install that fails once passes on its second try", () => {
     const root = mkdtempSync(join(tmpdir(), "browser-install-"));
     planted.push(root);
