@@ -73,7 +73,7 @@ test("dragging the 12th Stage onto the 5th place moves it there in one gesture, 
   // Both rows in view, centred on the screen, as a thumb would hold them before it drags.
   await expect(stageHandle(page, moved.name)).toBeAttached();
   await page.evaluate(
-    ([a, b]) => {
+    ({ a, b }) => {
       const handle = (name: string) =>
         [...document.querySelectorAll("[data-reorder-handle]")].find(
           (each) => each.getAttribute("aria-label") === `Drag ${name}`,
@@ -85,7 +85,7 @@ test("dragging the 12th Stage onto the 5th place moves it there in one gesture, 
       const view = main.getBoundingClientRect();
       main.scrollBy(0, (top.top + bottom.bottom) / 2 - (view.top + view.bottom) / 2);
     },
-    [fifth.name, moved.name],
+    { a: fifth.name, b: moved.name },
   );
   await expect(stageHandle(page, fifth.name)).toBeInViewport();
   await expect(stageHandle(page, moved.name)).toBeInViewport();
