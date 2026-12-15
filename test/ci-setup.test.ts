@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -133,7 +134,7 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
       const sources = steps.indexOf("- run: sudo scripts/ci-apt-sources.sh");
       // Ticket 602: a slow mirror shows as a failed install, tried twice, not a cancelled shard.
       const deps = steps.indexOf(
-        "- run: scripts/ci-browser-install.sh 120 pnpm test:e2e:install --with-deps --only-shell",
+        "- run: node scripts/ci-browser-install.ts 120 pnpm test:e2e:install --with-deps --only-shell",
       );
       expect(sources).toBeGreaterThan(-1);
       expect(deps).toBeGreaterThan(sources);
@@ -142,12 +143,27 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
   }
 
   /** Runs the browser install's tries around `command`, each cut at `seconds`. */
-  const install = (seconds: string, command: string) =>
+  const install = (seconds: string, command: string, env = process.env) =>
     spawnSync(
-      "sh",
-      [join(ROOT, "scripts/ci-browser-install.sh"), seconds, "sh", "-c", command],
-      { encoding: "utf8" },
+      process.execPath,
+      [join(ROOT, "scripts/ci-browser-install.ts"), seconds, "sh", "-c", command],
+      { encoding: "utf8", env },
     );
+
+  test("the install's limit needs no `timeout` command, which a Mac doesn't have", () => {
+    // The macOS Host runs these tests too (#643's run): only sh and sleep are on its way here.
+    const bin = mkdtempSync(join(tmpdir(), "browser-install-bin-"));
+    planted.push(bin);
+    for (const tool of ["sh", "sleep"]) {
+      const found = spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" });
+      symlinkSync(found.stdout.trim(), join(bin, tool));
+    }
+    const started = Date.now();
+    const run = install("1", "sleep 30", { ...process.env, PATH: bin });
+    expect(run.status).toBe(1);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(run.stdout.match(/ran past 1 s/g)).toHaveLength(2);
+  });
 
   test("a stuck browser install is cut at its limit, tried once more, and says it was the download", () => {
     const started = Date.now();
