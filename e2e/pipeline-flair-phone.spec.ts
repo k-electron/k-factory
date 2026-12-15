@@ -152,41 +152,35 @@ function contrast(page: Page, one: string, other: string): Promise<number> {
 }
 
 for (const scheme of ["light", "dark"] as const) {
-  test(
-    `in ${scheme}, the line draws in from the first Stop to Done within 700 ms, shifting nothing`,
-    chromiumOnly(
-      "in WebKit a delayed rise can end before its animationstart arrives, so its delay reads -1, issue 520",
-    ),
-    async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
-      const { line } = await board(page);
-      await page.waitForTimeout(900);
-      const stops = await stopNames(line);
-      const all = await entered(page);
-      const rises = all.filter((each) => each.on.startsWith("stop:"));
-      // Each Stop rises once (its pill and what sits beside it, together), in order.
-      const firstRise = stops.map((stop) =>
-        rises.find((each) => each.on === `stop:${stop}` && each.name === "decor-rise"),
-      );
-      expect(firstRise.every(Boolean), `every Stop rises: ${stops.join(", ")}`).toBe(
-        true,
-      );
-      expect(firstRise.map((each) => each?.delay)).toEqual(
-        stops.map((_, index) => Math.min(index, 5) * 40),
-      );
-      for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
-      // Each segment of the line grows down its axis, as its Stop rises.
-      const segments = all.filter((each) => each.on.startsWith("segment:"));
-      expect(segments.length).toBeGreaterThanOrEqual(stops.length - 1);
-      for (const segment of segments) {
-        expect(segment.name).toBe("decor-grow-y");
-        expect(segment.endTime).toBeLessThanOrEqual(700);
-      }
+  test(`in ${scheme}, the line draws in from the first Stop to Done within 700 ms, shifting nothing`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const { line } = await board(page);
+    await page.waitForTimeout(900);
+    const stops = await stopNames(line);
+    const all = await entered(page);
+    const rises = all.filter((each) => each.on.startsWith("stop:"));
+    // Each Stop rises once (its pill and what sits beside it, together), in order.
+    const firstRise = stops.map((stop) =>
+      rises.find((each) => each.on === `stop:${stop}` && each.name === "decor-rise"),
+    );
+    expect(firstRise.every(Boolean), `every Stop rises: ${stops.join(", ")}`).toBe(true);
+    expect(firstRise.map((each) => each?.delay)).toEqual(
+      stops.map((_, index) => Math.min(index, 5) * 40),
+    );
+    for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
+    // Each segment of the line grows down its axis, as its Stop rises.
+    const segments = all.filter((each) => each.on.startsWith("segment:"));
+    expect(segments.length).toBeGreaterThanOrEqual(stops.length - 1);
+    for (const segment of segments) {
+      expect(segment.name).toBe("decor-grow-y");
+      expect(segment.endTime).toBeLessThanOrEqual(700);
+    }
 
-      expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
-      expect(outsideTheRule(await recorded(page))).toEqual([]);
-    },
-  );
+    expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  });
 }
 
 test("a refresh from the Host and a Move start no new entrance", async ({ page }) => {
