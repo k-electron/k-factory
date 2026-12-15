@@ -29,7 +29,7 @@ const PULL_STATES: Record<PullRequest["state"], { words: string; icon: LucideIco
 /**
  * Where the Idea's work is on GitHub, under its Session row (tickets 456 and 256, Storyboard 5):
  * its Issue, then the branch and the PR that closes it, each an Item row that opens GitHub in a
- * new tab (going into one of a fixed few, design language 2.4), the PR's state in words. On one
+ * new tab, or before a PR the branch of the Idea's own worktree as plain text (ticket 655) (going into one of a fixed few, design language 2.4), the PR's state in words. On one
  * `shade-band` ground, flat, so the rows read as one group inside the sheet (1.5). Relinking the
  * Issue is rare, so its field is one level down, behind Change (ticket 256); an Idea with no
  * Issue it can link says why and shows the field.
@@ -76,8 +76,32 @@ export function OnGitHub({
             words={state.words}
           />
         </ItemGroup>
+      ) : idea.branch ? (
+        <ItemGroup>
+          <BranchRow branch={idea.branch} />
+        </ItemGroup>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The Idea's worktree's branch before a PR closes its Issue (ticket 655): plain text, since it
+ * is on GitHub only once the Session's agent pushes it.
+ */
+function BranchRow({ branch }: { branch: string }) {
+  return (
+    <ListRow className="flex min-h-9 items-center gap-2 py-1 pointer-coarse:min-h-11">
+      <ItemMedia>
+        <GitBranch aria-hidden className="size-4 text-muted-foreground" />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ListRowTitle className="block truncate">Branch {branch}</ListRowTitle>
+        <ItemDescription className="block truncate text-xs">
+          In the Idea's own worktree
+        </ItemDescription>
+      </ItemContent>
+    </ListRow>
   );
 }
 

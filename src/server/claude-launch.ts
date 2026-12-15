@@ -325,7 +325,9 @@ run_claude --session-id "$conversation" "$@"
 
 /**
  * The command that starts Claude Code for a Session: a program and its arguments.
- * `ownerStatusLine` is the status line the Owner would see without k-factory's.
+ * `ownerStatusLine` is the status line the Owner would see without k-factory's. `worktree` names
+ * the Idea's worktree, which Claude Code makes or enters from the Workspace's folder, starting
+ * or resuming alike (ticket 655, ADR 0061); null runs in the folder itself.
  */
 export function claudeCommand(
   program: string,
@@ -333,6 +335,7 @@ export function claudeCommand(
   options: LaunchOptions,
   readyChannel: string,
   ownerStatusLine: OwnerStatusLine | null,
+  worktree: string | null = null,
 ): { program: string; args: string[] } {
   return {
     program: "/bin/sh",
@@ -346,6 +349,7 @@ export function claudeCommand(
       readyChannel,
       program,
       ...launchFlags(options),
+      ...(worktree ? ["--worktree", worktree] : []),
       "--settings",
       settings(ownerStatusLine),
     ],

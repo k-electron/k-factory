@@ -47,6 +47,15 @@ async function grilling(folder = h.project): Promise<{ idea: Idea; sessionId: st
   return { idea, sessionId };
 }
 
+/**
+ * Where the Idea's work is: its own worktree in a git Workspace (ticket 655), else the
+ * Workspace's folder.
+ */
+async function workOf(ideaId: string, folder = h.project): Promise<string> {
+  const found = (await h.state()).ideas.find((each) => each.id === ideaId);
+  return found?.worktree ? join(folder, ".claude", "worktrees", found.worktree) : folder;
+}
+
 /** Sends a line in the Session's conversation, so Claude Code saves it. */
 async function say(sessionId: string, line: string): Promise<void> {
   await h.send(sessionId, line);
@@ -291,8 +300,17 @@ describe("Recover shows what each conversation said (ticket 267)", () => {
 });
 
 describe("Recover saves the unsaved work to a branch (#152)", () => {
+  /** Where git runs: the Workspace's folder, then the Idea's worktree once it has one. */
+  let here = "";
   const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: h.project, encoding: "utf8", env: gitEnv() });
+    execFileSync("git", args, {
+      cwd: here || h.project,
+      encoding: "utf8",
+      env: gitEnv(),
+    });
+  beforeEach(() => {
+    here = "";
+  });
 
   /** The Workspace folder as a git checkout with one commit. */
   function checkout(): void {
@@ -312,18 +330,21 @@ describe("Recover saves the unsaved work to a branch (#152)", () => {
     index: git("ls-files", "--stage"),
     head: git("rev-parse", "HEAD"),
     branch: git("symbolic-ref", "HEAD"),
-    notes: readFileSync(join(h.project, "notes.md"), "utf8"),
+    notes: readFileSync(join(here, "notes.md"), "utf8"),
   });
 
   test("the branch holds tracked and untracked changes; status, index and HEAD stay", async () => {
     checkout();
     const { idea } = await grilling();
-    writeFileSync(join(h.project, "notes.md"), "first\nsecond\n");
+    // The Idea's work is in its own worktree (ticket 655), with the checkout's .gitignore.
+    here = await workOf(idea.id);
+    expect(here).not.toBe(h.project);
+    writeFileSync(join(here, "notes.md"), "first\nsecond\n");
     git("add", "notes.md"); // staged…
-    writeFileSync(join(h.project, "notes.md"), "first\nsecond\nthird\n"); // …and changed again
-    writeFileSync(join(h.project, "plan.md"), "a new file\n");
-    execFileSync("mkdir", ["-p", join(h.project, "build")]);
-    writeFileSync(join(h.project, "build", "out.js"), "ignored\n");
+    writeFileSync(join(here, "notes.md"), "first\nsecond\nthird\n"); // …and changed again
+    writeFileSync(join(here, "plan.md"), "a new file\n");
+    execFileSync("mkdir", ["-p", join(here, "build")]);
+    writeFileSync(join(here, "build", "out.js"), "ignored\n");
     await eventually(async () =>
       expect((await h.state()).ideas.find((each) => each.id === idea.id)?.issue).toBe(
         "#41",
@@ -414,10 +435,11 @@ describe("Recover saves only what the Workspace folder holds (#152)", () => {
   test("a deleted file, and a new file deleted again, read as deleted", async () => {
     repo(h.project);
     const { idea } = await grilling();
-    rmSync(join(h.project, "notes.md"));
-    writeFileSync(join(h.project, "draft.md"), "gone soon\n");
-    git(h.project, "add", "draft.md");
-    rmSync(join(h.project, "draft.md"));
+    const at = await workOf(idea.id);
+    rmSync(join(at, "notes.md"));
+    writeFileSync(join(at, "draft.md"), "gone soon\n");
+    git(at, "add", "draft.md");
+    rmSync(join(at, "draft.md"));
 
     expect((await recover(idea.id)).changes).toEqual({
       files: [
@@ -451,7 +473,7 @@ describe("Recover saves only what the Workspace folder holds (#152)", () => {
   test("a second save in the same second gets its own branch", async () => {
     repo(h.project);
     const { idea } = await grilling();
-    writeFileSync(join(h.project, "notes.md"), "second\n");
+    writeFileSync(join(await workOf(idea.id), "notes.md"), "second\n");
     await eventually(async () =>
       expect((await h.state()).ideas.find((each) => each.id === idea.id)?.issue).toBe(
         "#41",

@@ -182,103 +182,118 @@ describe("what Set up writes into the repo first", () => {
 });
 
 describe.each([
-  ["a fresh empty repo", freshRepo, "AGENTS.md"],
-  ["an existing repo", existingRepo, "CLAUDE.md"],
-])("%s reaches a merged PR through the default Pipeline", (_, makeRepo, agentsFile) => {
-  test("Skills setup, an Idea, every Stage of the Grill Flow, and Done with its merged PR", async () => {
-    installSkill();
-    const folder = makeRepo();
-    const ws = await workspaceAt(folder);
-    const workspace = async () =>
-      (await h.state()).workspaces.find((each) => each.id === ws.id);
-    expect((await workspace())?.skillsSetup).toBe("offered");
+  ["a fresh empty repo", freshRepo, "AGENTS.md", false],
+  ["an existing repo", existingRepo, "CLAUDE.md", true],
+])(
+  "%s reaches a merged PR through the default Pipeline",
+  (_, makeRepo, agentsFile, hasCommit) => {
+    test("Skills setup, an Idea, every Stage of the Grill Flow, and Done with its merged PR", async () => {
+      installSkill();
+      const folder = makeRepo();
+      const ws = await workspaceAt(folder);
+      const workspace = async () =>
+        (await h.state()).workspaces.find((each) => each.id === ws.id);
+      expect((await workspace())?.skillsSetup).toBe("offered");
 
-    // Skills setup: k-factory's part, then the skill's, as it writes once the Owner confirms.
-    await setUp(ws);
-    await eventually(() =>
-      expect(labelsOf(folder).map((label) => label.name)).toEqual(
-        expect.arrayContaining(TRIAGE),
-      ),
-    );
-    const agents = join(folder, agentsFile);
-    writeFileSync(
-      agents,
-      `${read(agents)}\n## Agent skills\n\n### Issue tracker\n\nGitHub.\n`,
-    );
-    write(join(folder, "docs", "agents", "issue-tracker.md"), "# Issue tracker\n");
-    expect((await workspace())?.skillsSetup).toBe("done");
+      // Skills setup: k-factory's part, then the skill's, as it writes once the Owner confirms.
+      await setUp(ws);
+      await eventually(() =>
+        expect(labelsOf(folder).map((label) => label.name)).toEqual(
+          expect.arrayContaining(TRIAGE),
+        ),
+      );
+      const agents = join(folder, agentsFile);
+      writeFileSync(
+        agents,
+        `${read(agents)}\n## Agent skills\n\n### Issue tracker\n\nGitHub.\n`,
+      );
+      write(join(folder, "docs", "agents", "issue-tracker.md"), "# Issue tracker\n");
+      expect((await workspace())?.skillsSetup).toBe("done");
 
-    // An Idea opens its Issue in the repo.
-    const added = await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
-      title: "Export the cart to CSV",
-    });
-    const idea = async () =>
-      (await h.state()).ideas.find((each) => each.id === added.body.id);
-    await eventually(async () => expect((await idea())?.issue).toBe("#41"));
-
-    // Started on the Grill Flow, then on along each Stage's first Route.
-    const { flows, stages } = await h.state();
-    const grill = flows.find((flow) => flow.name === "Grill");
-    if (!grill) throw new Error("No Grill Flow");
-    const named = (id: string | null) => stages.find((stage) => stage.id === id)?.name;
-    expect(grill.stageIds.map(named)).toEqual([
-      "Grill",
-      "Spec",
-      "Tickets",
-      "Build",
-      "Review",
-      "Retro",
-    ]);
-    const started = await h.api("POST", `/api/ideas/${added.body.id}/moves`, {
-      flowId: grill.id,
-    });
-    expect(started.status).toBe(200);
-
-    const take = async (from: Stage, to: string | null) => {
-      const route = from.routes.find((each) => each.toStageId === to);
-      if (!route) throw new Error(`No Route from ${from.name}`);
-      const taken = await h.api("POST", `/api/ideas/${added.body.id}/moves`, {
-        route: route.id,
+      // An Idea opens its Issue in the repo.
+      const added = await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
+        title: "Export the cart to CSV",
       });
-      expect(taken.status).toBe(200);
-    };
-    const stageOf = (id: string) => stages.find((stage) => stage.id === id) as Stage;
-    for (const [index, id] of grill.stageIds.entries()) {
-      expect((await idea())?.stageId).toBe(id);
-      const next = grill.stageIds[index + 1] ?? null;
-      if (named(id) === "Review") {
-        // The Build Stage's PR merges, closing the Idea's Issue, and the next sync reads it.
-        const pr = addPull(folder, {
-          title: "Export the cart to CSV",
-          branch: "export-csv",
-          body: "Adds the export.\n\nCloses #41",
-          state: "closed",
-          merged: true,
-        });
-        await h.api("POST", `/api/workspaces/${ws.id}/sync`);
-        expect((await idea())?.pullRequest).toMatchObject({
-          number: pr,
-          state: "merged",
-        });
-      }
-      await take(stageOf(id), next);
-    }
+      const idea = async () =>
+        (await h.state()).ideas.find((each) => each.id === added.body.id);
+      await eventually(async () => expect((await idea())?.issue).toBe("#41"));
 
-    // Done: the Issue closed as completed, and the Idea keeps its merged PR.
-    const done = await idea();
-    expect(done?.doneAt).toEqual(expect.any(Number));
-    expect(done?.pullRequest?.state).toBe("merged");
-    await eventually(() =>
-      expect(readRepo(folder).issues.find((issue) => issue.number === 41)).toMatchObject({
-        state: "closed",
-        stateReason: "completed",
-      }),
-    );
-    // Every Stage's Session ran in the repo's own folder, the Grill's with its skill typed.
-    const launches = h.launches().filter((launch) => launch.cwd === folder);
-    expect(launches.length).toBe(h.launches().length);
-    expect(
-      launches.some((launch) => launch.pastes[0]?.startsWith("/grill-with-docs")),
-    ).toBe(true);
-  });
-});
+      // Started on the Grill Flow, then on along each Stage's first Route.
+      const { flows, stages } = await h.state();
+      const grill = flows.find((flow) => flow.name === "Grill");
+      if (!grill) throw new Error("No Grill Flow");
+      const named = (id: string | null) => stages.find((stage) => stage.id === id)?.name;
+      expect(grill.stageIds.map(named)).toEqual([
+        "Grill",
+        "Spec",
+        "Tickets",
+        "Build",
+        "Review",
+        "Retro",
+      ]);
+      const started = await h.api("POST", `/api/ideas/${added.body.id}/moves`, {
+        flowId: grill.id,
+      });
+      expect(started.status).toBe(200);
+
+      const take = async (from: Stage, to: string | null) => {
+        const route = from.routes.find((each) => each.toStageId === to);
+        if (!route) throw new Error(`No Route from ${from.name}`);
+        const taken = await h.api("POST", `/api/ideas/${added.body.id}/moves`, {
+          route: route.id,
+        });
+        expect(taken.status).toBe(200);
+      };
+      const stageOf = (id: string) => stages.find((stage) => stage.id === id) as Stage;
+      for (const [index, id] of grill.stageIds.entries()) {
+        expect((await idea())?.stageId).toBe(id);
+        const next = grill.stageIds[index + 1] ?? null;
+        if (named(id) === "Review") {
+          // The Build Stage's PR merges, closing the Idea's Issue, and the next sync reads it.
+          const pr = addPull(folder, {
+            title: "Export the cart to CSV",
+            branch: "export-csv",
+            body: "Adds the export.\n\nCloses #41",
+            state: "closed",
+            merged: true,
+          });
+          await h.api("POST", `/api/workspaces/${ws.id}/sync`);
+          expect((await idea())?.pullRequest).toMatchObject({
+            number: pr,
+            state: "merged",
+          });
+        }
+        await take(stageOf(id), next);
+      }
+
+      // Done: the Issue closed as completed, and the Idea keeps its merged PR.
+      const done = await idea();
+      expect(done?.doneAt).toEqual(expect.any(Number));
+      expect(done?.pullRequest?.state).toBe("merged");
+      await eventually(() =>
+        expect(
+          readRepo(folder).issues.find((issue) => issue.number === 41),
+        ).toMatchObject({
+          state: "closed",
+          stateReason: "completed",
+        }),
+      );
+      // Skills setup ran in the repo's own folder, and every Stage's Session in the Idea's own
+      // worktree once the repo has a commit to make one from (ticket 655), else in the folder;
+      // the Grill's with its skill typed.
+      const ideaFolder = done?.worktree
+        ? join(folder, ".claude", "worktrees", done.worktree)
+        : folder;
+      expect(Boolean(done?.worktree)).toBe(hasCommit);
+      const launches = h.launches();
+      expect(launches[0]?.cwd).toBe(folder);
+      expect(launches.slice(1).every((launch) => launch.cwd === ideaFolder)).toBe(true);
+      expect(
+        launches.some(
+          (launch) =>
+            launch.cwd === ideaFolder && launch.pastes[0]?.startsWith("/grill-with-docs"),
+        ),
+      ).toBe(true);
+    });
+  },
+);

@@ -128,6 +128,13 @@ export interface Idea {
   linkError: string;
   /** The pull request that closes its Issue, as last read (ticket 456); null when there is none. */
   pullRequest: PullRequest | null;
+  /**
+   * The name of its own worktree, which Claude Code makes at its first Session in a git
+   * Workspace (ticket 655); "" while it has none.
+   */
+  worktree: string;
+  /** That worktree's branch, while the Idea isn't Done; "" otherwise. */
+  branch: string;
   updatedAt: number;
 }
 

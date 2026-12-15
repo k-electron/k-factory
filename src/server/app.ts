@@ -8,6 +8,7 @@ import { streamSSE } from "hono/streaming";
 import type {
   AppState,
   ComposeRequest,
+  Idea,
   OpenSessionRequest,
   OpenSessionResponse,
   RecoverView,
@@ -27,6 +28,7 @@ import { isSessionPolicy } from "../shared/pipeline.ts";
 import { isRead } from "./access-guard.ts";
 import type { Changes } from "./changes.ts";
 import { type FolderBrowser, isFolder } from "./folders.ts";
+import { worktreeFolder } from "./idea-worktree.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { rescueBranch, saveToBranch, unsavedWork } from "./recover.ts";
@@ -526,9 +528,20 @@ export function createApp({
     return c.json({ sessionId } satisfies OpenSessionResponse, 201);
   });
 
+  /**
+   * Where the Idea's unsaved work is (ticket 655): its worktree when it has one, else the
+   * Workspace's folder. A worktree that has gone holds nothing unsaved.
+   */
+  function workOf(idea: Idea): { folder: string; gone: boolean } {
+    const { folder } = store.workspace(idea.workspaceId);
+    if (!idea.worktree) return { folder, gone: false };
+    const at = worktreeFolder(folder, idea.worktree);
+    return { folder: at, gone: !existsSync(at) };
+  }
+
   app.get("/api/ideas/:id/recover", async (c) => {
     const idea = store.idea(c.req.param("id"));
-    const { folder } = store.workspace(idea.workspaceId);
+    const work = workOf(idea);
     const listed = new Map((await sessions.list()).map((s) => [s.id, s]));
     const current = new Map(store.sessions().map((s) => [s.id, s.conversationId]));
     return c.json({
@@ -543,7 +556,7 @@ export function createApp({
             ),
           ),
       ),
-      changes: await unsavedWork(folder),
+      changes: work.gone ? { files: [] } : await unsavedWork(work.folder),
     } satisfies RecoverView);
   });
 
@@ -568,8 +581,10 @@ export function createApp({
 
   app.post("/api/ideas/:id/recover/save", async (c) => {
     const idea = store.idea(c.req.param("id"));
-    const { folder } = store.workspace(idea.workspaceId);
-    const branch = await saveToBranch(folder, rescueBranch(idea.issue, new Date()));
+    const branch = await saveToBranch(
+      workOf(idea).folder,
+      rescueBranch(idea.issue, new Date()),
+    );
     return c.json({ branch } satisfies SavedToBranch);
   });
 
