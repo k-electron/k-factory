@@ -178,7 +178,7 @@ test("creating a Workspace waits for the Host", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   // The picker opens beside the newest Workspace (ticket 7); the folder shown is the one picked.
   await pickFolder(dialog, "beta");
-  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  const create = dialog.getByRole("button", { name: "Create “beta”" });
   await expect(create).toBeEnabled();
   await loseTheHost(page);
   await expectWaiting(create, create.getByText(WAITS));
