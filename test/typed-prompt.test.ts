@@ -72,6 +72,6 @@ test("a draft carried to the Terminal view while the Prompt waits goes under it 
   await eventually(() =>
     expect(h.launches()[0]?.pastes.at(-1)).toBe("\n\nhalf a thought"),
   );
-  // Still unsent: the Prompt and the draft wait together.
+  // Still unsent: the Prompt and the draft wait together, so the Prompt still waits.
   expect(await promptTyped(sessionId)).toBe(true);
 });

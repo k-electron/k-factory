@@ -95,6 +95,7 @@ const session = (
   conversationNotFound: false,
   context,
   carriedOnAfterLimitAt: null,
+  promptTyped: false,
 });
 
 test("an Idea's chip takes the fullest of its running Sessions", () => {
