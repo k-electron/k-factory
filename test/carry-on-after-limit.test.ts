@@ -182,6 +182,22 @@ describe("a real Session the limit stopped", () => {
     expect((await sessionOf(id))?.carriedOnAfterLimitAt).toBeNull();
   });
 
+  test("is left alone once a Move typed its Stage's Prompt into it after the stop", async () => {
+    // A Stage's Prompt is never sent (ADR 0006): the message would send it with itself.
+    const id = await openSession();
+    const until = await stopOnTheLimit(id, 3);
+    const idea = (await sessionOf(id))?.ideaId;
+    const spec = (await h.state()).stages.find((stage) => stage.name === "Spec");
+    const moved = await h.api<{ sessionId: string }>("POST", `/api/ideas/${idea}/moves`, {
+      to: spec?.id,
+    });
+    expect(moved.body.sessionId).toBe(id);
+    await eventually(async () => expect(await h.screen(id)).toContain("/to-spec"));
+    await pause(until - Date.now() + 1500);
+    expect(carried(await h.screen(id))).toBe(0);
+    expect((await sessionOf(id))?.carriedOnAfterLimitAt).toBeNull();
+  });
+
   test("is left alone with the Switch off", async () => {
     expect((await h.state()).settings).toEqual({ carryOnAfterLimit: true });
     const off = await h.api<AppState["settings"]>("PUT", "/api/settings", {
