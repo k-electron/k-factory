@@ -1,6 +1,12 @@
 import { ListTree } from "lucide-react";
-import { type ReactNode, startTransition, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  type ReactNode,
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -47,14 +53,10 @@ export function DesignPage() {
   const bar = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const goToDrawn = useGoToSection({ scroller, bar, content, end });
   const [parts, drawAll] = useDrawnParts(SPECIMEN_PARTS.length);
-  // A section not drawn yet draws the whole page first, so a tap on the index never goes
-  // nowhere while the parts below still draw (issue 407).
-  const goTo = (id: string) => {
-    if (!document.getElementById(id)) flushSync(drawAll);
-    goToDrawn(id);
-  };
+  // A section not drawn yet draws the whole page first, so a tap on the index or a new address
+  // never goes nowhere while the parts below still draw (issues 407, 509).
+  const goTo = useGoToSection({ scroller, bar, content, end, drawAll });
   return (
     <SpecimenScheme.Provider value={scheme}>
       <GoToSection.Provider value={goTo}>
@@ -143,7 +145,9 @@ function useDrawnParts(all: number): [drawn: number, drawAll: () => void] {
   useEffect(() => {
     if (drawn < all) startTransition(() => setDrawn(drawn + 1));
   }, [drawn, all]);
-  return [drawn, () => setDrawn(all)];
+  // One function for the page's life, so the address's landing doesn't run again each render.
+  const drawAll = useCallback(() => setDrawn(all), [all]);
+  return [drawn, drawAll];
 }
 
 /** One of the doc's three parts, with its sections under it. */
