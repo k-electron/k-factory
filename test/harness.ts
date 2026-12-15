@@ -64,6 +64,8 @@ export interface Harness {
    * building and testing until the returned release is called. Needs `updates` at start.
    */
   nextUpdate(plan: UpdatePlan): () => void;
+  /** Keeps the stand-in's `/compact` from finishing until the returned function is called. */
+  holdCompaction(): () => void;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
   /** Makes the fake gh wait until the returned release is called, like a slow network. */
@@ -314,6 +316,11 @@ export async function startHarness(
         release = resolve;
       });
       return release;
+    },
+    holdCompaction() {
+      const hold = join(log, "hold-compact");
+      writeFileSync(hold, "");
+      return () => rmSync(hold, { force: true });
     },
     holdReady() {
       const hold = join(log, "hold-ready");

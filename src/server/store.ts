@@ -371,6 +371,12 @@ Open the tickets as sub-issues of {{issue}}.'
   );
   INSERT INTO host_settings (id) VALUES (1);
   `,
+  `
+  -- Compact first (ticket 658): an owed item can be a /compact to send before the Prompts after
+  -- it, with the pane's count of compactions when it was sent; NULL until then.
+  ALTER TABLE owed_prompts ADD COLUMN compact INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE owed_prompts ADD COLUMN sent_at_compactions INTEGER;
+  `,
 ];
 
 /** The migration that adds routes; every install, new or old, gets its first routes then. */
@@ -482,6 +488,11 @@ export interface OwedPrompt {
   id: number;
   sessionId: string;
   text: string;
+  /**
+   * A `/compact` to send before the Prompts owed after it (ticket 658), with the pane's count of
+   * compactions when it was sent, null until then; null for a Prompt to type.
+   */
+  compaction: { sentAt: number | null } | null;
 }
 
 export class Store {
@@ -1791,6 +1802,24 @@ export class Store {
     return Number(lastInsertRowid);
   }
 
+  /**
+   * Stores a `/compact` still to be sent into Session `sessionId` before the Prompts owed after
+   * it (ticket 658). Returns its id.
+   */
+  oweCompaction(sessionId: string, text: string): number {
+    const { lastInsertRowid } = this.db
+      .prepare("INSERT INTO owed_prompts (session_id, text, compact) VALUES (?, ?, 1)")
+      .run(sessionId, text);
+    return Number(lastInsertRowid);
+  }
+
+  /** Notes that owed `/compact` `id` was sent when its pane had counted `compactions`. */
+  compactionSent(id: number, compactions: number): void {
+    this.db
+      .prepare("UPDATE owed_prompts SET sent_at_compactions = ? WHERE id = ?")
+      .run(compactions, id);
+  }
+
   /** Forgets owed Prompt `id`: typed, or its Session stopped first. */
   forgetOwedPrompt(id: number): void {
     this.db.prepare("DELETE FROM owed_prompts WHERE id = ?").run(id);
@@ -1803,9 +1832,18 @@ export class Store {
 
   /** Every Prompt still owed, oldest first. */
   owedPrompts(): OwedPrompt[] {
-    return this.db
-      .prepare("SELECT id, session_id AS sessionId, text FROM owed_prompts ORDER BY id")
-      .all() as unknown as OwedPrompt[];
+    const rows = this.db
+      .prepare(
+        "SELECT id, session_id AS sessionId, text, compact, sent_at_compactions AS sentAt FROM owed_prompts ORDER BY id",
+      )
+      .all() as unknown as (Omit<OwedPrompt, "compaction"> & {
+      compact: number;
+      sentAt: number | null;
+    })[];
+    return rows.map(({ compact, sentAt, ...owed }) => ({
+      ...owed,
+      compaction: compact ? { sentAt } : null,
+    }));
   }
 
   /** Records that Session `id`'s resume found no conversation, so a new one started (#150). */
@@ -2191,10 +2229,14 @@ function toIdea(row: Record<string, string | number | null>): Idea {
     children: JSON.parse(row.children as string) as ChildCount,
     waitingOn: JSON.parse(row.waiting_on as string) as IssueSummary[],
     linkError: row.link_error as string,
+    // A pull request read before checks were (ticket 657) has none until the next sync.
     pullRequest:
       row.pull_request === null
         ? null
-        : (JSON.parse(row.pull_request as string) as PullRequest),
+        : {
+            checks: null,
+            ...(JSON.parse(row.pull_request as string) as Omit<PullRequest, "checks">),
+          },
     worktree: (row.worktree as string | null) ?? "",
     // Finish may have removed the branch with the worktree, so a Done Idea names none.
     branch:

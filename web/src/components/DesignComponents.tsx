@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
   CollapsibleContent,
@@ -341,6 +342,7 @@ function ChoosingAndActing() {
   const scheme = useSpecimenScheme();
   const [view, setView] = useState("reading");
   const [smart, setSmart] = useState(true);
+  const [compact, setCompact] = useState(true);
   const [policy, setPolicy] = useState<SessionPolicy>("continue");
   return (
     <>
@@ -450,10 +452,19 @@ function ChoosingAndActing() {
           </div>
         </div>
       </Example>
-      <NotInTheApp
+      <Example
         name="Checkbox"
-        why="marking items in a list, or an option in a form saved together. Not in the app yet."
-      />
+        note="An option that applies with the action beside it, as a Move's Compact first does."
+      >
+        <div className="flex items-center gap-3">
+          <Checkbox
+            id="design-compact"
+            checked={compact}
+            onCheckedChange={(c) => setCompact(c === true)}
+          />
+          <Label htmlFor="design-compact">Compact first</Label>
+        </div>
+      </Example>
       <Example name="Collapsible" note="A section the Owner folds away.">
         <Collapsible>
           <CollapsibleTrigger asChild>

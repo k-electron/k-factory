@@ -36,6 +36,13 @@ Workspace.
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
    under a Route says which
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
+3. When a Route carries on the running Session and its context fill is at 15% or more, the line
+   under it also offers **Compact first**, ticked. The Move then sends `/compact` with what the
+   next Stage needs to keep (the decisions made, the open questions and the Issue), waits for
+   Claude Code to finish, and only then types the Stage's Prompt. Untick it to carry on the whole
+   conversation as it is. Anything left unsent in Claude Code's input would go with `/compact`,
+   so send or clear it first
+   ([ADR 0063](../adr/0063-a-move-compacts-a-long-conversation-first.md)).
 
 The sheet has one blue button: its Session's **Answer** or **Open Session** while Claude Code
 waits for you or works on a turn, **Start Session** at a Stage where the Idea has had no Session
@@ -57,7 +64,9 @@ The History keeps the Route's name.
    the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
    onto, then the **Idea queue** and **Done**. Type to filter it.
 2. Pick one: that is the Move, with nothing to confirm. The line under each item says what it
-   does, like **Opens a Session** or **Continues the running Session**.
+   does, like **Opens a Session** or **Continues the running Session**; past 15% of the
+   context, **Compacts, then continues the running Session**, as a Route's ticked **Compact
+   first** does.
 3. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.
 
 A queued Idea's sheet keeps **Move to** under its fields, as starting it is the usual step.
@@ -74,6 +83,8 @@ The Idea queue says how in one line while it holds a chip.
 - Dropping a chip on the **Idea queue** takes it back off the Pipeline.
 - A drop that opens a Session takes you to it, with its Prompt typed and unsent, just like a
   Route. Back returns to the board. A drop that opens no Session leaves you on the board.
+- A drop that carries on a running Session past 15% of its context compacts it first, as a
+  Route's ticked **Compact first** does.
 
 ## Finish an Idea
 
