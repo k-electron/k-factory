@@ -54,8 +54,10 @@ export interface FolderListing {
   parent?: string;
   /** The top the browsing stops at: Home on the Host. */
   root: string;
-  /** Its folders by name, hidden ones (a leading `.`) left out. */
-  folders: Array<{ name: string; path: string }>;
+  /** Whether the folder listed is a git repo, which a Workspace's Issues need (ticket 261). */
+  repo: boolean;
+  /** Its folders by name, hidden ones (a leading `.`) left out, each marked if a git repo. */
+  folders: Array<{ name: string; path: string; repo: boolean }>;
 }
 
 export interface Stage {

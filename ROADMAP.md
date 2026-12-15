@@ -19,46 +19,45 @@ Updated 2026-12-14.
 |    2 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
 |    3 | #623  | ticket | now   | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                               |
 |    4 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
-|    5 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
-|    6 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
+|    5 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
 
 ## Next: polish across the screens
 
 | Rank | Issue | Type   | Phase | Title                                                                                        |
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
-|    7 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
-|    8 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
-|    9 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
-|   10 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
-|   11 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|   12 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
-|   13 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
-|   14 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
-|   15 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
-|   16 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
+|    6 | #358  | direct | next  | A deleted Workspace's card leaves Home where the Owner can see it go                         |
+|    7 | #361  | direct | next  | From a wide screen, the Idea queue spans the board and its Add field shows a title whole     |
+|    8 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
+|    9 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
+|   10 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
+|   11 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
+|   12 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|   13 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
+|   14 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|   15 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
 
 ## Later: WebKit bugs and flakes
 
 | Rank | Issue | Type  | Phase | Title                                                                                                     |
 | ---: | ----- | ----- | ----- | --------------------------------------------------------------------------------------------------------- |
-|   17 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
-|   18 | #608  | flake | later | The macOS Host job on main is sometimes cancelled after 15 minutes without a runner                       |
-|   19 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
-|   20 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
-|   21 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
-|   22 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
-|   23 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
-|   24 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
-|   25 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
-|   26 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
-|   27 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|   28 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
-|   29 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
-|   30 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|   31 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
+|   16 | #602  | flake | later | An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries       |
+|   17 | #608  | flake | later | The macOS Host job on main is sometimes cancelled after 15 minutes without a runner                       |
+|   18 | #590  | flake | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
+|   19 | #512  | flake | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
+|   20 | #509  | bug   | later | A Design language section's address lands short of it in WebKit                                           |
+|   21 | #510  | bug   | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
+|   22 | #519  | bug   | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
+|   23 | #521  | bug   | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
+|   24 | #520  | flake | later | The motion recorder can miss a short fade in WebKit                                                       |
+|   25 | #536  | flake | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
+|   26 | #552  | flake | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
+|   27 | #553  | flake | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
+|   28 | #559  | flake | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
+|   29 | #560  | flake | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|   30 | #565  | chore | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   32 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   31 | #10   | grill | parked | Per-Workspace Stages and prompts |
