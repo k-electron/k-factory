@@ -30,8 +30,13 @@ the agent made are marked **(call)**.
    address, the Idea is the one the TopBar names, if the sheet is that Idea's. `changePage` then
    names the TopBar's title on the old page and the sheet's title on the new. Where the new page
    is a Session's page of the same Idea, the TopBar's title stays put as before.
-7. **Recover?** Not threaded: the Recover pane has no Idea title to land on. A sheet arriving on
+7. **On a wide screen?** The sheet from the right is a Radix Sheet, whose content and dim run
+   their own entrance whenever they mount. Mounted with the page, they would slide and fade in
+   over the page's own slide. `AppSheet` notes, as the sheet opens, whether a page change is
+   running, and a sheet that opened with its page skips its entrance. A desktop spec holds it.
+   The phone's Drawer, mounted open, runs no entrance of its own.
+8. **Recover?** Not threaded: the Recover pane has no Idea title to land on. A sheet arriving on
    its Recover pane draws its content once the page has crossed, as before.
-8. **Reduced motion?** Nothing crosses the screen, so the title fades with its page (rule 8).
-9. **Docs?** Design language rule 5's sentence on arriving at a sheet's address. Storyboard 11's
-   move row as built and its #600 gap closed. Storyboards 2, 4, 5 and 6's Up rows as built.
+9. **Reduced motion?** Nothing crosses the screen, so the title fades with its page (rule 8).
+10. **Docs?** Design language rule 5's sentence on arriving at a sheet's address. Storyboard 11's
+    move row as built and its #600 gap closed. Storyboards 2, 4, 5 and 6's Up rows as built.
