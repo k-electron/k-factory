@@ -19,22 +19,22 @@ Prompt unsent), ADR 0035 (the Compose field), ADR 0059 (live means Working), tic
    no known reset is left alone, as #651 decided.
 3. **How does it know nothing was sent since the stop?** It can't from the pane today: the turn
    mark (`@kf-working`, ADR 0059) is `0` after any ended turn, and the stop's second stays on the
-   pane after the Owner sends more. **(call)** A new hook on `UserPromptSubmit`, not from a
-   subagent, marks the pane with the second of the last message sent, `@kf-prompted-at`. The
-   Session's last turn ended on the limit when its stop is at or after that second: a message
-   sent while the plan is limited stops on the limit in the same second it is sent.
-4. **What about a pane launched before that hook?** It has no `@kf-prompted-at`, so k-factory
+   pane after the Owner sends more. **(call)** The `StopFailure` hook that notes the stop also
+   notes the pane's nudge count then, `@kf-limited-nudges`. Every message sent nudges
+   (`UserPromptSubmit`, ticket 143), so while the count is still that, nothing was sent since.
+   A first try marked the second of the last message sent instead; the test that sends a message
+   just after the stop showed a second can't tell them apart, and a count can.
+4. **What about a pane launched before that hook?** It has no `@kf-limited-nudges`, so k-factory
    can't tell whether the Owner sent something after the stop. **(call)** It is left alone, the
-   safe side. Every pane launched from now on has it: a Session only stops on the limit after a
-   message, so its pane is marked by then.
+   safe side. Every pane launched from now on has it.
 5. **Which Sessions?** Running ones whose Claude Code's turn is the Owner's, not Waiting, whose
    last turn ended on the limit. A Closed, Exited or Stopped Session is not in tmux as running, so
    the check never sees it. Workspace Sessions too, such as Skills setup: the limit is the
    account's, and they are Sessions like any other.
 6. **Once per stop: how?** **(call)** The Session's row keeps the stop it answered,
    `limit_answered`, and when, `limit_carried_on_at`. A stop is answered only when it is newer
-   than the one kept, so a poll that comes before Claude Code's own `UserPromptSubmit` marks the
-   pane never sends it twice. Both stay across a restart.
+   than the one kept, noted before the send, so a poll that comes during the send never sends
+   it twice. Both stay across a restart.
 7. **Sent how?** As Compose's Send does (ADR 0035, ticket 144): after any Prompt still owed to the
    Session, pasted and Enter pressed. It goes only while the Session runs and isn't Waiting, the
    same checks Send makes.
