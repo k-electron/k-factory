@@ -85,8 +85,8 @@ prompt, a question, or a plan to approve. That is **Waiting**.
 - A Session stopped by the plan's rate limit says **Limited**, with when it resets. Once the
   limit resets, k-factory sends it "The plan's limit has reset. Carry on where you stopped.", and
   its work goes on by itself; its row and History say **Carried on after the plan's limit**, with
-  the time. It does so once per stop, only for a Session nothing was sent to since the stop, and
-  never when the reset isn't known. Text you typed into its input and didn't send goes with the
+  the time. It does so once per stop, only for a Session nothing was sent to since the stop and
+  no Move typed a Prompt into, and never when the reset isn't known. Text you typed into its input and didn't send goes with the
   message. Turn it off in Settings, under Plan usage
   ([ADR 0062](../adr/0062-a-session-the-limit-stopped-carries-on-once-it-resets.md)).
 

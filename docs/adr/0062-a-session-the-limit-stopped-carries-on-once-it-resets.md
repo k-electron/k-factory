@@ -23,7 +23,8 @@ type a Stage's Prompt and never send it, so the Owner can edit it first.
 - Only a running Session whose turn is the Owner's, not Waiting, and whose last turn ended on the
   limit, is sent it. The `StopFailure` hook that notes the stop's second also notes the pane's
   nudge count then; a message sent after the stop nudges, so while the count is still that,
-  nothing was sent since. A pane launched before this has no count and is left alone.
+  nothing was sent since. A pane launched before this has no count and is left alone. Nor is
+  one a Move carried on since the stop, typing its Stage's Prompt in: the message would send it.
 - Each stop is answered once: the Session's row keeps the stop it answered and when, noted
   before the send, so a poll during the send never sends it twice.
 - It goes as Compose's Send does (ADR 0035): after any Prompt still owed, pasted, Enter pressed.
