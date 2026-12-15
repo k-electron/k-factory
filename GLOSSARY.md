@@ -252,3 +252,7 @@ _Avoid_: quota, credits, cost, spend
 **Limited**:
 A **Session** stopped by the plan's rate limit, until the time it resets.
 _Avoid_: throttled, blocked
+
+**Carry on after limit**:
+The message k-factory sends a **Limited** **Session** once the limit resets: `The plan's limit has reset. Carry on where you stopped.`, sent, once per stop, to a running **Session** nothing was sent to since its stop, behind a Settings Switch that is on by default (ADR 0062). Unlike **Carry on**, it opens no new **Session**.
+_Avoid_: auto-resume, retry

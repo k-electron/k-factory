@@ -18,6 +18,11 @@ import {
   type SessionPolicy,
 } from "../shared/pipeline.ts";
 import type { TranscriptPage } from "../shared/transcript.ts";
+import {
+  CARRY_ON_AFTER_LIMIT,
+  carriesOnAfterLimit,
+  limitHasReset,
+} from "./carry-on-after-limit.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
 import {
@@ -193,6 +198,7 @@ export class Sessions {
     );
     const closed = this.store.closedSessions();
     const notFound = this.store.conversationsNotFound();
+    const carriedOn = this.store.limitsAnswered();
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
       const tmux = held.get(row.id);
       const state = tmux?.state ?? "stopped";
@@ -205,8 +211,56 @@ export class Sessions {
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),
         context: tmux?.context ?? null,
+        carriedOnAfterLimitAt: carriedOn.get(row.id)?.at ?? null,
       };
     });
+  }
+
+  /**
+   * Carries on each Session the plan's limit stopped, once the limit has reset (ticket 656, ADR
+   * 0062): sends it the Carry on after limit message, as Send does, after any Prompt still owed
+   * to it. Each stop is answered once, noted before the send, so a poll during the send never
+   * sends it twice. Nothing while the Host's Switch is off. Says whether it sent any.
+   */
+  async carryOnAfterLimit(
+    held: ReadonlyMap<string, HeldSession>,
+    now = Date.now(),
+  ): Promise<boolean> {
+    if (!this.store.settings().carryOnAfterLimit) return false;
+    if (!limitHasReset(this.store.planLimit(), this.store.planUsage(now), now))
+      return false;
+    const answered = this.store.limitsAnswered();
+    const typedInto = this.lastCarriedOnOpens();
+    let sent = false;
+    for (const [id, session] of held) {
+      const stop = session.limitedAt;
+      if (
+        stop === null ||
+        !carriesOnAfterLimit(session, answered.get(id)?.stop ?? null)
+      ) {
+        continue;
+      }
+      // A Move since the stop typed its Stage's Prompt in, which the message would send (ADR
+      // 0006): the Owner has the Session again. The stop is noted to the second, so `>=`.
+      if ((typedInto.get(id) ?? 0) >= stop) continue;
+      this.store.answerLimit(id, stop, now);
+      try {
+        await this.sendMessage(id, CARRY_ON_AFTER_LIMIT);
+        sent = true;
+      } catch {
+        // The Session ended or began Waiting meanwhile; its stop stays answered.
+      }
+    }
+    return sent;
+  }
+
+  /** When each Session last had a Stage's Prompt typed into it by a Move that carried it on. */
+  private lastCarriedOnOpens(): ReadonlyMap<string, number> {
+    const last = new Map<string, number>();
+    for (const open of this.store.sessionOpens()) {
+      if (open.carriedOn) last.set(open.sessionId, open.createdAt);
+    }
+    return last;
   }
 
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
