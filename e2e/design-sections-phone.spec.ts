@@ -255,8 +255,33 @@ test("a section's heading links to its own address", async ({ page }) => {
   await expect(page).toHaveURL(/#1\.3$/);
   // Measured once the glide there has played out: two reads alike mid-glide aren't a landing.
   await contentStill(page);
-  expect(Math.abs((await belowTheBar(page, target)) - home)).toBeLessThan(2);
+  const landed = await belowTheBar(page, target);
+  expect(
+    Math.abs(landed - home),
+    `landed ${landed} px below the bar, where sections land at ${home}: ${await where(page)}`,
+  ).toBeLessThan(2);
 });
+
+/** How the page is scrolled and drawn now, for a landing that misses. */
+const where = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector("main");
+    const content = document.querySelector('[data-slot="design-content"]');
+    const bar = document
+      .querySelector('[data-slot="design-bar"]')
+      ?.getBoundingClientRect();
+    return JSON.stringify({
+      scrollTop: main?.scrollTop,
+      scrollHeight: main?.scrollHeight,
+      clientHeight: main?.clientHeight,
+      windowY: window.scrollY,
+      barTop: bar?.top,
+      barBottom: bar?.bottom,
+      transform: content && getComputedStyle(content).transform,
+      sections: document.querySelectorAll("section[id]").length,
+      focused: document.activeElement?.textContent?.slice(0, 40),
+    });
+  });
 
 /** The scripted moves of the page's content since `from`. */
 const contentMoves = async (page: Page, from: number) =>
