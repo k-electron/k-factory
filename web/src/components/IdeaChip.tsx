@@ -155,9 +155,10 @@ export function IdeaChip({
       className={cn(
         CHIP,
         "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:border-foreground aria-[current=true]:bg-accent",
-        // With a mouse it lifts and a Decor glow fades in behind it, until a drag picks it up.
-        "decor-press",
-        !isDragging && "decor-lift",
+        // It rests on the board; with a mouse it lifts to raised and a Decor glow fades in
+        // behind it, until a drag picks it up (tickets 240 and 351, design language 1.5).
+        "decor-press shadow-resting",
+        !isDragging && "elevation-lift decor-lift",
         isDragging && "opacity-40",
         parked && "invisible",
       )}

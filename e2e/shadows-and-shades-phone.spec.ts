@@ -68,8 +68,8 @@ const shadowed = (page: Page) =>
       })
       .map(
         (element) =>
-          element.getAttribute("data-slot") ??
           (element.getAttribute("data-glide")?.startsWith("idea:") ? "chip" : null) ??
+          element.getAttribute("data-slot") ??
           element.getAttribute("aria-label") ??
           element.tagName.toLowerCase(),
       );
@@ -128,7 +128,7 @@ for (const scheme of ["light", "dark"] as const) {
     const viewBand = page.locator('[data-slot="view-band"]');
     await expect(viewBand).toBeVisible();
     expect(await groundOf(viewBand)).toBe(band);
-    const keys = page.getByRole("group", { name: "Typing keys" });
+    const keys = page.getByRole("group", { name: "Extra keys" });
     await expect(keys).toBeVisible();
     expect(await groundOf(keys)).toBe(band);
     expect(await shadowed(page)).toEqual([]);
