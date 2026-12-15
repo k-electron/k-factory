@@ -1,5 +1,8 @@
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { gitEnv } from "../src/server/git-env.ts";
 import { addPull, editPull } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { untilSheetRests } from "./sheet.ts";
@@ -7,7 +10,8 @@ import { untilSheetRests } from "./sheet.ts";
 /**
  * Ticket 456 (#179, Storyboard 5, steps 2 and 4): the Idea sheet shows the branch and the pull
  * request that closes its Issue under On GitHub, the PR's state in words, each row a link to
- * GitHub in a new tab; an Idea no PR closes shows no On GitHub rows.
+ * GitHub in a new tab; an Idea no PR closes shows no On GitHub rows but its Issue's, and its
+ * worktree's branch once it has one (ticket 655).
  */
 let h: Harness;
 
@@ -96,5 +100,30 @@ test("an Idea with no PR shows only its Issue's row On GitHub", async ({ page })
   await expect(sheet.getByRole("group", { name: "Routes" })).toBeVisible();
   const github = sheet.getByRole("region", { name: "On GitHub" });
   await expect(github.getByRole("link", { name: /^Issue #\d+, / })).toBeVisible();
+  await expect(github.getByRole("link")).toHaveCount(1);
+});
+
+test("an Idea with a worktree shows its branch On GitHub before any PR, as plain text (ticket 655)", async ({
+  page,
+}) => {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: h.project, encoding: "utf8", env: gitEnv() });
+  git("init", "-q", "-b", "main");
+  git("config", "user.name", "Test Owner");
+  git("config", "user.email", "owner@example.invalid");
+  writeFileSync(join(h.project, ".gitignore"), ".fake-github.json*\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "Start");
+  const ws = await exporting();
+  const idea = (await h.state()).ideas[0];
+  const grill = (await h.state()).stages.find((stage) => stage.name === "Grill");
+  await h.api("POST", `/api/ideas/${idea?.id}/moves`, { to: grill?.id });
+  await eventually(async () =>
+    expect((await h.state()).ideas[0]?.branch).toBe("worktree-idea-41-export-to-csv"),
+  );
+  const sheet = await openSheet(page, ws);
+  const github = sheet.getByRole("region", { name: "On GitHub" });
+  await expect(github.getByText("Branch worktree-idea-41-export-to-csv")).toBeVisible();
+  // Not on GitHub until the Session's agent pushes it, so no link.
   await expect(github.getByRole("link")).toHaveCount(1);
 });

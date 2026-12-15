@@ -21,7 +21,10 @@ import { DEFAULT_STAGES } from "../src/shared/pipeline.ts";
 
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 
-/** A launch with every Launch option set, resuming, with the Owner's own status line. */
+/**
+ * A launch with every Launch option set, resuming, with the Owner's own status line, in an
+ * Idea's worktree (ticket 655).
+ */
 function fullLaunch() {
   return claudeCommand(
     "/usr/bin/claude",
@@ -29,6 +32,7 @@ function fullLaunch() {
     { model: "opus", effort: "high", advisor: "sonnet" },
     "kf-ready",
     { command: "printf owner" },
+    "idea-41-dark-mode",
   );
 }
 
@@ -60,6 +64,7 @@ test("the list names exactly the flags a launch passes", () => {
     "--resume",
     "--session-id",
     "--settings",
+    "--worktree",
   ]);
 });
 
@@ -176,6 +181,7 @@ test("the stand-in takes every listed flag", async () => {
     "--advisor": "opus",
     "--session-id": "00000000-0000-4000-8000-000000000002",
     "--settings": "{}",
+    "--worktree": "idea-41-dark-mode",
   };
   for (const flag of CLAUDE_CODE_INPUTS.flags.filter((each) => each !== "--resume")) {
     const run = await standIn([flag, values[flag] ?? ""]);
