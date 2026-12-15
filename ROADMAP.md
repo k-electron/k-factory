@@ -16,9 +16,9 @@ Updated 2026-12-15.
 | Rank | Issue | Type   | Phase | Title                                                                                                 |
 | ---: | ----- | ------ | ----- | ----------------------------------------------------------------------------------------------------- |
 |    1 | #2    | chore  | now   | Check the first install on the Mac mini                                                               |
-|    2 | #658  | ticket | now   | A Move onto a Continue Stage compacts the conversation first when it is past the Owner's context line |
-|    3 | #654  | grill  | now   | How does the Owner see an Idea's running app from the phone?                                          |
-|    4 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                |
+|    2 | #657  | ticket | now   | The Idea's pull request shows its checks: passing, failing or running                                 |
+|    3 | #658  | ticket | now   | A Move onto a Continue Stage compacts the conversation first when it is past the Owner's context line |
+|    4 | #654  | grill  | now   | How does the Owner see an Idea's running app from the phone?                                          |
 
 ## Next: polish across the screens
 
@@ -26,37 +26,35 @@ Updated 2026-12-15.
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
 |    5 | #659  | ticket | next  | One Ticket can be built on its own, in a fresh Session                                       |
 |    6 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|    7 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
-|    8 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|    7 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
 
 ## Later: macOS Hosts, WebKit bugs and flakes
 
-| Rank | Issue | Type   | Phase | Title                                                                                                            |
-| ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
-|    9 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                               |
-|   10 | #527  | ticket | later | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|   11 | #639  | bug    | later | In WebKit, Go to latest stands 7 px over the note above the field, not 12 px clear of it                         |
-|   12 | #640  | flake  | later | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide                    |
-|   13 | #646  | flake  | later | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                              |
-|   14 | #662  | flake  | later | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                                     |
-|   15 | #664  | flake  | later | Flaky on CI, once: the idea-sheet docs screenshot in dark differed by 2,658 pixels                               |
-|   16 | #620  | flake  | later | Flaky check: the long-frame stall test saw no hold after ten pulses                                              |
-|   17 | #590  | flake  | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session                   |
-|   18 | #512  | flake  | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                             |
-|   19 | #509  | bug    | later | A Design language section's address lands short of it in WebKit                                                  |
-|   20 | #510  | bug    | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                                     |
-|   21 | #519  | bug    | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                                   |
-|   22 | #521  | bug    | later | In WebKit, a refresh from the Host can fade a Home card in again                                                 |
-|   23 | #520  | flake  | later | The motion recorder can miss a short fade in WebKit                                                              |
-|   24 | #536  | flake  | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                         |
-|   25 | #552  | flake  | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace        |
-|   26 | #553  | flake  | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing                  |
-|   27 | #559  | flake  | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                                    |
-|   28 | #560  | flake  | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                       |
-|   29 | #565  | chore  | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                            |
+| Rank | Issue | Type   | Phase | Title                                                                                                     |
+| ---: | ----- | ------ | ----- | --------------------------------------------------------------------------------------------------------- |
+|    8 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                        |
+|    9 | #639  | bug    | later | In WebKit, Go to latest stands 7 px over the note above the field, not 12 px clear of it                  |
+|   10 | #640  | flake  | later | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide             |
+|   11 | #646  | flake  | later | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                       |
+|   12 | #662  | flake  | later | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                              |
+|   13 | #664  | flake  | later | Flaky on CI, once: the idea-sheet docs screenshot in dark differed by 2,658 pixels                        |
+|   14 | #620  | flake  | later | Flaky check: the long-frame stall test saw no hold after ten pulses                                       |
+|   15 | #590  | flake  | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
+|   16 | #512  | flake  | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
+|   17 | #509  | bug    | later | A Design language section's address lands short of it in WebKit                                           |
+|   18 | #510  | bug    | later | The plan meter's ticks read under 3:1 in WebKit on an iPhone                                              |
+|   19 | #519  | bug    | later | In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands                            |
+|   20 | #521  | bug    | later | In WebKit, a refresh from the Host can fade a Home card in again                                          |
+|   21 | #520  | flake  | later | The motion recorder can miss a short fade in WebKit                                                       |
+|   22 | #536  | flake  | later | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
+|   23 | #552  | flake  | later | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
+|   24 | #553  | flake  | later | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
+|   25 | #559  | flake  | later | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
+|   26 | #560  | flake  | later | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|   27 | #565  | chore  | later | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   30 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   28 | #10   | grill | parked | Per-Workspace Stages and prompts |
