@@ -29,8 +29,8 @@ import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 
 /**
  * Where the Owner is: on the latest turn, as the view opens, or at `anchor`, an item of a
- * turn (an element under a `data-turn` one) drawn `at` pixels down the content and `into`
- * pixels down the view, with `below` pixels of the conversation from its top to the end. A fold's line the Owner just opened or
+ * turn (an element under a `data-turn` one) drawn `into` pixels down the view, with `below`
+ * pixels of the conversation from its top to the end. A fold's line the Owner just opened or
  * closed is the anchor until the next turn lands (`toggled`); `endNear` says whether the end
  * was still within about a line of the view after the fold changed (ticket 236).
  */
@@ -39,7 +39,6 @@ type Place =
   | {
       stuck: false;
       anchor: Element;
-      at: number;
       into: number;
       below: number;
       toggled?: { endNear: boolean };
@@ -187,7 +186,6 @@ function placeIn(scroller: HTMLElement): Place {
   return {
     stuck: false,
     anchor,
-    at,
     into: at - scroller.scrollTop,
     below: contentHeight(scroller) - at,
   };
@@ -302,11 +300,11 @@ export function useReadersPlace(
         const at = offsetIn(element, now.anchor);
         const wanted = at - now.into;
         element.scrollTop = wanted;
+        // Less than a pixel short is the browser's rounding, not the end.
         const fell = wanted - element.scrollTop;
         const content = element.firstElementChild;
-        if (content && fell >= 0.5)
+        if (content && fell >= 1)
           moving.current = follow(content, -fell, element.clientHeight, moving.current);
-        now.at = at;
         // More of the conversation below the place as turns land: something new is there. Older
         // turns landing above, or a fold opening, aren't (only `landed` counts).
         const below = contentHeight(element) - at;
@@ -344,7 +342,6 @@ export function useReadersPlace(
       place.current = {
         stuck: false,
         anchor: event.target,
-        at,
         into: at - element.scrollTop,
         below: contentHeight(element) - at,
         toggled: { endNear: atBottom(element) },
