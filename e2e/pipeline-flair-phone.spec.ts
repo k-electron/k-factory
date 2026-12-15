@@ -36,14 +36,14 @@ test.beforeEach(async ({ context }) => {
       const el = event.target;
       const stop = el.closest && el.closest("[data-entrance]");
       if (!stop) return;
-      const animation = el.getAnimations().find((a) => a.animationName === event.animationName);
-      const timing = animation && animation.effect.getComputedTiming();
+      // Read by the motion recorder, from the style sheets once it has ended (issue 520).
+      const timing = window.__cssAnimationOf(el, event.animationName);
       window.__entered.push({
         name: event.animationName,
         on: stop.getAttribute("data-entrance"),
-        delay: timing ? Number(timing.delay) : -1,
-        duration: timing ? Number(timing.duration) : -1,
-        endTime: timing ? Number(timing.endTime) : -1,
+        delay: timing ? timing.delay : -1,
+        duration: timing ? timing.duration : -1,
+        endTime: timing ? timing.endTime : -1,
       });
     }, true);
   `);

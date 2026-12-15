@@ -76,17 +76,63 @@ export async function recordMotion(context: BrowserContext) {
       window.__moved.push({ kind: "transition", on: name(event.target), properties: [event.propertyName],
         durationMs: transitionMs(event.target, event.propertyName) });
     }, true);
+    // A CSS animation's timing and the properties its keyframes change, by its name on \`el\`: read
+    // from the animation while it runs, and from the style sheets once it has ended, as WebKit on
+    // a busy runner can tell of its start only then (issue 520).
+    const ms = (value) => (value.endsWith("ms") ? parseFloat(value) : parseFloat(value) * 1000);
+    const withVars = (el, value) =>
+      String(value).replace(/var\\((--[\\w-]+),\\s*([^()]*)\\)/g, (_, custom, fallback) =>
+        getComputedStyle(el).getPropertyValue(custom).trim() || fallback.trim());
+    const keyframesNamed = (rules, wanted) => {
+      let found;
+      for (const rule of rules) {
+        if (rule instanceof CSSKeyframesRule && rule.name === wanted) found = rule;
+        else if (rule.cssRules) found = keyframesNamed(rule.cssRules, wanted) ?? found;
+      }
+      return found;
+    };
+    const keyframesOf = (el, wanted) => {
+      let found;
+      for (const sheet of document.styleSheets) {
+        try {
+          found = keyframesNamed(sheet.cssRules, wanted) ?? found;
+        } catch {}
+      }
+      return [...(found?.cssRules ?? [])].map((frame) =>
+        Object.fromEntries([...frame.style].map((key) => [
+          key.replace(/-([a-z])/g, (_, c) => c.toUpperCase()),
+          withVars(el, frame.style.getPropertyValue(key)),
+        ])));
+    };
+    window.__cssAnimationOf = (el, wanted) => {
+      const live = el.getAnimations().find((each) => each.animationName === wanted);
+      if (live) {
+        const timing = live.effect.getComputedTiming();
+        return { delay: Number(timing.delay), duration: durationOf(live), endTime: Number(timing.endTime),
+          iterations: timing.iterations, properties: propertiesOf(live.effect.getKeyframes()) };
+      }
+      const style = getComputedStyle(el);
+      const at = style.animationName.split(", ").indexOf(wanted);
+      if (at < 0) return undefined;
+      const pick = (list) => { const all = list.split(", "); return all[at % all.length]; };
+      const delay = ms(pick(style.animationDelay));
+      const duration = ms(pick(style.animationDuration));
+      const count = pick(style.animationIterationCount);
+      const iterations = count === "infinite" ? Infinity : Number(count);
+      // One that lasts no time ran no frame, as Radix's Tabs keeps a tab's first draw still.
+      if (duration * iterations === 0) return undefined;
+      return { delay, duration, endTime: delay + duration * iterations, iterations,
+        properties: propertiesOf(keyframesOf(el, wanted)) };
+    };
     // When each animation starts, so a long-frame check counts from the motion it is about.
     window.__starts = [];
     addEventListener("animationstart", (event) => {
-      for (const animation of event.target.getAnimations()) {
-        if (animation.animationName !== event.animationName) continue;
-        window.__starts.push({ on: event.target, at: performance.now(),
-          loop: animation.effect.getComputedTiming().iterations === Infinity });
-        window.__moved.push({ kind: "animation", on: name(event.target),
-          properties: propertiesOf(animation.effect.getKeyframes()),
-          durationMs: durationOf(animation) });
-      }
+      const animation = window.__cssAnimationOf(event.target, event.animationName);
+      if (!animation) return;
+      window.__starts.push({ on: event.target, at: performance.now(),
+        loop: animation.iterations === Infinity });
+      window.__moved.push({ kind: "animation", on: name(event.target),
+        properties: animation.properties, durationMs: animation.duration });
     }, true);
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
