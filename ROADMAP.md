@@ -13,18 +13,18 @@ Updated 2026-12-14.
 
 ## Now: the AI-DLC flow and Sessions
 
-| Rank | Issue | Type   | Phase | Title                                                                                                            |
-| ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
-|    1 | #2    | chore  | now   | Check the first install on the Mac mini                                                                          |
-|    2 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied                               |
-|    3 | #527  | ticket | now   | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|    4 | #618  | ticket | now   | A Session's PATH leaves out the Host's own Node and pnpm                                                         |
-|    5 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place                            |
-|    6 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox                                       |
-|    7 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                                           |
-|    8 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                                              |
-|    9 | #261  | direct | now   | New Workspace's Create button names the folder it will use                                                       |
-|   10 | #390  | grill  | now   | Update now from Settings on the phone                                                                            |
+| Rank | Issue | Type   | Phase | Title                                                                                 |
+| ---: | ----- | ------ | ----- | ------------------------------------------------------------------------------------- |
+|    1 | #2    | chore  | now   | Check the first install on the Mac mini                                               |
+|    2 | #620  | direct | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                   |
+|    3 | #364  | direct | now   | The board's GitHub line and Home's Workspace card say when a change wasn't applied    |
+|    4 | #618  | ticket | now   | A Session's PATH leaves out the Host's own Node and pnpm                              |
+|    5 | #264  | ticket | now   | Put Stages and Routes in order by dragging them in their lists, or by picking a place |
+|    6 | #360  | direct | now   | A Stage's editor leads with its Prompt, and a Route's target is a Combobox            |
+|    7 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                                |
+|    8 | #186  | ticket | now   | Keyboard shortcuts on a wide screen                                                   |
+|    9 | #261  | direct | now   | New Workspace's Create button names the folder it will use                            |
+|   10 | #390  | grill  | now   | Update now from Settings on the phone                                                 |
 
 ## Next: polish across the screens
 
