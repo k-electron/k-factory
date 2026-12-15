@@ -87,6 +87,77 @@ scripts/k-factory status
 before=$(schema)
 check "the database has a schema" test "$before" -gt 0
 
+say "ticket 527: k-factory's own repo as a Workspace, developed from a Session"
+# A fresh clone, added as a Workspace; its Session's stand-in Claude Code runs the steps
+# CONTRIBUTING.md gives, as its Bash tool would: bootstrap, check:all, then a worktree and a push
+# through the pre-push hook's local slot. The Host must come through it untouched.
+project="$HOME/k-factory-dev"
+git clone -q "$origin" "$project"
+footprint >"$work/ws-before"
+server_pid() { launchctl print "$domain/com.k-factory.server" | awk '$1 == "pid" { print $3 }'; }
+host_pid=$(server_pid)
+check "the Host's server has a process" test -n "$host_pid"
+cat >"$work/in-session.sh" <<SCRIPT
+env >"$work/ws-env"
+{
+  scripts/bootstrap.sh --no-osv-scanner &&
+    . scripts/env.sh &&
+    pnpm install --frozen-lockfile &&
+    PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright pnpm exec playwright install chromium &&
+    git config core.hooksPath .githooks &&
+    pnpm check:all &&
+    git worktree add -q -b workspace-check "$project-wt" &&
+    cd "$project-wt" &&
+    ln -s "$project/node_modules" node_modules &&
+    ln -s "$project/.runtime" .runtime &&
+    echo "Checked from a Workspace on the Host." >>CONTRIBUTING.md &&
+    git -c user.name=ci -c user.email=ci@example.com commit -q -am "a docs change" &&
+    git push -u origin workspace-check
+} >"$work/ws.log" 2>&1
+echo \$? >"$work/ws-status"
+SCRIPT
+api() {
+  curl -sf -X "$1" -H "Tailscale-User-Login: owner@example.com" \
+    -H "Origin: http://127.0.0.1:7780" -H "Content-Type: application/json" \
+    ${3:+--data "$3"} "http://127.0.0.1:7780$2"
+}
+# Reads one value out of the JSON on stdin: `json "d['id']"`.
+json() { python3 -c "import json, sys; d = json.load(sys.stdin); print($1)"; }
+workspace=$(api POST /api/workspaces "{\"folder\":\"$project\"}" | json "d['id']")
+idea=$(api POST "/api/workspaces/$workspace/ideas" '{"title":"Check k-factory"}' | json "d['id']")
+stage=$(api GET /api/state | json "d['stages'][0]['id']")
+session=$(api POST "/api/ideas/$idea/moves" "{\"to\":\"$stage\"}" | json "d['sessionId']")
+check "a Session opened in the Workspace" test -n "$session"
+# The Stage's Prompt waits unsent in the input; clear it, as the Owner would, then ask.
+tmux -L k-factory send-keys -t "=kf-$session:" C-u
+api POST "/api/sessions/$session/messages" "{\"text\":\"/bash sh $work/in-session.sh\"}"
+waited=0
+until [ -f "$work/ws-status" ] || [ "$waited" -ge 5400 ]; do
+  sleep 30
+  waited=$((waited + 30))
+done
+if [ "$(cat "$work/ws-status" 2>/dev/null)" != 0 ]; then
+  tail -n 150 "$work/ws.log" 2>/dev/null
+  check "bootstrap, check:all, a worktree and a push ran from the Session" false
+fi
+echo "ok: bootstrap, check:all, a worktree and a push ran from the Session"
+check "the Session's commands saw no K_FACTORY_ setting and no TMUX" \
+  sh -c '! grep -Eq "^(K_FACTORY_|TMUX=|TMUX_PANE=)" "$1"' sh "$work/ws-env"
+check "the push ran the pre-push hook's check" grep -q "Tests picked by the blast radius" "$work/ws.log"
+check "the push reached the Workspace's remote" git -C "$origin" rev-parse -q --verify workspace-check
+check "the Host's server ran throughout, never restarted" \
+  test "$(server_pid)" = "$host_pid"
+check "the server answers after the Workspace's checks" answers
+api DELETE "/api/sessions/$session" >/dev/null
+api DELETE "/api/workspaces/$workspace" >/dev/null
+git -C "$origin" branch -q -D workspace-check
+rm -rf "$project" "$project-wt"
+# What the project's own tools left under the user's folders (a test runner's cache, say) is the
+# project's, not k-factory's: left out of the final comparison.
+footprint >"$work/ws-after"
+sort "$work/ws-before" >"$work/ws-before.sorted"
+sort "$work/ws-after" | comm -13 "$work/ws-before.sorted" - >"$work/ws-own"
+
 say "an update to a newer main"
 git -C "$seed" commit -q --allow-empty -m "a newer main"
 git -C "$seed" push -q "$origin" main
@@ -124,7 +195,7 @@ check "no LaunchAgent is loaded" sh -c '! launchctl print "$1/com.k-factory.serv
 check "nothing listens on 7780" sh -c '! lsof -nP -iTCP:7780 -sTCP:LISTEN >/dev/null'
 check "k-factory's tmux server is gone" sh -c '! tmux -L k-factory ls >/dev/null 2>&1'
 check "nothing is published" sh -c '! grep -q Web "$1"' sh "$K_FACTORY_CI_SERVE_STATE"
-footprint >"$work/after"
+footprint | grep -vxF -f "$work/ws-own" >"$work/after" || true
 if ! diff -u "$work/before" "$work/after"; then
   check "nothing of k-factory's is left (LaunchAgents, Application Support, Logs, processes)" false
 fi
