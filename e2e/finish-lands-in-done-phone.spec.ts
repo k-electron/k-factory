@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
 import { openGrillSession } from "./session.ts";
 import { untilSheetRests } from "./sheet.ts";
 import { touchDrag } from "./touch.ts";
@@ -96,22 +97,23 @@ test("with a Session running, the question says what each Button does, and each 
     .toBe("stopped");
 });
 
-test("a chip dropped on Done lands in the opened Done fold", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, "by touch on a phone");
-  await atGrill(page, { running: false });
-  const line = page.getByRole("tabpanel");
-  await touchDrag(
-    page,
-    line.getByRole("button", { name: "Dark mode", exact: true }),
-    line.getByRole("region", { name: "Done", exact: true }).locator("[data-stop]"),
-    600,
-  );
-  await expect.poll(async () => (await darkMode())?.doneAt).toEqual(expect.any(Number));
-  await expect(doneChip(page)).toBeVisible();
-});
+test(
+  "a chip dropped on Done lands in the opened Done fold",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page, isMobile }) => {
+    test.skip(!isMobile, "by touch on a phone");
+    await atGrill(page, { running: false });
+    const line = page.getByRole("tabpanel");
+    await touchDrag(
+      page,
+      line.getByRole("button", { name: "Dark mode", exact: true }),
+      line.getByRole("region", { name: "Done", exact: true }).locator("[data-stop]"),
+      600,
+    );
+    await expect.poll(async () => (await darkMode())?.doneAt).toEqual(expect.any(Number));
+    await expect(doneChip(page)).toBeVisible();
+  },
+);
 
 test("a Done Idea's sheet offers Move back to its last Stage, its one default, which returns it", async ({
   page,
