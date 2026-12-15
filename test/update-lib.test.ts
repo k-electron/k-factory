@@ -8,32 +8,43 @@ const NEW = "def5678bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 /** Steps that all succeed, from OLD to `newest`, recording what ran. */
 function steps(newest = NEW, change: Partial<UpdateSteps> = {}) {
   const ran: string[] = [];
+  /** The steps the run said, for Settings (ticket 390), apart from what ran. */
+  const said: string[] = [];
+  /** What ran and what was said, in one order. */
+  const order: string[] = [];
+  const did = (line: string) => {
+    ran.push(line);
+    order.push(line);
+  };
   const all: UpdateSteps = {
     head: () => OLD,
-    fetch: () => void ran.push("fetch"),
+    fetch: () => void did("fetch"),
     newest: () => newest,
     dirty: () => false,
-    fastForward: () => void ran.push("fast-forward"),
-    build: () => void ran.push("build"),
-    rollback: (to) => void ran.push(`rollback ${to}`),
+    fastForward: () => void did("fast-forward"),
+    build: () => void did("build"),
+    rollback: (to) => void did(`rollback ${to}`),
     restart: async () => {
-      ran.push("restart");
+      did("restart");
       return true;
     },
     schema: () => 24,
-    stop: () => void ran.push("stop"),
+    stop: () => void did("stop"),
     putBackData: (schema, since) => {
-      ran.push(`put back ${schema} since ${since}`);
+      did(`put back ${schema} since ${since}`);
       return true;
     },
     start: async () => {
-      ran.push("start");
+      did("start");
       return true;
     },
-    step: (name) => void ran.push(`step ${name}`),
+    step: (name) => {
+      said.push(name);
+      order.push(`step ${name}`);
+    },
     ...change,
   };
-  return { all, ran };
+  return { all, ran, said, order };
 }
 
 describe("an update run (#8)", () => {
@@ -44,7 +55,7 @@ describe("an update run (#8)", () => {
       outcome: "up-to-date",
       from: "abc1234",
     });
-    expect(ran).toEqual(["step fetch", "fetch"]);
+    expect(ran).toEqual(["fetch"]);
   });
 
   test("with a newer main, it moves there, builds, restarts and says from and to", async () => {
@@ -55,15 +66,7 @@ describe("an update run (#8)", () => {
       from: "abc1234",
       to: "def5678",
     });
-    expect(ran).toEqual([
-      "step fetch",
-      "fetch",
-      "step build",
-      "fast-forward",
-      "build",
-      "step restart",
-      "restart",
-    ]);
+    expect(ran).toEqual(["fetch", "fast-forward", "build", "restart"]);
   });
 
   test("when GitHub can't be reached, it fails and says so", async () => {
@@ -244,28 +247,25 @@ describe("an update run (#8)", () => {
   });
 
   test("it says which step it is on, for Settings' Progress (ticket 390)", async () => {
-    const { all, ran } = steps();
+    const { all, said, order } = steps();
     await runUpdate(all, () => AT);
-    expect(ran.filter((line) => line.startsWith("step"))).toEqual([
-      "step fetch",
-      "step build",
-      "step restart",
-    ]);
+    expect(said).toEqual(["fetch", "build", "restart"]);
     // Each step is said before it runs.
-    expect(ran.indexOf("step build")).toBeLessThan(ran.indexOf("fast-forward"));
-    expect(ran.indexOf("step restart")).toBeLessThan(ran.indexOf("restart"));
+    expect(order.indexOf("step fetch")).toBeLessThan(order.indexOf("fetch"));
+    expect(order.indexOf("step build")).toBeLessThan(order.indexOf("fast-forward"));
+    expect(order.indexOf("step restart")).toBeLessThan(order.indexOf("restart"));
   });
 
   test("going back is a step of its own (ticket 390)", async () => {
-    const { all, ran } = steps(NEW, { restart: async () => false });
+    const { all, said, order } = steps(NEW, { restart: async () => false });
     await runUpdate(all, () => AT);
-    expect(ran.filter((line) => line.startsWith("step")).at(-1)).toBe("step back");
-    expect(ran.indexOf("step back")).toBeLessThan(ran.indexOf("stop"));
+    expect(said.at(-1)).toBe("back");
+    expect(order.indexOf("step back")).toBeLessThan(order.indexOf("stop"));
   });
 
   test("on the newest main already, getting main is the only step (ticket 390)", async () => {
-    const { all, ran } = steps(OLD);
+    const { all, said } = steps(OLD);
     await runUpdate(all, () => AT);
-    expect(ran.filter((line) => line.startsWith("step"))).toEqual(["step fetch"]);
+    expect(said).toEqual(["fetch"]);
   });
 });
