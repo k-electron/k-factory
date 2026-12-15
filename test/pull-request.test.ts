@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { addPull, editPull } from "./fixtures/fake-repo.ts";
@@ -53,6 +55,7 @@ test("the pull request that closes an Idea's Issue shows with its branch and sta
     state: "open",
     branch: "export/csv",
     branchUrl: "https://github.com/example/project/tree/export/csv",
+    checks: null,
   });
 
   editPull(h.project, pr, (each) => {
@@ -80,5 +83,82 @@ test("an open pull request that closes the Issue comes before one closed unmerge
   expect((await ideaOf(id))?.pullRequest).toMatchObject({
     number: second,
     state: "open",
+  });
+});
+
+/** A check run on a pull request's head commit, as GitHub's check runs list one. */
+const run = (status: string, conclusion: string | null = null) => ({
+  name: "check",
+  status,
+  conclusion,
+});
+
+test("each sync keeps a roll-up of the checks on the pull request's head commit", async () => {
+  // Ticket 657: passing, failing with the count, running, or none.
+  const id = await added();
+  const pr = addPull(h.project, {
+    title: "Export to CSV",
+    branch: "export/csv",
+    body: "Closes #41",
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toBeNull();
+
+  editPull(h.project, pr, (each) => {
+    each.checks = [run("completed", "success"), run("completed", "skipped")];
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toEqual({
+    state: "passing",
+    failing: 0,
+  });
+
+  editPull(h.project, pr, (each) => {
+    each.checks = [run("completed", "success"), run("in_progress"), run("queued")];
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toEqual({
+    state: "running",
+    failing: 0,
+  });
+
+  // A failure shows at once, even while other checks still run.
+  editPull(h.project, pr, (each) => {
+    each.checks = [
+      run("completed", "failure"),
+      run("completed", "timed_out"),
+      run("in_progress"),
+      run("completed", "success"),
+    ];
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toEqual({
+    state: "failing",
+    failing: 2,
+  });
+});
+
+test("a failed read of the checks leaves the last roll-up", async () => {
+  const id = await added();
+  const pr = addPull(h.project, {
+    title: "Export to CSV",
+    branch: "export/csv",
+    body: "Closes #41",
+    checks: [run("completed", "success")],
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toEqual({
+    state: "passing",
+    failing: 0,
+  });
+
+  writeFileSync(join(h.project, "gh-fail-path"), "check-runs");
+  editPull(h.project, pr, (each) => {
+    each.checks = [run("completed", "failure")];
+  });
+  await sync();
+  expect((await ideaOf(id))?.pullRequest?.checks).toEqual({
+    state: "passing",
+    failing: 0,
   });
 });
