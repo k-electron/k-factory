@@ -16,7 +16,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../src/server/config.ts";
 import { newestSnapshot, putBack, schemaOf } from "../src/server/snapshots.ts";
-import { recordUpdate } from "../src/server/version.ts";
+import { markStep, recordUpdate, UPDATE_LOCK } from "../src/server/version.ts";
 import type { UpdateRecord } from "../src/shared/api.ts";
 import {
   buildLaunchAgentPlist,
@@ -325,7 +325,7 @@ const RESTART_SECONDS = 60;
  * Every run leaves its outcome for Settings to show (#8, ADR 0019).
  */
 async function update(): Promise<void> {
-  const lock = join(config.dataDir, "update.lock");
+  const lock = join(config.dataDir, UPDATE_LOCK);
   mkdirSync(config.dataDir, { recursive: true });
   try {
     mkdirSync(lock);
@@ -374,6 +374,7 @@ async function update(): Promise<void> {
           execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
           return answersWithin(serverAnswers, RESTART_SECONDS);
         },
+        step: (name) => markStep(config.dataDir, name, Date.now()),
       },
       Date.now,
     );

@@ -23,7 +23,7 @@ test("a Move from the Idea queue lands in the Grill Session's terminal with the 
   // A Workspace for a project folder.
   await page.getByRole("button", { name: "Workspace" }).first().click();
   await pickFolder(page.getByRole("dialog"), "projects", "alpha");
-  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await page.getByRole("button", { name: "Create “alpha”" }).click();
   await page.getByText("alpha").first().click();
 
   // An Idea dropped in the Idea queue.
