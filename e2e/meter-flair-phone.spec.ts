@@ -4,7 +4,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { cssTimeInMs } from "../web/src/motion.ts";
 import { computedColour } from "./colour.ts";
-import { chromiumOnly } from "./engines.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -240,44 +239,42 @@ test("the fill brightens towards its tip and stays its level's hue", async ({ pa
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(
-    `Home's plan meter marks 75% and 90% at 3:1 and glows once crossing 75% (${scheme})`,
-    chromiumOnly("WebKit draws the ticks under 3:1, issue 510"),
-    async ({ page }, testInfo) => {
-      await page.emulateMedia({ colorScheme: scheme });
-      rateLimits(70);
-      const sessionId = await openGrillSession(h, page);
-      await send(sessionId, "one");
-      await expect
-        .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
-        .toBe(70);
+  test(`Home's plan meter marks 75% and 90% at 3:1 and glows once crossing 75% (${scheme})`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    rateLimits(70);
+    const sessionId = await openGrillSession(h, page);
+    await send(sessionId, "one");
+    await expect
+      .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
+      .toBe(70);
 
-      await page.goto(h.base);
-      const meter = planMeter(page.getByRole("banner"));
-      await reads(meter, 70);
-      await expect(meter.locator("[data-slot=meter-line]")).toHaveCount(2);
-      for (const ratio of await tickContrast(meter, [75, 90], 82.5))
-        expect(ratio).toBeGreaterThanOrEqual(3);
-      expect(await glows(page)).toBe(0);
-      await testInfo.attach(`plan meter at 70% (${scheme})`, {
-        body: await page.getByRole("banner").screenshot(),
-        contentType: "image/png",
-      });
+    await page.goto(h.base);
+    const meter = planMeter(page.getByRole("banner"));
+    await reads(meter, 70);
+    await expect(meter.locator("[data-slot=meter-line]")).toHaveCount(2);
+    for (const ratio of await tickContrast(meter, [75, 90], 82.5))
+      expect(ratio).toBeGreaterThanOrEqual(3);
+    expect(await glows(page)).toBe(0);
+    await testInfo.attach(`plan meter at 70% (${scheme})`, {
+      body: await page.getByRole("banner").screenshot(),
+      contentType: "image/png",
+    });
 
-      rateLimits(80);
-      const shift = await shiftDuring(page, async () => {
-        await send(sessionId, "two");
-        await reads(meter, 80);
-      });
-      expect(shift).toBeLessThan(0.001);
-      expect(await glows(page)).toBe(1);
-      await testInfo.attach(`plan meter crossing 75% (${scheme})`, {
-        body: await page.getByRole("banner").screenshot(),
-        contentType: "image/png",
-      });
-      expect(outsideTheRule(await recorded(page))).toEqual([]);
-    },
-  );
+    rateLimits(80);
+    const shift = await shiftDuring(page, async () => {
+      await send(sessionId, "two");
+      await reads(meter, 80);
+    });
+    expect(shift).toBeLessThan(0.001);
+    expect(await glows(page)).toBe(1);
+    await testInfo.attach(`plan meter crossing 75% (${scheme})`, {
+      body: await page.getByRole("banner").screenshot(),
+      contentType: "image/png",
+    });
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  });
 }
 
 test("under reduced motion the glow still fades in and out, at close", async ({

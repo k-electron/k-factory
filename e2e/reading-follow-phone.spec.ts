@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
-import { chromiumOnly } from "./engines.ts";
 import { FAKE_VIEWPORT, KEYBOARD } from "./fakeKeyboard.ts";
 import {
   longestBlockDuring,
@@ -150,70 +149,109 @@ test("within a line of the end, the view still follows", async ({ page }) => {
   await expect(reply(page, "a turn a little below")).toBeInViewport();
 });
 
-test(
-  "half a screen up, what the Owner reads stays put as a turn lands",
-  chromiumOnly("WebKit moves the place 2 px, issue 519"),
-  async ({ page }) => {
-    const sessionId = await openLong(page);
-    await scrollAboveEnd(page, "half a screen");
-    // The opening's items rise as they land (ticket 237); the place is read once they're at rest
-    // (issue 325), as a slow runner can still be part way up 150 ms after the scroll.
-    await risesLanded(page);
-    const before = await topItem(page);
-
-    await h.send(sessionId, "a turn while reading back");
-    await expect(reply(page, "a turn while reading back")).toBeAttached();
-    await pause(400);
-
-    await expect(reply(page, "a turn while reading back")).not.toBeInViewport();
-    const after = await topItem(page);
-    expect(after.text).toBe(before.text);
-    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
-  },
-);
-
-test(
-  "scrolled up while the turns still rise, what the Owner reads stays put as a turn lands",
-  chromiumOnly("WebKit moves the place 2 px, issue 519"),
-  async ({ page }) => {
-    // Each item rises 8 px as it lands (ticket 237). The Owner scrolls up while the opening's
-    // items are still rising: held part way here, so the Owner's place is taken mid-rise.
-    const sessionId = await openGrillSession(h, page);
-    await send(page, sessionId, "/transcript many");
-    await view(page, "Reading").click();
-    await page.waitForFunction(
-      () => {
-        const rises = (
-          document.querySelector('[aria-label="Reading view"]')?.getAnimations({
-            subtree: true,
-          }) ?? []
-        ).filter((each) => each instanceof CSSAnimation);
-        for (const each of rises) {
-          each.pause();
-          each.currentTime = 100;
-        }
-        return rises.length > 0;
+test("where scroll positions are kept in whole pixels, as in WebKit, the place holds through many small moves (issue 519)", async ({
+  page,
+}) => {
+  await openLong(page);
+  await scrollAboveEnd(page, "half a screen");
+  await risesLanded(page);
+  // WebKit keeps a scroller's position in whole pixels, so a place set to 0.4 px past one lands
+  // on it. Modelled here in any browser: the Reading view's scrollTop drops any fraction.
+  await reading(page).evaluate((element) => {
+    const native = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+    Object.defineProperty(element, "scrollTop", {
+      configurable: true,
+      get() {
+        return native?.get?.call(this);
       },
-      null,
-      { polling: "raf" },
-    );
-    await expect(question(page, 45)).toBeInViewport();
-    await scrollAboveEnd(page, "half a screen");
-    await reading(page).evaluate((element) => {
-      for (const each of element.getAnimations({ subtree: true })) each.finish();
+      set(value: number) {
+        native?.set?.call(this, Math.trunc(value));
+      },
     });
-    const before = await topItem(page);
+  });
+  const before = await topItem(page);
 
-    await h.send(sessionId, "a turn while reading back");
-    await expect(reply(page, "a turn while reading back")).toBeAttached();
-    await pause(400);
+  // A turn above the place grows by 0.4 px at a time, as Markdown reflowing up there would.
+  for (let step = 0; step < 8; step++) {
+    await reading(page).evaluate((element) => {
+      const top = element.getBoundingClientRect().top;
+      const turns = [...element.querySelectorAll<HTMLElement>("[data-turn]")];
+      const at = turns.findIndex((each) => each.getBoundingClientRect().bottom > top);
+      const above = turns[at - 1];
+      if (!above) throw new Error("no turn above the place");
+      const grown = Number.parseFloat(above.style.paddingBottom || "0") + 0.4;
+      above.style.paddingBottom = `${grown}px`;
+      return new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+    });
+  }
 
-    await expect(reply(page, "a turn while reading back")).not.toBeInViewport();
-    const after = await topItem(page);
-    expect(after.text).toBe(before.text);
-    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
-  },
-);
+  const after = await topItem(page);
+  expect(after.text).toBe(before.text);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+});
+
+test("half a screen up, what the Owner reads stays put as a turn lands", async ({
+  page,
+}) => {
+  const sessionId = await openLong(page);
+  await scrollAboveEnd(page, "half a screen");
+  // The opening's items rise as they land (ticket 237); the place is read once they're at rest
+  // (issue 325), as a slow runner can still be part way up 150 ms after the scroll.
+  await risesLanded(page);
+  const before = await topItem(page);
+
+  await h.send(sessionId, "a turn while reading back");
+  await expect(reply(page, "a turn while reading back")).toBeAttached();
+  await pause(400);
+
+  await expect(reply(page, "a turn while reading back")).not.toBeInViewport();
+  const after = await topItem(page);
+  expect(after.text).toBe(before.text);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+});
+
+test("scrolled up while the turns still rise, what the Owner reads stays put as a turn lands", async ({
+  page,
+}) => {
+  // Each item rises 8 px as it lands (ticket 237). The Owner scrolls up while the opening's
+  // items are still rising: held part way here, so the Owner's place is taken mid-rise.
+  const sessionId = await openGrillSession(h, page);
+  await send(page, sessionId, "/transcript many");
+  await view(page, "Reading").click();
+  await page.waitForFunction(
+    () => {
+      const rises = (
+        document.querySelector('[aria-label="Reading view"]')?.getAnimations({
+          subtree: true,
+        }) ?? []
+      ).filter((each) => each instanceof CSSAnimation);
+      for (const each of rises) {
+        each.pause();
+        each.currentTime = 100;
+      }
+      return rises.length > 0;
+    },
+    null,
+    { polling: "raf" },
+  );
+  await expect(question(page, 45)).toBeInViewport();
+  await scrollAboveEnd(page, "half a screen");
+  await reading(page).evaluate((element) => {
+    for (const each of element.getAnimations({ subtree: true })) each.finish();
+  });
+  const before = await topItem(page);
+
+  await h.send(sessionId, "a turn while reading back");
+  await expect(reply(page, "a turn while reading back")).toBeAttached();
+  await pause(400);
+
+  await expect(reply(page, "a turn while reading back")).not.toBeInViewport();
+  const after = await topItem(page);
+  expect(after.text).toBe(before.text);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+});
 
 test("turns landing in quick succession each land in view, smoothly, and the glide lands home", async ({
   page,
