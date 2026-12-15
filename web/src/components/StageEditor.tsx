@@ -250,11 +250,7 @@ function StagePlace({
     stages.map((s) => s.name),
     index,
   );
-  const here = places[index] ?? null;
-  const [picked, setPicked] = useState<Place | null>(here);
-  const hereKey = here?.label;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hereKey stands for here
-  useEffect(() => setPicked(here), [hereKey, index]);
+  const [picked, pick] = useChosen<Place | null>(places[index] ?? null);
   const order = stages.map((s) => s.id);
   return (
     <Field>
@@ -264,14 +260,7 @@ function StagePlace({
         value={picked}
         onValueChange={(place) => {
           const next = place && movedTo(order, index, place.index);
-          if (!place || !next) return;
-          setPicked(place);
-          placing.attempt(
-            api.reorderStages(next).catch((caught: unknown) => {
-              setPicked(here);
-              throw caught;
-            }),
-          );
+          if (place && next) pick(place, placing, api.reorderStages(next));
         }}
         itemToStringLabel={(place) =>
           [place.label, place.after].filter(Boolean).join(" ")
