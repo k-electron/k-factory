@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {
   disablesAdvisor,
   type LaunchOptions,
@@ -42,16 +43,35 @@ const READY_HOOK = silentHook(
   '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
 );
 
+/** `text` as one single-quoted word of `sh`. */
+function shQuote(text: string): string {
+  return `'${text.replaceAll("'", "'\\''")}'`;
+}
+
+/** The checkout this server runs from, its own Node and packages inside it (#618). */
+const CHECKOUT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "");
+
 /**
- * This `SessionStart` hook keeps the pane's tmux out of the project's commands (#527): it
- * appends an `unset` to `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command, so
- * a bare `tmux` there can't reach k-factory's socket. Claude Code and these hooks keep `TMUX`,
- * `TMUX_PANE` and `KF_READY_CHANNEL`, which they need. A second `unset`, after a resume or
- * `/clear`, does nothing.
+ * This `SessionStart` hook keeps the Host out of the project's commands. It writes to
+ * `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command:
+ * - an `unset` of `TMUX`, `TMUX_PANE` and `KF_READY_CHANNEL`, so a bare `tmux` there can't
+ *   reach k-factory's socket (#527);
+ * - the pane's PATH less every folder in `checkout`, so a command finds the Owner's Node and
+ *   pnpm, not the Host's own (#618).
+ * Claude Code and these hooks keep all of it. It runs again after a resume or `/clear`, and
+ * writes the same again.
  */
-const ENV_HOOK = silentHook(
-  '[ -n "$CLAUDE_ENV_FILE" ] && echo "unset TMUX TMUX_PANE KF_READY_CHANNEL" >> "$CLAUDE_ENV_FILE";',
-);
+export function envHook(checkout: string): string {
+  const own = shQuote(checkout);
+  return silentHook(
+    '[ -n "$CLAUDE_ENV_FILE" ] || exit 0;',
+    "set -f; kept=; IFS=:;",
+    `for dir in $PATH; do case "$dir" in ${own}|${own}/*) ;; *) kept="\${kept:+$kept:}$dir" ;; esac; done;`,
+    "unset IFS;",
+    'echo "unset TMUX TMUX_PANE KF_READY_CHANNEL" >> "$CLAUDE_ENV_FILE";',
+    `printf "export PATH='%s'\\n" "$(printf '%s' "$kept" | sed "s/'/'\\\\\\\\''/g")" >> "$CLAUDE_ENV_FILE";`,
+  );
+}
 
 /** A `sed` script printing the string value of the JSON key `key` on its one line. */
 function sedJsonString(key: string): string {
@@ -201,7 +221,7 @@ function hooks(): Record<string, HookGroup[]> {
       {
         hooks: [
           { type: "command", command: CONVERSATION_HOOK },
-          { type: "command", command: ENV_HOOK },
+          { type: "command", command: envHook(CHECKOUT) },
           { type: "command", command: READY_HOOK },
         ],
       },

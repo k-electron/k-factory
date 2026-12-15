@@ -26,7 +26,8 @@ What Claude runs there gets nothing of the Host's own: the launcher drops every 
 setting, so `pnpm dev` and `pnpm start` take the Dev instance (port 7790, `./.data`, the
 `k-factory-dev` socket) and the tests their own ports, folders and `kf-test-*` sockets; and a
 `SessionStart` hook unsets `TMUX` and `TMUX_PANE` in `CLAUDE_ENV_FILE`, so a bare `tmux` can't
-reach the Host's socket. Two checkouts running `pnpm dev` at once still share port 7790: give
+reach the Host's socket, and leaves every folder of the Host's checkout off the PATH, so a
+command finds the Owner's Node and pnpm, not the Host's `.runtime/bin` (ticket 618). Two checkouts running `pnpm dev` at once still share port 7790: give
 one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
 
 ## Everyday commands
