@@ -126,7 +126,7 @@ Entry count: 54 (numbered 1-52, plus 35a and 36a).
   (`:51-54`). `Field` "Folder" `Input` (placeholder "~/code/my-project", no autocorrect/
   autocapitalize, required) with description "A path on the Mac. ~ is your home folder."
   (`:57-72`); `Field` "Name" `Input` (placeholder "The folder's name", optional) (`:73-81`). Submit
-  `Button` "Create Workspace" disabled while busy or folder empty (`:85-87`). On success fields
+  `Button` "Create “<Name or folder>”" (ticket 261) disabled while busy or folder empty (`:85-87`). On success fields
   clear and the app navigates into the new Workspace (`:35-38`, `HomePage.tsx:104-107`).
 - **States:** error: server message in a destructive `Alert` (`ErrorAlert`, `:83`,
   `components/ErrorAlert.tsx:4-11`); busy: button disabled, no spinner (`:85`); success:
