@@ -10,13 +10,15 @@ picked last on this Device, **Pipeline** the first time. Each tab has its own ad
 `/settings?tab=pipeline` and `/settings?tab=k-factory`, so a link opens it, and the phone's Back
 returns to the tab before.
 
-<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its drag handle, its Session policy and model" src="../screenshots/settings-light.png" width="300">
 
 **Pipeline**:
 
 1. **Stages**, in Pipeline order, each with its Session policy and model, and **New Stage** at
    the end. Changes apply to Sessions opened from now on; running Sessions keep what they
-   started with.
+   started with. To put a Stage in another place, drag it by its handle (⋮⋮) before its name:
+   on a phone, hold the handle a moment until the row lifts. With a keyboard, Space on the
+   handle picks it up, the arrow keys move it and Space drops it; Escape puts it back.
 2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
    it stands; it saves when you leave the field.
 
@@ -47,7 +49,8 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 - **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
   for that Session's life.
 - **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes.
-  Its **More** (⋯) moves it up or down, or removes it at once: a Route is made again in one step.
+  Drag it by its handle (⋮⋮) to another place, as the Stages are dragged. Its **More** (⋯)
+  moves it up or down, or removes it at once: a Route is made again in one step.
   Every Stage can still be picked
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
 - **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or
