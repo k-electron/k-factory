@@ -47,10 +47,11 @@ export function WorkspacePage({
   // last looked" line for it (ticket 350).
   useKeepLook(state, [workspace.id], useVisit());
   const board = { page: "workspace", workspaceId: workspace.id, flow } as const;
-  // Arriving at a sheet's address, as by Up from a Session, the board crosses over first and the
-  // sheet slides up over it once it has (ticket 422, design language §1.6 rule 5).
+  // Arriving at a sheet's address, as by Up from a Session, the sheet arrives with the board, its
+  // header alone, and draws its sections once the page has crossed over (tickets 422 and 600,
+  // design language §1.6 rule 5).
   const crossedOver = useCrossedOver();
-  const sheet = addressedIdeaSheet(board, crossedOver ? ideaId : undefined, pane);
+  const sheet = { ...addressedIdeaSheet(board, ideaId, pane), framed: !crossedOver };
   const tab: FlowTabPlace = {
     shown: flow,
     show: (key) => stepWithin({ ...board, flow: key }),

@@ -302,10 +302,24 @@ function tellPopState(event: PopStateEvent): void {
   // (design language 1.6, rule 5).
   const inSheet = sheetStep(from, addressed, step);
   if (event.hasUAVisualTransition) apply();
-  else if (pageOf(addressed) !== pageOf(from)) changePage(apply, step, mine?.idea);
+  else if (pageOf(addressed) !== pageOf(from))
+    changePage(apply, step, mine?.idea ?? ideaBackFromSession(from, addressed));
   else if (inSheet) changeSheet(apply, inSheet);
   else apply();
   then?.();
+}
+
+/**
+ * The Idea whose sheet a Session's page goes back to, by Up, Close Session or the phone's Back,
+ * so its title carries from the TopBar to the sheet's title (ticket 600, design language 1.6
+ * rule 5); none where the page goes anywhere else.
+ */
+function ideaBackFromSession(from: Route, to: Route): string | undefined {
+  if (from.page !== "terminal" || to.page !== "workspace" || to.pane) return undefined;
+  const shown = document
+    .querySelector("[data-lands-idea]")
+    ?.getAttribute("data-lands-idea");
+  return shown && shown === to.ideaId ? shown : undefined;
 }
 
 /**

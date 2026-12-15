@@ -224,8 +224,10 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    (ticket 249). Under reduced motion it is the fade alone, at `close`. The phone's
    Back and every step up towards Home (the TopBar's Up included) go back, everything else
    forward. A sheet or pane over a page is no page change: arriving at a sheet's address, as by
-   Up from a Session, the page crosses over first and the sheet slides up over it at `open` once
-   it has, so the crossover draws only the page (`afterPageChange`, ticket 422). A sheet that shows another thing in
+   Up or Close Session from a Session's page, the sheet crosses over with the page, its header
+   alone, and draws its sections once the page has crossed (`afterPageChange`), so the crossover
+   draws little (ticket 422); the Session page's title lands as the sheet's title (ticket 600).
+   A sheet that shows another thing in
    its place (a Child Idea's sheet opened from its parent's, the Recover pane from the Idea's
    details, ADR 0033) is a view change inside the sheet: the sheet stays put and its content
    slides as pages do, forward one way and Back the other, the outgoing at `close` and the
