@@ -87,9 +87,7 @@ const SCENES: Scene[] = [
       // It opens beside the newest Workspace, in projects.
       await expect(folderShown(dialog)).toHaveText("projects");
       await pickFolder(dialog, "gamma");
-      await expect(
-        dialog.getByRole("button", { name: "Create Workspace" }),
-      ).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Create “gamma”" })).toBeEnabled();
       await blur(page);
     },
   },
@@ -274,7 +272,14 @@ const SCENES: Scene[] = [
               committedAt: CLOCK.getTime() - 3 * 60 * 60 * 1000,
               subject: "Merge pull request: Settings opens in two tabs",
             },
-            lastUpdate: null,
+            lastUpdate: {
+              at: CLOCK.getTime() - 40 * 60 * 1000,
+              outcome: "up-to-date",
+              from: "1a2b3c4",
+            },
+            updating: null,
+            // An Installed Host, the one the guide is for, has an update to start (ticket 390).
+            canUpdate: true,
           },
         }),
       );
