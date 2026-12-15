@@ -13,33 +13,33 @@ Updated 2026-12-15.
 
 ## Now: the AI-DLC flow and Sessions
 
-| Rank | Issue | Type   | Phase | Title                                                                         |
-| ---: | ----- | ------ | ----- | ----------------------------------------------------------------------------- |
-|    1 | #2    | chore  | now   | Check the first install on the Mac mini                                       |
-|    2 | #656  | ticket | now   | A Session the plan's limit stopped carries on by itself once the limit resets |
-|    3 | #657  | ticket | now   | The Idea's pull request shows its checks: passing, failing or running         |
-|    4 | #654  | grill  | now   | How does the Owner see an Idea's running app from the phone?                  |
-|    5 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                        |
+| Rank | Issue | Type   | Phase | Title                                                                 |
+| ---: | ----- | ------ | ----- | --------------------------------------------------------------------- |
+|    1 | #2    | chore  | now   | Check the first install on the Mac mini                               |
+|    2 | #657  | ticket | now   | The Idea's pull request shows its checks: passing, failing or running |
+|    3 | #654  | grill  | now   | How does the Owner see an Idea's running app from the phone?          |
+|    4 | #80   | grill  | now   | Should an Idea sit on parallel tracks?                                |
 
 ## Next: polish across the screens
 
 | Rank | Issue | Type   | Phase | Title                                                                                        |
 | ---: | ----- | ------ | ----- | -------------------------------------------------------------------------------------------- |
-|    6 | #659  | ticket | next  | One Ticket can be built on its own, in a fresh Session                                       |
-|    7 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|    8 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
-|    9 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
+|    5 | #659  | ticket | next  | One Ticket can be built on its own, in a fresh Session                                       |
+|    6 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
+|    7 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
+|    8 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
 
 ## Later: macOS Hosts, WebKit bugs and flakes
 
 | Rank | Issue | Type   | Phase | Title                                                                                                            |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
-|   10 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                               |
-|   11 | #527  | ticket | later | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
-|   12 | #639  | bug    | later | In WebKit, Go to latest stands 7 px over the note above the field, not 12 px clear of it                         |
-|   13 | #640  | flake  | later | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide                    |
-|   14 | #646  | flake  | later | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                              |
-|   15 | #662  | flake  | later | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                                     |
+|    9 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there                               |
+|   10 | #527  | ticket | later | A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host |
+|   11 | #639  | bug    | later | In WebKit, Go to latest stands 7 px over the note above the field, not 12 px clear of it                         |
+|   12 | #640  | flake  | later | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide                    |
+|   13 | #646  | flake  | later | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                              |
+|   14 | #662  | flake  | later | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                                     |
+|   15 | #664  | flake  | later | Flaky on CI, once: the idea-sheet docs screenshot in dark differed by 2,658 pixels                               |
 |   16 | #620  | flake  | later | Flaky check: the long-frame stall test saw no hold after ten pulses                                              |
 |   17 | #590  | flake  | later | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session                   |
 |   18 | #512  | flake  | later | A failed Workspace override's Callout wasn't found once on GitHub CI                                             |

@@ -46,7 +46,13 @@ import { type AppState, api, type Idea, type Workspace } from "../api";
 import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
 import { useDeviceValue } from "../deviceStorage";
-import { canCarryOn, endingWords, NOT_FOUND_WORDS, useCarryOn } from "../ending";
+import {
+  canCarryOn,
+  carriedOnAfterLimitWords,
+  endingWords,
+  NOT_FOUND_WORDS,
+  useCarryOn,
+} from "../ending";
 import { useGlide } from "../glide";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
@@ -1139,6 +1145,11 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
+        {newest && session && session.carriedOnAfterLimitAt !== null ? (
+          <p className="text-muted-foreground text-sm">
+            {carriedOnAfterLimitWords(session.carriedOnAfterLimitAt)}
+          </p>
+        ) : null}
         {session && newest && state === "running" ? (
           <ContextFill reading={session.context} />
         ) : null}

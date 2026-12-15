@@ -110,7 +110,10 @@ const UNDO_MIGRATION: Record<number, string> = {
   25: "ALTER TABLE ideas DROP COLUMN pull_request;",
   26: "ALTER TABLE workspaces DROP COLUMN issues_url;",
   27: "ALTER TABLE ideas DROP COLUMN worktree;",
-  28: `ALTER TABLE owed_prompts DROP COLUMN sent_at_compactions;
+  28: `DROP TABLE host_settings;
+      ALTER TABLE sessions DROP COLUMN limit_carried_on_at;
+      ALTER TABLE sessions DROP COLUMN limit_answered;`,
+  29: `ALTER TABLE owed_prompts DROP COLUMN sent_at_compactions;
       ALTER TABLE owed_prompts DROP COLUMN compact;`,
 };
 
