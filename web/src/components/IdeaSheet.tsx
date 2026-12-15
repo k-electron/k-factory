@@ -189,7 +189,11 @@ function IdeaPanes({
     );
   };
   return recovering ? (
-    <RecoverPane idea={idea} onBack={() => onRecover(false)} />
+    <RecoverPane
+      idea={idea}
+      wash={washOf(idea, state.flows)}
+      onBack={() => onRecover(false)}
+    />
   ) : (
     <HoldWhileMoving.Provider value={holdWhile}>
       <IdeaDetails

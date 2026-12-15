@@ -12,11 +12,12 @@ working tree first.` is typed in for you to send or edit.
 
 ## Carry on can't help
 
-Open the Idea, then **Recover** at the foot of its sheet. It lists every conversation the Idea
-has had, newest first. **Carry on** opens any of them in a new Session at the Idea's Stage.
-**Save to a branch** commits all of the Workspace folder's uncommitted work, new files included,
-to a new `rescue/<issue>-<time>` branch. Your working tree, staged changes and current branch
-stay exactly as they were.
+Open the Idea, then **Recover** at the foot of its sheet. When the Workspace folder has
+uncommitted work, it comes first: **Save to a branch** commits all of it, new files included, to
+a new `rescue/<issue>-<time>` branch. Your working tree, staged changes and current branch stay
+exactly as they were. Under it, every conversation the Idea has had, newest first: open one and
+**Carry on** goes on in it in a new Session at the Idea's Stage, or **Open Session** goes to the
+Session still running in it.
 
 ## k-factory's page doesn't load
 
