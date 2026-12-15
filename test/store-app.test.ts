@@ -113,7 +113,9 @@ const UNDO_MIGRATION: Record<number, string> = {
   28: `DROP TABLE host_settings;
       ALTER TABLE sessions DROP COLUMN limit_carried_on_at;
       ALTER TABLE sessions DROP COLUMN limit_answered;`,
-  29: "ALTER TABLE sessions DROP COLUMN ticket;",
+  29: `ALTER TABLE owed_prompts DROP COLUMN sent_at_compactions;
+      ALTER TABLE owed_prompts DROP COLUMN compact;`,
+  30: "ALTER TABLE sessions DROP COLUMN ticket;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
@@ -878,4 +880,27 @@ test("a database a newer version wrote is refused, untouched, with what to do (t
   expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: newer });
   db.close();
   expect(backups()).toEqual([]);
+});
+
+test("a pull request kept before its checks were read shows with none until the next sync", () => {
+  // Ticket 657: a pull request saved by an older version has no checks in its JSON.
+  const store = new Store(dir);
+  const ws = store.createWorkspace("alpha", dir);
+  const idea = store.createIdea(ws.id, "Export to CSV", "");
+  store.close();
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.prepare("UPDATE ideas SET pull_request = ? WHERE id = ?").run(
+    JSON.stringify({
+      number: 7,
+      url: "https://github.com/example/project/pull/7",
+      state: "open",
+      branch: "export/csv",
+      branchUrl: "https://github.com/example/project/tree/export/csv",
+    }),
+    idea.id,
+  );
+  db.close();
+  const reopened = new Store(dir);
+  expect(reopened.idea(idea.id).pullRequest?.checks).toBeNull();
+  reopened.close();
 });

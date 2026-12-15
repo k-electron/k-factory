@@ -12,6 +12,7 @@
 // Claude Code does when it needs the Owner (#5): `/ask` (a permission prompt), `/question`
 // (AskUserQuestion), `/plan` (ExitPlanMode), `/agent-asks` (a subagent's permission prompt,
 // then that subagent's tool finishing), `/ask-then-compact` (a prompt, then compaction).
+// `/compact <what to keep>` compacts, held while `hold-compact` is in the log folder.
 // `/grill-questions` ends its turn with questions in plain text, as a Grill does: no dialog.
 // `/work` starts a turn and keeps at it (#354): Escape or Ctrl+C alone interrupts it, as Claude
 // Code's do, firing no hook, and a line sent meanwhile ends it with its reply and `Stop` first.
@@ -203,6 +204,17 @@ function send() {
     const text = readFileSync(transcriptPath(), "utf8");
     writeFileSync(transcriptPath(), text.slice(0, Math.floor(text.length / 2)));
     process.stdout.write(`\r\nshrank transcript\r\n> `);
+    return;
+  }
+  // `/compact <what to keep>`, as Claude Code compacts: `SessionStart` fires with its source
+  // `compact` once it has finished, held while `hold-compact` is in the log folder (ticket 658).
+  if (line === "/compact" || line.startsWith("/compact ")) {
+    const compacted = () => {
+      if (existsSync(join(dir, "hold-compact"))) return setTimeout(compacted, 50);
+      runHooks("SessionStart", startPayload("compact"));
+      process.stdout.write("\r\ncompacted\r\n> ");
+    };
+    compacted();
     return;
   }
   if (line === "/clear") {

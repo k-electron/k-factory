@@ -304,6 +304,7 @@ export class Sessions {
           this.store.overrides(workspace.id)[build.id],
         ),
         prompt: `/implement #${number}`,
+        compaction: null,
       },
       { conversationId: randomUUID(), resume: false },
     );
@@ -311,9 +312,15 @@ export class Sessions {
 
   /**
    * Opens or carries on the Idea's Session at its Stage by `policy`, records the open, and
-   * returns the Session's id. A Move and opening by hand both come here.
+   * returns the Session's id. A Move and opening by hand both come here. With `compactFirst`, a
+   * carried-on conversation is compacted before the Prompt is typed (ticket 658); a fresh one
+   * has nothing to compact.
    */
-  async openAt(ideaId: string, policy: SessionPolicy): Promise<string> {
+  async openAt(
+    ideaId: string,
+    policy: SessionPolicy,
+    { compactFirst = false }: { compactFirst?: boolean } = {},
+  ): Promise<string> {
     const idea = this.store.idea(ideaId);
     if (idea.stageId === null) {
       throw new Refused("Move the Idea onto the Pipeline before opening a Session");
@@ -338,6 +345,7 @@ export class Sessions {
       stage.returnPrompt !== "" &&
       this.store.conversationWasAt(last.conversationId, stage.id);
     const prompt = renderPrompt(returning ? stage.returnPrompt : stage.prompt, idea);
+    const compaction = compactFirst && carryingOn ? compactFor(stage.name) : null;
     const opening: NewSession = {
       owner: { ideaId, stageId: stage.id },
       folder: workspace.folder,
@@ -347,6 +355,7 @@ export class Sessions {
         this.store.overrides(workspace.id)[stage.id],
       ),
       prompt,
+      compaction,
     };
     const recordOpen = (
       sessionId: string,
@@ -363,6 +372,7 @@ export class Sessions {
     if (carryingOn) {
       const state = (await this.tmux.sessionStates()).get(last.id);
       if (state === "running") {
+        if (compaction) this.compact(last.id, compaction);
         if (prompt !== "") this.type(last.id, prompt);
         return recordOpen(last.id, true, last.conversationId);
       }
@@ -376,7 +386,10 @@ export class Sessions {
     }
     // A fresh conversation, or `continue` with nothing to continue.
     const conversationId = randomUUID();
-    const fresh = await this.start(opening, { conversationId, resume: false });
+    const fresh = await this.start(
+      { ...opening, compaction: null },
+      { conversationId, resume: false },
+    );
     return recordOpen(fresh, false, conversationId);
   }
 
@@ -416,6 +429,7 @@ export class Sessions {
         worktree: null,
         launch: SKILLS_SETUP_LAUNCH,
         prompt: SKILLS_SETUP_PROMPT,
+        compaction: null,
       },
       { conversationId: randomUUID(), resume: false },
     );
@@ -446,6 +460,7 @@ export class Sessions {
       launch: opening.launch,
     });
     this.typing.set(id, this.ready(id));
+    if (opening.compaction) this.compact(id, opening.compaction);
     if (opening.prompt !== "") this.type(id, opening.prompt);
     return id;
   }
@@ -474,7 +489,25 @@ export class Sessions {
    * It is stored until then, so a restart still types it (#151).
    */
   private type(id: string, prompt: string): void {
-    this.queue(id, { id: this.store.owePrompt(id, prompt), sessionId: id, text: prompt });
+    this.queue(id, {
+      id: this.store.owePrompt(id, prompt),
+      sessionId: id,
+      text: prompt,
+      compaction: null,
+    });
+  }
+
+  /**
+   * Sends `/compact` into Session `id` after the Prompts before it, and holds the Prompts after
+   * it until Claude Code has finished compacting (ticket 658). Stored until then, as a Prompt is.
+   */
+  private compact(id: string, text: string): void {
+    this.queue(id, {
+      id: this.store.oweCompaction(id, text),
+      sessionId: id,
+      text,
+      compaction: { sentAt: null },
+    });
   }
 
   /**
@@ -493,14 +526,49 @@ export class Sessions {
     this.typing.set(sessionId, typed);
   }
 
-  private async typeOwed({ id, sessionId, text }: OwedPrompt): Promise<void> {
+  private async typeOwed(owed: OwedPrompt): Promise<void> {
+    const { id, sessionId, text } = owed;
     try {
-      if (await this.tmux.isRunning(sessionId))
+      if (owed.compaction) {
+        if ((await this.compactNow(owed, owed.compaction)) === "closed") return;
+      } else if (await this.tmux.isRunning(sessionId))
         await this.tmux.typePrompt(sessionId, text);
     } catch {
       // The Session ended; there is nothing to type into.
     }
     this.store.forgetOwedPrompt(id);
+  }
+
+  /**
+   * Sends an owed `/compact` once the turn is the Owner's and nothing is Waiting, so it neither
+   * queues behind work nor answers a dialog unseen, then waits until the pane's count of
+   * compactions has moved past the one it was sent at. A compaction that never reports, as a
+   * failed one doesn't, lets the Prompts after it go after `COMPACTING_MS`. "closed" when this
+   * Instance stopped first: the next one carries on from what the store kept.
+   */
+  private async compactNow(
+    { id, sessionId, text }: OwedPrompt,
+    { sentAt }: { sentAt: number | null },
+  ): Promise<"done" | "closed"> {
+    let before = sentAt;
+    while (before === null) {
+      if (this.closed) return "closed";
+      const held = (await this.tmux.held()).get(sessionId);
+      if (held?.state !== "running") return "done";
+      if (held.turn === "yours" && held.attention !== "waiting") {
+        before = held.compactions;
+        this.store.compactionSent(id, before);
+        await this.tmux.sendMessage(sessionId, text);
+      } else await new Promise((done) => setTimeout(done, POLL_MS));
+    }
+    const giveUpAt = Date.now() + COMPACTING_MS;
+    while (Date.now() < giveUpAt) {
+      if (this.closed) return "closed";
+      const held = (await this.tmux.held()).get(sessionId);
+      if (held?.state !== "running" || held.compactions > before) return "done";
+      await new Promise((done) => setTimeout(done, POLL_MS));
+    }
+    return "done";
   }
 
   /**
@@ -614,6 +682,7 @@ export class Sessions {
             "ideaId" in owner ? this.store.idea(owner.ideaId).worktree || null : null,
           launch: row.launch,
           prompt: CARRY_ON_PROMPT,
+          compaction: null,
         },
         { conversationId: row.conversationId, resume: true },
       );
@@ -677,6 +746,7 @@ export class Sessions {
           this.store.overrides(workspace.id)[stage.id],
         ),
         prompt: CARRY_ON_PROMPT,
+        compaction: null,
       },
       { conversationId, resume: true },
     );
@@ -771,6 +841,20 @@ function ownerOf(row: SessionRow): SessionOwner {
 }
 
 /** What a new Session is started with. */
+/**
+ * The `/compact` a Move onto `stageName` sends first (ticket 658, ADR 0063): what that Stage needs
+ * to keep of the conversation.
+ */
+export function compactFor(stageName: string): string {
+  return `/compact Keep what the ${stageName} Stage needs: the decisions made, the open questions and the Issue.`;
+}
+
+/** How often an owed `/compact` looks at its pane. */
+const POLL_MS = 250;
+
+/** How long the Prompts after a `/compact` wait for it to report, before they go anyway. */
+const COMPACTING_MS = 5 * 60_000;
+
 interface NewSession {
   owner: SessionOwner;
   /** The Workspace's folder, where the Session's pane starts. */
@@ -779,6 +863,8 @@ interface NewSession {
   worktree: string | null;
   launch: LaunchOptions;
   prompt: string;
+  /** A `/compact` to send before the Prompt (ticket 658), or null. */
+  compaction: string | null;
 }
 
 function validate(request: OpenSessionRequest): void {
