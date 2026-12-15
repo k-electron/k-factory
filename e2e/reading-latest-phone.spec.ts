@@ -391,7 +391,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
     "What you typed in the Terminal joins this message.",
   );
   await expect(note).toBeVisible();
-  await pause(400);
+  await expect(question(page, 45)).toBeInViewport();
 
   await scrollAboveEnd(page, 1);
   await expect(goToLatest(page)).toBeVisible();
