@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,13 +10,22 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+} from "@/components/ui/combobox";
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
 import { useGlide } from "../glide";
-import { swapped } from "../order";
+import { movedTo, type Place, placesFor } from "../order";
 import { useStepHere } from "../route";
 import {
   AppSheet,
@@ -27,7 +36,7 @@ import {
   AppSheetTitle,
 } from "./AppSheet";
 import { Callout } from "./Callout";
-import { HostButton, HostDialogAction } from "./HostWait";
+import { HostButton, HostComboboxTrigger, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
 import { SavedTextField } from "./SavedTextField";
@@ -220,7 +229,12 @@ function useChosen<T>(saved: T) {
   return [chosen, choose] as const;
 }
 
-/** Where the Stage sits in the Pipeline, and the moves one place up or down. */
+/**
+ * Where the Stage sits in the Pipeline, and the pick that puts it elsewhere in one choice (ticket
+ * 264): a Combobox of every place, named by the Stage it would follow, since the Stages pass
+ * about ten (design language 2.3). Picking a place is the move, with no Button beside it, and a
+ * failed move says why at the Combobox and shows the place it kept.
+ */
 function StagePlace({
   stages,
   index,
@@ -230,39 +244,52 @@ function StagePlace({
   index: number;
   saves: ReturnType<typeof useFailureAt>;
 }) {
+  const id = useId();
+  const placing = saves.at("place");
+  const places = placesFor(
+    stages.map((s) => s.name),
+    index,
+  );
+  const [picked, pick] = useChosen<Place | null>(places[index] ?? null);
   const order = stages.map((s) => s.id);
-  const up = saves.at("up");
-  const down = saves.at("down");
-  const upOrder = index >= 0 ? swapped(order, index, -1) : undefined;
-  const downOrder = index >= 0 ? swapped(order, index, 1) : undefined;
   return (
-    <FieldSet className="gap-3">
-      <FieldLegend variant="label" className="mb-0">
-        Place in the Pipeline
-      </FieldLegend>
-      <div className="flex gap-2">
-        <Callout error={up.error}>
-          <HostButton
-            variant="outline"
-            className="pointer-coarse:h-11"
-            disabled={!upOrder}
-            onClick={() => upOrder && up.attempt(api.reorderStages(upOrder))}
-          >
-            Move up
-          </HostButton>
+    <Field>
+      <FieldLabel htmlFor={id}>Place in the Pipeline</FieldLabel>
+      <Combobox<Place>
+        items={places}
+        value={picked}
+        onValueChange={(place) => {
+          const next = place && movedTo(order, index, place.index);
+          if (place && next) pick(place, placing, api.reorderStages(next));
+        }}
+        itemToStringLabel={(place) =>
+          [place.label, place.after].filter(Boolean).join(" ")
+        }
+        isItemEqualToValue={(item, value) => item.index === value.index}
+        disabled={index < 0 || placing.busy}
+      >
+        <Callout error={placing.error}>
+          <HostComboboxTrigger id={id} className="w-full">
+            <ComboboxValue>{(place: Place | null) => place?.label ?? ""}</ComboboxValue>
+          </HostComboboxTrigger>
         </Callout>
-        <Callout error={down.error}>
-          <HostButton
-            variant="outline"
-            className="pointer-coarse:h-11"
-            disabled={!downOrder}
-            onClick={() => downOrder && down.attempt(api.reorderStages(downOrder))}
-          >
-            Move down
-          </HostButton>
-        </Callout>
-      </div>
-    </FieldSet>
+        <ComboboxContent aria-label="Places in the Pipeline">
+          <ComboboxInput placeholder="Filter" aria-label="Filter" />
+          <ComboboxEmpty>No place matches</ComboboxEmpty>
+          <ComboboxList>
+            {(place: Place) => (
+              <ComboboxItem
+                key={place.index}
+                value={place}
+                className="py-2 pointer-coarse:min-h-11"
+              >
+                {place.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </Field>
   );
 }
 
