@@ -141,7 +141,11 @@ describe("a job that got no runner is named as such (ticket 608)", () => {
     const lines = job("check");
     const at = lines.findIndex((line) => line.includes("run: scripts/ci-no-runner.sh"));
     const verdict = lines.findIndex((line) => line.trim() === "run: |");
-    expect(at).toBeGreaterThan(-1);
+    const checkout = lines.findIndex((line) =>
+      line.includes("sparse-checkout: scripts/ci-no-runner.sh"),
+    );
+    expect(checkout).toBeGreaterThan(-1);
+    expect(at).toBeGreaterThan(checkout);
     expect(at).toBeLessThan(verdict);
     expect(lines).toContain("    permissions:");
     expect(lines).toContain("      actions: read");

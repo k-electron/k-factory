@@ -31,7 +31,7 @@ const end = await waitForGate(pr, {
   jobs: (runId) =>
     api<WorkflowJob[]>(
       `actions/runs/${runId}/jobs?per_page=100`,
-      "[.jobs[] | {name, conclusion}] | tojson",
+      "[.jobs[] | {name, conclusion, runner_name}] | tojson",
     ),
   now: () => Date.now(),
   sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
