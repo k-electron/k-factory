@@ -27,7 +27,13 @@ no subagent tool here)
 - Spec: both acceptance criteria are met by design (walks 8 and 14); the iPhone run itself is
   GitHub's, since WebKit isn't here.
 
-**Findings that affect real use:** none to file.
+**What CI found:** the glossary spec's tap on Open a Session was lost. With On GitHub now
+above that fold, the tap took the focus from the Issue field, the field closed on blur, On
+GitHub shrank, and the button moved out from under the press before its click. The field now
+closes once a press that took the focus is over (`afterPress` in `OnGitHub.tsx`). Only the
+phone run of the whole e2e suite would have shown it; the specs run here were the sheet's.
+
+**Findings that affect real use:** the lost tap, fixed here; none to file.
 
 **Did the UX drift?** No: the Storyboards' order by the job now holds on the Owner's phone, and
 Storyboards 5, 6, 8 and 14 say what is built.
