@@ -66,7 +66,9 @@ export function SessionRow({
         <SessionBadges session={session} marks />
         <TurnWords session={session} />
         <span className="min-w-0 max-w-full truncate">
-          Session at {placeLabel(stages, session.stageId)} · {session.launch.model}
+          Session at {placeLabel(stages, session.stageId)}
+          {session.ticket !== null ? ` for Ticket #${session.ticket}` : ""} ·{" "}
+          {session.launch.model}
         </span>
       </div>
       {state === "running" ? <ContextFill reading={session.context} /> : null}

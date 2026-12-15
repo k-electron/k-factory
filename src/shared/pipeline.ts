@@ -453,6 +453,26 @@ export const DEFAULT_FLOWS: readonly FlowDefinition[] = MATT_FLOWS.flatMap((flow
   return [flow];
 });
 
+/** The name of the Stage a Ticket is built at on its own: the Matt Pocock Flows' (ticket 659). */
+export const BUILD_STAGE = "Build";
+
+/**
+ * The Stage an Idea's Ticket is built at on its own (ticket 659): the one named Build in the
+ * Idea's Flow, or on the Pipeline when it has no Flow; none when there is no such Stage.
+ */
+export function buildStage<S extends { id: string; name: string }>(
+  stages: readonly S[],
+  flows: readonly { id: string; stageIds: readonly string[] }[],
+  flowId: string | null,
+): S | undefined {
+  const flow = flowId === null ? undefined : flows.find((each) => each.id === flowId);
+  return stages.find(
+    (stage) =>
+      stage.name === BUILD_STAGE &&
+      (flow === undefined || flow.stageIds.includes(stage.id)),
+  );
+}
+
 /** What a Prompt template is filled with. */
 export interface PromptContext {
   title: string;

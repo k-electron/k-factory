@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
 import {
+  buildStage,
   isSessionPolicy,
   openToContinue,
   renderPrompt,
@@ -264,10 +265,50 @@ export class Sessions {
     return last;
   }
 
-  /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
+  /**
+   * Opens a Session for the Idea at its current Stage, by hand, and returns its id; or, with a
+   * Ticket, one that builds that Ticket on its own.
+   */
   async open(ideaId: string, request: OpenSessionRequest): Promise<string> {
     validate(request);
+    if (request.ticket !== undefined) return this.openTicket(ideaId, request.ticket);
     return this.openAt(ideaId, request.policy);
+  }
+
+  /**
+   * Builds one of the Idea's Tickets on its own (ticket 659, decision #653): a fresh Session at
+   * the Idea's Build Stage, with that Stage's Launch options, in the Idea's worktree, and
+   * `/implement #<ticket>` typed in, unsent (ADR 0006). The Idea stays where it is, and the open
+   * isn't recorded as a Move's, so a Move still carries on the Idea's own conversation. Only an
+   * open Ticket with no open blocker can be built.
+   */
+  async openTicket(ideaId: string, number: number): Promise<string> {
+    const idea = this.store.idea(ideaId);
+    const ticket = idea.tickets.find((each) => each.number === number);
+    if (!ticket || ticket.done || ticket.waitingOn.length > 0) {
+      throw new Refused(`Ticket #${number} isn't one the Idea can build now`);
+    }
+    const build = buildStage(this.store.stages(), this.store.flows(), idea.flowId);
+    if (!build) throw new Refused("The Idea's Flow has no Build Stage");
+    const workspace = this.store.workspace(idea.workspaceId);
+    if (!isFolder(workspace.folder)) {
+      throw new FolderMissing("The Workspace's folder is missing");
+    }
+    await this.held();
+    return this.start(
+      {
+        owner: { ideaId, stageId: build.id, ticket: number },
+        folder: workspace.folder,
+        worktree: await this.worktreeFor(ideaId, workspace.folder),
+        launch: effectiveLaunchOptions(
+          build.launch,
+          this.store.overrides(workspace.id)[build.id],
+        ),
+        prompt: `/implement #${number}`,
+        compaction: null,
+      },
+      { conversationId: randomUUID(), resume: false },
+    );
   }
 
   /**
@@ -791,7 +832,9 @@ export class Sessions {
 }
 
 /** Whom a Session belongs to: an Idea at a Stage, or a Workspace (ADR 0031). */
-type SessionOwner = { ideaId: string; stageId: string } | { workspaceId: string };
+type SessionOwner =
+  | { ideaId: string; stageId: string; ticket?: number }
+  | { workspaceId: string };
 
 function ownerOf(row: SessionRow): SessionOwner {
   if (row.workspaceId !== null) return { workspaceId: row.workspaceId };
@@ -837,6 +880,12 @@ function validate(request: OpenSessionRequest): void {
   }
   if (!isSessionPolicy(request.policy))
     throw new RangeError("policy must be fresh or continue");
+  if (
+    request.ticket !== undefined &&
+    !(Number.isInteger(request.ticket) && request.ticket > 0)
+  ) {
+    throw new RangeError("A Ticket is named by its issue number");
+  }
 }
 
 /** Why a Session is no longer running, from what tmux holds and whether it was closed (#149). */
