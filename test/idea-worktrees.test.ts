@@ -2,9 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import type { Idea, MoveResponse, RecoverView, Workspace } from "../src/shared/api.ts";
 import { gitEnv } from "../src/server/git-env.ts";
 import { worktreeName } from "../src/server/idea-worktree.ts";
+import type { Idea, MoveResponse, RecoverView, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
 /**
@@ -68,7 +68,7 @@ async function current(ideaId: string): Promise<Idea> {
 }
 
 /** The value after `flag` in a launch's arguments, or undefined. */
-function after(args: string[], flag: string): string | undefined {
+function flagValue(args: string[], flag: string): string | undefined {
   const at = args.indexOf(flag);
   return at >= 0 ? args[at + 1] : undefined;
 }
@@ -121,8 +121,8 @@ describe("Sessions of an Idea in a git Workspace", () => {
     await moveTo(second.id, "Grill");
     const [a, b] = await launches(2);
     const names = [
-      after(a?.args ?? [], "--worktree"),
-      after(b?.args ?? [], "--worktree"),
+      flagValue(a?.args ?? [], "--worktree"),
+      flagValue(b?.args ?? [], "--worktree"),
     ];
     expect(names[0]).toMatch(/^idea-\d+-dark-mode$/);
     expect(names[1]).toMatch(/^idea-\d+-faster-sync$/);
@@ -142,14 +142,14 @@ describe("Sessions of an Idea in a git Workspace", () => {
     const created = await idea(ws.id, "Dark mode");
     await moveTo(created.id, "Grill");
     const [first] = await launches(1);
-    const name = after(first?.args ?? [], "--worktree");
+    const name = flagValue(first?.args ?? [], "--worktree");
     expect(name).toBeDefined();
     // Chart carries on the Grill's conversation; Build is Fresh.
     await moveTo(created.id, "Chart");
     await moveTo(created.id, "Build");
     const all = h.launches();
     for (const each of all) {
-      expect(after(each.args, "--worktree")).toBe(name);
+      expect(flagValue(each.args, "--worktree")).toBe(name);
       expect(each.cwd).toBe(worktreeOf(name ?? ""));
     }
   });
@@ -179,6 +179,15 @@ describe("Sessions of an Idea in a git Workspace", () => {
     expect(launch?.cwd).toBe(h.project);
   });
 
+  test("a repo with no commit yet opens Sessions in the folder", async () => {
+    git("init", "-q", "-b", "main");
+    const ws = await workspace();
+    await moveTo((await idea(ws.id, "Dark mode")).id, "Grill");
+    const [launch] = await launches(1);
+    expect(launch?.args).not.toContain("--worktree");
+    expect(launch?.cwd).toBe(h.project);
+  });
+
   test("the worktrees never show as untracked in the Workspace's checkout", async () => {
     checkout();
     const ws = await workspace();
@@ -200,7 +209,7 @@ describe("Finish and Recover with a worktree", () => {
     const created = await idea(ws.id, title);
     await moveTo(created.id, "Grill");
     const [launch] = await launches(1);
-    const name = after(launch?.args ?? [], "--worktree") ?? "";
+    const name = flagValue(launch?.args ?? [], "--worktree") ?? "";
     return { idea: created, folder: worktreeOf(name), branch: `worktree-${name}` };
   }
 

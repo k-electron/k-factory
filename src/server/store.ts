@@ -51,6 +51,7 @@ import {
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
 import type { IssueOutcome, IssueRef } from "./github.ts";
+import { worktreeBranch } from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
 import { takeSnapshot } from "./snapshots.ts";
 import { stageLabel } from "./stage-label.ts";
@@ -351,6 +352,11 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- Where the Workspace's Issues are on GitHub (ticket 256), as last read; '' until a read finds one.
   ALTER TABLE workspaces ADD COLUMN issues_url TEXT NOT NULL DEFAULT '';
+  `,
+  `
+  -- The name of the Idea's own worktree (ticket 655, ADR 0061), set at its first Session in a git
+  -- Workspace; NULL while it has none, and for an Idea whose Sessions run in the Workspace's folder.
+  ALTER TABLE ideas ADD COLUMN worktree TEXT;
   `,
 ];
 
@@ -1463,6 +1469,12 @@ export class Store {
       .run(pull === null ? null : JSON.stringify(pull), id);
   }
 
+  /** Names the Idea's own worktree, at its first Session (ticket 655). */
+  setWorktree(id: string, name: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET worktree = ? WHERE id = ?").run(name, id);
+  }
+
   /**
    * Adds a child Idea under `parentId` at the start of `flowId` (#91), and counts it on the
    * parent; a read of the parent's sub-issues keeps counting it while it goes under (#159).
@@ -2038,7 +2050,7 @@ function limitOfRow(row: PlanRow): PlanUsage["limited"] {
 /** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
 const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, worktree, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -2126,6 +2138,12 @@ function toIdea(row: Record<string, string | number | null>): Idea {
       row.pull_request === null
         ? null
         : (JSON.parse(row.pull_request as string) as PullRequest),
+    worktree: (row.worktree as string | null) ?? "",
+    // Finish may have removed the branch with the worktree, so a Done Idea names none.
+    branch:
+      row.worktree !== null && row.done_at === null
+        ? worktreeBranch(row.worktree as string)
+        : "",
     updatedAt: row.updated_at as number,
   };
 }

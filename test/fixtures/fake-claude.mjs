@@ -26,6 +26,7 @@
 // `/transcript SECTION` adds a made-up section instead of a turn (see SECTIONS), and `/clear`
 // starts a new conversation, as Claude Code's does. All of it is made up: no real names,
 // hosts, paths or logins.
+// `--worktree NAME` makes and enters a worktree as Claude Code does (see enterWorktree).
 // It takes only the flags in k-factory's list of the Claude Code inputs it relies on
 // (src/server/claude-code.ts), ending as Claude Code does with `error: unknown option` on any
 // other, and fires only the hook events that list names (ticket 411).
@@ -55,6 +56,38 @@ import { CLAUDE_CODE_INPUTS } from "../../src/server/claude-code.ts";
 const dir = process.env.KF_TEST_LOG;
 const log = join(dir, String(process.pid));
 const args = process.argv.slice(2);
+
+/**
+ * `--worktree <name>`, as Claude Code does it (ticket 655): in a git repository, the worktree
+ * `.claude/worktrees/<name>` at its root, made on a new branch `worktree-<name>` from
+ * `origin/HEAD`, else `HEAD`, when it isn't there yet; the program then runs in it. Outside a
+ * repository it ends with Claude Code's own words.
+ */
+function enterWorktree(name) {
+  const git = (...gitArgs) =>
+    execFileSync("git", gitArgs, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  let top;
+  try {
+    top = git("rev-parse", "--show-toplevel").trim();
+  } catch {
+    process.stderr.write("Can only use --worktree in a git repository\n");
+    process.exit(1);
+  }
+  const at = join(top, ".claude", "worktrees", name);
+  if (!existsSync(at)) {
+    let base = "HEAD";
+    try {
+      base = git("rev-parse", "--verify", "-q", "origin/HEAD").trim();
+    } catch {}
+    git("worktree", "add", "-q", "-B", `worktree-${name}`, at, base);
+  }
+  process.chdir(at);
+}
+const worktreeAt = args.indexOf("--worktree");
+if (worktreeAt >= 0) enterWorktree(args[worktreeAt + 1]);
 // Tests read this launch log while launches start (launch-log.ts) and count a launch by its
 // `.args` file, so a launch appears whole: its other files first, then `.args`, written beside
 // it and renamed into place. A reader that sees the launch sees all of it (ticket 383).
@@ -77,7 +110,7 @@ for (let i = 0; i < args.length; i++) {
     conversation = args[++i];
   } else if (arg === "--session-id") conversation = args[++i];
   else if (arg === "--settings") settings = args[++i];
-  else if (["--model", "--effort", "--advisor"].includes(arg)) i++;
+  else if (["--model", "--effort", "--advisor", "--worktree"].includes(arg)) i++;
   // Only the flags k-factory's list names (ticket 411): any other is turned away with Claude
   // Code's own words, so no test can pass on a flag the real program would refuse.
   if (arg.startsWith("--") && !CLAUDE_CODE_INPUTS.flags.includes(arg)) {

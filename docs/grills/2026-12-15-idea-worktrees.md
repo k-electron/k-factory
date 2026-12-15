@@ -52,10 +52,10 @@ calls the agent made are marked **(call)**.
    changes. That file is git's own, local, and never committed. **(call)**
 7. **What does Finish do?** Once the Idea has no Session left, Finish removes its worktree
    with `git worktree remove` and deletes its branch, but only when the worktree has nothing
-   uncommitted or untracked and every commit on the branch is on a remote. Otherwise both
-   stay, and Recover shows the worktree's unsaved work with Save to a branch. "Every commit on
-   a remote" stands in for the ticket's "merged": a branch with nothing pushed loses nothing,
-   and a squash merge whose remote branch is deleted keeps the branch, which is safe. A
+   uncommitted or untracked and every commit on the branch is also on another branch or a remote. Otherwise both
+   stay, and Recover shows the worktree's unsaved work with Save to a branch. "On another branch or a remote" stands in for the ticket's "merged": a branch merged or
+   pushed loses nothing, and a squash merge whose remote branch is deleted keeps the branch,
+   which is safe. A
    Session still running keeps the worktree: removing a folder a Session works in would break
    it. **(call)**
 8. **Why remove at all?** Claude Code cleans up its worktree on `/exit` with a prompt, but a
