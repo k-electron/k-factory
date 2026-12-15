@@ -2,7 +2,7 @@
 // A stand-in for the GitHub CLI that is a small, stateful GitHub (#85). It answers `gh api`
 // REST calls for the repo of the folder it runs in, keeping that repo's issues, labels,
 // sub-issues, blocked-by links and pull requests (with each issue's timeline of the pull requests
-// that mention it) in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
+// that mention it, and the check runs on each one's head commit) in `.fake-github.json` there (test/fixtures/fake-repo.ts reads
 // and edits it). Each answer's ETag is a hash of its body. Every run is logged, with the status it answered, to $KF_TEST_LOG/gh-calls.jsonl.
 //
 // Like gh, it fills `{owner}` and `{repo}` from the folder's remote, prints the status line and
@@ -275,8 +275,28 @@ function onePull(number) {
       html_url: pullUrl(pull.number),
       head: {
         ref: pull.branch,
+        sha: headSha(pull),
         repo: { html_url: "https://github.com/example/project" },
       },
+    },
+  ];
+}
+
+/** A pull request's head commit, made up from its number. */
+const headSha = (pull) => `${String(pull.number).padStart(4, "0")}${"0".repeat(36)}`;
+
+/** The check runs on a pull request's head commit (ticket 657), a page at a time. */
+function checkRuns(sha) {
+  const pull = (repo.pulls ?? []).find((each) => headSha(each) === sha);
+  if (!pull) return notFound;
+  const runs = (pull.checks ?? []).map((each, index) => ({ id: index + 1, ...each }));
+  const perPage = Number(url.searchParams.get("per_page") ?? 30);
+  const page = Number(url.searchParams.get("page") ?? 1);
+  return [
+    200,
+    {
+      total_count: runs.length,
+      check_runs: runs.slice((page - 1) * perPage, page * perPage),
     },
   ];
 }
@@ -289,6 +309,8 @@ function route() {
   if (kind === "labels" && number === undefined) return labels();
   if (kind === "pulls" && number !== undefined && sub === undefined)
     return onePull(number);
+  if (kind === "commits" && number !== undefined && sub === "check-runs")
+    return checkRuns(number);
   if (kind !== "issues") return notFound;
   if (number === undefined) return issues();
   const issue = issueNumbered(number);
