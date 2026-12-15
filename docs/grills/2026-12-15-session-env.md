@@ -77,5 +77,12 @@ reference, tmux 3.4 run on a build box, and the code on `main` (`src/server/tmux
     of a Session's commands (questions 1 to 9) and says how in `CONTRIBUTING.md`; it is checked
     on Linux with the real tmux and the stand-in Claude Code. The second adds the macOS run of
     question 11, which can only be tried in CI, and closes the ticket with its retro.
-13. **An ADR?** **(call)** No new one. ADR 0006 gains a line: the launcher's environment is
+13. **Does the Host's PATH reach a Session too?** Yes. The server's LaunchAgent puts the Host
+    checkout's `.runtime/bin` first on its PATH (`scripts/cli.ts`), and the login shell a
+    Session starts under keeps it after the system's folders, so a project without a Node of
+    its own earlier on the PATH gets the Host's. **(call)** Not in this ticket, whose criteria
+    name the port, data folder, socket and settings: it is ticket 618, since the tests'
+    stand-in Claude Code needs the checkout's Node on the PATH and taking it out needs its own
+    look.
+14. **An ADR?** **(call)** No new one. ADR 0006 gains a line: the launcher's environment is
     Claude Code's, and the project's commands get it less the Host's own.
