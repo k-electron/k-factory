@@ -127,7 +127,7 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
     expect(lines.filter((line) => !line.includes("--no-osv-scanner"))).toEqual([]);
   });
 
-  for (const job of ["e2e", "iphone"]) {
+  for (const job of ["e2e", "iphone", "host"]) {
     test(`the ${job} job keeps only Ubuntu's own apt sources, then installs the browsers in limited tries`, () => {
       const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
       const steps = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n {2}\S/)[0] ?? "";
@@ -151,7 +151,8 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
     );
 
   test("the install's limit needs no `timeout` command, which a Mac doesn't have", () => {
-    // The macOS Host runs these tests too (#643's run): only sh and sleep are on its way here.
+    // The Owner's Mac runs these tests too, at install and each update: only sh and sleep are
+    // on its way here.
     const bin = mkdtempSync(join(tmpdir(), "browser-install-bin-"));
     planted.push(bin);
     for (const tool of ["sh", "sleep"]) {
