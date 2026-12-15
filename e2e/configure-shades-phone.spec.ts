@@ -11,7 +11,9 @@ import { untilSheetRests } from "./sheet.ts";
  * Workspace settings sheet and a Stage's editor float at `shadow-overlay`, their headers on
  * `shade-band`, and their lists at `shadow-floating`; a Stage's Prompt and Return Prompt are
  * `shade-inset` wells with their borders. Nothing inside what floats stands higher than it, and
- * the picked Settings tab is never raised. Light and dark.
+ * the picked Settings tab is never raised. The Design page's Sections index rests at
+ * `shadow-resting` on `card`, under its sticky bar on `shade-band` (Storyboard 18). Light and
+ * dark.
  */
 let h: Harness;
 
@@ -113,5 +115,25 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await borderWidth(field), label).toBeGreaterThanOrEqual(1);
     }
     expect(await shadowed(page)).toEqual(["drawer-popup"]);
+  });
+
+  test(`in ${scheme}, the Design page's index rests under its bar's band`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(`${h.base}/settings/design`);
+    const index = page
+      .getByRole("navigation", { name: "Sections" })
+      .locator('[data-glide="index"]');
+    await expect(index).toBeVisible();
+    expect(await shadowOf(index)).toBe(
+      await token(page, "box-shadow", "var(--elevation-resting)"),
+    );
+    expect(await groundOf(index)).toBe(
+      await token(page, "background-color", "var(--card)"),
+    );
+    expect(await groundOf(page.locator('[data-slot="design-bar"]'))).toBe(
+      await token(page, "background-color", "var(--shade-band)"),
+    );
   });
 }
