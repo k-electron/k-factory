@@ -1,4 +1,4 @@
-import { CircleAlert, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   type FormEvent,
   type ReactNode,
@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -16,10 +15,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { Flow } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
-import { type AppState, api, type Stage, type VersionInfo } from "../api";
+import { type AppState, api, type Stage } from "../api";
 import { useFirstDraw } from "../decoration";
 import { useGlide } from "../glide";
-import { reducedMotion } from "../motion";
 import {
   closeTo,
   followLink,
@@ -32,7 +30,6 @@ import {
 } from "../route";
 import { SESSION_POLICY_LABELS } from "../sessionPolicy";
 import { rememberSettingsTab, settingsTabToOpen } from "../settingsTab";
-import { lastUpdateWords, runningWords } from "../version";
 import { AppearanceSection } from "./AppearanceSection";
 import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
@@ -45,7 +42,7 @@ import { SettingsFirstDraw, SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
 import { TabUnderline } from "./TabUnderline";
 import { TopBar } from "./TopBar";
-import { TO_VERSION } from "./UpdateFailedNotice";
+import { VersionSection } from "./VersionSection";
 
 /**
  * Settings (ticket 181) in two Tabs (ticket 359, Storyboards 16 and 17): **Pipeline**, its Stages
@@ -314,47 +311,6 @@ function DesignSection({ step }: { step: number }) {
       >
         Show the design language
       </Button>
-    </SettingsSection>
-  );
-}
-
-/** The commit the Host runs and how its hourly update last went (#8). */
-function VersionSection({ step }: { step: number }) {
-  const [version, setVersion] = useState<VersionInfo>();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    api.version().then(setVersion, (caught) => setError((caught as Error).message));
-  }, []);
-  // From Home's failed-Update notice, Settings opens at the Version (ticket 176), once it says
-  // how the last Update went; the scroll glides unless motion is reduced.
-  const known = version !== undefined || error !== undefined;
-  useEffect(() => {
-    if (!known || window.history.state?.section !== TO_VERSION.section) return;
-    document
-      .getElementById("version")
-      ?.closest("section")
-      ?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-  }, [known]);
-  return (
-    <SettingsSection id="version" step={step} title="Version" className="grid gap-1">
-      {/* A page notice, since reading the version isn't something the Owner did (3.10). */}
-      {error && (
-        <Alert variant="destructive" role="alert">
-          <CircleAlert />
-          <AlertTitle>Can't read the version</AlertTitle>
-          <AlertDescription>{error}. Reload Settings to try again.</AlertDescription>
-        </Alert>
-      )}
-      {version && (
-        <>
-          <p className="break-words font-mono text-xs">
-            {runningWords(version.running, Date.now())}
-          </p>
-          <p className="text-muted-foreground">
-            {lastUpdateWords(version.lastUpdate, Date.now())}
-          </p>
-        </>
-      )}
     </SettingsSection>
   );
 }
