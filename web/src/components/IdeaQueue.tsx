@@ -17,14 +17,16 @@ import { QueueDragHint } from "./QueueDragHint";
 /**
  * The board's Idea queue: its Stop, the add form and the queued chips, in the queue's order.
  *
- * On a one-column board, a phone or the panel beside a terminal (ticket 259, Storyboard 10 step 2),
- * it is one full-width well: the Stop's pill on top, the chips at full width, and the add form
- * under them, in the thumb's reach (ticket 517). A long queue shows its last five and folds the
- * older ones above them under `Show all N`, which this Device remembers (ticket 518), so the
- * Flow tabs stay on the first screen. The chips, the fold's button and the form glide (ticket
- * 188): a new chip fades in just above the form as the oldest shown one fades into the fold.
+ * It is one well spanning the board, above the Flows (ticket 259, Storyboard 10 step 2): the
+ * Stop's pill on top, the chips, and the add form under them, in the thumb's reach (ticket 517).
+ * A long queue shows its last five and folds the older ones above them under `Show all N`, which
+ * this Device remembers (ticket 518), so the Flows stay on the first screen. The chips, the
+ * fold's button and the form glide (ticket 188): a new chip fades in just above the form as the
+ * oldest shown one fades into the fold.
  *
- * A wide board keeps its row, the pill on the left and the form above the chips, until ticket 361.
+ * On a one-column board, a phone or the panel beside a terminal, the chips are at full width. On
+ * a wide one they sit in rows, and the form keeps to a width where its field shows a title whole
+ * without stretching across the screen (ticket 361).
  */
 export function IdeaQueue({
   workspaceId,
@@ -57,16 +59,11 @@ export function IdeaQueue({
   const form = <AddIdeaForm workspaceId={workspaceId} quiet={quietAdd} />;
   const none = empty ? <NoIdeasYet /> : null;
   const hint = queued.length > 0 ? <QueueDragHint /> : null;
-  if (!oneColumn)
-    return (
-      <Stop stop={stop} axis="row" count={queued.length} drop={drop}>
-        {form}
-        {none}
-        {hint}
-        {queued.map(chip)}
-      </Stop>
-    );
   const { folded, shown } = foldQueue(queued);
+  // In rows the fold opens into the same grid, so the older chips take the cells before the newest.
+  const chips = oneColumn
+    ? "grid gap-1"
+    : "grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1";
   return (
     <Stop stop={stop} axis="column" well count={queued.length} drop={drop}>
       {none}
@@ -74,7 +71,7 @@ export function IdeaQueue({
       <Collapsible
         open={open}
         onOpenChange={(isOpen) => setQueueOpen(workspaceId, isOpen)}
-        className="grid gap-1"
+        className={chips}
       >
         {/*
           The older Ideas open in place, above the newest five. It stays on the page and its
@@ -82,7 +79,10 @@ export function IdeaQueue({
           left to the Collapsible, they would go a render later, with no glide.
         */}
         {folded.length > 0 ? (
-          <CollapsibleContent forceMount className="grid gap-1">
+          <CollapsibleContent
+            forceMount
+            className={oneColumn ? "grid gap-1" : "contents"}
+          >
             {open ? folded.map(chip) : null}
           </CollapsibleContent>
         ) : null}
@@ -93,14 +93,16 @@ export function IdeaQueue({
               variant="ghost"
               size="sm"
               data-glide="queue:fold"
-              className="justify-self-start pointer-coarse:min-h-11"
+              className="col-span-full justify-self-start pointer-coarse:min-h-11"
             >
               {open ? "Show fewer" : `Show all ${queued.length}`}
             </Button>
           </CollapsibleTrigger>
         ) : null}
       </Collapsible>
-      <div data-glide="queue:add">{form}</div>
+      <div data-glide="queue:add" className={oneColumn ? undefined : "w-full max-w-xl"}>
+        {form}
+      </div>
     </Stop>
   );
 }

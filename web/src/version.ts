@@ -1,5 +1,5 @@
 /** The Version card's words in Settings (#8). */
-import type { RunningCommit, UpdateRecord } from "../../src/shared/api.ts";
+import type { RunningCommit, UpdateRecord, UpdateStep } from "../../src/shared/api.ts";
 import { timeWords } from "./ago.ts";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
@@ -29,4 +29,36 @@ export function lastUpdateWords(record: UpdateRecord | null, now: number): strin
     case "failed":
       return `Update failed ${when}: ${record.reason}${record.running ? `. Still running ${record.running}` : ""}`;
   }
+}
+
+/** How many steps an update run has, for its Progress (ticket 390). */
+export const UPDATE_STEPS = 3;
+
+const STEP_WORDS: Record<UpdateStep, string> = {
+  fetch: "Getting main",
+  build: "Building and testing",
+  restart: "Starting the new version",
+  back: "The new version didn't answer, going back",
+};
+
+const STEP_PLACE: Record<UpdateStep, number> = {
+  fetch: 1,
+  build: 2,
+  restart: 3,
+  back: 3,
+};
+
+/**
+ * A run's step as its Progress shows it: its place among the three, and its words. Going back
+ * comes after the restart, so it stays at the last place and says why instead of a count.
+ */
+export function progressOf(step: UpdateStep): { place: number; words: string } {
+  const place = STEP_PLACE[step];
+  return {
+    place,
+    words:
+      step === "back"
+        ? STEP_WORDS.back
+        : `${STEP_WORDS[step]}, step ${place} of ${UPDATE_STEPS}`,
+  };
 }
