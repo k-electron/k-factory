@@ -9,6 +9,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { recordMotion, shiftDuring } from "./motion.ts";
 import { untilSheetRests } from "./sheet.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 import { centre } from "./touch.ts";
 
 let h: Harness;
@@ -112,8 +113,8 @@ test("dragging the 12th Stage onto the 5th place moves it there in one gesture, 
   );
   // The handle is a full thumb's reach, and the row's text is still the way into its editor.
   const box = await stageHandle(page, moved.name).boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
+  expect(tapLength(box?.width)).toBeGreaterThanOrEqual(TAP_TARGET);
 });
 
 test("a Stage let go where it started stays, and nothing is saved", async ({ page }) => {
