@@ -15,21 +15,20 @@
 #640  005  flake  later  Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide
 #646  006  flake  later  Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test
 #662  007  flake  later  Flaky on desktop, once: a Move beside the Reading view left two dialogs open
-#664  008  flake  later  Flaky on CI, once: the idea-sheet docs screenshot in dark differed by 2,658 pixels
-#620  009  flake  later  Flaky check: the long-frame stall test saw no hold after ten pulses
-#590  010  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#512  011  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
-#509  012  bug  later  A Design language section's address lands short of it in WebKit
-#510  013  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
-#519  014  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
-#521  015  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
-#520  016  flake  later  The motion recorder can miss a short fade in WebKit
-#536  017  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#552  018  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#553  019  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
-#559  020  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
-#560  021  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#565  022  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
+#620  008  flake  later  Flaky check: the long-frame stall test saw no hold after ten pulses
+#590  009  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#512  010  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
+#509  011  bug  later  A Design language section's address lands short of it in WebKit
+#510  012  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
+#519  013  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
+#521  014  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
+#520  015  flake  later  The motion recorder can miss a short fade in WebKit
+#536  016  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#552  017  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
+#553  018  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
+#559  019  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
+#560  020  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#565  021  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
 
 # --- Parked ---
-#10  023  grill  parked  Per-Workspace Stages and prompts
+#10  022  grill  parked  Per-Workspace Stages and prompts
