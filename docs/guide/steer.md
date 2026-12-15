@@ -80,8 +80,8 @@ The Idea queue says how in one line while it holds a chip.
 An Idea at Build usually builds all its Tickets in one Session. To build one apart, say to
 keep a conversation short or to try a Ticket again:
 
-1. In the sheet's **Tickets**, tap **Build** on the Ticket's row. Only an open Ticket that
-   nothing open blocks has it.
+1. In the sheet's **Tickets**, tap **Build**, the hammer, on the Ticket's row. Only an open
+   Ticket that nothing open blocks has it.
 2. A fresh Session opens at the Idea's Build Stage, with that Stage's Launch options, in the
    Idea's worktree, and `/implement #<Ticket>` typed in and unsent. Read it and send it.
 3. The Idea stays where it is, and its Session row says **for Ticket #N**. A Move still carries

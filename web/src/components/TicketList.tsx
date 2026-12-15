@@ -110,17 +110,19 @@ function BuildTicket({ ideaId, ticket }: { ideaId: string; ticket: Ticket }) {
       });
       openWithPromptTyped(sessionId, ideaId);
     });
+  // An icon, so the row keeps its title on one line; its name says what it builds.
   return (
     <Callout error={building.error}>
       <HostButton
         variant="outline"
-        size="sm"
-        className="pointer-coarse:h-11"
+        size="icon"
+        // As tall as the title's line in the row, its target spilling over, as the number's does.
+        className="-my-2 pointer-coarse:-my-3"
         busy={building.busy}
         onClick={build}
         aria-label={`Build #${ticket.number}`}
       >
-        <Hammer /> Build
+        <Hammer />
       </HostButton>
     </Callout>
   );
