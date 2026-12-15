@@ -20,38 +20,37 @@ Updated 2026-12-15.
 |    3 | #553  | flake  | now   | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
 |    4 | #683  | flake  | now   | Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest |
 |    5 | #552  | flake  | now   | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|    6 | #536  | flake  | now   | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
-|    7 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|    8 | #640  | flake  | now   | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide             |
-|    9 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
-|   10 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
-|   11 | #662  | flake  | now   | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                              |
-|   12 | #678  | flake  | now   | Flaky on CI, once: the terminal docs screenshot found an animation still running after its at-rest wait   |
-|   13 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                       |
-|   14 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                                       |
-|   15 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
-|   16 | #685  | bug    | now   | Settings' k-factory tab cuts Show the design language at the bottom of an iPhone's first screen           |
-|   17 | #686  | flake  | now   | A Design section's heading link once landed 31 px short in WebKit                                         |
-|   18 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
-|   19 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                                |
-|   20 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                                      |
-|   21 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                                  |
+|    6 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|    7 | #640  | flake  | now   | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide             |
+|    8 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
+|    9 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
+|   10 | #662  | flake  | now   | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                              |
+|   11 | #678  | flake  | now   | Flaky on CI, once: the terminal docs screenshot found an animation still running after its at-rest wait   |
+|   12 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                       |
+|   13 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                                       |
+|   14 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
+|   15 | #685  | bug    | now   | Settings' k-factory tab cuts Show the design language at the bottom of an iPhone's first screen           |
+|   16 | #686  | flake  | now   | A Design section's heading link once landed 31 px short in WebKit                                         |
+|   17 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
+|   18 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                                |
+|   19 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                                      |
+|   20 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                                  |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------- |
-|   22 | #2    | chore | next  | Check the first install on the Mac mini        |
-|   23 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
+|   21 | #2    | chore | next  | Check the first install on the Mac mini        |
+|   22 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   24 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   23 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   25 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   24 | #10   | grill | parked | Per-Workspace Stages and prompts |
