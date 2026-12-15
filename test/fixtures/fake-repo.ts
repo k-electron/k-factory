@@ -35,6 +35,15 @@ export interface FakePull {
   merged: boolean;
   /** Its head branch, in the same repo. */
   branch: string;
+  /** The check runs on its head commit (ticket 657); none when missing. */
+  checks?: FakeCheckRun[];
+}
+
+/** A check run as GitHub's check runs list shows one: its status, and once completed, how. */
+export interface FakeCheckRun {
+  name: string;
+  status: string;
+  conclusion: string | null;
 }
 
 export interface FakeRepo {

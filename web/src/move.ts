@@ -2,6 +2,7 @@ import type { Flow, Session } from "../../src/shared/api.ts";
 import { openToContinue } from "../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
+import { CONTEXT_LINES, contextFill } from "./meters";
 import { DONE, type RouteWords, routesOffered, routeWords, toStageId } from "./place";
 import { openWithPromptTyped } from "./sessionView";
 
@@ -14,12 +15,26 @@ export type ConfirmFinish = (
   finish: (stopSessions: boolean) => Promise<unknown>,
 ) => Promise<void>;
 
+/** How a Move onto a Continue Stage carries on: compacted first (ticket 658). */
+export interface Arriving {
+  compactFirst?: boolean;
+}
+
 /** A Move an Idea offers: a Route, shown as a Button or in Move to's list. */
 export interface MoveOffer extends RouteWords {
   key: string;
   /** The Stage a Route goes to; undefined for an offer that isn't a Route. */
   toStageId?: string | null;
-  take: () => Promise<void>;
+  take: (arriving?: Arriving) => Promise<void>;
+}
+
+/**
+ * Whether a Move that carries on `session` compacts its conversation first by default
+ * (ticket 658, decision 652): its fill is at or past the Owner's attention line.
+ */
+export function compactsFirst(session: Session | undefined): boolean {
+  const fill = session ? contextFill(session.context) : null;
+  return fill !== null && fill >= CONTEXT_LINES.attention;
 }
 
 /**
@@ -60,7 +75,7 @@ export function moveOffers(
       {
         key: first.id,
         label: `Move to ${first.name}`,
-        take: () => moveIdeaTo(idea, first.id, confirmFinish),
+        take: (arriving) => moveIdeaTo(idea, first.id, confirmFinish, arriving),
       },
     ];
   }
@@ -71,7 +86,7 @@ export function moveOffers(
     key: route.id,
     toStageId: route.toStageId,
     ...routeWords(stages, route),
-    take: () => takeRoute(idea, route, confirmFinish),
+    take: (arriving) => takeRoute(idea, route, confirmFinish, arriving),
   }));
 }
 
@@ -107,11 +122,12 @@ function takeRoute(
   idea: Idea,
   route: Route,
   confirmFinish: ConfirmFinish,
+  { compactFirst }: Arriving = {},
 ): Promise<void> {
   return route.toStageId === null
     ? confirmFinish(idea, (stop) => api.takeRoute(idea.id, route.id, stop))
     : api
-        .takeRoute(idea.id, route.id)
+        .takeRoute(idea.id, route.id, undefined, compactFirst)
         .then(({ sessionId }) => landIn(sessionId, idea.id));
 }
 
@@ -124,12 +140,13 @@ export function takeDrop(
   idea: Idea,
   drop: Drop,
   confirmFinish: ConfirmFinish,
+  arriving: Arriving = {},
 ): Promise<void> {
-  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish);
+  if (drop.kind === "route") return takeRoute(idea, drop.route, confirmFinish, arriving);
   if (drop.kind === "finish")
     return confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
   return api
-    .moveIdea(idea.id, drop.to, drop.flowId)
+    .moveIdea(idea.id, drop.to, drop.flowId, arriving.compactFirst)
     .then(({ sessionId }) => landIn(sessionId, idea.id));
 }
 
@@ -150,10 +167,14 @@ export async function moveIdeaTo(
   idea: Idea,
   value: string,
   confirmFinish: ConfirmFinish,
+  { compactFirst }: Arriving = {},
 ): Promise<void> {
   if (value === DONE) {
     await confirmFinish(idea, (stop) => api.finishIdea(idea.id, stop));
     return;
   }
-  landIn((await api.moveIdea(idea.id, toStageId(value))).sessionId, idea.id);
+  landIn(
+    (await api.moveIdea(idea.id, toStageId(value), null, compactFirst)).sessionId,
+    idea.id,
+  );
 }

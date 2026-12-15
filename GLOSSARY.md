@@ -241,6 +241,10 @@ _Avoid_: offline, down, disconnected (that is **Reconnecting**, for a terminal)
 How much of a **Session**'s model window its conversation takes, as a share of the whole window: the tokens its Claude Code's status line last reported over the window's size, the same for every model. Empty until the first reading, never 0 (#166, #167).
 _Avoid_: context usage, tokens left
 
+**Compact first**:
+A Move onto a **Continue** Stage, when the **Session**'s **Context fill** is at or past the **Owner**'s attention line, sends `/compact` with what the Stage needs to keep before it types the Stage's Prompt (#658, ADR 0063). A Checkbox under the Route, checked; Move to and a drop take that default.
+_Avoid_: summarise, clear, reset
+
 **Plan usage**:
 How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows, from the newest reading of any **Session**, kept after that **Session** ends (#166).
 _Avoid_: quota, credits, cost, spend

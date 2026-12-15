@@ -21,6 +21,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   FieldDescription,
@@ -55,7 +56,13 @@ import {
 import { useGlide } from "../glide";
 import { LAUNCH_OPTION_LABELS } from "../launchOptions";
 import { contextFill, contextValueText } from "../meters";
-import { continuedSession, flowStarts, moveIdeaTo, moveOffers } from "../move";
+import {
+  compactsFirst,
+  continuedSession,
+  flowStarts,
+  moveIdeaTo,
+  moveOffers,
+} from "../move";
 import { openSessionUnfolded } from "../openSessionFold";
 import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
 import { navigate, routePath } from "../route";
@@ -520,7 +527,7 @@ function IdeaDetails({
                 stages={state.stages}
                 flows={state.flows}
                 routes={[]}
-                continues={(stageId) => continuedAt(stageId) !== undefined}
+                continuedAt={continuedAt}
                 moving={moving}
                 disabled={isLocked(idea)}
               />
@@ -636,6 +643,15 @@ function IdeaMoves({
   continuedAt: (stageId: string | null | undefined) => Session | undefined;
 }) {
   const noteIds = useId();
+  // The Routes whose "Compact first" the Owner unticked; every other starts ticked (ticket 658).
+  const [uncompacted, setUncompacted] = useState<ReadonlySet<string>>(new Set());
+  const setCompact = (key: string, compact: boolean) =>
+    setUncompacted((before) => {
+      const next = new Set(before);
+      if (compact) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
@@ -699,6 +715,9 @@ function IdeaMoves({
             // Carrying on a running Session, its context fill decides Continue or Fresh.
             const continues = continuedAt(offer.toStageId);
             const noteId = `${noteIds}-${offer.key}`;
+            // Past the Owner's attention line, the Move offers to compact first (ticket 658).
+            const offersCompact = compactsFirst(continues);
+            const compactFirst = offersCompact && !uncompacted.has(offer.key);
             return (
               <Fragment key={offer.key}>
                 <Callout error={route.error}>
@@ -713,7 +732,7 @@ function IdeaMoves({
                     busy={route.busy}
                     disabled={moving.busy}
                     aria-describedby={continues ? noteId : undefined}
-                    onClick={() => route.attempt(offer.take())}
+                    onClick={() => route.attempt(offer.take({ compactFirst }))}
                   >
                     <RouteLabel words={offer} />
                     {offer.targetLabel ? null : <ArrowRight />}
@@ -727,6 +746,22 @@ function IdeaMoves({
                       {contextValueText(contextFill(continues.context))}
                     </span>
                     <ContextFill reading={continues.context} />
+                    {offersCompact ? (
+                      <label
+                        htmlFor={`${noteId}-compact`}
+                        className="flex items-center gap-1.5 pointer-coarse:min-h-11"
+                      >
+                        <Checkbox
+                          id={`${noteId}-compact`}
+                          checked={compactFirst}
+                          disabled={moving.busy}
+                          onCheckedChange={(checked) =>
+                            setCompact(offer.key, checked === true)
+                          }
+                        />
+                        Compact first
+                      </label>
+                    ) : null}
                   </p>
                 ) : null}
               </Fragment>
@@ -776,7 +811,7 @@ function IdeaMoveTo({
         stages={stages}
         flows={flows}
         routes={offers.slice(ROUTE_BUTTONS)}
-        continues={(stageId) => continuedAt(stageId) !== undefined}
+        continuedAt={continuedAt}
         moving={moving}
         disabled={isLocked(idea)}
       />
