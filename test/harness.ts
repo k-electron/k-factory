@@ -117,6 +117,9 @@ export async function startHarness(
     startServer(
       {
         port,
+        // The Preview's own listener, on a port of its own (ticket 654).
+        previewPort: 0,
+        previewHttpsPort: 10000,
         dataDir: join(root, "data"),
         tmuxSocket: socket,
         allowedLogin: LOGIN,

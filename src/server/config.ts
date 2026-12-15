@@ -8,6 +8,13 @@ import { join, resolve } from "node:path";
 
 export interface InstanceConfig {
   port: number;
+  /**
+   * The Preview's own listener on the loopback (ticket 654, ADR 0064): k-factory's port plus
+   * one. `tailscale serve` publishes it on `previewHttpsPort`.
+   */
+  previewPort: number;
+  /** The tailnet HTTPS port the Preview is published on, where its links send the browser. */
+  previewHttpsPort: number;
   dataDir: string;
   tmuxSocket: string;
   /** The one tailnet login let in. Empty refuses everyone. */
@@ -30,6 +37,9 @@ export interface InstanceConfig {
   webDir: string;
 }
 
+/** The tailnet HTTPS port the Preview is published on unless install says otherwise. */
+export const DEFAULT_PREVIEW_HTTPS_PORT = 10000;
+
 const PRESETS = {
   dev: { port: 7790, tmuxSocket: "k-factory-dev", dataDir: resolve(".data") },
   installed: {
@@ -41,8 +51,13 @@ const PRESETS = {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): InstanceConfig {
   const preset = env.K_FACTORY_INSTANCE === "installed" ? PRESETS.installed : PRESETS.dev;
+  const port = Number(env.K_FACTORY_PORT ?? preset.port);
   return {
-    port: Number(env.K_FACTORY_PORT ?? preset.port),
+    port,
+    previewPort: Number(env.K_FACTORY_PREVIEW_PORT ?? preset.port + 1),
+    previewHttpsPort: Number(
+      env.K_FACTORY_PREVIEW_HTTPS_PORT ?? DEFAULT_PREVIEW_HTTPS_PORT,
+    ),
     dataDir: env.K_FACTORY_DATA_DIR ?? preset.dataDir,
     tmuxSocket: env.K_FACTORY_TMUX_SOCKET ?? preset.tmuxSocket,
     allowedLogin: env.K_FACTORY_ALLOWED_LOGIN ?? "",
