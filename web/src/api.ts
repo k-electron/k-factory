@@ -121,19 +121,31 @@ export const api = {
    * Moves the Idea to a Stage, or back to the Idea queue with null. `flowId` names the Flow it
    * goes through the Stage on; with null the Idea keeps its Flow where that goes through.
    */
-  moveIdea: (id: string, to: string | null, flowId: string | null = null) =>
+  moveIdea: (
+    id: string,
+    to: string | null,
+    flowId: string | null = null,
+    compactFirst?: boolean,
+  ) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, {
       to,
       flowId: flowId ?? undefined,
+      compactFirst,
     }),
   /** Starts a Flow for the Idea, at the Flow's first Stage. */
   startFlow: (id: string, flowId: string) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, { flowId }),
   /** Moves the Idea along a Route of its Stage, to the Route's Stage or to Done. */
-  takeRoute: (id: string, routeId: string, stopSessions?: boolean) =>
+  takeRoute: (
+    id: string,
+    routeId: string,
+    stopSessions?: boolean,
+    compactFirst?: boolean,
+  ) =>
     request<MoveResponse>("POST", `/api/ideas/${id}/moves`, {
       route: routeId,
       stopSessions,
+      compactFirst,
     }),
   /**
    * Finishes an Idea at any Stage: it leaves the Pipeline and is Done. Its Sessions keep
