@@ -32,8 +32,9 @@ function conversation(n: number): string {
 
 /**
  * The runs that try the launch flags: each value a Stage can give each Launch option, as
- * `launchFlags` passes it; `--session-id` and `--resume` alone; a whole launch with the real
- * `--settings`, as `claudeCommand` builds it; and the made-up flag.
+ * `launchFlags` passes it; `--session-id`, `--resume` and `--worktree` alone; a whole launch with
+ * the real `--settings`, as `claudeCommand` builds it, out of any worktree, so nothing stops it
+ * before the settings; and the made-up flag.
  */
 export function flagProbes(): FlagProbe[] {
   const probes: FlagProbe[] = [];
@@ -45,6 +46,9 @@ export function flagProbes(): FlagProbe[] {
   }
   probes.push({ name: "--session-id", args: ["--session-id", conversation(1)] });
   probes.push({ name: "--resume", args: ["--resume", conversation(2)] });
+  // Outside a repository Claude Code takes the flag, then stops: "Can only use --worktree in a
+  // git repository". A refused flag would stop it first.
+  probes.push({ name: "--worktree", args: ["--worktree", "idea-1-flag-check"] });
   const { args } = claudeCommand(
     "claude",
     { conversationId: conversation(3), resume: false },
