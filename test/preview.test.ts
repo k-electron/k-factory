@@ -3,7 +3,7 @@
  * own origin, behind the one login. Driven as `tailscale serve` would: plain HTTP to the
  * loopback listeners, with the login header it adds.
  */
-import { createServer, type IncomingMessage, type Server } from "node:http";
+import { createServer, get, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket, WebSocketServer } from "ws";
@@ -44,11 +44,24 @@ afterEach(async () => {
 const preview = () => `http://127.0.0.1:${h.server.previewPort}`;
 const owner = { "tailscale-user-login": LOGIN };
 
-/** Opens `port`'s app at `path` as a link would, and returns where k-factory sent the browser. */
-async function open(port: number, path = "/"): Promise<Response> {
-  return fetch(`${h.base}/preview/${port}${path}`, {
-    headers: { ...owner, host: "host.tailnet.example:8443" },
-    redirect: "manual",
+/**
+ * Opens `port`'s app at `path` as a link would, addressed as `tailscale serve` addresses it, and
+ * returns k-factory's answer: its status and where it sent the browser. Through `node:http`,
+ * since `fetch` won't send a Host of its own.
+ */
+function open(port: number, path = "/"): Promise<{ status: number; location?: string }> {
+  return new Promise((resolve, reject) => {
+    get(
+      `${h.base}/preview/${port}${path}`,
+      { headers: { ...owner, host: "host.tailnet.example:8443" } },
+      (response) => {
+        response.resume();
+        resolve({
+          status: response.statusCode ?? 0,
+          location: response.headers.location,
+        });
+      },
+    ).on("error", reject);
   });
 }
 
@@ -56,9 +69,7 @@ test("a link to the Host's loopback sends the browser to the same path on the Pr
   const response = await open(appPort, "/src/main.ts?t=1");
 
   expect(response.status).toBe(302);
-  expect(response.headers.get("location")).toBe(
-    "https://host.tailnet.example:10000/src/main.ts?t=1",
-  );
+  expect(response.location).toBe("https://host.tailnet.example:10000/src/main.ts?t=1");
 });
 
 test("the Preview serves the chosen app from its root, with its path, query and body", async () => {
@@ -88,8 +99,11 @@ test("the Preview lets in only the one login, and a write only from its own orig
 
   expect((await fetch(`${preview()}/`)).status).toBe(403);
   expect(
-    (await fetch(`${preview()}/`, { headers: { "tailscale-user-login": "someone@else" } }))
-      .status,
+    (
+      await fetch(`${preview()}/`, {
+        headers: { "tailscale-user-login": "someone@else" },
+      })
+    ).status,
   ).toBe(403);
   expect(
     (

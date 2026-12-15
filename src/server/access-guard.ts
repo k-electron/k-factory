@@ -55,6 +55,24 @@ export class AccessGuard {
   }
 
   /**
+   * Whether a plain HTTP request gets in, by its method and headers: the rule `wrapFetch`
+   * applies, for a server that isn't a fetch handler (the Preview's, ticket 654).
+   */
+  lets(
+    method: string,
+    headers: { [name: string]: string | string[] | undefined },
+  ): boolean {
+    const login = headers[LOGIN_HEADER];
+    const origin = headers.origin;
+    return (
+      typeof login === "string" &&
+      this.allows(login) &&
+      (isRead(method) ||
+        (typeof origin === "string" && originMatchesHost(origin, headers.host as string)))
+    );
+  }
+
+  /**
    * Wraps a fetch handler so that it only ever sees allowed requests. WebSocket upgrades never
    * reach it: they go through `wrapUpgrade`, which has no exemption for reads.
    */
