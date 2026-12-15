@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -10,6 +10,7 @@ import {
   PLUGIN_SKILLS,
 } from "../src/server/claude-code.ts";
 import { claudeCommand } from "../src/server/claude-launch.ts";
+import { gitEnv } from "../src/server/git-env.ts";
 import { SETUP_SKILL, skillsSetup } from "../src/server/skills-setup.ts";
 import { DEFAULT_STAGES } from "../src/shared/pipeline.ts";
 
@@ -147,15 +148,21 @@ afterEach(() => {
   rmSync(log, { recursive: true, force: true });
 });
 
-/** Starts the stand-in with `args` and no terminal; resolves with its exit code and stderr. */
-function standIn(args: string[]): Promise<{ code: number | null; stderr: string }> {
+/**
+ * Starts the stand-in with `args` and no terminal, in `cwd` (the log folder unless given) with
+ * `env` added; resolves with its exit code and stderr.
+ */
+function standIn(
+  args: string[],
+  { cwd = log, env = {} }: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<{ code: number | null; stderr: string }> {
   return new Promise((done, failed) => {
     const child = spawn(
       process.execPath,
       [resolve("test/fixtures/fake-claude.mjs"), ...args],
       {
-        cwd: log,
-        env: { ...process.env, KF_TEST_LOG: log },
+        cwd,
+        env: { ...process.env, KF_TEST_LOG: log, ...env },
         stdio: ["ignore", "ignore", "pipe"],
       },
     );
@@ -191,6 +198,34 @@ test("the stand-in takes every listed flag", async () => {
   // `--resume` of a conversation never saved fails as Claude Code's does, not on the flag.
   const resume = await standIn(["--resume", "00000000-0000-4000-8000-000000000003"]);
   expect(resume.stderr).toContain("No conversation found");
+});
+
+test("the stand-in's worktree goes into the repo it runs in, whatever GIT_DIR says (ticket 655)", async () => {
+  // A git hook runs the tests with GIT_DIR set to k-factory's own repo; the stand-in's git
+  // must still work in the Workspace it was started in, as the server's own git does.
+  const repo = (name: string) => {
+    const at = join(log, name);
+    execFileSync("git", ["init", "-q", at], { env: gitEnv() });
+    execFileSync("git", ["commit", "-q", "--allow-empty", "-m", "first"], {
+      cwd: at,
+      env: gitEnv({
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@example.com",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@example.com",
+      }),
+    });
+    return at;
+  };
+  const workspace = repo("workspace");
+  const other = repo("other");
+  await standIn(["--worktree", "idea-41-dark-mode"], {
+    cwd: workspace,
+    env: { GIT_DIR: join(other, ".git"), GIT_WORK_TREE: other },
+  });
+  const worktree = join(workspace, ".claude", "worktrees", "idea-41-dark-mode");
+  expect(existsSync(worktree)).toBe(true);
+  expect(existsSync(join(other, ".claude"))).toBe(false);
 });
 
 test("the stand-in fires only the hook events the list names", () => {
