@@ -30,8 +30,10 @@ phone, reachable only on your tailnet.
 - **The Pipeline**: Ideas move through **Stages** on **Flows**, each drawn as a Metro line:
   Matt Pocock's grill, spec, tickets, build and review, with lines for small work, wayfinding,
   triage and bugs.
-- **Sessions**: at any Stage, the real Claude Code TUI, running in tmux in the Workspace's
-  folder, opened with the Stage's **Prompt** typed in and not sent, for you to edit and send.
+- **Sessions**: at any Stage, the real Claude Code TUI, running in tmux, opened with the
+  Stage's **Prompt** typed in and not sent, for you to edit and send. In a git repo each Idea
+  works in its own **worktree** and branch, so Ideas in one Workspace run side by side. A
+  Session the plan's limit stopped **carries on** by itself once the limit resets.
 - **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
   **Reading view**, which shows the conversation to read and answer, and says when Claude Code
   is waiting for you.
@@ -43,7 +45,7 @@ phone, reachable only on your tailnet.
 ```mermaid
 flowchart LR
   device["Your phone or laptop"] -->|"tailnet, tailscale serve,<br>one login"| app["k-factory<br>on the Host, your Mac"]
-  app --> tmux["tmux"] --> claude["Claude Code<br>in the Workspace folder"]
+  app --> tmux["tmux"] --> claude["Claude Code<br>in the Idea's worktree"]
   app <-->|"Issues, labels,<br>sub-issues"| github["Each Workspace repo's<br>GitHub Issues"]
 ```
 

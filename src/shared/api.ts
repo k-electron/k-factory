@@ -128,6 +128,13 @@ export interface Idea {
   linkError: string;
   /** The pull request that closes its Issue, as last read (ticket 456); null when there is none. */
   pullRequest: PullRequest | null;
+  /**
+   * The name of its own worktree, which Claude Code makes at its first Session in a git
+   * Workspace (ticket 655); "" while it has none.
+   */
+  worktree: string;
+  /** That worktree's branch, while the Idea isn't Done; "" otherwise. */
+  branch: string;
   updatedAt: number;
 }
 
@@ -239,6 +246,17 @@ export interface Session {
    * before the first reading, and whenever Claude Code sends no numbers, never 0.
    */
   context: ContextReading | null;
+  /**
+   * When k-factory last carried it on after the plan's limit reset (ticket 656), in ms since the
+   * epoch; null if it never has.
+   */
+  carriedOnAfterLimitAt: number | null;
+}
+
+/** The Host's own settings (ticket 656), in Settings' k-factory tab. */
+export interface HostSettings {
+  /** Whether a Session the plan's limit stopped is carried on once the limit resets. */
+  carryOnAfterLimit: boolean;
 }
 
 /** A Session's context fill, from Claude Code's status line (ticket 166). */
@@ -367,6 +385,8 @@ export interface AppState {
   sessionOpens: SessionOpen[];
   /** The plan's usage, account-wide (ticket 166). */
   plan: PlanUsage;
+  /** The Host's own settings (ticket 656). */
+  settings: HostSettings;
 }
 
 /**

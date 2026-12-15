@@ -9,6 +9,7 @@ import {
   CONVERSATION_OPTION,
   EXIT_OPTION,
   FELL_BACK_OPTION,
+  LIMITED_NUDGES_OPTION,
   LIMITED_OPTION,
   NUDGES_OPTION,
   SOURCE_OPTION,
@@ -200,12 +201,13 @@ const NUDGE_EVENTS = ["UserPromptSubmit", "Stop"];
 
 /**
  * Marks its own pane with the second its turn stopped on the rate limit (ticket 166), which
- * k-factory reads as the plan being limited until the window resets. `StopFailure` matches on
- * the error type.
+ * k-factory reads as the plan being limited until the window resets, and with its nudge count
+ * then (ticket 656): a message sent after the stop nudges, so while the count is still that the
+ * Session's last turn ended on the limit. `StopFailure` matches on the error type.
  */
 const RATE_LIMIT_HOOK = silentHook(
   "cat >/dev/null;",
-  `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" ${LIMITED_OPTION} "$(date +%s)";`,
+  `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" ${LIMITED_OPTION} "$(date +%s)" \\; set-option -p -t "$TMUX_PANE" -F ${LIMITED_NUDGES_OPTION} '0#{${NUDGES_OPTION}}';`,
 );
 
 type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }[] };
@@ -323,7 +325,9 @@ run_claude --session-id "$conversation" "$@"
 
 /**
  * The command that starts Claude Code for a Session: a program and its arguments.
- * `ownerStatusLine` is the status line the Owner would see without k-factory's.
+ * `ownerStatusLine` is the status line the Owner would see without k-factory's. `worktree` names
+ * the Idea's worktree, which Claude Code makes or enters from the Workspace's folder, starting
+ * or resuming alike (ticket 655, ADR 0061); null runs in the folder itself.
  */
 export function claudeCommand(
   program: string,
@@ -331,6 +335,7 @@ export function claudeCommand(
   options: LaunchOptions,
   readyChannel: string,
   ownerStatusLine: OwnerStatusLine | null,
+  worktree: string | null = null,
 ): { program: string; args: string[] } {
   return {
     program: "/bin/sh",
@@ -344,6 +349,7 @@ export function claudeCommand(
       readyChannel,
       program,
       ...launchFlags(options),
+      ...(worktree ? ["--worktree", worktree] : []),
       "--settings",
       settings(ownerStatusLine),
     ],

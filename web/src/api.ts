@@ -4,6 +4,7 @@ import type {
   AppState,
   ComposeRequest,
   FolderListing,
+  HostSettings,
   Idea,
   MoveResponse,
   NotAppliedField,
@@ -92,6 +93,9 @@ export const api = {
   addStage: (name: string) => request<Stage>("POST", "/api/stages", { name }),
   /** Puts the Stages in this order; it must name every Stage once. */
   reorderStages: (ids: string[]) => request<void>("PUT", "/api/stages/order", { ids }),
+  /** Changes the Host's own settings (ticket 656): whether to carry on after the plan's limit. */
+  setSettings: (settings: HostSettings) =>
+    request<HostSettings>("PUT", "/api/settings", settings),
   /** Removes an empty Stage. A Stage that holds Ideas is refused, naming them. */
   deleteStage: (id: string) => request<void>("DELETE", `/api/stages/${id}`),
   /** Adds a Route at the end of a Stage's Routes, to a Stage or, with null, to Done. */

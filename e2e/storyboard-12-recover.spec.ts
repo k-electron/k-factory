@@ -94,7 +94,12 @@ walkStoryboard({
     git("add", ".");
     git("commit", "-q", "-m", "Start");
     await closedAtGrill(h);
-    writeFileSync(join(h.project, "notes.md"), "first\nsecond\n");
+    // The Idea's Sessions work in its own worktree (ticket 655).
+    const name = (await h.state()).ideas[0]?.worktree ?? "";
+    writeFileSync(
+      join(h.project, ".claude", "worktrees", name, "notes.md"),
+      "first\nsecond\n",
+    );
   },
   budget: 3,
   steps: [

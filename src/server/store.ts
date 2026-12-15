@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import type {
   ChildCount,
   Flow,
+  HostSettings,
   Idea,
   IssueSummary,
   Move,
@@ -50,7 +51,9 @@ import {
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
+import type { PlanLimit } from "./carry-on-after-limit.ts";
 import type { IssueOutcome, IssueRef } from "./github.ts";
+import { worktreeBranch } from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
 import { takeSnapshot } from "./snapshots.ts";
 import { stageLabel } from "./stage-label.ts";
@@ -351,6 +354,22 @@ Open the tickets as sub-issues of {{issue}}.'
   `
   -- Where the Workspace's Issues are on GitHub (ticket 256), as last read; '' until a read finds one.
   ALTER TABLE workspaces ADD COLUMN issues_url TEXT NOT NULL DEFAULT '';
+  `,
+  `
+  -- The name of the Idea's own worktree (ticket 655, ADR 0061), set at its first Session in a git
+  -- Workspace; NULL while it has none, and for an Idea whose Sessions run in the Workspace's folder.
+  ALTER TABLE ideas ADD COLUMN worktree TEXT;
+  `,
+  `
+  -- Carry on after limit (ticket 656): the stop on the rate limit a Session was last carried on
+  -- from, as its pane noted it, and when. The Host's own settings, one row: carrying on is on.
+  ALTER TABLE sessions ADD COLUMN limit_answered INTEGER;
+  ALTER TABLE sessions ADD COLUMN limit_carried_on_at INTEGER;
+  CREATE TABLE host_settings (
+    id                   INTEGER PRIMARY KEY CHECK (id = 1),
+    carry_on_after_limit INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT INTO host_settings (id) VALUES (1);
   `,
 ];
 
@@ -1463,6 +1482,12 @@ export class Store {
       .run(pull === null ? null : JSON.stringify(pull), id);
   }
 
+  /** Names the Idea's own worktree, at its first Session (ticket 655). */
+  setWorktree(id: string, name: string): void {
+    this.idea(id);
+    this.db.prepare("UPDATE ideas SET worktree = ? WHERE id = ?").run(name, id);
+  }
+
   /**
    * Adds a child Idea under `parentId` at the start of `flowId` (#91), and counts it on the
    * parent; a read of the parent's sub-issues keeps counting it while it goes under (#159).
@@ -1800,6 +1825,42 @@ export class Store {
     return new Set(rows.map((row) => row.id));
   }
 
+  /**
+   * Records that Session `id` was carried on at `at` from its stop on the rate limit at `stop`
+   * (ticket 656), so that stop is answered once.
+   */
+  answerLimit(id: string, stop: number, at: number): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET limit_answered = ?, limit_carried_on_at = ? WHERE id = ?",
+      )
+      .run(stop, at, id);
+  }
+
+  /** Each Session carried on after the plan's limit: the stop it answered, and when. */
+  limitsAnswered(): ReadonlyMap<string, { stop: number; at: number }> {
+    const rows = this.db
+      .prepare(
+        "SELECT id, limit_answered AS stop, limit_carried_on_at AS at FROM sessions WHERE limit_answered IS NOT NULL",
+      )
+      .all() as Array<{ id: string; stop: number; at: number }>;
+    return new Map(rows.map(({ id, stop, at }) => [id, { stop, at }]));
+  }
+
+  /** The Host's own settings (ticket 656). */
+  settings(): HostSettings {
+    const row = this.db
+      .prepare("SELECT carry_on_after_limit FROM host_settings WHERE id = 1")
+      .get() as { carry_on_after_limit: number };
+    return { carryOnAfterLimit: row.carry_on_after_limit === 1 };
+  }
+
+  setSettings(settings: HostSettings): void {
+    this.db
+      .prepare("UPDATE host_settings SET carry_on_after_limit = ? WHERE id = 1")
+      .run(settings.carryOnAfterLimit ? 1 : 0);
+  }
+
   /** The ids of every Session closed on purpose (#149). */
   closedSessions(): ReadonlySet<string> {
     const rows = this.db
@@ -1975,6 +2036,14 @@ export class Store {
       .run(at, windows[0]?.resetsAt ?? null);
   }
 
+  /** The newest stop on the rate limit and the reset it waits for; null before any. */
+  planLimit(): PlanLimit | null {
+    const row = this.planRow();
+    return row.limited_at === null
+      ? null
+      : { at: row.limited_at, until: row.limited_until };
+  }
+
   /** The plan's usage as of `now` (ticket 166), by the rule the app redraws by. */
   planUsage(now: number): PlanUsage {
     const row = this.planRow();
@@ -2038,7 +2107,7 @@ function limitOfRow(row: PlanRow): PlanUsage["limited"] {
 /** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
 const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
-  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
+  "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, worktree, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
 const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
@@ -2130,6 +2199,12 @@ function toIdea(row: Record<string, string | number | null>): Idea {
             checks: null,
             ...(JSON.parse(row.pull_request as string) as Omit<PullRequest, "checks">),
           },
+    worktree: (row.worktree as string | null) ?? "",
+    // Finish may have removed the branch with the worktree, so a Done Idea names none.
+    branch:
+      row.worktree !== null && row.done_at === null
+        ? worktreeBranch(row.worktree as string)
+        : "",
     updatedAt: row.updated_at as number,
   };
 }
