@@ -58,7 +58,7 @@ same thing on the same screen; it goes one level down.
 | Actions beside it   | None                                                                                                                                                                      | None                                                                                         |
 | Way back            | Escape, a tap outside or Back: the list closes, the pick unchanged                                                                                                        | Same                                                                                         |
 | Decoration          | None                                                                                                                                                                      | None                                                                                         |
-| Elevation and shade | shadcn's `shadow-md`                                                                                                                                                      | `shadow-floating` (#283)                                                                     |
+| Elevation and shade | `shadow-floating`, its face `shade-raised` in dark (#351)                                                                                                                 | Same                                                                                         |
 
 This step is only for a Flow other than Grill; Grill's start skips it.
 
@@ -72,7 +72,7 @@ This step is only for a Flow other than Grill; Grill's start skips it.
 | Actions beside it   | The view switch (#262)                                                                                                                 | As Storyboard 2 designs them                                                                                                               |
 | Way back            | Back returns to the sheet, now "Grill stage", with its Routes                                                                          | Up and Back return to the sheet, now at Grill (#262); closing it is step 5                                                                 |
 | Decoration          | The hairline's Live light while it runs                                                                                                | Same                                                                                                                                       |
-| Elevation and shade | None                                                                                                                                   | The foot band on `shade-band`; the TopBar and terminal none (§3.12)                                                                        |
+| Elevation and shade | The foot band on `shade-band`; the TopBar and the terminal take none (§3.12, #351)                                                     | Same                                                                                                                                       |
 
 ### Step 5: back on the board, the chip on its Flow's line
 
@@ -120,18 +120,13 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 
 ## Gaps
 
-| Step | As built                                                       | As designed                                  | Ticket |
-| ---- | -------------------------------------------------------------- | -------------------------------------------- | ------ |
-| 1    | Nothing says a queued Idea can be dragged                      | The queue says it once                       | #176   |
-| 3    | The list at shadcn's `shadow-md`                               | `shadow-floating`                            | #283   |
-| 2, 4 | Start now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses | #419   |
+None open.
 
 ## The walk
 
 `e2e/storyboard-07-start-an-idea.spec.ts` (#290) walks it as built on a phone, light and dark:
 the queued Idea opens its sheet, whose Flow picker shows Grill and whose `Start Grill` is its one
-default Button. One tap to Start. Start into the first Session now and then redraws the sheet
-before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419 is
-done; then it takes Start into the Terminal view, 2 taps. The way back, the chip's
+default Button. One tap to Start, and Start lands in the first Session's Terminal view: 2 taps,
+the sheet holding still as the page leaves it (#419, PR #420; walked since #647). The way back, the chip's
 glide, is held by `e2e/chip-glides-back-phone.spec.ts` (ticket 365).
 Each step's picture, light and dark, goes to the test output folder, never the repo.

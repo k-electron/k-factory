@@ -90,7 +90,7 @@ always open, about 270 px, on every sheet with an Issue, for a job that comes up
 | Actions beside it   | The view switch (#262)                                                                                     | As Storyboard 2 designs them                                                                                                                 |
 | Way back            | Up and Back return to the child's sheet, and Back again to the parent's where the child was opened from it | Up and Back return to the child's sheet, and Back again to the parent's                                                                      |
 | Decoration          | The hairline's Live light                                                                                  | Same                                                                                                                                         |
-| Elevation and shade | None                                                                                                       | The foot band on `shade-band` (§3.12)                                                                                                        |
+| Elevation and shade | The foot band on `shade-band` (§3.12, #351)                                                                | Same                                                                                                                                         |
 
 ## The moves
 

@@ -7,9 +7,9 @@ import { worldOf } from "./storyboard-world.ts";
  * as built, from a Grill Session's Reading view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
  * terminal, Enter on the recommended first option, then Reading again: 3), and the way out, Up
- * (labelled Back, gap 262) to the Idea's sheet over its board, whose first Route is its default:
- * six taps to the Move. The Route itself joins the walk once the sheet holds still as a Move
- * leaves it (gap 419).
+ * (labelled Back, gap 262) to the Idea's sheet over its board, whose first Route is its default,
+ * and the Route into Spec's Session, its Prompt typed in the Terminal view: seven taps, the sheet
+ * holding still as the Move leaves it (#419, PR 420; #647).
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -31,7 +31,7 @@ walkStoryboard({
     await h.send(session, "/grill-questions");
     await expect.poll(() => h.screen(session)).toContain("> ");
   },
-  budget: 6,
+  budget: 7,
   steps: [
     {
       name: "The questions in plain text",
@@ -77,6 +77,12 @@ walkStoryboard({
       shows: { role: "heading", name: "Share sheet", level: 2 },
       // Claude Code has handed the turn back: the first Route is the sheet's default.
       primary: { role: "button", name: "Move to Spec" },
+    },
+    {
+      // In the Terminal view, where Spec's Prompt is typed: the key row's Enter sends it.
+      name: "Spec's Session",
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
     },
   ],
 });
