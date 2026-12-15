@@ -104,6 +104,32 @@ describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
     expect(checkFailed.lines[0]).toMatch(/^CI: cancelled \(/);
   });
 
+  test("a CI run failed by a job GitHub cancelled with no runner says so, and still fails (ticket 608)", () => {
+    const ci = run("ci.yml", "failure");
+    const verdict = gateVerdict([ci, run("osv-scanner.yml", "success")], HEAD, (each) =>
+      each.id === ci.id
+        ? [
+            { name: "e2e (1/4)", conclusion: "success", runner_name: "GitHub Actions 7" },
+            { name: "macOS Host", conclusion: "cancelled", runner_name: "" },
+            { name: "check", conclusion: "failure", runner_name: "GitHub Actions 9" },
+          ]
+        : [],
+    );
+    expect(verdict.state).toBe("fail");
+    expect(verdict.lines[0]).toBe(
+      `CI: failure; macOS Host got no runner, so GitHub cancelled it before it started: GitHub's queue, not the change (ticket 608) (${ci.html_url})`,
+    );
+  });
+
+  test("a job cancelled once it had a runner is a plain failure, named as before (ticket 608)", () => {
+    const ci = run("ci.yml", "failure");
+    const verdict = gateVerdict([ci, run("osv-scanner.yml", "success")], HEAD, () => [
+      { name: "macOS Host", conclusion: "cancelled", runner_name: "GitHub Actions 3" },
+      { name: "check", conclusion: "failure", runner_name: "GitHub Actions 9" },
+    ]);
+    expect(verdict.lines[0]).toBe(`CI: failure (${ci.html_url})`);
+  });
+
   test("fails on a cancelled run", () => {
     const verdict = gateVerdict(
       [run("ci.yml", "cancelled"), run("osv-scanner.yml", "success")],
