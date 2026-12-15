@@ -58,10 +58,8 @@ walkStoryboard({
       name: "Skills setup's Session",
       shows: { role: "group", name: "Extra keys" },
       primary: null,
+      // The key rows fit a 390 px phone with Enter whole, as on the Pixel 7 (ticket 262).
       next: { role: "button", name: "Enter" },
-      // The key row is cut at the right on a 390 px phone; on the Pixel 7 it fits (gap 262).
-      belowFirstScreen: 262,
-      belowFirstScreenUnder: 412,
     },
     {
       name: "Skills setup runs",
