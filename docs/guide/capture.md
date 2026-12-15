@@ -12,9 +12,11 @@ title and one tap. The words in bold are defined in the [glossary](../../GLOSSAR
 3. Tap **+**. The Idea joins the **Idea queue** just above the field, and the field is ready for
    the next one.
 
-On a phone a long Idea queue shows its five newest Ideas. Tap **Show all** under them to see the
-rest, and **Show fewer** to fold them again; your phone remembers which, for each Workspace. The
-Flow tabs stay on the first screen however many Ideas wait.
+A long Idea queue shows its five newest Ideas. Tap **Show all** under them to see the rest, and
+**Show fewer** to fold them again; your device remembers which, for each Workspace. The Flows
+stay on the first screen however many Ideas wait. On a computer the queue spans the board above
+the Flows, its chips side by side, and the field under them is wide enough to show a title
+whole.
 
 An Issue labelled `idea` is opened for it in the Workspace's repo on GitHub
 ([ADR 0011](../adr/0011-the-issue-opens-when-the-idea-is-added.md)). If GitHub can't be

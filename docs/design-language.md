@@ -706,7 +706,10 @@ Every list, page and panel specifies:
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
   under the thumb and the Flow tabs on the first screen; opening and folding glide (1.6). With no
   Ideas, the empty picture sits above the form, where the first chip will go. The whole well
-  takes a dropped chip, folded or not (ticket 259).
+  takes a dropped chip, folded or not (ticket 259). From 1024 px it is the same well spanning
+  the board above the Metro lines, its chips in rows of cells at least 14rem wide, the fold's
+  button under them, and the add form at most 36rem wide, so its field (at least 20rem) shows
+  `Drop an Idea…` and a typical title whole (ticket 361).
 - A long list read back from its end (the Reading view's turns) loads its older part a page at
   a time as the Owner scrolls within a screen of it, into a slot of fixed height at the top: a
   Spinner there after 1 s, or what failed and Try again. What the Owner is reading stays where

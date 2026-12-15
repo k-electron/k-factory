@@ -94,7 +94,7 @@ Intent 20's.
 | Failed      | A failed add shows a Callout at the field (§3.10) saying what happened; the text stays in the field and in the Device's draft (tickets 170, 185). Retrying is tapping Add Idea again                                                                                                                                                                              |
 | Offline     | The Host lost: its notice slides in under the TopBar (ADR 0040). The field stays live and keeps what is typed on this Device; Add Idea is off and says "Waits for the Host" in its own box (ADR 0041). Once the Host answers, the Owner taps Add Idea: an add isn't held and sent by itself, since it creates. The form sits under the chips, clear of the notice |
 | Waiting     | A Waiting Session elsewhere shows on its chip and its Flow tab (Storyboard 3); capturing is not interrupted and adds no notice                                                                                                                                                                                                                                    |
-| Wide screen | From 1024 px the queue block spans the board's width above the Metro lines, its chips in rows and the field at least 20rem wide, so its words show whole. As built, the queue sits in the board's first column and the field shrinks to its icon's neighbour, cutting `Drop an Idea…` to `Drop an Idea`                                                           |
+| Wide screen | From 1024 px the queue block spans the board's width above the Metro lines, its chips in rows and the field at least 20rem wide, so its words show whole. As built (ticket 361): the same well as on a phone, its chips in rows of cells at least 14rem wide, `Show all N` under them, and the add form at most 36rem wide; a new chip fades in at the end of the rows and nothing shifts. `e2e/idea-queue-wide.spec.ts` checks it at 1280 px |
 
 **Notes now, if the Owner wants them:** tapping the new chip opens its sheet (Storyboard 7's
 first step), where Notes saves on its own (§3.5). That is a second Intent's way through, not a
@@ -105,7 +105,6 @@ step of this one, and costs nothing here.
 | Step | As built                                                               | As designed                                              | Ticket |
 | ---- | ---------------------------------------------------------------------- | -------------------------------------------------------- | ------ |
 | 1    | Cards wear Tailwind's shadow                                           | Cards at `shadow-resting`, `shadow-raised` under a mouse | #283   |
-| Wide | The field is squeezed into the board's first column and cuts its words | The queue spans the board; the field at least 20rem      | #361   |
 
 ## The walk
 
