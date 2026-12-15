@@ -18,6 +18,9 @@
 - The Red's view check looked for a `group`. Radix's single ToggleGroup is a `radiogroup` of
   radios. The test was fixed in the Green.
 - A server restart mid-run cut a full desktop run short; it was run again.
+- CI caught what my phone run missed: on a phone, where the Keyboard section isn't drawn, the
+  sections under it rose a step late (0, 80, 120, 160 ms). Settings now counts the steps only
+  over what it draws. I had run the shortcut specs on the phone, not Settings' flair spec.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
