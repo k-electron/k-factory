@@ -26,8 +26,13 @@ returns to the tab before.
 
 1. **Appearance**: Follow the phone, Light or Dark, on this Device only
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
-2. **Version**: the commit the Host runs and how its last Update went.
-3. **Plan usage**, and the way to the **Design** page.
+2. **Keyboard**, on a computer only: the single keys for the frequent jobs. **U** goes up, as
+   the arrow at the top does. **N** opens the next Session that needs you, in Home's order, and
+   from one of them the one after it. **V** switches a Session between Reading and Terminal.
+   **C** adds an Idea, from Home or a Session. **Enter** opens a focused chip's sheet. A key never
+   acts while you type in a field or the terminal, or while a dialog, sheet or menu is open.
+3. **Version**: the commit the Host runs and how its last Update went.
+4. **Plan usage**, and the way to the **Design** page.
 
 <img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version and how its last Update went, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
 
