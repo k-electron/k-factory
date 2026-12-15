@@ -2,8 +2,8 @@
 # (ADR 0051). The Owner, Dec 12: "parallelize local testing and im ok with some relaxing of
 # local in favor of github ci." The repo is public, so GitHub's standard runners cost nothing,
 # and a PR merges when this run's `check` job and OSV-Scanner's `scan` pass on its head commit
-# (CONTRIBUTING.md). Ubuntu, with tmux from apt, but for `host`, which runs the Mac-only steps on
-# a macOS runner.
+# (CONTRIBUTING.md). Every job runs on Ubuntu, with tmux from apt: the Owner, Dec 15, "There
+# really shouldn't be any Mac specific dependencies" (ticket 676).
 #
 # The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
 # minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
@@ -16,10 +16,12 @@
 # change can affect, and the walks with any app change; it reports but doesn't gate (issue 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
-# workflow changes, and every run on main runs it. `host` installs, updates, rolls back and
-# uninstalls on a macOS runner by docs/setup.md's steps (ticket 389), with stand-ins for
-# Tailscale and Claude Code; the plan picks it when a change can move those steps, and every run
-# on main runs it. `check` passes when the plan ran and no other job but `iphone` failed.
+# workflow changes, and every run on main runs it. `host` starts the Host's server from the
+# checkout and develops k-factory's own repo from a Session in it (tickets 527 and 676), with a
+# stand-in for Claude Code; the plan picks it when a change can move that, and every run on main
+# runs it. Install, update, rollback and uninstall go through launchd on the Owner's Mac, which no
+# runner here has: `k-factory status` checks them there (docs/setup.md). `check` passes when the
+# plan ran and no other job but `iphone` failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -212,23 +214,29 @@ jobs:
           echo "$PWD/.runtime/bin" >> "$GITHUB_PATH"
       - run: node scripts/claude-code-check.ts
 
-  # The Host is a Mac (ticket 389): install from a clean runner by docs/setup.md's steps, update
-  # to a newer commit, go back from one that migrates and then doesn't answer (ADR 0052), and
-  # uninstall --purge, checking nothing of k-factory's is left. Between them, k-factory's own repo
-  # as a Workspace: its Session bootstraps a fresh clone and runs `pnpm check` and one browser
-  # spec (the whole suite once ticket 623 is done), a worktree and a push (ticket 527). `scripts/ci-macos-host.sh` says how; Tailscale, Claude Code and GitHub are
-  # stood in for (test/fixtures/host/).
+  # The Host on Linux (tickets 527 and 676): its server, built and started from this checkout,
+  # with k-factory's own repo as a Workspace. Its Session bootstraps a fresh clone and runs
+  # `pnpm check` and one browser spec, then a worktree and a push through the pre-push hook, and
+  # the server must answer throughout. `scripts/ci-host.sh` says how; Claude Code and GitHub are stood in for.
   host:
-    name: macOS Host
+    name: Host
     needs: plan
     if: needs.plan.outputs.host == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 150
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # docs/setup.md, step 1: the runner has git and gh already.
-      - run: brew install tmux
-      - run: scripts/ci-macos-host.sh
+      - run: sudo apt-get install -y tmux
+      - uses: ./.github/actions/setup
+      # The browsers' system libraries, installed as the e2e job's are, so the Workspace's own
+      # Chromium runs.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .runtime/ms-playwright
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: sudo scripts/ci-apt-sources.sh
+      - run: node scripts/ci-browser-install.ts 120 pnpm test:e2e:install --with-deps --only-shell
+      - run: scripts/ci-host.sh
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -257,7 +265,7 @@ jobs:
       actions: read
     steps:
       # Each job GitHub cancelled before any runner took it, named as the queue's, not the
-      # change's (ticket 608): a hosted macOS job can wait and be dropped with no step run.
+      # change's (ticket 608): a hosted job can wait and be dropped with no step run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts/ci-no-runner.sh

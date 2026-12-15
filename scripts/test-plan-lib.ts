@@ -20,7 +20,7 @@ export interface Plan {
   iphone: Selection;
   /** The check against the pinned Claude Code (ticket 412, ADR 0053). */
   claudeCode: boolean;
-  /** Install, update, rollback and uninstall on a macOS runner (ticket 389). */
+  /** The Host on a Linux runner: k-factory's own repo developed from a Session (tickets 527, 676). */
   host: boolean;
   /** Why, one line per changed file. */
   reasons: string[];
@@ -70,28 +70,22 @@ export const CLAUDE_CODE_FILES = [
 ];
 
 /**
- * The files a change to which can move install, update, rollback or uninstall on a Mac (ticket
- * 389): the command and its helpers, the toolchain it bootstraps, what the server does as it
- * starts on its data, the run itself and its stand-ins, the setup steps it follows, and the
- * workflow. A path ending in `/` stands for every file under it.
+ * The files a change to which can move the Host job (tickets 527 and 676): the run itself and
+ * its stand-ins, the toolchain a Workspace bootstraps, the pre-push hook its push runs, the
+ * server's start, and the workflow. Install, update, rollback and uninstall go through launchd
+ * on the Owner's Mac, which no GitHub runner has, so they are not here (docs/setup.md). A path
+ * ending in `/` stands for every file under it.
  */
 export const HOST_FILES = [
-  "scripts/cli.ts",
-  "scripts/install-lib.ts",
-  "scripts/update-lib.ts",
-  "scripts/tailscale-serve.ts",
-  "scripts/recover-lib.ts",
-  "scripts/bootstrap.sh",
-  "scripts/fix-node-pty.mjs",
-  "scripts/k-factory",
-  "scripts/ci-macos-host.sh",
+  "scripts/ci-host.sh",
   "test/fixtures/host/",
+  "test/fixtures/fake-claude.mjs",
+  "scripts/bootstrap.sh",
+  "scripts/env.sh",
+  "scripts/fix-node-pty.mjs",
+  ".githooks/",
   "src/server/main.ts",
   "src/server/config.ts",
-  "src/server/store.ts",
-  "src/server/snapshots.ts",
-  "src/server/version.ts",
-  "docs/setup.md",
   "package.json",
   "pnpm-lock.yaml",
   ".node-version",
@@ -547,7 +541,7 @@ export function planSummary(plan: Plan): string {
     `- Browser: ${described(plan.e2e, "every spec")}`,
     `- iPhone (WebKit): ${described(plan.iphone, "every spec")}`,
     `- Pinned Claude Code: ${plan.claudeCode ? "run" : "skipped"}`,
-    `- macOS Host: ${plan.host ? "run" : "skipped"}`,
+    `- Host: ${plan.host ? "run" : "skipped"}`,
     "",
     "Why:",
     "",

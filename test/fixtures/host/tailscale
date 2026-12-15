@@ -1,8 +1,8 @@
 #!/bin/sh
-# A stand-in for the Tailscale CLI on the macOS runner (ticket 389, scripts/ci-macos-host.sh):
-# the four calls `k-factory` makes, with what `tailscale serve` publishes kept in one JSON file,
-# one entry per port (k-factory's and its Preview's, ticket 654). The login and name are
-# placeholders.
+# A stand-in for the Tailscale CLI (ticket 389), which test/host-stand-ins.test.ts reads as
+# `k-factory` does: the four calls it makes, with what `tailscale serve` publishes kept in one
+# JSON file, one entry per port (k-factory's and its Preview's, ticket 654). The login and name
+# are placeholders.
 set -eu
 state=${K_FACTORY_CI_SERVE_STATE:-${TMPDIR:-/tmp}/k-factory-ci-serve.json}
 ports="$state.d"

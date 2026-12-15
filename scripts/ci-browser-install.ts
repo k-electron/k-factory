@@ -3,8 +3,8 @@
 // mirror once took a shard past its 15 minutes, so it was cancelled before any test ran and read
 // as a failed test run. A try that runs past its limit or fails is tried once more, which may
 // reach another of the runner's mirrors; two that fail say plainly it was the download. It is
-// Node, not a shell script over `timeout`, because the macOS Host runs its tests and a Mac has
-// no `timeout`.
+// Node, not a shell script over `timeout`, because the Owner's Mac runs the unit tests at install
+// and each update, and a Mac has no `timeout`.
 //
 //   node scripts/ci-browser-install.ts <seconds per try> <install command…>
 import { spawn, spawnSync } from "node:child_process";

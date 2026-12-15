@@ -399,36 +399,47 @@ describe("the blast-radius plan (ticket 311)", () => {
     });
   });
 
-  test("the run on a macOS Host runs only when a change could move install, update or uninstall (ticket 389)", () => {
+  test("the Host run on a Linux runner runs only when a change could move its Workspace check (tickets 527 and 676)", () => {
     const picks = (files: string[] | null) => testPlan(files, SOURCES).host;
+    for (const file of [
+      "scripts/ci-host.sh",
+      "test/fixtures/host/claude",
+      "test/fixtures/fake-claude.mjs",
+      "scripts/bootstrap.sh",
+      "scripts/env.sh",
+      "scripts/fix-node-pty.mjs",
+      ".githooks/pre-push",
+      "src/server/main.ts",
+      "src/server/config.ts",
+      "package.json",
+      "pnpm-lock.yaml",
+      ".node-version",
+      ".github/workflows/ci.yml",
+    ])
+      expect(picks([file]), file).toBe(true);
+    // Install, update, rollback and uninstall go through launchd on the Owner's Mac, which no
+    // GitHub runner has (the Owner, Dec 15: "There really shouldn't be any Mac specific
+    // dependencies"): a change to them no longer runs the Host job.
     for (const file of [
       "scripts/cli.ts",
       "scripts/install-lib.ts",
       "scripts/update-lib.ts",
       "scripts/tailscale-serve.ts",
-      "scripts/bootstrap.sh",
       "scripts/k-factory",
-      "scripts/ci-macos-host.sh",
-      "test/fixtures/host/tailscale",
-      "src/server/main.ts",
       "src/server/snapshots.ts",
       "docs/setup.md",
-      "pnpm-lock.yaml",
-      ".github/workflows/ci.yml",
+      "scripts/test-plan.ts",
+      "README.md",
+      "web/src/App.tsx",
     ])
-      expect(picks([file]), file).toBe(true);
-    expect(picks(["scripts/test-plan.ts"])).toBe(false);
-    expect(picks(["README.md"])).toBe(false);
-    expect(picks(["web/src/App.tsx"])).toBe(false);
+      expect(picks([file]), file).toBe(false);
     expect(picks(null)).toBe(true);
     expect(picks([])).toBe(true);
     expect(everything("a push run checks everything").host).toBe(true);
-    expect(planSummary(testPlan(["scripts/cli.ts"], SOURCES))).toContain(
-      "- macOS Host: run",
+    expect(planSummary(testPlan(["scripts/ci-host.sh"], SOURCES))).toContain(
+      "- Host: run",
     );
-    expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
-      "- macOS Host: skipped",
-    );
+    expect(planSummary(testPlan(["README.md"], SOURCES))).toContain("- Host: skipped");
   });
 
   test("the check against the pinned Claude Code runs only when a change could move it (ticket 412)", () => {
@@ -496,7 +507,7 @@ describe("the blast-radius plan (ticket 311)", () => {
         "- Browser: e2e/drag.spec.ts",
         "- iPhone (WebKit): none",
         "- Pinned Claude Code: skipped",
-        "- macOS Host: skipped",
+        "- Host: skipped",
         "",
         "Why:",
         "",
@@ -506,7 +517,7 @@ describe("the blast-radius plan (ticket 311)", () => {
       ].join("\n"),
     );
     expect(planSummary(testPlan(null, SOURCES))).toContain(
-      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- iPhone (WebKit): every spec\n- Pinned Claude Code: run\n- macOS Host: run\n",
+      "- Lint and typecheck: run\n- Unit: every test\n- Browser: every spec\n- iPhone (WebKit): every spec\n- Pinned Claude Code: run\n- Host: run\n",
     );
     expect(planSummary(testPlan(["README.md"], SOURCES))).toContain(
       "- Lint and typecheck: skipped\n- Unit: none\n- Browser: none\n- iPhone (WebKit): none\n- Pinned Claude Code: skipped\n",

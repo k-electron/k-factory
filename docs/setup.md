@@ -52,6 +52,10 @@ into the clone's `.runtime/` folder, builds, runs the tests, starts the server a
 on your tailnet. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
+To check it, run `scripts/k-factory status`: the server loaded and answering, the hourly update
+loaded, and the address and the Preview published on your tailnet. CI runs on Linux and has no
+launchd, so this is where install is checked (ticket 676).
+
 It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`. It also
 publishes the **Preview**, where an Idea's running app opens from the phone, on HTTPS port
 10000; another port: `--preview-https-port <n>`. An install made before the Preview has none
@@ -78,7 +82,8 @@ until you run `scripts/k-factory install` again.
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
 - **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 3,
   clone and all: `rm -rf ~/Library/Application\ Support/k-factory`. That ends any running
-  Sessions and removes everything k-factory added; CI checks it on a macOS runner (ticket 389).
+  Sessions and removes everything k-factory added; `launchctl list | grep k-factory` then
+  prints nothing.
   Without `--purge`, your Workspaces and Ideas are kept in that folder's `data/`, so delete only
   `app/` then.
 
