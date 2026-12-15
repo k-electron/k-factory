@@ -52,7 +52,10 @@ into the clone's `.runtime/` folder, builds, runs the tests, starts the server a
 on your tailnet. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
-It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`.
+It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`. It also
+publishes the **Preview**, where an Idea's running app opens from the phone, on HTTPS port
+10000; another port: `--preview-https-port <n>`. An install made before the Preview has none
+until you run `scripts/k-factory install` again.
 
 ## Afterwards
 
