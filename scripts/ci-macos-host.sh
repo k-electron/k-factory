@@ -128,9 +128,29 @@ idea=$(api POST "/api/workspaces/$workspace/ideas" '{"title":"Check k-factory"}'
 stage=$(api GET /api/state | json "d['stages'][0]['id']")
 session=$(api POST "/api/ideas/$idea/moves" "{\"to\":\"$stage\"}" | json "d['sessionId']")
 check "a Session opened in the Workspace" test -n "$session"
-# The Stage's Prompt waits unsent in the input; clear it, as the Owner would, then ask.
+pane() { tmux -L k-factory capture-pane -p -J -t "=kf-$session:"; }
+# The Stage's Prompt is typed unsent into the input once Claude Code is ready; a message would
+# go in after it, on the same line. So wait for it, clear it as the Owner would, then ask.
+typed=$(api GET /api/state | json "d['stages'][0]['prompt'].split()[0]")
+prompt_typed() { pane | grep -qF -- "$typed"; }
+waited=0
+until prompt_typed || [ "$waited" -ge 60 ]; do
+  sleep 1
+  waited=$((waited + 1))
+done
+check "the Stage's Prompt was typed into the Session" prompt_typed
 tmux -L k-factory send-keys -t "=kf-$session:" C-u
 api POST "/api/sessions/$session/messages" "{\"text\":\"/bash sh $work/in-session.sh\"}"
+# The script's first line notes its environment: within two minutes, or it never started.
+waited=0
+until [ -f "$work/ws-env" ] || [ "$waited" -ge 120 ]; do
+  sleep 5
+  waited=$((waited + 5))
+done
+if [ ! -f "$work/ws-env" ]; then
+  pane
+  check "the Session ran the command it was sent" false
+fi
 waited=0
 until [ -f "$work/ws-status" ] || [ "$waited" -ge 5400 ]; do
   sleep 30
@@ -138,6 +158,7 @@ until [ -f "$work/ws-status" ] || [ "$waited" -ge 5400 ]; do
 done
 if [ "$(cat "$work/ws-status" 2>/dev/null)" != 0 ]; then
   tail -n 150 "$work/ws.log" 2>/dev/null
+  pane | tail -n 40
   check "bootstrap, check:all, a worktree and a push ran from the Session" false
 fi
 echo "ok: bootstrap, check:all, a worktree and a push ran from the Session"
