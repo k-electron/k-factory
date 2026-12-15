@@ -252,10 +252,12 @@ export interface Session {
    */
   carriedOnAfterLimitAt: number | null;
   /**
-   * A Prompt or draft k-factory typed into Claude Code's input still waits there unsent (ticket
+   * A Prompt k-factory typed into Claude Code's input still waits there unsent (ticket
    * 668): a message sent now goes under it.
    */
   promptTyped: boolean;
+  /** The Ticket it was opened to build on its own (ticket 659); null for any other. */
+  ticket: number | null;
 }
 
 /** The Host's own settings (ticket 656), in Settings' k-factory tab. */
@@ -401,6 +403,11 @@ export interface AppState {
 export interface OpenSessionRequest {
   /** `fresh` starts a new Claude conversation; `continue` carries on the Idea's last one. */
   policy: SessionPolicy;
+  /**
+   * A Ticket of the Idea to build on its own (ticket 659): the Session opens fresh at the Idea's
+   * Build Stage with `/implement #<ticket>` typed in.
+   */
+  ticket?: number;
 }
 
 export interface OpenSessionResponse {

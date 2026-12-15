@@ -33,7 +33,8 @@ phone, reachable only on your tailnet.
 - **Sessions**: at any Stage, the real Claude Code TUI, running in tmux, opened with the
   Stage's **Prompt** typed in and not sent, for you to edit and send. In a git repo each Idea
   works in its own **worktree** and branch, so Ideas in one Workspace run side by side. A
-  Session the plan's limit stopped **carries on** by itself once the limit resets.
+  Session the plan's limit stopped **carries on** by itself once the limit resets. One
+  **Ticket** can be built on its own, in a fresh Session.
 - **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
   **Reading view**, which shows the conversation to read and answer, and says when Claude Code
   is waiting for you.

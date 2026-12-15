@@ -115,6 +115,7 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE sessions DROP COLUMN limit_answered;`,
   29: `ALTER TABLE owed_prompts DROP COLUMN sent_at_compactions;
       ALTER TABLE owed_prompts DROP COLUMN compact;`,
+  30: "ALTER TABLE sessions DROP COLUMN ticket;",
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
