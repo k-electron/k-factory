@@ -73,7 +73,7 @@ import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { MoveTo } from "./MoveTo";
 import { NotAppliedNote } from "./NotAppliedNote";
-import { OnGitHub } from "./OnGitHub";
+import { issueHasNotes, OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -303,6 +303,7 @@ const SECTION_STEPS = [
   "github",
   "moves",
   "progress",
+  "moveTo",
   "fields",
   "githubUnderFields",
   "open",
@@ -364,23 +365,31 @@ function IdeaDetails({
   const continuedAt = (stageId: string | null | undefined) =>
     continuedSession(idea, stageId, state);
 
-  // A queued Idea's job is to start, so its Issue sits under its fields (Storyboard 7), unless
-  // a PR already closes it: then the evidence leads, as Storyboard 5 has it.
-  const issueUnderFields = isQueued(idea) && idea.pullRequest === null;
+  // On GitHub leads with the evidence of a verdict, once a PR closes the Issue (Storyboard 5).
+  // Before that it holds the Issue's row alone, a link out, so it sits under the fields, as a
+  // queued Idea's does (Storyboard 7), unless the Issue has something to say: status sits on
+  // the thing (principle 17; ticket 632).
+  const issueUnderFields =
+    idea.pullRequest === null && (isQueued(idea) || !issueHasNotes(idea));
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
   // A decision goes under the Idea's Issue, so only while it has one and isn't Done (ticket 91).
   const canAddDecision = Boolean(idea.issue) && idea.doneAt === null;
+  const progress =
+    idea.tickets.length > 0 ||
+    idea.children.total > 0 ||
+    childIdeas.length > 0 ||
+    canAddDecision;
   const present: Record<Section, boolean> = {
     session: last !== undefined || firstSession,
     note: idea.notApplied.length > 0,
     github: !issueUnderFields,
     moves: true,
-    progress:
-      idea.tickets.length > 0 ||
-      idea.children.total > 0 ||
-      childIdeas.length > 0 ||
-      canAddDecision,
+    progress,
+    // Move to, the way off the Routes to any Stage, is rarer than the Idea's own Tickets and
+    // Children, so with Progress it sits under it (ticket 632); with none, under the Routes. A
+    // queued Idea's sits under its fields (Storyboard 7).
+    moveTo: progress && !isQueued(idea),
     fields: true,
     githubUnderFields: issueUnderFields,
     open: true,
@@ -463,6 +472,7 @@ function IdeaDetails({
             continuedAt={continuedAt}
             defaultAbove={sessionLeads(last) || firstSession || present.note}
             backTo={backTo}
+            moveToBelow={present.moveTo}
           />
         </Placed>
         {present.progress ? (
@@ -476,6 +486,19 @@ function IdeaDetails({
               stages={state.stages}
               onOpenIdea={onOpenIdea}
               canAddDecision={canAddDecision}
+            />
+          </Placed>
+        ) : null}
+        {present.moveTo ? (
+          <Placed name="moveTo">
+            {separator("moveTo")}
+            <MoveToSection
+              rise={riseOf("moveTo")}
+              idea={idea}
+              stages={state.stages}
+              flows={state.flows}
+              moving={moving}
+              continuedAt={continuedAt}
             />
           </Placed>
         ) : null}
@@ -583,8 +606,11 @@ function IdeaMoves({
   continuedAt,
   defaultAbove,
   backTo,
+  moveToBelow,
 }: {
   rise: Rising;
+  /** Whether Move to sits in a section of its own, under Progress (ticket 632). */
+  moveToBelow: boolean;
   /** A Done Idea's last Stage, which Move back returns it to, its sheet's one default. */
   backTo?: AppState["stages"][number];
   idea: Idea;
@@ -701,21 +727,62 @@ function IdeaMoves({
           })}
         </FieldSet>
       ) : null}
-      {isQueued(idea) ? null : (
-        <div data-glide="move-to">
-          <MoveTo
-            idea={idea}
-            stages={stages}
-            flows={flows}
-            routes={offers.slice(ROUTE_BUTTONS)}
-            continues={(stageId) => continuedAt(stageId) !== undefined}
-            moving={moving}
-            disabled={locked}
-          />
-        </div>
+      {isQueued(idea) || moveToBelow ? null : (
+        <IdeaMoveTo
+          idea={idea}
+          stages={stages}
+          flows={flows}
+          offers={offers}
+          moving={moving}
+          continuedAt={continuedAt}
+        />
       )}
     </FieldGroup>
   );
+}
+
+/**
+ * Move to, the way off the Routes to any Stage: its list leads with the Routes past the first
+ * two (Storyboard 6, ticket 254). `offers` are the Idea's Routes, as `moveOffers` gives them.
+ */
+function IdeaMoveTo({
+  idea,
+  stages,
+  flows,
+  offers,
+  moving,
+  continuedAt,
+  rise,
+}: {
+  idea: Idea;
+  stages: AppState["stages"];
+  flows: AppState["flows"];
+  offers: ReturnType<typeof moveOffers>;
+  moving: ReturnType<typeof useFailureAt>;
+  continuedAt: (stageId: string | null | undefined) => Session | undefined;
+  rise?: Rising;
+}) {
+  return (
+    <div data-glide="move-to" className={rise?.className} style={rise?.style}>
+      <MoveTo
+        idea={idea}
+        stages={stages}
+        flows={flows}
+        routes={offers.slice(ROUTE_BUTTONS)}
+        continues={(stageId) => continuedAt(stageId) !== undefined}
+        moving={moving}
+        disabled={isLocked(idea)}
+      />
+    </div>
+  );
+}
+
+/** Move to in its own section, under Progress (ticket 632), with the Routes it leads with. */
+function MoveToSection(props: Omit<Parameters<typeof IdeaMoveTo>[0], "offers">) {
+  const confirmFinish = useConfirmFinish();
+  const { idea, stages, flows } = props;
+  const offers = isLocked(idea) ? [] : moveOffers(idea, stages, flows, confirmFinish);
+  return <IdeaMoveTo {...props} offers={offers} />;
 }
 
 /**
