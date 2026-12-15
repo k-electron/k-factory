@@ -26,8 +26,8 @@ test.afterEach(async () => {
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: h.project, encoding: "utf8", env: gitEnv() });
 
-/** The Workspace folder as a git checkout with one commit and one unsaved change. */
-function checkoutWithAChange(): void {
+/** The Workspace folder as a git checkout with one commit. */
+function checkout(): void {
   git("init", "-q", "-b", "main");
   git("config", "user.name", "Test Owner");
   git("config", "user.email", "owner@example.invalid");
@@ -36,7 +36,13 @@ function checkoutWithAChange(): void {
   writeFileSync(join(h.project, "notes.md"), "first\n");
   git("add", ".");
   git("commit", "-q", "-m", "Start");
-  writeFileSync(join(h.project, "notes.md"), "first\nsecond\n");
+}
+
+/** The Idea's own worktree, where its Sessions work in a git Workspace (ticket 655). */
+async function ideaWork(): Promise<string> {
+  const name = (await h.state()).ideas[0]?.worktree ?? "";
+  expect(name).not.toBe("");
+  return join(h.project, ".claude", "worktrees", name);
 }
 
 /** The Grill Session's Idea, its Session stopped, with its sheet open at Recover. */
@@ -72,15 +78,25 @@ test("Recover carries on in one of the Idea's conversations, in a new Session", 
 });
 
 test("Recover saves the unsaved work to a branch and names it", async ({ page }) => {
-  checkoutWithAChange();
-  const { sheet } = await recovering(page);
+  checkout();
+  const opened = await openGrillSession(h, page);
+  const ideaFolder = await ideaWork();
+  writeFileSync(join(ideaFolder, "notes.md"), "first\nsecond\n");
+  const { sheet } = await recovering(page, opened);
   const work = sheet.getByRole("region", { name: "Unsaved work" });
   await expect(work).toContainText("notes.md");
 
   await work.getByRole("button", { name: "Save to a branch" }).click();
   await expect(work.getByRole("status")).toContainText(/rescue\/\d+-\d{8}-\d{6}/);
   expect(git("branch", "--list", "rescue/*")).toMatch(/rescue\//);
-  expect(git("status", "--porcelain")).toContain("notes.md"); // still unsaved here
+  // Still unsaved in the Idea's worktree.
+  expect(
+    execFileSync("git", ["status", "--porcelain"], {
+      cwd: ideaFolder,
+      encoding: "utf8",
+      env: gitEnv(),
+    }),
+  ).toContain("notes.md");
 });
 
 test("a folder that isn't a git checkout has nothing to save, and Back returns to the Idea", async ({
@@ -145,8 +161,7 @@ test("a conversation whose transcript is gone says so, with how long ago it was"
 test("a clean folder is one line under the conversations, which lead (ticket 362)", async ({
   page,
 }) => {
-  checkoutWithAChange();
-  git("commit", "-q", "-am", "Saved");
+  checkout();
   const { sheet } = await recovering(page);
   const work = sheet.getByRole("region", { name: "Unsaved work" });
   await expect(work).toHaveText("Nothing unsaved in the folder");
@@ -161,10 +176,13 @@ test("a clean folder is one line under the conversations, which lead (ticket 362
 test("with changed files and three conversations, Unsaved work leads and Save to a branch is in the first screen (ticket 362)", async ({
   page,
 }) => {
-  checkoutWithAChange();
+  checkout();
+  const opened = await conversations(page, 3);
+  const at = await ideaWork();
+  writeFileSync(join(at, "notes.md"), "first\nsecond\n");
   // Three times the files a walk shows, so the well scrolls inside its eight rows.
-  for (let n = 1; n <= 24; n++) writeFileSync(join(h.project, `draft-${n}.md`), `${n}\n`);
-  const { sheet } = await recovering(page, await conversations(page, 3));
+  for (let n = 1; n <= 24; n++) writeFileSync(join(at, `draft-${n}.md`), `${n}\n`);
+  const { sheet } = await recovering(page, opened);
   await expect(
     sheet.getByRole("region", { name: "Conversations" }).getByRole("listitem"),
   ).toHaveCount(3);
