@@ -38,6 +38,7 @@ import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
 import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
+import { KeyboardSection } from "./KeyboardSection";
 import { PageMain } from "./PageMain";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { SavedTextField } from "./SavedTextField";
@@ -135,9 +136,10 @@ export function SettingsPage({
             </SettingsPanel>
             <SettingsPanel value="k-factory">
               <AppearanceSection step={0} />
-              <VersionSection step={1} />
-              <PlanUsageSection step={2} plan={state.plan} />
-              <DesignSection step={3} />
+              <KeyboardSection step={1} />
+              <VersionSection step={2} />
+              <PlanUsageSection step={3} plan={state.plan} />
+              <DesignSection step={4} />
             </SettingsPanel>
           </Tabs>
         </SettingsFirstDraw.Provider>

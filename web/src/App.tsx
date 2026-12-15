@@ -10,6 +10,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { type AppState, useAppState } from "./api";
+import { needsYouRows, useAnswer } from "./attention";
 import { ConversationPage } from "./components/ConversationPage";
 import { DesignPage } from "./components/DesignPage";
 import { HomePage } from "./components/HomePage";
@@ -32,7 +33,9 @@ import { NO_FLOW_LINE } from "./metro";
 import { pageTitle } from "./pageTitle";
 import { forgetQueueOpenOfMissing } from "./queueFold";
 import { homeInPlaceOf, type Route, upTo, useRoute } from "./route";
+import { nextNeedingYou } from "./shortcuts";
 import { forgetSmartTypingOfMissing } from "./smartTyping";
+import { useShortcut } from "./useShortcut";
 
 export function App() {
   const { state, host } = useAppState();
@@ -41,6 +44,7 @@ export function App() {
   useForgetGoneWorkspaces(state);
   useForgetGoneIdeas(state);
   useSaveHeldEdits(state, host.lost);
+  useNextShortcut(state, route);
   // One title for every place, counting what needs the Owner (ticket 453).
   const title = pageTitle(route, state);
   useEffect(() => {
@@ -263,4 +267,16 @@ function useSaveHeldEdits(state: AppState | undefined, lost: boolean): void {
   useEffect(() => {
     if (loaded && !lost) void saveHeldEdits();
   }, [loaded, lost]);
+}
+
+/**
+ * N opens the next Session that needs the Owner on a fine pointer's keyboard (ticket 186): Home's
+ * first Needs you row, or from a Session in that list the one after it, going round. Its visible
+ * way is Home's list.
+ */
+function useNextShortcut(state: AppState | undefined, route: Route): void {
+  const answer = useAnswer();
+  const current = route.page === "terminal" ? route.sessionId : undefined;
+  const next = state ? nextNeedingYou(needsYouRows(state), current) : undefined;
+  useShortcut("next", next ? () => answer(next.session, next.idea?.id) : undefined);
 }
