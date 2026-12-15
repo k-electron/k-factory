@@ -218,9 +218,13 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
       join(lists, "docker.list"),
       "deb https://download.docker.com/linux/ubuntu resolute stable\n",
     );
-    const run = spawnSync("sh", [join(ROOT, "scripts/ci-apt-sources.sh"), lists, aside], {
-      encoding: "utf8",
-    });
+    const conf = join(root, "apt.conf.d");
+    mkdirSync(conf);
+    const run = spawnSync(
+      "sh",
+      [join(ROOT, "scripts/ci-apt-sources.sh"), lists, aside, conf],
+      { encoding: "utf8" },
+    );
     expect(run.stderr).toBe("");
     expect(run.status).toBe(0);
     expect(readdirSync(lists).sort()).toEqual([
@@ -228,6 +232,28 @@ describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () 
       "ubuntu.sources",
     ]);
     expect(readdirSync(aside).sort()).toEqual(["docker.list", "microsoft-prod.list"]);
+  });
+
+  test("apt waits for its lock, so a second install try isn't failed by the first's apt (#670)", () => {
+    // The first try's apt-get runs as root under sudo, so the stop at the try's limit can't reach
+    // it, and it may still hold dpkg's lock as the second try starts (PR #669's run).
+    const root = mkdtempSync(join(tmpdir(), "apt-lock-"));
+    planted.push(root);
+    const lists = join(root, "sources.list.d");
+    const aside = join(root, "aside");
+    const conf = join(root, "apt.conf.d");
+    for (const dir of [lists, aside, conf]) mkdirSync(dir);
+    const run = spawnSync(
+      "sh",
+      [join(ROOT, "scripts/ci-apt-sources.sh"), lists, aside, conf],
+      { encoding: "utf8" },
+    );
+    expect(run.status).toBe(0);
+    const files = readdirSync(conf);
+    expect(files).toHaveLength(1);
+    expect(readFileSync(join(conf, files[0] ?? ""), "utf8")).toContain(
+      'DPkg::Lock::Timeout "60";',
+    );
   });
 });
 
