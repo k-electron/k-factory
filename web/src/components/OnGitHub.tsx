@@ -58,11 +58,7 @@ export function OnGitHub({
       <IssueRow
         idea={idea}
         issuesUrl={issuesUrl}
-        notes={
-          idea.unknownStage || idea.unsynced || idea.linkError ? (
-            <IssueNotes idea={idea} />
-          ) : undefined
-        }
+        notes={hasIssueRowNotes(idea) ? <IssueNotes idea={idea} /> : undefined}
       />
       {pull && state ? (
         <ItemGroup>
@@ -107,6 +103,19 @@ function BranchRow({ branch }: { branch: string }) {
       </ItemContent>
     </ListRow>
   );
+}
+
+/** Whether the Idea's Issue has something to say under its row: how it stands with GitHub. */
+function hasIssueRowNotes(idea: Idea): boolean {
+  return Boolean(idea.unknownStage || idea.unsynced || idea.linkError);
+}
+
+/**
+ * Whether the Issue's row says something the Owner should see where it leads (principle 17;
+ * ticket 632): a note under it, or no Issue at all, whose row says why.
+ */
+export function issueRowSpeaks(idea: Idea): boolean {
+  return hasIssueRowNotes(idea) || !idea.issue;
 }
 
 /** How the Idea's Issue stands with GitHub, under its row. */
@@ -159,7 +168,7 @@ function IssueRow({
       autoCapitalize="off"
       at={{ on: "idea", id: idea.id, field: "issue" }}
       saved={idea.issue}
-      onLeftUnchanged={() => setChanging(false)}
+      onLeftUnchanged={() => afterPress(() => setChanging(false))}
       notes={
         <>
           {idea.issueError && (
@@ -200,6 +209,31 @@ function IssueRow({
       ) : null}
     </ItemGroup>
   );
+}
+
+/** Whether a pointer is down on the page now. */
+let pressing = false;
+window.addEventListener("pointerdown", () => (pressing = true), true);
+for (const end of ["pointerup", "pointercancel"] as const)
+  window.addEventListener(end, () => (pressing = false), true);
+
+/**
+ * Runs `close` at once, or, when a press took the focus away, once that press is over: the
+ * field it closes shrinks On GitHub, and the rows under it would move out from under the press
+ * before its click landed. A timer after the release runs after that click.
+ */
+function afterPress(close: () => void): void {
+  if (!pressing) {
+    close();
+    return;
+  }
+  const released = () => {
+    window.removeEventListener("pointerup", released, true);
+    window.removeEventListener("pointercancel", released, true);
+    setTimeout(close, 0);
+  };
+  window.addEventListener("pointerup", released, true);
+  window.addEventListener("pointercancel", released, true);
 }
 
 /** One row: the whole row is the link, a 44 px row on a coarse pointer, opening a new tab. */
