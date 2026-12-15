@@ -15,6 +15,14 @@ export interface Finishing {
   stopSessions?: boolean;
 }
 
+/**
+ * How a Move onto a Continue Stage carries on its conversation: compacted first when asked
+ * (ticket 658). A Move that opens a fresh conversation, or none, ignores it.
+ */
+export interface Arriving {
+  compactFirst?: boolean;
+}
+
 export class Moves {
   private readonly store: Store;
   private readonly sessions: Sessions;
@@ -32,11 +40,16 @@ export class Moves {
    * folder is missing the Idea still moves, without an Issue or a Session. `flowId` names
    * the Flow the Idea goes along (#99).
    */
-  async move(ideaId: string, to: string | null, flowId?: string): Promise<MoveResponse> {
+  async move(
+    ideaId: string,
+    to: string | null,
+    flowId?: string,
+    arriving: Arriving = {},
+  ): Promise<MoveResponse> {
     const before = this.unlocked(ideaId);
     this.store.moveIdea(ideaId, to, flowId);
     this.settlePlace(ideaId, before);
-    return this.arrive(ideaId, before);
+    return this.arrive(ideaId, before, arriving);
   }
 
   /**
@@ -47,6 +60,7 @@ export class Moves {
     ideaId: string,
     routeId: string,
     finishing: Finishing = {},
+    arriving: Arriving = {},
   ): Promise<MoveResponse> {
     if (finishing.stopSessions && this.store.route(routeId).toStageId !== null) {
       throw new RangeError("Only a Route to Done can stop Sessions");
@@ -55,7 +69,7 @@ export class Moves {
     this.store.takeRoute(ideaId, routeId);
     this.settlePlace(ideaId, before);
     await this.settleSessions(ideaId, finishing);
-    return this.arrive(ideaId, before);
+    return this.arrive(ideaId, before, arriving);
   }
 
   /**
@@ -115,7 +129,11 @@ export class Moves {
    * Pipeline, and its new place shown on that Issue, then its Session by the Stage's policy. A
    * Move that left the Pipeline opens no Session, and one that changed nothing does nothing.
    */
-  private async arrive(ideaId: string, before: Idea): Promise<MoveResponse> {
+  private async arrive(
+    ideaId: string,
+    before: Idea,
+    arriving: Arriving,
+  ): Promise<MoveResponse> {
     const idea = this.store.idea(ideaId);
     const moved = (sessionId: string | null): MoveResponse => ({
       idea: this.store.idea(ideaId),
@@ -128,7 +146,11 @@ export class Moves {
     if (idea.stageId === null) return moved(null);
     try {
       return moved(
-        await this.sessions.openAt(ideaId, this.store.stage(idea.stageId).policy),
+        await this.sessions.openAt(
+          ideaId,
+          this.store.stage(idea.stageId).policy,
+          arriving,
+        ),
       );
     } catch (error) {
       if (error instanceof FolderMissing) return moved(null);
