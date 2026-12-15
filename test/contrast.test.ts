@@ -134,6 +134,9 @@ describe("Flow and status colours in each Appearance", () => {
       check([...FLOWS, ...MARKERS], SURFACES, 3);
       // The markers also colour words (a Waiting badge, a finished ticket), so they read as text.
       check([...MARKERS, "--foreground", "--muted-foreground"], TEXT_SURFACES, 4.5);
+      // A well holds typed words and quiet lines, never a status's words: a Prompt, New
+      // Workspace's folders, the Idea queue's hint (ticket 356).
+      check(["--foreground", "--muted-foreground"], ["--shade-inset"], 4.5);
       expect(belowBar).toEqual([]);
     });
   }

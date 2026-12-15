@@ -128,7 +128,11 @@ export function FolderView({
           onChange={(event) => setFilter(event.target.value)}
         />
       </Field>
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-md border md:h-72 md:flex-none">
+      {/* The rows are a well in the Dialog, keeping their border (Storyboard 14, ticket 356). */}
+      <div
+        data-slot="folder-rows"
+        className="min-h-0 flex-1 overflow-y-auto rounded-md border bg-shade-inset md:h-72 md:flex-none"
+      >
         {read && "error" in read ? (
           <Alert variant="destructive" role="alert" className="m-2 w-auto">
             <CircleAlert />
