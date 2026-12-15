@@ -65,15 +65,15 @@ their number.
 
 ### Step 4: back on the board, the chip at its new Stop
 
-| Part                | As built                                                      | As designed                                                                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes        | Same                                                                                                                                                                                                  |
-| First screen        | As designed (ticket 365)                                      | The chip **glides from the Stop it left to the one it is at** as the board comes back into view, once (§1.6 rule 4), the way a Move made on the board glides; the Stops' counts change with it (#365) |
-| Primary action      | None for this Intent: it is done                              | The moved chip, at its new Stop: it opens its sheet at Retro, whose default is now Retro's Route (Storyboard 9). The Intent is done; the chip is where the next one starts                            |
-| Actions beside it   | As step 1                                                     | As step 1                                                                                                                                                                                             |
-| Way back            | Up to Home                                                    | Same                                                                                                                                                                                                  |
-| Decoration          | The glide, by transform (FLIP), at the board's move timing    | The glide (`decor-glide` on the board's chips, as the Pipeline picture's dots do)                                                                                                                     |
-| Elevation and shade | The chip at `shadow-resting`, as at rest                      | The chip at `shadow-resting` as it glides; no lift, since nothing is under a mouse                                                                                                                    |
+| Part                | As built                                                   | As designed                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes     | Same                                                                                                                                                                                                  |
+| First screen        | As designed (ticket 365)                                   | The chip **glides from the Stop it left to the one it is at** as the board comes back into view, once (§1.6 rule 4), the way a Move made on the board glides; the Stops' counts change with it (#365) |
+| Primary action      | None for this Intent: it is done                           | The moved chip, at its new Stop: it opens its sheet at Retro, whose default is now Retro's Route (Storyboard 9). The Intent is done; the chip is where the next one starts                            |
+| Actions beside it   | As step 1                                                  | As step 1                                                                                                                                                                                             |
+| Way back            | Up to Home                                                 | Same                                                                                                                                                                                                  |
+| Decoration          | The glide, by transform (FLIP), at the board's move timing | The glide (`decor-glide` on the board's chips, as the Pipeline picture's dots do)                                                                                                                     |
+| Elevation and shade | The chip at `shadow-resting`, as at rest                   | The chip at `shadow-resting` as it glides; no lift, since nothing is under a mouse                                                                                                                    |
 
 ## The moves
 
@@ -115,11 +115,11 @@ Principle 12: a common job takes at most three.
 
 ## Gaps
 
-| Step | As built                                                                            | As designed                                          | Ticket     |
-| ---- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------- |
-| 1    | Nothing says a chip can be dragged                                                  | The Idea queue says it once                          | #176       |
-| 1    | Chips flat; a dragged chip on `shadow-lg`                                           | `shadow-resting`, `shadow-raised`, `shadow-dragged`  | #351, #283 |
-| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses         | #419       |
+| Step | As built                                                                            | As designed                                         | Ticket     |
+| ---- | ----------------------------------------------------------------------------------- | --------------------------------------------------- | ---------- |
+| 1    | Nothing says a chip can be dragged                                                  | The Idea queue says it once                         | #176       |
+| 1    | Chips flat; a dragged chip on `shadow-lg`                                           | `shadow-resting`, `shadow-raised`, `shadow-dragged` | #351, #283 |
+| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses        | #419       |
 
 ## The walk
 
