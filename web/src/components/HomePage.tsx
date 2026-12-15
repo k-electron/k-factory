@@ -23,6 +23,7 @@ import {
   useFirstDraw,
   usePresence,
 } from "../decoration";
+import { notAppliedByWorkspace } from "../githubStatus";
 import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
 import { motionToken, reducedMotion } from "../motion";
@@ -65,6 +66,8 @@ export function HomePage({ state }: { state: AppState }) {
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
   const needs = needsYouRows(state);
+  // And each Workspace's changes a sync didn't apply, which wait on the Owner too (ticket 364).
+  const notApplied = notAppliedByWorkspace(state.ideas);
   // What moved in each Workspace since this Device last showed it (ticket 350): counted on each
   // visit's first draw against the looks as Home found them, and held for the visit, so a line
   // never appears, grows or goes while the Owner watches (design language 1.6, rule 3). Home
@@ -192,6 +195,7 @@ export function HomePage({ state }: { state: AppState }) {
             <NeedsYouList
               state={state}
               rows={needs}
+              nothingElseNeedsYou={notApplied.size === 0}
               className={cn(firstDraw && "decor-rise")}
               style={stagger(0)}
             />
@@ -225,6 +229,7 @@ export function HomePage({ state }: { state: AppState }) {
                         </CardTitle>
                         <NeedsYouWords
                           needs={needsByWorkspace.get(workspace.id)}
+                          notApplied={notApplied.get(workspace.id)}
                           className="text-sm"
                         />
                         <CardDescription className="truncate font-mono text-xs">
