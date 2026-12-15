@@ -106,10 +106,23 @@ const SURFACES = [
   "--shade-raised",
 ];
 /**
- * Where words sit: pages, cards, Sheets and Dialogs, and since ticket 351 a band's ground (a
- * sheet's header, a Session's foot).
+ * Where words sit: pages, cards, Sheets and Dialogs, since ticket 351 a band's ground (a sheet's
+ * header, a Session's foot), and since ticket 624 the raised face of what floats (a sheet, a
+ * Dialog, a menu), where a failed action's words are drawn in danger red.
  */
-const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover", "--shade-band"];
+const TEXT_SURFACES = [
+  "--background",
+  "--card",
+  "--muted",
+  "--popover",
+  "--shade-band",
+  "--shade-raised",
+];
+/**
+ * Where a wash is drawn: every text surface but the raised face. In what floats, a wash stands on
+ * a band (the Idea sheet's header, Recover's), so grey words over it still read (ticket 624).
+ */
+const WASH_GROUNDS = TEXT_SURFACES.filter((surface) => surface !== "--shade-raised");
 
 describe("Flow and status colours in each Appearance", () => {
   it("every Flow token and status token has its own light and dark value", () => {
@@ -134,6 +147,9 @@ describe("Flow and status colours in each Appearance", () => {
       check([...FLOWS, ...MARKERS], SURFACES, 3);
       // The markers also colour words (a Waiting badge, a finished ticket), so they read as text.
       check([...MARKERS, "--foreground", "--muted-foreground"], TEXT_SURFACES, 4.5);
+      // A well holds typed words and quiet lines, never a status's words: a Prompt, New
+      // Workspace's folders, the Idea queue's hint (ticket 356).
+      check(["--foreground", "--muted-foreground"], ["--shade-inset"], 4.5);
       expect(belowBar).toEqual([]);
     });
   }
@@ -200,7 +216,7 @@ const WASH_STEP = 0.02;
 /** Text below 4.5:1 and markers below 3:1 over each Decor hue at `alpha` on each text surface. */
 function belowBarOverWash(scheme: Map<string, string>, alpha: number): string[] {
   const belowBar: string[] = [];
-  for (const surface of TEXT_SURFACES) {
+  for (const surface of WASH_GROUNDS) {
     for (const hue of DECOR) {
       const backdrop = blend(value(scheme, hue), value(scheme, surface), alpha);
       const check = (names: string[], least: number) => {

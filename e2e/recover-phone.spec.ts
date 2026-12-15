@@ -5,6 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { gitEnv } from "../src/server/git-env.ts";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
+import { groundOf, token } from "./elevation.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -202,6 +203,11 @@ for (const scheme of ["light", "dark"] as const) {
     await sheet.getByRole("button", { name: "Recover" }).click();
     await expect(sheet.getByRole("heading", { name: "Recover" })).toBeVisible();
     expect(await header.evaluate(wash)).toBe(details);
+    // The wash stands on a band, as the sheet's own header does, never on the raised face, where
+    // grey words over it would read under 4.5:1 in dark (ticket 624).
+    expect(await groundOf(header)).toBe(
+      await token(page, "background-color", "var(--shade-band)"),
+    );
   });
 }
 

@@ -53,7 +53,11 @@ export function RecoverPane({
   const [attempt, setAttempt] = useState(0);
   return (
     <>
-      <AppSheetHeader className="decor-wash flex-row items-center gap-2" style={wash}>
+      {/* The wash stands on a band, as the sheet's own header does (ticket 624). */}
+      <AppSheetHeader
+        className="decor-wash flex-row items-center gap-2 bg-shade-band"
+        style={wash}
+      >
         <Button
           variant="ghost"
           size="icon"
