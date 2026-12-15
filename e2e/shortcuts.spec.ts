@@ -39,7 +39,7 @@ test("N on Home opens the Waiting Session; there U goes up, V switches the view,
 
   // Out of the terminal, so the page has the keys.
   await page.getByRole("heading", { name: "Share sheet", level: 1 }).click();
-  const view = page.getByRole("group", { name: "View" });
+  const view = page.getByRole("radiogroup", { name: "View" });
   const reading = view.getByRole("radio", { name: "Reading" });
   const before = await reading.getAttribute("aria-checked");
   await page.keyboard.press("v");
