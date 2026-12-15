@@ -101,7 +101,11 @@ export function WorkspacePage({
           </>
         }
       />
-      <GithubStatusLine workspace={workspace} />
+      <GithubStatusLine
+        workspace={workspace}
+        ideas={state.ideas.filter((idea) => idea.workspaceId === workspace.id)}
+        board={board}
+      />
       {phone ? (
         <PageMain>
           <Pipeline
