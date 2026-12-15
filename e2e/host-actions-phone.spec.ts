@@ -178,7 +178,7 @@ test("creating a Workspace waits for the Host", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   // The picker opens beside the newest Workspace (ticket 7); the folder shown is the one picked.
   await pickFolder(dialog, "beta");
-  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  const create = dialog.getByRole("button", { name: "Create “beta”" });
   await expect(create).toBeEnabled();
   await loseTheHost(page);
   await expectWaiting(create, create.getByText(WAITS));
@@ -195,7 +195,7 @@ async function stageId(name: string): Promise<string> {
   return stage.id;
 }
 
-test("a Stage's editor waits for the Host: its moves, Remove, and its choices", async ({
+test("a Stage's editor waits for the Host: its Place, Remove, its choices and its Routes' moves", async ({
   page,
 }) => {
   await page.goto(`${h.base}/settings`);
@@ -205,12 +205,11 @@ test("a Stage's editor waits for the Host: its moves, Remove, and its choices", 
     .click();
   const editor = page.getByRole("dialog", { name: "Spec" });
   await expect(editor).toBeVisible();
-  const up = editor.getByRole("button", { name: "Move up" });
-  const down = editor.getByRole("button", { name: "Move down" });
+  const place = editor.getByRole("combobox", { name: "Place in the Pipeline" });
   const remove = editor.getByRole("button", { name: "Remove Stage" });
   const fresh = editor.getByRole("radio", { name: "Fresh" });
   const model = editor.getByRole("combobox", { name: "Model" });
-  for (const control of [up, down, remove, fresh, model])
+  for (const control of [place, remove, fresh, model])
     await expect(control).toBeEnabled();
 
   // A confirmation already open waits too.
@@ -226,9 +225,22 @@ test("a Stage's editor waits for the Host: its moves, Remove, and its choices", 
   await expectWaiting(confirm, confirm.getByText(WAITS));
   await page.getByRole("alertdialog").getByRole("button", { name: "Keep it" }).click();
 
-  // The moves and Remove say it in their own box.
-  for (const control of [up, down, remove])
+  // The Place and Remove say it in their own box.
+  for (const control of [place, remove])
     await expectWaiting(control, control.getByText(WAITS));
+  // A Route's More still opens, its moves and Remove off and described by the Routes' line.
+  await editor
+    .getByRole("list", { name: "Spec Routes" })
+    .getByRole("listitem")
+    .nth(1)
+    .getByRole("button", { name: /^More for Route / })
+    .click();
+  for (const name of ["Move up", "Move down", "Remove Route"]) {
+    const item = page.getByRole("menu").getByRole("menuitem", { name });
+    await expect(item).toBeDisabled();
+    await expect(item).toHaveAccessibleDescription(/waits for the Host/i);
+  }
+  await page.keyboard.press("Escape");
   // The Session policy says it at the end of its legend's row, and neither option can be chosen.
   const policy = editor.getByRole("group", { name: "Session policy" });
   await expectWaiting(fresh, policy.getByText(WAITS));
@@ -239,7 +251,7 @@ test("a Stage's editor waits for the Host: its moves, Remove, and its choices", 
 
   const comingBack = await shiftDuring(page, back);
   expect(comingBack).toBeLessThan(0.001);
-  for (const control of [up, down, remove, fresh, model]) {
+  for (const control of [place, remove, fresh, model]) {
     await expect(control).toBeEnabled();
     await expect(control).not.toHaveAccessibleDescription(/waits for the Host/i);
   }

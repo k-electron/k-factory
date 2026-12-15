@@ -17,7 +17,8 @@ import { Store } from "./store.ts";
 import { TerminalSockets } from "./terminal.ts";
 import { TmuxDriver } from "./tmux.ts";
 import { TranscriptWatches } from "./transcript-watch.ts";
-import { readLastUpdate, runningCommit } from "./version.ts";
+import type { Updater } from "./updater.ts";
+import { readLastUpdate, readUpdating, runningCommit } from "./version.ts";
 
 export interface RunningServer {
   port: number;
@@ -36,7 +37,12 @@ const STOP_WAIT_MS = 70_000;
 
 export async function startServer(
   config: InstanceConfig,
-  options: { sessionPollMs?: number; heartbeatMs?: number } = {},
+  options: {
+    sessionPollMs?: number;
+    heartbeatMs?: number;
+    /** Starts an update run now (ticket 390); none where the Host has no update to start. */
+    updater?: Updater;
+  } = {},
 ): Promise<RunningServer> {
   const store = new Store(config.dataDir);
   const tmux = new TmuxDriver(config.tmuxSocket);
@@ -76,7 +82,13 @@ export async function startServer(
     issues,
     changes,
     webDir: config.webDir,
-    version: () => ({ running, lastUpdate: readLastUpdate(config.dataDir) }),
+    version: () => ({
+      running,
+      lastUpdate: readLastUpdate(config.dataDir),
+      updating: readUpdating(config.dataDir),
+      canUpdate: options.updater !== undefined,
+    }),
+    updater: options.updater,
     transcripts,
     heartbeatMs: options.heartbeatMs,
     claudeConfigDir: config.claudeConfigDir,

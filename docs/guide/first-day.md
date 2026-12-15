@@ -19,14 +19,16 @@ under their cards.
 
 A Workspace is a project folder in your home folder on the Host, with its Ideas.
 
-<img alt="The New Workspace sheet on a phone: the folder picker's path reads Home, projects, gamma, the Name field says gamma, and Create Workspace is ready" src="../screenshots/new-workspace-light.png" width="300">
+<img alt="The New Workspace sheet on a phone: the folder picker's path reads Home, projects, gamma, the Name field says gamma, Create “gamma” is ready, and a line under it says gamma isn't a git repo" src="../screenshots/new-workspace-light.png" width="300">
 
 1. The **New Workspace** sheet opens at your home folder. Tap a folder to go into it; the one
-   shown at the end of the path is the one picked. **Filter** narrows a long list, and a
-   folder that is already a Workspace says so.
+   shown at the end of the path is the one picked. **Filter** narrows a long list, a folder
+   that is a git repo has the branching folder icon, and a folder that is already a Workspace
+   says so.
 2. **Name** fills in with the folder's name. Change it if you like.
-3. Tap **Create Workspace**. Its board opens. The phone's Back from it comes Home; Back while
-   the sheet is open closes it.
+3. Tap **Create**, which names the Workspace it makes, such as **Create “gamma”**. A folder
+   that isn't a git repo can still be one, and a line under Create says so: Issues need a repo.
+   Its board opens. The phone's Back from it comes Home; Back while the sheet is open closes it.
 
 ## Set up Matt Pocock's skills
 

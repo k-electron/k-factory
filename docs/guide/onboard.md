@@ -6,7 +6,7 @@ tied to one project.
 
 ## Make it a Workspace
 
-1. On Home, tap **New Workspace**, pick the repo's folder and tap **Create Workspace** (see
+1. On Home, tap **New Workspace**, pick the repo's folder and tap **Create** (see
    [first day](first-day.md#add-a-workspace)).
 2. If the repo has no GitHub remote yet, the Workspace works on the Host alone until it has
    one: Skills setup's first question wires it up.
