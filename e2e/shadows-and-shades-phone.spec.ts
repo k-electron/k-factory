@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { groundOf, shadowed, shadowOf, token } from "./elevation.ts";
 import { openGrillSession } from "./session.ts";
 import { untilSheetRests } from "./sheet.ts";
 
@@ -22,58 +23,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** A token's value as the page computes it, through a probe that wears it. */
-const token = (page: Page, property: "box-shadow" | "background-color", value: string) =>
-  page.evaluate(
-    ([property, value]) => {
-      const probe = document.createElement("div");
-      probe.style.setProperty(property, value);
-      document.body.append(probe);
-      const computed = getComputedStyle(probe).getPropertyValue(property);
-      probe.remove();
-      return computed;
-    },
-    [property, value] as const,
-  );
-/**
- * An element's shadow, less the transparent layers Tailwind keeps for its rings: what it casts.
- */
-const shadowOf = (locator: Locator) =>
-  locator.evaluate((element) =>
-    getComputedStyle(element)
-      .boxShadow.split(/,(?![^(]*\))/)
-      .map((part) => part.trim())
-      .filter((part) => !part.startsWith("rgba(0, 0, 0, 0)"))
-      .join(", "),
-  );
-const groundOf = (locator: Locator) =>
-  locator.evaluate((element) => getComputedStyle(element).backgroundColor);
-
-/**
- * Each drawn element that casts a shadow, by what it is, rings left out: a focus ring is a
- * box-shadow with no offset and no blur, and marks focus, not a level.
- */
-const shadowed = (page: Page) =>
-  page.evaluate(() => {
-    const ringOnly = (shadow: string) =>
-      shadow
-        .split(/,(?![^(]*\))/)
-        .every((part) => /\b0px 0px 0px\b/.test(part) || /rgba\(0, 0, 0, 0\)/.test(part));
-    return [...document.querySelectorAll<HTMLElement>("body *")]
-      .filter((element) => element.getClientRects().length > 0)
-      .filter((element) => {
-        const shadow = getComputedStyle(element).boxShadow;
-        return shadow !== "none" && !ringOnly(shadow);
-      })
-      .map(
-        (element) =>
-          (element.getAttribute("data-glide")?.startsWith("idea:") ? "chip" : null) ??
-          element.getAttribute("data-slot") ??
-          element.getAttribute("aria-label") ??
-          element.tagName.toLowerCase(),
-      );
-  });
 
 for (const scheme of ["light", "dark"] as const) {
   test(`in ${scheme}, Home's cards and the board's chips rest, the sheet floats, a Session's foot is a band`, async ({
