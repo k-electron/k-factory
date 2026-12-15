@@ -1,6 +1,8 @@
 /**
- * The Storyboard index check (ticket 284, ADR 0048): `docs/storyboards/README.md`, the
- * Storyboard files beside it and their walks in `e2e/` hold to one another.
+ * The Storyboard index check (tickets 284 and 293, ADR 0048): `docs/storyboards/README.md`, the
+ * Storyboard files beside it and their walks in `e2e/` hold to one another. It is strict: a
+ * built Intent has its Storyboard written and walked, and only a future Storyboard, under its
+ * own heading in the index, goes unwalked; once it is walked it is built and moves up.
  */
 export interface StoryboardSet {
   /** The index, `docs/storyboards/README.md`. */
@@ -9,8 +11,6 @@ export interface StoryboardSet {
   files: string[];
   /** The file names in `e2e/`; only `storyboard-NN-slug.spec.ts` ones are walks. */
   walks: string[];
-  /** Built Intents whose walk waits for the ticket given, by Intent number. */
-  walksToCome: Record<number, number>;
 }
 
 const STORYBOARD_FILE = /^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
@@ -47,6 +47,12 @@ export function storyboardMisfits(set: StoryboardSet): string[] {
       misfits.push(
         `Intent ${row.intent}'s row links ${row.file}, not ${String(row.intent).padStart(2, "0")}-<slug>.md`,
       );
+    else if (!set.files.includes(row.file))
+      misfits.push(
+        row.future
+          ? `Intent ${row.intent} is a future Storyboard but isn't written: docs/storyboards/${row.file}`
+          : `Intent ${row.intent} is built but its Storyboard isn't written: docs/storyboards/${row.file}`,
+      );
   }
   const walks = new Set(set.walks.filter((name) => WALK.test(name)));
   for (const file of set.files) {
@@ -56,8 +62,11 @@ export function storyboardMisfits(set: StoryboardSet): string[] {
       continue;
     }
     const walk = walkOf(file);
-    if (!row.future && !walks.has(walk) && !(row.intent in set.walksToCome))
-      misfits.push(`${file} has no walk: e2e/${walk}`);
+    if (row.future && walks.has(walk))
+      misfits.push(
+        `${file} is walked, so it is built: move its row from Future Storyboards to Intents`,
+      );
+    if (!row.future && !walks.has(walk)) misfits.push(`${file} has no walk: e2e/${walk}`);
   }
   for (const walk of walks) {
     const file = `${walk.match(WALK)?.[1]}.md`;

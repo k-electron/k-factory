@@ -60,7 +60,8 @@ const TYPING_KEYS: Key[] = [
 /** Pressing a key must not take focus from the terminal, or the on-screen keyboard closes. */
 const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
-const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t p-1";
+/** A key row, part of the Session's foot band (ticket 351). */
+const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t bg-shade-band p-1";
 // The keys share the row's width, so it fits a 390 px phone whole (ticket 262); 44 px tall on a
 // coarse pointer.
 const KEY_BUTTON_CLASS = "min-w-0 flex-1 px-0 pointer-coarse:h-11";
