@@ -72,7 +72,7 @@ describe("browsing the Host's folders", () => {
     expect(status).toBe(200);
     expect(body.path).toBe(join(h.root, "projects"));
     expect(body.parent).toBe(h.root);
-    expect(body.folders).toEqual([{ name: "alpha", path: h.project }]);
+    expect(body.folders).toEqual([{ name: "alpha", path: h.project, repo: false }]);
   });
 
   test("each folder says whether it is a git repo, as does the folder listed (ticket 261)", async () => {
@@ -125,7 +125,11 @@ describe("browsing the Host's folders", () => {
 
     const { body } = await list();
 
-    expect(body.folders).toContainEqual({ name: "shortcut", path: h.project });
+    expect(body.folders).toContainEqual({
+      name: "shortcut",
+      path: h.project,
+      repo: false,
+    });
   });
 
   test("a folder that isn't there says so", async () => {
