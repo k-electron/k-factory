@@ -119,7 +119,7 @@ unchanged, under the Dialog.
 | Failed      | The add fails: a Callout under the field says why (§3.10), the words stay in the field and Add Idea tries again                                                                                                                                          |
 | Offline     | The Host lost: the Dialog still opens and keeps the words as a draft; Add Idea is off, saying "Waits for the Host" (ADR 0041). Once the Host answers, the Owner taps Add Idea: an add isn't held and sent by itself, since it creates (as Storyboard 10) |
 | Waiting     | A Session Waiting while the Dialog is up: the Dialog doesn't hide it; once it closes, the Waiting mark shows where it was (Storyboards 1 and 3)                                                                                                          |
-| Wide screen | The Dialog centred at a phone's width, not stretched; a key opens it from anywhere, one more in ticket 186's list of keys                                                                                                                                |
+| Wide screen | The Dialog centred at a phone's width, not stretched; on a fine pointer, C opens it from Home or a Session (#186)                                                                                                                                        |
 
 ## Gaps
 
