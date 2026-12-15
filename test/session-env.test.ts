@@ -6,9 +6,10 @@
  * Claude Code's Bash tool does.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { envHook } from "../src/server/claude-launch.ts";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
@@ -94,4 +95,36 @@ test("a tmux server an older Host started, with its K_FACTORY_ settings, hands n
   );
   const env = await commandEnv(await openSession());
   expect(hostOwn(env)).toEqual([]);
+});
+
+test("a command Claude runs finds nothing of k-factory's own checkout on its PATH (ticket 618)", async () => {
+  const checkout = resolve(".");
+  const env = await commandEnv(await openSession());
+  const path = (env.get("PATH") ?? "").split(":");
+  expect(
+    path.filter((dir) => dir === checkout || dir.startsWith(`${checkout}/`)),
+  ).toEqual([]);
+  // The rest of the PATH is kept, so the system's own programs are still found.
+  expect(path).toContain("/usr/bin");
+});
+
+test("a checkout under a folder with a space or a quote in its name is left out whole (ticket 618)", () => {
+  // The installed Host's checkout is under "Application Support".
+  const checkout = join(h.root, "Application Support", "it's k-factory");
+  const file = join(h.root, "claude-env");
+  writeFileSync(file, "");
+  const path = [
+    join(checkout, ".runtime", "bin"),
+    "/usr/bin",
+    `${checkout}-other/bin`,
+    join(checkout, "node_modules", ".bin"),
+    "/bin",
+  ].join(":");
+  execFileSync("/bin/sh", ["-c", envHook(checkout)], {
+    env: { PATH: path, CLAUDE_ENV_FILE: file },
+  });
+  const after = execFileSync("/bin/sh", ["-c", `. "${file}"; printf '%s' "$PATH"`], {
+    encoding: "utf8",
+  });
+  expect(after.split(":")).toEqual(["/usr/bin", `${checkout}-other/bin`, "/bin"]);
 });
