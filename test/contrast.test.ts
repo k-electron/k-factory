@@ -105,8 +105,11 @@ const SURFACES = [
   "--shade-band",
   "--shade-raised",
 ];
-/** Where words sit: pages, cards, Sheets and Dialogs. */
-const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover"];
+/**
+ * Where words sit: pages, cards, Sheets and Dialogs, and since ticket 351 a band's ground (a
+ * sheet's header, a Session's foot).
+ */
+const TEXT_SURFACES = ["--background", "--card", "--muted", "--popover", "--shade-band"];
 
 describe("Flow and status colours in each Appearance", () => {
   it("every Flow token and status token has its own light and dark value", () => {
