@@ -210,7 +210,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
    causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.
 4. **Lists glide.** An item fades in or out, and every item that moved, neighbours included, slides
-   from where it was (FLIP, by transform).
+   from where it was (FLIP, by transform). The board remembers where it last drew each chip, so
+   a Move made from a sheet that lands in a Session glides too, once, when the Owner comes back
+   and the board is in view (ticket 365).
 5. **Pages and views cross over.** A page change, a view change (Reading view and Terminal view)
    and a Move that opens a Session run as one View Transition: Forward slides one way, Back the
    other, and a shared element (the TopBar, the Idea's chip and the Session's title) stays put.
