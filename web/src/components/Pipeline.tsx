@@ -351,6 +351,7 @@ export function Pipeline({
         onOpenIdea={place.openInPlace}
         recovering={place.recovering}
         onRecover={place.recover}
+        framed={place.framed}
       />
     </FinishConfirmation>
   );

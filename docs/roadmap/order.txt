@@ -15,25 +15,26 @@
 #624  007  bug  next  In dark, danger words and grey words under a wash fall below 4.5:1 on a raised face
 #169  008  spec  next  Spec: today's UI follows the UX philosophy and design language
 #1  009  prd  next  PRD: k-factory, the software factory interface
-#600  010  direct  next  Close Session carries the Idea's title to its sheet in one Back View Transition
 
 # --- Later: WebKit bugs and flakes ---
-#632  011  bug  later  On an iPhone's shorter first screen, Add decision falls below it, and Storyboard 14's gap note no longer holds
-#602  012  flake  later  An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries
-#608  013  flake  later  The macOS Host job on main is sometimes cancelled after 15 minutes without a runner
-#590  014  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#512  015  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
-#509  016  bug  later  A Design language section's address lands short of it in WebKit
-#510  017  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
-#519  018  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
-#521  019  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
-#520  020  flake  later  The motion recorder can miss a short fade in WebKit
-#536  021  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#552  022  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#553  023  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
-#559  024  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
-#560  025  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#565  026  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
+#632  010  bug  later  On an iPhone's shorter first screen, Add decision falls below it, and Storyboard 14's gap note no longer holds
+#639  011  bug  later  In WebKit, Go to latest stands 7 px over the note above the field, not 12 px clear of it
+#640  012  flake  later  Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide
+#602  013  flake  later  An e2e shard is cancelled when Ubuntu's apt mirror is slow while installing the browsers' libraries
+#608  014  flake  later  The macOS Host job on main is sometimes cancelled after 15 minutes without a runner
+#590  015  flake  later  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#512  016  flake  later  A failed Workspace override's Callout wasn't found once on GitHub CI
+#509  017  bug  later  A Design language section's address lands short of it in WebKit
+#510  018  bug  later  The plan meter's ticks read under 3:1 in WebKit on an iPhone
+#519  019  bug  later  In WebKit, what the Owner reads in the Reading view moves 2 px as a turn lands
+#521  020  bug  later  In WebKit, a refresh from the Host can fade a Home card in again
+#520  021  flake  later  The motion recorder can miss a short fade in WebKit
+#536  022  flake  later  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#552  023  flake  later  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
+#553  024  flake  later  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
+#559  025  flake  later  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
+#560  026  flake  later  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#565  027  chore  later  Make the iPhone (WebKit) run blocking again once its flakes are fixed
 
 # --- Parked ---
-#10  027  grill  parked  Per-Workspace Stages and prompts
+#10  028  grill  parked  Per-Workspace Stages and prompts
