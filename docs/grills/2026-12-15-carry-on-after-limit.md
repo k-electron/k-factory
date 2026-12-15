@@ -60,6 +60,12 @@ Prompt unsent), ADR 0035 (the Compose field), ADR 0059 (live means Working), tic
 13. **When does it check?** Each time the poll reads the Sessions, every 3 seconds, so a reset is
     answered within a few seconds and needs no timer of its own.
 
+## Found in review
+
+- A Move onto a Continue Stage types its Prompt into the running Session, unsent (ADR 0006). A
+  Session a Move carried on after its stop would have had that Prompt sent with the message. It
+  is left alone now: a Move is the Owner taking the Session back.
+
 ## Not changed
 
 - Carry on, Continue and Fresh. A Stage's Prompt is still never sent (ADR 0006).
