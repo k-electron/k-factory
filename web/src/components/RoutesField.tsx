@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Ellipsis, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowUp, Ellipsis, GripVertical, Plus, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,9 +21,16 @@ import type { useFailureAt } from "../action";
 import { api, type Route, type Stage } from "../api";
 import { swallowNextClick } from "../menuClick";
 import { swapped } from "../order";
-import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
+import {
+  DONE,
+  placeLabel,
+  routeTargetOf,
+  routeTargetValue,
+  unnamedRouteLabel,
+} from "../place";
 import { Callout } from "./Callout";
 import { HostButton, HostSelectTrigger, useHostWait, WaitingAtLabel } from "./HostWait";
+import { ReorderList } from "./ReorderList";
 import { useSavedText } from "./SavedTextField";
 
 /** What every part of a Stage's Routes field needs: the Stage, all Stages, and the card's saves. */
@@ -36,7 +43,8 @@ interface RoutesContext {
 
 /**
  * A Stage's Routes in Settings (#64): each one's name and where it goes, saved as it changes,
- * and its More, which moves it up or down or removes it (ticket 264); and a row that adds one. A refusal shows at the control used.
+ * its handle, which drags it to another place, and its More, which moves it up or down or
+ * removes it (ticket 264); and a row that adds one. A refusal shows at the control used.
  */
 export function RoutesField({ stage, stages, saves }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
@@ -51,22 +59,45 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
       <FieldDescription>
         The Moves an Idea here offers first. Every Stage can still be picked.
       </FieldDescription>
-      {/* The editor glides these (ticket 192): a Route moved slides, one added or removed fades. */}
-      <ol className="grid gap-3" aria-label={`${stage.name} Routes`} data-glide="routes">
-        {stage.routes.map((route, index) => (
-          <li key={route.id} data-glide={`route:${route.id}`}>
+      {/* The editor glides these (ticket 192): a Route moved slides, one added or removed fades.
+          Each is dragged by its handle to another place (ticket 264). */}
+      <ReorderList
+        items={stage.routes.map((route) => ({
+          id: route.id,
+          name: route.name || unnamedRouteLabel(stages, route.toStageId),
+          route,
+        }))}
+        label={`${stage.name} Routes`}
+        noun="Route"
+        listGlide="routes"
+        className="grid gap-3"
+        glide={({ id }) => `route:${id}`}
+        save={(next) => api.reorderRoutes(stage.id, next)}
+        row={({ route }, handle) => {
+          const index = order.indexOf(route.id);
+          return (
             <RouteRow
               route={route}
               stage={stage}
               stages={stages}
               saves={saves}
+              handle={handle}
               waitingLine={host.describedBy}
               upOrder={swapped(order, index, -1)}
               downOrder={swapped(order, index, 1)}
             />
-          </li>
-        ))}
-      </ol>
+          );
+        }}
+        lifted={({ name, route }) => (
+          <div className="flex items-center gap-2 px-3 py-2.5 text-sm">
+            <GripVertical className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 truncate">{name}</span>
+            <span className="shrink-0 text-muted-foreground">
+              → {route.toStageId === null ? "Done" : placeLabel(stages, route.toStageId)}
+            </span>
+          </div>
+        )}
+      />
       <div data-glide="new-route">
         <NewRoute stage={stage} stages={stages} saves={saves} />
       </div>
@@ -97,9 +128,12 @@ function RouteRow({
   saves,
   upOrder,
   downOrder,
+  handle,
   waitingLine,
 }: RoutesContext & {
   route: Route;
+  /** The handle that drags it to another place (ticket 264). */
+  handle: ReactNode;
   /** The id of the Routes row's line while its name's save waits for the Host. */
   waitingLine: string | undefined;
   /** The Stage's Route order with this one a place higher; undefined for the first. */
@@ -119,7 +153,8 @@ function RouteRow({
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-1 gap-y-2">
+      {handle}
       <Callout error={error}>
         <Input
           {...name}
@@ -149,7 +184,7 @@ function RouteRow({
         }
       >
         <Callout error={going.error}>
-          <HostSelectTrigger aria-label="Goes to" className="w-full">
+          <HostSelectTrigger aria-label="Goes to" className="col-start-2 w-full">
             <SelectValue />
           </HostSelectTrigger>
         </Callout>

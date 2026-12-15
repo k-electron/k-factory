@@ -30,6 +30,15 @@ const stageHandle = (page: Page, name: string) =>
   stageList(page).getByRole("button", { name: `Drag ${name}`, exact: true });
 
 /**
+ * Settings has drawn: its sections' rise on the first draw is over, so the rows are where they
+ * rest before a finger lands on one.
+ */
+async function drawn(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.waitForTimeout(300);
+}
+
+/**
  * A finger held on `from` long enough to lift it, then moved in small steps until it is over
  * `to`'s centre as it was when the finger went down, and lifted there.
  */
@@ -53,19 +62,23 @@ async function holdAndDrag(page: Page, from: Locator, to: Locator) {
   await touch("touchEnd", a.x, b.y);
 }
 
-test("dragging the 12th Stage onto the 5th place moves it there in one gesture, and saves the order", async ({
+test("dragging the 10th Stage onto the 5th place moves it there in one gesture, and saves the order", async ({
   page,
 }) => {
   const { stages } = await h.state();
-  const moved = stages[11];
+  const moved = stages[9];
   const fifth = stages[4];
-  if (!moved || !fifth) throw new Error("The Pipeline has fewer than 12 Stages");
+  if (!moved || !fifth) throw new Error("The Pipeline has fewer than 10 Stages");
   await page.goto(`${h.base}/settings?tab=pipeline`);
-  // Both rows in view: the list's fifth row near the top of the screen.
-  await stageHandle(page, fifth.name).evaluate((handle) =>
-    handle.scrollIntoView({ block: "start" }),
+  // Both rows in view and clear of the screen's edges, where a held row scrolls the list.
+  const middle = stages[7];
+  if (!middle) throw new Error("The Pipeline has fewer than 10 Stages");
+  await stageHandle(page, middle.name).evaluate((handle) =>
+    handle.scrollIntoView({ block: "center" }),
   );
+  await expect(stageHandle(page, fifth.name)).toBeInViewport();
   await expect(stageHandle(page, moved.name)).toBeInViewport();
+  await drawn(page);
 
   const shift = await shiftDuring(page, () =>
     holdAndDrag(page, stageHandle(page, moved.name), stageHandle(page, fifth.name)),
@@ -103,6 +116,7 @@ test("a Stage let go where it started stays, and nothing is saved", async ({ pag
   });
   await page.goto(`${h.base}/settings?tab=pipeline`);
   const handle = stageHandle(page, third.name);
+  await drawn(page);
   await holdAndDrag(page, handle, handle);
   await page.waitForTimeout(500);
   expect(saves).toBe(0);
