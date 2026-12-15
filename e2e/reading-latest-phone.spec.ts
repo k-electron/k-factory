@@ -388,7 +388,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
   await view(page, "Reading").click();
   const note = compose(page).getByText(
-    "What you typed in the Terminal view will join this message.",
+    "What you typed in the Terminal joins this message.",
   );
   await expect(note).toBeVisible();
   await pause(400);
@@ -421,9 +421,11 @@ test("on a 360 px phone the note over the field keeps to one line, and Go to lat
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
   await view(page, "Reading").click();
-  const note = compose(page).locator("p").filter({ hasText: "join this message" });
+  const note = compose(page).locator("p").filter({ hasText: "this message" });
   await expect(note).toBeVisible();
   expect(await lines(note)).toBe(1);
+  // The conversation has drawn to its end before the swipe up, else following it undoes the swipe.
+  await expect(question(page, 45)).toBeInViewport();
 
   await scrollAboveEnd(page, 1);
   await expect(goToLatest(page)).toBeVisible();
