@@ -31,6 +31,7 @@ function held(over: Partial<HeldSession> = {}): HeldSession {
     exit: null,
     conversationNotFound: false,
     nudges: 4,
+    compactions: 0,
     context: null,
     plan: null,
     limitedAt: NOW - 3_600_000,

@@ -12,12 +12,12 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Field, FieldLabel } from "@/components/ui/field";
-import type { Flow, Stage } from "../../../src/shared/api.ts";
+import type { Flow, Session, Stage } from "../../../src/shared/api.ts";
 import type { useFailureAt } from "../action";
 import type { Idea } from "../api";
-import { type MoveOffer, moveIdeaTo } from "../move";
+import { compactsFirst, type MoveOffer, moveIdeaTo } from "../move";
 import { type MoveToGroup, type MoveToItem, moveToGroups } from "../moveTo";
-import { pickerValueOf } from "../place";
+import { pickerValueOf, toStageId } from "../place";
 import { Callout } from "./Callout";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { FlowDot } from "./FlowDot";
@@ -35,7 +35,7 @@ export function MoveTo({
   stages,
   flows,
   routes,
-  continues,
+  continuedAt,
   moving,
   disabled,
 }: {
@@ -44,8 +44,11 @@ export function MoveTo({
   flows: Flow[];
   /** The Stage's Routes that don't show as Buttons. */
   routes: readonly MoveOffer[];
-  /** Whether a Move onto the Stage would carry on a running Session. */
-  continues: (stageId: string) => boolean;
+  /**
+   * The running Session a Move onto the Stage would carry on, if any: its fill decides whether
+   * the Move compacts it first (ticket 658).
+   */
+  continuedAt: (stageId: string) => Session | undefined;
   /** The sheet's Moves, so one runs at a time and each failure shows at its own control. */
   moving: ReturnType<typeof useFailureAt>;
   disabled: boolean;
@@ -61,16 +64,24 @@ export function MoveTo({
       targetLabel: route.targetLabel,
       toStageId: route.toStageId ?? null,
     })),
-    continues,
+    continues: (stageId) => continuedAt(stageId) !== undefined,
+    compacts: (stageId) => compactsFirst(continuedAt(stageId)),
   });
   const here = pickerValueOf(idea);
   const current = groups
     .flatMap((group) => group.items)
     .find((item) => item.kind === "place" && item.value === here);
-  const take = (item: MoveToItem) =>
-    item.kind === "route"
-      ? routes.find((route) => route.key === item.value)?.take()
-      : moveIdeaTo(idea, item.value, confirmFinish);
+  const take = (item: MoveToItem) => {
+    if (item.kind === "route") {
+      const route = routes.find((each) => each.key === item.value);
+      const to = route?.toStageId;
+      return route?.take({ compactFirst: to ? compactsFirst(continuedAt(to)) : false });
+    }
+    const to = toStageId(item.value);
+    return moveIdeaTo(idea, item.value, confirmFinish, {
+      compactFirst: to ? compactsFirst(continuedAt(to)) : false,
+    });
+  };
   return (
     <Field>
       <FieldLabel htmlFor={id}>Move to</FieldLabel>

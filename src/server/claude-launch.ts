@@ -6,6 +6,7 @@ import {
 } from "../shared/launch-options.ts";
 import { type OwnerStatusLine, statusLineSetting } from "./status-line.ts";
 import {
+  COMPACTIONS_OPTION,
   CONVERSATION_OPTION,
   EXIT_OPTION,
   FELL_BACK_OPTION,
@@ -196,6 +197,16 @@ const NUDGE_HOOK = silentHook(
   `[ -n "$TMUX_PANE" ] && tmux set-option -p -t "$TMUX_PANE" -F ${NUDGES_OPTION} '#{e|+:0#{${NUDGES_OPTION}},1}';`,
 );
 
+/**
+ * Counts each compaction Claude Code finishes in its pane (ticket 658): `SessionStart` fires
+ * with its source `compact` after auto or manual compaction, and a Move that compacts first
+ * types its Prompt once the count has moved.
+ */
+const COMPACTION_HOOK = silentHook(
+  "input=$(tr -d '\\n');",
+  `if printf '%s' "$input" | grep -Eq '${ON_COMPACTION}' && [ -n "$TMUX_PANE" ]; then tmux set-option -p -t "$TMUX_PANE" -F ${COMPACTIONS_OPTION} '#{e|+:0#{${COMPACTIONS_OPTION}},1}'; fi;`,
+);
+
 /** The events that nudge: a message sent, and a turn answered. */
 const NUDGE_EVENTS = ["UserPromptSubmit", "Stop"];
 
@@ -225,6 +236,7 @@ function hooks(): Record<string, HookGroup[]> {
           { type: "command", command: CONVERSATION_HOOK },
           { type: "command", command: envHook(CHECKOUT) },
           { type: "command", command: READY_HOOK },
+          { type: "command", command: COMPACTION_HOOK },
         ],
       },
     ],

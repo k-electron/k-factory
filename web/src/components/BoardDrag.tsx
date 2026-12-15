@@ -87,11 +87,14 @@ export function BoardDrag({
   stages,
   lines,
   chipFlow,
+  compactsAt,
   children,
 }: {
   ideas: Idea[];
   stages: Stage[];
   lines: Map<string, BoardLine>;
+  /** Whether a Move of the Idea onto the Stage compacts its conversation first (ticket 658). */
+  compactsAt: (idea: Idea, stageId: string | null) => boolean;
   /** The line a chip shows, as IdeaChip takes it. */
   chipFlow: (idea: Idea) => BoardLine | null;
   children: (reach: (target: DropTarget) => Reach) => ReactNode;
@@ -190,7 +193,13 @@ export function BoardDrag({
     setOver(undefined);
     setFailed(undefined);
     const spot = park(idea, false);
-    takeDrop(idea, drop, confirmFinish).then(
+    const to =
+      drop.kind === "route"
+        ? drop.route.toStageId
+        : drop.kind === "move"
+          ? drop.to
+          : null;
+    takeDrop(idea, drop, confirmFinish, { compactFirst: compactsAt(idea, to) }).then(
       () => setTimeout(() => unpark(spot), LANDING_MS),
       (failure: unknown) => {
         unpark(spot);
