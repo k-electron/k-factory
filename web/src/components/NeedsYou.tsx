@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { type CSSProperties, Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,22 +23,42 @@ import {
 } from "../attention";
 import { pressHandlers } from "../decoration";
 import { sessionLabel } from "../ending";
+import { notAppliedCountWords } from "../githubStatus";
 import { FlowDot } from "./FlowDot";
 
 /**
  * What needs the Owner somewhere, rolled up from its Sessions (ticket 452, principle 17): each
  * count with its icon and its words, "1 Waiting · 1 Bell", in the Attention colour, never the
- * colour or the number alone (design language 1.1, 3.2). Nothing when nothing needs the Owner.
- * A mark: it takes no motion (3.12, principle 18).
+ * colour or the number alone (design language 1.1, 3.2). On Home's card, also the changes a
+ * sync didn't apply, "A change wasn't applied", which wait on the Owner too (ticket 364). Nothing
+ * when nothing needs the Owner. A mark: it takes no motion (3.12, principle 18).
  */
 export function NeedsYouWords({
   needs,
+  notApplied = 0,
   className,
 }: {
   needs: NeedsYou | undefined;
+  /** How many changes a sync didn't apply. */
+  notApplied?: number;
   className?: string;
 }) {
-  const counts = needs ? needsYouCounts(needs) : [];
+  const counts = [
+    ...(needs ? needsYouCounts(needs) : []).map(({ kind, words }) => ({
+      kind,
+      words,
+      Icon: ATTENTION_ICONS[kind],
+    })),
+    ...(notApplied > 0
+      ? [
+          {
+            kind: "notApplied",
+            words: notAppliedCountWords(notApplied),
+            Icon: TriangleAlert,
+          },
+        ]
+      : []),
+  ];
   if (counts.length === 0) return null;
   return (
     <span
@@ -47,8 +68,7 @@ export function NeedsYouWords({
         className,
       )}
     >
-      {counts.map(({ kind, words }, index) => {
-        const Icon = ATTENTION_ICONS[kind];
+      {counts.map(({ kind, words, Icon }, index) => {
         return (
           <Fragment key={kind}>
             {index > 0 ? <span aria-hidden>·</span> : null}
@@ -75,15 +95,22 @@ export function NeedsYouWords({
 export function NeedsYouList({
   state,
   rows,
+  nothingElseNeedsYou = true,
   className,
   style,
 }: {
   state: AppState;
   rows: readonly NeedsYouRow[];
+  /**
+   * Whether nothing outside the rows needs the Owner either, such as a change a sync didn't
+   * apply, so that no rows can say "Nothing needs you." (ticket 364).
+   */
+  nothingElseNeedsYou?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   const heading = useId();
+  if (rows.length === 0 && !nothingElseNeedsYou) return null;
   if (rows.length === 0)
     return (
       <p className={cn("px-1 text-muted-foreground text-sm", className)} style={style}>
