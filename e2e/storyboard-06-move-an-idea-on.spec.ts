@@ -5,10 +5,9 @@ import { worldOf } from "./storyboard-world.ts";
 /**
  * The walk of Storyboard 6, Move an Idea on (`docs/storyboards/06-move-an-idea-on.md`), as
  * built: from the board, the chip at Review opens its sheet, whose first Route, `Merged →
- * Retro`, is its default. One tap to the verdict. The Route into the carried-on Session now and
- * then redraws the sheet before the page leaves it, a layout shift (gap 419, fixed in PR 420),
- * so the walk stops at the sheet until 419 is done; the way back's glide is held by
- * chip-glides-back-phone (ticket 365).
+ * Retro`, is its default. The Route carries the Session on into the Terminal view, its Prompt
+ * typed in: 2 taps, the sheet holding still as the page leaves it (#419, PR 420; #647). The way
+ * back's glide is held by chip-glides-back-phone (ticket 365).
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -24,7 +23,7 @@ walkStoryboard({
     await world.synced();
     await world.sessionOf(shortcuts);
   },
-  budget: 1,
+  budget: 2,
   steps: [
     {
       name: "The chip on the board",
@@ -36,6 +35,12 @@ walkStoryboard({
       name: "The Idea's sheet, its Moves",
       shows: { role: "heading", name: "Keyboard shortcuts", level: 2 },
       primary: { role: "button", name: "Merged → Retro" },
+    },
+    {
+      // In the Terminal view, where the Prompt is typed: the key row's Enter sends it.
+      name: "The Session at Retro",
+      shows: { role: "group", name: "Extra keys" },
+      primary: null,
     },
   ],
 });

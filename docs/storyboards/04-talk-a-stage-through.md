@@ -104,14 +104,12 @@ Owner leaves, and the Move lands where Storyboard 6 draws it.
 
 ## Gaps
 
-| Step  | As built                                                               | As designed                                                                 | Ticket |
-| ----- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------ |
-| 4→out | The sheet redraws for the new Stage as the Move leaves it (shift 0.35) | The sheet holds as the Owner pressed it until the page leaves (§1.6 rule 5) | #419   |
+None open.
 
 ## The walk
 
 `e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns and
-the way out to the sheet, at 6 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
+the way out into Spec's Session, at 7 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
 taps the Compose field, types a reply (typing is no tap) and Sends it (2); the stand-in then asks
 a question with options, answered by Answer in terminal, Enter on the recommended first option
 and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
@@ -119,7 +117,8 @@ step's one default action (Send, or Answer in terminal while Waiting) and pictur
 light and dark under the test output folder, never the repo. The key row fits a 390 px phone whole (ticket 262).
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
-the Session's Terminal view with Spec's Prompt: 2 taps) is walked as far as the sheet, whose first
-Route is its one default (1): the board crosses over with the sheet's header, the Session's title
-landing on it, and the sheet's sections draw once it has, so no frame blocks 100 ms (#422, #600). The Route joins the walk once the sheet holds still as
-the Move leaves it (#419).
+the Session's Terminal view with Spec's Prompt: 2 taps) is walked whole. Up lands on the sheet,
+whose first Route is its one default: the board crosses over with the sheet's header, the
+Session's title landing on it, and the sheet's sections draw once it has, so no frame blocks
+100 ms (#422, #600). The Route then lands in Spec's Session, the sheet holding still as the Move
+leaves it (#419, PR #420; walked since #647).
