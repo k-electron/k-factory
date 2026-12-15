@@ -641,7 +641,10 @@ Every list, page and panel specifies:
   as Close does, leaving nothing in history; a swipe that starts in content scrolled down
   scrolls it first. **The phone's Back gesture** is history Back.
 - **Keyboard** on a fine pointer: shortcuts for the frequent jobs, listed in Settings, always
-  with a visible control too.
+  with a visible control too, which names its key in `aria-keyshortcuts` (#186). A single letter
+  each: **U** Up, **N** the next Session that needs the Owner, **V** a Session's other view,
+  **C** the capture; Enter opens a focused chip. None acts while a field or the terminal has the
+  focus, while a dialog, sheet or menu is open, or with Ctrl, Cmd or Alt held.
 
 ### 3.7 Agent transparency (3, 7)
 
