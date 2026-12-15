@@ -1,6 +1,12 @@
 import { execFile } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { gitEnv } from "./git-env.ts";
 
@@ -78,7 +84,7 @@ export async function excludeWorktrees(folder: string): Promise<void> {
   const lines = existsSync(file) ? readFileSync(file, "utf8") : "";
   if (lines.split("\n").includes(EXCLUDED)) return;
   const separator = lines === "" || lines.endsWith("\n") ? "" : "\n";
-  await run("mkdir", ["-p", join(file, "..")]);
+  mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${separator}${EXCLUDED}\n`);
 }
 
