@@ -36,6 +36,7 @@ function held(over: Partial<HeldSession> = {}): HeldSession {
     plan: null,
     limitedAt: NOW - 3_600_000,
     limitedNudges: 4,
+    promptTyped: false,
     ...over,
   };
 }

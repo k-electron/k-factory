@@ -32,6 +32,7 @@ function held(
         plan: null,
         limitedAt: null,
         limitedNudges: null,
+        promptTyped: false,
       },
     ],
   ]);

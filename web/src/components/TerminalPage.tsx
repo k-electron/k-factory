@@ -396,6 +396,7 @@ export function TerminalPage({
               off={!running}
               waiting={waiting}
               lineStarted={lineStarted}
+              promptTyped={!!session?.promptTyped}
               onSent={() => {
                 setLineStarted(false);
                 // The Owner's message lands in view as the Transcript records it (ticket 235).
