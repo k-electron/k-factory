@@ -82,7 +82,13 @@ prompt, a question, or a plan to approve. That is **Waiting**.
   takes. A chip shows it too from 15%. Tap it for the tokens, the window, the reading's age and
   the Session's model. Once plan usage passes 75% it shows beside it on a Session's page, and on
   a phone both show short, as their icon and number, so the Idea's name keeps its room.
-- A Session stopped by the plan's rate limit says **Limited**, with when it resets.
+- A Session stopped by the plan's rate limit says **Limited**, with when it resets. Once the
+  limit resets, k-factory sends it "The plan's limit has reset. Carry on where you stopped.", and
+  its work goes on by itself; its row and History say **Carried on after the plan's limit**, with
+  the time. It does so once per stop, only for a Session nothing was sent to since the stop, and
+  never when the reset isn't known. Text you typed into its input and didn't send goes with the
+  message. Turn it off in Settings, under Plan usage
+  ([ADR 0062](../adr/0062-a-session-the-limit-stopped-carries-on-once-it-resets.md)).
 
 ## When the Host can't be reached
 
