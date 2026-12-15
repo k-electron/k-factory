@@ -5,7 +5,7 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { IssueSummary, PullRequest, Ticket } from "../shared/api.ts";
+import type { IssueSummary, PullChecks, PullRequest, Ticket } from "../shared/api.ts";
 import { issuesPage } from "../shared/issue-link.ts";
 import { type Label, STAGE_PREFIX } from "./stage-label.ts";
 import { subIssueKind } from "./wayfinder.ts";
@@ -425,6 +425,8 @@ export class GitHub {
     const pull = JSON.parse(read.body) as RestPull;
     // A pull request in another repo can mention the Issue; its number here is someone else's.
     if (pull.html_url !== chosen.pull_request.html_url) return { pull: null };
+    const checks = await this.readChecks(folder, pull.head.sha);
+    if ("error" in checks) return checks;
     const repoUrl = pull.head.repo?.html_url;
     return {
       pull: {
@@ -435,8 +437,32 @@ export class GitHub {
         branchUrl: repoUrl
           ? `${repoUrl}/tree/${pull.head.ref.split("/").map(encodeURIComponent).join("/")}`
           : pull.html_url,
+        checks: checks.rollUp,
       },
     };
+  }
+
+  /**
+   * The check runs on commit `sha`, rolled up (ticket 657); each page is read with the ETag of
+   * its last answer, as the pull request is.
+   */
+  private async readChecks(
+    folder: string,
+    sha: string,
+  ): Promise<{ rollUp: PullChecks | null } | GhError> {
+    const runs: RestCheckRun[] = [];
+    for (let page = 1; ; page++) {
+      const read = await this.cachedGet(
+        folder,
+        "read the pull request's checks",
+        `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=${PAGE}&page=${page}`,
+      );
+      if ("error" in read) return read;
+      const list = JSON.parse(read.body) as RestCheckRuns;
+      runs.push(...list.check_runs);
+      if (list.check_runs.length === 0 || runs.length >= list.total_count) break;
+    }
+    return { rollUp: rollUpChecks(runs) };
   }
 
   /** Labels the Issue `idea`, making the label first if the repo hasn't got it (#91). */
@@ -564,7 +590,45 @@ interface RestPull {
   html_url: string;
   state: "open" | "closed";
   merged: boolean;
-  head: { ref: string; repo: { html_url: string } | null };
+  head: { ref: string; sha: string; repo: { html_url: string } | null };
+}
+
+/** A page of GitHub's check runs on a commit (ticket 657). */
+interface RestCheckRuns {
+  total_count: number;
+  check_runs: RestCheckRun[];
+}
+
+interface RestCheckRun {
+  status: string;
+  /** Set once the run is completed. */
+  conclusion: string | null;
+}
+
+/** The conclusions GitHub counts as a check not succeeding; success, neutral and skipped pass. */
+const FAILED_CONCLUSIONS: ReadonlySet<string> = new Set([
+  "failure",
+  "timed_out",
+  "cancelled",
+  "action_required",
+  "startup_failure",
+]);
+
+/**
+ * Check runs rolled up (ticket 657): failing as soon as one has failed, with how many, so the
+ * Owner hears of it while others still run; else running while one hasn't completed; else
+ * passing. None at all is null.
+ */
+function rollUpChecks(runs: readonly RestCheckRun[]): PullChecks | null {
+  if (runs.length === 0) return null;
+  const failing = runs.filter(
+    (each) =>
+      each.status === "completed" && FAILED_CONCLUSIONS.has(each.conclusion ?? ""),
+  ).length;
+  if (failing > 0) return { state: "failing", failing };
+  if (runs.some((each) => each.status !== "completed"))
+    return { state: "running", failing: 0 };
+  return { state: "passing", failing: 0 };
 }
 
 /**
