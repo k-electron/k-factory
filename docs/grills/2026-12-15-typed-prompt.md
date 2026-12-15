@@ -10,9 +10,11 @@ and the Reading view's code on `main`. The calls the agent made are marked **(ca
 
 1. **How does k-factory know a Prompt still waits in Claude Code's input?** Claude Code's
    `UserPromptSubmit` hook adds one to the pane's nudge count each time a message is sent
-   (`@kf-nudges`, ticket 143). **(call)** When k-factory types text in unsent (a Stage's Prompt,
-   Carry on's words, or a Compose draft carried to the Terminal view), it notes the pane's nudge
-   count beside it, in a pane option of its own. The text waits while the count is unchanged. A
+   (`@kf-nudges`, ticket 143). **(call)** When k-factory types a Prompt in unsent (a Stage's
+   Prompt, or Carry on's words), it notes the pane's nudge count beside it, in a pane option of
+   its own. The Prompt waits while the count is unchanged. A Compose draft carried to the Terminal
+   view is the Owner's own text and isn't marked: "What you typed in the Terminal view will join
+   this message" already says so; carried while a Prompt waits, it goes under the Prompt. A
    pane option lives with the Session in tmux, so it outlives a restart of k-factory, as the other
    `@kf-` options do.
 2. **What if the Owner clears the input in the Terminal view?** k-factory can't see that; it
