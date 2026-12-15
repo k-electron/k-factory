@@ -144,7 +144,7 @@ function IssueRow({
       autoCapitalize="off"
       at={{ on: "idea", id: idea.id, field: "issue" }}
       saved={idea.issue}
-      onLeftUnchanged={() => setChanging(false)}
+      onLeftUnchanged={() => afterPress(() => setChanging(false))}
       notes={
         <>
           {idea.issueError && (
@@ -185,6 +185,31 @@ function IssueRow({
       ) : null}
     </ItemGroup>
   );
+}
+
+/** Whether a pointer is down on the page now. */
+let pressing = false;
+window.addEventListener("pointerdown", () => (pressing = true), true);
+for (const end of ["pointerup", "pointercancel"] as const)
+  window.addEventListener(end, () => (pressing = false), true);
+
+/**
+ * Runs `close` at once, or, when a press took the focus away, once that press is over: the
+ * field it closes shrinks On GitHub, and the rows under it would move out from under the press
+ * before its click landed. A timer after the release runs after that click.
+ */
+function afterPress(close: () => void): void {
+  if (!pressing) {
+    close();
+    return;
+  }
+  const released = () => {
+    window.removeEventListener("pointerup", released, true);
+    window.removeEventListener("pointercancel", released, true);
+    setTimeout(close, 0);
+  };
+  window.addEventListener("pointerup", released, true);
+  window.addEventListener("pointercancel", released, true);
 }
 
 /** One row: the whole row is the link, a 44 px row on a coarse pointer, opening a new tab. */
