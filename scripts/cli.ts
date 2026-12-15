@@ -1,6 +1,7 @@
 // The `k-factory` command (scripts/k-factory runs it with this checkout's own Node):
 //
-//   k-factory install [--dry-run] [--login <login>] [--https-port <n>] [--force]
+//   k-factory install [--dry-run] [--login <login>] [--https-port <n>]
+//                     [--preview-https-port <n>] [--force]
 //   k-factory update  []
 //   k-factory status
 //   k-factory uninstall [--purge]
@@ -8,13 +9,14 @@
 //
 // The checkout this runs from is the installed app (docs/setup.md): `install` builds it in
 // place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
-// on the tailnet with `tailscale serve`. Nothing else on the Mac changes (PRINCIPLES.md 10).
+// on the tailnet with `tailscale serve`, with its Preview beside it (ticket 654). Nothing else
+// on the Mac changes (PRINCIPLES.md 10).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { loadConfig } from "../src/server/config.ts";
+import { DEFAULT_PREVIEW_HTTPS_PORT, loadConfig } from "../src/server/config.ts";
 import { newestSnapshot, putBack, schemaOf } from "../src/server/snapshots.ts";
 import { markStep, recordUpdate, UPDATE_LOCK } from "../src/server/version.ts";
 import type { UpdateRecord } from "../src/shared/api.ts";
@@ -150,14 +152,35 @@ async function install(argv: string[]): Promise<void> {
       "dry-run": { type: "boolean", default: false },
       login: { type: "string" },
       "https-port": { type: "string", default: String(DEFAULT_HTTPS_PORT) },
+      "preview-https-port": {
+        type: "string",
+        default: String(DEFAULT_PREVIEW_HTTPS_PORT),
+      },
       force: { type: "boolean", default: false },
     },
   });
   const dryRun = flags["dry-run"];
   const httpsPort = Number(flags["https-port"]);
-  if (!Number.isInteger(httpsPort) || httpsPort < 1 || httpsPort > 65535) {
-    fail("--https-port needs a port number from 1 to 65535");
+  const previewHttpsPort = Number(flags["preview-https-port"]);
+  for (const [flag, port] of [
+    ["--https-port", httpsPort],
+    ["--preview-https-port", previewHttpsPort],
+  ] as const) {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      fail(`${flag} needs a port number from 1 to 65535`);
+    }
   }
+  if (previewHttpsPort === httpsPort)
+    fail("--preview-https-port needs a port of its own");
+  // What install publishes: k-factory, and its Preview (ticket 654, ADR 0064).
+  const published = [
+    { httpsPort, localPort: config.port, flag: "--https-port" },
+    {
+      httpsPort: previewHttpsPort,
+      localPort: config.previewPort,
+      flag: "--preview-https-port",
+    },
+  ];
   if (process.platform !== "darwin" && !dryRun) fail("install runs on macOS only");
 
   // Prerequisites: read-only checks, so they run in a dry run too.
@@ -195,13 +218,18 @@ async function install(argv: string[]): Promise<void> {
       fail((error as Error).message);
     }
   })();
-  const occupant = portUse(serve, httpsPort, config.port);
-  if (occupant.kind === "other" && !flags.force) {
-    const what = occupant.entry.targets.map((t) => `  ${t.description}`).join("\n");
-    fail(
-      `HTTPS port ${httpsPort} already serves something else:\n${what}\nNothing was changed. ` +
-        "Pick another port with `--https-port <n>`, or replace it with `--force`.",
-    );
+  const occupants = published.map((entry) => ({
+    ...entry,
+    use: portUse(serve, entry.httpsPort, entry.localPort),
+  }));
+  for (const { httpsPort: port, flag, use } of occupants) {
+    if (use.kind === "other" && !flags.force) {
+      const what = use.entry.targets.map((t) => `  ${t.description}`).join("\n");
+      fail(
+        `HTTPS port ${port} already serves something else:\n${what}\nNothing was changed. ` +
+          `Pick another port with \`${flag} <n>\`, or replace it with \`--force\`.`,
+      );
+    }
   }
 
   const say = (line: string) => console.log(line);
@@ -266,6 +294,7 @@ async function install(argv: string[]): Promise<void> {
           K_FACTORY_INSTANCE: "installed",
           K_FACTORY_ALLOWED_LOGIN: identity.login,
           K_FACTORY_CLAUDE: tools.claude,
+          K_FACTORY_PREVIEW_HTTPS_PORT: String(previewHttpsPort),
           PATH: agentPath,
           HOME: homedir(),
         },
@@ -290,16 +319,18 @@ async function install(argv: string[]): Promise<void> {
     await waitFor("the server to answer on 127.0.0.1", serverAnswers);
   });
 
-  if (occupant.kind === "other") {
-    const off = serveOffArgs(occupant.entry);
-    await step(`replace what is on port ${httpsPort}: tailscale ${off.join(" ")}`, () => {
-      execFileSync(tailscale, off, { stdio: "inherit" });
+  for (const { httpsPort: port, localPort, use } of occupants) {
+    if (use.kind === "other") {
+      const off = serveOffArgs(use.entry);
+      await step(`replace what is on port ${port}: tailscale ${off.join(" ")}`, () => {
+        execFileSync(tailscale, off, { stdio: "inherit" });
+      });
+    }
+    const publish = servePublishArgs(port, localPort);
+    await step(`publish on your tailnet: tailscale ${publish.join(" ")}`, () => {
+      execFileSync(tailscale, publish, { stdio: "inherit" });
     });
   }
-  const publish = servePublishArgs(httpsPort, config.port);
-  await step(`publish on your tailnet: tailscale ${publish.join(" ")}`, () => {
-    execFileSync(tailscale, publish, { stdio: "inherit" });
-  });
 
   const url = serveUrl(identity.dnsName, httpsPort);
   say(
@@ -406,12 +437,17 @@ async function status(): Promise<void> {
   const tailscale = resolveTailscaleCli(pathDirs);
   if (tailscale) {
     try {
-      const own = findOwnEntries(readServeConfig(tailscale), config.port);
+      const serve = readServeConfig(tailscale);
+      const own = findOwnEntries(serve, config.port);
+      const preview = findOwnEntries(serve, config.previewPort);
       const { dnsName } = parseTailscaleStatus(
         execFileSync(tailscale, ["status", "--json"], { encoding: "utf8" }),
       );
       console.log(
         `tailnet  ${own.length ? own.map((e) => serveUrl(dnsName, e.port)).join(" ") : "not published"}`,
+      );
+      console.log(
+        `preview  ${preview.length ? preview.map((e) => serveUrl(dnsName, e.port)).join(" ") : "not published"}`,
       );
     } catch (error) {
       console.log(`tailnet  ${(error as Error).message}`);
@@ -439,7 +475,11 @@ async function uninstall(argv: string[]): Promise<void> {
 
   const tailscale = resolveTailscaleCli(pathDirs);
   if (tailscale) {
-    for (const entry of findOwnEntries(readServeConfig(tailscale), config.port)) {
+    const serve = readServeConfig(tailscale);
+    for (const entry of [
+      ...findOwnEntries(serve, config.port),
+      ...findOwnEntries(serve, config.previewPort),
+    ]) {
       execFileSync(tailscale, serveOffArgs(entry), { stdio: "inherit" });
       console.log(`stopped publishing on port ${entry.port}`);
     }

@@ -12,6 +12,7 @@ import { GitHub } from "./github.ts";
 import { InFlight } from "./in-flight.ts";
 import { IssueSync } from "./issue-sync.ts";
 import { Moves } from "./moves.ts";
+import { Preview, startPreviewServer } from "./preview.ts";
 import { Sessions } from "./sessions.ts";
 import { Store } from "./store.ts";
 import { TerminalSockets } from "./terminal.ts";
@@ -22,6 +23,8 @@ import { readLastUpdate, readUpdating, runningCommit } from "./version.ts";
 
 export interface RunningServer {
   port: number;
+  /** The Preview's own listener (ticket 654). */
+  previewPort: number;
   /**
    * Stops listening, lets the requests already running finish, then releases the database.
    * tmux, and so every Session, runs on.
@@ -97,8 +100,13 @@ export async function startServer(
     folders: new FolderBrowser(config.folderRoot),
   });
 
+  const preview = new Preview();
   const server = serve({
-    fetch: guard.wrapFetch(requests.wrap(app.fetch)),
+    fetch: guard.wrapFetch(
+      requests.wrap(
+        (request) => preview.open(request, config.previewHttpsPort) ?? app.fetch(request),
+      ),
+    ),
     port: config.port,
     hostname: "127.0.0.1",
   }) as Server;
@@ -118,9 +126,19 @@ export async function startServer(
     server.once("error", reject);
   });
 
+  const previewServer = await startPreviewServer(
+    config.previewPort,
+    guard,
+    preview,
+  ).catch((error: unknown) => {
+    server.close();
+    throw error;
+  });
+
   let stopping: Promise<void> | undefined;
   return {
     port: (server.address() as AddressInfo).port,
+    previewPort: (previewServer.address() as AddressInfo).port,
     stop() {
       stopping ??= (async () => {
         changes.stop();
@@ -130,6 +148,10 @@ export async function startServer(
         await new Promise<void>((resolve) => {
           server.close(() => resolve());
           server.closeAllConnections();
+        });
+        await new Promise<void>((resolve) => {
+          previewServer.close(() => resolve());
+          previewServer.closeAllConnections();
         });
         // A request whose connection was just dropped still runs: a Move may be waiting on
         // gh, and an Idea just added may still be opening its Issue. The Store closes once
