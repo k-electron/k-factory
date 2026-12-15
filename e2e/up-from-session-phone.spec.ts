@@ -14,9 +14,9 @@ import { worldOf } from "./storyboard-world.ts";
 /**
  * Ticket 400 (spec #173): Up on a Session's page goes to its Idea's sheet over its board, the
  * Session's parent place (Storyboard 2), without growing history; closing a Session from its
- * page lands there too, in place of the Session's entry (Storyboard 11, step 3). Ticket 422: the
- * board crosses over first and the sheet slides up over it once it has, so no frame of the move
- * blocks 100 ms (design language §1.6 rules 5 and 10).
+ * page lands there too, in place of the Session's entry (Storyboard 11, step 3). Tickets 422 and
+ * 600: the sheet crosses over with the board, its header alone, and draws its sections once the
+ * page has crossed, so no frame of the move blocks 100 ms (design language §1.6 rules 5 and 10).
  */
 
 let h: Harness;
@@ -124,21 +124,25 @@ const LONGEST_BLOCK_MS = 100;
 
 /**
  * Takes Up from the Session's page to its Idea's sheet, and returns the longest frame the move
- * blocked for while something moved (the page crossing over, then the sheet sliding up, §1.6
- * rule 10) and whether the sheet was drawn while the page still crossed over.
+ * blocked for while something moved (the page crossing over, then the sheet's sections rising,
+ * §1.6 rule 10) and whether the sheet's sections were drawn while the page still crossed over.
  */
 async function upToTheSheet(page: Page, title: string) {
   await expect(sheet(page)).toHaveCount(0);
   await page.evaluate(() => {
     const w = window as unknown as { __sheetWhileCrossing?: boolean };
     new MutationObserver((_, watching) => {
-      if (!document.querySelector('[role="dialog"]')) return;
+      if (!document.querySelector('[role="dialog"] section[aria-label="Session"]'))
+        return;
       watching.disconnect();
       w.__sheetWhileCrossing = document.documentElement.hasAttribute("data-page-move");
     }).observe(document, { childList: true, subtree: true });
   });
   const crossing = await longestBlockWhileCrossing(page, () => up(page).tap());
-  const sliding = await longestBlockFromEntrance(page, '[role="dialog"]');
+  const sliding = await longestBlockFromEntrance(
+    page,
+    '[role="dialog"] section[aria-label="Session"]',
+  );
   await expect(sheet(page).getByRole("heading", { name: title })).toBeVisible();
   const whileCrossing = await page.evaluate(
     () => (window as unknown as { __sheetWhileCrossing?: boolean }).__sheetWhileCrossing,
@@ -146,7 +150,7 @@ async function upToTheSheet(page: Page, title: string) {
   return { block: Math.max(crossing, sliding), whileCrossing };
 }
 
-test("Up from a Session with a conversation crosses over to the board, then the sheet slides up over it", async ({
+test("Up from a Session with a conversation crosses over to the board and the sheet's header, then its sections draw", async ({
   page,
 }) => {
   // Storyboard 4, step 1 to 4: a Grill's turn ends on its questions, in plain text.
@@ -165,7 +169,9 @@ test("Up from a Session with a conversation crosses over to the board, then the 
   const { block, whileCrossing } = await upToTheSheet(page, "Share sheet");
 
   await expect(page).toHaveURL(`${h.base}/w/${alpha}/i/${sharing}`);
-  expect(whileCrossing, "the sheet waits for the board to cross over").toBe(false);
+  expect(whileCrossing, "the sheet's sections wait for the board to cross over").toBe(
+    false,
+  );
   expect(block, `no frame of Up blocks ${LONGEST_BLOCK_MS} ms`).toBeLessThan(
     LONGEST_BLOCK_MS,
   );
@@ -187,7 +193,9 @@ test("Up back to the sheet a Session was opened from crosses over the same way",
 
   const { block, whileCrossing } = await upToTheSheet(page, "Dark mode");
 
-  expect(whileCrossing, "the sheet waits for the board to cross over").toBe(false);
+  expect(whileCrossing, "the sheet's sections wait for the board to cross over").toBe(
+    false,
+  );
   expect(block, `no frame of Up blocks ${LONGEST_BLOCK_MS} ms`).toBeLessThan(
     LONGEST_BLOCK_MS,
   );
