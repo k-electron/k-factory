@@ -70,13 +70,13 @@ Steps 1 to 3 repeat for each turn.
 
 ## The moves
 
-| From step | To step | The Owner's action              | §1.6 rule                                                                                               | Shared element (the thread)                          | As built, if it differs                                                                   |
-| --------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1         | 2       | Tap the Compose field           | The keyboard comes up; the view follows the end, gliding by transform (§3.8, rules 1 and 3)             | The conversation's last turn stays in view           | The view switch row has no place yet; same otherwise                                      |
-| 2         | 3       | Send                            | 4: the bubble fades in at the end and the list glides to it; Claude Code's items rise in                | The Owner's words go from the field to their bubble  | Same                                                                                      |
-| 3         | 1       | Claude Code's turn ends         | 4: each item rises in as it lands; the Live light rests (#354)                                          | The conversation                                     | Same                                                                                      |
-| 3         | 3       | Answer in terminal, on a dialog | 5: a view change to the terminal, keys there (Storyboard 3, step 3), then the view switch back (rule 5) | The TopBar, with its title and Waiting icon          |                                                                                           |
-| 1         | 4       | Up                              | 5: back; the board crosses over, then the sheet slides up over it at `open` (#422)                      | The TopBar's title carries back to the sheet's title | Up (labelled Back) to the sheet over its board (#400); the title doesn't carry yet (#262) |
+| From step | To step | The Owner's action              | §1.6 rule                                                                                                                    | Shared element (the thread)                          | As built, if it differs                              |
+| --------- | ------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| 1         | 2       | Tap the Compose field           | The keyboard comes up; the view follows the end, gliding by transform (§3.8, rules 1 and 3)                                  | The conversation's last turn stays in view           | The view switch row has no place yet; same otherwise |
+| 2         | 3       | Send                            | 4: the bubble fades in at the end and the list glides to it; Claude Code's items rise in                                     | The Owner's words go from the field to their bubble  | Same                                                 |
+| 3         | 1       | Claude Code's turn ends         | 4: each item rises in as it lands; the Live light rests (#354)                                                               | The conversation                                     | Same                                                 |
+| 3         | 3       | Answer in terminal, on a dialog | 5: a view change to the terminal, keys there (Storyboard 3, step 3), then the view switch back (rule 5)                      | The TopBar, with its title and Waiting icon          |                                                      |
+| 1         | 4       | Up                              | 5: back; the board crosses over with the sheet's header, and the sheet's sections rise in at `open` once it has (#422, #600) | The TopBar's title carries back to the sheet's title | Same (#400, #600)                                    |
 
 **One thread:** the Idea's chip face stays in the TopBar from the first turn to the last, and the
 Owner's words stay theirs from the field to the bubble; on the way out the title carries back to
@@ -121,6 +121,6 @@ light and dark under the test output folder, never the repo. The key row fits a 
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
 the Session's Terminal view with Spec's Prompt: 2 taps) is walked as far as the sheet, whose first
-Route is its one default (1): the board crosses over first and the sheet slides up over it once
-it has, so no frame blocks 100 ms (#422). The Route joins the walk once the sheet holds still as
+Route is its one default (1): the board crosses over with the sheet's header, the Session's title
+landing on it, and the sheet's sections draw once it has, so no frame blocks 100 ms (#422, #600). The Route joins the walk once the sheet holds still as
 the Move leaves it (#419).
