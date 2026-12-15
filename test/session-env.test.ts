@@ -6,9 +6,10 @@
  * Claude Code's Bash tool does.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { envHook } from "../src/server/claude-launch.ts";
 import type { Idea, Workspace } from "../src/shared/api.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
@@ -103,4 +104,25 @@ test("a command Claude runs finds nothing of k-factory's own checkout on its PAT
   ).toEqual([]);
   // The rest of the PATH is kept, so the system's own programs are still found.
   expect(path).toContain("/usr/bin");
+});
+
+test("a checkout under a folder with a space or a quote in its name is left out whole (ticket 618)", () => {
+  // The installed Host's checkout is under "Application Support".
+  const checkout = join(h.root, "Application Support", "it's k-factory");
+  const file = join(h.root, "claude-env");
+  writeFileSync(file, "");
+  const path = [
+    join(checkout, ".runtime", "bin"),
+    "/usr/bin",
+    `${checkout}-other/bin`,
+    join(checkout, "node_modules", ".bin"),
+    "/bin",
+  ].join(":");
+  execFileSync("/bin/sh", ["-c", envHook(checkout)], {
+    env: { PATH: path, CLAUDE_ENV_FILE: file },
+  });
+  const after = execFileSync("/bin/sh", ["-c", `. "${file}"; printf '%s' "$PATH"`], {
+    encoding: "utf8",
+  });
+  expect(after.split(":")).toEqual(["/usr/bin", `${checkout}-other/bin`, "/bin"]);
 });

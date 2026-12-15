@@ -25,4 +25,4 @@ A Move to a Fresh Stage opens a new Session and a Move to a Continue Stage carri
 
 ## How (#527)
 
-- The launcher's environment is Claude Code's; the project's commands get it less the Host's own. The launcher unsets every `K_FACTORY_*` setting before Claude Code starts, and a third silent `SessionStart` hook appends `unset TMUX TMUX_PANE KF_READY_CHANNEL` to `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command. Claude Code and the ready and conversation hooks keep all three.
+- The launcher's environment is Claude Code's; the project's commands get it less the Host's own. The launcher unsets every `K_FACTORY_*` setting before Claude Code starts, and a third silent `SessionStart` hook appends `unset TMUX TMUX_PANE KF_READY_CHANNEL` to `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command. Claude Code and the ready and conversation hooks keep all three. Since #618 the same hook also writes the pane's PATH less every folder of the checkout the server runs from, as `export PATH='…'`, so a command finds the Owner's Node and pnpm, not the Host's own.
