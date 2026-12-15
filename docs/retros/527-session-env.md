@@ -1,0 +1,35 @@
+# Retro: ticket 527, a Workspace's Sessions run the project's own setup and tests, k-factory's beside the Host (PR 619 and this PR)
+
+**Went well**
+
+- The grill looked up each fact before making a call. Three of them settled the design:
+  - Claude Code runs `CLAUDE_ENV_FILE`'s code before each Bash command, so the pane's `TMUX` can
+    leave the project's commands while Claude Code and k-factory's hooks keep it.
+  - tmux 3.4, run on a build box, showed that a server keeps its first client's environment for
+    later sessions. So `K_FACTORY_*` is dropped twice: from tmux, and in the launcher.
+  - `CLAUDE_ENV_FILE` is on the Claude Code inputs list, so CI's pinned check looks for it.
+- The tests' stand-in Claude Code gained `/bash`, built from the docs, and the Session test
+  reads the environment of a real command in a real pane.
+- The macOS Host job now develops k-factory from a Workspace on the Host it installed. A fresh
+  clone bootstraps, runs `check:all`, makes a worktree and pushes through the pre-push hook's
+  slot, and the Host's server runs on throughout.
+
+**Went badly**
+
+- The ticket was two pieces of work, and only one of them could be run here: the macOS run is
+  tried only in CI, an hour a go. It went as two PRs under one ticket.
+- The Host's own PATH also reaches a Session (its `.runtime/bin`), which the ticket's criteria
+  don't name. It is ticket 618.
+
+**What review found** (two passes, one after the other, each from a fresh read of the diff;
+no subagent tool here)
+
+- Standards: `CLAUDE_ENV_FILE` was first put on the launcher's `environment` list, which a test
+  holds to exactly what the launcher exports. It has its own `hookVariables` list now, which
+  the pinned check also searches.
+- Spec: part 1 met the first, fourth and fifth criteria. This PR meets the second and third,
+  checked by the macOS Host job.
+
+**Tickets filed**
+
+- 618: a Session's PATH leaves out the Host's own Node and pnpm.
