@@ -289,6 +289,9 @@ export function ReorderList<T extends Orderable>({
           measure: (element) => getClientRect(element, { ignoreTransform: true }),
         },
       }}
+      // A held row scrolls the list only near its very edge: on a phone the rows to swap fill
+      // most of the screen, and a wider edge would scroll the place away from under the finger.
+      autoScroll={{ threshold: { x: 0, y: 0.1 } }}
       accessibility={{ announcements, screenReaderInstructions: { draggable: HOW_TO } }}
       onDragStart={onDragStart}
       onDragOver={onDragOver}

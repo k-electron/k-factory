@@ -62,19 +62,30 @@ async function holdAndDrag(page: Page, from: Locator, to: Locator) {
   await touch("touchEnd", a.x, b.y);
 }
 
-test("dragging the 10th Stage onto the 5th place moves it there in one gesture, and saves the order", async ({
+test("dragging the 12th Stage onto the 5th place moves it there in one gesture, and saves the order", async ({
   page,
 }) => {
   const { stages } = await h.state();
-  const moved = stages[9];
+  const moved = stages[11];
   const fifth = stages[4];
-  if (!moved || !fifth) throw new Error("The Pipeline has fewer than 10 Stages");
+  if (!moved || !fifth) throw new Error("The Pipeline has fewer than 12 Stages");
   await page.goto(`${h.base}/settings?tab=pipeline`);
-  // Both rows in view and clear of the screen's edges, where a held row scrolls the list.
-  const middle = stages[7];
-  if (!middle) throw new Error("The Pipeline has fewer than 10 Stages");
-  await stageHandle(page, middle.name).evaluate((handle) =>
-    handle.scrollIntoView({ block: "center" }),
+  // Both rows in view, centred on the screen, as a thumb would hold them before it drags.
+  await expect(stageHandle(page, moved.name)).toBeAttached();
+  await page.evaluate(
+    ([a, b]) => {
+      const handle = (name: string) =>
+        [...document.querySelectorAll("[data-reorder-handle]")].find(
+          (each) => each.getAttribute("aria-label") === `Drag ${name}`,
+        );
+      const main = document.querySelector("main");
+      const top = handle(a)?.getBoundingClientRect();
+      const bottom = handle(b)?.getBoundingClientRect();
+      if (!main || !top || !bottom) throw new Error("No handles to centre");
+      const view = main.getBoundingClientRect();
+      main.scrollBy(0, (top.top + bottom.bottom) / 2 - (view.top + view.bottom) / 2);
+    },
+    [fifth.name, moved.name],
   );
   await expect(stageHandle(page, fifth.name)).toBeInViewport();
   await expect(stageHandle(page, moved.name)).toBeInViewport();
