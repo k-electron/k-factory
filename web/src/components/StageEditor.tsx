@@ -114,7 +114,8 @@ function StageEditorBody({
 
   return (
     <>
-      <AppSheetHeader>
+      {/* The header stands on a band, as every sheet's does (Storyboard 16, ticket 356). */}
+      <AppSheetHeader className="bg-shade-band">
         <AppSheetTitle className="tracking-title">{stage.name}</AppSheetTitle>
         <AppSheetDescription>
           {index >= 0 ? `Stage ${index + 1} of ${stages.length}` : "Removed"}

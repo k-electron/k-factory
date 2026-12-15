@@ -46,7 +46,8 @@ export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
           onChange={(event) => setFilter(event.target.value)}
         />
       </Field>
-      <div data-glide="index" className="rounded-md border p-1">
+      {/* A card at rest under the bar's band (Storyboard 18, ticket 356). */}
+      <div data-glide="index" className="rounded-md border bg-card p-1 shadow-resting">
         {parts.length === 0 ? (
           <p data-glide="index:none" className="p-3 text-muted-foreground text-sm">
             No sections match “{filter.trim()}”.
