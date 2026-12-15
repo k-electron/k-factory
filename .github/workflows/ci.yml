@@ -124,7 +124,7 @@ jobs:
       # Every test runs headless, which launches Chromium's headless shell, so the full
       # Chrome for Testing isn't downloaded here. Two tries of two minutes, about four times an
       # install's usual time, so a slow mirror fails as a download, not a cancelled shard (602).
-      - run: scripts/ci-browser-install.sh 120 pnpm test:e2e:install --with-deps --only-shell
+      - run: node scripts/ci-browser-install.ts 120 pnpm test:e2e:install --with-deps --only-shell
       # The Pixel 7 and desktop projects: every spec, or the plan's.
       - run: node scripts/test-plan.ts --github --suite e2e --shard ${{ matrix.shard }}
       # Each failure's error context into the log, which can be read where artifacts can't.
@@ -176,7 +176,7 @@ jobs:
           path: .runtime/ms-playwright
           key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: sudo scripts/ci-apt-sources.sh
-      - run: scripts/ci-browser-install.sh 120 pnpm test:e2e:install --with-deps --only-shell
+      - run: node scripts/ci-browser-install.ts 120 pnpm test:e2e:install --with-deps --only-shell
       # The iPhone project: every phone spec and walk, or the plan's.
       - run: node scripts/test-plan.ts --github --suite iphone --shard ${{ matrix.shard }}
       # Each failure's error context into the log, which can be read where artifacts can't.
