@@ -99,8 +99,12 @@ footprint >"$work/ws-before"
 server_pid() { launchctl print "$domain/com.k-factory.server" | awk '$1 == "pid" { print $3 }'; }
 host_pid=$(server_pid)
 check "the Host's server has a process" test -n "$host_pid"
+# The Session runs in the Idea's own worktree (ticket 655), so its second worktree takes the
+# packages and browsers from there, wherever that is.
 cat >"$work/in-session.sh" <<SCRIPT
 env >"$work/ws-env"
+here=\$(pwd)
+echo "\$here" >"$work/ws-pwd"
 {
   scripts/bootstrap.sh --no-osv-scanner &&
     . scripts/env.sh &&
@@ -111,8 +115,8 @@ env >"$work/ws-env"
     pnpm test:e2e e2e/first-slice.spec.ts --project=phone &&
     git worktree add -q -b workspace-check "$project-wt" &&
     cd "$project-wt" &&
-    ln -s "$project/node_modules" node_modules &&
-    ln -s "$project/.runtime" .runtime &&
+    ln -s "\$here/node_modules" node_modules &&
+    ln -s "\$here/.runtime" .runtime &&
     echo "Checked from a Workspace on the Host." >>CONTRIBUTING.md &&
     git -c user.name=ci -c user.email=ci@example.com commit -q -am "a docs change" &&
     git push -u origin workspace-check
@@ -165,6 +169,8 @@ if [ "$(cat "$work/ws-status" 2>/dev/null)" != 0 ]; then
   check "bootstrap, the checks, a worktree and a push ran from the Session" false
 fi
 echo "ok: bootstrap, the checks, a worktree and a push ran from the Session"
+check "the Session ran in the Idea's own worktree" \
+  grep -q "^$project/.claude/worktrees/idea-" "$work/ws-pwd"
 check "the Session's commands saw no K_FACTORY_ setting and no TMUX" \
   sh -c '! grep -Eq "^(K_FACTORY_|TMUX=|TMUX_PANE=)" "$1"' sh "$work/ws-env"
 check "the push ran the pre-push hook's check" grep -q "Tests picked by the blast radius" "$work/ws.log"
