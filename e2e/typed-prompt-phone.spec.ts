@@ -20,8 +20,7 @@ test.afterEach(async () => {
 });
 
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
-const NOTE =
-  "A Prompt is typed in Claude Code's input, unsent. Send adds your words under it.";
+const NOTE = "A Prompt waits unsent; Send adds your words under it.";
 
 test("the Reading view says a Prompt waits unsent, and Send adds the words under it", async ({
   page,

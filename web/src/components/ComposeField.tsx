@@ -115,9 +115,7 @@ export function ComposeField({
       ) : waiting ? (
         <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
       ) : promptTyped ? (
-        <FieldNote>
-          A Prompt is typed in Claude Code's input, unsent. Send adds your words under it.
-        </FieldNote>
+        <FieldNote>A Prompt waits unsent; Send adds your words under it.</FieldNote>
       ) : lineStarted ? (
         <FieldNote>What you typed in the Terminal view will join this message.</FieldNote>
       ) : null}
