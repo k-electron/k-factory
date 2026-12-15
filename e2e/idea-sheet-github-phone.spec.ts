@@ -89,6 +89,55 @@ test("an Idea whose Issue a PR closes shows its branch and PR, each a link to Gi
   );
 });
 
+test("the PR's row says how its checks stand, after its state", async ({ page }) => {
+  // Ticket 657: in words, failing in the danger colour; no checks show nothing.
+  const ws = await exporting();
+  const pr = addPull(h.project, {
+    title: "Export to CSV",
+    branch: "export/csv",
+    body: "Closes #41",
+  });
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  const sheet = await openSheet(page, ws);
+  const github = sheet.getByRole("region", { name: "On GitHub" });
+  const pull = github.getByRole("link", { name: new RegExp(`^PR #${pr}, open, on`) });
+  await expect(pull).toBeVisible();
+  await expect(pull).not.toContainText("Checks");
+
+  const check = (status: string, conclusion: string | null = null) => ({
+    name: "check",
+    status,
+    conclusion,
+  });
+  editPull(h.project, pr, (each) => {
+    each.checks = [check("completed", "success")];
+  });
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  const passing = github.getByRole("link", {
+    name: `PR #${pr}, open, checks passing, on GitHub`,
+  });
+  await expect(passing).toContainText("Checks passing");
+
+  editPull(h.project, pr, (each) => {
+    each.checks = [check("in_progress")];
+  });
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  await expect(
+    github.getByRole("link", { name: `PR #${pr}, open, checks running, on GitHub` }),
+  ).toContainText("Checks running");
+
+  editPull(h.project, pr, (each) => {
+    each.checks = [check("completed", "failure"), check("completed", "cancelled")];
+  });
+  await h.api("POST", `/api/workspaces/${ws}/sync`);
+  const failing = github.getByRole("link", {
+    name: `PR #${pr}, open, 2 checks failing, on GitHub`,
+  });
+  const words = failing.getByText("2 checks failing");
+  await expect(words).toBeVisible();
+  await expect(words).toHaveClass(/text-status-danger/);
+});
+
 test("an Idea with no PR shows only its Issue's row On GitHub", async ({ page }) => {
   const ws = await exporting();
   await h.api("POST", `/api/workspaces/${ws}/sync`);
