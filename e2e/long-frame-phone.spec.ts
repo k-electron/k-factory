@@ -31,7 +31,7 @@ async function stallMidFrame(
   page: Page,
   browser: Browser,
   lateMs = 200,
-): Promise<() => Promise<boolean>> {
+): Promise<{ seen: () => Promise<boolean>; stopped: number[] }> {
   // Found first, so the task's own work before the first hold stays small.
   const pids = await renderers(browser);
   await page.evaluate(() => {
@@ -73,21 +73,25 @@ async function stallMidFrame(
     await sleep(2);
     if (pulse >= 4 && (await seen())) break;
   }
-  return seen;
+  return { seen, stopped: pids };
 }
+
+/** What a missed hold says: which renderers were stopped, so a list without the page's shows. */
+const missed = (stopped: number[]) =>
+  `the runner held the page off the CPU mid-frame (renderers stopped: ${JSON.stringify(stopped)}; issue 620)`;
 
 test(
   "a frame the runner holds off the CPU, doing little itself, is no long frame",
   chromiumOnly(THROUGH_CDP),
   async ({ page, browser }) => {
     await page.setContent("<p>A page that does nothing</p>");
-    let held = async () => false;
+    let held = { seen: async () => false, stopped: [] as number[] };
 
     const block = await longestBlockDuring(page, async () => {
       held = await stallMidFrame(page, browser);
     });
 
-    expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
+    expect(await held.seen(), missed(held.stopped)).toBe(true);
     expect(block, "a frame long only by the clock blocks nothing").toBeLessThan(50);
   },
 );
@@ -98,7 +102,7 @@ test(
   async ({ page, browser }) => {
     await page.setContent("<p>A page that does nothing</p>");
     const held = await stallMidFrame(page, browser, 2100);
-    expect(await held(), "the runner held the page off the CPU mid-frame").toBe(true);
+    expect(await held.seen(), missed(held.stopped)).toBe(true);
   },
 );
 
