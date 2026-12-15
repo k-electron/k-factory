@@ -8,9 +8,16 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { Flow } from "../../../src/shared/api.ts";
@@ -140,7 +147,11 @@ export function SettingsPage({
               <AppearanceSection step={0} />
               {keys > 0 && <KeyboardSection step={1} />}
               <VersionSection step={1 + keys} />
-              <PlanUsageSection step={2 + keys} plan={state.plan} />
+              <PlanUsageSection
+                step={2 + keys}
+                plan={state.plan}
+                carryOn={state.settings.carryOnAfterLimit}
+              />
               <DesignSection step={3 + keys} />
             </SettingsPanel>
           </Tabs>
@@ -306,7 +317,15 @@ function stageSummary(stage: Stage): string {
  * The plan's usage, account-wide (ticket 168): both windows with their reset times, and how
  * old the reading is. Before any reading, or on a plan with no limits, it says why it is empty.
  */
-function PlanUsageSection({ step, plan }: { step: number; plan: AppState["plan"] }) {
+function PlanUsageSection({
+  step,
+  plan,
+  carryOn,
+}: {
+  step: number;
+  plan: AppState["plan"];
+  carryOn: boolean;
+}) {
   const now = usePlanNow(plan);
   const empty = now.fiveHour === null && now.sevenDay === null && now.limited === null;
   return (
@@ -319,7 +338,48 @@ function PlanUsageSection({ step, plan }: { step: number; plan: AppState["plan"]
       ) : (
         <PlanUsageDetail plan={now} />
       )}
+      <CarryOnAfterLimitSwitch on={carryOn} />
     </SettingsSection>
+  );
+}
+
+/**
+ * Whether a Session the plan's limit stopped carries on by itself once the limit resets (ticket
+ * 656, ADR 0062). An on or off setting that applies at once: it shows the Owner's choice while
+ * the Host saves it.
+ */
+function CarryOnAfterLimitSwitch({ on }: { on: boolean }) {
+  const saving = useAction();
+  const [asked, setAsked] = useState<boolean>();
+  useEffect(() => {
+    if (asked === on) setAsked(undefined);
+  }, [asked, on]);
+  const change = async (checked: boolean) => {
+    setAsked(checked);
+    if (!(await saving.run(() => api.setSettings({ carryOnAfterLimit: checked })))) {
+      setAsked(undefined);
+    }
+  };
+  return (
+    <Field orientation="horizontal" className="mt-4">
+      <Callout error={saving.error}>
+        <Switch
+          id="carry-on-after-limit"
+          className="pointer-coarse:my-2.5"
+          checked={asked ?? on}
+          onCheckedChange={(checked) => void change(checked)}
+        />
+      </Callout>
+      <FieldContent>
+        <FieldLabel htmlFor="carry-on-after-limit">
+          Carry on after the plan's limit
+        </FieldLabel>
+        <FieldDescription>
+          Once the limit resets, a Session it stopped is sent "The plan's limit has reset.
+          Carry on where you stopped." Off, it waits for you.
+        </FieldDescription>
+      </FieldContent>
+    </Field>
   );
 }
 

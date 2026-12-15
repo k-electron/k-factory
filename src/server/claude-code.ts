@@ -20,8 +20,19 @@ export const CLAUDE_CODE_VERSION = "2.1.332";
 export const CLAUDE_CODE_PACKAGE = "@anthropic-ai/claude-code";
 
 export const CLAUDE_CODE_INPUTS = {
-  /** The launch flags (ADR 0006, ADR 0026 for `--resume` and `--session-id`). */
-  flags: ["--model", "--effort", "--advisor", "--session-id", "--resume", "--settings"],
+  /**
+   * The launch flags (ADR 0006, ADR 0026 for `--resume` and `--session-id`, ADR 0061 for
+   * `--worktree`).
+   */
+  flags: [
+    "--model",
+    "--effort",
+    "--advisor",
+    "--session-id",
+    "--resume",
+    "--settings",
+    "--worktree",
+  ],
   /** The keys of a launch's `--settings` (ADR 0020, ADR 0027's focus view, ADR 0037). */
   settings: ["hooks", "viewMode", "statusLine"],
   /** The hook events a launch's settings name (ADR 0006's ready hook, ADR 0020, ticket 166). */

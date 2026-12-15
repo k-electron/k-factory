@@ -32,9 +32,11 @@ returns to the tab before.
    **C** adds an Idea, from Home or a Session. **Enter** opens a focused chip's sheet. A key never
    acts while you type in a field or the terminal, or while a dialog, sheet or menu is open.
 3. **Version**: the commit the Host runs, how its last Update went, and **Update now**.
-4. **Plan usage**, and the way to the **Design** page.
+4. **Plan usage**, with **Carry on after the plan's limit**: on, as it starts, a Session the
+   plan's limit stopped is sent "The plan's limit has reset. Carry on where you stopped." once
+   the limit resets (see [Check](check.md)). Then the way to the **Design** page.
 
-<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version, how its last Update went and Update now, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
+<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version, how its last Update went and Update now, Plan usage with the Carry on after the plan's limit Switch on, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
 
 ## Edit a Stage
 

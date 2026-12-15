@@ -18,8 +18,19 @@ import {
   type SessionPolicy,
 } from "../shared/pipeline.ts";
 import type { TranscriptPage } from "../shared/transcript.ts";
+import {
+  CARRY_ON_AFTER_LIMIT,
+  carriesOnAfterLimit,
+  limitHasReset,
+} from "./carry-on-after-limit.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { isFolder } from "./folders.ts";
+import {
+  canHoldWorktrees,
+  excludeWorktrees,
+  removeIfSettled,
+  worktreeName,
+} from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
 import { ownerStatusLine } from "./status-line.ts";
 import { NotFound, type OwedPrompt, type SessionRow, type Store } from "./store.ts";
@@ -187,6 +198,7 @@ export class Sessions {
     );
     const closed = this.store.closedSessions();
     const notFound = this.store.conversationsNotFound();
+    const carriedOn = this.store.limitsAnswered();
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
       const tmux = held.get(row.id);
       const state = tmux?.state ?? "stopped";
@@ -199,8 +211,56 @@ export class Sessions {
         ending: endingOf(tmux, closed.has(row.id)),
         conversationNotFound: notFound.has(row.id),
         context: tmux?.context ?? null,
+        carriedOnAfterLimitAt: carriedOn.get(row.id)?.at ?? null,
       };
     });
+  }
+
+  /**
+   * Carries on each Session the plan's limit stopped, once the limit has reset (ticket 656, ADR
+   * 0062): sends it the Carry on after limit message, as Send does, after any Prompt still owed
+   * to it. Each stop is answered once, noted before the send, so a poll during the send never
+   * sends it twice. Nothing while the Host's Switch is off. Says whether it sent any.
+   */
+  async carryOnAfterLimit(
+    held: ReadonlyMap<string, HeldSession>,
+    now = Date.now(),
+  ): Promise<boolean> {
+    if (!this.store.settings().carryOnAfterLimit) return false;
+    if (!limitHasReset(this.store.planLimit(), this.store.planUsage(now), now))
+      return false;
+    const answered = this.store.limitsAnswered();
+    const typedInto = this.lastCarriedOnOpens();
+    let sent = false;
+    for (const [id, session] of held) {
+      const stop = session.limitedAt;
+      if (
+        stop === null ||
+        !carriesOnAfterLimit(session, answered.get(id)?.stop ?? null)
+      ) {
+        continue;
+      }
+      // A Move since the stop typed its Stage's Prompt in, which the message would send (ADR
+      // 0006): the Owner has the Session again. The stop is noted to the second, so `>=`.
+      if ((typedInto.get(id) ?? 0) >= stop) continue;
+      this.store.answerLimit(id, stop, now);
+      try {
+        await this.sendMessage(id, CARRY_ON_AFTER_LIMIT);
+        sent = true;
+      } catch {
+        // The Session ended or began Waiting meanwhile; its stop stays answered.
+      }
+    }
+    return sent;
+  }
+
+  /** When each Session last had a Stage's Prompt typed into it by a Move that carried it on. */
+  private lastCarriedOnOpens(): ReadonlyMap<string, number> {
+    const last = new Map<string, number>();
+    for (const open of this.store.sessionOpens()) {
+      if (open.carriedOn) last.set(open.sessionId, open.createdAt);
+    }
+    return last;
   }
 
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
@@ -241,6 +301,7 @@ export class Sessions {
     const opening: NewSession = {
       owner: { ideaId, stageId: stage.id },
       folder: workspace.folder,
+      worktree: await this.worktreeFor(ideaId, workspace.folder),
       launch: effectiveLaunchOptions(
         stage.launch,
         this.store.overrides(workspace.id)[stage.id],
@@ -312,6 +373,7 @@ export class Sessions {
       {
         owner: { workspaceId },
         folder: workspace.folder,
+        worktree: null,
         launch: SKILLS_SETUP_LAUNCH,
         prompt: SKILLS_SETUP_PROMPT,
       },
@@ -334,6 +396,7 @@ export class Sessions {
       opening.launch,
       this.tmux.readyChannel(id),
       ownerStatusLine(this.claudeConfigDir, opening.folder),
+      opening.worktree,
     );
     await this.tmux.createSession(id, opening.folder, command.program, command.args);
     this.store.addSession({
@@ -442,6 +505,39 @@ export class Sessions {
   }
 
   /**
+   * The Idea's worktree for a Session in `folder` (ticket 655, ADR 0061): the one it has, or, at
+   * its first Session in a folder that can hold worktrees (`canHoldWorktrees`), a new name,
+   * saved on the Idea, with the worktrees kept out of the checkout's untracked files. An Idea
+   * that already had a Session keeps the folder, so Carry on finds its conversations where
+   * Claude Code saved them; null means the folder.
+   */
+  private async worktreeFor(ideaId: string, folder: string): Promise<string | null> {
+    const idea = this.store.idea(ideaId);
+    if (idea.worktree) return idea.worktree;
+    if (this.store.sessionOpens().some((open) => open.ideaId === ideaId)) return null;
+    if (!(await canHoldWorktrees(folder))) return null;
+    const name = worktreeName(idea);
+    await excludeWorktrees(folder);
+    this.store.setWorktree(ideaId, name);
+    return name;
+  }
+
+  /**
+   * Removes the Idea's worktree once no Session of it is running, when it holds nothing unsaved
+   * (ticket 655): Finish calls it. Anything else stays, for Recover.
+   */
+  async settleWorktree(ideaId: string): Promise<void> {
+    const idea = this.store.idea(ideaId);
+    if (!idea.worktree) return;
+    const held = await this.held();
+    const running = this.store
+      .sessions()
+      .some((row) => row.ideaId === ideaId && held.get(row.id)?.state === "running");
+    if (running) return;
+    await removeIfSettled(this.store.workspace(idea.workspaceId).folder, idea.worktree);
+  }
+
+  /**
    * Carries on Session `id` once it has stopped running (#149, ADR 0026): a new Session at the
    * same Stage, or for the same Workspace, with the same Launch options and folder, resumes the
    * conversation it last reported, whatever the Stage's policy now says, and the Carry on Prompt
@@ -474,6 +570,8 @@ export class Sessions {
         {
           owner,
           folder: workspace.folder,
+          worktree:
+            "ideaId" in owner ? this.store.idea(owner.ideaId).worktree || null : null,
           launch: row.launch,
           prompt: CARRY_ON_PROMPT,
         },
@@ -533,6 +631,7 @@ export class Sessions {
       {
         owner: { ideaId, stageId: stage.id },
         folder: workspace.folder,
+        worktree: idea.worktree || null,
         launch: effectiveLaunchOptions(
           stage.launch,
           this.store.overrides(workspace.id)[stage.id],
@@ -632,7 +731,10 @@ function ownerOf(row: SessionRow): SessionOwner {
 /** What a new Session is started with. */
 interface NewSession {
   owner: SessionOwner;
+  /** The Workspace's folder, where the Session's pane starts. */
   folder: string;
+  /** The Idea's worktree, which Claude Code makes or enters from `folder` (ticket 655). */
+  worktree: string | null;
   launch: LaunchOptions;
   prompt: string;
 }
