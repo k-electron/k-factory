@@ -6,7 +6,7 @@
 # --- Now: the AI-DLC flow and Sessions ---
 #2  001  chore  now  Check the first install on the Mac mini
 #527  002  ticket  now  A Workspace's Sessions run the project's own setup, tests and dev servers, k-factory's beside the installed Host
-#618  003  ticket  now  A Session's PATH leaves out the Host's own Node and pnpm
+#623  003  ticket  now  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 #80  004  grill  now  Should an Idea sit on parallel tracks?
 #186  005  ticket  now  Keyboard shortcuts on a wide screen
 #261  006  direct  now  New Workspace's Create button names the folder it will use
