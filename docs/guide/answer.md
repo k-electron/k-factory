@@ -9,7 +9,9 @@ On the board, a chip whose Session waits for you, with a question mark (see [Che
 has **Answer** beside it; one that rang the bell has **Open Session**. Tap it, or the same button
 on the Session's row on Home. On a phone the Session's page opens in the Reading view, at the
 question; on a wider screen, in the view you used last. Tapping the chip itself still opens the
-Idea's sheet, whose Session row has the same button.
+Idea's sheet, whose Session row has the same button. At a computer, **N** opens the next
+Session that needs you from anywhere, and **V** switches its view (see
+[Configure](configure.md), Settings' Keyboard).
 
 Opened any other way, the Session's page opens on the view you used last on this Device. On a phone, the first time,
 that is the Reading view. **Reading** and **Terminal**, at the foot of the page under the Compose
