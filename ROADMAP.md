@@ -33,8 +33,8 @@ Updated 2026-12-14.
 |   11 | #365  | direct | next  | Back from a Move's Session, the chip glides from the Stop it left to its new one             |
 |   12 | #293  | direct | next  | Every built Intent has its Storyboard and its walk, and a check holds them                   |
 |   13 | #280  | spec   | next  | Spec: every Intent has a Storyboard before its screens, and the page gets shadows and shades |
-|   14 | #351  | ticket | next  | Check and Answer's screens take their shadows and shades, step by step                       |
-|   15 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|   14 | #356  | ticket | next  | Configure's places take their elevation and shades as their Storyboards design them          |
+|   15 | #624  | bug    | next  | In dark, danger words and grey words under a wash fall below 4.5:1 on a raised face          |
 |   16 | #169  | spec   | next  | Spec: today's UI follows the UX philosophy and design language                               |
 |   17 | #1    | prd    | next  | PRD: k-factory, the software factory interface                                               |
 |   18 | #600  | direct | next  | Close Session carries the Idea's title to its sheet in one Back View Transition              |
