@@ -22,3 +22,7 @@ A Move to a Fresh Stage opens a new Session and a Move to a Continue Stage carri
 - A Move to the Idea queue, or to the Stage the Idea is in, opens nothing. A Move whose Workspace's folder is missing still moves the Idea and answers a null `sessionId`.
 - A Move never stops a Session, so an Idea moved along Fresh Stages can have several running at once; the Owner stops them from the History.
 - Every open, by a Move or by hand, is a row in `session_opens` with its Session, Stage and whether it carried on a running Session. Sessions opened before #20 are backfilled as one open each. The History is the Moves and the Session opens, in time order.
+
+## How (#527)
+
+- The launcher's environment is Claude Code's; the project's commands get it less the Host's own. The launcher unsets every `K_FACTORY_*` setting before Claude Code starts, and a third silent `SessionStart` hook appends `unset TMUX TMUX_PANE KF_READY_CHANNEL` to `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command. Claude Code and the ready and conversation hooks keep all three.
