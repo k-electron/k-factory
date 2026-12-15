@@ -54,8 +54,10 @@ export interface FolderListing {
   parent?: string;
   /** The top the browsing stops at: Home on the Host. */
   root: string;
-  /** Its folders by name, hidden ones (a leading `.`) left out. */
-  folders: Array<{ name: string; path: string }>;
+  /** Whether the folder listed is a git repo, which a Workspace's Issues need (ticket 261). */
+  repo: boolean;
+  /** Its folders by name, hidden ones (a leading `.`) left out, each marked if a git repo. */
+  folders: Array<{ name: string; path: string; repo: boolean }>;
 }
 
 export interface Stage {
@@ -442,12 +444,28 @@ export type UpdateRecord =
       running?: string;
     };
 
+/**
+ * The steps of an update run, in order (ticket 390): getting main, building and testing,
+ * restarting the server, and going back when the new version doesn't answer (ADR 0052).
+ */
+export type UpdateStep = "fetch" | "build" | "restart" | "back";
+
+/** An update run under way: the step it said last, and when it said it, in ms. */
+export interface UpdateProgress {
+  step: UpdateStep;
+  since: number;
+}
+
 /** `GET /api/version`. */
 export interface VersionInfo {
   /** Null when the server doesn't run from a git checkout. */
   running: RunningCommit | null;
   /** Null before any update has run on this Host. */
   lastUpdate: UpdateRecord | null;
+  /** The run under way, hourly or pressed; null when none is (ticket 390). */
+  updating: UpdateProgress | null;
+  /** Whether this Host has an update to start: only the Installed instance does (ticket 390). */
+  canUpdate: boolean;
 }
 
 /** One conversation an Idea had, as Recover lists it (#152). */

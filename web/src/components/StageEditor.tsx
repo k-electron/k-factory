@@ -19,7 +19,14 @@ import {
   ComboboxList,
   ComboboxValue,
 } from "@/components/ui/combobox";
-import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "@/components/ui/field";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
@@ -43,8 +50,9 @@ import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
- * One Stage's editor, a sheet over Settings' list (ticket 181): its name, Prompt, Session
- * policy, Return Prompt, Launch options and Routes, then its place in the Pipeline and Remove.
+ * One Stage's editor, a sheet over Settings' list (ticket 181): its Prompt first, the edit the
+ * Owner comes for (ticket 360), then Session policy, Return Prompt, Launch options and Routes,
+ * and at the foot, under "This Stage", its Name, its place in the Pipeline and Remove.
  * Every edit saves on its own, text when the field is left and choices as they change, and a
  * failure says why at the field and keeps what was typed (design language 3.5). Sessions
  * already running keep what they started with; only Sessions opened afterwards see a change.
@@ -65,7 +73,7 @@ export function StageEditor({
 }) {
   return (
     <AppSheet open={open} onOpenChange={(next) => next || onClose()}>
-      {/* Focus goes to the sheet, not its Name field, so a phone's keyboard stays down until
+      {/* Focus goes to the sheet, not its Prompt, so a phone's keyboard stays down until
           the Owner taps a field: most visits only read or pick. */}
       <AppSheetContent focusSheet>
         {stage ? (
@@ -118,14 +126,6 @@ function StageEditorBody({
             those below glide to their new places (ticket 192, design language 1.6 rule 4). */}
         <div ref={fields}>
           <FieldGroup data-glide="stage-fields">
-            <div data-glide="stage-field:name">
-              <SavedTextField
-                id={`stage-name-${stage.id}`}
-                label="Name"
-                at={{ on: "stage", id: stage.id, field: "name" }}
-                saved={stage.name}
-              />
-            </div>
             <div data-glide="stage-field:prompt">
               <SavedTextField
                 id={`stage-prompt-${stage.id}`}
@@ -192,15 +192,24 @@ function StageEditorBody({
             <div data-glide="stage-field:routes">
               <RoutesField stage={stage} stages={stages} saves={saves} />
             </div>
-            <div data-glide="stage-field:place-line">
+            <div data-glide="stage-field:this-stage-line">
               <FieldSeparator />
             </div>
-            <div data-glide="stage-field:place">
-              <StagePlace stages={stages} index={index} saves={saves} />
-            </div>
-            <div data-glide="stage-field:remove">
-              <RemoveStage stage={stage} onRemoved={onRemoved} />
-            </div>
+            {/* What is rarely changed comes last, apart (ticket 360): the Name is already the
+                sheet's title, and the Place and Remove Stage act on the Stage as a whole. */}
+            <FieldSet data-glide="stage-field:this-stage">
+              <FieldLegend>This Stage</FieldLegend>
+              <FieldGroup>
+                <SavedTextField
+                  id={`stage-name-${stage.id}`}
+                  label="Name"
+                  at={{ on: "stage", id: stage.id, field: "name" }}
+                  saved={stage.name}
+                />
+                <StagePlace stages={stages} index={index} saves={saves} />
+                <RemoveStage stage={stage} onRemoved={onRemoved} />
+              </FieldGroup>
+            </FieldSet>
           </FieldGroup>
         </div>
       </AppSheetBody>

@@ -65,7 +65,7 @@ test("a new Workspace's folder is picked by tapping down through the Host's fold
   // The folder shown is the one picked, and its name stands in for the Workspace's.
   await expect(dialog.getByLabel("Name")).toHaveAttribute("placeholder", "alpha");
 
-  await create.click();
+  await dialog.getByRole("button", { name: "Create “alpha”" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
   expect((await h.state()).workspaces.map((w) => w.folder)).toEqual([h.project]);
 });
@@ -142,7 +142,9 @@ test("Create waits while the next folder opens, so it never acts on the one bein
 }) => {
   const dialog = await newWorkspace(page);
   await pickFolder(dialog, "projects");
-  const create = dialog.getByRole("button", { name: "Create Workspace" });
+  // Create names the folder it acts on, so it is found by its first word here.
+  const create = dialog.getByRole("button", { name: /^Create\b/ });
+  await expect(create).toHaveText("Create “projects”");
   await expect(create).toBeEnabled();
 
   let release: () => void = () => {};
@@ -159,4 +161,5 @@ test("Create waits while the next folder opens, so it never acts on the one bein
   release();
   await expect(folderShown(dialog)).toHaveText("alpha");
   await expect(create).toBeEnabled();
+  await expect(create).toHaveText("Create “alpha”");
 });

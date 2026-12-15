@@ -313,7 +313,12 @@ test("a Move whose Session fails to open still tells every Device the Idea moved
     moves: failing,
     issues: {} as IssueSync,
     changes,
-    version: () => ({ running: null, lastUpdate: null }),
+    version: () => ({
+      running: null,
+      lastUpdate: null,
+      updating: null,
+      canUpdate: false,
+    }),
     folders: {} as FolderBrowser,
   });
   const second = store.stages()[1];

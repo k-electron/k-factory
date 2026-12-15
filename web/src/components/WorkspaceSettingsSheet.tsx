@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import type { LaunchOption } from "../../../src/shared/launch-options.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage, type Workspace } from "../api";
+import { noteDeparture } from "../departure";
 import { useGlide } from "../glide";
 import { homeInPlaceOf, useStepHere } from "../route";
 import {
@@ -112,8 +113,11 @@ export function WorkspaceSettingsSheet({
                     busy={deleting.busy}
                     onClick={async (event) => {
                       event.preventDefault();
-                      if (await deleting.run(() => api.deleteWorkspace(workspace.id)))
+                      if (await deleting.run(() => api.deleteWorkspace(workspace.id))) {
+                        // Home draws its card where it was, leaving (ticket 358).
+                        noteDeparture(state, workspace.id);
                         homeInPlaceOf(`/w/${workspace.id}`);
+                      }
                     }}
                   >
                     Delete Workspace

@@ -2,6 +2,16 @@ import { ArrowDown, ArrowUp, Ellipsis, GripVertical, Plus, Trash2 } from "lucide
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "@/components/ui/combobox";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -10,13 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { useFailureAt } from "../action";
 import { api, type Route, type Stage } from "../api";
 import { swallowNextClick } from "../menuClick";
@@ -29,7 +33,7 @@ import {
   unnamedRouteLabel,
 } from "../place";
 import { Callout } from "./Callout";
-import { HostButton, HostSelectTrigger, useHostWait, WaitingAtLabel } from "./HostWait";
+import { HostButton, HostComboboxTrigger, useHostWait, WaitingAtLabel } from "./HostWait";
 import { ReorderList } from "./ReorderList";
 import { useSavedText } from "./SavedTextField";
 
@@ -105,19 +109,83 @@ export function RoutesField({ stage, stages, saves }: RoutesContext) {
   );
 }
 
+/** A place a Route can go: a Stage's id, or DONE, and how it reads. */
+interface Target {
+  value: string;
+  label: string;
+}
+
 /** Where a Route from `stage` can go: every other Stage, then Done. */
-function TargetItems({ stage, stages }: { stage: Stage; stages: Stage[] }) {
+function targetsFrom(stage: Stage, stages: Stage[]): Target[] {
+  return [
+    ...stages
+      .filter((other) => other.id !== stage.id)
+      .map((other) => ({ value: other.id, label: other.name })),
+    { value: DONE, label: "Done" },
+  ];
+}
+
+/**
+ * Where a Route goes, picked from a Combobox of the other Stages and Done (ticket 360, design
+ * language 2.3: past about ten), filtered as the Owner types and opening on the current one.
+ * `host` marks a pick that saves at once, so it waits for the Host; a failed save says why at
+ * the trigger.
+ */
+function RouteTarget({
+  targets,
+  value,
+  onPick,
+  label,
+  placeholder,
+  host,
+  error,
+  className,
+}: {
+  targets: Target[];
+  value: string | undefined;
+  onPick: (value: string) => void;
+  label: string;
+  placeholder?: string;
+  host?: boolean;
+  error?: string;
+  className?: string;
+}) {
+  const Trigger = host ? HostComboboxTrigger : ComboboxTrigger;
   return (
-    <>
-      {stages
-        .filter((other) => other.id !== stage.id)
-        .map((other) => (
-          <SelectItem key={other.id} value={other.id}>
-            {other.name}
-          </SelectItem>
-        ))}
-      <SelectItem value={DONE}>Done</SelectItem>
-    </>
+    <Combobox<Target>
+      items={targets}
+      value={targets.find((target) => target.value === value) ?? null}
+      onValueChange={(target) => target && onPick(target.value)}
+      itemToStringLabel={(target) => target.label}
+      isItemEqualToValue={(item, picked) => item.value === picked.value}
+    >
+      <Callout error={error}>
+        <Trigger aria-label={label} className={cn("w-full", className)}>
+          <ComboboxValue>
+            {(target: Target | null) =>
+              target?.label ?? (
+                <span className="text-muted-foreground">{placeholder}</span>
+              )
+            }
+          </ComboboxValue>
+        </Trigger>
+      </Callout>
+      <ComboboxContent aria-label={`${label}: the Stages and Done`}>
+        <ComboboxInput placeholder="Filter" aria-label="Filter" />
+        <ComboboxEmpty>No Stage matches</ComboboxEmpty>
+        <ComboboxList>
+          {(target: Target) => (
+            <ComboboxItem
+              key={target.value}
+              value={target}
+              className="py-2 pointer-coarse:min-h-11"
+            >
+              {target.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
   );
 }
 
@@ -177,21 +245,17 @@ function RouteRow({
         }
         remove={() => removing.attempt(api.deleteRoute(route.id))}
       />
-      <Select
+      <RouteTarget
+        host
+        className="col-start-2"
+        error={going.error}
+        label="Goes to"
+        targets={targetsFrom(stage, stages)}
         value={routeTargetValue(route.toStageId)}
-        onValueChange={(value) =>
+        onPick={(value) =>
           going.attempt(api.updateRoute(route.id, { to: routeTargetOf(value) }))
         }
-      >
-        <Callout error={going.error}>
-          <HostSelectTrigger aria-label="Goes to" className="col-start-2 w-full">
-            <SelectValue />
-          </HostSelectTrigger>
-        </Callout>
-        <SelectContent>
-          <TargetItems stage={stage} stages={stages} />
-        </SelectContent>
-      </Select>
+      />
     </div>
   );
 }
@@ -290,14 +354,13 @@ function NewRoute({ stage, stages, saves }: RoutesContext) {
   return (
     <Field>
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Select value={to ?? ""} onValueChange={setTo}>
-          <SelectTrigger aria-label="New Route goes to" className="w-full">
-            <SelectValue placeholder="New Route to…" />
-          </SelectTrigger>
-          <SelectContent>
-            <TargetItems stage={stage} stages={stages} />
-          </SelectContent>
-        </Select>
+        <RouteTarget
+          label="New Route goes to"
+          placeholder="New Route to…"
+          targets={targetsFrom(stage, stages)}
+          value={to}
+          onPick={setTo}
+        />
         <Callout error={adding.error}>
           <HostButton variant="outline" disabled={to === undefined} onClick={add}>
             <Plus /> Add Route
