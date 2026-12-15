@@ -27,6 +27,10 @@ two review passes.
   git, unlike the server's `gitEnv()`, kept it: the worktrees went into k-factory's checkout and
   the tests failed only there. The stand-in now drops those variables, with a test that sets
   them.
+- CI's macOS Host job develops k-factory from an Idea's Session, which now runs in the Idea's
+  worktree; its second worktree linked the packages from the Workspace's folder, where none were
+  installed, so its push found no `biome`. It now links them from the folder the Session runs
+  in, and checks that this is the Idea's worktree, on a real macOS Host.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff; no
 subagent tool here)
