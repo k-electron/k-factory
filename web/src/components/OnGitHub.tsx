@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import type { PullRequest } from "../../../src/shared/api.ts";
+import type { PullChecks, PullRequest } from "../../../src/shared/api.ts";
 import { issueLink } from "../../../src/shared/issue-link.ts";
 import type { Idea } from "../api";
 import { NOT_SYNCED_SHEET, unknownStageWords } from "../githubStatus";
@@ -48,6 +48,7 @@ export function OnGitHub({
 }) {
   const pull = idea.pullRequest;
   const state = pull ? PULL_STATES[pull.state] : undefined;
+  const checks = pull?.checks ? pullChecksWords(pull.checks) : undefined;
   return (
     <section
       aria-label="On GitHub"
@@ -70,9 +71,11 @@ export function OnGitHub({
           />
           <LinkRow
             href={pull.url}
-            label={`PR #${pull.number}, ${state.words.toLowerCase()}`}
+            label={`PR #${pull.number}, ${[state.words, checks].filter(Boolean).join(", ").toLowerCase()}`}
             icon={state.icon}
             title={`PR #${pull.number}`}
+            detail={checks}
+            detailDanger={pull.checks?.state === "failing"}
             words={state.words}
           />
         </ItemGroup>
@@ -83,6 +86,14 @@ export function OnGitHub({
       ) : null}
     </section>
   );
+}
+
+/** How the PR's checks stand on its newest commit, in words (ticket 657). */
+export function pullChecksWords(checks: PullChecks): string {
+  if (checks.state === "failing") {
+    return `${checks.failing} ${checks.failing === 1 ? "check" : "checks"} failing`;
+  }
+  return checks.state === "running" ? "Checks running" : "Checks passing";
 }
 
 /**
@@ -243,6 +254,7 @@ function LinkRow({
   icon: Icon,
   title,
   detail,
+  detailDanger,
   words,
   action,
 }: {
@@ -252,6 +264,8 @@ function LinkRow({
   title: string;
   /** A second line under the title, such as the Issue's title. */
   detail?: string;
+  /** Whether the second line says something is wrong, such as failing checks. */
+  detailDanger?: boolean;
   words?: string;
   /** A control at the row's end, beside the link, such as the Issue's Change. */
   action?: ReactNode;
@@ -274,7 +288,14 @@ function LinkRow({
         <ItemContent className="min-w-0">
           <ListRowTitle className="block truncate">{title}</ListRowTitle>
           {detail ? (
-            <ItemDescription className="block truncate text-xs">{detail}</ItemDescription>
+            <ItemDescription
+              className={cn(
+                "block truncate text-xs",
+                detailDanger && "text-status-danger",
+              )}
+            >
+              {detail}
+            </ItemDescription>
           ) : null}
         </ItemContent>
         {words ? (
