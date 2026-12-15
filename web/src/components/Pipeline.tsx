@@ -33,6 +33,7 @@ import {
   lineToOpen,
   NO_FLOW_LINE,
 } from "../metro";
+import { compactsFirst, continuedSession } from "../move";
 import { isQueued } from "../place";
 import { useQueueOpen } from "../queueFold";
 import { BoardDrag } from "./BoardDrag";
@@ -283,6 +284,9 @@ export function Pipeline({
         stages={state.stages}
         lines={new Map(lines.map((line) => [lineKey(line), line]))}
         chipFlow={chipFlow}
+        compactsAt={(idea, stageId) =>
+          compactsFirst(continuedSession(idea, stageId, state))
+        }
       >
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">

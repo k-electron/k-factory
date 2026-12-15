@@ -30,7 +30,10 @@ function move(ideaId: string, body: Record<string, unknown>) {
   return h.api<MoveResponse>("POST", `/api/ideas/${ideaId}/moves`, body);
 }
 
-/** "Dark mode" at Grill, its Session ready with the Grill Prompt typed in. */
+/**
+ * "Dark mode" at Grill, its Session ready and grilled once: the Grill Prompt replaced by a sent
+ * answer, so Claude Code's input is empty, as after a grilling.
+ */
 async function grilling(): Promise<{ idea: string; session: string }> {
   const { body } = await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, {
     title: "Dark mode",
@@ -39,6 +42,10 @@ async function grilling(): Promise<{ idea: string; session: string }> {
   const session = moved.body.sessionId as string;
   await eventually(async () =>
     expect(await h.screen(session)).toContain("/grill-with-docs"),
+  );
+  await h.send(session, "first answer");
+  await eventually(async () =>
+    expect(await h.screen(session)).toContain("got: first answer"),
   );
   return { idea: body.id, session };
 }

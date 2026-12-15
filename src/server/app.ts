@@ -426,12 +426,18 @@ export function createApp({
   // A Move names where it goes, or the Route of the Idea's Stage it takes (#62). It may name
   // the Flow it goes along, and a Flow alone goes to the Flow's first Stage (#99).
   app.post("/api/ideas/:id/moves", async (c) => {
-    const { route, flowId, stopSessions, ...body } = await c.req.json<{
+    const { route, flowId, stopSessions, compactFirst, ...body } = await c.req.json<{
       to?: unknown;
       route?: unknown;
       flowId?: unknown;
       stopSessions?: unknown;
+      compactFirst?: unknown;
     }>();
+    // Ticket 658: a Move onto a Continue Stage may compact the conversation first.
+    if (compactFirst !== undefined && typeof compactFirst !== "boolean") {
+      throw new RangeError("Compact first is true or false");
+    }
+    const arriving = { compactFirst };
     if (flowId !== undefined && typeof flowId !== "string") {
       throw new RangeError("A Flow is named by its id");
     }
@@ -442,7 +448,7 @@ export function createApp({
         throw new RangeError("A Move names a Stage or a Route, not both");
       if (typeof route !== "string") throw new RangeError("A Route is named by its id");
       return c.json(
-        await moves.take(c.req.param("id"), route, finishingOf(stopSessions)),
+        await moves.take(c.req.param("id"), route, finishingOf(stopSessions), arriving),
       );
     }
     if (stopSessions !== undefined) {
@@ -451,7 +457,7 @@ export function createApp({
     if (to !== null && typeof to !== "string") {
       throw new RangeError("A Move goes to a Stage id, or null for the Idea queue");
     }
-    return c.json(await moves.move(c.req.param("id"), to, flowId));
+    return c.json(await moves.move(c.req.param("id"), to, flowId, arriving));
   });
 
   // Finishing opens nothing and leaves the Idea's Sessions running, unless asked to stop

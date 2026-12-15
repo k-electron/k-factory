@@ -40,6 +40,7 @@ export interface MoveToRoute {
 
 const OPENS = "Opens a Session";
 const CONTINUES = "Continues the running Session";
+const COMPACTS = "Compacts, then continues the running Session";
 const FINISHES = "Finishes the Idea";
 
 /**
@@ -48,7 +49,7 @@ const FINISHES = "Finishes the Idea";
  * order; every other Stage, naming the Flow a Move puts it on (the first Flow through it,
  * GLOSSARY Move); then the Idea queue and, off the Idea queue, Done. An Idea on no Flow has one
  * group of every Stage, each naming its Flow. `continues` says whether a Move onto a Stage would
- * carry on a running Session.
+ * carry on a running Session, and `compacts` whether it compacts that conversation first.
  */
 export function moveToGroups(
   idea: Idea,
@@ -57,9 +58,16 @@ export function moveToGroups(
   {
     routes,
     continues,
-  }: { routes: readonly MoveToRoute[]; continues: (stageId: string) => boolean },
+    compacts = () => false,
+  }: {
+    routes: readonly MoveToRoute[];
+    continues: (stageId: string) => boolean;
+    /** Whether that Move compacts the conversation first (ticket 658). */
+    compacts?: (stageId: string) => boolean;
+  },
 ): MoveToGroup[] {
-  const opensAt = (stageId: string) => (continues(stageId) ? CONTINUES : OPENS);
+  const opensAt = (stageId: string) =>
+    !continues(stageId) ? OPENS : compacts(stageId) ? COMPACTS : CONTINUES;
   const groups: MoveToGroup[] = [];
   const from = stages.find((each) => each.id === idea.stageId);
   if (from && routes.length > 0) {

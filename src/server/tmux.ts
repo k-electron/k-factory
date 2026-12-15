@@ -58,6 +58,11 @@ export const TRANSCRIPT_OPTION = "@kf-transcript";
  */
 export const NUDGES_OPTION = "@kf-nudges";
 /**
+ * How many times Claude Code has finished compacting the pane's conversation (ticket 658): its
+ * `SessionStart` hook adds one when the source is `compact`, as the nudges count turns.
+ */
+export const COMPACTIONS_OPTION = "@kf-compactions";
+/**
  * The pane options the status line sets (ticket 166): Claude Code's status line JSON, on one
  * line, and the second it was read.
  */
@@ -164,6 +169,8 @@ export interface HeldSession {
   conversationNotFound: boolean;
   /** How many times its hooks have nudged that a turn began or ended (ticket 143). */
   nudges: number;
+  /** How many times Claude Code has finished compacting its conversation (ticket 658). */
+  compactions: number;
   /** Its context fill, as its status line last reported it; null before (ticket 166). */
   context: ContextReading | null;
   /** The plan's windows, as its status line last reported them; null when it had none. */
@@ -311,7 +318,7 @@ export class TmuxDriver {
         "-F",
         // The status JSON comes last, after a tab, since it holds spaces of its own; the
         // transcript comes last before the tab, since a path may hold spaces.
-        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
+        `#{session_name} #{pane_dead} #{${WAITING_OPTION}} #{${BELL_OPTION}} #{${CONVERSATION_OPTION}} #{pane_dead_status} #{pane_dead_signal} #{${EXIT_OPTION}} #{${FELL_BACK_OPTION}} #{${SOURCE_OPTION}} 0#{${NUDGES_OPTION}} 0#{${COMPACTIONS_OPTION}} #{${LIMITED_OPTION}} #{${WORKING_OPTION}} #{${STATUS_AT_OPTION}} #{${TRANSCRIPT_OPTION}}\t#{${STATUS_OPTION}}`,
       ]);
     } catch {
       return new Map(); // No tmux server: no Sessions.
@@ -334,6 +341,7 @@ export class TmuxDriver {
         fellBack,
         source,
         nudges,
+        compactions,
         limited,
         working,
         statusAt = "",
@@ -361,6 +369,7 @@ export class TmuxDriver {
         exit,
         conversationNotFound,
         nudges: Number(nudges) || 0,
+        compactions: Number(compactions) || 0,
         ...readStatus(statusJson, statusAt),
         limitedAt: limitedAt === null ? null : limitedAt * 1000,
       });

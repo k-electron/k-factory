@@ -24,6 +24,7 @@ test("a new context reading in the same second is still announced", async () => 
     exit: null,
     conversationNotFound: false,
     nudges: 0,
+    compactions: 0,
     context: reading,
     plan: null,
     limitedAt: null,
