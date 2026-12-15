@@ -70,9 +70,12 @@ reference, tmux 3.4 run on a build box, and the code on `main` (`src/server/tmux
 11. **How does CI check a fresh clone in a Workspace on macOS?** **(call)** The macOS Host job
     adds a clone of the change as a Workspace on the Host it installed, opens a Session with the
     stand-in Claude Code, and has it run `scripts/bootstrap.sh`, `. scripts/env.sh` and
-    `pnpm check:all` there as its Bash tool would, in a worktree, through the pre-push hook's
-    slot. That needs the Host's stand-in to start Sessions, which it can't yet, and a run long
-    enough for the whole browser suite on a Mac.
+    `pnpm check:all` there as its Bash tool would, then a worktree and a push through the
+    pre-push hook's slot. The Host's stand-in runs the tests' stand-in for a Session, under the
+    Host's own Node by its path (`test/fixtures/host/claude`). Chromium only: the iPhone
+    project's WebKit has its own job (ticket 391). The job's limit goes from 60 to 150 minutes
+    for the browser suite on a Mac. What the project's own tools write under the user's folders
+    is the project's, so the final "nothing behind" leaves out what appeared during that run.
 12. **One pull request or two?** **(call)** Two, under this ticket. The first takes the Host out
     of a Session's commands (questions 1 to 9) and says how in `CONTRIBUTING.md`; it is checked
     on Linux with the real tmux and the stand-in Claude Code. The second adds the macOS run of
