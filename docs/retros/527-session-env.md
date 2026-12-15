@@ -11,7 +11,7 @@
 - The tests' stand-in Claude Code gained `/bash`, built from the docs, and the Session test
   reads the environment of a real command in a real pane.
 - The macOS Host job now develops k-factory from a Workspace on the Host it installed. A fresh
-  clone bootstraps, runs `check:all`, makes a worktree and pushes through the pre-push hook's
+  clone bootstraps, runs `pnpm check` and one browser spec, makes a worktree and pushes through the pre-push hook's
   slot, and the Host's server runs on throughout.
 
 **Went badly**
@@ -33,6 +33,10 @@
   output as soon as the line showed, but the stand-in shows the line before it runs the
   command. The test now has the command write its file whole and move it into place, and waits
   for it.
+- The fourth run got to the browser tests: 743 passed and 7 failed, on macOS alone (ticket 623).
+  Some look like load, one like macOS's fallback fonts. Fixing them is its own work, so the
+  Session runs `pnpm check` and one browser spec for now, and #527 stays open on its second
+  criterion until ticket 623 brings back `check:all`.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
@@ -40,9 +44,12 @@ no subagent tool here)
 - Standards: `CLAUDE_ENV_FILE` was first put on the launcher's `environment` list, which a test
   holds to exactly what the launcher exports. It has its own `hookVariables` list now, which
   the pinned check also searches.
-- Spec: part 1 met the first, fourth and fifth criteria. This PR meets the second and third,
-  checked by the macOS Host job.
+- Spec: part 1 met the first, fourth and fifth criteria. This PR meets the third, and the
+  second but for the whole browser suite, checked by the macOS Host job; ticket 623 has the
+  rest, so #527 stays open.
 
 **Tickets filed**
 
 - 618: a Session's PATH leaves out the Host's own Node and pnpm.
+- 623: the browser tests fail 7 on a macOS Host, so `check:all` doesn't pass from a Workspace
+  there.

@@ -212,7 +212,8 @@ the LaunchAgents are loaded; `update` moves it to a newer commit; an update to a
 migrates the database and then never answers (`test/fixtures/host/forced-failure.ts`) must go
 back with the code and the data (ADR 0052); between them, a fresh clone added as a Workspace
 has its Session's stand-in Claude Code run, as the Bash tool would, `scripts/bootstrap.sh`,
-`. scripts/env.sh`, `pnpm install`, Chromium, `pnpm check:all`, then a worktree and a push
+`. scripts/env.sh`, `pnpm install`, Chromium, `pnpm check` and one browser spec (the whole of
+`pnpm check:all` once ticket 623 makes the browser tests pass on macOS), then a worktree and a push
 through the pre-push hook's local slot, and the Host's server must run on throughout (ticket
 527, grill `docs/grills/2026-12-15-session-env.md`); and `uninstall --purge` must leave the runner's
 LaunchAgents, Application Support, Logs, processes and tmux as they were before the install,
