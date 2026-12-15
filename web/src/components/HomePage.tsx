@@ -31,6 +31,7 @@ import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
 import { sinceLook, sinceWords, thenState } from "../sinceLook";
+import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
@@ -49,6 +50,8 @@ export function HomePage({ state }: { state: AppState }) {
   // Capture from Home, without walking to a board (ticket 432, Storyboard 20).
   const capturing = useCaptureStep();
   const likely = likelyWorkspace(state.workspaces);
+  // C opens the capture on a fine pointer's keyboard (ticket 186), where Home can add one.
+  const captureKey = useShortcut("capture", likely ? capturing.show : undefined);
   useCaptureAddress(likely !== undefined);
   // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
   const firstDraw = useFirstDraw();
@@ -150,6 +153,7 @@ export function HomePage({ state }: { state: AppState }) {
               disabled={!likely}
               aria-hidden={!likely || undefined}
               {...pressHandlers}
+              aria-keyshortcuts={captureKey}
               onClick={capturing.show}
             >
               <Plus />

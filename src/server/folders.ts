@@ -1,4 +1,4 @@
-import { readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { FolderListing } from "../shared/api.ts";
 import { Conflict, NotFound } from "./store.ts";
@@ -10,6 +10,14 @@ export function isFolder(path: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether `path` is a git repo: it holds `.git`, a folder in a clone or a file in a worktree
+ * (ticket 261). Only looked for, never read.
+ */
+function isRepo(path: string): boolean {
+  return existsSync(join(path, ".git"));
 }
 
 const OUTSIDE = "Only folders in your home folder on the Host can be picked";
@@ -50,17 +58,24 @@ export class FolderBrowser {
         // A folder in a folder under the root is under it too. A link is followed, and kept
         // only if it leads to a folder that is.
         if (entry.isDirectory())
-          return [{ name: entry.name, path: join(folder, entry.name) }];
+          return [
+            {
+              name: entry.name,
+              path: join(folder, entry.name),
+              repo: isRepo(join(real, entry.name)),
+            },
+          ];
         if (!entry.isSymbolicLink()) return [];
         const target = realPath(join(real, entry.name));
         return target !== undefined && within(this.realRoot, target) && isFolder(target)
-          ? [{ name: entry.name, path: this.known(target) }]
+          ? [{ name: entry.name, path: this.known(target), repo: isRepo(target) }]
           : [];
       })
       .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
     return {
       path: folder,
       root: this.root,
+      repo: isRepo(real),
       ...(folder === this.root ? {} : { parent: dirname(folder) }),
       folders,
     };
