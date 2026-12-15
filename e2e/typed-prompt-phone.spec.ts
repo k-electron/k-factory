@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { lines, NARROW_PHONE } from "./lines.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
@@ -40,4 +41,17 @@ test("the Reading view says a Prompt waits unsent, and Send adds the words under
     expect(h.launches()[0]?.pastes.at(-1)).toBe("\n\nStream the rows first"),
   );
   await expect(compose(page).getByText(NOTE)).toHaveCount(0);
+});
+
+test("on a 360 px phone the line that a Prompt waits keeps to one line (ticket 639)", async ({
+  page,
+}) => {
+  await page.setViewportSize(NARROW_PHONE);
+  await openGrillSession(h, page);
+  await page
+    .getByRole("radiogroup", { name: "View" })
+    .getByRole("radio", { name: "Reading" })
+    .click();
+  await expect(compose(page).getByText(NOTE)).toBeVisible();
+  expect(await lines(compose(page).getByText(NOTE))).toBe(1);
 });
