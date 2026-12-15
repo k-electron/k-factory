@@ -338,6 +338,26 @@ test("going to a section carries the keyboard on from its heading, and the index
 });
 
 test(
+  "an address that changes before its part has drawn still lands there (issue 509)",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // A slow phone, as in issue 407, but the address itself changes (a shared link opened
+    // while the page shows, or Forward to one): the part it names hasn't drawn yet.
+    const cdp = await page.context().newCDPSession(page);
+    await page.goto(`${h.base}/settings?tab=k-factory`);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    await page.getByRole("button", { name: "Show the design language" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
+    await page.evaluate(() => {
+      window.location.hash = "3.12";
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+
+    await expect(heading(page, "3.12 Decoration")).toBeInViewport();
+  },
+);
+
+test(
   "a section chosen in the index before its part has drawn still opens (issue 407)",
   chromiumOnly(THROUGH_CDP),
   async ({ page }) => {
