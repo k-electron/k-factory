@@ -41,6 +41,11 @@ export const CLAUDE_CODE_INPUTS = {
   hookMatchers: ["AskUserQuestion", "ExitPlanMode", "rate_limit"],
   /** The variables a Session's launcher sets for Claude Code (advisor off, focus view). */
   environment: ["CLAUDE_CODE_DISABLE_ADVISOR_TOOL", "CLAUDE_CODE_NO_FLICKER"],
+  /**
+   * The variables Claude Code sets for k-factory's hooks: the file a `SessionStart` hook writes
+   * code to, which runs before each Bash command (#527).
+   */
+  hookVariables: ["CLAUDE_ENV_FILE"],
   /** The skills the default Stage prompts type, by bare name, as `/grill-with-docs`. */
   skills: [
     "diagnosing-bugs",

@@ -15,7 +15,8 @@
 // `/grill-questions` ends its turn with questions in plain text, as a Grill does: no dialog.
 // `/work` starts a turn and keeps at it (#354): Escape or Ctrl+C alone interrupts it, as Claude
 // Code's do, firing no hook, and a line sent meanwhile ends it with its reply and `Stop` first.
-// `/bell` rings the terminal bell. `/fail` ends the program with exit code 1.
+// `/bell` rings the terminal bell. `/fail` ends the program with exit code 1. `/bash CMD` runs
+// CMD as Claude Code's Bash tool does, after what `SessionStart` hooks wrote to `CLAUDE_ENV_FILE`.
 // `/red` prints `red-mark` in the palette's red (ANSI 1).
 // Like Claude Code it keeps a transcript, `$KF_TEST_LOG/transcripts/<conversation>.jsonl`, in
 // Claude Code's shape, and `SessionStart`'s `transcript_path` names it (#141). Each line sent
@@ -38,7 +39,7 @@
 // runs the `StopFailure` hooks with `error: "rate_limit"` instead of answering. A
 // `status-line-second` file in `$KF_TEST_LOG` holds the clock still for the status line: its
 // `date` prints the epoch second in it, so readings can land in the same second.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -181,6 +182,9 @@ function send() {
     }
   }
   if (line === "/bell") process.stdout.write("\x07");
+  // A command Claude runs with its Bash tool, as the Owner might ask it to (ticket 527).
+  const command = line.match(/^\/bash (.+)$/s)?.[1];
+  if (command) runBash(command);
   // Text in the terminal palette's red, for checking the palette the terminal draws in (#125).
   if (line === "/red") process.stdout.write("\x1b[31mred-mark\x1b[0m\r\n");
   // The pane's size as the line is read, asked of the terminal itself rather than waiting
@@ -472,8 +476,31 @@ function statusLineEnv() {
 }
 
 /**
+ * The file `SessionStart` hooks may write shell code to, which runs before each Bash command
+ * (hooks reference, "Persist environment variables"). Offered only while k-factory's list of
+ * the Claude Code inputs it relies on names `CLAUDE_ENV_FILE` (ticket 527).
+ */
+const envFile = CLAUDE_CODE_INPUTS.hookVariables.includes("CLAUDE_ENV_FILE")
+  ? `${log}.claude-env`
+  : null;
+if (envFile) writeFileSync(envFile, "");
+
+/**
+ * Runs `command` as Claude Code's Bash tool does: in the conversation's folder, the env file's
+ * code first, with `CLAUDECODE` and `CLAUDE_CODE_CHILD_SESSION` set (environment variable
+ * reference). A command that fails is Claude's to read, not the stand-in's end.
+ */
+function runBash(command) {
+  const before = envFile ? readFileSync(envFile, "utf8") : "";
+  spawnSync("/bin/sh", ["-c", `${before}\n${command}`], {
+    env: { ...process.env, CLAUDECODE: "1", CLAUDE_CODE_CHILD_SESSION: "1" },
+    stdio: "ignore",
+  });
+}
+
+/**
  * Runs the `event` hooks given in `--settings`, as Claude Code does: each group whose matcher
- * matches the tool, with the event's JSON on stdin.
+ * matches the tool, with the event's JSON on stdin. `SessionStart` hooks get `CLAUDE_ENV_FILE`.
  */
 function runHooks(event, payload) {
   // Only the events k-factory's list names, which CI checks the real Claude Code has (ticket 411).
@@ -492,6 +519,10 @@ function runHooks(event, payload) {
             hook_event_name: event,
             ...payload,
           }),
+          env:
+            event === "SessionStart" && envFile
+              ? { ...process.env, CLAUDE_ENV_FILE: envFile }
+              : process.env,
         });
       } catch (error) {
         // A hook that exits without reading its input closes the pipe first; it still ran,
