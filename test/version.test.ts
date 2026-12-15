@@ -1,10 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
-import { readLastUpdate, recordUpdate, runningCommit } from "../src/server/version.ts";
-import { lastUpdateWords, runningWords } from "../web/src/version.ts";
+import {
+  markStep,
+  readLastUpdate,
+  readUpdating,
+  recordUpdate,
+  runningCommit,
+} from "../src/server/version.ts";
+import { lastUpdateWords, progressOf, runningWords } from "../web/src/version.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -34,6 +40,40 @@ describe("the last update's record", () => {
     const dataDir = join(mkdtempSync(join(tmpdir(), "kf-version-")), "data");
     recordUpdate(dataDir, { at: 1, outcome: "up-to-date", from: "abc1234" });
     expect(readLastUpdate(dataDir)?.outcome).toBe("up-to-date");
+  });
+});
+
+describe("an update under way (ticket 390)", () => {
+  test("is none while no run holds the lock", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "kf-version-"));
+    expect(readUpdating(dataDir)).toBeNull();
+  });
+
+  test("reads back the step the run said, and when it said it", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "kf-version-"));
+    mkdirSync(join(dataDir, "update.lock"));
+    markStep(dataDir, "build", 1_765_000_000_000);
+    expect(readUpdating(dataDir)).toEqual({ step: "build", since: 1_765_000_000_000 });
+  });
+
+  test("is getting main while the run has said nothing yet", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "kf-version-"));
+    mkdirSync(join(dataDir, "update.lock"));
+    expect(readUpdating(dataDir)?.step).toBe("fetch");
+  });
+
+  test("goes with the lock, so an ended run leaves no step behind", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "kf-version-"));
+    mkdirSync(join(dataDir, "update.lock"));
+    markStep(dataDir, "restart", 1);
+    rmSync(join(dataDir, "update.lock"), { recursive: true });
+    expect(readUpdating(dataDir)).toBeNull();
+  });
+
+  test("marking a step with no run under way writes nothing and never throws", () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "kf-version-"));
+    expect(() => markStep(dataDir, "fetch", 1)).not.toThrow();
+    expect(readUpdating(dataDir)).toBeNull();
   });
 });
 
@@ -146,5 +186,26 @@ describe("the Version card's words", () => {
         now,
       ),
     ).toBe("Update failed 2 h ago: the server did not answer after moving to def5678");
+  });
+});
+
+describe("an Update's Progress (ticket 390)", () => {
+  test("names each step and its place among the three", () => {
+    expect(progressOf("fetch")).toEqual({ place: 1, words: "Getting main, step 1 of 3" });
+    expect(progressOf("build")).toEqual({
+      place: 2,
+      words: "Building and testing, step 2 of 3",
+    });
+    expect(progressOf("restart")).toEqual({
+      place: 3,
+      words: "Restarting k-factory, step 3 of 3",
+    });
+  });
+
+  test("going back stays at the last place, and says so", () => {
+    expect(progressOf("back")).toEqual({
+      place: 3,
+      words: "The new version didn't answer, going back",
+    });
   });
 });
