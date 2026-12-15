@@ -2,7 +2,7 @@
 // data together, when the new version doesn't answer (ADR 0052). `cli.ts` gives it the real
 // steps (git, the build, launchctl, the Snapshots); this only decides their order and the
 // outcome, so it is tested on any machine (test/update-lib.test.ts).
-import type { UpdateRecord } from "../src/shared/api.ts";
+import type { UpdateRecord, UpdateStep } from "../src/shared/api.ts";
 
 export interface UpdateSteps {
   /** The commit the checkout is on. */
@@ -31,6 +31,8 @@ export interface UpdateSteps {
   putBackData(schema: number, since: number): boolean;
   /** Starts the stopped server; false when it doesn't answer. */
   start(): Promise<boolean>;
+  /** Says which step the run is on, before it runs it, for Settings (ticket 390). */
+  step(name: UpdateStep): void;
 }
 
 const short = (commit: string) => commit.slice(0, 7);
@@ -77,7 +79,17 @@ export async function runUpdate(
 
 const UNREADABLE = "git could not read this checkout";
 
+/** Says the step; saying it never stops the run. */
+function say(steps: UpdateSteps, name: UpdateStep): void {
+  try {
+    steps.step(name);
+  } catch {
+    // Settings shows a step less; the update goes on.
+  }
+}
+
 async function run(steps: UpdateSteps, startedAt: number): Promise<Outcome> {
+  say(steps, "fetch");
   const current = attempt(() => steps.head(), { reason: UNREADABLE });
   const from = short(current);
   const kept = { from, running: from };
@@ -85,6 +97,7 @@ async function run(steps: UpdateSteps, startedAt: number): Promise<Outcome> {
   const next = attempt(() => steps.newest(), { ...kept, reason: UNREADABLE });
   const to = short(next);
   if (next === current) return { outcome: "up-to-date", from };
+  say(steps, "build");
   if (attempt(() => steps.dirty(), { ...kept, reason: UNREADABLE }))
     throw new Failed({
       ...kept,
@@ -108,6 +121,7 @@ async function run(steps: UpdateSteps, startedAt: number): Promise<Outcome> {
     throw new Failed({ ...kept, to, reason: failedBuild });
   }
   const schema = steps.schema();
+  say(steps, "restart");
   const answered = await steps.restart().catch(() => false);
   if (!answered) return goBack(steps, { current, from, to, schema, startedAt });
   return { outcome: "updated", from, to };
@@ -133,6 +147,7 @@ async function goBack(steps: UpdateSteps, moved: Moved): Promise<never> {
   const noAnswer = `the server did not answer after moving to ${to}`;
   const failed = (reason: string) =>
     new Failed({ from, to, reason: `${noAnswer}, ${reason}` });
+  say(steps, "back");
   attempt(
     () => {
       steps.stop();

@@ -96,7 +96,7 @@ test("a new Workspace offers setup, and Set up opens its Session with the comman
   await page.goto(h.base);
   await page.getByRole("button", { name: "New Workspace" }).first().click();
   await pickFolder(page.getByRole("dialog"), "projects", "alpha");
-  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await page.getByRole("button", { name: "Create “alpha”" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("alpha");
 
   await expect(offer(page)).toBeVisible();

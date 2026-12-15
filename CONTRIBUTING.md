@@ -26,7 +26,8 @@ What Claude runs there gets nothing of the Host's own: the launcher drops every 
 setting, so `pnpm dev` and `pnpm start` take the Dev instance (port 7790, `./.data`, the
 `k-factory-dev` socket) and the tests their own ports, folders and `kf-test-*` sockets; and a
 `SessionStart` hook unsets `TMUX` and `TMUX_PANE` in `CLAUDE_ENV_FILE`, so a bare `tmux` can't
-reach the Host's socket. Two checkouts running `pnpm dev` at once still share port 7790: give
+reach the Host's socket, and leaves every folder of the Host's checkout off the PATH, so a
+command finds the Owner's Node and pnpm, not the Host's `.runtime/bin` (ticket 618). Two checkouts running `pnpm dev` at once still share port 7790: give
 one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
 
 ## Everyday commands
@@ -210,8 +211,14 @@ CI's `host` job runs the Host's own steps on a macOS runner (ticket 389, grill
 follows `docs/setup.md` (clone, `install --dry-run`, `install`) and checks the server answers and
 the LaunchAgents are loaded; `update` moves it to a newer commit; an update to a commit that
 migrates the database and then never answers (`test/fixtures/host/forced-failure.ts`) must go
-back with the code and the data (ADR 0052); and `uninstall --purge` must leave the runner's
-LaunchAgents, Application Support, Logs, processes and tmux as they were before the install. A
+back with the code and the data (ADR 0052); between them, a fresh clone added as a Workspace
+has its Session's stand-in Claude Code run, as the Bash tool would, `scripts/bootstrap.sh`,
+`. scripts/env.sh`, `pnpm install`, Chromium, `pnpm check` and one browser spec (the whole of
+`pnpm check:all` once ticket 623 makes the browser tests pass on macOS), then a worktree and a push
+through the pre-push hook's local slot, and the Host's server must run on throughout (ticket
+527, grill `docs/grills/2026-12-15-session-env.md`); and `uninstall --purge` must leave the runner's
+LaunchAgents, Application Support, Logs, processes and tmux as they were before the install,
+less what the Workspace's own tools wrote there. A
 local bare repo stands in for GitHub, and `test/fixtures/host/` for Tailscale and Claude Code;
 the real `gh` signs in with the job's token. The plan runs it when a change touches the
 `k-factory` command or its helpers, the toolchain, the server's start on its data, the run's own
