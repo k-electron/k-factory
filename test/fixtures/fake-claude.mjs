@@ -492,8 +492,10 @@ if (envFile) writeFileSync(envFile, "");
  */
 function runBash(command) {
   const before = envFile ? readFileSync(envFile, "utf8") : "";
+  // The stand-in's own log folder is no variable of Claude Code's.
+  const { KF_TEST_LOG: _log, ...env } = process.env;
   spawnSync("/bin/sh", ["-c", `${before}\n${command}`], {
-    env: { ...process.env, CLAUDECODE: "1", CLAUDE_CODE_CHILD_SESSION: "1" },
+    env: { ...env, CLAUDECODE: "1", CLAUDE_CODE_CHILD_SESSION: "1" },
     stdio: "ignore",
   });
 }
