@@ -63,10 +63,11 @@ export function DesignPage() {
           {/* What is placed out of the flow, like words for a screen reader alone, stays inside the
             scroller, so only the content scrolls, whichever section the address names. */}
           <main ref={scroller} className="relative flex-1 overflow-y-auto bg-background">
+            {/* The sticky bar stands on a band over the page (Storyboard 18, ticket 356). */}
             <div
               ref={bar}
               data-slot="design-bar"
-              className="sticky top-0 z-10 border-b bg-background px-3 py-2"
+              className="sticky top-0 z-10 border-b bg-shade-band px-3 py-2"
             >
               <div className="mx-auto flex w-full max-w-2xl gap-2">
                 <ToggleGroup
