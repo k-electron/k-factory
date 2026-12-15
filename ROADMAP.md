@@ -15,14 +15,14 @@ Updated 2026-12-15.
 
 | Rank | Issue | Type   | Phase | Title                                                                                                     |
 | ---: | ----- | ------ | ----- | --------------------------------------------------------------------------------------------------------- |
-|    1 | #521  | bug    | now   | In WebKit, a refresh from the Host can fade a Home card in again                                          |
-|    2 | #520  | flake  | now   | The motion recorder can miss a short fade in WebKit                                                       |
-|    3 | #553  | flake  | now   | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
-|    4 | #683  | flake  | now   | Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest |
-|    5 | #552  | flake  | now   | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
-|    6 | #536  | flake  | now   | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
-|    7 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|    8 | #640  | flake  | now   | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide             |
+|    1 | #520  | flake  | now   | The motion recorder can miss a short fade in WebKit                                                       |
+|    2 | #553  | flake  | now   | Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing           |
+|    3 | #683  | flake  | now   | Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest |
+|    4 | #552  | flake  | now   | Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace |
+|    5 | #536  | flake  | now   | Flaky in WebKit: Compose's Send test ran out its time once on the iPhone                                  |
+|    6 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
+|    7 | #640  | flake  | now   | Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide             |
+|    8 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
 |    9 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
 |   10 | #662  | flake  | now   | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                              |
 |   11 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                       |
