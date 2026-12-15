@@ -37,7 +37,7 @@ const reply = (page: Page, line: string) =>
   reading(page).getByText(`Made-up reply to: ${line}`, { exact: true });
 const question = (page: Page, n: number) =>
   reading(page).getByText(`made-up question ${n}`, { exact: true });
-const NOTE = "What you typed in the Terminal view will join this message.";
+const NOTE = "What you typed in the Terminal joins this message.";
 const view = (page: Page, name: "Reading" | "Terminal") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 

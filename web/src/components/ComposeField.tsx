@@ -115,9 +115,9 @@ export function ComposeField({
       ) : waiting ? (
         <FieldNote>Answer Claude Code in the terminal first.</FieldNote>
       ) : promptTyped ? (
-        <FieldNote>A Prompt waits unsent; Send adds your words under it.</FieldNote>
+        <FieldNote>A Prompt waits; Send adds your words under it.</FieldNote>
       ) : lineStarted ? (
-        <FieldNote>What you typed in the Terminal view will join this message.</FieldNote>
+        <FieldNote>What you typed in the Terminal joins this message.</FieldNote>
       ) : null}
     </form>
   );
@@ -137,7 +137,8 @@ const FIELD_NOTE_BOX = "border-t py-1 text-sm";
 
 /**
  * A line about the field, laid over the conversation's foot just above it rather than pushing
- * the field up, so nothing shifts as it comes and goes (design language 1.6, rule 3).
+ * the field up, so nothing shifts as it comes and goes (design language 1.6, rule 3). Its words
+ * keep to one line on a 360 px phone, as tall as the room kept for it (ticket 639).
  */
 function FieldNote({ id, children }: { id?: string; children: string }) {
   return (
