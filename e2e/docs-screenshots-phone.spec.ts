@@ -535,6 +535,34 @@ async function placeholderHome(page: Page) {
   });
 }
 
+/** Waits for every animation that will end to end by itself, as the Owner sees the page. */
+async function atRest(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (each) => each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+        )
+        .map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/** How many animations that will end are still running on the page. */
+function runningAnimations(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.playState === "running" &&
+            each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+        ).length,
+  );
+}
+
 for (const scene of SCENES) {
   for (const appearance of scene.appearances) {
     test(
@@ -547,6 +575,11 @@ for (const scene of SCENES) {
         await placeholderHome(page);
         await scene.open(page, ids);
         await page.evaluate(() => document.fonts.ready);
+        // Ticket 664: the picture is of the page at rest. An animation still running (a section's
+        // fade in) would be finished by the screenshot, painting its text on a layer of its own,
+        // a pixel off from where it rests once the animation has ended by itself.
+        await atRest(page);
+        expect(await runningAnimations(page)).toBe(0);
         await expect(page).toHaveScreenshot(`${scene.name}-${appearance}.png`, {
           ...TOLERANCE,
           ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
