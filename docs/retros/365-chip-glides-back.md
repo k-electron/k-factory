@@ -6,13 +6,16 @@
   between two renders. Coming back, the board draws each chip where it last drew it, then, once
   the page has crossed over and no sheet covers it, where it is, and the glide does the rest.
   Reduced motion came with it: the glide fades in what moved.
+- The Red spec failed for the right reason first time, and the Green passed 12 of 12 with
+  `--repeat-each=4`.
 - Kept in memory only (`web/src/drawnPlaces.ts`), so "a reload or a first visit draws it in
   place" needed no code: a new page has nothing remembered.
 
 **Went badly**
 
-- Nothing worth a line: the Red spec failed for the right reason first time, and the Green
-  passed 12 of 12 with `--repeat-each=4`.
+- The first Green glided as soon as the sheet left the address, under the sheet still sliding
+  away, so the Owner saw only the end of it. The tests passed, since the glide ran; the demo's
+  frames showed it. The board now waits until no dialog is drawn (a second at most).
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
@@ -39,5 +42,6 @@ order. The guide doesn't describe board motion.
 
 **Cleared up with the merge:** the branch and its worktree go with the merge.
 
-**One change for next time:** before building a motion, look for the render-to-render glide that
-can already do it, and feed it the "before" render.
+**One change for next time:** for a motion that plays as something else leaves, look at the
+frames, not only the recorded animations: a test can't tell a glide the Owner sees from one
+under a sheet.
