@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
+import { buildStage } from "../../../src/shared/pipeline.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { AppState, Idea } from "../api";
 import { useDeviceValue } from "../deviceStorage";
@@ -30,6 +31,7 @@ export function Progress({
   stages,
   onOpenIdea,
   canAddDecision,
+  canBuildTickets,
   className,
   style,
 }: {
@@ -42,6 +44,8 @@ export function Progress({
   onOpenIdea: (ideaId: string) => void;
   /** Whether a decision can go under the Idea: it has an Issue and isn't Done. */
   canAddDecision: boolean;
+  /** Whether a Ticket can be built on its own: the Idea isn't Done and its folder is there. */
+  canBuildTickets: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -51,7 +55,13 @@ export function Progress({
     <section aria-label="Progress" className={cn("grid gap-1", className)} style={style}>
       {count ? (
         <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
-          <TicketRows tickets={idea.tickets} />
+          <TicketRows
+            tickets={idea.tickets}
+            ideaId={idea.id}
+            canBuild={
+              canBuildTickets && buildStage(stages, flows, idea.flowId) !== undefined
+            }
+          />
         </Fold>
       ) : null}
       {hasChildren ? (
