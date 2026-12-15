@@ -224,6 +224,7 @@ export class Sessions {
     if (!limitHasReset(this.store.planLimit(), this.store.planUsage(now), now))
       return false;
     const answered = this.store.limitsAnswered();
+    const typedInto = this.lastCarriedOnOpens();
     let sent = false;
     for (const [id, session] of held) {
       const stop = session.limitedAt;
@@ -233,6 +234,9 @@ export class Sessions {
       ) {
         continue;
       }
+      // A Move since the stop typed its Stage's Prompt in, which the message would send (ADR
+      // 0006): the Owner has the Session again. The stop is noted to the second, so `>=`.
+      if ((typedInto.get(id) ?? 0) >= stop) continue;
       this.store.answerLimit(id, stop, now);
       try {
         await this.sendMessage(id, CARRY_ON_AFTER_LIMIT);
@@ -242,6 +246,15 @@ export class Sessions {
       }
     }
     return sent;
+  }
+
+  /** When each Session last had a Stage's Prompt typed into it by a Move that carried it on. */
+  private lastCarriedOnOpens(): ReadonlyMap<string, number> {
+    const last = new Map<string, number>();
+    for (const open of this.store.sessionOpens()) {
+      if (open.carriedOn) last.set(open.sessionId, open.createdAt);
+    }
+    return last;
   }
 
   /** Opens a Session for the Idea at its current Stage, by hand, and returns its id. */
