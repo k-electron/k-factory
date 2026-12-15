@@ -87,9 +87,7 @@ const SCENES: Scene[] = [
       // It opens beside the newest Workspace, in projects.
       await expect(folderShown(dialog)).toHaveText("projects");
       await pickFolder(dialog, "gamma");
-      await expect(
-        dialog.getByRole("button", { name: "Create Workspace" }),
-      ).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Create “gamma”" })).toBeEnabled();
       await blur(page);
     },
   },

@@ -38,14 +38,15 @@ walkStoryboard({
     {
       name: "New Workspace, picking the folder",
       shows: { role: "dialog", name: "New Workspace" },
-      primary: { role: "button", name: "Create Workspace" },
+      // It opens beside the newest Workspace, in projects, and Create names it (ticket 261).
+      primary: { role: "button", name: "Create “projects”" },
       next: { role: "button", name: "gamma" },
     },
     {
       name: "New Workspace, in gamma",
-      // The folder's name, the Breadcrumb's last crumb; Create still names no folder (gap 261).
+      // The folder's name, the Breadcrumb's last crumb; Create names it too (ticket 261).
       shows: { role: "link", name: "gamma" },
-      primary: { role: "button", name: "Create Workspace" },
+      primary: { role: "button", name: "Create “gamma”" },
     },
     {
       name: "The new board, and the offer to set up",
