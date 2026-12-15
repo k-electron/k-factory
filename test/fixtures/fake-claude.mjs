@@ -64,9 +64,16 @@ const args = process.argv.slice(2);
  * repository it ends with Claude Code's own words.
  */
 function enterWorktree(name) {
+  // Like the server's gitEnv(): a GIT_DIR from a git hook that runs the tests never points this
+  // git at another repo.
+  const env = { ...process.env };
+  for (const each of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) {
+    delete env[each];
+  }
   const git = (...gitArgs) =>
     execFileSync("git", gitArgs, {
       encoding: "utf8",
+      env,
       stdio: ["ignore", "pipe", "ignore"],
     });
   let top;
