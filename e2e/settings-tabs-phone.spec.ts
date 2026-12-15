@@ -33,7 +33,8 @@ test("a link to the k-factory tab shows Appearance and the Version's last Update
     ratio: 1,
   });
   const version = page.getByRole("region", { name: "Version" });
-  await expect(version.getByText(/update/i)).toBeInViewport({ ratio: 1 });
+  // The last Update's line, its status region; the commit's subject may say "update" too.
+  await expect(version.getByRole("status")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("list", { name: "Stages" })).toHaveCount(0);
 });
 

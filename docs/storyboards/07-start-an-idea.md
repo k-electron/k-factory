@@ -76,25 +76,25 @@ This step is only for a Flow other than Grill; Grill's start skips it.
 
 ### Step 5: back on the board, the chip on its Flow's line
 
-| Part                | As built                                                                                                                                                                | As designed                                                                                                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes                                                                                                                  | Same                                                                                                                                                                                                                            |
-| First screen        | The board on the tab it was left on, the Idea queue one shorter; on Grill's tab the chip already sits at Grill's first Stop in Grill's colour, nothing to show it moved | The chip **glides from the Idea queue onto Grill's first Stop** as the board comes back into view on Grill's tab, once (§1.6 rule 4), taking Grill's colour as it lands; the queue's count and the Stop's change with it (#365) |
-| Primary action      | None for this Intent: it is done                                                                                                                                        | The started chip, at its Stop: it opens its sheet at Grill. The Intent is done; the chip is where the next one starts (Storyboards 5 and 6)                                                                                     |
-| Actions beside it   | As step 1                                                                                                                                                               | As step 1                                                                                                                                                                                                                       |
-| Way back            | Up to Home                                                                                                                                                              | Same                                                                                                                                                                                                                            |
-| Decoration          | None                                                                                                                                                                    | The glide (`decor-glide`, as Storyboard 6's step 4)                                                                                                                                                                             |
-| Elevation and shade | Chips flat                                                                                                                                                              | The chip at `shadow-resting` as it glides; a glide is no lift (§1.5)                                                                                                                                                            |
+| Part                | As built                                                                                    | As designed                                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes                                      | Same                                                                                                                                                                                                                            |
+| First screen        | As designed (ticket 365): the board opens on Grill's tab and the chip glides from the queue | The chip **glides from the Idea queue onto Grill's first Stop** as the board comes back into view on Grill's tab, once (§1.6 rule 4), taking Grill's colour as it lands; the queue's count and the Stop's change with it (#365) |
+| Primary action      | None for this Intent: it is done                                                            | The started chip, at its Stop: it opens its sheet at Grill. The Intent is done; the chip is where the next one starts (Storyboards 5 and 6)                                                                                     |
+| Actions beside it   | As step 1                                                                                   | As step 1                                                                                                                                                                                                                       |
+| Way back            | Up to Home                                                                                  | Same                                                                                                                                                                                                                            |
+| Decoration          | None                                                                                        | The glide (`decor-glide`, as Storyboard 6's step 4)                                                                                                                                                                             |
+| Elevation and shade | Chips flat                                                                                  | The chip at `shadow-resting` as it glides; a glide is no lift (§1.5)                                                                                                                                                            |
 
 ## The moves
 
-| From step | To step | The Owner's action  | §1.6 rule                                                     | Shared element (the thread)                                                                                  | As built, if it differs                               |
-| --------- | ------- | ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| 1         | 2       | Tap the queued Idea | A sheet opens at `open`; no page change (rule 5's last line)  | The Idea's title becomes the sheet's title                                                                   | Same                                                  |
-| 2         | 3       | Open Flow           | Its list opens at `open` (rule 2)                             | The picked Flow's dot and name, on the trigger and ticked in the list                                        | Same                                                  |
-| 3         | 2       | Tap a Flow          | The list closes at `close`; Start's words change in place     | The Flow's dot and name, now on the trigger and named in Start                                               | Same                                                  |
-| 2         | 4       | Start {Flow}        | 5: a Move that opens a Session, one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the Flow picked is its dot and its Stage | Same, but the TopBar shows no Flow colour             |
-| 4         | 5       | Up, then Close      | 5: back; the sheet closes at `close`; then 4: the chip glides | The chip, now in its Flow's colour, gliding from the Idea queue to the first Stop                            | The board is just there, the chip already on its Stop |
+| From step | To step | The Owner's action  | §1.6 rule                                                     | Shared element (the thread)                                                                                  | As built, if it differs                   |
+| --------- | ------- | ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| 1         | 2       | Tap the queued Idea | A sheet opens at `open`; no page change (rule 5's last line)  | The Idea's title becomes the sheet's title                                                                   | Same                                      |
+| 2         | 3       | Open Flow           | Its list opens at `open` (rule 2)                             | The picked Flow's dot and name, on the trigger and ticked in the list                                        | Same                                      |
+| 3         | 2       | Tap a Flow          | The list closes at `close`; Start's words change in place     | The Flow's dot and name, now on the trigger and named in Start                                               | Same                                      |
+| 2         | 4       | Start {Flow}        | 5: a Move that opens a Session, one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the Flow picked is its dot and its Stage | Same, but the TopBar shows no Flow colour |
+| 4         | 5       | Up, then Close      | 5: back; the sheet closes at `close`; then 4: the chip glides | The chip, now in its Flow's colour, gliding from the Idea queue to the first Stop                            | Same (ticket 365)                         |
 
 **One thread:** the Idea's title goes from the queue to the sheet to the Session's TopBar; the
 Flow the Owner picks is one dot and one name from the picker to Start's words to the TopBar's
@@ -120,13 +120,12 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 
 ## Gaps
 
-| Step | As built                                                       | As designed                                                  | Ticket |
-| ---- | -------------------------------------------------------------- | ------------------------------------------------------------ | ------ |
-| 1    | Nothing says a queued Idea can be dragged                      | The queue says it once                                       | #176   |
-| 1    | The queue's rows flat                                          | Its chips at `shadow-resting`                                | #351   |
-| 3    | The list at shadcn's `shadow-md`                               | `shadow-floating`                                            | #283   |
-| 2, 4 | Start now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses                 | #419   |
-| 5    | Back on the board, the chip is just there                      | It glides from the Idea queue to its Flow's first Stop, once | #365   |
+| Step | As built                                                       | As designed                                  | Ticket |
+| ---- | -------------------------------------------------------------- | -------------------------------------------- | ------ |
+| 1    | Nothing says a queued Idea can be dragged                      | The queue says it once                       | #176   |
+| 1    | The queue's rows flat                                          | Its chips at `shadow-resting`                | #351   |
+| 3    | The list at shadcn's `shadow-md`                               | `shadow-floating`                            | #283   |
+| 2, 4 | Start now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses | #419   |
 
 ## The walk
 
@@ -134,5 +133,6 @@ first Prompt, and back on the board the chip glides onto its Flow's first Stop.
 the queued Idea opens its sheet, whose Flow picker shows Grill and whose `Start Grill` is its one
 default Button. One tap to Start. Start into the first Session now and then redraws the sheet
 before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419 is
-done; then it takes Start into the Terminal view, 2 taps. The way back waits on #365.
+done; then it takes Start into the Terminal view, 2 taps. The way back, the chip's
+glide, is held by `e2e/chip-glides-back-phone.spec.ts` (ticket 365).
 Each step's picture, light and dark, goes to the test output folder, never the repo.

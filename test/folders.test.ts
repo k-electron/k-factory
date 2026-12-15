@@ -72,7 +72,24 @@ describe("browsing the Host's folders", () => {
     expect(status).toBe(200);
     expect(body.path).toBe(join(h.root, "projects"));
     expect(body.parent).toBe(h.root);
-    expect(body.folders).toEqual([{ name: "alpha", path: h.project }]);
+    expect(body.folders).toEqual([{ name: "alpha", path: h.project, repo: false }]);
+  });
+
+  test("each folder says whether it is a git repo, as does the folder listed (ticket 261)", async () => {
+    mkdirSync(join(h.root, "projects", "beta"));
+    mkdirSync(join(h.project, ".git"));
+    // A worktree's .git is a file that points at its repo; it is a repo all the same.
+    writeFileSync(join(h.root, "projects", "beta", ".git"), "gitdir: elsewhere\n");
+    mkdirSync(join(h.root, "projects", "plain"));
+
+    const { body } = await list(join(h.root, "projects"));
+    expect(body.repo).toBe(false);
+    expect(body.folders.map(({ name, repo }) => [name, repo])).toEqual([
+      ["alpha", true],
+      ["beta", true],
+      ["plain", false],
+    ]);
+    expect((await list(h.project)).body.repo).toBe(true);
   });
 
   test("nothing outside Home is listed, however the path gets there", async () => {
@@ -108,7 +125,11 @@ describe("browsing the Host's folders", () => {
 
     const { body } = await list();
 
-    expect(body.folders).toContainEqual({ name: "shortcut", path: h.project });
+    expect(body.folders).toContainEqual({
+      name: "shortcut",
+      path: h.project,
+      repo: false,
+    });
   });
 
   test("a folder that isn't there says so", async () => {

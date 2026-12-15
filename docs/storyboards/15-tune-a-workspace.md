@@ -1,7 +1,8 @@
 # 15. Tune a Workspace: rename it, its Overrides, delete it
 
 **Status:** as designed (gaps open). As built was walked on main at 8806dc9, 390 × 844 in Chromium
-with touch, light and dark, step 2 again after #357; the WebKit walk is the walk ticket's (#292).
+with touch, light and dark, step 2 again after #357, step 4 again after #358; the WebKit walk is
+the walk ticket's (#292).
 
 ## The Intent
 
@@ -68,25 +69,25 @@ and its first field, in the first screen, is where the Owner acts.
 
 ### Step 4: Home, without it
 
-| Part                | As built                                                                                          | As designed                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Home, `/`                                                                                         | Same                                                                                                                                               |
-| First screen        | The other Workspaces' cards; the deleted one simply isn't there                                   | The deleted Workspace's card where it was, leaving: it fades out at `close` and the cards below glide up into its place (§1.6 rule 4, lists glide) |
-| Primary action      | Opening a Workspace (Intent 1)                                                                    | Same: this Intent is done                                                                                                                          |
-| Actions beside it   | As Storyboard 14's step 1 as built                                                                | As Storyboard 14's step 1 as designed                                                                                                              |
-| Way back            | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436) | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                  |
-| Decoration          | Home's wash                                                                                       | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
-| Elevation and shade | Cards at `shadow-resting` (#399)                                                                  | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
+| Part                | As built                                                                                                                                                   | As designed                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Home, `/`                                                                                                                                                  | Same                                                                                                                                               |
+| First screen        | The deleted Workspace's card where it was, as the page lands, then leaving: it fades out where it stood and the cards below glide up into its place (#358) | The deleted Workspace's card where it was, leaving: it fades out at `close` and the cards below glide up into its place (§1.6 rule 4, lists glide) |
+| Primary action      | Opening a Workspace (Intent 1)                                                                                                                             | Same: this Intent is done                                                                                                                          |
+| Actions beside it   | As Storyboard 14's step 1 as built                                                                                                                         | As Storyboard 14's step 1 as designed                                                                                                              |
+| Way back            | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                          | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                  |
+| Decoration          | Home's wash; the leaving card's fade and its neighbours' glide, by opacity and transform; no rise, since the page lands drawn                              | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
+| Elevation and shade | Cards at `shadow-resting` (#399)                                                                                                                           | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
 
 ## The moves
 
-| From step | To step | The Owner's action                        | §1.6 rule                                                                                                                                                                                               | Shared element (the thread)                                                        | As built, if it differs                              |
-| --------- | ------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1         | 2       | Taps Workspace settings                   | Rule 1 at `open`: the sheet slides up; a sheet over a page is no page change (rule 5)                                                                                                                   | The TopBar stays put above the sheet, its title the name the sheet's title repeats | Same                                                 |
-| 2         | 2       | Renames, or sets or takes off an Override | The name saves on blur and the TopBar's title behind the sheet changes in place, nothing shifting (rule 3); an Override's row fades in or out as the rows around it glide (rule 4)                      | The name, in the field, the sheet's title and the TopBar                           | Same                                                 |
-| 2         | 3       | Taps Delete Workspace                     | Rule 1 at `open`: the AlertDialog fades and scales in over the sheet                                                                                                                                    | The name, in the question                                                          | Same                                                 |
-| 3         | 4       | Taps Delete Workspace                     | The AlertDialog and sheet leave at `close` as the page slides back to Home (rule 5, towards Home); the card fades out and the cards below glide up (rule 4); a cross-fade under reduced motion (rule 8) | The TopBar stays put; the card bearing the name, leaving                           | The card is never drawn, so nothing shows which went |
-| 2         | 1       | Closes the sheet                          | Rule 1 at `close`: the sheet slides down whole (#191)                                                                                                                                                   | The TopBar's title, now the new name                                               | Same, without a history entry to Back out of         |
+| From step | To step | The Owner's action                        | §1.6 rule                                                                                                                                                                                               | Shared element (the thread)                                                        | As built, if it differs                      |
+| --------- | ------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- |
+| 1         | 2       | Taps Workspace settings                   | Rule 1 at `open`: the sheet slides up; a sheet over a page is no page change (rule 5)                                                                                                                   | The TopBar stays put above the sheet, its title the name the sheet's title repeats | Same                                         |
+| 2         | 2       | Renames, or sets or takes off an Override | The name saves on blur and the TopBar's title behind the sheet changes in place, nothing shifting (rule 3); an Override's row fades in or out as the rows around it glide (rule 4)                      | The name, in the field, the sheet's title and the TopBar                           | Same                                         |
+| 2         | 3       | Taps Delete Workspace                     | Rule 1 at `open`: the AlertDialog fades and scales in over the sheet                                                                                                                                    | The name, in the question                                                          | Same                                         |
+| 3         | 4       | Taps Delete Workspace                     | The AlertDialog and sheet leave at `close` as the page slides back to Home (rule 5, towards Home); the card fades out and the cards below glide up (rule 4); a cross-fade under reduced motion (rule 8) | The TopBar stays put; the card bearing the name, leaving                           | Same                                         |
+| 2         | 1       | Closes the sheet                          | Rule 1 at `close`: the sheet slides down whole (#191)                                                                                                                                                   | The TopBar's title, now the new name                                               | Same, without a history entry to Back out of |
 
 **The outcome lands:** a rename in the TopBar's title, an Override as its row in the sheet, a
 delete as the card leaving Home.
@@ -119,10 +120,9 @@ keep them.
 
 ## Gaps
 
-| Step | As built                     | As designed                                                    | Ticket |
-| ---- | ---------------------------- | -------------------------------------------------------------- | ------ |
-| 2, 3 | shadcn's own shadows         | `shadow-overlay`, `shade-band` header, `shadow-floating` lists | #356   |
-| 4    | The deleted card isn't drawn | It leaves where it was and the cards below glide up            | #358   |
+| Step | As built             | As designed                                                    | Ticket |
+| ---- | -------------------- | -------------------------------------------------------------- | ------ |
+| 2, 3 | shadcn's own shadows | `shadow-overlay`, `shade-band` header, `shadow-floating` lists | #356   |
 
 ## The walk
 
@@ -131,5 +131,7 @@ the board, with Workspace settings in its first screen (the offer already answer
 sheet, titled with the Workspace's name, which slides up with no frame over 100 ms (#430), with no
 default, Set up outline (#355), and Delete Workspace in the first screen, since no Stage is
 overridden (#357); the AlertDialog, whose Delete Workspace is destructive and
-so no default; and Home without the Workspace, 3 taps. Renaming joins as a fork of its own. It
+so no default; and Home, where the deleted card leaves (#358), 3 taps.
+`e2e/workspace-card-leaves-phone.spec.ts` holds the leaving to §1.6: opacity and transform only,
+no layout shift, a fade alone under reduced motion, and no leaving card on any other arrival. Renaming joins as a fork of its own. It
 saves a picture of each step, light and dark, in the test output folder, never the repo.
