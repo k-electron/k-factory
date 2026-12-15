@@ -109,6 +109,9 @@ const UNDO_MIGRATION: Record<number, string> = {
   24: "DROP TABLE retired_issues;",
   25: "ALTER TABLE ideas DROP COLUMN pull_request;",
   26: "ALTER TABLE workspaces DROP COLUMN issues_url;",
+  27: `DROP TABLE host_settings;
+      ALTER TABLE sessions DROP COLUMN limit_carried_on_at;
+      ALTER TABLE sessions DROP COLUMN limit_answered;`,
 };
 
 /** Puts the Pipeline back as an install before the AI-DLC defaults (#83) had it. */
