@@ -8,7 +8,7 @@ that it went well. The words in bold are defined in the [glossary](../../GLOSSAR
 
 On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
 
-<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then On GitHub with its Issue's row and Change, then Move to Review, its Stage, and its Tickets folded under their count, 1 of 3 done" src="../screenshots/idea-sheet-light.png" width="300">
+<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then Move to Review, then its three Tickets, 1 of 3 done, with Add decision, then Move to showing Build" src="../screenshots/idea-sheet-light.png" width="300">
 
 It is in the order you use it, what the agent did first:
 
@@ -24,11 +24,13 @@ It is in the order you use it, what the agent did first:
    Closed). Each row opens GitHub in a new tab. To link the Idea to another Issue, tap
    **Change** on the Issue's row and type its number (`#41`, or `owner/repo#41` for another
    repo); it saves when you leave the field. An Idea with no Issue says why and shows the field.
-   A queued Idea's sheet, which is for starting it, puts On GitHub under its fields.
-5. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)),
-   and **Move to**, for any other place. A queued Idea's **Move to** sits under its fields.
-6. Its progress: its Tickets and its Child Ideas (below).
-7. **Title** and **Notes**.
+   On GitHub sits here once a pull request closes the Issue, or when its Issue row has
+   something to say; until then it sits under the fields, since the Issue alone is a link out.
+5. Its Routes: the Moves its Stage offers next, the first one in blue (see [Steer](steer.md)).
+6. Its progress: its Tickets and its Child Ideas (below), with **Add decision**.
+7. **Move to**, for any other place. It sits under the Routes when there is no progress to
+   show, and a queued Idea's sits under its fields.
+8. **Title** and **Notes**, then On GitHub when it sits under them.
 
 ## Check its Tickets
 
