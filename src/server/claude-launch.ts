@@ -42,6 +42,17 @@ const READY_HOOK = silentHook(
   '[ -n "$KF_READY_CHANNEL" ] && tmux wait-for -S "$KF_READY_CHANNEL";',
 );
 
+/**
+ * This `SessionStart` hook keeps the pane's tmux out of the project's commands (#527): it
+ * appends an `unset` to `CLAUDE_ENV_FILE`, which Claude Code runs before each Bash command, so
+ * a bare `tmux` there can't reach k-factory's socket. Claude Code and these hooks keep `TMUX`,
+ * `TMUX_PANE` and `KF_READY_CHANNEL`, which they need. A second `unset`, after a resume or
+ * `/clear`, does nothing.
+ */
+const ENV_HOOK = silentHook(
+  '[ -n "$CLAUDE_ENV_FILE" ] && echo "unset TMUX TMUX_PANE KF_READY_CHANNEL" >> "$CLAUDE_ENV_FILE";',
+);
+
 /** A `sed` script printing the string value of the JSON key `key` on its one line. */
 function sedJsonString(key: string): string {
   return `'s/.*"${key}"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p'`;
@@ -190,6 +201,7 @@ function hooks(): Record<string, HookGroup[]> {
       {
         hooks: [
           { type: "command", command: CONVERSATION_HOOK },
+          { type: "command", command: ENV_HOOK },
           { type: "command", command: READY_HOOK },
         ],
       },
@@ -258,8 +270,13 @@ function settings(ownerStatusLine: OwnerStatusLine | null): string {
  * Claude Code runs as the script's child, not in its place, so the script can put its exit
  * status in the pane's @kf-exit option once it ends (#149). The script then ends with
  * the same status, so tmux sees it too.
+ *
+ * It first unsets every `K_FACTORY_*` setting, the Host's port, data folder and login, which a
+ * tmux server started by an older Host still hands to new Sessions, so nothing Claude Code
+ * runs in the project takes the Host's instance (#527).
  */
 const LAUNCHER = `
+for name in $(env | sed -n 's/^\\(K_FACTORY_[A-Za-z0-9_]*\\)=.*/\\1/p'); do unset "$name"; done
 advisor_off=$1
 resume=$2
 conversation=$3

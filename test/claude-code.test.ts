@@ -194,3 +194,12 @@ test("the stand-in fires only the hook events the list names", () => {
   for (const event of fired) expect(CLAUDE_CODE_INPUTS.hookEvents).toContain(event);
   expect(source).toContain("CLAUDE_CODE_INPUTS");
 });
+
+test("the list names exactly the variables Claude Code sets that a launch's hooks read (#527)", () => {
+  const { flags } = launched();
+  const commands = flags[flags.indexOf("--settings") + 1] ?? "";
+  const read = new Set(
+    [...commands.matchAll(/\$\{?(CLAUDE_\w+)/g)].map((m) => m[1] ?? ""),
+  );
+  expect(sorted([...read])).toEqual(sorted(CLAUDE_CODE_INPUTS.hookVariables));
+});

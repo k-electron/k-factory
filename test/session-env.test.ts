@@ -46,10 +46,12 @@ async function commandEnv(sessionId: string): Promise<Map<string, string>> {
   await eventually(async () => expect(await h.screen(sessionId)).toContain("got: /bash"));
   const lines = readFileSync(out, "utf8").split("\n");
   return new Map(
-    lines.filter((line) => line.includes("=")).map((line) => {
-      const at = line.indexOf("=");
-      return [line.slice(0, at), line.slice(at + 1)] as const;
-    }),
+    lines
+      .filter((line) => line.includes("="))
+      .map((line) => {
+        const at = line.indexOf("=");
+        return [line.slice(0, at), line.slice(at + 1)] as const;
+      }),
   );
 }
 
@@ -81,9 +83,13 @@ test("a tmux server k-factory starts holds no K_FACTORY_ setting", async () => {
 
 test("a tmux server an older Host started, with its K_FACTORY_ settings, hands none to the command", async () => {
   // As a Host before this change left it: the server keeps the starting client's environment.
-  execFileSync("tmux", ["-L", h.tmux.socket, "new-session", "-d", "-s", "older", "sleep 600"], {
-    env: { ...process.env, K_FACTORY_INSTANCE: "installed", K_FACTORY_PORT: "7780" },
-  });
+  execFileSync(
+    "tmux",
+    ["-L", h.tmux.socket, "new-session", "-d", "-s", "older", "sleep 600"],
+    {
+      env: { ...process.env, K_FACTORY_INSTANCE: "installed", K_FACTORY_PORT: "7780" },
+    },
+  );
   const env = await commandEnv(await openSession());
   expect(hostOwn(env)).toEqual([]);
 });
