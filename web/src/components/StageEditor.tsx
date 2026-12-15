@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,13 +10,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+} from "@/components/ui/combobox";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "@/components/ui/field";
 import type { LaunchOption, LaunchOptions } from "../../../src/shared/launch-options.ts";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { type FailingControl, useAction, useFailureAt } from "../action";
 import { api, type Stage } from "../api";
 import { useGlide } from "../glide";
-import { swapped } from "../order";
+import { movedTo, type Place, placesFor } from "../order";
 import { useStepHere } from "../route";
 import {
   AppSheet,
@@ -27,15 +43,16 @@ import {
   AppSheetTitle,
 } from "./AppSheet";
 import { Callout } from "./Callout";
-import { HostButton, HostDialogAction } from "./HostWait";
+import { HostButton, HostComboboxTrigger, HostDialogAction } from "./HostWait";
 import { LaunchOptionFields } from "./LaunchOptionFields";
 import { RoutesField } from "./RoutesField";
 import { SavedTextField } from "./SavedTextField";
 import { SessionPolicyField } from "./SessionPolicyField";
 
 /**
- * One Stage's editor, a sheet over Settings' list (ticket 181): its name, Prompt, Session
- * policy, Return Prompt, Launch options and Routes, then its place in the Pipeline and Remove.
+ * One Stage's editor, a sheet over Settings' list (ticket 181): its Prompt first, the edit the
+ * Owner comes for (ticket 360), then Session policy, Return Prompt, Launch options and Routes,
+ * and at the foot, under "This Stage", its Name, its place in the Pipeline and Remove.
  * Every edit saves on its own, text when the field is left and choices as they change, and a
  * failure says why at the field and keeps what was typed (design language 3.5). Sessions
  * already running keep what they started with; only Sessions opened afterwards see a change.
@@ -56,7 +73,7 @@ export function StageEditor({
 }) {
   return (
     <AppSheet open={open} onOpenChange={(next) => next || onClose()}>
-      {/* Focus goes to the sheet, not its Name field, so a phone's keyboard stays down until
+      {/* Focus goes to the sheet, not its Prompt, so a phone's keyboard stays down until
           the Owner taps a field: most visits only read or pick. */}
       <AppSheetContent focusSheet>
         {stage ? (
@@ -108,14 +125,6 @@ function StageEditorBody({
             those below glide to their new places (ticket 192, design language 1.6 rule 4). */}
         <div ref={fields}>
           <FieldGroup data-glide="stage-fields">
-            <div data-glide="stage-field:name">
-              <SavedTextField
-                id={`stage-name-${stage.id}`}
-                label="Name"
-                at={{ on: "stage", id: stage.id, field: "name" }}
-                saved={stage.name}
-              />
-            </div>
             <div data-glide="stage-field:prompt">
               <SavedTextField
                 id={`stage-prompt-${stage.id}`}
@@ -182,15 +191,24 @@ function StageEditorBody({
             <div data-glide="stage-field:routes">
               <RoutesField stage={stage} stages={stages} saves={saves} />
             </div>
-            <div data-glide="stage-field:place-line">
+            <div data-glide="stage-field:this-stage-line">
               <FieldSeparator />
             </div>
-            <div data-glide="stage-field:place">
-              <StagePlace stages={stages} index={index} saves={saves} />
-            </div>
-            <div data-glide="stage-field:remove">
-              <RemoveStage stage={stage} onRemoved={onRemoved} />
-            </div>
+            {/* What is rarely changed comes last, apart (ticket 360): the Name is already the
+                sheet's title, and the Place and Remove Stage act on the Stage as a whole. */}
+            <FieldSet data-glide="stage-field:this-stage">
+              <FieldLegend>This Stage</FieldLegend>
+              <FieldGroup>
+                <SavedTextField
+                  id={`stage-name-${stage.id}`}
+                  label="Name"
+                  at={{ on: "stage", id: stage.id, field: "name" }}
+                  saved={stage.name}
+                />
+                <StagePlace stages={stages} index={index} saves={saves} />
+                <RemoveStage stage={stage} onRemoved={onRemoved} />
+              </FieldGroup>
+            </FieldSet>
           </FieldGroup>
         </div>
       </AppSheetBody>
@@ -220,7 +238,12 @@ function useChosen<T>(saved: T) {
   return [chosen, choose] as const;
 }
 
-/** Where the Stage sits in the Pipeline, and the moves one place up or down. */
+/**
+ * Where the Stage sits in the Pipeline, and the pick that puts it elsewhere in one choice (ticket
+ * 264): a Combobox of every place, named by the Stage it would follow, since the Stages pass
+ * about ten (design language 2.3). Picking a place is the move, with no Button beside it, and a
+ * failed move says why at the Combobox and shows the place it kept.
+ */
 function StagePlace({
   stages,
   index,
@@ -230,39 +253,52 @@ function StagePlace({
   index: number;
   saves: ReturnType<typeof useFailureAt>;
 }) {
+  const id = useId();
+  const placing = saves.at("place");
+  const places = placesFor(
+    stages.map((s) => s.name),
+    index,
+  );
+  const [picked, pick] = useChosen<Place | null>(places[index] ?? null);
   const order = stages.map((s) => s.id);
-  const up = saves.at("up");
-  const down = saves.at("down");
-  const upOrder = index >= 0 ? swapped(order, index, -1) : undefined;
-  const downOrder = index >= 0 ? swapped(order, index, 1) : undefined;
   return (
-    <FieldSet className="gap-3">
-      <FieldLegend variant="label" className="mb-0">
-        Place in the Pipeline
-      </FieldLegend>
-      <div className="flex gap-2">
-        <Callout error={up.error}>
-          <HostButton
-            variant="outline"
-            className="pointer-coarse:h-11"
-            disabled={!upOrder}
-            onClick={() => upOrder && up.attempt(api.reorderStages(upOrder))}
-          >
-            Move up
-          </HostButton>
+    <Field>
+      <FieldLabel htmlFor={id}>Place in the Pipeline</FieldLabel>
+      <Combobox<Place>
+        items={places}
+        value={picked}
+        onValueChange={(place) => {
+          const next = place && movedTo(order, index, place.index);
+          if (place && next) pick(place, placing, api.reorderStages(next));
+        }}
+        itemToStringLabel={(place) =>
+          [place.label, place.after].filter(Boolean).join(" ")
+        }
+        isItemEqualToValue={(item, value) => item.index === value.index}
+        disabled={index < 0 || placing.busy}
+      >
+        <Callout error={placing.error}>
+          <HostComboboxTrigger id={id} className="w-full">
+            <ComboboxValue>{(place: Place | null) => place?.label ?? ""}</ComboboxValue>
+          </HostComboboxTrigger>
         </Callout>
-        <Callout error={down.error}>
-          <HostButton
-            variant="outline"
-            className="pointer-coarse:h-11"
-            disabled={!downOrder}
-            onClick={() => downOrder && down.attempt(api.reorderStages(downOrder))}
-          >
-            Move down
-          </HostButton>
-        </Callout>
-      </div>
-    </FieldSet>
+        <ComboboxContent aria-label="Places in the Pipeline">
+          <ComboboxInput placeholder="Filter" aria-label="Filter" />
+          <ComboboxEmpty>No place matches</ComboboxEmpty>
+          <ComboboxList>
+            {(place: Place) => (
+              <ComboboxItem
+                key={place.index}
+                value={place}
+                className="py-2 pointer-coarse:min-h-11"
+              >
+                {place.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    </Field>
   );
 }
 

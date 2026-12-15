@@ -1,4 +1,4 @@
-import { CircleAlert, Plus } from "lucide-react";
+import { CircleAlert, GripVertical, Plus } from "lucide-react";
 import {
   type FormEvent,
   type ReactNode,
@@ -19,6 +19,7 @@ import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { useFirstDraw } from "../decoration";
 import { useGlide } from "../glide";
+import { useIsTouch } from "../hooks";
 import { reducedMotion } from "../motion";
 import {
   closeTo,
@@ -38,8 +39,10 @@ import { Callout } from "./Callout";
 import { FROM_SETTINGS } from "./DesignPage";
 import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
+import { KeyboardSection } from "./KeyboardSection";
 import { PageMain } from "./PageMain";
 import { PlanUsageDetail, usePlanNow } from "./PlanMeter";
+import { ReorderList } from "./ReorderList";
 import { SavedTextField } from "./SavedTextField";
 import { SettingsFirstDraw, SettingsSection } from "./SettingsSection";
 import { StageEditor } from "./StageEditor";
@@ -88,6 +91,9 @@ export function SettingsPage({
   // The sections rise in once, as Settings is first drawn; a save, a refresh from the Host, a
   // tab picked or a Stage's editor opening and closing starts nothing (ticket 246).
   const firstDraw = useFirstDraw();
+  // A coarse pointer has no Keyboard section, so the sections below it rise a step sooner: the
+  // steps count only what is drawn (ticket 186).
+  const keys = useIsTouch() ? 0 : 1;
   const pick = (value: string) => {
     if (value !== "pipeline" && value !== "k-factory") return;
     rememberSettingsTab(value);
@@ -135,9 +141,10 @@ export function SettingsPage({
             </SettingsPanel>
             <SettingsPanel value="k-factory">
               <AppearanceSection step={0} />
-              <VersionSection step={1} />
-              <PlanUsageSection step={2} plan={state.plan} />
-              <DesignSection step={3} />
+              {keys > 0 && <KeyboardSection step={1} />}
+              <VersionSection step={1 + keys} />
+              <PlanUsageSection step={2 + keys} plan={state.plan} />
+              <DesignSection step={3 + keys} />
             </SettingsPanel>
           </Tabs>
         </SettingsFirstDraw.Provider>
@@ -221,26 +228,50 @@ function PipelineGlides({ children }: { children: ReactNode }) {
   );
 }
 
-/** The Stages in Pipeline order, each a row that opens its editor (design language 2.4). */
+/**
+ * The Stages in Pipeline order, each a row that opens its editor (design language 2.4), with a
+ * handle before it that drags it to another place (ticket 264).
+ */
 function StageList({ stages }: { stages: Stage[] }) {
   return (
-    <ol className="divide-y border-y" aria-label="Stages" data-glide="stages">
-      {stages.map((stage) => {
+    <ReorderList
+      items={stages}
+      label="Stages"
+      listGlide="stages"
+      className="divide-y border-y"
+      itemClassName="flex items-center gap-1"
+      glide={(stage) => `stage:${stage.id}`}
+      save={(order) => api.reorderStages(order)}
+      row={(stage, handle) => {
         const route = { page: "settings", stageId: stage.id } as const;
         return (
-          <li key={stage.id} data-glide={`stage:${stage.id}`}>
-            <Item asChild size="sm" className="rounded-none px-1">
+          <>
+            {handle}
+            <Item asChild size="sm" className="min-w-0 flex-1 rounded-none px-1">
               <a href={routePath(route)} onClick={followLink(route, FROM_SETTINGS)}>
-                <ItemContent className="gap-0.5">
-                  <ItemTitle className="text-base">{stage.name}</ItemTitle>
-                  <ItemDescription>{stageSummary(stage)}</ItemDescription>
-                </ItemContent>
+                <StageRowText stage={stage} />
               </a>
             </Item>
-          </li>
+          </>
         );
-      })}
-    </ol>
+      }}
+      lifted={(stage) => (
+        <Item size="sm" className="flex-nowrap gap-1 px-1">
+          <GripVertical className="mx-3 size-4 shrink-0 text-muted-foreground" />
+          <StageRowText stage={stage} />
+        </Item>
+      )}
+    />
+  );
+}
+
+/** A Stage row's words: its name, and its Session policy and model under it. */
+function StageRowText({ stage }: { stage: Stage }) {
+  return (
+    <ItemContent className="gap-0.5">
+      <ItemTitle className="text-base">{stage.name}</ItemTitle>
+      <ItemDescription>{stageSummary(stage)}</ItemDescription>
+    </ItemContent>
   );
 }
 

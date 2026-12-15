@@ -10,13 +10,15 @@ picked last on this Device, **Pipeline** the first time. Each tab has its own ad
 `/settings?tab=pipeline` and `/settings?tab=k-factory`, so a link opens it, and the phone's Back
 returns to the tab before.
 
-<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its Session policy and model" src="../screenshots/settings-light.png" width="300">
+<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its drag handle, its Session policy and model" src="../screenshots/settings-light.png" width="300">
 
 **Pipeline**:
 
 1. **Stages**, in Pipeline order, each with its Session policy and model, and **New Stage** at
    the end. Changes apply to Sessions opened from now on; running Sessions keep what they
-   started with.
+   started with. To put a Stage in another place, drag it by its handle (⋮⋮) before its name:
+   on a phone, hold the handle a moment until the row lifts. With a keyboard, Space on the
+   handle picks it up, the arrow keys move it and Space drops it; Escape puts it back.
 2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
    it stands; it saves when you leave the field.
 
@@ -24,8 +26,13 @@ returns to the tab before.
 
 1. **Appearance**: Follow the phone, Light or Dark, on this Device only
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
-2. **Version**: the commit the Host runs and how its last Update went.
-3. **Plan usage**, and the way to the **Design** page.
+2. **Keyboard**, on a computer only: the single keys for the frequent jobs. **U** goes up, as
+   the arrow at the top does. **N** opens the next Session that needs you, in Home's order, and
+   from one of them the one after it. **V** switches a Session between Reading and Terminal.
+   **C** adds an Idea, from Home or a Session. **Enter** opens a focused chip's sheet. A key never
+   acts while you type in a field or the terminal, or while a dialog, sheet or menu is open.
+3. **Version**: the commit the Host runs and how its last Update went.
+4. **Plan usage**, and the way to the **Design** page.
 
 <img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version and how its last Update went, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
 
@@ -34,7 +41,7 @@ returns to the tab before.
 Tap a Stage's row. Its editor opens, and every field saves on its own when you leave it or make
 a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
-<img alt="The Spec Stage's editor on a phone: its Name, its Prompt starting with /to-spec, Session policy set to Continue, and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
+<img alt="The Spec Stage's editor on a phone: its Prompt first, starting with /to-spec, then Session policy set to Continue and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
 
 - **Prompt:** what a Move here types into the Session, not sent
   ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)). It can use
@@ -46,10 +53,15 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
   ([ADR 0018](../adr/0018-a-return-to-a-stage-types-its-return-prompt.md)).
 - **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
   for that Session's life.
-- **Routes:** the Moves an Idea here offers first, in order. Name one, pick where it goes, move
-  it up or down, or remove it. Every Stage can still be picked
+- **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes,
+  typing a few letters to filter the Stages.
+  Drag it by its handle (⋮⋮) to another place, as the Stages are dragged. Its **More** (⋯)
+  moves it up or down, or removes it at once: a Route is made again in one step.
+  Every Stage can still be picked
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
-- **Move up** and **Move down** change its place in the Pipeline. **Remove Stage** asks first:
+- **This Stage**, at the foot: its **Name**, which is also the editor's title.
+  **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or
+  **After** the Stage it should follow. Type a few letters to filter the places. **Remove Stage** asks first:
   its Prompt, Launch options and Overrides go, and a Stage that holds Ideas can't be removed.
   While it asks, the phone's Back closes the question and leaves the editor open.
 
