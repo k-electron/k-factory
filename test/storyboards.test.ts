@@ -4,27 +4,19 @@ import { describe, expect, it } from "vitest";
 import { storyboardMisfits } from "./storyboard-index.ts";
 
 /**
- * Ticket 284 (ADR 0048): the Storyboard index, the Storyboard files and their walks hold to one
- * another. Every Storyboard has an index row and a walk, every walk has its Storyboard, and
- * every index row links a file by the pattern. A row may link a Storyboard not written yet,
- * and a built Intent's walk may wait for the ticket named below; ticket 293 makes it strict.
+ * Tickets 284 and 293 (ADR 0048): the Storyboard index, the Storyboard files and their walks
+ * hold to one another, strictly. Every index row links a written file by the pattern, every
+ * Storyboard has an index row, every built Intent's Storyboard has its walk, every walk has its
+ * Storyboard, and only a row under Future Storyboards, an Intent not built yet, goes unwalked.
  */
 const ROOT = join(import.meta.dirname, "..");
 const STORYBOARDS = join(ROOT, "docs", "storyboards");
-
-/**
- * Built Intents whose walk comes in its own ticket, after their Storyboard is drawn. Each walk
- * ticket takes its Intents off this list as it adds their walks; since ticket 292 every built
- * Intent has its walk, so the list is empty.
- */
-const WALKS_TO_COME: Record<number, number> = {};
 
 const INDEX = `
 ## Intents
 
 | #   | Job       | Intent         | Storyboard                         | Drawn in |
 | --- | --------- | -------------- | ---------------------------------- | -------- |
-| 1   | Check     | Catch up       | [01-catch-up.md](01-catch-up.md)   | #285     |
 | 18  | Configure | Look it over   | [18-look-it-over.md](18-look-it-over.md) | #284 |
 
 ## Future Storyboards
@@ -38,11 +30,10 @@ const FITS = {
   index: INDEX,
   files: ["18-look-it-over.md", "19-be-told.md"],
   walks: ["storyboard-18-look-it-over.spec.ts"],
-  walksToCome: {},
 };
 
 describe("the Storyboard index check", () => {
-  it("passes when files, rows and walks pair up, a row's file not written yet included", () => {
+  it("passes when files, rows and walks pair up", () => {
     expect(storyboardMisfits(FITS)).toEqual([]);
   });
 
@@ -52,17 +43,42 @@ describe("the Storyboard index check", () => {
     ]);
   });
 
-  it("lets a built Intent's walk wait for the ticket that adds it", () => {
+  it("fails for a built Intent's row whose Storyboard isn't written (ticket 293)", () => {
+    const index = INDEX.replace(
+      "| 18  | Configure",
+      "| 1   | Check     | Catch up       | [01-catch-up.md](01-catch-up.md)   | #285     |\n| 18  | Configure",
+    );
+    expect(storyboardMisfits({ ...FITS, index })).toEqual([
+      "Intent 1 is built but its Storyboard isn't written: docs/storyboards/01-catch-up.md",
+    ]);
+  });
+
+  it("fails for a built Intent with a Storyboard but no walk, with no way to defer it", () => {
+    const index = INDEX.replace(
+      "| 18  | Configure",
+      "| 1   | Check     | Catch up       | [01-catch-up.md](01-catch-up.md)   | #285     |\n| 18  | Configure",
+    );
     expect(
-      storyboardMisfits({ ...FITS, files: [...FITS.files, "01-catch-up.md"] }),
+      storyboardMisfits({ ...FITS, index, files: [...FITS.files, "01-catch-up.md"] }),
     ).toEqual(["01-catch-up.md has no walk: e2e/storyboard-01-catch-up.spec.ts"]);
+  });
+
+  it("lets a future Storyboard go without a walk, and fails one that is walked: it is built", () => {
+    expect(storyboardMisfits(FITS)).toEqual([]);
     expect(
       storyboardMisfits({
         ...FITS,
-        files: [...FITS.files, "01-catch-up.md"],
-        walksToCome: { 1: 289 },
+        walks: [...FITS.walks, "storyboard-19-be-told.spec.ts"],
       }),
-    ).toEqual([]);
+    ).toEqual([
+      "19-be-told.md is walked, so it is built: move its row from Future Storyboards to Intents",
+    ]);
+  });
+
+  it("fails for a future Storyboard's row whose file isn't written", () => {
+    expect(storyboardMisfits({ ...FITS, files: ["18-look-it-over.md"] })).toEqual([
+      "Intent 19 is a future Storyboard but isn't written: docs/storyboards/19-be-told.md",
+    ]);
   });
 
   it("fails for a walk with no Storyboard", () => {
@@ -86,8 +102,8 @@ describe("the Storyboard index check", () => {
 
   it("fails for an index row whose file name doesn't follow the pattern", () => {
     const index = INDEX.replace(
-      "[01-catch-up.md](01-catch-up.md)",
-      "[1-Catch-up.md](1-Catch-up.md)",
+      "| 18  | Configure",
+      "| 1   | Check     | Catch up       | [1-Catch-up.md](1-Catch-up.md)     | #285     |\n| 18  | Configure",
     );
     expect(storyboardMisfits({ ...FITS, index })).toEqual([
       "Intent 1's row links 1-Catch-up.md, not 01-<slug>.md",
@@ -108,7 +124,6 @@ describe("the Storyboards in the repo", () => {
         index: readFileSync(join(STORYBOARDS, "README.md"), "utf8"),
         files,
         walks,
-        walksToCome: WALKS_TO_COME,
       }),
     ).toEqual([]);
   });
