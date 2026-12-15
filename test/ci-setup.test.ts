@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,7 +97,7 @@ function bootstrapLines(): string[] {
   );
 }
 
-describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
+describe("a CI job fails only on what it checks (tickets 496, 489 and 602)", () => {
   test("bootstrap without the scanner installs Node and pnpm when the scanner's download is refused", () => {
     const { root, run } = bootstrap(["--no-osv-scanner"]);
     expect(run.stderr).toBe("");
@@ -126,13 +127,72 @@ describe("a CI job fails only on what it checks (tickets 496 and 489)", () => {
     expect(lines.filter((line) => !line.includes("--no-osv-scanner"))).toEqual([]);
   });
 
-  test("the e2e job keeps only Ubuntu's own apt sources before Playwright refreshes apt", () => {
-    const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
-    const e2e = workflow.split("\n  e2e:\n")[1]?.split(/\n {2}\S/)[0] ?? "";
-    const sources = e2e.indexOf("- run: sudo scripts/ci-apt-sources.sh");
-    const deps = e2e.indexOf("- run: pnpm test:e2e:install --with-deps");
-    expect(sources).toBeGreaterThan(-1);
-    expect(deps).toBeGreaterThan(sources);
+  for (const job of ["e2e", "iphone"]) {
+    test(`the ${job} job keeps only Ubuntu's own apt sources, then installs the browsers in limited tries`, () => {
+      const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+      const steps = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n {2}\S/)[0] ?? "";
+      const sources = steps.indexOf("- run: sudo scripts/ci-apt-sources.sh");
+      // Ticket 602: a slow mirror shows as a failed install, tried twice, not a cancelled shard.
+      const deps = steps.indexOf(
+        "- run: node scripts/ci-browser-install.ts 120 pnpm test:e2e:install --with-deps --only-shell",
+      );
+      expect(sources).toBeGreaterThan(-1);
+      expect(deps).toBeGreaterThan(sources);
+      expect(steps).not.toContain("- run: pnpm test:e2e:install");
+    });
+  }
+
+  /** Runs the browser install's tries around `command`, each cut at `seconds`. */
+  const install = (seconds: string, command: string, env = process.env) =>
+    spawnSync(
+      process.execPath,
+      [join(ROOT, "scripts/ci-browser-install.ts"), seconds, "sh", "-c", command],
+      { encoding: "utf8", env },
+    );
+
+  test("the install's limit needs no `timeout` command, which a Mac doesn't have", () => {
+    // The macOS Host runs these tests too (#643's run): only sh and sleep are on its way here.
+    const bin = mkdtempSync(join(tmpdir(), "browser-install-bin-"));
+    planted.push(bin);
+    for (const tool of ["sh", "sleep"]) {
+      const found = spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" });
+      symlinkSync(found.stdout.trim(), join(bin, tool));
+    }
+    const started = Date.now();
+    const run = install("1", "sleep 30", { ...process.env, PATH: bin });
+    expect(run.status).toBe(1);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(run.stdout.match(/ran past 1 s/g)).toHaveLength(2);
+  });
+
+  test("a stuck browser install is cut at its limit, tried once more, and says it was the download", () => {
+    const started = Date.now();
+    const run = install("1", "sleep 30");
+    expect(run.status).toBe(1);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(run.stdout.match(/ran past 1 s/g)).toHaveLength(2);
+    expect(run.stdout).toContain(
+      "::error::The browsers and their libraries didn't install in two tries",
+    );
+  });
+
+  test("a browser install that fails once passes on its second try", () => {
+    const root = mkdtempSync(join(tmpdir(), "browser-install-"));
+    planted.push(root);
+    const tried = join(root, "tried");
+    const run = install("10", `[ -f ${tried} ] || { touch ${tried}; exit 3; }`);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("try 1 failed with exit 3");
+    expect(run.stdout).not.toContain("::error::");
+  });
+
+  test("a browser install that passes is tried once", () => {
+    const root = mkdtempSync(join(tmpdir(), "browser-install-"));
+    planted.push(root);
+    const count = join(root, "count");
+    const run = install("10", `echo x >> ${count}`);
+    expect(run.status).toBe(0);
+    expect(readFileSync(count, "utf8")).toBe("x\n");
   });
   test("the apt-sources step sets aside every source but Ubuntu's own archive", () => {
     const root = mkdtempSync(join(tmpdir(), "apt-sources-"));

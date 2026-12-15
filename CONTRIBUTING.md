@@ -178,6 +178,9 @@ run again on `main` after each merge, OSV-Scanner weekly too, and either can be 
 one command (ticket 313). An iPhone shard that hits its time limit is cancelled, and GitHub then
 marks the whole run cancelled; the gate reads such a run's jobs and passes it when `check`
 passed and only iPhone shards missed, naming them (ticket 603).
+Each browser shard installs Playwright's browsers and their libraries in two tries of two
+minutes, so a slow Ubuntu mirror fails the install step by name, not a shard cut off mid-download
+(ticket 602); re-run such a job once.
 Before each push, the pre-push hook runs `pnpm check:changed` for each pushed commit locally
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 
