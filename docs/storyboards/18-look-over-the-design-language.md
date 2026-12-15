@@ -4,7 +4,7 @@ The template's worked example (ticket 284): drawn first as built, walked on a ph
 dark by `e2e/storyboard-18-look-over-the-design-language.spec.ts`, then as designed. Its as-built
 column is what the walk holds today.
 
-**Status:** as designed (gaps open).
+**Status:** built as designed.
 
 ## The Intent
 
@@ -30,7 +30,7 @@ column is what the walk holds today.
 | Actions beside it   | Settings: "Going to a place" row, a ghost icon Button with its name, in the TopBar (§3.1). This Intent's move on                   | Same: a rare job, one level down (principles 4, 13)                                                                                                                                                                                                                                                             |
 | Way back            | None: Home is the top                                                                                                              | Same                                                                                                                                                                                                                                                                                                            |
 | Decoration          | Home's wash (§3.12) behind the cards; the TopBar's Decor hairline                                                                  | Same                                                                                                                                                                                                                                                                                                            |
-| Elevation and shade | Cards rest on the wash at `shadow-resting` (#399); the TopBar is flat                                                              | Cards at `shadow-resting`, as their Storyboards (1, 14) design them (#356)                                                                                                                                                                                                                                      |
+| Elevation and shade | Cards at `shadow-resting`, as their Storyboards (1, 14) design them                                                                | Same                                                                                                                                                                                                                                                                                                            |
 
 ### Step 2: Settings
 
@@ -54,7 +54,7 @@ column is what the walk holds today.
 | Actions beside it   | A section: "Going into one of many things", Item rows with a Filter once they pass a screen (3.11). This Intent's move on. Light and Dark: "Choosing a value that applies at once", two fixed, a ToggleGroup. Sections: back to the index from anywhere, an outline Button | Same                                                                                                                                                                                                    |
 | Way back            | Back in the TopBar, back through history to Settings, so Back and Up agree (§3.1)                                                                                                                                                                                          | Same                                                                                                                                                                                                    |
 | Decoration          | The TopBar's Decor hairline                                                                                                                                                                                                                                                | Same                                                                                                                                                                                                    |
-| Elevation and shade | Flat; the Sections index a bordered card; the Sections Button and the Filter field flat, their edge their border                                                                                                                                                           | The index at `shadow-resting`, the sticky bar on `shade-band` (#356); the bar's controls and the Filter field flat, with no shadow of their own (§1.5, #399)                                            |
+| Elevation and shade | The index at `shadow-resting`, the sticky bar on `shade-band`; the bar's controls and the Filter field flat, with no shadow of their own (§1.5, #399)                                                                                                                      | Same                                                                                                                                                                                                    |
 
 ### Step 4: a section
 
@@ -115,9 +115,7 @@ on. The walk holds that count; a tap more fails it.
 
 ## Gaps
 
-| Step | As built                                                                 | As designed                                                 | Ticket |
-| ---- | ------------------------------------------------------------------------ | ----------------------------------------------------------- | ------ |
-| 1-3  | Cards, the index and the sticky bar are flat or on Tailwind's own shadow | Elevation and shades as Configure's Storyboards design them | #356   |
+None open.
 
 ## The walk
 
