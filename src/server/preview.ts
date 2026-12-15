@@ -16,7 +16,7 @@ import {
 } from "node:http";
 import { connect } from "node:net";
 import type { Duplex } from "node:stream";
-import { type AccessGuard, LOGIN_HEADER } from "./access-guard.ts";
+import { type AccessGuard, FORBIDDEN_BODY, LOGIN_HEADER } from "./access-guard.ts";
 
 const NOTHING_OPEN =
   "Nothing is open in the Preview yet. Open a running app's address from a Session's Reading view.\n";
@@ -95,7 +95,7 @@ export async function startPreviewServer(
 ): Promise<Server> {
   const server = createServer((request: IncomingMessage, response) => {
     if (!guard.lets(request.method ?? "GET", request.headers)) {
-      response.writeHead(403, { "content-type": "text/plain" }).end("Forbidden\n");
+      response.writeHead(403, { "content-type": "text/plain" }).end(FORBIDDEN_BODY);
       return;
     }
     const target = preview.target;
