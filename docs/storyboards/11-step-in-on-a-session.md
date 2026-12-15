@@ -86,9 +86,9 @@ designed: the same, 2 taps. A message that wraps grows the field a line, and on 
 it back by a glide, Go to latest riding on its top edge, moving nothing (§1.6 rules 3 and 4, #428). While Waiting, the question is answered in the terminal (Storyboard 3).
 
 A Session just opened has its Stage's Prompt typed in and unsent (ADR 0006). Until it is sent,
-the line over the field says "A Prompt is typed in Claude Code's input, unsent. Send adds your
-words under it.", and Send sends the Prompt with the redirect under it after a blank line, never
-glued onto its end (ticket 668, found by the outside review of #280).
+the line over the field says "A Prompt waits unsent; Send adds your words under it.", on one
+line like the field's other notes, and Send sends the Prompt with the redirect under it after a
+blank line, never glued onto its end (ticket 668, found by the outside review of #280).
 
 ### Carry on: from the Exited or Stopped notice
 

@@ -12,6 +12,10 @@
 - The first Green marked a Compose draft carried to the Terminal view too, which replaced the
   line that already said a typed line joins the message. A draft is the Owner's own text; only
   k-factory's Prompts are marked now.
+- check:all found two more. The note ran to two lines on the phone, so the field's note room
+  grew when the Host went away (a layout shift past 0.001); it is now one line like the others.
+  And the test stand-in's `/transcript` lines didn't fire `UserPromptSubmit`, so a Prompt cleared
+  by the harness stayed marked; a line the stand-in takes now fires it, as Claude Code's do.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)

@@ -58,8 +58,8 @@ A draft outlives a reload. Switching to the Terminal view carries it into Claude
 not sent, so you can finish it there.
 
 A Session k-factory just opened has its Stage's Prompt typed in Claude Code's input and not sent.
-Until it is sent, the line over the field says **A Prompt is typed in Claude Code's input,
-unsent**. Sending a message then sends both: the Prompt, a blank line, and your words under it.
+Until it is sent, the line over the field says **A Prompt waits unsent; Send adds your words
+under it.** Sending a message then sends both: the Prompt, a blank line, and your words under it.
 To send the Prompt alone, switch to the Terminal view and press Enter there.
 
 ## Use the Terminal view

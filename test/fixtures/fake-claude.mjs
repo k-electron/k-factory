@@ -187,6 +187,8 @@ function send() {
   appendFileSync(`${log}.input`, `${line}\n`);
   const section = line.match(/^\/transcript (\w+)$/)?.[1];
   if (section) {
+    // A line sent is a submitted prompt, as Claude Code's own are, so its hook fires (ticket 668).
+    runHooks("UserPromptSubmit", { prompt: line });
     record(...SECTIONS[section]());
     process.stdout.write(`\r\nwrote transcript ${section}\r\n`);
     // A Grill's opening ends on its question to the Owner, asked as Claude Code asks one.
