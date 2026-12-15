@@ -22,6 +22,20 @@ export interface WorkflowRun {
 export interface WorkflowJob {
   name: string;
   conclusion: string | null;
+  /** The runner it ran on: empty or null when GitHub never gave it one (ticket 608). */
+  runner_name?: string | null;
+}
+
+/**
+ * The jobs GitHub cancelled before any runner took them: a hosted macOS job can wait in GitHub's
+ * queue and be dropped with no step run (ticket 608). The run still fails; the gate says why.
+ */
+function noRunner(jobs: WorkflowJob[]): WorkflowJob[] {
+  return jobs.filter(
+    (job) =>
+      job.conclusion === "cancelled" &&
+      (job.runner_name === "" || job.runner_name === null),
+  );
 }
 
 /**
@@ -112,6 +126,21 @@ export function gateVerdict(
       path === CI_PATH && runState(latest) === "fail"
         ? onlyNonBlockingMissed(jobs(latest))
         : undefined;
+    const unrun =
+      path === CI_PATH && runState(latest) === "fail" && !missed
+        ? noRunner(jobs(latest))
+        : [];
+    if (unrun.length > 0)
+      return {
+        name,
+        outcome,
+        state: "fail" as GateState,
+        line: `${latest.name}: ${outcome}; ${unrun
+          .map((job) => job.name)
+          .join(
+            ", ",
+          )} got no runner, so GitHub cancelled it before it started: GitHub's queue, not the change (ticket 608) (${latest.html_url})`,
+      };
     if (missed)
       return {
         name,
