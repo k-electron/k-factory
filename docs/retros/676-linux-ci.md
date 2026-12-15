@@ -19,6 +19,10 @@
   line and never ran. Main's own macOS Host run after #675 failed there (run 49636616226), so
   main is red until this merges. The new script types the command into the Terminal, as the
   Owner would after clearing the Prompt.
+- This PR's first run failed one browser spec this PR doesn't touch: the terminal docs screenshot
+  found an animation still running after #674's at-rest wait. Filed as #678 and added to the
+  roadmap's Later flakes. The push with that roadmap line and one CONTRIBUTING.md line still
+  naming a macOS job is the one re-run.
 - #608 (the macOS job that got no runner) cost a re-run on several PRs today. It stops mattering
   here: no job waits on a macOS runner any more. The no-runner report it added stays, as it
   names any hosted job GitHub drops.
