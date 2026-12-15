@@ -20,6 +20,7 @@ import {
 import { useFirstDraw } from "../decoration";
 import { setDoneOpen, useDoneOpenLines } from "../doneOpen";
 import type { DropTarget, Reach } from "../drag";
+import { useAsDrawn } from "../drawnPlaces";
 import { setEmptyFlowsOpen, useEmptyFlowsOpen } from "../emptyFlowsOpen";
 import { type FlowTabLine, hasWork } from "../flowTabs";
 import { type IdeaSheetPlace, useLocalIdeaSheet } from "../ideaSheetPlace";
@@ -130,6 +131,12 @@ export function Pipeline({
     setShown(currentFlow);
   }, [currentFlow]);
   const openIdea = ideas.find((idea) => idea.id === place.ideaId);
+  // Where the chips are drawn: back on the board, where it last drew them until it is in view,
+  // so a Move made from a sheet glides from the Stop it left (ticket 365).
+  const drawn = useAsDrawn(ideas, {
+    board: currentIdeaId === undefined,
+    covered: place.ideaId !== undefined,
+  });
   const doneOpenLines = useDoneOpenLines(workspace.id);
   // The line the latest Finish landed on, until the board is left (ticket 366).
   const [landedLine, setLandedLine] = useState<string>();
@@ -137,8 +144,8 @@ export function Pipeline({
   const queueOpen = useQueueOpen(workspace.id);
 
   const activeOn = (line: BoardLine) =>
-    ideas.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
-  const queued = ideas.filter(isQueued);
+    drawn.filter((idea) => idea.flowId === line.id && idea.doneAt === null).length;
+  const queued = drawn.filter(isQueued);
   const running = new Set(
     state.sessions
       .filter((session) => session.state === "running")
@@ -221,8 +228,8 @@ export function Pipeline({
       color={line.color}
       axis={vertical ? "column" : "row"}
       drawIn={firstDraw || entering === lineKey(line)}
-      count={(stop) => ideasAt(ideas, line, stop).length}
-      content={(stop) => ideasAt(ideas, line, stop).map(chip)}
+      count={(stop) => ideasAt(drawn, line, stop).length}
+      content={(stop) => ideasAt(drawn, line, stop).map(chip)}
       // Done stays open, or folded, on this Device across a reload (ticket 185).
       doneOpen={{
         open: doneOpenLines.includes(lineKey(line)),
@@ -279,7 +286,7 @@ export function Pipeline({
       >
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">
-            <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
+            <div className={cn("flex flex-col", !vertical && "px-2")}>
               <IdeaQueue
                 workspaceId={workspace.id}
                 queued={queued}
@@ -344,6 +351,7 @@ export function Pipeline({
         onOpenIdea={place.openInPlace}
         recovering={place.recovering}
         onRecover={place.recover}
+        framed={place.framed}
       />
     </FinishConfirmation>
   );

@@ -11,6 +11,13 @@ import { promisify } from "node:util";
 import { isRead } from "../src/server/access-guard.ts";
 import { type RunningServer, startServer } from "../src/server/server.ts";
 import { TmuxDriver } from "../src/server/tmux.ts";
+import type { Updater } from "../src/server/updater.ts";
+import {
+  markStep,
+  recordUpdate,
+  runningCommit,
+  UPDATE_LOCK,
+} from "../src/server/version.ts";
 import type { AppState } from "../src/shared/api.ts";
 import { ghCalls } from "./fixtures/fake-repo.ts";
 import { type Launch, readLaunches } from "./fixtures/launch-log.ts";
@@ -50,6 +57,13 @@ export interface Harness {
   ghCalls(): Array<{ args: string[]; cwd: string; status?: number }>;
   /** Deletes what the stand-in saved of `conversation`, as if Claude Code's transcript went. */
   loseConversation(conversation: string): void;
+  /**
+   * What the stand-in for launchd's update does at its next run (ticket 390): moves to `to`, or
+   * finds main already there without one; with `answers: false` the new version doesn't answer
+   * and the run goes back; with `refuse`, the run can't be started at all. A run holds at
+   * building and testing until the returned release is called. Needs `updates` at start.
+   */
+  nextUpdate(plan: UpdatePlan): () => void;
   /** Keeps the stand-in from reporting it is ready until the returned function is called. */
   holdReady(): () => void;
   /** Makes the fake gh wait until the returned release is called, like a slow network. */
@@ -67,6 +81,12 @@ export interface Harness {
   close(): Promise<void>;
 }
 
+export interface UpdatePlan {
+  to?: string;
+  answers?: boolean;
+  refuse?: string;
+}
+
 let counter = 0;
 
 export async function startHarness(
@@ -76,6 +96,8 @@ export async function startHarness(
     sessionPollMs?: number;
     /** How often a quiet changes stream says `heartbeat` (ticket 171); the Host's own by default. */
     heartbeatMs?: number;
+    /** A stand-in for launchd's update, as on an Installed Host (ticket 390); none by default. */
+    updates?: boolean;
   } = {},
 ): Promise<Harness> {
   // Its real path: on macOS the temp folder is under /var, a link to /private/var, and the
@@ -103,8 +125,63 @@ export async function startHarness(
         ghProgram: options.ghProgram ?? resolve("test/fixtures/fake-gh.mjs"),
         webDir: options.webDir ?? join(root, "no-web"),
       },
-      { sessionPollMs: options.sessionPollMs ?? 200, heartbeatMs: options.heartbeatMs },
+      {
+        sessionPollMs: options.sessionPollMs ?? 200,
+        heartbeatMs: options.heartbeatMs,
+        updater: options.updates ? updater : undefined,
+      },
     );
+  // The stand-in for launchd's update (ticket 390). It does what `k-factory update` does, in
+  // its order and through the same functions: asked, it answers at once and runs beside the
+  // server; it takes the lock and says each step; it restarts the server on the same port,
+  // tmux untouched; it writes the record once the server answers, then frees the lock.
+  const dataDir = join(root, "data");
+  let plan: UpdatePlan = {};
+  let held: Promise<void> = Promise.resolve();
+  const updater: Updater = {
+    async start() {
+      if (plan.refuse !== undefined) throw new Error(plan.refuse);
+      setTimeout(() => void update(plan), 0);
+    },
+  };
+  const restartOnSamePort = async () => {
+    const { port } = server;
+    await server.stop();
+    server = await boot(port);
+  };
+  const update = async ({ to, answers = true }: UpdatePlan) => {
+    const lock = join(dataDir, UPDATE_LOCK);
+    mkdirSync(lock);
+    const from = runningCommit(resolve(import.meta.dirname, ".."))?.commit ?? "abc1234";
+    markStep(dataDir, "fetch", Date.now());
+    await pause(300);
+    if (to === undefined) {
+      recordUpdate(dataDir, { at: Date.now(), outcome: "up-to-date", from });
+    } else {
+      markStep(dataDir, "build", Date.now());
+      await held;
+      await pause(300);
+      markStep(dataDir, "restart", Date.now());
+      await restartOnSamePort();
+      if (answers) {
+        recordUpdate(dataDir, { at: Date.now(), outcome: "updated", from, to });
+      } else {
+        // The new version didn't answer: the run goes back and starts the server again.
+        markStep(dataDir, "back", Date.now());
+        await pause(300);
+        await restartOnSamePort();
+        recordUpdate(dataDir, {
+          at: Date.now(),
+          outcome: "failed",
+          from,
+          to,
+          running: from,
+          reason: `the server did not answer after moving to ${to}, so it went back to ${from}`,
+        });
+      }
+    }
+    rmSync(lock, { recursive: true, force: true });
+  };
   let server = await boot();
   let base = `http://127.0.0.1:${server.port}`;
   const tmux = new TmuxDriver(socket);
@@ -226,6 +303,14 @@ export async function startHarness(
       const hold = join(project, "gh-hold");
       writeFileSync(hold, "");
       return () => rmSync(hold, { force: true });
+    },
+    nextUpdate(next) {
+      plan = next;
+      let release: () => void = () => {};
+      held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
     },
     holdReady() {
       const hold = join(log, "hold-ready");

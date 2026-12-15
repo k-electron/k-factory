@@ -191,3 +191,32 @@ test("a Route row shows its handle, name, target and one More, which offers its 
   await expect(menu).toBeHidden();
   await expect(editor).toBeVisible();
 });
+
+test("a Route's target is a Combobox: typing imp narrows it to Implement, and picking it saves", async ({
+  page,
+}) => {
+  const review = await editStage(page, "Review");
+  const merged = routesOf(page, "Review").nth(0);
+  await merged.getByRole("combobox", { name: "Goes to" }).click();
+  const filter = page.getByRole("combobox", { name: "Filter" });
+  await expect(filter).toBeFocused();
+  await filter.fill("imp");
+  await expect(page.getByRole("option")).toHaveText(["Implement"]);
+  await page.getByRole("option", { name: "Implement" }).click();
+  await eventually(async () => {
+    const { stages } = await h.state();
+    const implement = stages.find((s) => s.name === "Implement");
+    const route = stages
+      .find((s) => s.name === "Review")
+      ?.routes.find((each) => each.name === "Merged");
+    expect(route?.toStageId).toBe(implement?.id);
+  });
+
+  // New Route's target is one too, opening on nothing picked. The first list's Filter goes
+  // with its list first, so the words go into the new one's.
+  await expect(filter).toHaveCount(0);
+  await review.getByRole("combobox", { name: "New Route goes to" }).click();
+  await expect(filter).toBeFocused();
+  await filter.fill("don");
+  await expect(page.getByRole("option")).toHaveText(["Done"]);
+});

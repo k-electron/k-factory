@@ -65,26 +65,26 @@ their number.
 
 ### Step 4: back on the board, the chip at its new Stop
 
-| Part                | As built                                                                           | As designed                                                                                                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes                             | Same                                                                                                                                                                                                  |
-| First screen        | The chip already sits at Retro, with nothing to show it moved                      | The chip **glides from the Stop it left to the one it is at** as the board comes back into view, once (§1.6 rule 4), the way a Move made on the board glides; the Stops' counts change with it (#365) |
-| Primary action      | None for this Intent: it is done                                                   | The moved chip, at its new Stop: it opens its sheet at Retro, whose default is now Retro's Route (Storyboard 9). The Intent is done; the chip is where the next one starts                            |
-| Actions beside it   | As step 1                                                                          | As step 1                                                                                                                                                                                             |
-| Way back            | Up to Home                                                                         | Same                                                                                                                                                                                                  |
-| Decoration          | None                                                                               | The glide (`decor-glide` on the board's chips, as the Pipeline picture's dots do)                                                                                                                     |
-| Elevation and shade | The chip at `shadow-resting` as it glides; no lift, since nothing is under a mouse | Same                                                                                                                                                                                                  |
+| Part                | As built                                                   | As designed                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Place and address   | Workspace page, `/w/:id?flow=`, after the sheet closes     | Same                                                                                                                                                                                                  |
+| First screen        | As designed (ticket 365)                                   | The chip **glides from the Stop it left to the one it is at** as the board comes back into view, once (§1.6 rule 4), the way a Move made on the board glides; the Stops' counts change with it (#365) |
+| Primary action      | None for this Intent: it is done                           | The moved chip, at its new Stop: it opens its sheet at Retro, whose default is now Retro's Route (Storyboard 9). The Intent is done; the chip is where the next one starts                            |
+| Actions beside it   | As step 1                                                  | As step 1                                                                                                                                                                                             |
+| Way back            | Up to Home                                                 | Same                                                                                                                                                                                                  |
+| Decoration          | The glide, by transform (FLIP), at the board's move timing | The glide (`decor-glide` on the board's chips, as the Pipeline picture's dots do)                                                                                                                     |
+| Elevation and shade | Same                                                       | The chip at `shadow-resting` as it glides; no lift, since nothing is under a mouse                                                                                                                    |
 
 ## The moves
 
-| From step | To step | The Owner's action                 | §1.6 rule                                                            | Shared element (the thread)                                                                          | As built, if it differs                                                       |
-| --------- | ------- | ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1         | 2       | Tap the chip                       | A sheet opens at `open`; no page change (rule 5's last line)         | The chip's Flow colour and title become the sheet's header                                           | Same                                                                          |
-| 2         | 2       | Open Move to                       | Its list opens at `open`, closes at `close` (rule 2)                 | The current place, the trigger's value                                                               | Same                                                                          |
-| 2         | 3       | The first Route, or a Move to item | 5: a Move that opens a Session runs as one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the subtitle names the new Stage | The subtitle names the Stage the Session opened at                            |
-| 1         | 3       | A drop on a Stop                   | 7: the chip drops into its slot; then 5, forward, into the Session   | The chip itself, then its title on the TopBar                                                        | Same (ticket 180)                                                             |
-| 3         | 2       | Up or Back                         | 5: back                                                              | The TopBar's title carries back to the sheet's                                                       | Same (ticket 400); the sheet slides up once the board has crossed over (#422) |
-| 2         | 4       | Close the sheet                    | The sheet closes at `close`; then 4: the chip glides to its new Stop | The chip                                                                                             | No glide: the chip is already there                                           |
+| From step | To step | The Owner's action                 | §1.6 rule                                                            | Shared element (the thread)                                                                          | As built, if it differs                                                             |
+| --------- | ------- | ---------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 1         | 2       | Tap the chip                       | A sheet opens at `open`; no page change (rule 5's last line)         | The chip's Flow colour and title become the sheet's header                                           | Same                                                                                |
+| 2         | 2       | Open Move to                       | Its list opens at `open`, closes at `close` (rule 2)                 | The current place, the trigger's value                                                               | Same                                                                                |
+| 2         | 3       | The first Route, or a Move to item | 5: a Move that opens a Session runs as one View Transition, forward  | The sheet's title becomes the Session's TopBar title and stays put; the subtitle names the new Stage | The subtitle names the Stage the Session opened at                                  |
+| 1         | 3       | A drop on a Stop                   | 7: the chip drops into its slot; then 5, forward, into the Session   | The chip itself, then its title on the TopBar                                                        | Same (ticket 180)                                                                   |
+| 3         | 2       | Up or Back                         | 5: back                                                              | The TopBar's title carries back to the sheet's                                                       | Same (ticket 400, #600); the sheet slides up once the board has crossed over (#422) |
+| 2         | 4       | Close the sheet                    | The sheet closes at `close`; then 4: the chip glides to its new Stop | The chip                                                                                             | Same (ticket 365)                                                                   |
 
 A Move that opens no Session (to the Idea queue) stays in the sheet, whose header changes in place,
 and the chip glides under it.
@@ -115,11 +115,10 @@ Principle 12: a common job takes at most three.
 
 ## Gaps
 
-| Step | As built                                                                            | As designed                                          | Ticket |
-| ---- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- | ------ |
-| 1    | Nothing says a chip can be dragged                                                  | The Idea queue says it once                          | #176   |
-| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses         | #419   |
-| 4    | Back on the board, the chip is just there                                           | It glides from the Stop it left to its new one, once | #365   |
+| Step | As built                                                                            | As designed                                  | Ticket |
+| ---- | ----------------------------------------------------------------------------------- | -------------------------------------------- | ------ |
+| 1    | Nothing says a chip can be dragged                                                  | The Idea queue says it once                  | #176   |
+| 2, 3 | The Route into the Session now and then redraws the sheet before the page leaves it | The sheet holds still until the page crosses | #419   |
 
 ## The walk
 
@@ -127,5 +126,5 @@ Principle 12: a common job takes at most three.
 the chip at Review opens its sheet, whose first Route, `Merged → Retro`, is its one default
 Button. One tap to the verdict. The Route into the carried-on Session now and then redraws the sheet
 before the page leaves it (#419, its fix in PR #420), so the walk stops at the sheet until #419
-is done; then it takes the Route into the Terminal view, 2 taps. The way back waits on
-#365. Each step's picture, light and dark, goes to the test output folder, never the repo.
+is done; then it takes the Route into the Terminal view, 2 taps. The way back,
+the chip's glide, is held by `e2e/chip-glides-back-phone.spec.ts` (ticket 365). Each step's picture, light and dark, goes to the test output folder, never the repo.

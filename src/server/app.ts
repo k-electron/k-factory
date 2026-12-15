@@ -36,6 +36,7 @@ import { setupSkillInstalled, skillsSetup } from "./skills-setup.ts";
 import { mountStatic } from "./static.ts";
 import { Conflict, NotFound, type Store } from "./store.ts";
 import type { TranscriptWatches } from "./transcript-watch.ts";
+import type { Updater } from "./updater.ts";
 import { decisionLabel } from "./wayfinder.ts";
 import { triageLabelsNamed } from "./workspace-setup.ts";
 
@@ -59,6 +60,8 @@ export interface AppDeps {
   claudeConfigDir?: string;
   /** The Host's folders under Home, for picking a new Workspace's folder (ticket 7). */
   folders: FolderBrowser;
+  /** Starts an update run now (ticket 390); absent where the Host has none to start. */
+  updater?: Updater;
 }
 
 export function createApp({
@@ -73,6 +76,7 @@ export function createApp({
   heartbeatMs = HEARTBEAT_MS,
   claudeConfigDir,
   folders,
+  updater,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -99,6 +103,18 @@ export function createApp({
   app.get("/api/health", (c) => c.json({ ok: true }));
 
   app.get("/api/version", (c) => c.json(version()));
+
+  // Update now (ticket 390): asks launchd for the hourly update's run, and answers once asked.
+  app.post("/api/update", async (c) => {
+    if (updater === undefined) throw new NotFound("This Host has no update to start");
+    if (version().updating !== null) throw new Conflict("An update is already running");
+    try {
+      await updater.start();
+    } catch (error) {
+      throw new Refused(`The update didn't start: ${(error as Error).message}`);
+    }
+    return c.body(null, 202);
+  });
 
   app.get("/api/state", async (c) => {
     // Read once per state, and each folder's marks each time, so setup done in a Session shows

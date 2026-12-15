@@ -148,8 +148,11 @@ with a reason the PR states. The retro records what it caught.
 Every Intent in the index has a Storyboard file and a walk (`e2e/storyboard-NN-slug.spec.ts`)
 that steps through it on a phone, in WebKit at an iPhone's width as well as Chromium, holds its
 tap budget and each step's primary action in the first screen, and runs the motion checks on each
-move; a check holds the index, the files and the walks to one another (lenient, allowing a row
-whose file isn't written yet, until every built Intent is drawn). `pnpm check:all` runs the
+move. A strict check, `test/storyboards.test.ts` (ticket 293), holds the index, the files and
+the walks to one another: every row links a written Storyboard by the `NN-slug.md` pattern, every
+Storyboard has a row, every walk has its Storyboard, and every built Intent has its walk. Only a
+row under Future Storyboards goes unwalked, and a walked one fails until its row moves to Intents,
+so a UI change that adds an Intent brings its Storyboard and its walk. `pnpm check:all` runs the
 UX checks with everything else, and GitHub CI runs them on each pull request (the source scans
 also run locally on push): the source scans in `test/theme.test.ts` and `test/motion.test.ts`, and the phone e2e for layout
 shift, motion and reduced motion. A new UX rule that a machine can check gets a check in the
