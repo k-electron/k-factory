@@ -16,6 +16,19 @@ git config core.hooksPath .githooks   # runs pnpm check:changed before each push
 
 Host dependencies for development: tmux and git.
 
+### From a Workspace on the Host
+
+k-factory's own repo can be a Workspace on the installed Host, and its Sessions develop it
+(ticket 527, grill `docs/grills/2026-12-15-session-env.md`). Clone it into a folder of its own,
+not the Host's checkout under `~/Library/Application Support/k-factory`, add that folder as a
+Workspace, and the steps above run from a Session as from a terminal, one worktree per branch.
+What Claude runs there gets nothing of the Host's own: the launcher drops every `K_FACTORY_*`
+setting, so `pnpm dev` and `pnpm start` take the Dev instance (port 7790, `./.data`, the
+`k-factory-dev` socket) and the tests their own ports, folders and `kf-test-*` sockets; and a
+`SessionStart` hook unsets `TMUX` and `TMUX_PANE` in `CLAUDE_ENV_FILE`, so a bare `tmux` can't
+reach the Host's socket. Two checkouts running `pnpm dev` at once still share port 7790: give
+one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
+
 ## Everyday commands
 
 - `pnpm dev`: the Dev instance (server on 7790 in watch mode, plus Vite). Vite sends the
