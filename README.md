@@ -38,6 +38,8 @@ phone, reachable only on your tailnet.
 - **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
   **Reading view**, which shows the conversation to read and answer, and says when Claude Code
   is waiting for you.
+- **The Preview**: tap the address of a dev server a Session started, in the Reading view, to
+  see the app running on the Host from your phone, on the tailnet behind the same login.
 - **Settings**: edit the Stages, their Prompts, Routes and Launch options for every Workspace,
   and **Override** a Launch option for one. Running Sessions are never changed.
 
