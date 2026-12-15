@@ -90,7 +90,10 @@ Host prints the same conversations and the command that saves the work: see
 - **Not synced yet:** a change made on the board while GitHub couldn't be reached. The Idea's
   chip and sheet say so, and the next sync writes it to the Issue. Nothing to do.
 - **A change wasn't applied:** GitHub changed the same thing first, so GitHub's value is kept.
-  The note leads the Idea's sheet: which change and why, with GitHub's value and yours side by
+  The board's GitHub line says so in place of its last read, **A change wasn't applied:** and the
+  Idea's title (with more than one, **2 changes weren't applied:** and the first Idea's title);
+  tap the title to open its sheet. On Home, the Workspace's card counts it with what else needs
+  you. The note leads the Idea's sheet: which change and why, with GitHub's value and yours side by
   side (**Show all** opens a long one). Settle it:
   - **Keep GitHub's** clears the note; nothing else changes. It is the sheet's default while
     the note shows.
