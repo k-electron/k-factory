@@ -197,14 +197,15 @@ const DECORATION = [
   },
 ];
 
-/** A folder as the picker lists it, with one folder that has a Workspace. */
+/** A folder as the picker lists it, with one folder that has a Workspace, both of them repos. */
 const SAMPLE_FOLDERS = {
   path: "/home/owner/code",
   parent: "/home/owner",
   root: "/home/owner",
+  repo: false,
   folders: [
-    { name: "alpha", path: "/home/owner/code/alpha" },
-    { name: "beta", path: "/home/owner/code/beta" },
+    { name: "alpha", path: "/home/owner/code/alpha", repo: true },
+    { name: "beta", path: "/home/owner/code/beta", repo: true },
   ],
 };
 

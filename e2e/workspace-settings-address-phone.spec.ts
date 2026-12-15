@@ -95,7 +95,7 @@ test("the Dialog's own Close leaves nothing behind, and Create puts the board in
   // Create opens the new board in the Dialog's place: Back from it goes Home, Dialog shut.
   await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await pickFolder(newWorkspace(page), "beta");
-  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await page.getByRole("button", { name: "Create “beta”" }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
   expect(page.url()).not.toContain(id);
   await page.goBack();
@@ -127,7 +127,7 @@ test("Create lands the board once, even while the page change is still drawing",
   await page.goto(h.base);
   await page.getByRole("button", { name: "New Workspace", exact: true }).click();
   await pickFolder(newWorkspace(page), "beta");
-  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await page.getByRole("button", { name: "Create “beta”" }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
   // Every page change drawn, a late second one too, before Back.
   await page.waitForTimeout(2 * LATE_MS);
@@ -160,7 +160,7 @@ test("Create's board takes the Dialog's one entry, though Home draws again while
   });
   const entries = await historyLength(page);
 
-  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await page.getByRole("button", { name: "Create “beta”" }).click();
   await expect(page).toHaveURL(/\/w\/[^/]+$/);
   // The state changes while the crossover waits, so Home draws again.
   await h.api("POST", `/api/workspaces/${id}/ideas`, { title: "Drawn again" });

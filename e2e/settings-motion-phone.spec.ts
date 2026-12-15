@@ -107,10 +107,12 @@ test("moving a Stage shifts nothing: its row in the list glides to its new place
   await h.api("POST", "/api/stages", { name: "Deploy" });
   const count = (await h.state()).stages.length;
   const editor = await editStage(page, "Deploy");
-  const up = editor.getByRole("button", { name: "Move up" });
-  await up.scrollIntoViewIfNeeded();
-  const shift = await shiftDuring(page, () => up.click());
-  await expect(editor).toContainText(`Stage ${count - 1} of ${count}`);
+  const place = editor.getByRole("combobox", { name: "Place in the Pipeline" });
+  await place.scrollIntoViewIfNeeded();
+  await place.click();
+  const first = page.getByRole("option", { name: "First", exact: true });
+  const shift = await shiftDuring(page, () => first.click());
+  await expect(editor).toContainText(`Stage 1 of ${count}`);
   expect(shift).toBeLessThan(0.001);
   const glides = (await recorded(page)).filter(
     (each) => each.kind === "script" && each.properties.includes("transform"),
@@ -126,12 +128,12 @@ test("a Route moved, added and removed shifts nothing: rows glide and fade", asy
   const count = await routes.count();
   expect(count).toBeGreaterThan(1);
 
-  const moved = await shiftDuring(page, () =>
-    routes
-      .nth(1)
-      .getByRole("button", { name: /^Move Route .* up$/ })
-      .click(),
-  );
+  await routes
+    .nth(1)
+    .getByRole("button", { name: /^More for Route / })
+    .click();
+  const up = page.getByRole("menuitem", { name: "Move up" });
+  const moved = await shiftDuring(page, () => up.click());
   expect(moved).toBeLessThan(0.001);
 
   await editor.getByRole("combobox", { name: "New Route goes to" }).click();
@@ -143,12 +145,12 @@ test("a Route moved, added and removed shifts nothing: rows glide and fade", asy
   await expect(routes).toHaveCount(count + 1);
   expect(added).toBeLessThan(0.001);
 
-  const removed = await shiftDuring(page, () =>
-    routes
-      .nth(0)
-      .getByRole("button", { name: /^Remove Route / })
-      .click(),
-  );
+  await routes
+    .nth(0)
+    .getByRole("button", { name: /^More for Route / })
+    .click();
+  const remove = page.getByRole("menuitem", { name: "Remove Route" });
+  const removed = await shiftDuring(page, () => remove.click());
   await expect(routes).toHaveCount(count);
   expect(removed).toBeLessThan(0.001);
 });

@@ -14,6 +14,7 @@
     "build": "pnpm build:web",
     "build:web": "vite build",
     "start": "node src/server/main.ts",
+    "postinstall": "node scripts/fix-node-pty.mjs",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
