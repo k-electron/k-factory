@@ -73,7 +73,7 @@ import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
 import { MoveTo } from "./MoveTo";
 import { NotAppliedNote } from "./NotAppliedNote";
-import { issueHasNotes, OnGitHub } from "./OnGitHub";
+import { issueRowSpeaks, OnGitHub } from "./OnGitHub";
 import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { RouteLabel } from "./RouteLabel";
@@ -370,7 +370,7 @@ function IdeaDetails({
   // queued Idea's does (Storyboard 7), unless the Issue has something to say: status sits on
   // the thing (principle 17; ticket 632).
   const issueUnderFields =
-    idea.pullRequest === null && (isQueued(idea) || !issueHasNotes(idea));
+    idea.pullRequest === null && (isQueued(idea) || !issueRowSpeaks(idea));
   // The sections there when the sheet opens rise in, each with the Separator above it, at its
   // own step in the sheet's order; one that arrives later, with new state, just shows.
   // A decision goes under the Idea's Issue, so only while it has one and isn't Done (ticket 91).

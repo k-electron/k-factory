@@ -58,7 +58,7 @@ export function OnGitHub({
       <IssueRow
         idea={idea}
         issuesUrl={issuesUrl}
-        notes={issueNotes(idea) ? <IssueNotes idea={idea} /> : undefined}
+        notes={hasIssueRowNotes(idea) ? <IssueNotes idea={idea} /> : undefined}
       />
       {pull && state ? (
         <ItemGroup>
@@ -82,7 +82,7 @@ export function OnGitHub({
 }
 
 /** Whether the Idea's Issue has something to say under its row: how it stands with GitHub. */
-function issueNotes(idea: Idea): boolean {
+function hasIssueRowNotes(idea: Idea): boolean {
   return Boolean(idea.unknownStage || idea.unsynced || idea.linkError);
 }
 
@@ -90,8 +90,8 @@ function issueNotes(idea: Idea): boolean {
  * Whether the Issue's row says something the Owner should see where it leads (principle 17;
  * ticket 632): a note under it, or no Issue at all, whose row says why.
  */
-export function issueHasNotes(idea: Idea): boolean {
-  return issueNotes(idea) || !idea.issue;
+export function issueRowSpeaks(idea: Idea): boolean {
+  return hasIssueRowNotes(idea) || !idea.issue;
 }
 
 /** How the Idea's Issue stands with GitHub, under its row. */
