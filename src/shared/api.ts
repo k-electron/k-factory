@@ -141,6 +141,18 @@ export interface PullRequest {
   branch: string;
   /** The branch on GitHub. */
   branchUrl: string;
+  /** How the check runs on its head commit stand (ticket 657); null when it has none. */
+  checks: PullChecks | null;
+}
+
+/**
+ * The check runs on a pull request's head commit, rolled up (ticket 657): failing as soon as one
+ * has failed, with how many; else running while one hasn't finished; else passing.
+ */
+export interface PullChecks {
+  state: "passing" | "failing" | "running";
+  /** How many have failed; 0 unless failing. */
+  failing: number;
 }
 
 /** One of an Idea's Tickets: a sub-issue of its Issue that isn't a child Idea (#90). */
