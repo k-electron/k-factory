@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { FAKE_VIEWPORT } from "./fakeKeyboard.ts";
+import { lines, NARROW_PHONE } from "./lines.ts";
 import {
   type Motion,
   outsideTheRule,
@@ -406,4 +407,30 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   // 12 px in from the reading column's right edge.
   const columnRight = (column?.x ?? 0) + (column?.width ?? 0) + 12;
   expect(columnRight - ((box?.x ?? 0) + (box?.width ?? 0))).toBeCloseTo(12, 0);
+});
+
+test("on a 360 px phone the note over the field keeps to one line, and Go to latest clears it", async ({
+  page,
+}) => {
+  // Ticket 639: on an iPhone 14 (390 px) the note wrapped to two lines, taller than the room kept
+  // for it, and Go to latest stood over it.
+  await page.setViewportSize(NARROW_PHONE);
+  const sessionId = await openGrillSession(h, page);
+  await send(page, sessionId, "/transcript many");
+  await page.locator(".xterm-helper-textarea").focus();
+  await page.keyboard.type("half typed");
+  await expect(page.locator(".xterm-rows")).toContainText("half typed");
+  await view(page, "Reading").click();
+  const note = compose(page).locator("p").filter({ hasText: "join this message" });
+  await expect(note).toBeVisible();
+  expect(await lines(note)).toBe(1);
+
+  await scrollAboveEnd(page, 1);
+  await expect(goToLatest(page)).toBeVisible();
+  await pause(400);
+  const box = await goToLatest(page).boundingBox();
+  const noteBox = await note.boundingBox();
+  expect((noteBox?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))).toBeGreaterThanOrEqual(
+    11.5,
+  );
 });
