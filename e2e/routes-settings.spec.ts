@@ -165,16 +165,17 @@ test("changing a Route keeps a Prompt being typed, and saves it", async ({ page 
   });
 });
 
-test("a Route row shows its name, its target and one More, which offers its moves and Remove Route", async ({
+test("a Route row shows its handle, name, target and one More, which offers its moves and Remove Route", async ({
   page,
 }) => {
   const editor = await editStage(page, "Review");
   const rows = routesOf(page, "Review");
   const first = rows.nth(0);
-  // Its name, where it goes, and one More: no other button on the row.
+  // Its handle, its name, where it goes, and one More: no other button on the row.
   await expect(first.getByRole("textbox", { name: "Route name" })).toBeVisible();
   await expect(first.getByRole("combobox", { name: "Goes to" })).toBeVisible();
-  await expect(first.getByRole("button")).toHaveCount(1);
+  await expect(first.getByRole("button", { name: /^Drag Route / })).toBeVisible();
+  await expect(first.getByRole("button")).toHaveCount(2);
   const label = (await first.getByRole("textbox").inputValue()) || "Move to Retro";
   await first.getByRole("button", { name: `More for Route ${label}` }).click();
   const menu = page.getByRole("menu");
