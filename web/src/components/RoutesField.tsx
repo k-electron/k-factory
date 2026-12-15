@@ -1,5 +1,13 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Ellipsis, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import type { useFailureAt } from "../action";
 import { api, type Route, type Stage } from "../api";
+import { swallowNextClick } from "../menuClick";
 import { swapped } from "../order";
 import { DONE, routeTargetOf, routeTargetValue, unnamedRouteLabel } from "../place";
 import { Callout } from "./Callout";
@@ -27,7 +36,7 @@ interface RoutesContext {
 
 /**
  * A Stage's Routes in Settings (#64): each one's name and where it goes, saved as it changes,
- * moved up or down, or removed; and a row that adds one. A refusal shows at the control used.
+ * and its More, which moves it up or down or removes it (ticket 264); and a row that adds one. A refusal shows at the control used.
  */
 export function RoutesField({ stage, stages, saves }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
@@ -106,6 +115,7 @@ function RouteRow({
     at: { on: "route", id: route.id, field: "name" },
     saved: route.name,
   });
+  const { waits } = useHostWait();
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
   return (
@@ -121,45 +131,17 @@ function RouteRow({
           }}
         />
       </Callout>
-      <div className="flex gap-1">
-        <Callout error={up.error}>
-          <HostButton
-            variant="ghost"
-            size="icon"
-            className="size-10"
-            aria-label={`Move Route ${label} up`}
-            disabled={!upOrder}
-            onClick={() => upOrder && up.attempt(api.reorderRoutes(stage.id, upOrder))}
-          >
-            <ArrowUp />
-          </HostButton>
-        </Callout>
-        <Callout error={down.error}>
-          <HostButton
-            variant="ghost"
-            size="icon"
-            className="size-10"
-            aria-label={`Move Route ${label} down`}
-            disabled={!downOrder}
-            onClick={() =>
-              downOrder && down.attempt(api.reorderRoutes(stage.id, downOrder))
-            }
-          >
-            <ArrowDown />
-          </HostButton>
-        </Callout>
-        <Callout error={removing.error}>
-          <HostButton
-            variant="ghost"
-            size="icon"
-            className="size-10"
-            aria-label={`Remove Route ${label}`}
-            onClick={() => removing.attempt(api.deleteRoute(route.id))}
-          >
-            <Trash2 />
-          </HostButton>
-        </Callout>
-      </div>
+      <RouteMore
+        label={label}
+        failure={up.error ?? down.error ?? removing.error}
+        waits={waits}
+        describedBy={waitingLine}
+        moveUp={upOrder && (() => up.attempt(api.reorderRoutes(stage.id, upOrder)))}
+        moveDown={
+          downOrder && (() => down.attempt(api.reorderRoutes(stage.id, downOrder)))
+        }
+        remove={() => removing.attempt(api.deleteRoute(route.id))}
+      />
       <Select
         value={routeTargetValue(route.toStageId)}
         onValueChange={(value) =>
@@ -176,6 +158,84 @@ function RouteRow({
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+/**
+ * A Route row's More (ticket 264, design language 2.1: three actions on one thing): Move up, Move
+ * down and, under a separator in danger text, Remove Route, which acts at once, since a Route is
+ * made again in one step (Storyboard 16). A move with nowhere to go is off. While the Host can't
+ * be reached the three are off, described by the Routes' own line, and More still opens. A
+ * failed action says why at More.
+ */
+function RouteMore({
+  label,
+  failure,
+  waits,
+  describedBy,
+  moveUp,
+  moveDown,
+  remove,
+}: {
+  /** How the Route reads: its name, or where it goes. */
+  label: string;
+  failure: string | undefined;
+  waits: boolean;
+  /** The Routes' line while the Host can't be reached. */
+  describedBy: string | undefined;
+  /** None for the first Route. */
+  moveUp: (() => void) | undefined;
+  /** None for the last Route. */
+  moveDown: (() => void) | undefined;
+  remove: () => void;
+}) {
+  const row = "pointer-coarse:min-h-11";
+  return (
+    <DropdownMenu>
+      <Callout error={failure}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`More for Route ${label}`}
+            className="size-10 pointer-coarse:size-11"
+          >
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+      </Callout>
+      <DropdownMenuContent align="end" onPointerDownOutside={swallowNextClick}>
+        <DropdownMenuItem
+          className={row}
+          disabled={waits || !moveUp}
+          aria-describedby={describedBy}
+          onSelect={moveUp}
+        >
+          <ArrowUp />
+          Move up
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={row}
+          disabled={waits || !moveDown}
+          aria-describedby={describedBy}
+          onSelect={moveDown}
+        >
+          <ArrowDown />
+          Move down
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          className={row}
+          disabled={waits}
+          aria-describedby={describedBy}
+          onSelect={remove}
+        >
+          <Trash2 className="text-status-danger" />
+          Remove Route
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

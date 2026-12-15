@@ -206,6 +206,9 @@ test("a failed save keeps what was typed and says why at the field", async ({ pa
 const placeOf = (editor: ReturnType<typeof editorOf>) =>
   editor.getByRole("combobox", { name: "Place in the Pipeline" });
 
+/** What a Place shows: the place's name, then only its chevron. */
+const showing = (label: string) => new RegExp(`^${label}\\W*$`);
+
 /** Picks the place named `name` from the editor's Place. */
 async function pickPlace(page: Page, editor: ReturnType<typeof editorOf>, name: string) {
   await placeOf(editor).click();
@@ -228,14 +231,13 @@ test("Settings adds a Stage; its editor puts it in a place and removes it after 
 
   const editor = await openStage(page, "Deploy");
   await expect(editor).toContainText(`Stage ${count + 1} of ${count + 1}`);
-  await expect(placeOf(editor)).toHaveText("Last");
+  await expect(placeOf(editor)).toHaveText(showing("Last"));
   await pickPlace(page, editor, "First");
   await expect(editor).toContainText(`Stage 1 of ${count + 1}`);
-  await expect(placeOf(editor)).toHaveText("First");
+  await expect(placeOf(editor)).toHaveText(showing("First"));
   await eventually(async () => {
     expect((await h.state()).stages[0]?.name).toBe("Deploy");
   });
-  await expect(rows.first()).toHaveAccessibleName(/^Deploy /);
   for (const control of [
     placeOf(editor),
     editor.getByRole("button", { name: "Remove Stage" }),
@@ -265,7 +267,7 @@ test("picking a place in a Stage's editor moves it there in one choice", async (
   await page.goto(`${h.base}/settings`);
   const editor = await openStage(page, moved.name);
   await expect(editor).toContainText(`Stage 12 of ${stages.length}`);
-  await expect(placeOf(editor)).toHaveText(`After ${stages[10]?.name}`);
+  await expect(placeOf(editor)).toHaveText(showing(`After ${stages[10]?.name}`));
 
   await placeOf(editor).click();
   // Every place is offered, named by the Stage it follows, the first and last by their own words.
@@ -286,6 +288,9 @@ test("picking a place in a Stage's editor moves it there in one choice", async (
         .map((s) => s.id),
     ]);
   });
+  // Back on the list, the Stage's row is at its new place (Storyboard 16, step 4).
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(editor).toBeHidden();
   await expect(stageList(page).getByRole("link").nth(4)).toHaveAccessibleName(
     new RegExp(`^${moved.name} `),
   );
@@ -323,5 +328,5 @@ test("a failed move of a Stage says why at its Place", async ({ page }) => {
   const editor = await openStage(page, "Grill");
   await pickPlace(page, editor, "Last");
   await expectCalloutAt(page, placeOf(editor), WHY);
-  await expect(placeOf(editor)).toHaveText("First");
+  await expect(placeOf(editor)).toHaveText(showing("First"));
 });

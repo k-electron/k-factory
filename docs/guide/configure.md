@@ -46,10 +46,12 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
   ([ADR 0018](../adr/0018-a-return-to-a-stage-types-its-return-prompt.md)).
 - **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
   for that Session's life.
-- **Routes:** the Moves an Idea here offers first, in order. Name one, pick where it goes, move
-  it up or down, or remove it. Every Stage can still be picked
+- **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes.
+  Its **More** (⋯) moves it up or down, or removes it at once: a Route is made again in one step.
+  Every Stage can still be picked
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
-- **Move up** and **Move down** change its place in the Pipeline. **Remove Stage** asks first:
+- **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or
+  **After** the Stage it should follow. Type a few letters to filter the places. **Remove Stage** asks first:
   its Prompt, Launch options and Overrides go, and a Stage that holds Ideas can't be removed.
   While it asks, the phone's Back closes the question and leaves the editor open.
 
