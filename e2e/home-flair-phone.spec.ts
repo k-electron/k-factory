@@ -64,22 +64,25 @@ const decorLoops = async (page: Page) =>
 const WASH = [{ on: "home-wash", name: "decor-drift" }];
 
 /** The Workspace cards' entrances on Home: what each runs, its delay and when it ends. */
-const entrances = (page: Page) =>
-  page.evaluate(() =>
-    document
-      .getAnimations()
-      .filter((animation) =>
-        (animation.effect as KeyframeEffect).target?.matches("main li, main li *"),
-      )
-      .map((animation) => {
-        const timing = animation.effect?.getComputedTiming();
-        return {
-          name: (animation as CSSAnimation).animationName,
-          delay: Number(timing?.delay),
-          endTime: Number(timing?.endTime),
-          duration: Number(timing?.duration),
-        };
-      }),
+const entrances = (page: Page, only = "*") =>
+  page.evaluate(
+    (only) =>
+      document
+        .getAnimations()
+        .filter((animation) => {
+          const target = (animation.effect as KeyframeEffect).target;
+          return target?.matches("main li, main li *") && target.matches(only);
+        })
+        .map((animation) => {
+          const timing = animation.effect?.getComputedTiming();
+          return {
+            name: (animation as CSSAnimation).animationName,
+            delay: Number(timing?.delay),
+            endTime: Number(timing?.endTime),
+            duration: Number(timing?.duration),
+          };
+        }),
+    only,
   );
 
 /** How many animations have run on the Workspace cards since the page loaded. */
@@ -228,8 +231,17 @@ test("a refresh from the Host doesn't rise the cards again", async ({ page }) =>
   // Read as the refresh draws, as a slow phone (WebKit on CI, issue 521) still is a frame later.
   await expect(first).toContainText("1 in the Idea queue");
   expect(await cardMotions(page)).toBe(rose);
-  expect(await entrances(page)).toEqual([]);
+  // The new Idea's dot fades in on the card's picture, where it lands (design language 3.12),
+  // and may still be fading here; nothing else on a card comes in again.
+  expect(await entrancesBesides(page, NEW_IN_A_PICTURE)).toEqual([]);
 });
+
+/** What a card's picture gains after its first draw: it fades in where it lands. */
+const NEW_IN_A_PICTURE = '[data-slot="pipeline-picture"] .decor-appear';
+
+/** The entrances running under Home's cards on anything but `selector`'s elements. */
+const entrancesBesides = (page: Page, selector: string) =>
+  entrances(page, `:not(${selector})`);
 
 test("under reduced motion the cards fade in together at close", async ({ page }) => {
   await workspaces(3);
