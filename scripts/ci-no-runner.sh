@@ -1,6 +1,6 @@
 #!/bin/sh
 # CI's `check` job only (ticket 608): names each job of this run that GitHub cancelled before
-# any runner took it. A hosted macOS job can wait in GitHub's queue and be dropped with no step
+# any runner took it. A hosted job can wait in GitHub's queue and be dropped with no step
 # run, which turns a run red whose code passed; this says so in the run, as an error line on the
 # job. It decides nothing: `check`'s own verdict still fails such a run. Needs `gh` and
 # GH_TOKEN with the right to read the run's jobs.

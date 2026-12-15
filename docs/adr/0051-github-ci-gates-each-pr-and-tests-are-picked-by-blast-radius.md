@@ -80,7 +80,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   Dec 13 it reports but doesn't gate (the Owner: the iPhone checks should report without blocking): the job has
   `continue-on-error`, and `check` prints its result, warns when it failed and leaves it out of
   the verdict, while WebKit on GitHub's runner is flaky. Issue 565 makes it blocking again.
-- **The Host's own steps run on a macOS runner** (ticket 389, grill
+- **The Host's own steps run on a macOS runner** (ticket 389; superseded by ADR 0065 on Dec 15:
+  every job now runs on Linux, the Workspace check moved there, and install, update, rollback
+  and uninstall are checked on the Owner's Mac, not in CI) (grill
   `docs/grills/2026-12-14-macos-host-ci.md`). The Host is a Mac and every other job is Ubuntu,
   so a `host` job on `macos-latest` installs from a clean runner by `docs/setup.md`, updates to
   a newer commit, goes back from one that migrates and then never answers, and uninstalls with

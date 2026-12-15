@@ -1,9 +1,8 @@
 #!/bin/sh
-# A stand-in for Claude Code on the macOS runner (ticket 389, scripts/ci-macos-host.sh). Install
-# and status ask its version. A Session runs the tests' stand-in, test/fixtures/fake-claude.mjs
-# (ticket 527), whose `/bash` runs a command as Claude Code's Bash tool does. It runs under the
-# Node of the Host that docs/setup.md installs, since a Session's PATH is the Owner's, and keeps
-# its log in the temp folder.
+# A stand-in for Claude Code on the Host job's Linux runner (tickets 527 and 676,
+# scripts/ci-host.sh). A Session runs the tests' stand-in, test/fixtures/fake-claude.mjs, whose
+# `/bash` runs a command as Claude Code's Bash tool does. It runs under this checkout's own Node,
+# whatever the Session's PATH holds, and keeps its log in the temp folder.
 case "$1" in
   --version)
     echo "0.0.0 (Claude Code)"
@@ -13,5 +12,5 @@ esac
 KF_TEST_LOG=${KF_TEST_LOG:-${TMPDIR:-/tmp}/k-factory-ci-claude}
 export KF_TEST_LOG
 mkdir -p "$KF_TEST_LOG"
-exec "$HOME/Library/Application Support/k-factory/app/.runtime/bin/node" \
-  "$(dirname "$0")/../fake-claude.mjs" "$@"
+here=$(dirname "$0")
+exec "$here/../../../.runtime/bin/node" "$here/../fake-claude.mjs" "$@"
