@@ -22,7 +22,10 @@ no subagent tool here)
 
 - Standards: the sheet's header became its own component (`IdeaHeader`), drawn alone while the
   sheet arrives and at the top of the details after. The Idea to carry is found in one small
-  function beside the popstate handler. `changePage` gained a branch, not a second path.
+  function beside the popstate handler. `changePage` gained a branch, not a second path. On a wide screen the Radix Sheet ran its
+  own entrance when it mounted with the page; a second Red caught it, and `AppSheet` now skips
+  the entrance of a sheet that opened while a page change ran, through one new prop on the
+  shadcn Sheet for its overlay's class.
 - Spec: each acceptance line has its test: one Back View Transition with the title shared, for
   Close and for Up; Storyboard 11's gap row moved to as built; demo 137.
 
