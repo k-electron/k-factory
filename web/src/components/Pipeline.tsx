@@ -279,7 +279,7 @@ export function Pipeline({
       >
         {(reach) => (
           <div className="grid grid-cols-1 gap-4">
-            <div className={cn("flex", vertical ? "flex-col" : "px-2")}>
+            <div className={cn("flex flex-col", !vertical && "px-2")}>
               <IdeaQueue
                 workspaceId={workspace.id}
                 queued={queued}
