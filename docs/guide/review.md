@@ -89,7 +89,9 @@ makes it at the Idea's first Session, under `.claude/worktrees/` in your repo, o
 `worktree-idea-41-dark-mode` for Issue #41 "Dark mode", from your default branch. Every Session
 of the Idea runs there, so two Ideas can build at once without touching each other's files, and
 your own checkout stays as you left it. The sheet shows the branch under On GitHub from that
-first Session. **Finish** removes the worktree and its branch when nothing in it is unsaved and
+first Session. A worktree is a fresh checkout: files your repo ignores, such as `.env`, are
+copied in only when a `.worktreeinclude` file at its root names them, as in Claude Code's own
+worktrees. **Finish** removes the worktree and its branch when nothing in it is unsaved and
 every commit is merged or pushed; otherwise both stay, for
 [Recover](intervene.md). An Idea that had Sessions before its Workspace was a repo keeps the
 Workspace's folder
