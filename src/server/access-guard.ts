@@ -4,7 +4,8 @@ import type { Duplex } from "node:stream";
 /** The header `tailscale serve` adds to every request it proxies. */
 export const LOGIN_HEADER = "tailscale-user-login";
 
-const FORBIDDEN_BODY = "Forbidden\n";
+/** What a refused request is answered with. */
+export const FORBIDDEN_BODY = "Forbidden\n";
 
 /**
  * Whether a request's `Origin` header names the `Host` it was addressed to: the tailnet name
@@ -80,9 +81,7 @@ export class AccessGuard {
     fetch: (request: Request) => Response | Promise<Response>,
   ): (request: Request) => Response | Promise<Response> {
     return (request) =>
-      this.allows(request.headers.get(LOGIN_HEADER)) &&
-      (isRead(request.method) ||
-        originMatchesHost(request.headers.get("origin"), request.headers.get("host")))
+      this.lets(request.method, Object.fromEntries(request.headers))
         ? fetch(request)
         : new Response(FORBIDDEN_BODY, { status: 403 });
   }
