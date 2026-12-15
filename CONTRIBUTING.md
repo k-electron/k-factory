@@ -178,6 +178,9 @@ run again on `main` after each merge, OSV-Scanner weekly too, and either can be 
 one command (ticket 313). An iPhone shard that hits its time limit is cancelled, and GitHub then
 marks the whole run cancelled; the gate reads such a run's jobs and passes it when `check`
 passed and only iPhone shards missed, naming them (ticket 603).
+A hosted macOS job can wait in GitHub's queue and be cancelled with no runner and no step run.
+The run still fails, since the job didn't run, but `check` and the gate both name it as the
+queue's, not the change's (ticket 608); re-run it once.
 Before each push, the pre-push hook runs `pnpm check:changed` for each pushed commit locally
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 
