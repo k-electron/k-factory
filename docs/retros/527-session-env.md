@@ -29,6 +29,10 @@
   macOS leaves node-pty's prebuilt `spawn-helper` without its execute bit, so every test that
   opens a terminal failed with "posix_spawnp failed". Only `k-factory install` restored the
   bit. `pnpm install` now does too, as a `postinstall` script.
+- The third macOS run failed in the Host's own tests: `session-env` read the stand-in's `env`
+  output as soon as the line showed, but the stand-in shows the line before it runs the
+  command. The test now has the command write its file whole and move it into place, and waits
+  for it.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
