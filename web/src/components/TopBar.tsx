@@ -5,6 +5,7 @@ import type { SessionAttention } from "../../../src/shared/api.ts";
 import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { usePauseWhenUnseen } from "../decoration";
 import { motionToken } from "../motion";
+import { useShortcut } from "../useShortcut";
 import { HostNotice } from "./HostNotice";
 
 /**
@@ -57,13 +58,21 @@ export function TopBar({
   /** After the title and its attention icon: the chip's Live dot. */
   mark?: ReactNode;
 }) {
+  // U presses Up on a fine pointer's keyboard (ticket 186).
+  const upKey = useShortcut("up", onBack);
   return (
     <header
       data-slot="topbar"
       className="decor-hairline relative flex min-h-14 shrink-0 items-center gap-2 border-b px-2 pt-[env(safe-area-inset-top)]"
     >
       {onBack ? (
-        <Button variant="ghost" size="icon" aria-label="Up" onClick={onBack}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Up"
+          aria-keyshortcuts={upKey}
+          onClick={onBack}
+        >
           <ArrowLeft />
         </Button>
       ) : (

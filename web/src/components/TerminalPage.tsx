@@ -47,6 +47,7 @@ import { sessionTranscript } from "../transcriptPages";
 import { isWorking, turnWords } from "../turn";
 import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
+import { useShortcut } from "../useShortcut";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
 import { SessionMeters } from "./ContextMeter";
@@ -555,7 +556,7 @@ export function TerminalPage({
 /**
  * The switch between a Session's Reading view and its terminal (ticket 141), in the foot band of
  * both views (ticket 262): Reading and Terminal in words with their icons, full width, at the
- * target size, where the thumb rests. `error` says why the Compose field's draft didn't go into
+ * target size, where the thumb rests; V on a fine pointer's keyboard. `error` says why the Compose field's draft didn't go into
  * the terminal on the last switch (ticket 144).
  */
 function ViewSwitch({
@@ -567,10 +568,14 @@ function ViewSwitch({
   onChange: (view: SessionView) => void;
   error: string | undefined;
 }) {
+  // V switches to the other view on a fine pointer's keyboard (ticket 186).
+  const viewKey = useShortcut("view", () =>
+    onChange(view === "reading" ? "terminal" : "reading"),
+  );
   return (
     <div
       data-slot="view-band"
-      className="shrink-0 border-t bg-background px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
+      className="shrink-0 border-t bg-shade-band px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
     >
       <Callout error={error}>
         <ToggleGroup
@@ -582,10 +587,18 @@ function ViewSwitch({
           // Radix sends "" when the chosen item is pressed again: the view stays.
           onValueChange={(value) => isSessionView(value) && onChange(value)}
         >
-          <ToggleGroupItem value="reading" className="h-9 flex-1 pointer-coarse:h-11">
+          <ToggleGroupItem
+            value="reading"
+            aria-keyshortcuts={viewKey}
+            className="h-9 flex-1 pointer-coarse:h-11"
+          >
             <BookOpen /> Reading
           </ToggleGroupItem>
-          <ToggleGroupItem value="terminal" className="h-9 flex-1 pointer-coarse:h-11">
+          <ToggleGroupItem
+            value="terminal"
+            aria-keyshortcuts={viewKey}
+            className="h-9 flex-1 pointer-coarse:h-11"
+          >
             <SquareTerminal /> Terminal
           </ToggleGroupItem>
         </ToggleGroup>
