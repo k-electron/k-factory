@@ -25,6 +25,7 @@ function held(
         conversation,
         transcript: fileOf(conversation),
         nudges,
+        compactions: 0,
         exit: null,
         conversationNotFound: false,
         context: null,
