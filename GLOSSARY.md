@@ -249,6 +249,10 @@ _Avoid_: quota, credits, cost, spend
 A **Session** stopped by the plan's rate limit, until the time it resets.
 _Avoid_: throttled, blocked
 
+**Preview**:
+The app a **Session** runs on the **Host**'s own loopback, such as a project's dev server, opened on the **Device** from a loopback link in the **Reading view**, on an address of its own on the tailnet, behind the one login (ADR 0064). It shows the app last opened.
+_Avoid_: tunnel, port forward, live site
+
 **Carry on after limit**:
 The message k-factory sends a **Limited** **Session** once the limit resets: `The plan's limit has reset. Carry on where you stopped.`, sent, once per stop, to a running **Session** nothing was sent to since its stop, behind a Settings Switch that is on by default (ADR 0062). Unlike **Carry on**, it opens no new **Session**.
 _Avoid_: auto-resume, retry
