@@ -492,6 +492,7 @@ function IdeaDetails({
               stages={state.stages}
               onOpenIdea={onOpenIdea}
               canAddDecision={canAddDecision}
+              canBuildTickets={idea.doneAt === null && !workspace.missing}
             />
           </Placed>
         ) : null}
