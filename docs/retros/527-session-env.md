@@ -20,6 +20,11 @@
   tried only in CI, an hour a go. It went as two PRs under one ticket.
 - The Host's own PATH also reaches a Session (its `.runtime/bin`), which the ticket's criteria
   don't name. It is ticket 618.
+- The first macOS run waited its whole 90 minutes for a command the Session never ran. The
+  script cleared the Session's input before the Stage's Prompt was typed into it, so the
+  message went in after the Prompt, on the same line, and the stand-in read no `/bash`. The
+  script now waits for the Prompt before clearing it, and stops after two minutes, showing the
+  pane, when the command hasn't started.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
