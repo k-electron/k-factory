@@ -36,7 +36,7 @@ returns to the tab before.
 Tap a Stage's row. Its editor opens, and every field saves on its own when you leave it or make
 a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
-<img alt="The Spec Stage's editor on a phone: its Name, its Prompt starting with /to-spec, Session policy set to Continue, and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
+<img alt="The Spec Stage's editor on a phone: its Prompt first, starting with /to-spec, then Session policy set to Continue and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
 
 - **Prompt:** what a Move here types into the Session, not sent
   ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)). It can use
@@ -48,12 +48,14 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
   ([ADR 0018](../adr/0018-a-return-to-a-stage-types-its-return-prompt.md)).
 - **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
   for that Session's life.
-- **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes.
+- **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes,
+  typing a few letters to filter the Stages.
   Drag it by its handle (⋮⋮) to another place, as the Stages are dragged. Its **More** (⋯)
   moves it up or down, or removes it at once: a Route is made again in one step.
   Every Stage can still be picked
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
-- **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or
+- **This Stage**, at the foot: its **Name**, which is also the editor's title.
+  **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or
   **After** the Stage it should follow. Type a few letters to filter the places. **Remove Stage** asks first:
   its Prompt, Launch options and Overrides go, and a Stage that holds Ideas can't be removed.
   While it asks, the phone's Back closes the question and leaves the editor open.

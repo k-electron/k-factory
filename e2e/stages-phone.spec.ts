@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
+import { untilSheetRests } from "./sheet.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 let h: Harness;
@@ -329,4 +330,37 @@ test("a failed move of a Stage says why at its Place", async ({ page }) => {
   await pickPlace(page, editor, "Last");
   await expectCalloutAt(page, placeOf(editor), WHY);
   await expect(placeOf(editor)).toHaveText(showing("First"));
+});
+
+test("a Stage's editor leads with its Prompt in the first screen, and keeps Name, Place and Remove Stage under This Stage at the foot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${h.base}/settings?tab=pipeline`);
+  const editor = await openStage(page, "Review");
+  await untilSheetRests(page);
+  const prompt = editor.getByRole("textbox", { name: "Prompt", exact: true });
+  // The Prompt is the edit the Owner comes for: in the first screen, above Session policy.
+  await expect(prompt).toBeInViewport();
+  const promptBox = await prompt.boundingBox();
+  const policyBox = await editor.getByRole("radiogroup").first().boundingBox();
+  expect(promptBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(policyBox?.y ?? 0);
+  // It leads: the Name, already the sheet's title, comes after it.
+  const nameBox = await editor
+    .getByRole("textbox", { name: "Name", exact: true })
+    .boundingBox();
+  expect(promptBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(nameBox?.y ?? 0);
+
+  const thisStage = editor.getByRole("group", { name: "This Stage" });
+  await expect(thisStage.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+    "Review",
+  );
+  await expect(
+    thisStage.getByRole("combobox", { name: "Place in the Pipeline" }),
+  ).toBeAttached();
+  await expect(thisStage.getByRole("button", { name: "Remove Stage" })).toBeAttached();
+  // At the foot, under the Routes.
+  const routes = await editor.getByRole("list", { name: "Review Routes" }).boundingBox();
+  const group = await thisStage.boundingBox();
+  expect(group?.y ?? 0).toBeGreaterThan(routes?.y ?? Number.POSITIVE_INFINITY);
 });
