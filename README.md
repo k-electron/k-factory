@@ -18,7 +18,7 @@ phone, reachable only on your tailnet.
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-dark.png">
-    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then its Issue on GitHub, its Routes and Stage, and three Tickets, one done" src="docs/screenshots/idea-sheet-light.png" width="250">
+    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then Move to Review, its three Tickets, one done, and Move to" src="docs/screenshots/idea-sheet-light.png" width="250">
   </picture>
 </p>
 
