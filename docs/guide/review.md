@@ -19,7 +19,8 @@ It is in the order you use it, what the agent did first:
    waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
    on this row too.
 3. A change that wasn't applied, if GitHub kept its own value (see [Intervene](intervene.md)).
-4. **On GitHub**: its **Issue**, with its title, where its spec and discussion live; once a pull
+4. **On GitHub**: its **Issue**, with its title, where its spec and discussion live; from its
+   first Session in a git Workspace, the **branch** of its own worktree (below); once a pull
    request closes the Issue, its **branch** and its **PR**, with the PR's state (Open, Merged or
    Closed). Each row opens GitHub in a new tab. To link the Idea to another Issue, tap
    **Change** on the Issue's row and type its number (`#41`, or `owner/repo#41` for another
@@ -80,6 +81,19 @@ Prototype or Research
   conversation the Idea has had, newest first, each with its Stage, its
   state and its last reply. Open one to read it in the Reading view, and carry on in it from
   there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
+
+## Where an Idea's work happens
+
+In a Workspace whose folder is a git repo, each Idea works in its own **worktree**: Claude Code
+makes it at the Idea's first Session, under `.claude/worktrees/` in your repo, on its own branch,
+`worktree-idea-41-dark-mode` for Issue #41 "Dark mode", from your default branch. Every Session
+of the Idea runs there, so two Ideas can build at once without touching each other's files, and
+your own checkout stays as you left it. The sheet shows the branch under On GitHub from that
+first Session. **Finish** removes the worktree and its branch when nothing in it is unsaved and
+every commit is merged or pushed; otherwise both stay, for
+[Recover](intervene.md). An Idea that had Sessions before its Workspace was a repo keeps the
+Workspace's folder
+([ADR 0061](../adr/0061-each-idea-works-in-its-own-worktree.md)).
 
 ## Look at the code on GitHub
 

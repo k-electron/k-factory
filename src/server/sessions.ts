@@ -452,10 +452,10 @@ export class Sessions {
 
   /**
    * The Idea's worktree for a Session in `folder` (ticket 655, ADR 0061): the one it has, or, at
-   * its first Session in a folder that can hold worktrees (`canHoldWorktrees`), a new name, saved on the
-   * Idea, with the worktrees kept out of the checkout's untracked files. An Idea that already
-   * had a Session keeps the folder, so Carry on finds its conversations where Claude Code
-   * saved them; null means the folder.
+   * its first Session in a folder that can hold worktrees (`canHoldWorktrees`), a new name,
+   * saved on the Idea, with the worktrees kept out of the checkout's untracked files. An Idea
+   * that already had a Session keeps the folder, so Carry on finds its conversations where
+   * Claude Code saved them; null means the folder.
    */
   private async worktreeFor(ideaId: string, folder: string): Promise<string | null> {
     const idea = this.store.idea(ideaId);
