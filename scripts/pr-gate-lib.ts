@@ -27,7 +27,7 @@ export interface WorkflowJob {
 }
 
 /**
- * The jobs GitHub cancelled before any runner took them: a hosted macOS job can wait in GitHub's
+ * The jobs GitHub cancelled before any runner took them: a hosted job can wait in GitHub's
  * queue and be dropped with no step run (ticket 608). The run still fails; the gate says why.
  */
 function noRunner(jobs: WorkflowJob[]): WorkflowJob[] {

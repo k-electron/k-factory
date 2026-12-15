@@ -1,9 +1,10 @@
 /**
- * The stand-ins the macOS Host run puts on PATH (ticket 389, scripts/ci-macos-host.sh) answer
- * the way `k-factory` reads Tailscale and Claude Code, so a failure there is k-factory's.
+ * The stand-ins for the Host's tools answer the way k-factory reads them, so a failure there is
+ * k-factory's: Tailscale as `k-factory` reads it (ticket 389), and Claude Code as the Host job's
+ * Session runs it (tickets 527 and 676, scripts/ci-host.sh).
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -62,20 +63,10 @@ test("the Claude Code stand-in answers its version", () => {
   expect(versionOf(printed)).toBe("0.0.0");
 });
 
-test("the Claude Code stand-in runs a Session under the Host's Node (ticket 527)", async () => {
-  // The Node of the Host docs/setup.md installs, by its path under a made-up home.
-  const bin = join(
-    dir,
-    "home",
-    "Library",
-    "Application Support",
-    "k-factory",
-    "app",
-    ".runtime",
-    "bin",
-  );
-  mkdirSync(bin, { recursive: true });
-  symlinkSync(process.execPath, join(bin, "node"));
+test("the Claude Code stand-in runs a Session under the checkout's own Node, on any OS (tickets 527 and 676)", async () => {
+  // A made-up home with no Node in it: the stand-in finds the checkout's own, not one under a
+  // Mac's ~/Library.
+  mkdirSync(join(dir, "home"), { recursive: true });
   const socket = `kf-host-claude-${process.pid}`;
   const log = join(dir, "claude-log");
   try {

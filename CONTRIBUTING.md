@@ -178,7 +178,7 @@ run again on `main` after each merge, OSV-Scanner weekly too, and either can be 
 one command (ticket 313). An iPhone shard that hits its time limit is cancelled, and GitHub then
 marks the whole run cancelled; the gate reads such a run's jobs and passes it when `check`
 passed and only iPhone shards missed, naming them (ticket 603).
-A hosted macOS job can wait in GitHub's queue and be cancelled with no runner and no step run.
+A hosted job can wait in GitHub's queue and be cancelled with no runner and no step run.
 The run still fails, since the job didn't run, but `check` and the gate both name it as the
 queue's, not the change's (ticket 608); re-run it once.
 Each browser shard installs Playwright's browsers and their libraries in two tries of two
@@ -212,25 +212,20 @@ change touches the list, `src/server/claude-launch.ts`, `src/shared/launch-optio
 check's scripts or `ci.yml`, and every run on `main` does. `scripts/claude-code-check.ts`
 refuses to run anywhere but GitHub Actions: never run the real `claude` on a build box.
 
-CI's `host` job runs the Host's own steps on a macOS runner (ticket 389, grill
-`docs/grills/2026-12-14-macos-host-ci.md`), by `scripts/ci-macos-host.sh`: from a clean Mac it
-follows `docs/setup.md` (clone, `install --dry-run`, `install`) and checks the server answers and
-the LaunchAgents are loaded; `update` moves it to a newer commit; an update to a commit that
-migrates the database and then never answers (`test/fixtures/host/forced-failure.ts`) must go
-back with the code and the data (ADR 0052); between them, a fresh clone added as a Workspace
-has its Session's stand-in Claude Code run, as the Bash tool would, `scripts/bootstrap.sh`,
-`. scripts/env.sh`, `pnpm install`, Chromium, `pnpm check` and one browser spec (the whole of
-`pnpm check:all` once ticket 623 makes the browser tests pass on macOS), then a worktree and a push
-through the pre-push hook's local slot, and the Host's server must run on throughout (ticket
-527, grill `docs/grills/2026-12-15-session-env.md`); and `uninstall --purge` must leave the runner's
-LaunchAgents, Application Support, Logs, processes and tmux as they were before the install,
-less what the Workspace's own tools wrote there. A
-local bare repo stands in for GitHub, and `test/fixtures/host/` for Tailscale and Claude Code;
-the real `gh` signs in with the job's token. The plan runs it when a change touches the
-`k-factory` command or its helpers, the toolchain, the server's start on its data, the run's own
-files, `docs/setup.md` or `ci.yml`, and every run on `main` does. It gates: install runs the
-tests on the Host, so a test that fails on a Mac would stop the Owner's install. The script
-refuses to run outside CI, as it changes the Mac's own LaunchAgents.
+CI's `host` job runs the Host on a Linux runner, like every other job (ticket 676, ADR 0065),
+by `scripts/ci-host.sh`: it starts the server from the built checkout as the Installed instance,
+and a fresh clone added as a Workspace has its Session's stand-in Claude Code run, as the Bash
+tool would, `scripts/bootstrap.sh`, `. scripts/env.sh`, `pnpm install`, Chromium, `pnpm check`
+and one browser spec, then a worktree and a push through the pre-push hook's local slot, and the
+Host's server must run on throughout (ticket 527, grill `docs/grills/2026-12-15-session-env.md`).
+A local bare repo stands in for GitHub, and `test/fixtures/host/claude` for Claude Code. The
+plan runs it when a change touches the run's own files, the toolchain, the pre-push hook, the
+server's start or `ci.yml`, and every run on `main` does. Install, update, rollback and
+uninstall go through launchd's LaunchAgents on the Owner's Mac, which no GitHub runner has, so
+CI doesn't run them: their logic has unit tests (`test/install-lib.test.ts`,
+`test/update-lib.test.ts`), install builds and runs the tests on the Mac before it loads
+anything, and `scripts/k-factory status` checks the result there (`docs/setup.md`). The script
+refuses to run outside CI, as it takes the Installed instance's port and tmux socket.
 
 **Moving the pin**: in a pull request, set `CLAUDE_CODE_VERSION` to Claude Code's newest
 `stable` release that is at least three days old (the npm package's `stable` tag), and nothing
