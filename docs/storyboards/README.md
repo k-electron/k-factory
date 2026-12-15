@@ -8,8 +8,8 @@ every UI change either changes the Storyboard of an Intent here or adds an Inten
 says which.
 
 Each Storyboard is one file, `NN-slug.md`: the Intent's number in two digits, then a slug of its
-name. It follows [the template](template.md). A link below whose file isn't written yet is the
-file the Storyboard will have; the ticket beside it draws it. The walk that steps through it on a
+name. It follows [the template](template.md). Every row's file is written: an Intent comes into the
+index with its Storyboard. The walk that steps through it on a
 phone is `e2e/storyboard-NN-slug.spec.ts`: one call to the walk helper, `e2e/storyboard.ts`,
 with the steps and budget of its as-built column. Storyboard 18 is the worked example. A step may
 have the Owner type into a field, which is no tap (Storyboard 4's reply), and a walk may land on
@@ -46,8 +46,9 @@ Storyboard's walk section names the gap ticket it waits on. Where a Storyboard f
 
 ## Future Storyboards
 
-Intents not built yet, drawn as designed before any screen for them (the grill's call 3). Each is
-marked not built until its screens arrive. None now.
+Intents not built yet, drawn as designed before any screen for them (the grill's call 3). A row
+here is marked not built and needs no walk; once its screens arrive and it is walked, its row
+moves up to Intents (the index check says so). None now.
 
 Storyboard 19, being told outside the app when something needs the Owner, was dropped at the
 Owner's word (Dec 14): "Nope. No leaving the tailnet." A notification on a locked phone travels
