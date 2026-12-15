@@ -67,7 +67,7 @@ A board change to an **Idea** that a sync didn't make, because GitHub changed th
 _Avoid_: conflict, merge conflict
 
 **Ticket**:
-A piece of an **Idea**'s work: a sub-issue of its **Issue** that isn't a child **Idea**. The board shows an **Idea**'s **Tickets** in GitHub's order, ticked once closed, and locked while an open issue blocks one. They are closed on GitHub, not on the board.
+A piece of an **Idea**'s work: a sub-issue of its **Issue** that isn't a child **Idea**. The board shows an **Idea**'s **Tickets** in GitHub's order, ticked once closed, and locked while an open issue blocks one. They are closed on GitHub, not on the board. An open **Ticket** that nothing open blocks can be built on its own: a fresh **Session** at the **Idea**'s Build **Stage**, named for the **Ticket**, that leaves the **Idea** where it is.
 _Avoid_: task, subtask, to-do
 
 **Child Idea**:

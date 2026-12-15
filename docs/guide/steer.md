@@ -86,6 +86,18 @@ The Idea queue says how in one line while it holds a chip.
 - A drop that carries on a running Session past 15% of its context compacts it first, as a
   Route's ticked **Compact first** does.
 
+## Build one Ticket on its own
+
+An Idea at Build usually builds all its Tickets in one Session. To build one apart, say to
+keep a conversation short or to try a Ticket again:
+
+1. In the sheet's **Tickets**, tap **Build**, the hammer, on the Ticket's row. Only an open
+   Ticket that nothing open blocks has it.
+2. A fresh Session opens at the Idea's Build Stage, with that Stage's Launch options, in the
+   Idea's worktree, and `/implement #<Ticket>` typed in and unsent. Read it and send it.
+3. The Idea stays where it is, and its Session row says **for Ticket #N**. A Move still carries
+   on the Idea's own conversation, not this one.
+
 ## Finish an Idea
 
 1. From any Stage, pick **Done** in **Move to**, take a Route to Done, like Retro's, or drag

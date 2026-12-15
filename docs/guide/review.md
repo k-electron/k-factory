@@ -43,6 +43,8 @@ count; this phone or laptop remembers it for every Idea
 
 - A ticked Ticket is closed on GitHub.
 - A locked one waits on another issue, which it names.
+- An open one that nothing blocks has **Build**, a hammer, which builds it in its own Session (see
+  [Build one Ticket on its own](steer.md#build-one-ticket-on-its-own)).
 - Tickets are closed on GitHub, not on the board. The chip shows the count too, like "1 of 3
   done".
 
