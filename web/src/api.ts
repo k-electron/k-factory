@@ -57,6 +57,8 @@ async function request<T>(
 export const api = {
   /** The commit the Host runs and how its last update went (#8). */
   version: () => request<VersionInfo>("GET", "/api/version"),
+  /** Starts the hourly update's run now; answers once it is asked for (ticket 390). */
+  updateNow: () => request<void>("POST", "/api/update"),
   /** One folder's folders under Home on the Host; with no path, where the picker opens (ticket 7). */
   listFolders: (path?: string) =>
     request<FolderListing>(

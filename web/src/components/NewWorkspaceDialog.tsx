@@ -20,12 +20,13 @@ import { useAction } from "../action";
 import { api } from "../api";
 import { folderName, type WorkspaceFolder } from "../folders";
 import { Callout } from "./Callout";
-import { FolderPicker } from "./FolderPicker";
+import { FolderPicker, type PickedFolder } from "./FolderPicker";
 import { HostButton } from "./HostWait";
 
 /**
  * Creates a Workspace for a folder picked from the Host's folders under Home (ticket 7, design
- * language 3.11). On a phone it fills the screen, so the folders get its height.
+ * language 3.11). On a phone it fills the screen, so the folders get its height. Create names the
+ * folder, and a folder that isn't a git repo says so under it (ticket 261).
  */
 export function NewWorkspaceDialog({
   open,
@@ -39,7 +40,8 @@ export function NewWorkspaceDialog({
   /** The Workspaces there are, whose folders the picker marks with their names. */
   workspaces: readonly WorkspaceFolder[];
 }) {
-  const [folder, setFolder] = useState<string>();
+  const [picked, setPicked] = useState<PickedFolder>();
+  const folder = picked?.path;
   const [name, setName] = useState("");
   const creating = useAction();
 
@@ -82,8 +84,8 @@ export function NewWorkspaceDialog({
                 <FolderPicker
                   className="flex-1"
                   workspaces={workspaces}
-                  onPick={(picked) => {
-                    setFolder(picked);
+                  onPick={(next) => {
+                    setPicked(next);
                     creating.clear();
                   }}
                 />
@@ -101,19 +103,35 @@ export function NewWorkspaceDialog({
               />
             </Field>
           </FieldGroup>
-          <DialogFooter>
+          <DialogFooter className="flex-col items-stretch gap-2 sm:flex-col sm:items-end">
             <Callout error={creating.error}>
               <HostButton
                 type="submit"
                 busy={creating.busy}
                 disabled={folder === undefined}
               >
-                Create Workspace
+                {createWords(folder, name)}
               </HostButton>
             </Callout>
+            {/* A plain folder is allowed, so Create stays on; the line says what it lacks. Its
+                one line is kept while empty, so moving between folders shifts nothing (1.6). */}
+            <p className="h-5 truncate text-muted-foreground text-sm sm:text-right">
+              {picked !== undefined &&
+                !picked.repo &&
+                `${folderName(picked.path)} isn't a git repo; Issues need one.`}
+            </p>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * Create's words name the Workspace it makes, where it is pressed (ticket 261): the Name typed,
+ * else the folder's name. Before a folder is picked, it says what it makes.
+ */
+export function createWords(folder: string | undefined, name: string): string {
+  if (folder === undefined) return "Create Workspace";
+  return `Create “${name.trim() || folderName(folder)}”`;
 }

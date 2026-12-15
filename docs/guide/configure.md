@@ -26,10 +26,15 @@ returns to the tab before.
 
 1. **Appearance**: Follow the phone, Light or Dark, on this Device only
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
-2. **Version**: the commit the Host runs and how its last Update went.
-3. **Plan usage**, and the way to the **Design** page.
+2. **Keyboard**, on a computer only: the single keys for the frequent jobs. **U** goes up, as
+   the arrow at the top does. **N** opens the next Session that needs you, in Home's order, and
+   from one of them the one after it. **V** switches a Session between Reading and Terminal.
+   **C** adds an Idea, from Home or a Session. **Enter** opens a focused chip's sheet. A key never
+   acts while you type in a field or the terminal, or while a dialog, sheet or menu is open.
+3. **Version**: the commit the Host runs, how its last Update went, and **Update now**.
+4. **Plan usage**, and the way to the **Design** page.
 
-<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version and how its last Update went, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
+<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version, how its last Update went and Update now, Plan usage, and Show the design language, all in the first screen" src="../screenshots/settings-k-factory-light.png" width="300">
 
 ## Edit a Stage
 
@@ -79,7 +84,11 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 ## Updates
 
 The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
-with the reason if it failed. While the last Update failed, Home says so in a red notice with
-its reason; **See the Update** opens Settings at the Version, and the notice goes once an
-Update works. To update now, check the Host's status, read its logs or remove
-k-factory, see [setup's Afterwards](../setup.md#afterwards).
+with the reason if it failed. To update now, tap **Update now** under it: the same update runs
+at once, and a bar takes the Button's place, naming each step (getting main, building and
+testing, restarting k-factory). While k-factory restarts, the page says it can't reach the Host
+for a few seconds; your Sessions keep running. Then the Version says how it went: the new
+version, or why it failed and that it went back. While the last Update failed, Home says so in a
+red notice with its reason; **See the Update** opens Settings at the Version, and the notice
+goes once an Update works. To update from the Host itself, check its status, read its logs or
+remove k-factory, see [setup's Afterwards](../setup.md#afterwards).
