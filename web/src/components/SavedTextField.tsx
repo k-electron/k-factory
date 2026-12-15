@@ -141,8 +141,13 @@ export function SavedTextField({
         {kind === "code" ? (
           // A Prompt is code: the Code style on a fine pointer, and the Textarea's 16 px on
           // touch so a phone doesn't zoom in. It grows with its text, so only the sheet scrolls
-          // (ticket 265).
-          <Textarea {...common} rows={4} className="font-mono pointer-fine:text-code" />
+          // (ticket 265). It is a well, keeping its border, as a Prompt is in a Stage's editor
+          // (Storyboard 16, ticket 356).
+          <Textarea
+            {...common}
+            rows={4}
+            className="bg-shade-inset font-mono pointer-fine:text-code dark:bg-shade-inset"
+          />
         ) : kind === "prose" ? (
           <Textarea {...common} rows={3} />
         ) : (
