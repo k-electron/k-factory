@@ -47,6 +47,16 @@ test("the Tailscale stand-in publishes and takes down what install and uninstall
   expect(readServeConfig(tailscale).entries).toEqual([]);
 });
 
+test("the Tailscale stand-in keeps k-factory's entry and its Preview's side by side (ticket 654)", () => {
+  execFileSync(tailscale, servePublishArgs(8443, 7780));
+  execFileSync(tailscale, servePublishArgs(10000, 7781));
+  const serve = readServeConfig(tailscale);
+  expect(findOwnEntries(serve, 7780).map((entry) => entry.port)).toEqual([8443]);
+  expect(findOwnEntries(serve, 7781).map((entry) => entry.port)).toEqual([10000]);
+  for (const entry of serve.entries) execFileSync(tailscale, serveOffArgs(entry));
+  expect(readServeConfig(tailscale).entries).toEqual([]);
+});
+
 test("the Claude Code stand-in answers its version", () => {
   const printed = execFileSync(join(host, "claude"), ["--version"], { encoding: "utf8" });
   expect(versionOf(printed)).toBe("0.0.0");
