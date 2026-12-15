@@ -41,7 +41,9 @@ const card = (page: Page, name: string) =>
     hasText: name,
   });
 
-async function deleteAlpha(page: Page, alpha: string) {
+/** Opens alpha's settings and asks to delete it; what it returns then deletes it. */
+async function askToDelete(page: Page, alpha: string) {
+  await page.goto(h.base);
   await page.goto(`${h.base}/w/${alpha}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
   await untilSheetRests(page);
@@ -49,10 +51,11 @@ async function deleteAlpha(page: Page, alpha: string) {
     .getByRole("dialog")
     .getByRole("button", { name: "Delete Workspace" })
     .click();
-  await page
+  const confirm = page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Delete Workspace" })
-    .click();
+    .getByRole("button", { name: "Delete Workspace" });
+  await expect(confirm).toBeVisible();
+  return () => confirm.click();
 }
 
 test(
@@ -60,10 +63,11 @@ test(
   chromiumOnly("Chromium reports layout shifts"),
   async ({ page }) => {
     const alpha = await three();
+    const confirm = await askToDelete(page, alpha);
     const shift = await shiftDuring(
       page,
       async () => {
-        await deleteAlpha(page, alpha);
+        await confirm();
         await expect(page).toHaveURL(`${h.base}/`);
         // The card is drawn where it was, the first, and goes.
         await expect(leaving(page)).toBeAttached();
@@ -89,7 +93,7 @@ test(
 test("under reduced motion the card only fades; nothing slides", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const alpha = await three();
-  await deleteAlpha(page, alpha);
+  await (await askToDelete(page, alpha))();
   await expect(page).toHaveURL(`${h.base}/`);
   await expect(leaving(page)).toBeAttached();
   await expect(leaving(page)).toHaveCount(0);

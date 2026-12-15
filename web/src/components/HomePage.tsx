@@ -1,5 +1,11 @@
 import { Plus, Settings } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +18,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
-import type { AppState } from "../api";
+import type { AppState, Workspace } from "../api";
 import { needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import {
@@ -23,10 +29,12 @@ import {
   useFirstDraw,
   usePresence,
 } from "../decoration";
+import { type Departure, departureToDraw, forgetDeparture } from "../departure";
 import { notAppliedByWorkspace } from "../githubStatus";
 import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
 import { motionToken, reducedMotion } from "../motion";
+import { afterPageChange } from "../pageTransition";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
@@ -50,18 +58,30 @@ export function HomePage({ state }: { state: AppState }) {
   const capturing = useCaptureStep();
   const likely = likelyWorkspace(state.workspaces);
   useCaptureAddress(likely !== undefined);
-  // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240).
+  // Arrived from a delete, Home draws the deleted Workspace's card where it was, then lets it go
+  // once the page has crossed over: it fades out as the cards below glide up (ticket 358).
+  const [departing, setDeparting] = useState(departureToDraw);
+  const [gone] = useState(() => departing?.workspaceId);
+  // The deleted one stays out though the Host's state may still hold it for a moment.
+  const shownWorkspaces = state.workspaces.filter((workspace) => workspace.id !== gone);
+  useEffect(() => {
+    forgetDeparture();
+    return afterPageChange(() => setDeparting(undefined));
+  }, []);
+  // The cards rise in on Home's first draw only, never on a refresh from the Host (ticket 240),
+  // and not when arriving from a delete, where the page was already drawn with them.
   const firstDraw = useFirstDraw();
+  const rising = firstDraw && gone === undefined;
   // A card that arrives or goes glides the cards after it and New Workspace under them, so
   // nothing jumps (ticket 260); not while they rise on the first draw, which a glide would take
   // for a move.
   const cardsRoot = useRef<HTMLDivElement>(null);
   const resting = useRef<HTMLDivElement>(null);
-  useGlide(firstDraw ? resting : cardsRoot);
+  useGlide(rising ? resting : cardsRoot);
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
   // list that takes its place fades in (ticket 248).
-  const empty = usePresence(state.workspaces.length === 0);
-  const [listFadesIn] = useState(() => state.workspaces.length === 0);
+  const empty = usePresence(shownWorkspaces.length === 0);
+  const [listFadesIn] = useState(() => shownWorkspaces.length === 0);
   // Each card leads with what needs the Owner in its Workspace (ticket 452, design language 3.8).
   const needsByWorkspace = needsYouByWorkspace(state.sessions, state.ideas);
   // Above the cards, each Session that needs the Owner, across every Workspace (ticket 471).
@@ -74,7 +94,7 @@ export function HomePage({ state }: { state: AppState }) {
   // then keeps the looks up to what it shows.
   const visit = useVisit();
   const looks = useLooksOfVisit(visit);
-  const workspaceIds = state.workspaces.map((workspace) => workspace.id);
+  const workspaceIds = shownWorkspaces.map((workspace) => workspace.id);
   useKeepLook(state, workspaceIds, visit);
   const since = useOncePerVisit(
     visit,
@@ -90,7 +110,7 @@ export function HomePage({ state }: { state: AppState }) {
     return seen === state ? undefined : seen;
   };
   const glideAfter = (index: number) =>
-    firstDraw && !reducedMotion()
+    rising && !reducedMotion()
       ? motionToken("reveal").duration +
         Math.min(index + 1, STAGGER_STEPS - 1) * STAGGER_STEP_MS
       : 0;
@@ -185,7 +205,7 @@ export function HomePage({ state }: { state: AppState }) {
             </EmptyContent>
           </Empty>
         )}
-        {state.workspaces.length === 0 ? null : (
+        {shownWorkspaces.length === 0 ? null : (
           <div
             ref={cardsRoot}
             className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
@@ -196,69 +216,37 @@ export function HomePage({ state }: { state: AppState }) {
               state={state}
               rows={needs}
               nothingElseNeedsYou={notApplied.size === 0}
-              className={cn(firstDraw && "decor-rise")}
+              className={cn(rising && "decor-rise")}
               style={stagger(0)}
             />
             <ul className="grid gap-2 md:grid-cols-2">
-              {state.workspaces.map((workspace, index) => {
-                const ideas = state.ideas.filter(
-                  (idea) => idea.workspaceId === workspace.id,
-                );
-                const inIdeaQueue = ideas.filter(isQueued).length;
-                const done = ideas.filter((idea) => idea.doneAt !== null).length;
-                return (
-                  <li
+              {withDeparting(shownWorkspaces, departing).map((workspace, index) =>
+                workspace.id === departing?.workspaceId ? (
+                  <WorkspaceCard
                     key={workspace.id}
-                    data-slot="workspace-card"
-                    data-glide={`workspace:${workspace.id}`}
-                    className={cn(firstDraw && "decor-rise")}
+                    state={departing.state}
+                    workspace={workspace}
+                    leaving
+                  />
+                ) : (
+                  <WorkspaceCard
+                    key={workspace.id}
+                    state={state}
+                    workspace={workspace}
+                    needs={needsByWorkspace.get(workspace.id)}
+                    notApplied={notApplied.get(workspace.id)}
+                    since={since.get(workspace.id) ?? null}
+                    picture={{
+                      visit,
+                      seen: seenOf(workspace.id),
+                      glideAfter: glideAfter(index),
+                    }}
+                    rises={rising}
                     style={stagger(index + 1)}
-                  >
-                    {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger
-                      it presses in (ticket 240, design language 1.5). */}
-                    <ButtonCard className="decor-lift decor-press gap-1 py-4">
-                      <span aria-hidden className="decor-glow" />
-                      <CardHeader className="px-4">
-                        <CardTitle className="flex items-center gap-2">
-                          <ButtonCardTrigger onClick={() => openWorkspace(workspace.id)}>
-                            {workspace.name}
-                          </ButtonCardTrigger>
-                          {workspace.missing ? (
-                            <Badge variant="attention">Missing</Badge>
-                          ) : null}
-                        </CardTitle>
-                        <NeedsYouWords
-                          needs={needsByWorkspace.get(workspace.id)}
-                          notApplied={notApplied.get(workspace.id)}
-                          className="text-sm"
-                        />
-                        <CardDescription className="truncate font-mono text-xs">
-                          {workspace.folder}
-                        </CardDescription>
-                        <CardDescription>
-                          {inIdeaQueue} in the Idea queue ·{" "}
-                          {ideas.length - inIdeaQueue - done} on the Pipeline
-                        </CardDescription>
-                        <SinceLastLooked words={since.get(workspace.id) ?? null} />
-                      </CardHeader>
-                      {/* Under the counts, a picture of where its Ideas sit (ticket 247); a
-                        Missing Workspace has only its Badge and words. */}
-                      {workspace.missing ? null : (
-                        <div className="mt-1 px-4">
-                          {/* A new visit draws the picture afresh, from what was seen. */}
-                          <PipelinePicture
-                            key={visit}
-                            state={state}
-                            workspaceId={workspace.id}
-                            seen={seenOf(workspace.id)}
-                            glideAfter={glideAfter(index)}
-                          />
-                        </div>
-                      )}
-                    </ButtonCard>
-                  </li>
-                );
-              })}
+                    onOpen={() => openWorkspace(workspace.id)}
+                  />
+                ),
+              )}
             </ul>
             {/* Home's rarest job, so a quiet Button under the cards: the loud thing on Home is
                 opening a Workspace (ticket 260, Storyboards 1 and 14, design language 3.8). */}
@@ -268,9 +256,9 @@ export function HomePage({ state }: { state: AppState }) {
               onClick={creating.show}
               className={cn(
                 "justify-self-start pointer-coarse:h-11",
-                firstDraw && "decor-rise",
+                rising && "decor-rise",
               )}
-              style={stagger(state.workspaces.length + 1)}
+              style={stagger(shownWorkspaces.length + 1)}
             >
               <Plus /> New Workspace
             </Button>
@@ -298,5 +286,114 @@ function SinceLastLooked({ words }: { words: string | null }) {
     <CardDescription data-slot="since-last-look" className="text-xs">
       {words}
     </CardDescription>
+  );
+}
+
+/**
+ * The Workspaces in Home's order, with the one a delete just took back where it stood, for as
+ * long as it is drawn leaving (ticket 358).
+ */
+function withDeparting(
+  shown: Workspace[],
+  departing: Departure | undefined,
+): Workspace[] {
+  if (!departing) return shown;
+  const before = departing.state.workspaces;
+  const at = before.findIndex((workspace) => workspace.id === departing.workspaceId);
+  const workspace = before[at];
+  if (!workspace) return shown;
+  // It goes back after the Workspaces that stood before it, as many as are still here.
+  const ahead = before.slice(0, at).filter((each) => shown.some((w) => w.id === each.id));
+  return [...shown.slice(0, ahead.length), workspace, ...shown.slice(ahead.length)];
+}
+
+/**
+ * A Workspace's card on Home: its name, what needs the Owner, its folder and counts, and the
+ * picture of where its Ideas sit. A card `leaving` is the one a delete just took, drawn where it
+ * was for the glide to fade (ticket 358): a ghost, hidden from a screen reader and inert, whose
+ * going the cards below glide up into.
+ */
+function WorkspaceCard({
+  state,
+  workspace,
+  needs,
+  notApplied,
+  since = null,
+  picture,
+  rises = false,
+  style,
+  onOpen,
+  leaving = false,
+}: {
+  state: AppState;
+  workspace: Workspace;
+  needs?: ComponentProps<typeof NeedsYouWords>["needs"];
+  notApplied?: number;
+  since?: string | null;
+  picture?: { visit: number; seen: AppState | undefined; glideAfter: number };
+  rises?: boolean;
+  style?: CSSProperties;
+  onOpen?: () => void;
+  leaving?: boolean;
+}) {
+  const ideas = state.ideas.filter((idea) => idea.workspaceId === workspace.id);
+  const inIdeaQueue = ideas.filter(isQueued).length;
+  const done = ideas.filter((idea) => idea.doneAt !== null).length;
+  return (
+    <li
+      data-slot="workspace-card"
+      {...(leaving
+        ? {
+            "data-glide-ghost": `workspace:${workspace.id}`,
+            "aria-hidden": true,
+            inert: true,
+          }
+        : { "data-glide": `workspace:${workspace.id}` })}
+      className={cn(rises && "decor-rise")}
+      style={style}
+    >
+      {/* With a mouse it lifts and a Decor glow fades in behind it; under a finger it presses
+          in (ticket 240, design language 1.5). */}
+      <ButtonCard className="decor-lift decor-press gap-1 py-4">
+        <span aria-hidden className="decor-glow" />
+        <CardHeader className="px-4">
+          <CardTitle className="flex items-center gap-2">
+            <ButtonCardTrigger onClick={onOpen}>{workspace.name}</ButtonCardTrigger>
+            {workspace.missing ? <Badge variant="attention">Missing</Badge> : null}
+          </CardTitle>
+          <NeedsYouWords
+            needs={
+              leaving
+                ? needsYouByWorkspace(state.sessions, state.ideas).get(workspace.id)
+                : needs
+            }
+            notApplied={notApplied}
+            className="text-sm"
+          />
+          <CardDescription className="truncate font-mono text-xs">
+            {workspace.folder}
+          </CardDescription>
+          <CardDescription>
+            {inIdeaQueue} in the Idea queue · {ideas.length - inIdeaQueue - done} on the
+            Pipeline
+          </CardDescription>
+          <SinceLastLooked words={since} />
+        </CardHeader>
+        {/* Under the counts, a picture of where its Ideas sit (ticket 247); a Missing Workspace
+            has only its Badge and words. */}
+        {workspace.missing ? null : (
+          <div className="mt-1 px-4">
+            {/* A new visit draws the picture afresh, from what was seen. */}
+            <PipelinePicture
+              key={picture?.visit}
+              state={state}
+              workspaceId={workspace.id}
+              seen={picture?.seen}
+              glideAfter={picture?.glideAfter ?? 0}
+            />
+          </div>
+        )}
+      </ButtonCard>
+    </li>
   );
 }
