@@ -94,6 +94,7 @@ export function IdeaSheet({
   onOpenIdea,
   recovering,
   onRecover,
+  framed = false,
 }: {
   state: AppState;
   workspace: Workspace;
@@ -104,6 +105,12 @@ export function IdeaSheet({
   /** Whether Recover shows in place of the details, and the step into or out of it. */
   recovering: boolean;
   onRecover: (on: boolean) => void;
+  /**
+   * Whether the sheet arrives with its page, which is still crossing over: it shows its header
+   * alone, so the move draws little and a Session's title can land on the sheet's (tickets 422
+   * and 600), and its sections draw, and rise in, once the page has crossed.
+   */
+  framed?: boolean;
 }) {
   // While it closes, the sheet shows what it showed last, its pane too, so it slides away whole
   // rather than emptying as it goes (ticket 191, design language 1.6).
@@ -113,7 +120,16 @@ export function IdeaSheet({
   return (
     <AppSheet open={idea !== undefined} onOpenChange={onOpenChange}>
       <AppSheetContent>
-        {shown.idea ? (
+        {shown.idea && framed ? (
+          shown.recovering ? null : (
+            <IdeaHeader
+              state={state}
+              workspace={workspace}
+              idea={shown.idea}
+              onOpenIdea={onOpenIdea}
+            />
+          )
+        ) : shown.idea ? (
           <SheetOpening>
             {(opening) =>
               shown.idea ? (
@@ -143,6 +159,62 @@ export function IdeaSheet({
  */
 function SheetOpening({ children }: { children: (opening: boolean) => ReactNode }) {
   return children(useFirstDraw({ after: "open" }));
+}
+
+/**
+ * The sheet's header: the Idea's title in its Flow's wash, where it is, and the parent a Child
+ * Idea is under. Drawn alone while the sheet arrives with its board from a Session's page, so the
+ * Session's title can land on it as the page crosses over (ticket 600).
+ */
+function IdeaHeader({
+  state,
+  workspace,
+  idea,
+  onOpenIdea,
+}: {
+  state: AppState;
+  workspace: Workspace;
+  idea: Idea;
+  onOpenIdea: (ideaId: string) => void;
+}) {
+  const parent = state.ideas.find((each) => each.id === idea.parentId);
+  // The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. Its text
+  // stops short of the Close button, so no line runs under it.
+  return (
+    <AppSheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
+      <AppSheetTitle className="tracking-title">
+        {/* Sized to its words: a page change carries them to and from the Session's title. */}
+        <span data-idea-title={idea.id} className="inline-block max-w-full">
+          {idea.title}
+        </span>
+      </AppSheetTitle>
+      <AppSheetDescription>
+        {ideaWhere(state.stages, idea, workspace.name)}
+      </AppSheetDescription>
+      {parent ? (
+        // A Child Idea names its parent; its sheet's content crosses over in this one's place,
+        // since sheets never stack (ticket 367, design language 2.1).
+        <p className="text-sm">
+          <a
+            className="text-primary underline-offset-4 hover:underline"
+            href={routePath({
+              page: "workspace",
+              workspaceId: workspace.id,
+              ideaId: parent.id,
+            })}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                return;
+              event.preventDefault();
+              onOpenIdea(parent.id);
+            }}
+          >
+            Under {parent.title}
+          </a>
+        </p>
+      ) : null}
+    </AppSheetHeader>
+  );
 }
 
 /**
@@ -275,7 +347,6 @@ function IdeaDetails({
           ?.fromStageId;
   const backTo = state.stages.find((each) => each.id === finishedFrom);
   const childIdeas = state.ideas.filter((each) => each.parentId === idea.id);
-  const parent = state.ideas.find((each) => each.id === idea.parentId);
   // At a Stage with no Session yet, the Idea's one next step is to open it (ticket 367).
   const firstSession = last === undefined && stage !== undefined && idea.doneAt === null;
   // The sheet's Moves share one busy state, so one runs at a time, and each failure shows at its
@@ -337,41 +408,12 @@ function IdeaDetails({
 
   return (
     <>
-      {/* The sheet opens in its Flow's colour: a wash, a surface, so the text keeps its own. */}
-      {/* Its text stops short of the Close button, so no line runs under it. */}
-      <AppSheetHeader className="decor-wash pr-10" style={washOf(idea, state.flows)}>
-        <AppSheetTitle className="tracking-title">
-          {/* Sized to its words: a Move's page change carries them to the Session's title. */}
-          <span data-idea-title={idea.id} className="inline-block max-w-full">
-            {idea.title}
-          </span>
-        </AppSheetTitle>
-        <AppSheetDescription>
-          {ideaWhere(state.stages, idea, workspace.name)}
-        </AppSheetDescription>
-        {parent ? (
-          // A Child Idea names its parent; its sheet's content crosses over in this one's place,
-          // since sheets never stack (ticket 367, design language 2.1).
-          <p className="text-sm">
-            <a
-              className="text-primary underline-offset-4 hover:underline"
-              href={routePath({
-                page: "workspace",
-                workspaceId: workspace.id,
-                ideaId: parent.id,
-              })}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                  return;
-                event.preventDefault();
-                onOpenIdea(parent.id);
-              }}
-            >
-              Under {parent.title}
-            </a>
-          </p>
-        ) : null}
-      </AppSheetHeader>
+      <IdeaHeader
+        state={state}
+        workspace={workspace}
+        idea={idea}
+        onOpenIdea={onOpenIdea}
+      />
       <AppSheetBody ref={body}>
         {last ? (
           <Placed name="session">
