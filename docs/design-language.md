@@ -42,7 +42,8 @@ both Appearances (`test/contrast.test.ts`). An attention notice or badge is Prim
 stands on the `status-attention-muted` wash, its icon and title in `status-attention`, its words in
 `muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
-destroying button's. A notice in danger is failing work and says `role="alert"`, so a warning drawn
+destroying button's. In dark, `status-danger` is Primer's red 3, a step past `fgColor-danger`,
+which reads 4.44:1 on the raised face of a sheet, Dialog or menu (ticket 624). A notice in danger is failing work and says `role="alert"`, so a warning drawn
 in danger fails `test/theme.test.ts`. Overlays dim the page with one `overlay` token, black at
 50% in both Appearances, so a dialog over a sheet stands apart in dark too: the Dialog, the
 AlertDialog, the Sheet and the phone's swipe-down Drawer all take it (tickets 476 and 404). A part of a
@@ -54,7 +55,9 @@ status hue, so no wash reads as Running, Waiting, failed or done. No dot, icon, 
 text, count or chip border is drawn in Decor. A wash shows a Decor hue at most at
 `decor-wash-alpha` (light 0.16, dark 0.14), the strongest blend, in steps of 0.02, over which
 foreground and muted text keep 4.5:1 and the Live and Attention markers 3:1 on every text surface
-(`test/contrast.test.ts`); a step weaker reads faint in dark. Washes that overlap never add up past it. Gradients interpolate in
+(`test/contrast.test.ts`); a step weaker reads faint in dark. In what floats, a wash stands on a
+`shade-band`, never on the raised face, where grey words over it fall under 4.5:1 in dark (ticket
+624). Washes that overlap never add up past it. Gradients interpolate in
 oklch. A Flow's colour may tint a surface only where that surface means the Flow (the Idea sheet's
 header, a Pipeline miniature).
 
