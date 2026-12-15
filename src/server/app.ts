@@ -145,8 +145,19 @@ export function createApp({
       sessionOpens: store.sessionOpens(),
       // After the Sessions, whose read keeps the newest plan reading.
       plan: store.planUsage(Date.now()),
+      settings: store.settings(),
     };
     return c.json(state);
+  });
+
+  // The Host's own settings (ticket 656): only whether to carry on after the plan's limit.
+  app.put("/api/settings", async (c) => {
+    const { carryOnAfterLimit } = await c.req.json<{ carryOnAfterLimit?: unknown }>();
+    if (typeof carryOnAfterLimit !== "boolean") {
+      throw new RangeError("Carry on after the plan's limit is on or off");
+    }
+    store.setSettings({ carryOnAfterLimit });
+    return c.json(store.settings());
   });
 
   // `changed` when the state may have changed. A Device reading a Session's Transcript opens
