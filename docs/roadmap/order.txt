@@ -4,14 +4,14 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#521  001  bug  now  In WebKit, a refresh from the Host can fade a Home card in again
-#520  002  flake  now  The motion recorder can miss a short fade in WebKit
-#553  003  flake  now  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
-#683  004  flake  now  Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest
-#552  005  flake  now  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#536  006  flake  now  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#560  007  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#640  008  flake  now  Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide
+#520  001  flake  now  The motion recorder can miss a short fade in WebKit
+#553  002  flake  now  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
+#683  003  flake  now  Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest
+#552  004  flake  now  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
+#536  005  flake  now  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
+#560  006  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#640  007  flake  now  Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide
+#559  008  flake  now  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
 #590  009  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
 #662  010  flake  now  Flaky on desktop, once: a Move beside the Reading view left two dialogs open
 #646  011  flake  now  Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test
