@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 659 on the phone: an open Ticket with no open blocker has Build on its row, which opens
@@ -64,7 +65,7 @@ test("Build on a Ticket's row opens its own Session, named on the Session's row"
   const press = items.nth(1).getByRole("button", { name: `Build #${sw}` });
   await expect(press).toBeVisible();
   const box = await press.boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(tapLength(box?.height)).toBeGreaterThanOrEqual(TAP_TARGET);
 
   await press.click();
   await expect(page).toHaveURL(/\/s\//);

@@ -109,6 +109,7 @@ test("the first install's Workspaces, Ideas, Sessions and Overrides come through
       conversationId: "conversation-dark",
       launch: OPUS,
       createdAt: 1765249200000,
+      ticket: null,
       stage: "Grill",
     },
     {
@@ -119,6 +120,7 @@ test("the first install's Workspaces, Ideas, Sessions and Overrides come through
       conversationId: "conversation-offline-1",
       launch: OPUS,
       createdAt: 1765253000000,
+      ticket: null,
       stage: "Spec",
     },
     {
@@ -129,6 +131,7 @@ test("the first install's Workspaces, Ideas, Sessions and Overrides come through
       conversationId: "conversation-offline-2",
       launch: BUILDER,
       createdAt: 1765256400000,
+      ticket: null,
       stage: "Build",
     },
     {
@@ -139,6 +142,7 @@ test("the first install's Workspaces, Ideas, Sessions and Overrides come through
       conversationId: "conversation-unicode",
       launch: OPUS,
       createdAt: 1765267200000,
+      ticket: null,
       stage: "Review",
     },
   ]);

@@ -13,6 +13,8 @@
 
 - The first web draft imported the Build Stage's name from a server module; the web can't, so
   the rule moved into `src/shared/pipeline.ts` before the Green commit.
+- `check:all` found two things the focused runs didn't: the upgrade test's Sessions lacked the
+  new `ticket`, and the walk compared its tap target with a bare 44 rather than `TAP_TARGET`.
 
 **What review found** (two passes, one after the other, each from a fresh read of the diff;
 no subagent tool here)
