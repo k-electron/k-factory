@@ -109,7 +109,7 @@ describe('the iPhone run reports but doesn\'t gate (the Owner: "Make iPhone non-
 });
 
 /**
- * Ticket 608: a hosted macOS job can wait in GitHub's queue and be cancelled with no runner and no
+ * Ticket 608: a hosted job can wait in GitHub's queue and be cancelled with no runner and no
  * step run, which turns a run red whose code passed. Before `check` decides, it names each job
  * GitHub cancelled with no runner, so the red run says it was the queue. It never makes the run
  * pass: the job didn't run.
@@ -153,10 +153,10 @@ describe("a job that got no runner is named as such (ticket 608)", () => {
   });
 
   test("each job GitHub cancelled with no runner gets an error line naming the queue", () => {
-    const run = report("macOS Host\n");
+    const run = report("Host\n");
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(
-      "::error title=macOS Host got no runner::GitHub cancelled macOS Host before any runner took it: GitHub's queue, not the change (ticket 608). Re-run it once.\n",
+      "::error title=Host got no runner::GitHub cancelled Host before any runner took it: GitHub's queue, not the change (ticket 608). Re-run it once.\n",
     );
   });
 
@@ -167,5 +167,34 @@ describe("a job that got no runner is named as such (ticket 608)", () => {
     const failed = report(null);
     expect(failed.status).toBe(0);
     expect(failed.stdout).toBe("ci-no-runner: couldn't read this run's jobs\n");
+  });
+});
+
+/**
+ * Ticket 676, the Owner on Dec 15: "Ok can we pivot our GitHub ci to be OS-agnostic? There
+ * really shouldn't be any Mac specific dependencies" and "That way we can use the Linux
+ * runners". Every job runs on GitHub's Ubuntu runner; what only the Owner's Mac can run
+ * (launchd's LaunchAgents) is checked there, by `k-factory status` (docs/setup.md).
+ */
+describe("CI runs on Linux runners only (ticket 676)", () => {
+  test("every job runs on ubuntu-latest", () => {
+    const runners = workflow
+      .split("\n")
+      .filter((line) => line.trim().startsWith("runs-on:"))
+      .map((line) => line.trim());
+    expect(runners.length).toBeGreaterThan(0);
+    expect(new Set(runners)).toEqual(new Set(["runs-on: ubuntu-latest"]));
+  });
+
+  test("no job installs with Homebrew or runs a macOS-only script", () => {
+    expect(workflow).not.toMatch(/\bbrew\b/);
+    expect(workflow).not.toMatch(/macos/i);
+  });
+
+  test("the Host job takes tmux from apt and runs the Workspace check", () => {
+    const text = job("host").join("\n");
+    expect(text).toContain("name: Host");
+    expect(text).toContain("- run: sudo apt-get install -y tmux");
+    expect(text).toContain("- run: scripts/ci-host.sh");
   });
 });
