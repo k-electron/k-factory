@@ -1,4 +1,5 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { GLIDE_SCREENS, glideFrom } from "./follow";
 import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 import { goToBy } from "./pageSections";
@@ -23,6 +24,11 @@ export interface PageParts {
   content: RefObject<HTMLElement | null>;
   /** Room after the content, kept just tall enough for its last place to reach the top. */
   end: RefObject<HTMLElement | null>;
+  /**
+   * Draws the whole page at once, for a page that draws its parts one by one: a place not drawn
+   * yet is drawn before the page goes there, so an address never goes nowhere (issues 407, 509).
+   */
+  drawAll?: () => void;
 }
 
 /**
@@ -35,6 +41,7 @@ export function useGoToSection({
   bar,
   content,
   end,
+  drawAll,
 }: PageParts): (id: string) => void {
   const glide = useRef<Animation | undefined>(undefined);
   const fade = useRef<Animation | undefined>(undefined);
@@ -58,6 +65,14 @@ export function useGoToSection({
       );
     },
     [scroller, bar, content],
+  );
+
+  /** Draws the page whole first when `id` names a place not drawn yet. */
+  const drawFirst = useCallback(
+    (id: string) => {
+      if (id && drawAll && !document.getElementById(id)) flushSync(drawAll);
+    },
+    [drawAll],
   );
 
   /** The scroll that puts `id` where the content starts, or nothing for no such place. */
@@ -97,7 +112,9 @@ export function useGoToSection({
   // what arrives, and its own crossing over is the motion.
   useLayoutEffect(() => {
     const land = () => {
-      const at = placeOf(placeIn(window.location.hash));
+      const id = placeIn(window.location.hash);
+      drawFirst(id);
+      const at = placeOf(id);
       if (at === undefined || !scroller.current) return;
       glide.current?.cancel();
       scroller.current.scrollTop = at;
@@ -105,10 +122,11 @@ export function useGoToSection({
     land();
     window.addEventListener("hashchange", land);
     return () => window.removeEventListener("hashchange", land);
-  }, [placeOf, scroller]);
+  }, [placeOf, scroller, drawFirst]);
 
   return useCallback(
     (id: string) => {
+      drawFirst(id);
       const box = scroller.current;
       const all = content.current;
       const at = placeOf(id);
@@ -144,6 +162,6 @@ export function useGoToSection({
         { duration, easing },
       );
     },
-    [placeOf, scroller, content],
+    [placeOf, scroller, content, drawFirst],
   );
 }
