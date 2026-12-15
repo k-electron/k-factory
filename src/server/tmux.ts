@@ -196,12 +196,14 @@ export class TmuxDriver {
 
   /**
    * The environment tmux runs with: k-factory's own, minus anything that would make a Session
-   * think it runs inside another tmux or inside Claude Code.
+   * think it runs inside another tmux or inside Claude Code, and minus the instance's own
+   * `K_FACTORY_*` settings, which tmux would hand to every Session it starts (#527).
    */
   env(): NodeJS.ProcessEnv {
     const { TMUX: _tmux, TMUX_PANE: _pane, ...env } = process.env;
     for (const name of Object.keys(env)) {
       if (name === "CLAUDECODE" || name.startsWith("CLAUDE_CODE_")) delete env[name];
+      if (name.startsWith("K_FACTORY_")) delete env[name];
     }
     return env;
   }
