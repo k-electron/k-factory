@@ -19,6 +19,7 @@ import { useAction } from "../action";
 import { type AppState, api, type Stage, type VersionInfo } from "../api";
 import { useFirstDraw } from "../decoration";
 import { useGlide } from "../glide";
+import { useIsTouch } from "../hooks";
 import { reducedMotion } from "../motion";
 import {
   closeTo,
@@ -90,6 +91,9 @@ export function SettingsPage({
   // The sections rise in once, as Settings is first drawn; a save, a refresh from the Host, a
   // tab picked or a Stage's editor opening and closing starts nothing (ticket 246).
   const firstDraw = useFirstDraw();
+  // A coarse pointer has no Keyboard section, so the sections below it rise a step sooner: the
+  // steps count only what is drawn (ticket 186).
+  const keys = useIsTouch() ? 0 : 1;
   const pick = (value: string) => {
     if (value !== "pipeline" && value !== "k-factory") return;
     rememberSettingsTab(value);
@@ -137,10 +141,10 @@ export function SettingsPage({
             </SettingsPanel>
             <SettingsPanel value="k-factory">
               <AppearanceSection step={0} />
-              <KeyboardSection step={1} />
-              <VersionSection step={2} />
-              <PlanUsageSection step={3} plan={state.plan} />
-              <DesignSection step={4} />
+              {keys > 0 && <KeyboardSection step={1} />}
+              <VersionSection step={1 + keys} />
+              <PlanUsageSection step={2 + keys} plan={state.plan} />
+              <DesignSection step={3 + keys} />
             </SettingsPanel>
           </Tabs>
         </SettingsFirstDraw.Provider>

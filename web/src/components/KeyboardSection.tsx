@@ -1,15 +1,12 @@
-import { useIsTouch } from "../hooks";
 import { SHORTCUTS } from "../shortcuts";
 import { SettingsSection } from "./SettingsSection";
 
 /**
  * The keys a fine pointer's keyboard has for the frequent jobs (ticket 186, design language 3.6),
  * each beside its visible control and never taken while typing in a field or the terminal.
- * Listed only where they work: a coarse pointer has no keyboard to speak of.
+ * Settings lists it only where they work: a coarse pointer has no keyboard to speak of.
  */
 export function KeyboardSection({ step }: { step: number }) {
-  const coarse = useIsTouch();
-  if (coarse) return null;
   return (
     <SettingsSection
       id="keyboard"
