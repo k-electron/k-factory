@@ -29,8 +29,8 @@ import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 
 /**
  * Where the Owner is: on the latest turn, as the view opens, or at `anchor`, an item of a
- * turn (an element under a `data-turn` one) drawn `at` pixels down the content, with `below`
- * pixels of the conversation from its top to the end. A fold's line the Owner just opened or
+ * turn (an element under a `data-turn` one) drawn `at` pixels down the content and `into`
+ * pixels down the view, with `below` pixels of the conversation from its top to the end. A fold's line the Owner just opened or
  * closed is the anchor until the next turn lands (`toggled`); `endNear` says whether the end
  * was still within about a line of the view after the fold changed (ticket 236).
  */
@@ -40,6 +40,7 @@ type Place =
       stuck: false;
       anchor: Element;
       at: number;
+      into: number;
       below: number;
       toggled?: { endNear: boolean };
     };
@@ -183,7 +184,13 @@ function placeIn(scroller: HTMLElement): Place {
   const anchor = turn && ([...turn.children].find(inView) ?? turn);
   if (!anchor) return { stuck: true };
   const at = offsetIn(scroller, anchor);
-  return { stuck: false, anchor, at, below: contentHeight(scroller) - at };
+  return {
+    stuck: false,
+    anchor,
+    at,
+    into: at - scroller.scrollTop,
+    below: contentHeight(scroller) - at,
+  };
 }
 
 /** What the Reading view shows of the Owner's place: Go to latest, and whether it's lit. */
@@ -287,11 +294,13 @@ export function useReadersPlace(
       } else if (!now.anchor.isConnected) {
         place.current = placeIn(element);
       } else {
-        // Moved by as much as the anchor moved, so a scroll the Owner is making still counts.
-        // Where the end came up short of that, the conversation was drawn lower by the rest:
-        // it glides down there from where it was drawn (ticket 236).
+        // Set outright from where the anchor is now, so the anchor is back `into` the view, as
+        // k-bench does: WebKit keeps a scroller's position in whole pixels, and a move added to
+        // where the view stood would carry each rounding into the next (issue 519). Where the
+        // end came up short of that, the conversation was drawn lower by the rest: it glides
+        // down there from where it was drawn (ticket 236).
         const at = offsetIn(element, now.anchor);
-        const wanted = (cut ? last : element.scrollTop) + at - now.at;
+        const wanted = at - now.into;
         element.scrollTop = wanted;
         const fell = wanted - element.scrollTop;
         const content = element.firstElementChild;
@@ -336,6 +345,7 @@ export function useReadersPlace(
         stuck: false,
         anchor: event.target,
         at,
+        into: at - element.scrollTop,
         below: contentHeight(element) - at,
         toggled: { endNear: atBottom(element) },
       };
