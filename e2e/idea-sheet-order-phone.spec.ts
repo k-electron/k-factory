@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { addPull } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
@@ -84,5 +85,25 @@ test("once a PR closes the Issue, On GitHub leads again, above the Routes", asyn
   await expect(github.getByRole("link", { name: /^PR #\d+, open/ })).toBeVisible();
   expect(await top(github)).toBeLessThan(
     await top(sheet.getByRole("button", { name: "Move to Wayfind" })),
+  );
+});
+
+test("an Idea with no Issue keeps On GitHub above the Routes, where its row says why", async ({
+  page,
+}) => {
+  await page.setViewportSize(IPHONE);
+  writeFileSync(join(h.project, "no-github"), "");
+  const world = worldOf(h);
+  const ws = await world.workspace("alpha");
+  const { body } = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+    title: "Onboarding tour",
+  });
+  await world.move(body.id, "Grill", "Grill");
+  const sheet = await openSheet(page, ws);
+
+  const github = sheet.getByRole("region", { name: "On GitHub" });
+  await expect(github).toContainText("No Issue was opened");
+  expect(await top(github)).toBeLessThan(
+    await top(sheet.getByRole("group", { name: "Routes" })),
   );
 });
