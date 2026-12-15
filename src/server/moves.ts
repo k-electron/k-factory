@@ -54,7 +54,7 @@ export class Moves {
     const before = this.unlocked(ideaId);
     this.store.takeRoute(ideaId, routeId);
     this.settlePlace(ideaId, before);
-    await this.stopIfAsked(ideaId, finishing);
+    await this.settleSessions(ideaId, finishing);
     return this.arrive(ideaId, before);
   }
 
@@ -81,7 +81,7 @@ export class Moves {
     this.settlePlace(ideaId, before);
     const idea = this.store.idea(ideaId);
     void this.issues.place(ideaId);
-    await this.stopIfAsked(ideaId, finishing);
+    await this.settleSessions(ideaId, finishing);
     return idea;
   }
 
@@ -97,8 +97,17 @@ export class Moves {
       this.store.clearNotApplied(ideaId, "place");
   }
 
-  private async stopIfAsked(ideaId: string, { stopSessions }: Finishing): Promise<void> {
+  /**
+   * Stops the Idea's Sessions if asked, then removes its worktree if nothing of it is left
+   * running and nothing in it is unsaved (ticket 655).
+   */
+  private async settleSessions(
+    ideaId: string,
+    { stopSessions }: Finishing,
+  ): Promise<void> {
     if (stopSessions) await this.sessions.endForIdeas(new Set([ideaId]));
+    if (this.store.idea(ideaId).doneAt !== null)
+      await this.sessions.settleWorktree(ideaId);
   }
 
   /**

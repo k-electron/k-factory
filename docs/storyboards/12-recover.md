@@ -2,7 +2,8 @@
 
 Carry on can't help: a Session's conversation couldn't be found and it started a new one, the
 Owner wants to go back to an earlier conversation (the one with the plan they liked), or a crash
-left work in the Workspace folder that no commit holds. The Owner rescues it: carries on in the
+left work that no commit holds in the Idea's worktree (ticket 655), or in the Workspace folder for
+an Idea with none. The Owner rescues it: carries on in the
 right conversation, and keeps the work on a branch. ADR 0048 sets out the parts; the design
 language (`docs/design-language.md`) and the UX philosophy (`docs/ux-principles.md`) are the
 rules each part answers to. Recover is a pane in the Idea's sheet (ADR 0033).
