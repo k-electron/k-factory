@@ -108,7 +108,7 @@ test("switching to the Terminal view carries the draft into Claude Code's input,
   await view(page, "Reading").click();
   await expect(message(page)).toHaveValue("");
   // The carried draft is in the terminal's input now, so it would join the next message.
-  await expect(compose(page)).toContainText("will join this message");
+  await expect(compose(page)).toContainText("joins this message");
   // One Claude Code all along.
   expect(h.launches()).toHaveLength(1);
 });
@@ -117,21 +117,21 @@ test("a line typed in the terminal is noted under the field until a message is s
   page,
 }) => {
   await openReading(page);
-  await expect(compose(page)).not.toContainText("will join this message");
+  await expect(compose(page)).not.toContainText("joins this message");
 
   await view(page, "Terminal").click();
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(terminal(page)).toContainText("half typed");
   await view(page, "Reading").click();
-  await expect(compose(page)).toContainText("will join this message");
+  await expect(compose(page)).toContainText("joins this message");
 
   await message(page).fill(" and the rest");
   // The note goes as the message does, and moves nothing as it goes (design language 1.6,
   // rule 3).
   const shift = await shiftDuring(page, async () => {
     await send(page).click();
-    await expect(compose(page)).not.toContainText("will join this message");
+    await expect(compose(page)).not.toContainText("joins this message");
   });
   expect(shift).toBeLessThan(0.001);
   await eventually(() =>
