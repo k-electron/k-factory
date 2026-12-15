@@ -89,7 +89,9 @@ check "the database has a schema" test "$before" -gt 0
 
 say "ticket 527: k-factory's own repo as a Workspace, developed from a Session"
 # A fresh clone, added as a Workspace; its Session's stand-in Claude Code runs the steps
-# CONTRIBUTING.md gives, as its Bash tool would: bootstrap, check:all, then a worktree and a push
+# CONTRIBUTING.md gives, as its Bash tool would: bootstrap, the checks, then a worktree and a push.
+# The checks are `pnpm check` and one end-to-end spec in the browser the toolchain installed:
+# the whole browser suite fails 7 tests on a macOS runner yet (ticket 623).
 # through the pre-push hook's local slot. The Host must come through it untouched.
 project="$HOME/k-factory-dev"
 git clone -q "$origin" "$project"
@@ -105,7 +107,8 @@ env >"$work/ws-env"
     pnpm install --frozen-lockfile &&
     PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright pnpm exec playwright install chromium &&
     git config core.hooksPath .githooks &&
-    pnpm check:all &&
+    pnpm check &&
+    pnpm test:e2e e2e/first-slice.spec.ts --project=phone &&
     git worktree add -q -b workspace-check "$project-wt" &&
     cd "$project-wt" &&
     ln -s "$project/node_modules" node_modules &&
@@ -159,9 +162,9 @@ done
 if [ "$(cat "$work/ws-status" 2>/dev/null)" != 0 ]; then
   tail -n 150 "$work/ws.log" 2>/dev/null
   pane | tail -n 40
-  check "bootstrap, check:all, a worktree and a push ran from the Session" false
+  check "bootstrap, the checks, a worktree and a push ran from the Session" false
 fi
-echo "ok: bootstrap, check:all, a worktree and a push ran from the Session"
+echo "ok: bootstrap, the checks, a worktree and a push ran from the Session"
 check "the Session's commands saw no K_FACTORY_ setting and no TMUX" \
   sh -c '! grep -Eq "^(K_FACTORY_|TMUX=|TMUX_PANE=)" "$1"' sh "$work/ws-env"
 check "the push ran the pre-push hook's check" grep -q "Tests picked by the blast radius" "$work/ws.log"

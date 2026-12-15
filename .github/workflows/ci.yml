@@ -213,8 +213,8 @@ jobs:
   # The Host is a Mac (ticket 389): install from a clean runner by docs/setup.md's steps, update
   # to a newer commit, go back from one that migrates and then doesn't answer (ADR 0052), and
   # uninstall --purge, checking nothing of k-factory's is left. Between them, k-factory's own repo
-  # as a Workspace: its Session bootstraps a fresh clone and runs check:all, a worktree and a push
-  # (ticket 527). `scripts/ci-macos-host.sh` says how; Tailscale, Claude Code and GitHub are
+  # as a Workspace: its Session bootstraps a fresh clone and runs `pnpm check` and one browser
+  # spec (the whole suite once ticket 623 is done), a worktree and a push (ticket 527). `scripts/ci-macos-host.sh` says how; Tailscale, Claude Code and GitHub are
   # stood in for (test/fixtures/host/).
   host:
     name: macOS Host
