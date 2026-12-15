@@ -29,11 +29,15 @@ const ideaLanding = (ideaId: string) => `[data-lands-idea="${CSS.escape(ideaId)}
 /** The page change running now, so one that ends after a newer one began leaves it be. */
 let running: ViewTransition | undefined;
 
+/** The sheet's title of an Idea, where a Session's page goes back to (ticket 600). */
+const ideaSheetTitle = (ideaId: string) => `[data-idea-title="${CSS.escape(ideaId)}"]`;
+
 /**
  * Changes the page with `apply`, which must change the DOM when it runs, as one View Transition
- * moving `step`'s way. With `idea`, that Idea's name, as the old page shows it, becomes the new
- * page's title: the board's chip or the sheet's title flies to the Session's TopBar. Under
- * reduced motion nothing crosses the screen, so the name only fades with its page (rule 8).
+ * moving `step`'s way. With `idea`, that Idea's name is the shared element: as the old page shows
+ * it, the board's chip or the sheet's title flies to the Session's TopBar; leaving the Session's
+ * page, its TopBar's title flies back to the sheet's title (ticket 600). Under reduced motion
+ * nothing crosses the screen, so the name only fades with its page (rule 8).
  */
 export function changePage(apply: () => void, step: Step, idea?: string): void {
   if (!document.startViewTransition || document.visibilityState === "hidden") {
@@ -42,7 +46,8 @@ export function changePage(apply: () => void, step: Step, idea?: string): void {
   }
   const root = document.documentElement;
   root.setAttribute(MOVING, step);
-  const from = idea && !reducedMotion() ? lastShown(ideaShown(idea)) : null;
+  const landed = idea && !reducedMotion() ? lastShown(ideaLanding(idea)) : null;
+  const from = landed ?? (idea && !reducedMotion() ? lastShown(ideaShown(idea)) : null);
   if (from) from.style.viewTransitionName = IDEA_NAME;
   let to: HTMLElement | null = null;
   const change = document.startViewTransition(() => {
@@ -51,7 +56,11 @@ export function changePage(apply: () => void, step: Step, idea?: string): void {
     if (from) from.style.viewTransitionName = "";
     flushSync(apply);
     if (from && idea) {
-      to = document.querySelector<HTMLElement>(ideaLanding(idea));
+      // Leaving a Session's page, the name lands as the sheet's title, or stays put where the
+      // new page is a Session's page of the same Idea.
+      to =
+        (landed && document.querySelector<HTMLElement>(ideaSheetTitle(idea))) ||
+        document.querySelector<HTMLElement>(ideaLanding(idea));
       if (to) to.style.viewTransitionName = IDEA_NAME;
     }
   });

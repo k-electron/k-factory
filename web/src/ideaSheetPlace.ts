@@ -18,6 +18,8 @@ export interface IdeaSheetPlace {
   close: () => void;
   /** Steps into Recover, or back out of it to the Idea's details. */
   recover: (on: boolean) => void;
+  /** Whether the sheet arrives with its page, which is still crossing over (ticket 600). */
+  framed?: boolean;
 }
 
 /** The history entry of a sheet opened from the board, as an Idea's or Workspace settings. */
