@@ -28,10 +28,15 @@ interface Sample {
  * to an even stop. Another flick
  * the same way while gliding adds to the speed, capped at a screenful of lines per frame.
  * A touch during a glide stops it and is otherwise swallowed: no tap reaches the terminal.
- * Any other tap goes on to the terminal as usual, and opens the keyboard.
+ * Any other tap is offered to `tap` first: when it takes the tap (a tap on a link) the tap
+ * stops there, and otherwise it goes on to the terminal as usual and opens the keyboard.
  * Returns a function that stops listening and ends any glide.
  */
-export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => void {
+export function touchScrolls(
+  element: HTMLElement,
+  target: ScrollTarget,
+  tap?: (point: Touch) => boolean,
+): () => void {
   /**
    * Pixels scrolled but not yet a whole line, carried from drag into glide. Each touch
    * starts from none, so a tap's slight drift can't add up with an earlier drag to a line.
@@ -46,6 +51,8 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
   let lastFrameAt = 0;
   /** The speed of a glide the current touch stopped, for stacking a flick onto. */
   let stoppedSpeed = 0;
+  /** Whether the current touch is still a tap: it stopped no glide and scrolled no line. */
+  let tapping = false;
 
   /** Scrolls by `pixels`, carrying any part of a line; returns how many lines it scrolled. */
   const move = (pixels: number): number => {
@@ -53,6 +60,7 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
     const height = target.lineHeight();
     const lines = Math.trunc(carry / height);
     if (lines === 0) return 0;
+    tapping = false;
     carry -= lines * height;
     target.scroll(lines);
     return lines;
@@ -103,6 +111,7 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
   const onStart = (event: TouchEvent) => {
     carry = 0;
     stoppedSpeed = 0;
+    tapping = event.touches.length === 1 && glideFrame === undefined;
     if (glideFrame !== undefined) {
       stoppedSpeed = glideSpeed;
       stopGlide();
@@ -136,10 +145,17 @@ export function touchScrolls(element: HTMLElement, target: ScrollTarget): () => 
     if (stacks) speed += stoppedSpeed;
     stoppedSpeed = 0;
     if (Math.abs(speed) >= MIN_GLIDE_SPEED) startGlide(speed);
+    else if (tapping && tap) {
+      const touch = event.changedTouches[0];
+      // No click, focus or keyboard follows a tap that something took.
+      if (touch && tap(touch)) event.preventDefault();
+    }
+    tapping = false;
   };
 
   const onCancel = () => {
     lastY = undefined;
+    tapping = false;
     stoppedSpeed = 0;
   };
 

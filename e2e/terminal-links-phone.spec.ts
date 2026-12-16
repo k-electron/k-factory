@@ -34,18 +34,34 @@ async function sessionWithLinks(page: Page) {
   await expect(page.locator(".xterm-rows")).toContainText("docs at https://example.com");
 }
 
-/** The middle of `text` as the terminal draws it. */
+/** The middle of `text` as the terminal draws it, which may split a row into many spans. */
 async function whereIs(page: Page, text: string) {
   return page.evaluate((text) => {
     const rows = document.querySelector(".xterm-rows");
     if (!rows) throw new Error("no terminal");
-    const walker = document.createTreeWalker(rows, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const at = node.textContent?.indexOf(text) ?? -1;
+    for (const row of Array.from(rows.children)) {
+      const nodes: Text[] = [];
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        nodes.push(node as Text);
+      const at = nodes
+        .map((node) => node.data)
+        .join("")
+        .replaceAll("\u00a0", " ") // the renderer draws some spaces as no-break spaces
+        .indexOf(text);
       if (at < 0) continue;
+      /** The text node and offset that hold character `index` of the row. */
+      const place = (index: number): [Text, number] => {
+        let left = index;
+        for (const node of nodes) {
+          if (left <= node.data.length) return [node, left];
+          left -= node.data.length;
+        }
+        throw new Error("past the row");
+      };
       const range = document.createRange();
-      range.setStart(node, at);
-      range.setEnd(node, at + text.length);
+      range.setStart(...place(at));
+      range.setEnd(...place(at + text.length));
       const box = range.getBoundingClientRect();
       return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     }
@@ -92,6 +108,8 @@ test(
       });
     await touch("touchStart", at.y);
     for (let step = 1; step <= 8; step++) await touch("touchMove", at.y + step * 12);
+    // The finger rests before it lifts, so the drag leaves no glide for the next tap to stop.
+    await page.waitForTimeout(150);
     await touch("touchEnd", at.y + 96);
     // A tap that does open one comes after: the only new tab is its.
     const plain = await whereIs(page, "example.com/docs");

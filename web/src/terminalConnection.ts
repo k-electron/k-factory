@@ -10,6 +10,13 @@ import { type ITheme, Terminal } from "@xterm/xterm";
 import { TERMINAL_PATH, type TerminalClientMessage } from "../../src/shared/api.ts";
 import { COLOR_SCHEME_CHANGED } from "./appearance.ts";
 import { type KeptConnection, keepConnected } from "./keepConnected.ts";
+import {
+  isLinkAddress,
+  openLink,
+  opensOnClick,
+  plainTextLinks,
+  tapOpensLink,
+} from "./links.ts";
 import { type MirroredField, mirrorTypedLine } from "./mirroredField";
 import { touchScrolls } from "./touchScroll";
 import { wheelReports } from "./wheelReports";
@@ -206,7 +213,14 @@ export function connectTerminal(
   fit.fit();
   // tmux holds the scrollback, so touch and wheel both scroll it with wheel reports.
   const reports = wheelReports(terminal);
-  const stopTouchScroll = touchScrolls(element, reports);
+  // A tap on a web address opens it in a new tab, and a Cmd-click does on a desktop (#680).
+  const stopTouchScroll = touchScrolls(element, reports, tapOpensLink(terminal));
+  const plainLinks = terminal.registerLinkProvider(plainTextLinks(terminal));
+  terminal.options.linkHandler = {
+    activate: (event, text) => {
+      if (opensOnClick(event) && isLinkAddress(text)) openLink(text);
+    },
+  };
   let typedLine: MirroredField | undefined;
   // Sent as typed, a line feed: Claude Code's new line, where Enter sends a carriage return.
   const stopShiftEnter = shiftEnterStartsNewLine(element, () => typeKey("\n"));
@@ -308,6 +322,7 @@ export function connectTerminal(
       typedLine?.dispose();
       stopShiftEnter();
       stopTouchScroll();
+      plainLinks.dispose();
       reports.dispose();
       terminal.dispose();
     },
