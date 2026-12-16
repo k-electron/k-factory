@@ -3,8 +3,6 @@
 # Keep it in step with ROADMAP.md (same items, same order).
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
-# --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
-
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
 #560  001  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
 #590  002  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
