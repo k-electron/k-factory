@@ -13,37 +13,35 @@ Updated 2026-12-15.
 
 ## Now: harden the phone runs
 
-| Rank | Issue | Type   | Phase | Title                                                                                                     |
-| ---: | ----- | ------ | ----- | --------------------------------------------------------------------------------------------------------- |
-|    1 | #683  | flake  | now   | Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest |
-|    2 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view                |
-|    3 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                             |
-|    4 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session            |
-|    5 | #662  | flake  | now   | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                              |
-|    6 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test                       |
-|    7 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                                       |
-|    8 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                                      |
-|    9 | #685  | bug    | now   | Settings' k-factory tab cuts Show the design language at the bottom of an iPhone's first screen           |
-|   10 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                                     |
-|   11 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                                |
-|   12 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                                      |
-|   13 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                                  |
+| Rank | Issue | Type   | Phase | Title                                                                                          |
+| ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------- |
+|    1 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
+|    2 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                  |
+|    3 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
+|    4 | #662  | flake  | now   | Flaky on desktop, once: a Move beside the Reading view left two dialogs open                   |
+|    5 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test            |
+|    6 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
+|    7 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
+|    8 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                          |
+|    9 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                     |
+|   10 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                           |
+|   11 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                       |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------- |
-|   14 | #2    | chore | next  | Check the first install on the Mac mini        |
-|   15 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
+|   12 | #2    | chore | next  | Check the first install on the Mac mini        |
+|   13 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   16 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   14 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   17 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   15 | #10   | grill | parked | Per-Workspace Stages and prompts |

@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-react";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { ComboboxContainer } from "@/components/ui/combobox";
 import {
   Drawer,
@@ -27,6 +28,37 @@ const IsDrawer = React.createContext(false);
  * transform and its layer only then: index.css explains why it carries neither at rest.
  */
 const Rested = React.createContext(false);
+
+/** Where the phone's sheet puts its popup, so the sheet can tell when its slide has arrived. */
+const PopupRef = React.createContext<React.RefObject<HTMLDivElement | null> | null>(null);
+
+/**
+ * Calls `arrived` once `popup` has slid all the way up: at once when it is already there, else
+ * when its slide ends. Base UI says the open has finished once the popup lists no running
+ * animation, and WebKit on a busy phone can list none in the frames just after the sheet appears,
+ * so the sheet would rest mid-slide and jump (issue 683). Returns a way to stop waiting.
+ */
+function whenArrived(popup: HTMLElement | null, arrived: () => void): () => void {
+  const transform = popup ? getComputedStyle(popup).transform : "none";
+  const at = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+  if (!popup || Math.abs(at) < 0.5) {
+    arrived();
+    return () => {};
+  }
+  const ended = (event: TransitionEvent) => {
+    if (event.target !== popup || event.propertyName !== "transform") return;
+    stop();
+    // At once, as Base UI's own finish is, so no frame falls between the slide and the rest.
+    flushSync(arrived);
+  };
+  const stop = () => {
+    popup.removeEventListener("transitionend", ended);
+    popup.removeEventListener("transitioncancel", ended);
+  };
+  popup.addEventListener("transitionend", ended);
+  popup.addEventListener("transitioncancel", ended);
+  return stop;
+}
 
 /**
  * Whether the sheet opened while a page change ran, so it arrives with its page rather than
@@ -58,6 +90,16 @@ export function AppSheet({
   // close, so the next opening slides on its layer from the start.
   const [rested, setRested] = React.useState(false);
   if (!open && rested) setRested(false);
+  const popup = React.useRef<HTMLDivElement | null>(null);
+  const waiting = React.useRef(() => {});
+  const settled = (isOpen: boolean) => {
+    waiting.current();
+    if (isOpen) waiting.current = whenArrived(popup.current, () => setRested(true));
+    else setRested(false);
+  };
+  React.useEffect(() => {
+    if (!open) waiting.current();
+  }, [open]);
   // Noted as the sheet opens, and kept while it stays open.
   const [opened, setOpened] = React.useState({ open, withPage: open && pageMoving() });
   if (open !== opened.open) setOpened({ open, withPage: open && pageMoving() });
@@ -66,7 +108,7 @@ export function AppSheet({
       {phone ? (
         <Drawer
           open={open}
-          onOpenChangeComplete={setRested}
+          onOpenChangeComplete={settled}
           onOpenChange={(next, details) => {
             // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
             // drawn outside it: a press in it is that layer's, and so is Escape while one is
@@ -81,7 +123,9 @@ export function AppSheet({
             onOpenChange(next);
           }}
         >
-          <Rested.Provider value={rested}>{children}</Rested.Provider>
+          <PopupRef.Provider value={popup}>
+            <Rested.Provider value={rested}>{children}</Rested.Provider>
+          </PopupRef.Provider>
         </Drawer>
       ) : (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -132,7 +176,9 @@ export function AppSheetContent({
 }) {
   const drawer = React.useContext(IsDrawer);
   const rested = React.useContext(Rested);
-  const popup = React.useRef<HTMLDivElement>(null);
+  // The phone's sheet shares its popup with AppSheet, which waits on its slide (issue 683).
+  const own = React.useRef<HTMLDivElement>(null);
+  const popup = React.useContext(PopupRef) ?? own;
   const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
   const withPage = React.useContext(WithPage);
   if (drawer) {

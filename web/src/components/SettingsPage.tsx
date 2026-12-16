@@ -147,12 +147,14 @@ export function SettingsPage({
               <AppearanceSection step={0} />
               {keys > 0 && <KeyboardSection step={1} />}
               <VersionSection step={1 + keys} />
+              {/* Design before Plan usage, so its Button is in an iPhone's first screen however
+                  tall Plan usage's meters and switch grow (issue 685). */}
+              <DesignSection step={2 + keys} />
               <PlanUsageSection
-                step={2 + keys}
+                step={3 + keys}
                 plan={state.plan}
                 carryOn={state.settings.carryOnAfterLimit}
               />
-              <DesignSection step={3 + keys} />
             </SettingsPanel>
           </Tabs>
         </SettingsFirstDraw.Provider>
