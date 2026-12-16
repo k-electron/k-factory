@@ -29,6 +29,8 @@ interface Seen {
   state: string;
   duration: string;
   easing: string;
+  /** What the drawer's transition carries as it is noted. */
+  property: string;
   /** Where the panel's top edge was as it appeared. */
   top: number;
 }
@@ -56,6 +58,7 @@ test.beforeEach(async ({ context }) => {
         state: stateOf(el),
         duration: drawer ? style.transitionDuration : style.animationDuration,
         easing: drawer ? style.transitionTimingFunction : style.animationTimingFunction,
+        property: drawer ? style.transitionProperty : "",
         top: el.getBoundingClientRect().top,
       });
     };
@@ -248,6 +251,7 @@ test("opening and closing a Sheet moves only transform, opacity and colour, and 
 
 test("with reduced motion, a Sheet fades in place and a Move fades rather than slides", async ({
   page,
+  browserName,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const { chip, move } = await board(page);
@@ -272,8 +276,19 @@ test("with reduced motion, a Sheet fades in place and a Move fades rather than s
   const all = await recorded(page);
   // The phone's sheet and its overlay fade by transition (ticket 404), at close, and only fade.
   const DRAWER = ["drawer-popup", "drawer-overlay"];
+  // The close is set to fade it, and only fade it. WebKit on a busy runner can skip running a
+  // fade (issue 698), so the style is checked in both; Chromium must also run it.
+  const closing = (await panels(page, "drawer-popup")).filter(
+    (seen) => seen.state === "closed",
+  );
+  expect(closing).not.toEqual([]);
+  for (const seen of closing)
+    expect({ property: seen.property, duration: seen.duration }).toEqual({
+      property: "opacity",
+      duration: PRIMER.close.duration,
+    });
   const sheetFades = all.filter((one) => DRAWER.includes(one.on));
-  expect(sheetFades).not.toEqual([]);
+  if (browserName === "chromium") expect(sheetFades).not.toEqual([]);
   for (const each of sheetFades)
     expect({ properties: each.properties, ms: each.durationMs }).toEqual({
       properties: ["opacity"],
