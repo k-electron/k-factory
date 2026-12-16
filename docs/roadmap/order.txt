@@ -5,24 +5,23 @@
 
 # --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
 #743  001  ticket  now  Remove the CI leftovers from the macOS runner
-#754  002  ticket  now  Cut the blast-radius test plan to the rules that pay
-#759  003  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
+#759  002  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#560  004  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#590  005  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#620  006  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  007  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#733  008  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
+#560  003  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#590  004  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#620  005  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
+#512  006  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#733  007  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  009  chore  next  Check the first install on the Mac mini
-#1  010  prd  next  PRD: k-factory, the software factory interface
-#649  011  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  008  chore  next  Check the first install on the Mac mini
+#1  009  prd  next  PRD: k-factory, the software factory interface
+#649  010  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  012  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  013  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
+#623  011  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#739  012  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  014  grill  parked  Per-Workspace Stages and prompts
+#10  013  grill  parked  Per-Workspace Stages and prompts
