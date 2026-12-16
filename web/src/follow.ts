@@ -52,7 +52,7 @@ export function glideFrom(
 }
 
 /** Past how many screens from the end Go to latest shows with nothing new below (ticket 235). */
-export const GO_TO_LATEST_SCREENS = 0.5;
+const GO_TO_LATEST_SCREENS = 0.5;
 
 /** Within how many screens of the end Go to latest glides there; past them it cross-fades. */
 export const GLIDE_SCREENS = 2;

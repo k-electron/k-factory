@@ -192,7 +192,7 @@ function placeIn(scroller: HTMLElement): Place {
 }
 
 /** What the Reading view shows of the Owner's place: Go to latest, and whether it's lit. */
-export interface LatestReadOut {
+interface LatestReadOut {
   /** Go to latest shows: the end is far, or something new is below. */
   shows: boolean;
   /** Something new landed below while the view didn't follow. */
@@ -202,7 +202,7 @@ export interface LatestReadOut {
 const NOTHING_TO_SHOW: LatestReadOut = { shows: false, newBelow: false };
 
 /** What `useReadersPlace` gives the Reading view. */
-export interface ReadersPlace extends LatestReadOut {
+interface ReadersPlace extends LatestReadOut {
   /** Goes on the scroller's `onScroll`. */
   onScroll: () => void;
   /**

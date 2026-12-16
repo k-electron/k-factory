@@ -24,7 +24,7 @@ const onBoard = (place: Pick<Idea, "doneAt">) => place.doneAt === null;
  * The Ideas as the board last drew them: each one that has moved since, back at its old place.
  * The same array when none has, so the board can tell there is nothing to glide.
  */
-export function asLastDrawn(ideas: Idea[]): Idea[] {
+function asLastDrawn(ideas: Idea[]): Idea[] {
   let moved = false;
   const then = ideas.map((idea) => {
     const was = drawn.get(idea.id);
@@ -37,7 +37,7 @@ export function asLastDrawn(ideas: Idea[]): Idea[] {
 }
 
 /** Notes where the board draws each Idea now, while the Owner can see the board. */
-export function noteDrawn(ideas: readonly Idea[]): void {
+function noteDrawn(ideas: readonly Idea[]): void {
   for (const idea of ideas) {
     if (onBoard(idea)) drawn.set(idea.id, { stageId: idea.stageId, flowId: idea.flowId });
     else drawn.delete(idea.id);

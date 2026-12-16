@@ -30,7 +30,7 @@ export interface MoveToGroup {
 }
 
 /** One of the Stage's Routes that doesn't show as a Button, as Move to lists it. */
-export interface MoveToRoute {
+interface MoveToRoute {
   key: string;
   label: string;
   targetLabel?: string;

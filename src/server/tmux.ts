@@ -80,7 +80,7 @@ export const LIMITED_NUDGES_OPTION = "@kf-limited-nudges";
  * 668): while the count is still that, no message has been sent since, so the text still waits in
  * Claude Code's input.
  */
-export const TYPED_NUDGES_OPTION = "@kf-typed-nudges";
+const TYPED_NUDGES_OPTION = "@kf-typed-nudges";
 
 /** The tmux session option a Session's Bell is held in; set means rung (#5, ADR 0020). */
 const BELL_OPTION = "@kf-bell";
@@ -156,12 +156,12 @@ function fromExitingServer(error: unknown): boolean {
 }
 
 /** The owner's login shell, which every Session runs its program under for the full PATH. */
-export function ownerShell(): string {
+function ownerShell(): string {
   return process.env.SHELL || userInfo().shell || "/bin/zsh";
 }
 
 /** The states of a Session that tmux still holds. */
-export type HeldSessionState = Exclude<SessionState, "stopped">;
+type HeldSessionState = Exclude<SessionState, "stopped">;
 
 /**
  * A Session tmux holds: its state, what it needs from the Owner (#5), and the conversation its
@@ -498,10 +498,6 @@ export class TmuxDriver {
     return (await this.sessionStates()).has(id);
   }
 
-  /**
-   * The Session's pane as terminal output, with its colours and its scrollback, so a copy of it
-   * reads as the pane did.
-   */
   /** How many lines Session `id`'s pane is scrolled back into scrollback; 0 at the live screen. */
   async scrollPosition(id: string): Promise<number> {
     const out = await this.run([

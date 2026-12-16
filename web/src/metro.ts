@@ -16,7 +16,7 @@ export interface MetroStop {
   name: string;
 }
 
-export type LineKind = "main" | "skip" | "back";
+type LineKind = "main" | "skip" | "back";
 
 /** A track between two stops: the main line, a skip or a back Route. */
 export interface Track {

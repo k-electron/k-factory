@@ -7,8 +7,8 @@ import type { Session } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { ATTENTION_WORDS, answerWords, useAnswer } from "../attention";
+import { canCarryOn } from "../carryOn";
 import {
-  canCarryOn,
   carriedOnAfterLimitWords,
   endingWords,
   NOT_FOUND_WORDS,
@@ -138,7 +138,7 @@ export function SessionRow({
 }
 
 /** A reply's Markdown read as plain lines: its marks dropped, so three lines say the most. */
-export function plainOf(text: string): string {
+function plainOf(text: string): string {
   return text
     .split("\n")
     .filter((line) => !line.trim().startsWith("```"))

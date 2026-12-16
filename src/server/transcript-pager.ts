@@ -6,7 +6,7 @@ const CHUNK_BYTES = 64 * 1024;
 export const NEWLINE = 0x0a;
 
 /** Whole lines read back from a point in a transcript file. */
-export interface PagedLines {
+interface PagedLines {
   /** The lines, oldest first, without their newlines. Blank lines are left out. */
   lines: string[];
   /** Where the first of them starts in the file, in bytes: 0 when they reach its start. */

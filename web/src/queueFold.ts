@@ -7,7 +7,7 @@
 import { workspaceFold } from "./workspaceFold.ts";
 
 /** How many of the queue's Ideas show while it is folded. */
-export const QUEUE_SHOWN = 5;
+const QUEUE_SHOWN = 5;
 
 /** The queued Ideas, in the queue's order, split into the folded and the shown. */
 export function foldQueue<T>(queued: readonly T[]): { folded: T[]; shown: T[] } {

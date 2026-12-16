@@ -39,7 +39,7 @@ export function saveText(at: SavedText, text: string): Promise<unknown> {
  * The longest held edit kept across a reload: a Prompt of a few pages. A longer one is held for
  * the page only, and still saved once the Host answers.
  */
-export const HELD_EDIT_MAX_CHARS = 20_000;
+const HELD_EDIT_MAX_CHARS = 20_000;
 
 type ByKey = Readonly<Record<string, string>>;
 

@@ -29,7 +29,7 @@ export function meterLevel(percent: number, lines: MeterLines): MeterLevel {
 }
 
 /** What context fill at each level asks of the Owner; nothing while it is low. */
-export const CONTEXT_WORDS: Record<MeterLevel, string | null> = {
+const CONTEXT_WORDS: Record<MeterLevel, string | null> = {
   neutral: null,
   attention: "Filling up",
   danger: "Start fresh soon",
@@ -89,7 +89,7 @@ export function fullerWindow(plan: PlanUsage): ShownWindow | null {
 }
 
 /** What plan usage at each level asks of the Owner (ticket 168); nothing while it is low. */
-export const PLAN_WORDS: Record<MeterLevel, string | null> = {
+const PLAN_WORDS: Record<MeterLevel, string | null> = {
   neutral: null,
   attention: "Nearing the limit",
   danger: "Limit soon",
@@ -138,7 +138,7 @@ function sameDay(at: number, now: number): boolean {
 }
 
 /** A reset as a clock time, with its weekday when that isn't today (design language 4). */
-export function clockTime(at: number, now = Date.now()): string {
+function clockTime(at: number, now = Date.now()): string {
   const time = CLOCK.format(at);
   return sameDay(at, now) ? time : `${WEEKDAY.format(at)} ${time}`;
 }

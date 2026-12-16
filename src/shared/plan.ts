@@ -5,7 +5,7 @@
 import type { PlanUsage, UsageWindow } from "./api.ts";
 
 /** A usage window at `now`: gone once its reset has passed, as Claude Code drops it. */
-export function windowAt(window: UsageWindow | null, now: number): UsageWindow | null {
+function windowAt(window: UsageWindow | null, now: number): UsageWindow | null {
   return window !== null && window.resetsAt > now ? window : null;
 }
 

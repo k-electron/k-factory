@@ -401,7 +401,7 @@ const WORKSPACE_SESSION_MIGRATION = 22;
  */
 const FOREIGN_KEYS_OFF: ReadonlySet<number> = new Set([WORKSPACE_SESSION_MIGRATION]);
 
-export interface WorkspaceRow {
+interface WorkspaceRow {
   id: string;
   name: string;
   folder: string;
@@ -442,7 +442,7 @@ export interface SessionRow {
 }
 
 /** A Session to record: an Idea's at a Stage, or a Workspace's. */
-export type NewSessionRow = Pick<SessionRow, "id" | "conversationId" | "launch"> &
+type NewSessionRow = Pick<SessionRow, "id" | "conversationId" | "launch"> &
   ({ ideaId: string; stageId: string; ticket?: number } | { workspaceId: string });
 
 /** A conversation one of an Idea's Sessions had, as Recover lists it (#152). */
@@ -1120,9 +1120,9 @@ export class Store {
   // --- The Pipeline ---
 
   stages(): Stage[] {
-    const rows = this.db
-      .prepare(`SELECT ${STAGE_COLUMNS} FROM stages ORDER BY position`)
-      .all() as Array<Record<string, string>>;
+    const rows = this.db.prepare(`SELECT * FROM stages ORDER BY position`).all() as Array<
+      Record<string, string>
+    >;
     const routes = this.routeRows();
     return rows.map((row) =>
       toStage(
@@ -1133,9 +1133,9 @@ export class Store {
   }
 
   stage(id: string): Stage {
-    const row = this.db
-      .prepare(`SELECT ${STAGE_COLUMNS} FROM stages WHERE id = ?`)
-      .get(id) as Record<string, string> | undefined;
+    const row = this.db.prepare(`SELECT * FROM stages WHERE id = ?`).get(id) as
+      | Record<string, string>
+      | undefined;
     if (!row) throw new NotFound("No such Stage");
     return toStage(row, this.routeRows(id));
   }
@@ -1171,7 +1171,7 @@ export class Store {
     if (changes === 0) throw new NotFound("No such Flow");
   }
 
-  flow(id: string): Flow {
+  private flow(id: string): Flow {
     const found = this.flows().find((f) => f.id === id);
     if (!found) throw new NotFound("No such Flow");
     return found;
@@ -2151,8 +2151,6 @@ function limitOfRow(row: PlanRow): PlanUsage["limited"] {
   return row.read_at !== null && row.read_at > row.limited_at ? null : { until: null };
 }
 
-/** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
-const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
   "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, worktree, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
@@ -2260,7 +2258,7 @@ function toIdea(row: Record<string, string | number | null>): Idea {
  * An Idea's Issue as the board has the Idea: its title, its notes as the body, its Stage's
  * label ("" in the Idea queue or Done) and closed once Done.
  */
-export function boardIssue(idea: {
+function boardIssue(idea: {
   title: string;
   notes: string;
   stageName: string | null;
@@ -2275,7 +2273,7 @@ export function boardIssue(idea: {
 }
 
 /** Which parts of an Idea's Issue differ between two views of it (#89). */
-export interface IssueDiff {
+interface IssueDiff {
   title: boolean;
   body: boolean;
   /** Its Stage's label and whether it is open; a closed Issue's labels don't count. */

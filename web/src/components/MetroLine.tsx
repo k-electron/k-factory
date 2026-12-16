@@ -126,7 +126,7 @@ export function StopCount({ count }: { count: number }) {
 }
 
 /** Where a stop takes a dropped chip (#96), how it looks while one is dragged, and its line's colour. */
-export interface StopDrop {
+interface StopDrop {
   target: DropTarget;
   reach: (target: DropTarget) => Reach;
   color: FlowColor | null;

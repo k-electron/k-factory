@@ -28,7 +28,7 @@ import {
 } from "../../src/shared/transcript.ts";
 import { HOST_FOUND, type HostLink, type HostStatus, keepHostLink } from "./hostLink.ts";
 
-export class ApiError extends Error {}
+class ApiError extends Error {}
 
 async function request<T>(
   method: string,
@@ -253,7 +253,7 @@ const READ_TIMEOUT_MS = 10_000;
  * How long the Host must stay unreachable before the page says so, so a blip as a phone wakes
  * doesn't flash a notice. A behaviour timing, not a motion token.
  */
-export const HOST_GRACE_MS = 1000;
+const HOST_GRACE_MS = 1000;
 
 /**
  * What a page shows about reaching the Host (ticket 171, design language §3.2): the Host link's

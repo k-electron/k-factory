@@ -67,10 +67,15 @@ test("the Design page opens from Settings with every section, and Back returns",
   ).toBeVisible();
 });
 
-test("the Design page opened by its address goes Up to Settings", async ({ page }) => {
+test("the Design page opened by its address goes Up to Settings in its place", async ({
+  page,
+}) => {
   await page.goto(`${h.base}/settings/design`);
+  const entries = await page.evaluate(() => window.history.length);
   await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(page).toHaveURL(`${h.base}/settings?tab=k-factory`);
+  // Settings takes the Design page's history entry, as every other Up does (design language 3.1).
+  expect(await page.evaluate(() => window.history.length)).toBe(entries);
   await expect(
     page.getByRole("button", { name: "Show the design language" }),
   ).toBeVisible();

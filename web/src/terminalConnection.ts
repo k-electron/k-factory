@@ -175,7 +175,7 @@ export function terminalFont(stack: string): {
   };
 }
 
-export interface TerminalEvents {
+interface TerminalEvents {
   /** The Session ended: there is nothing left to show. */
   onEnded(): void;
   /** True while the socket is down and retries go on; false once one is open again. */
