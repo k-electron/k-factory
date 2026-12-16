@@ -594,6 +594,25 @@ describe("Sessions", () => {
     ]);
   });
 
+  // A Move's Session start that its Workspace or Idea outlives no longer (#779).
+  for (const gone of ["Workspace", "Idea"] as const) {
+    test(`a Session a Move starts isn't left running when its ${gone} is deleted meanwhile`, async () => {
+      const ws = await workspace();
+      const created = await idea(ws.id);
+      const grill = await stage("Grill");
+      const release = h.tmux.holdStarts();
+      const moving = move(created.id, grill.id);
+      await eventually(() => expect(h.tmux.startsHeld).toBe(1));
+      const path =
+        gone === "Workspace" ? `/api/workspaces/${ws.id}` : `/api/ideas/${created.id}`;
+      expect((await h.api("DELETE", path)).status).toBe(204);
+      release();
+      expect((await moving).status).toBe(404);
+      expect([...(await h.tmux.held()).keys()]).toEqual([]);
+      expect((await h.state()).sessions).toEqual([]);
+    });
+  }
+
   test("the open request needs a Session policy", async () => {
     const { idea: created } = await ideaAt("Grill");
     await launched(1); // the Move's
