@@ -377,8 +377,7 @@ function IdeaDetails({
   // it jumps (§1.6 rule 4, ticket 255): a decision's row as it is added, say. While the sections
   // rise, their rise is the motion, so nothing glides then.
   const body = useRef<HTMLDivElement>(null);
-  const resting = useRef<HTMLDivElement>(null);
-  useGlide(opening ? resting : body);
+  useGlide(body, { off: opening });
 
   return (
     <>

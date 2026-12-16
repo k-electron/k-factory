@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, type UpdateRecord } from "../api";
+import { useRead } from "../hooks";
 import { navigate } from "../route";
 import { PageNotice } from "./PageNotice";
 
@@ -18,25 +19,21 @@ export const TO_VERSION = { section: "version" } as const;
  */
 export function useFailedUpdate(): Failed | null {
   const [failed, setFailed] = useState<Failed | null>(null);
+  // Each time the page comes back into view is a new read.
+  const [looks, setLooks] = useState(0);
   useEffect(() => {
-    let live = true;
-    const read = () =>
-      api.version().then(
-        ({ lastUpdate }) => {
-          if (live) setFailed(lastUpdate?.outcome === "failed" ? lastUpdate : null);
-        },
-        () => {},
-      );
     const back = () => {
-      if (document.visibilityState === "visible") void read();
+      if (document.visibilityState === "visible") setLooks((n) => n + 1);
     };
-    void read();
     document.addEventListener("visibilitychange", back);
-    return () => {
-      live = false;
-      document.removeEventListener("visibilitychange", back);
-    };
+    return () => document.removeEventListener("visibilitychange", back);
   }, []);
+  useRead(
+    () => api.version(),
+    ({ lastUpdate }) => setFailed(lastUpdate?.outcome === "failed" ? lastUpdate : null),
+    () => {},
+    [looks],
+  );
   return failed;
 }
 
