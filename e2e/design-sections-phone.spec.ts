@@ -267,13 +267,12 @@ test("a section's heading links to its own address", async ({ page }) => {
   );
   await target.getByRole("link").click();
   await expect(page).toHaveURL(/#1\.3$/);
-  // Measured once the glide there has played out: two reads alike mid-glide aren't a landing.
-  await contentStill(page);
-  const landed = await belowTheBar(page, target);
-  expect(
-    Math.abs(landed - home),
-    `landed ${landed} px below the bar, where sections land at ${home}: ${await where(page)}, when tapped ${await page.evaluate(() => document.body.dataset.tapped)}`,
-  ).toBeLessThan(2);
+  // Read until the browser's smooth scroll there has played out.
+  await expect
+    .poll(async () => Math.abs((await belowTheBar(page, target)) - home), {
+      message: `where sections land at ${home}: ${await where(page)}, when tapped ${await page.evaluate(() => document.body.dataset.tapped)}`,
+    })
+    .toBeLessThan(2);
 });
 
 /** How the page is scrolled and drawn now, for a landing that misses. */
@@ -297,59 +296,48 @@ const where = (page: Page) =>
     });
   });
 
-/** The scripted moves of the page's content since `from`. */
+/** The page's content's scripted moves since `from`: going to a section makes none. */
 const contentMoves = async (page: Page, from: number) =>
   (await recorded(page)).slice(from).filter((each) => each.on === "design-content");
 
-/**
- * Once the page's content has stopped moving: the glide it is playing has played out. Going on
- * sooner, a tap can land before the glide has drawn a frame, while the content is still drawn
- * where it was; going back there then rightly moves nothing (ticket 307).
- */
-const contentStill = (page: Page) =>
-  page.locator('[data-slot="design-content"]').evaluate(async (content) => {
-    await Promise.all(content.getAnimations().map((each) => each.finished));
-  });
+/** How the page scrolls to a place: the browser's own smooth scrolling, or at once. */
+const scrolling = (page: Page) =>
+  page.locator("main").evaluate((main) => getComputedStyle(main).scrollBehavior);
 
-test("a near section glides there by transform at open, a far one cross-fades", async ({
+test("going to a section is the browser's own smooth scroll, near or far (issue 759)", async ({
   page,
 }) => {
-  // Near and far are counted in screens, and on an iPhone's shorter screen the index alone is
-  // more than the glide's reach, so this takes a Pixel 7's screen, where 1.1 is near.
-  await page.setViewportSize({ width: 412, height: 839 });
   await openDesign(page);
-  let from = (await recorded(page)).length;
-  await index(page).getByRole("link", { name: "1.1 Colour roles" }).click();
-  await expect
-    .poll(() => contentMoves(page, from))
-    .toEqual([expect.objectContaining({ properties: ["transform"], durationMs: 300 })]);
-  // At 1.1 before going back up, as the Owner would be, so the way back is a glide of its own.
-  await contentStill(page);
-
-  from = (await recorded(page)).length;
+  const home = await firstPlace(page);
+  expect(await scrolling(page)).toBe("smooth");
+  const from = (await recorded(page)).length;
+  for (const name of ["1.1 Colour roles", "3.1 Navigation and wayfinding"]) {
+    await stickyBar(page).getByRole("link", { name: "Sections" }).click();
+    await expect(index(page)).toBeInViewport();
+    await index(page).getByRole("link", { name }).click();
+    const target = heading(page, name);
+    await expect
+      .poll(async () => Math.abs((await belowTheBar(page, target)) - home))
+      .toBeLessThan(2);
+  }
+  // The last sections go as far as the page scrolls: below the bar, in view, as a browser's
+  // own link within a page goes.
   await stickyBar(page).getByRole("link", { name: "Sections" }).click();
-  await index(page)
-    .getByRole("link", { name: "3.11 Picking a folder on the Host" })
-    .click();
-  // The glide back up to the index, then the cross-fade's two halves: out, and in.
-  await expect.poll(async () => (await contentMoves(page, from)).length).toBe(3);
-  const far = (await contentMoves(page, from)).slice(-2);
-  expect(far).toEqual([
-    expect.objectContaining({ properties: ["opacity"], durationMs: 200 }),
-    expect.objectContaining({ properties: ["opacity"], durationMs: 300 }),
-  ]);
+  await index(page).getByRole("link", { name: "3.12 Decoration" }).click();
+  const last = heading(page, "3.12 Decoration");
+  await expect(last).toBeInViewport();
+  expect(await belowTheBar(page, last)).toBeGreaterThanOrEqual(0);
+  expect(await contentMoves(page, from)).toEqual([]);
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("under reduced motion, going to a section only fades", async ({ page }) => {
+test("under reduced motion, going to a section goes there at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openDesign(page);
-  const from = (await recorded(page)).length;
+  expect(await scrolling(page)).toBe("auto");
   await index(page).getByRole("link", { name: "1.2 Type" }).click();
   await expect(page).toHaveURL(/#1\.2$/);
-  await expect.poll(async () => (await contentMoves(page, from)).length).toBe(2);
-  for (const move of await contentMoves(page, from))
-    expect(move.properties).toEqual(["opacity"]);
+  await expect(heading(page, "1.2 Type")).toBeInViewport();
 });
 
 test("going to a section carries the keyboard on from its heading, and the index takes none", async ({
