@@ -13,27 +13,26 @@ Updated 2026-12-16.
 
 ## Now: harden the phone runs
 
-| Rank | Issue | Type  | Phase | Title                                                               |
-| ---: | ----- | ----- | ----- | ------------------------------------------------------------------- |
-|    1 | #620  | flake | now   | Flaky check: the long-frame stall test saw no hold after ten pulses |
+| Rank | Issue | Type | Phase | Title |
+| ---: | ----- | ---- | ----- | ----- |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|    2 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|    3 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|    4 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|    1 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|    2 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|    3 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|    5 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|    6 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|    4 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|    5 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|    7 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|    6 | #10   | grill | parked | Per-Workspace Stages and prompts |
