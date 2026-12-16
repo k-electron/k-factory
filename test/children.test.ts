@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { AppState, Idea, Workspace } from "../src/shared/api.ts";
@@ -229,6 +229,40 @@ test("a child taken off its map, or whose parent is deleted, is a child no more"
 
   await h.api("DELETE", `/api/ideas/${parent}`);
   expect(await ideaOfIssue(ranking)).toMatchObject({ parentId: null, waitingOn: [] });
+});
+
+test("a child deleted while a sync reads its parent's sub-issues stays deleted (#781)", async () => {
+  const parent = await added();
+  const index = sub({ title: "Which index?", labels: ["wayfinder:grilling"] });
+  await sync();
+  const child = await ideaOfIssue(index);
+  if (!child) throw new Error("no child");
+  // A second decision, so the sync reads the parent's sub-issues afresh; the sync then waits
+  // on the blocked-by read that follows, as the child is deleted.
+  sub({ title: "Which ranking?", labels: ["wayfinder:grilling"] });
+  const hold = join(h.project, "gh-hold-path");
+  writeFileSync(hold, `issues/${index}/dependencies`);
+  const syncing = sync();
+  await eventually(() =>
+    expect(
+      h
+        .ghCalls()
+        .some(
+          (call) =>
+            call.status === undefined &&
+            call.args.join(" ").includes(`issues/${index}/dependencies`),
+        ),
+    ).toBe(true),
+  );
+  expect((await h.api("DELETE", `/api/ideas/${child.id}`)).status).toBe(204);
+  rmSync(hold);
+  await syncing;
+  await sync();
+  expect(await ideaOfIssue(index)).toBeUndefined();
+  expect(readRepo(h.project).issues.find((issue) => issue.number === index)?.state).toBe(
+    "closed",
+  );
+  expect(await ideaOf(parent)).toBeDefined();
 });
 
 test("a child that can't be labelled idea says so on the Workspace", async () => {
