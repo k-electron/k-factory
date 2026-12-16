@@ -13,30 +13,29 @@ Updated 2026-12-15.
 
 ## Now: harden the phone runs
 
-| Rank | Issue | Type   | Phase | Title                                                                                          |
-| ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------- |
-|    1 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
-|    2 | #559  | flake  | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                  |
-|    3 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
-|    4 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
-|    5 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
-|    6 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                           |
+| Rank | Issue | Type  | Phase | Title                                                                                          |
+| ---: | ----- | ----- | ----- | ---------------------------------------------------------------------------------------------- |
+|    1 | #560  | flake | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
+|    2 | #559  | flake | now   | Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing                  |
+|    3 | #590  | flake | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
+|    4 | #620  | flake | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
+|    5 | #512  | flake | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------- |
-|    7 | #2    | chore | next  | Check the first install on the Mac mini        |
-|    8 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
+|    6 | #2    | chore | next  | Check the first install on the Mac mini        |
+|    7 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|    9 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|    8 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   10 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|    9 | #10   | grill | parked | Per-Workspace Stages and prompts |

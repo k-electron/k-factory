@@ -241,6 +241,13 @@ function send() {
   if (command) runBash(command);
   // Text in the terminal palette's red, for checking the palette the terminal draws in (#125).
   if (line === "/red") process.stdout.write("\x1b[31mred-mark\x1b[0m\r\n");
+  // A hyperlink (OSC 8), as Claude Code prints a pull request's, and an address in plain text
+  // (ticket 680).
+  if (line === "/links")
+    process.stdout.write(
+      "\x1b]8;;https://example.com/pr/7\x1b\\the pull request\x1b]8;;\x1b\\\r\n" +
+        "docs at https://example.com/docs/start.\r\n",
+    );
   // The pane's size as the line is read, asked of the terminal itself rather than waiting
   // for the resize signal (#52). Node's getWindowSize() is the size the last SIGWINCH
   // reported, and keys can arrive before it (ticket 318); `stty size` asks the terminal.
