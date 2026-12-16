@@ -67,12 +67,21 @@ export function useGoToSection({
     [scroller, bar, content],
   );
 
-  /** Draws the page whole first when `id` names a place not drawn yet. */
+  /**
+   * Draws the page whole first when `id` names a place not drawn yet, or one the page can't
+   * scroll far enough to reach until what follows it is drawn: on a busy phone a tap can come
+   * before the parts below have drawn, and the scroll would stop short of the place (issue 686).
+   */
   const drawFirst = useCallback(
     (id: string) => {
-      if (id && drawAll && !document.getElementById(id)) flushSync(drawAll);
+      if (!id || !drawAll) return;
+      const place = document.getElementById(id);
+      const box = scroller.current;
+      const at = place ? reach(place) : undefined;
+      const short = !!box && at !== undefined && at > box.scrollHeight - box.clientHeight;
+      if (!place || short) flushSync(drawAll);
     },
-    [drawAll],
+    [drawAll, scroller, reach],
   );
 
   /** The scroll that puts `id` where the content starts, or nothing for no such place. */
