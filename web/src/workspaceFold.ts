@@ -6,7 +6,7 @@
 import { deviceValue, useDeviceValue } from "./deviceStorage.ts";
 
 /** One fold's place on this Device: the Workspaces where it is open. */
-export interface WorkspaceFold {
+interface WorkspaceFold {
   /** Whether the Workspace's fold is open now. */
   isOpen: (workspaceId: string) => boolean;
   /** The same, drawn again as it changes. */

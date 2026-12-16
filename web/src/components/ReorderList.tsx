@@ -37,7 +37,7 @@ import { useHostWait } from "./HostWait";
 const LANDING_MS = 1500;
 
 /** What each row of a list put in order needs: its id, and how a screen reader names it. */
-export interface Orderable {
+interface Orderable {
   id: string;
   name: string;
 }

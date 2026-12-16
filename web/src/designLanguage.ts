@@ -233,7 +233,7 @@ export function specimenSection(number: string): SpecimenSection {
   return found;
 }
 
-export interface SpecimenPart {
+interface SpecimenPart {
   /** The doc's number for the part, the first number of each of its sections. */
   number: string;
   name: string;

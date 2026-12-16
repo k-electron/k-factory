@@ -9,7 +9,7 @@ import type { ScrollTarget } from "./touchScroll";
 const REPORTS_PER_WHEEL_STEP = 5;
 
 /** A ScrollTarget whose every line is one wheel report, as tmux scrolls scrollback by. */
-export interface WheelReports extends ScrollTarget {
+interface WheelReports extends ScrollTarget {
   dispose(): void;
 }
 
