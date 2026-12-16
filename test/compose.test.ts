@@ -114,6 +114,28 @@ describe("sending a message from the Compose field", () => {
     expect(sent.body.error).toMatch(/Carry on/);
   });
 
+  test("is refused, not failed, when the Session is closed while the message waits (#782)", async () => {
+    const ws = (await h.api<Workspace>("POST", "/api/workspaces", { folder: h.project }))
+      .body;
+    const idea = (
+      await h.api<Idea>("POST", `/api/workspaces/${ws.id}/ideas`, { title: "T" })
+    ).body;
+    const release = h.holdReady();
+    const { sessionId } = (
+      await h.api<{ sessionId: string }>("POST", `/api/ideas/${idea.id}/moves`, {
+        to: (await h.state()).stages[0]?.id,
+      })
+    ).body;
+    // The message waits for the Grill Prompt owed to a Claude Code not yet ready.
+    const sending = sendMessage(sessionId, { text: "too late" });
+    await pause(300);
+    await h.api("DELETE", `/api/sessions/${sessionId}`);
+    release();
+    const sent = await sending;
+    expect(sent.status).toBe(409);
+    expect(sent.body.error).toMatch(/stopped/i);
+  });
+
   test("needs text, and a Session that exists", async () => {
     const sessionId = await openSession();
     expect((await sendMessage(sessionId, { text: "  \n " })).status).toBe(400);
