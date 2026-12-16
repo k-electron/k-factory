@@ -12,13 +12,7 @@ import { expect, test } from "vitest";
 import { SKILLS_SETUP_PROMPT } from "../src/server/sessions.ts";
 import { Store } from "../src/server/store.ts";
 import { agentsTemplate, TRIAGE_LABELS } from "../src/server/workspace-setup.ts";
-import {
-  AI_DLC_STAGES,
-  DEFAULT_STAGES,
-  FIRST_STAGES,
-  MATT_FLOWS_STAGES,
-  type StageDefinition,
-} from "../src/shared/pipeline.ts";
+import { DEFAULT_STAGES, type StageDefinition } from "../src/shared/pipeline.ts";
 
 /** What only k-factory's own repo has; any of these in the generic flow is a leak. */
 const K_FACTORY_ONLY: readonly RegExp[] = [
@@ -90,13 +84,7 @@ test("the check finds k-factory's own words, so a pass means something", () => {
 });
 
 test("no Stage Prompt, Return Prompt, Route or Flow names anything k-factory-specific", () => {
-  const texts = [
-    ...stageTexts("defaults", DEFAULT_STAGES),
-    ...stageTexts("Matt's flows", MATT_FLOWS_STAGES),
-    ...stageTexts("AI-DLC", AI_DLC_STAGES),
-    ...stageTexts("first install", FIRST_STAGES),
-    ...freshPipeline(),
-  ];
+  const texts = [...stageTexts("defaults", DEFAULT_STAGES), ...freshPipeline()];
   expect(texts.length).toBeGreaterThan(40);
   const found = texts.filter(([, text]) => leaks(text).length > 0);
   expect(found).toEqual([]);

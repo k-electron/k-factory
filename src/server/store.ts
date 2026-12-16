@@ -31,23 +31,13 @@ import {
   LAUNCH_OPTION_NAMES,
   type LaunchOptions,
   type LaunchOverrides,
-  sameLaunchOptions,
 } from "../shared/launch-options.ts";
 import {
-  AI_DLC_ROUTES,
-  AI_DLC_STAGES,
   DEFAULT_FLOWS,
   DEFAULT_ROUTES,
   DEFAULT_STAGES,
-  FIRST_ROUTES,
-  FIRST_STAGES,
   type FlowDefinition,
-  MATT_FLOWS,
-  MATT_FLOWS_ROUTES,
-  MATT_FLOWS_STAGES,
-  type RouteDefinition,
   type SessionPolicy,
-  SMALL_WORK_ROUTES,
   type StageDefinition,
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
@@ -383,16 +373,12 @@ Open the tickets as sub-issues of {{issue}}.'
   `,
 ];
 
-/** The migration that adds routes; every install, new or old, gets its first routes then. */
-const ROUTES_MIGRATION = 5;
-/** The migration that brings every install, new or old, onto the AI-DLC defaults (#83). */
-const AI_DLC_MIGRATION = 6;
-/** The migration that brings every install onto Matt Pocock's flows (#99). */
-const FLOWS_MIGRATION = 7;
-/** The migration that adds Implement for work with no tickets (#100). */
-const IMPLEMENT_MIGRATION = 13;
-/** The migration that adds Return Prompts and gives Grill its default (#101). */
-const RETURN_PROMPT_MIGRATION = 14;
+/**
+ * The oldest schema this k-factory upgrades: the first after the Pipeline upgrades (#83, #99,
+ * #100, #101), which were dropped before the first install (ticket 744). An older database is
+ * refused.
+ */
+const OLDEST_UPGRADED = 15;
 /** The migration that lets a Session belong to a Workspace (ticket 199). */
 const WORKSPACE_SESSION_MIGRATION = 22;
 /**
@@ -415,9 +401,6 @@ export interface IssueRead {
   stage: string;
   state: "open" | "closed";
 }
-
-/** An Idea as read to place it on a Flow. */
-type PlacedIdea = { id: string; stageId: string | null; doneAt: number | null };
 
 /** A route with the Stage it starts at. */
 interface RouteRow extends Route {
@@ -457,36 +440,12 @@ export interface ConversationRow {
   transcript: string;
 }
 
-/** Stage names match ignoring case. */
-const stageKey = (name: string) => name.toLowerCase();
-
-/** Default routes keyed by their Stage's name, ignoring case. */
-function byStageKey(
-  routes: ReadonlyMap<string, readonly RouteDefinition[]>,
-): Map<string, readonly RouteDefinition[]> {
-  return new Map([...routes].map(([name, list]) => [stageKey(name), list]));
-}
-
-/**
- * A Stage's default routes from `defaults`, as Stage ids, skipping any whose target Stage
- * doesn't exist. Names match ignoring case.
- */
-function resolveRoutes(
-  defaults: ReadonlyMap<string, readonly RouteDefinition[]>,
-  stageName: string,
-  idOf: ReadonlyMap<string, string>,
-): Array<{ name: string; toStageId: string | null }> {
-  const routes = byStageKey(defaults).get(stageKey(stageName)) ?? [];
-  return routes.flatMap((route): Array<{ name: string; toStageId: string | null }> => {
-    if (route.to === null) return [{ name: route.name, toStageId: null }];
-    const id = idOf.get(stageKey(route.to));
-    return id === undefined ? [] : [{ name: route.name, toStageId: id }];
-  });
-}
-
 export class NotFound extends Error {}
-/** The database was written by a newer k-factory than this one (ADR 0052): it isn't opened. */
-export class NewerDatabase extends Error {}
+/**
+ * The database's schema is one this k-factory doesn't open (ADR 0052): a newer version wrote
+ * it, or it is older than the oldest this one upgrades. Nothing in it is changed.
+ */
+export class RefusedDatabase extends Error {}
 export class Conflict extends Error {}
 
 /** A Prompt still to be typed into a Session, kept across a restart (#151). */
@@ -523,46 +482,65 @@ export class Store {
   /**
    * Runs the migrations this database hasn't had. One that already has a schema gets a Snapshot
    * first (ADR 0052), and nothing migrates when the Snapshot can't be written. One a newer
-   * version wrote is refused before either.
+   * version wrote, or one older than OLDEST_UPGRADED, is refused before either. A new install
+   * gets the default Pipeline with its last migration.
    */
   private migrate(dataDir: string): void {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
+    const file = join(dataDir, "k-factory.db");
     if (row.user_version > MIGRATIONS.length) {
-      throw new NewerDatabase(
-        `${join(dataDir, "k-factory.db")} has schema ${row.user_version}, but this version of k-factory knows ${MIGRATIONS.length}: a newer version wrote it. Update this checkout to the newest main, or put back a Snapshot from ${join(dataDir, "backups")} (docs/setup.md, Updates). Nothing was changed.`,
+      throw new RefusedDatabase(
+        `${file} has schema ${row.user_version}, but this version of k-factory knows ${MIGRATIONS.length}: a newer version wrote it. Update this checkout to the newest main, or put back a Snapshot from ${join(dataDir, "backups")} (docs/setup.md, Updates). Nothing was changed.`,
+      );
+    }
+    if (row.user_version > 0 && row.user_version < OLDEST_UPGRADED) {
+      throw new RefusedDatabase(
+        `${file} has schema ${row.user_version}, but this version of k-factory upgrades only from schema ${OLDEST_UPGRADED} on. Move it out of ${dataDir} to start afresh. Nothing was changed.`,
       );
     }
     if (row.user_version > 0 && row.user_version < MIGRATIONS.length) {
       takeSnapshot(this.db, dataDir, row.user_version);
     }
+    const isNew = row.user_version === 0;
     for (let index = row.user_version; index < MIGRATIONS.length; index++) {
       // Only outside a transaction does this take effect.
       const keysOff = FOREIGN_KEYS_OFF.has(index);
       if (keysOff) this.db.exec("PRAGMA foreign_keys = OFF");
       try {
-        this.runMigration(index);
+        this.runMigration(index, isNew && index === MIGRATIONS.length - 1);
       } finally {
         if (keysOff) this.db.exec("PRAGMA foreign_keys = ON");
       }
     }
   }
 
-  private runMigration(index: number): void {
+  private runMigration(index: number, withDefaults: boolean): void {
     this.transaction(() => {
       this.db.exec(MIGRATIONS[index] as string);
-      // Only a new install gets a Pipeline here, with the tables that hold it: the Owner may
-      // later remove every Stage. It starts on the first Pipeline and is upgraded like any
-      // other install, so there is one way to reach today's defaults.
-      if (index === 0) {
-        for (const stage of FIRST_STAGES) this.insertStage(stage);
-      }
-      if (index === ROUTES_MIGRATION) this.insertFirstRoutes();
-      if (index === AI_DLC_MIGRATION) this.upgradeToAiDlc();
-      if (index === FLOWS_MIGRATION) this.upgradeToFlows();
-      if (index === IMPLEMENT_MIGRATION) this.upgradeToImplement();
-      if (index === RETURN_PROMPT_MIGRATION) this.upgradeToReturnPrompts();
+      // Only a new install gets a Pipeline, at today's schema: the Owner may later remove
+      // every Stage.
+      if (withDefaults) this.insertDefaultPipeline();
       if (FOREIGN_KEYS_OFF.has(index)) this.assertForeignKeys();
       this.db.exec(`PRAGMA user_version = ${index + 1}`);
+    });
+  }
+
+  /** Writes the default Stages, their Routes and the Flows over them, as pipeline.ts defines them. */
+  private insertDefaultPipeline(): void {
+    const idOf = new Map(
+      DEFAULT_STAGES.map((stage) => [stage.name, this.insertStage(stage)]),
+    );
+    const id = (name: string) => {
+      const found = idOf.get(name);
+      if (found === undefined) throw new Error(`No default Stage ${name}`);
+      return found;
+    };
+    for (const [stage, routes] of DEFAULT_ROUTES) {
+      for (const route of routes)
+        this.insertRoute(id(stage), route.name, route.to === null ? null : id(route.to));
+    }
+    DEFAULT_FLOWS.forEach((flow, position) => {
+      this.insertFlow(flow, flow.stages.map(id), position);
     });
   }
 
@@ -582,299 +560,20 @@ export class Store {
       .get() as { p: number };
     this.db
       .prepare(
-        "INSERT INTO stages (id, name, position, prompt, policy, model, effort, advisor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO stages (id, name, position, prompt, return_prompt, policy, model, effort, advisor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         id,
         stage.name,
         next.p,
         stage.prompt,
+        stage.returnPrompt ?? "",
         stage.policy,
         stage.launch.model,
         stage.launch.effort,
         stage.launch.advisor,
       );
-    // Before migration 14 there is no column for it, and no Stage defined before then has one.
-    if (stage.returnPrompt) this.updateStage(id, { returnPrompt: stage.returnPrompt });
     return id;
-  }
-
-  /**
-   * Gives each Stage the first defaults' routes, keeping those whose target Stage exists
-   * (#61); names match ignoring case, as Stage names do. A Stage left with no way forward
-   * goes to the next Stage, and the last Stage can always finish.
-   */
-  private insertFirstRoutes(): void {
-    const stages = this.stages();
-    const position = new Map(stages.map((stage, index) => [stage.id, index]));
-    const idOf = this.stageIdsByKey();
-    stages.forEach((stage, index) => {
-      const routes = resolveRoutes(FIRST_ROUTES, stage.name, idOf);
-      const forward = routes.some(
-        (r) => r.toStageId === null || (position.get(r.toStageId) ?? -1) > index,
-      );
-      if (!forward)
-        routes.unshift({ name: "", toStageId: stages[index + 1]?.id ?? null });
-      for (const route of routes) this.insertRoute(stage.id, route.name, route.toStageId);
-    });
-  }
-
-  /** Each Stage's id, by its name ignoring case. */
-  private stageIdsByKey(): Map<string, string> {
-    return new Map(this.stages().map((s) => [stageKey(s.name), s.id]));
-  }
-
-  /**
-   * Brings the Pipeline onto the AI-DLC defaults (#83) without undoing the Owner's work (ADR
-   * 0009): unedited parts of the first-install Stages take the new defaults, the new Stages
-   * are added, and routes follow.
-   */
-  private upgradeToAiDlc(): void {
-    const untouchedRoutes = this.stagesWithFirstRoutes();
-    this.upgradeStages(FIRST_STAGES, AI_DLC_STAGES);
-    const added = this.addNewStages(FIRST_STAGES, AI_DLC_STAGES);
-    const idOf = this.stageIdsByKey();
-    for (const stage of this.stages()) {
-      const defaults = resolveRoutes(AI_DLC_ROUTES, stage.name, idOf);
-      if (added.has(stage.id) || untouchedRoutes.has(stage.id)) {
-        for (const route of stage.routes) this.deleteRoute(route.id);
-        for (const route of defaults)
-          this.insertRoute(stage.id, route.name, route.toStageId);
-        continue;
-      }
-      // An edited Stage keeps its routes, and gains the default ones to the new Stages.
-      const names = new Set(stage.routes.map((r) => r.name.toLowerCase()));
-      for (const route of defaults) {
-        if (route.toStageId === null || !added.has(route.toStageId)) continue;
-        if (names.has(route.name.toLowerCase())) continue;
-        this.insertRoute(stage.id, route.name, route.toStageId);
-      }
-    }
-  }
-
-  /** The Stages whose routes are still exactly their first defaults, by name and target. */
-  private stagesWithFirstRoutes(): Set<string> {
-    const stages = this.stages();
-    const keyOf = new Map(stages.map((s) => [s.id, stageKey(s.name)]));
-    const sameRoute = (route: Route, first: RouteDefinition) =>
-      route.name === first.name &&
-      (route.toStageId === null
-        ? first.to === null
-        : first.to !== null && keyOf.get(route.toStageId) === stageKey(first.to));
-    return new Set(
-      stages
-        .filter((stage) => {
-          const first = byStageKey(FIRST_ROUTES).get(stageKey(stage.name));
-          return (
-            first !== undefined &&
-            first.length === stage.routes.length &&
-            stage.routes.every((route, i) =>
-              sameRoute(route, first[i] as RouteDefinition),
-            )
-          );
-        })
-        .map((s) => s.id),
-    );
-  }
-
-  /** A Stage that `previous` defined takes `next`'s value for each of its Prompt, policy and
-   * Launch options that is still as `previous` had it. */
-  private upgradeStages(
-    previous: readonly StageDefinition[],
-    upgraded: readonly StageDefinition[],
-  ): void {
-    const before = new Map(previous.map((s) => [stageKey(s.name), s]));
-    const after = new Map(upgraded.map((s) => [stageKey(s.name), s]));
-    for (const stage of this.stages()) {
-      const was = before.get(stageKey(stage.name));
-      const now = after.get(stageKey(stage.name));
-      if (!was || !now) continue;
-      this.updateStage(stage.id, {
-        prompt: stage.prompt === was.prompt ? now.prompt : stage.prompt,
-        policy: stage.policy === was.policy ? now.policy : stage.policy,
-        launch: sameLaunchOptions(stage.launch, was.launch) ? now.launch : stage.launch,
-      });
-    }
-  }
-
-  /**
-   * Adds the Stages `upgraded` defines and `previous` didn't, each after the Stage before it
-   * in `upgraded`, unless a Stage already has the name. A Stage of `previous` the Owner
-   * removed or renamed doesn't come back. Returns the added Stages' ids.
-   */
-  private addNewStages(
-    previous: readonly StageDefinition[],
-    upgraded: readonly StageDefinition[],
-  ): Set<string> {
-    const previousNames = new Set(previous.map((s) => stageKey(s.name)));
-    const order = this.stages().map((s) => ({ id: s.id, key: stageKey(s.name) }));
-    const added = new Set<string>();
-    upgraded.forEach((definition, index) => {
-      const key = stageKey(definition.name);
-      if (previousNames.has(key) || order.some((s) => s.key === key)) return;
-      const id = this.insertStage(definition);
-      added.add(id);
-      const before = upgraded
-        .slice(0, index)
-        .reverse()
-        .map((s) => order.findIndex((o) => o.key === stageKey(s.name)))
-        .find((at) => at >= 0);
-      order.splice(before === undefined ? order.length : before + 1, 0, { id, key });
-    });
-    const place = this.db.prepare("UPDATE stages SET position = ? WHERE id = ?");
-    order.forEach(({ id }, position) => {
-      place.run(position, id);
-    });
-    return added;
-  }
-
-  /**
-   * Brings the Pipeline onto Matt Pocock's flows (#99), keeping the Owner's work as the
-   * AI-DLC upgrade did: the new Stages come with their routes, an unedited Wayfind Prompt
-   * resolves one ticket, Grill's map route goes to Chart where it still goes to Wayfind, the
-   * Flows are drawn through the Stages that exist, and each Idea joins a Flow by its Stage.
-   */
-  private upgradeToFlows(): void {
-    this.upgradeStages(AI_DLC_STAGES, MATT_FLOWS_STAGES);
-    const added = this.addNewStages(AI_DLC_STAGES, MATT_FLOWS_STAGES);
-    const idOf = this.stageIdsByKey();
-    this.insertDefaultRoutes(MATT_FLOWS_ROUTES, added, idOf);
-    const [grill, chart, wayfind] = ["Grill", "Chart", "Wayfind"].map((name) =>
-      idOf.get(stageKey(name)),
-    );
-    if (grill !== undefined && chart !== undefined && wayfind !== undefined) {
-      this.db
-        .prepare(
-          "UPDATE routes SET to_stage_id = ? WHERE stage_id = ? AND name = ? AND to_stage_id = ?",
-        )
-        .run(chart, grill, "Too big: chart a map", wayfind);
-    }
-    this.insertDefaultFlows(MATT_FLOWS, idOf);
-    this.placeIdeasOnFlows();
-  }
-
-  /** Gives each of the `added` Stages its routes from `defaults`. */
-  private insertDefaultRoutes(
-    defaults: ReadonlyMap<string, readonly RouteDefinition[]>,
-    added: ReadonlySet<string>,
-    idOf: ReadonlyMap<string, string>,
-  ): void {
-    for (const stage of this.stages()) {
-      if (!added.has(stage.id)) continue;
-      for (const route of resolveRoutes(defaults, stage.name, idOf))
-        this.insertRoute(stage.id, route.name, route.toStageId);
-    }
-  }
-
-  /**
-   * Adds Implement for work with no tickets (#100), keeping the Owner's work as the Flows
-   * upgrade did: Implement comes after Build with its route; small work's routes go to it
-   * where they still go to Build by their default names, and Review gains a way back to it
-   * where its "Changes requested" still goes to Build; Small is drawn after Grill, Triage's
-   * line runs through Implement, and an Idea left at a Stage its line no longer reaches joins
-   * the first line that does.
-   */
-  private upgradeToImplement(): void {
-    this.upgradeStages(MATT_FLOWS_STAGES, DEFAULT_STAGES);
-    const added = this.addNewStages(MATT_FLOWS_STAGES, DEFAULT_STAGES);
-    const idOf = this.stageIdsByKey();
-    this.insertDefaultRoutes(DEFAULT_ROUTES, added, idOf);
-    const build = idOf.get(stageKey("Build"));
-    const implement = idOf.get(stageKey("Implement"));
-    if (build !== undefined && implement !== undefined)
-      this.sendSmallWorkToImplement(build, implement, idOf);
-    this.redrawFlows(idOf);
-    this.moveIdeasOffLinesThatMissThem();
-  }
-
-  /** Gives each Stage the Return Prompt its default has (#101); the field is new, so none is the Owner's. */
-  private upgradeToReturnPrompts(): void {
-    const idOf = this.stageIdsByKey();
-    for (const definition of DEFAULT_STAGES) {
-      const id = idOf.get(stageKey(definition.name));
-      if (id !== undefined && definition.returnPrompt)
-        this.updateStage(id, { returnPrompt: definition.returnPrompt });
-    }
-  }
-
-  /**
-   * Points #99's small-work Routes and Review's "Changes requested" at Implement, where they
-   * still go to Build as #99 drew them; a Route the Owner changed stays theirs.
-   */
-  private sendSmallWorkToImplement(
-    build: string,
-    implement: string,
-    idOf: ReadonlyMap<string, string>,
-  ): void {
-    const pointAtImplement = this.db.prepare(
-      "UPDATE routes SET to_stage_id = ? WHERE stage_id = ? AND name = ? AND to_stage_id = ?",
-    );
-    for (const { stage, name } of SMALL_WORK_ROUTES) {
-      const from = idOf.get(stageKey(stage));
-      if (from !== undefined) pointAtImplement.run(implement, from, name, build);
-    }
-    const review = idOf.get(stageKey("Review"));
-    const changesRequested = this.stages()
-      .find((stage) => stage.id === review)
-      ?.routes.filter((route) => route.name === "Changes requested");
-    if (
-      review !== undefined &&
-      changesRequested?.some((route) => route.toStageId === build) &&
-      !changesRequested.some((route) => route.toStageId === implement)
-    )
-      this.insertRoute(review, "Changes requested", implement);
-  }
-
-  /**
-   * Draws #100's Flows over #99's: the Flows #99 drew take today's Stages, and today's new
-   * Flows are added in their places. Flows can't be edited yet, so nothing of the Owner's is
-   * lost.
-   */
-  private redrawFlows(idOf: ReadonlyMap<string, string>): void {
-    const existing = new Map(this.flows().map((flow) => [flow.name, flow.id]));
-    const placeFlow = this.db.prepare("UPDATE flows SET position = ? WHERE id = ?");
-    const clearStages = this.db.prepare("DELETE FROM flow_stages WHERE flow_id = ?");
-    DEFAULT_FLOWS.forEach((flow, position) => {
-      const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
-      const id = existing.get(flow.name);
-      if (id === undefined) {
-        if (stageIds.length > 0) this.insertFlow(flow, stageIds, position);
-        return;
-      }
-      placeFlow.run(position, id);
-      clearStages.run(id);
-      this.insertFlowStages(id, stageIds);
-    });
-  }
-
-  /** Ideas on a line that no longer reaches their Stage, or Done Stage, join the first that does. */
-  private moveIdeasOffLinesThatMissThem(): void {
-    const stagesOnFlow = new Map(
-      this.flows().map((flow) => [flow.id, new Set(flow.stageIds)]),
-    );
-    const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
-    const ideas = this.db
-      .prepare(
-        "SELECT id, stage_id AS stageId, done_at AS doneAt, flow_id AS flowId FROM ideas WHERE flow_id IS NOT NULL",
-      )
-      .all() as Array<PlacedIdea & { flowId: string }>;
-    for (const idea of ideas) {
-      const stageId = this.stageToPlaceBy(idea);
-      if (stageId === null || stagesOnFlow.get(idea.flowId)?.has(stageId)) continue;
-      place.run(this.flowFor(stageId, null), idea.id);
-    }
-  }
-
-  /** Writes `flows` through the Stages that exist; a Flow with none is left out. */
-  private insertDefaultFlows(
-    flows: readonly FlowDefinition[],
-    idOf: ReadonlyMap<string, string>,
-  ): void {
-    let position = 0;
-    for (const flow of flows) {
-      const stageIds = flow.stages.flatMap((name) => idOf.get(stageKey(name)) ?? []);
-      if (stageIds.length > 0) this.insertFlow(flow, stageIds, position++);
-    }
   }
 
   private insertFlow(
@@ -884,8 +583,10 @@ export class Store {
   ): void {
     const id = randomUUID();
     this.db
-      .prepare("INSERT INTO flows (id, name, color, position) VALUES (?, ?, ?, ?)")
-      .run(id, flow.name, flow.color, position);
+      .prepare(
+        "INSERT INTO flows (id, name, color, description, position) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(id, flow.name, flow.color, flow.description, position);
     this.insertFlowStages(id, stageIds);
   }
 
@@ -896,34 +597,6 @@ export class Store {
     stageIds.forEach((stageId, at) => {
       insert.run(flowId, stageId, at);
     });
-  }
-
-  /** Puts each Idea on the first Flow with its Stage, a Done one by the Stage it left. */
-  private placeIdeasOnFlows(): void {
-    const place = this.db.prepare("UPDATE ideas SET flow_id = ? WHERE id = ?");
-    // The columns as they were at this migration, not today's IDEA_COLUMNS, which later
-    // migrations add to.
-    const ideas = this.db
-      .prepare(
-        "SELECT id, stage_id AS stageId, done_at AS doneAt FROM ideas ORDER BY position",
-      )
-      .all() as PlacedIdea[];
-    for (const idea of ideas) {
-      const stageId = this.stageToPlaceBy(idea);
-      place.run(stageId === null ? null : this.flowFor(stageId, null), idea.id);
-    }
-  }
-
-  /** The Stage that decides an Idea's Flow: its own, or for a Done Idea the one it left. */
-  private stageToPlaceBy(idea: PlacedIdea): string | null {
-    if (idea.stageId !== null) return idea.stageId;
-    if (idea.doneAt === null) return null;
-    const last = this.db
-      .prepare(
-        "SELECT from_stage_id AS stage FROM moves WHERE idea_id = ? AND to_done = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
-      )
-      .get(idea.id) as { stage: string | null } | undefined;
-    return last?.stage ?? null;
   }
 
   /** Writes a route at the end of its Stage's routes. No checks. */

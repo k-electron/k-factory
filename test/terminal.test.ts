@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
 import { TmuxDriver } from "../src/server/tmux.ts";
@@ -40,7 +41,7 @@ function connect(
   headers: Record<string, string>,
   size = { cols: 100, rows: 30 },
 ) {
-  const url = `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=${size.cols}&rows=${size.rows}`;
+  const url = `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=${size.cols}&rows=${size.rows}&client=${randomUUID()}`;
   return new WebSocket(url, { headers });
 }
 
@@ -324,6 +325,22 @@ test("a terminal upgrade from another site, or with no Origin, is refused", asyn
     await refusal(connect(sessionId, { ...login, origin: "https://evil.example" })),
   ).toBe(403);
   expect(await refusal(connect(sessionId, login))).toBe(403);
+});
+
+test("a terminal upgrade that names no terminal on a page is turned away (ticket 744)", async () => {
+  const sessionId = await openSession();
+  const socket = new WebSocket(
+    `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30`,
+    { headers: { "tailscale-user-login": LOGIN, origin: h.base } },
+  );
+  const outcome = await new Promise((resolve) => {
+    socket.once("open", () => {
+      socket.close();
+      resolve("opened");
+    });
+    socket.once("error", () => resolve("turned away"));
+  });
+  expect(outcome).toBe("turned away");
 });
 
 test("an exited Session whose tmux session goes as its terminal opens says it ended, and the server stays up (issue 570)", async () => {

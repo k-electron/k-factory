@@ -1,7 +1,7 @@
 /** Runs the server for the instance the environment names (`config.ts`). */
 import { loadConfig } from "./config.ts";
 import { startServer } from "./server.ts";
-import { NewerDatabase } from "./store.ts";
+import { RefusedDatabase } from "./store.ts";
 import { launchdUpdater } from "./updater.ts";
 
 const config = loadConfig();
@@ -15,7 +15,7 @@ const updater =
   process.env.K_FACTORY_INSTANCE === "installed" ? launchdUpdater() : undefined;
 const server = await startServer(config, { updater }).catch((error: unknown) => {
   // Said in one line, for server.log: the Owner fixes this by hand (docs/setup.md, Updates).
-  if (!(error instanceof NewerDatabase)) throw error;
+  if (!(error instanceof RefusedDatabase)) throw error;
   console.error(`k-factory: ${error.message}`);
   process.exit(1);
 });
