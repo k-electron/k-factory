@@ -1,8 +1,9 @@
 /** The agent's latest reply, as the Idea sheet's Session row shows it (ticket 454, ticket 179). */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Session } from "../../src/shared/api.ts";
 import type { TranscriptPage } from "../../src/shared/transcript.ts";
 import { api } from "./api";
+import { useRead } from "./hooks";
 
 /** What the row's reply slot says: the reply, that there is none yet, or why it can't be read. */
 type LatestReply =
@@ -40,18 +41,13 @@ export function useLatestReply(session: Session): LatestReply {
     session.finished,
     session.context,
   ]);
-  useEffect(() => {
-    // `changed` only says when to read again; the read needs nothing from it.
-    void changed;
-    let current = true;
-    api.transcript(session.id).then(
-      (page) => current && setReply(latestReplyOf(page)),
-      // A failed read keeps a reply the row showed; it is read again on the next change.
-      () => current && setReply((shown) => (shown.kind === "reply" ? shown : UNREADABLE)),
-    );
-    return () => {
-      current = false;
-    };
-  }, [session.id, changed]);
+  // `changed` only says when to read again; the read needs nothing from it.
+  useRead(
+    () => api.transcript(session.id),
+    (page) => setReply(latestReplyOf(page)),
+    // A failed read keeps a reply the row showed; it is read again on the next change.
+    () => setReply((shown) => (shown.kind === "reply" ? shown : UNREADABLE)),
+    [session.id, changed],
+  );
   return reply;
 }

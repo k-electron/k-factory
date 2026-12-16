@@ -1,11 +1,12 @@
 import { RotateCcw, SquareTerminal } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { RecoveredConversation } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { conversationEndLabel } from "../ending";
+import { useRead } from "../hooks";
 import { FROM_RECOVER } from "../ideaSheetPlace";
 import { closeTo, navigate } from "../route";
 import { openWithPromptTyped } from "../sessionView";
@@ -116,20 +117,15 @@ function useAbout(
   conversationId: string,
 ): RecoveredConversation | null | undefined {
   const [about, setAbout] = useState<RecoveredConversation | null>();
-  useEffect(() => {
-    let current = true;
-    api.recover(ideaId).then(
-      (view) =>
-        current &&
-        setAbout(
-          view.conversations.find((c) => c.conversationId === conversationId) ?? null,
-        ),
-      // The subtitle names the Idea alone, and Carry on stays offered.
-      () => current && setAbout(null),
-    );
-    return () => {
-      current = false;
-    };
-  }, [ideaId, conversationId]);
+  useRead(
+    () => api.recover(ideaId),
+    (view) =>
+      setAbout(
+        view.conversations.find((c) => c.conversationId === conversationId) ?? null,
+      ),
+    // The subtitle names the Idea alone, and Carry on stays offered.
+    () => setAbout(null),
+    [ideaId, conversationId],
+  );
   return about;
 }

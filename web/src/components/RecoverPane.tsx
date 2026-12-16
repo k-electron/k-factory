@@ -1,5 +1,5 @@
 import { ArrowLeft, BookOpen, CircleAlert, GitBranch } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import { useAction } from "../action";
 import { timeWords } from "../ago";
 import { api, type Idea } from "../api";
 import { conversationEndLabel } from "../ending";
-import { useSpinnerDue } from "../hooks";
+import { useRead, useSpinnerDue } from "../hooks";
 import { FROM_RECOVER } from "../ideaSheetPlace";
 import { followLink, type Route, routePath } from "../route";
 import {
@@ -83,16 +83,12 @@ export function RecoverPane({
 function RecoverRead({ idea, onRetry }: { idea: Idea; onRetry: () => void }) {
   const ideaId = idea.id;
   const [read, setRead] = useState<RecoverView | "failed" | undefined>();
-  useEffect(() => {
-    let current = true;
-    api
-      .recover(ideaId)
-      .then((found) => current && setRead(found))
-      .catch(() => current && setRead("failed"));
-    return () => {
-      current = false;
-    };
-  }, [ideaId]);
+  useRead(
+    () => api.recover(ideaId),
+    setRead,
+    () => setRead("failed"),
+    [ideaId],
+  );
 
   if (read === undefined) return <Reading />;
   if (read === "failed") {
