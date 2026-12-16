@@ -69,22 +69,24 @@ describe("pnpm pr:gate's verdict on a PR's head commit (ticket 313)", () => {
     expect(verdict.lines[1]).toMatch(/^OSV-Scanner: failure \(/);
   });
 
-  test("a CI run cancelled only by a non-blocking iPhone shard, its check a success, passes and names the shard (ticket 603)", () => {
+  test("a CI run with an iPhone shard cancelled or failed fails, now the iPhone run gates (issue 565)", () => {
     const ci = run("ci.yml", "cancelled");
     const jobs = (each: WorkflowRun) =>
       each.id === ci.id
         ? [
             { name: "e2e (1/4)", conclusion: "success" },
-            { name: "iphone (3/4)", conclusion: "cancelled" },
+            {
+              name: "iphone (3/4)",
+              conclusion: "cancelled",
+              runner_name: "GitHub Actions 7",
+            },
             { name: "iphone (4/4)", conclusion: "failure" },
             { name: "check", conclusion: "success" },
           ]
         : [];
     const verdict = gateVerdict([ci, run("osv-scanner.yml", "success")], HEAD, jobs);
-    expect(verdict.state).toBe("pass");
-    expect(verdict.lines[0]).toBe(
-      `CI: success but for the non-blocking iphone (3/4) cancelled, iphone (4/4) failure (${ci.html_url})`,
-    );
+    expect(verdict.state).toBe("fail");
+    expect(verdict.lines[0]).toBe(`CI: cancelled (${ci.html_url})`);
   });
 
   test("a CI run cancelled with a blocking job cancelled, or with its check not a success, still fails (ticket 603)", () => {
@@ -234,21 +236,6 @@ describe("pnpm pr:gate waits for the verdict on the PR's head commit (ticket 313
       code: 1,
       message: "CI did not succeed (timed_out); OSV-Scanner did not succeed (cancelled)",
     });
-  });
-
-  test("a CI run cancelled only by an iPhone shard exits 0, asking GitHub for its jobs (ticket 603)", async () => {
-    const ci = run("ci.yml", "cancelled");
-    const github = fakeGitHub({
-      runs: () => [ci, run("osv-scanner.yml", "success")],
-      jobs: (runId) =>
-        runId === ci.id
-          ? [
-              { name: "iphone (3/4)", conclusion: "cancelled" },
-              { name: "check", conclusion: "success" },
-            ]
-          : [],
-    });
-    expect(await waitForGate(601, github)).toEqual({ code: 0 });
   });
 
   test("a workflow with no run after 2 minutes ends the wait with exit 2, though the other still runs", async () => {

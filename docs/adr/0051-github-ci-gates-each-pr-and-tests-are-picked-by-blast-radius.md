@@ -19,10 +19,10 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   too. The repo is public, so the runners cost nothing. `pnpm pr:gate <PR>` waits for that
   verdict and exits 0 only on a pass, so agents gate a merge with a script in the repo (ticket
   313); it starts and posts nothing, since the runs already show on the PR. A CI run that ends
-  in anything but success passes the gate only when its `check` job passed and every job that
-  missed is a non-blocking iPhone shard (ticket 603).
+  in anything but success fails the gate (the ticket 603 pass for a missed iPhone shard went
+  with issue 565).
 - **Local checks stay before every push, lighter.** The pre-push hook runs `pnpm check:changed
-  --head <commit>` for each pushed commit (ticket 312): the blast-radius plan below for what the
+--head <commit>` for each pushed commit (ticket 312): the blast-radius plan below for what the
   commit changes since its merge base with `origin/main` (a stale `origin/main` only widens it;
   none at all runs everything). Locally that is lint always (it takes a second), typecheck with
   any code, the unit tests the plan picks, and only the browser specs the change touched: every
@@ -66,6 +66,7 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
   Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
   missed. Playwright's browser is cached on the lockfile.
+
 - **The phone specs run in WebKit on an iPhone too** (ticket 391, grill
   `docs/grills/2026-12-13-iphone-webkit.md`), in an `iphone` job of their own beside the e2e
   shards, which keep Chromium on the Pixel 7 and desktop. The plan picks its specs as it does the
@@ -76,10 +77,9 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   break from app code is so caught by `main`'s run at worst, one merge late, rather than doubling
   the browser time of nearly every PR. A test WebKit can't run passes `chromiumOnly(why)`
   (`e2e/engines.ts`) and the `iphone` project leaves it out. The `iphone` job installs the
-  browsers as the e2e job does, past a third-party apt source that is down (#489). Since
-  Dec 13 it reports but doesn't gate (the Owner: the iPhone checks should report without blocking): the job has
-  `continue-on-error`, and `check` prints its result, warns when it failed and leaves it out of
-  the verdict, while WebKit on GitHub's runner is flaky. Issue 565 makes it blocking again.
+  browsers as the e2e job does, past a third-party apt source that is down (#489). From
+  Dec 13 it reported but didn't gate (the Owner: the iPhone checks should report without blocking) while WebKit on
+  GitHub's runner was flaky; once its flakes were fixed, issue 565 made it gate again.
 - **The Host's own steps run on a macOS runner** (ticket 389; superseded by ADR 0065 on Dec 15:
   every job now runs on Linux, the Workspace check moved there, and install, update, rollback
   and uninstall are checked on the Owner's Mac, not in CI) (grill

@@ -11,7 +11,8 @@
 # test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
 # everything. `e2e` drives Chromium on a Pixel 7 and on desktop; `iphone` runs the phone specs
 # and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request only those the
-# change can affect, and the walks with any app change; it reports but doesn't gate (issue 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
+# change can affect, and the walks with any app change; it gates a merge as `e2e` does (issue
+# 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
 # workflow changes, and every run on main runs it. `host` starts the Host's server from the
@@ -19,7 +20,7 @@
 # stand-in for Claude Code; the plan picks it when a change can move that, and every run on main
 # runs it. Install, update, rollback and uninstall go through launchd on the Owner's Mac, which no
 # runner here has: `k-factory status` checks them there (docs/setup.md). `check` passes when the
-# plan ran and no other job but `iphone` failed.
+# plan ran and no other job failed.
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -149,14 +150,12 @@ jobs:
   # The phone specs and Storyboard walks in WebKit on an iPhone 14 (ticket 391), the engine of
   # the Owner's phone. On a pull request the plan picks them by blast radius: the phone specs
   # the change touches, every one when WebKit's own setup changes, the walks for app code and
-  # other infrastructure; every run on main runs them all. It reports but doesn't gate: the
-  # Owner, Dec 13, the iPhone checks should report without blocking, while WebKit on the runner is flaky. Its failure
-  # fails neither the run nor `check`; issue 565 makes it blocking again.
+  # other infrastructure; every run on main runs them all. It gates a merge as `e2e` does
+  # (issue 565).
   iphone:
     name: iphone (${{ matrix.shard }})
     needs: plan
     if: needs.plan.outputs.iphone == 'true'
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -271,18 +270,13 @@ jobs:
       - run: scripts/ci-no-runner.sh
         env:
           GH_TOKEN: ${{ github.token }}
-      # A job the plan skipped passes; the plan itself must have run. The iPhone's result is
-      # shown, and warned about when it failed, but not counted (issue 565).
+      # A job the plan skipped passes; the plan itself must have run. The iPhone's result counts
+      # again (issue 565).
       - env:
           PLAN: ${{ needs.plan.result }}
-          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.claude-code.result }} ${{ needs.host.result }} ${{ needs.retros.result }}
-          IPHONE: ${{ needs.iphone.result }}
+          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.iphone.result }} ${{ needs.claude-code.result }} ${{ needs.host.result }} ${{ needs.retros.result }}
         run: |
-          echo "plan: $PLAN; static, unit, e2e, claude-code, host and retros: $BLOCKING"
-          echo "iphone (not blocking): $IPHONE"
-          if [ "$IPHONE" != success ] && [ "$IPHONE" != skipped ]; then
-            echo "::warning title=iPhone run::The iPhone (WebKit) run ended in $IPHONE; it doesn't gate the merge (issue 565)"
-          fi
+          echo "plan: $PLAN; static, unit, e2e, iphone, claude-code, host and retros: $BLOCKING"
           [ "$PLAN" = success ] || exit 1
           for result in $BLOCKING; do
             [ "$result" = success ] || [ "$result" = skipped ] || exit 1
