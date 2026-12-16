@@ -133,35 +133,40 @@ const header = (sheet: Locator) => sheet.locator('[data-slot="sheet-header"]');
  * alpha shows over the sheet, both as the screen draws them.
  */
 async function washAgainst(page: Page, sheet: Locator, hue: string) {
-  const top = await header(sheet).boundingBox();
-  if (!top) throw new Error("the sheet has no header");
   await sheet.evaluate((el, hue) => {
     const probe = document.createElement("div");
     probe.id = "wash-probe";
-    // The wash over the header's own ground, a band (ticket 351).
+    // The wash over the header's own ground, a band (ticket 351). At the sheet's top right, by
+    // the header, where the screen always shows it: at the sheet's foot it could sit below the
+    // iPhone's screen (issue 762).
     const wash = `color-mix(in oklch, ${hue} calc(var(--decor-wash-alpha) * 100%), transparent)`;
-    probe.style.cssText = `position:absolute;left:0;bottom:0;width:8px;height:8px;background:linear-gradient(${wash}, ${wash}), var(--shade-band)`;
+    probe.style.cssText = `position:absolute;right:0;top:0;width:8px;height:8px;background:linear-gradient(${wash}, ${wash}), var(--shade-band)`;
     el.append(probe);
   }, hue);
-  const probe = await page.locator("#wash-probe").boundingBox();
-  if (!probe) throw new Error("no probe");
-  const pixel = async (x: number, y: number) => {
-    const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
-    return page.evaluate(async (data) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 1;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("no 2d canvas");
-      context.drawImage(image, 0, 0);
-      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-    }, png.toString("base64"));
+  // One pixel of an element's own screenshot, which waits for the element to stand still, so its
+  // box and the shot can't disagree (issue 503).
+  const pixel = async (of: Locator, x: number, y: number) => {
+    const png = await of.screenshot({ scale: "css" });
+    return page.evaluate(
+      async ({ data, x, y }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("no 2d canvas");
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(x, y, 1, 1).data.slice(0, 3)];
+      },
+      { data: png.toString("base64"), x, y },
+    );
   };
-  const shown = await pixel(top.x + 12, top.y + 1);
-  const expected = await pixel(probe.x + 4, probe.y + 4);
-  await page.locator("#wash-probe").evaluate((el) => el.remove());
+  const probe = page.locator("#wash-probe");
+  const shown = await pixel(header(sheet), 12, 1);
+  const expected = await pixel(probe, 4, 4);
+  await probe.evaluate((el) => el.remove());
   return { shown, expected };
 }
 

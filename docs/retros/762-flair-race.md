@@ -17,7 +17,13 @@
   wasn't: #758's iPhone failure was `design-sections-phone`, since replaced by #759, and the
   top-edge check already starts its sampler before the tap. Only line 214 needed the fix.
 
-**What review found:** the whole flair spec passed three times over on the phone project; lint
+- Its first iPhone run failed another check in the same spec, the header's wash colour, with
+  "Clipped area is either empty or outside the resulting image": the comparison swatch sat at the
+  sheet's foot, which can lie below the iPhone's screen, and the shot was clipped from boxes read
+  earlier. The swatch now sits at the sheet's top right, and both pixels come from the elements'
+  own screenshots, as issue 503 did for the contrast checks.
+
+**What review found:** the whole flair spec passed three times over on the phone project, and twice more after the swatch moved; lint
 and typecheck pass.
 
 **Findings that affect real use:** none; the app is unchanged.
