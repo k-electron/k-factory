@@ -67,6 +67,8 @@ To send the Prompt alone, switch to the Terminal view and press Enter there.
 <img alt="A Session's Terminal view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent, and the row of extra keys at the bottom" src="../screenshots/terminal-light.png" width="300">
 
 The Terminal view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
+A web address in it, such as a pull request's, opens in a new tab when you tap it (one on
+the Host's own machine, in the Preview), and the keyboard stays down; on a desktop, Cmd-click it (Ctrl-click off a Mac).
 
 - With the keyboard down, a row of extra keys gives what a phone keyboard lacks: Esc, Tab,
   ⇧Tab, ^C, the arrows and ↵ (Enter).

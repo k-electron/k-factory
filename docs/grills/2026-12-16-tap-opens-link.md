@@ -29,3 +29,16 @@ are marked **(call)**.
    a Mac) opens the link instead, and a plain click stays tmux's.
 6. **Which addresses?** Only `http:` and `https:`. Anything else stays plain text.
 7. **Docs?** One sentence in the guide's Terminal view section: a tap on a web address opens it.
+
+## The Owner's side
+
+The work serves Intent 2, Watch a Session: a branch on its Terminal view step, recorded in
+Storyboard 2's branches. It adds no control: the link is already on screen.
+
+- **Job:** open what Claude Code points at, usually a pull request or a dev server it started.
+- **Frequency:** several times a day, at the end of most Build Stages.
+- **Context:** a phone, one hand, mid-Session, often with the keyboard down.
+- **Cost of a mistake:** low. A tap meant as a scroll opens a tab, which the Owner closes; a link
+  opens nothing in the Session, so nothing undoes. The Host's loopback goes through the Preview,
+  as the Reading view's links do, since the phone's own has nothing on it.
+- **The set:** one action, open, on one link. It does not grow.
