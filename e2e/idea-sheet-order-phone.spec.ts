@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { addPull } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openIdeaSheet } from "./sheet.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
@@ -37,22 +37,13 @@ async function charting(): Promise<string> {
   return ws;
 }
 
-async function openSheet(page: Page, ws: string): Promise<Locator> {
-  await page.goto(`${h.base}/w/${ws}`);
-  await page.getByRole("button", { name: "Onboarding tour", exact: true }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: "Onboarding tour" })).toBeVisible();
-  await untilSheetRests(page);
-  return sheet;
-}
-
 const top = async (each: Locator) => (await each.boundingBox())?.y ?? Number.NaN;
 
 test("at Chart with no PR, Add decision and the first Route show in an iPhone's first screen", async ({
   page,
 }) => {
   await page.setViewportSize(IPHONE);
-  const sheet = await openSheet(page, await charting());
+  const sheet = await openIdeaSheet(page, h, await charting(), "Onboarding tour");
 
   const addDecision = sheet.getByRole("button", { name: "Add decision" });
   const firstRoute = sheet.getByRole("button", { name: "Move to Wayfind" });
@@ -79,7 +70,7 @@ test("once a PR closes the Issue, On GitHub leads again, above the Routes", asyn
     body: "Closes #41",
   });
   await h.api("POST", `/api/workspaces/${ws}/sync`);
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Onboarding tour");
 
   const github = sheet.getByRole("region", { name: "On GitHub" });
   await expect(github.getByRole("link", { name: /^PR #\d+, open/ })).toBeVisible();
@@ -99,7 +90,7 @@ test("an Idea with no Issue keeps On GitHub above the Routes, where its row says
     title: "Onboarding tour",
   });
   await world.move(body.id, "Grill", "Grill");
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Onboarding tour");
 
   const github = sheet.getByRole("region", { name: "On GitHub" });
   await expect(github).toContainText("No Issue was opened");

@@ -1,4 +1,6 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { Workspace } from "../src/shared/api.ts";
+import type { Harness } from "../test/harness.ts";
 
 /**
  * Waits until the open sheet's entrance has run: it has slid up and its sections have risen in,
@@ -23,4 +25,52 @@ export async function untilSheetRests(page: Page): Promise<void> {
         .map((each) => each.finished.catch(() => undefined)),
     ),
   );
+}
+
+/** Adds a Workspace over `folder`, the harness's project folder unless named, and returns it. */
+export async function seedWorkspace(h: Harness, folder = h.project): Promise<Workspace> {
+  return (await h.api<Workspace>("POST", "/api/workspaces", { folder })).body;
+}
+
+/**
+ * Adds an Idea titled `title` to the Workspace `workspaceId`, or to a new Workspace over the
+ * project folder when none is named. With `at`, the Idea then moves to the Stage of that name,
+ * which opens its Session where the Stage has one; without, it waits in the Idea queue.
+ */
+export async function seedIdea(
+  h: Harness,
+  {
+    title = "Dark mode",
+    at,
+    workspaceId,
+  }: { title?: string; at?: string; workspaceId?: string } = {},
+): Promise<{ workspaceId: string; ideaId: string }> {
+  const ws = workspaceId ?? (await seedWorkspace(h)).id;
+  const idea = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
+    title,
+  });
+  if (at) {
+    const stage = (await h.state()).stages.find((each) => each.name === at);
+    await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
+  }
+  return { workspaceId: ws, ideaId: idea.body.id };
+}
+
+/**
+ * Opens the board of Workspace `workspaceId`, taps the Idea titled `title` and returns its sheet
+ * once the sheet shows the Idea's heading and has come to rest. A spec that measures the sheet's
+ * entrance, or what moves in it as it opens, opens it itself instead, since this waits that out.
+ */
+export async function openIdeaSheet(
+  page: Page,
+  h: Harness,
+  workspaceId: string,
+  title: string,
+): Promise<Locator> {
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: title, exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: title })).toBeVisible();
+  await untilSheetRests(page);
+  return sheet;
 }

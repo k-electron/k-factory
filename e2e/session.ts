@@ -33,6 +33,36 @@ export async function untilGrillPromptShows(
 }
 
 /**
+ * Sends `line` to Session `sessionId`'s stand-in Claude Code and waits for its pane to show
+ * `seen`, which is the stand-in's reply to a plain line unless named.
+ */
+export async function sendAndWait(
+  h: Harness,
+  sessionId: string,
+  line: string,
+  seen = `got: ${line}`,
+): Promise<void> {
+  await h.send(sessionId, line);
+  await expect.poll(() => h.screen(sessionId)).toContain(seen);
+}
+
+/**
+ * Sends `line` to Session `sessionId`'s stand-in Claude Code and waits for the page's terminal to
+ * show its answer: its reply, or for a `/transcript` line, that it wrote the transcript.
+ */
+export async function sendAndSee(
+  page: Page,
+  h: Harness,
+  sessionId: string,
+  line: string,
+): Promise<void> {
+  await h.send(sessionId, line);
+  await expect(page.locator(".xterm-rows")).toContainText(
+    line.startsWith("/transcript") ? "wrote transcript" : `got: ${line}`,
+  );
+}
+
+/**
  * Sends `/work` to Session `sessionId`'s stand-in Claude Code, which takes the turn and keeps at
  * it, so the Session is Working (#354) until a line is sent or the Owner interrupts it.
  */

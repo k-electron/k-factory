@@ -26,8 +26,41 @@ const ideaShown = (ideaId: string) => {
 /** The title of a page that an Idea's Session opens on (`TopBar`'s `idea`). */
 const ideaLanding = (ideaId: string) => `[data-lands-idea="${CSS.escape(ideaId)}"]`;
 
-/** The page change running now, so one that ends after a newer one began leaves it be. */
-let running: ViewTransition | undefined;
+/**
+ * The View Transition running now for each mark on the page's root, so one that ends after a
+ * newer one of its kind began leaves the newer one's mark be.
+ */
+const running = new Map<string, ViewTransition>();
+
+/** Whether a change can run as a View Transition: the browser has them and the page shows. */
+function canTransition(): boolean {
+  return Boolean(document.startViewTransition) && document.visibilityState !== "hidden";
+}
+
+/**
+ * Runs `update` as one View Transition while `mark` is on the page's root, set to `value`, for
+ * `index.css` to draw it by. When it ends, `ended` runs, and the mark goes unless a newer change
+ * with the same mark has begun.
+ */
+function runTransition(
+  mark: string,
+  value: string,
+  update: () => void,
+  ended?: () => void,
+): void {
+  const root = document.documentElement;
+  root.setAttribute(mark, value);
+  const change = document.startViewTransition(update);
+  running.set(mark, change);
+  void change.finished
+    .catch(() => {})
+    .finally(() => {
+      ended?.();
+      if (running.get(mark) !== change) return;
+      running.delete(mark);
+      root.removeAttribute(mark);
+    });
+}
 
 /** The sheet's title of an Idea, where a Session's page goes back to (ticket 600). */
 const ideaSheetTitle = (ideaId: string) => `[data-idea-title="${CSS.escape(ideaId)}"]`;
@@ -40,17 +73,15 @@ const ideaSheetTitle = (ideaId: string) => `[data-idea-title="${CSS.escape(ideaI
  * nothing crosses the screen, so the name only fades with its page (rule 8).
  */
 export function changePage(apply: () => void, step: Step, idea?: string): void {
-  if (!document.startViewTransition || document.visibilityState === "hidden") {
+  if (!canTransition()) {
     apply();
     return;
   }
-  const root = document.documentElement;
-  root.setAttribute(MOVING, step);
   const landed = idea && !reducedMotion() ? lastShown(ideaLanding(idea)) : null;
   const from = landed ?? (idea && !reducedMotion() ? lastShown(ideaShown(idea)) : null);
   if (from) from.style.viewTransitionName = IDEA_NAME;
   let to: HTMLElement | null = null;
-  const change = document.startViewTransition(() => {
+  const update = () => {
     // The old page is captured by now; the chip may still be on the new one, as in the panel
     // beside a terminal, and a name is shared by one element only.
     if (from) from.style.viewTransitionName = "";
@@ -63,16 +94,10 @@ export function changePage(apply: () => void, step: Step, idea?: string): void {
         document.querySelector<HTMLElement>(ideaLanding(idea));
       if (to) to.style.viewTransitionName = IDEA_NAME;
     }
+  };
+  runTransition(MOVING, step, update, () => {
+    if (to) to.style.viewTransitionName = "";
   });
-  running = change;
-  void change.finished
-    .catch(() => {})
-    .finally(() => {
-      if (to) to.style.viewTransitionName = "";
-      if (running !== change) return;
-      running = undefined;
-      root.removeAttribute(MOVING);
-    });
 }
 
 /**
@@ -86,8 +111,9 @@ export function afterPageChange(then: () => void): () => void {
   const call = () => {
     if (!off) then();
   };
-  if (running)
-    void running.finished.catch(() => {}).finally(() => requestAnimationFrame(call));
+  const change = running.get(MOVING);
+  if (change)
+    void change.finished.catch(() => {}).finally(() => requestAnimationFrame(call));
   else requestAnimationFrame(call);
   return () => {
     off = true;
@@ -111,14 +137,11 @@ const FADING = "data-page-fade";
  * just changes.
  */
 export function crossFadePage(apply: () => void): void {
-  if (!document.startViewTransition || document.visibilityState === "hidden") {
+  if (!canTransition()) {
     apply();
     return;
   }
-  const root = document.documentElement;
-  root.setAttribute(FADING, "");
-  const fade = document.startViewTransition(() => flushSync(apply));
-  void fade.finished.catch(() => {}).finally(() => root.removeAttribute(FADING));
+  runTransition(FADING, "", () => flushSync(apply));
 }
 
 /** On the page's root while a view change inside a sheet runs, saying which way it goes. */
@@ -128,9 +151,6 @@ const SHEET_MOVING = "data-sheet-move";
 const SHEET_PANE = "sheet-pane";
 const SHEET_TITLE = "sheet-title";
 const SHEET_CLOSE = "sheet-close";
-
-/** The view change inside a sheet running now, so one that ends late leaves a newer one be. */
-let runningInSheet: ViewTransition | undefined;
 
 /**
  * Which view change inside a sheet named each element last. One that ends after a newer one
@@ -150,12 +170,10 @@ const namedBy = new WeakMap<HTMLElement, object>();
  */
 export function changeSheet(apply: () => void, step: Step): void {
   const body = lastShown('[data-slot="sheet-scroll"]');
-  if (!document.startViewTransition || document.visibilityState === "hidden" || !body) {
+  if (!canTransition() || !body) {
     apply();
     return;
   }
-  const root = document.documentElement;
-  root.setAttribute(SHEET_MOVING, step);
   const close = body.parentElement?.querySelector<HTMLElement>(":scope > button") ?? null;
   const named = new Set<HTMLElement>();
   const mine = {};
@@ -170,24 +188,18 @@ export function changeSheet(apply: () => void, step: Step): void {
   // Under reduced motion nothing crosses the screen, so the title fades with the content.
   const titled = reducedMotion() ? null : titleShown(body);
   name(titled, SHEET_TITLE);
-  const change = document.startViewTransition(() => {
+  const update = () => {
     // The old content is captured by now; its title leaves with it.
     if (titled) titled.style.viewTransitionName = "";
     flushSync(apply);
     body.scrollTop = 0;
     // The title is shared only where it showed on both sides.
     if (titled) name(titleShown(body), SHEET_TITLE);
+  };
+  runTransition(SHEET_MOVING, step, update, () => {
+    for (const element of named)
+      if (namedBy.get(element) === mine) element.style.viewTransitionName = "";
   });
-  runningInSheet = change;
-  void change.finished
-    .catch(() => {})
-    .finally(() => {
-      for (const element of named)
-        if (namedBy.get(element) === mine) element.style.viewTransitionName = "";
-      if (runningInSheet !== change) return;
-      runningInSheet = undefined;
-      root.removeAttribute(SHEET_MOVING);
-    });
 }
 
 /** The sheet's title, where the whole of it shows in the sheet's scrolling `body`. */

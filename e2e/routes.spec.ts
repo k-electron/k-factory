@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { answerFinish } from "./session.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { seedIdea, untilSheetRests } from "./sheet.ts";
 
 let h: Harness;
 
@@ -15,25 +15,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** A Workspace with "Dark mode" at `stageName`, or in the Idea queue when none is given. */
-async function workspaceWithIdea(stageName?: string) {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  if (stageName) {
-    const stage = (await h.state()).stages.find((s) => s.name === stageName);
-    await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
-  }
-  return ws.body.id;
-}
 
 /** Opens "Dark mode" at `place` and waits for its sheet to rest, so a Route tap lands (#425). */
 async function openIdea(page: Page, place: string) {
@@ -101,7 +82,7 @@ const moveTo = (page: Page) =>
 test("at Review the sheet offers Merged and Changes requested; Changes requested goes to Build and opens its Session", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Review");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Review");
   await expect(routeButtons(page)).toHaveText([
@@ -117,7 +98,7 @@ test("at Review the sheet offers Merged and Changes requested; Changes requested
 });
 
 test("Finish takes the Idea to Done", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Retro");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Retro");
   await routeButtons(page).filter({ hasText: "Finish" }).click();
@@ -133,7 +114,7 @@ test("Finish takes the Idea to Done", async ({ page }) => {
 test("Finish still asks when a busy runner draws the sheet's entrance late (#425)", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Retro");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   await lateFrameAtOpen(page);
   await openIdea(page, "Retro");
@@ -150,7 +131,7 @@ test("Finish still asks when a busy runner draws the sheet's entrance late (#425
 test("at Grill the sheet offers the next Stage and a detour, and the other detours lead Move to", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Grill");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   await expect(routeButtons(page)).toHaveText([
@@ -166,7 +147,7 @@ test("at Grill the sheet offers the next Stage and a detour, and the other detou
 test("small work goes to Implement on the Small line, and changes requested at its Review go back to Implement (#100)", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Grill");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   await moveTo(page).click();
@@ -191,7 +172,7 @@ test("small work goes to Implement on the Small line, and changes requested at i
 });
 
 test("from the Idea queue each Flow is offered, Grill first", async ({ page }) => {
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Idea queue");
   await expect(routeButtons(page).first()).toHaveText("Start Grill");

@@ -211,7 +211,7 @@ export class TmuxDriver {
   }
 
   /** The tmux target of Session `id`'s pane, where Claude Code runs. */
-  paneTarget(id: string): string {
+  protected paneTarget(id: string): string {
     return `${this.sessionTarget(id)}:`;
   }
 
@@ -234,7 +234,7 @@ export class TmuxDriver {
     return env;
   }
 
-  private async run(...commands: string[][]): Promise<string> {
+  protected async run(...commands: string[][]): Promise<string> {
     const args = ["-u", "-L", this.socket];
     commands.forEach((command, index) => {
       if (index > 0) args.push(";");
@@ -318,18 +318,11 @@ export class TmuxDriver {
   }
 
   /**
-   * The state of every Session tmux holds, by id: running while Claude Code runs, exited once
-   * it has ended and its pane stays. A Session tmux doesn't hold is stopped. Claude Code runs
-   * in a Session's first pane; any pane the Owner splits off beside it doesn't count.
-   */
-  async sessionStates(): Promise<Map<string, HeldSessionState>> {
-    return new Map([...(await this.held())].map(([id, { state }]) => [id, state]));
-  }
-
-  /**
-   * Every Session tmux holds, by id, with its state and what it needs from the Owner: Waiting
-   * while its pane is marked so, else a Bell while its session holds one. An Exited Session
-   * needs nothing: its Claude Code has ended.
+   * Every Session tmux holds, by id, with its state and what it needs from the Owner. It is
+   * running while Claude Code runs, and exited once it has ended and its pane stays; a Session
+   * tmux doesn't hold is stopped. Claude Code runs in a Session's first pane; any pane the Owner
+   * splits off beside it doesn't count. It needs Waiting while its pane is marked so, else a Bell
+   * while its session holds one. An Exited Session needs nothing: its Claude Code has ended.
    */
   async held(): Promise<Map<string, HeldSession>> {
     let out: string;
@@ -489,27 +482,6 @@ export class TmuxDriver {
     }
   }
 
-  async isRunning(id: string): Promise<boolean> {
-    return (await this.sessionStates()).get(id) === "running";
-  }
-
-  /** Whether tmux still holds the Session, running or Exited. */
-  async hasSession(id: string): Promise<boolean> {
-    return (await this.sessionStates()).has(id);
-  }
-
-  /** How many lines Session `id`'s pane is scrolled back into scrollback; 0 at the live screen. */
-  async scrollPosition(id: string): Promise<number> {
-    const out = await this.run([
-      "display-message",
-      "-p",
-      "-t",
-      this.paneTarget(id),
-      "#{scroll_position}",
-    ]);
-    return Number(out.trim() || 0);
-  }
-
   async capture(id: string): Promise<string> {
     const out = await this.run([
       "capture-pane",
@@ -607,15 +579,6 @@ export class TmuxDriver {
       // Already gone.
     }
     await this.release(id);
-  }
-
-  /** Ends the tmux server and every Session on this socket. Tests use it to clean up. */
-  async killServer(): Promise<void> {
-    try {
-      await this.run(["kill-server"]);
-    } catch {
-      // No server.
-    }
   }
 }
 

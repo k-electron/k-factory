@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { answerFinish } from "./session.ts";
+import { seedIdea } from "./sheet.ts";
 
 let h: Harness;
 
@@ -13,25 +14,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** A Workspace with "Dark mode" at `stageName`, or in the Idea queue when none is given. */
-async function workspaceWithIdea(stageName?: string) {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  if (stageName) {
-    const stage = (await h.state()).stages.find((s) => s.name === stageName);
-    await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
-  }
-  return ws.body.id;
-}
 
 /** Whether the page, or the Pipeline inside it, can scroll sideways. */
 function scrollsSideways(page: Page): Promise<boolean> {
@@ -49,7 +31,7 @@ async function openIdea(page: Page, stageName: string) {
 test("the Idea's Flow shows top to bottom joined by the line, with no sideways scroll", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Spec");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Spec" });
   await page.goto(`${h.base}/w/${wsId}`);
 
   const names = [
@@ -81,7 +63,7 @@ test("the Idea's Flow shows top to bottom joined by the line, with no sideways s
 test("a long Idea title wraps rather than scrolling the page sideways", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await h.api("POST", `/api/workspaces/${wsId}/ideas`, {
     title: `Rename${"Everything".repeat(8)}`,
   });
@@ -93,7 +75,7 @@ test("a long Idea title wraps rather than scrolling the page sideways", async ({
 test("tapping an Idea offers the next Stage first, and the Move lands in the terminal", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Idea queue");
   const sheet = page.getByRole("dialog");
@@ -117,7 +99,7 @@ test("tapping an Idea offers the next Stage first, and the Move lands in the ter
 test("an Idea's sheet offers its Stage's Routes first, then every place", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Grill");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   const sheet = page.getByRole("dialog");
@@ -150,7 +132,7 @@ test("an Idea's sheet offers its Stage's Routes first, then every place", async 
 });
 
 test("at Retro the first offer is Finish", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Retro");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Retro");
   await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
@@ -164,7 +146,7 @@ test("at Retro the first offer is Finish", async ({ page }) => {
 });
 
 test("an Idea's sheet deletes it, once the Owner confirms", async ({ page }) => {
-  const wsId = await workspaceWithIdea("Grill");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   await page.getByRole("dialog").getByRole("button", { name: "Delete Idea" }).click();

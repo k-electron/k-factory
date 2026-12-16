@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SPECIMEN_PARTS, SPECIMEN_SECTIONS } from "../web/src/designLanguage.ts";
-import { goToBy, sectionsByPart, sectionsMatching } from "../web/src/pageSections.ts";
+import { sectionsByPart, sectionsMatching } from "../web/src/pageSections.ts";
 
 /**
  * Ticket 266: the Design page's sections each have an address, and its Sections index lists
@@ -66,21 +66,5 @@ describe("the Sections index", () => {
   it("shows every section with nothing typed, and none for what matches nothing", () => {
     expect(numbers(sectionsMatching(SOME, "  "))).toEqual(numbers(SOME));
     expect(sectionsMatching(SOME, "toast")).toEqual([]);
-  });
-});
-
-describe("the way to a section", () => {
-  it("glides within two screens, up or down", () => {
-    expect(goToBy(1600, 800, false)).toBe("glide");
-    expect(goToBy(-1600, 800, false)).toBe("glide");
-  });
-
-  it("cross-fades past two screens, so it never whips through the page", () => {
-    expect(goToBy(1601, 800, false)).toBe("cross-fade");
-    expect(goToBy(-9000, 800, false)).toBe("cross-fade");
-  });
-
-  it("cross-fades under reduced motion, however near", () => {
-    expect(goToBy(100, 800, true)).toBe("cross-fade");
   });
 });

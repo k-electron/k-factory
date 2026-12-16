@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt, placeAgainst } from "./callout.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
+import { seedIdea } from "./sheet.ts";
 
 /**
  * Ticket 205: a failed action is a Callout, situational feedback set apart from the page
@@ -42,7 +43,7 @@ async function savesFail(page: Page) {
 }
 
 async function openIdea(page: Page) {
-  await h.api("POST", `/api/workspaces/${workspaceId}/ideas`, { title: "Dark mode" });
+  await seedIdea(h, { workspaceId });
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog");

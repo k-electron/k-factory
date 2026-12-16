@@ -4,6 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { hostNotice } from "./host.ts";
+import { seedWorkspace } from "./sheet.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -30,7 +31,7 @@ test.afterEach(async () => {
 async function workspace(name: string): Promise<string> {
   const folder = name === "alpha" ? h.project : join(h.root, "projects", name);
   mkdirSync(folder, { recursive: true });
-  return (await h.api<{ id: string }>("POST", "/api/workspaces", { folder })).body.id;
+  return (await seedWorkspace(h, folder)).id;
 }
 
 const capture = (page: Page) => page.getByRole("dialog", { name: "Add an Idea" });

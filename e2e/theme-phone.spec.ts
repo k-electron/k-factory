@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour } from "./colour.ts";
+import { seedIdea } from "./sheet.ts";
 
 let h: Harness;
 
@@ -14,20 +15,8 @@ test.afterEach(async () => {
   await h.close();
 });
 
-async function workspaceWithIdea() {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    { title: "Dark mode" },
-  );
-  return { wsId: ws.body.id, ideaId: idea.body.id };
-}
-
 test("the terminal is drawn in the theme's background", async ({ page }) => {
-  const { ideaId } = await workspaceWithIdea();
+  const { ideaId } = await seedIdea(h);
   const grill = (await h.state()).stages.find((s) => s.name === "Grill");
   const moved = await h.api<{ sessionId: string }>("POST", `/api/ideas/${ideaId}/moves`, {
     to: grill?.id,
@@ -46,7 +35,7 @@ test("the terminal is drawn in the theme's background", async ({ page }) => {
 test("an Idea chip is a real button that opens the Idea from the keyboard", async ({
   page,
 }) => {
-  const { wsId } = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   await expect(
     page.getByRole("button", { name: "Dark mode", exact: true }),
@@ -59,7 +48,7 @@ test("an Idea chip is a real button that opens the Idea from the keyboard", asyn
 });
 
 test("a Workspace card is a real button that opens the Workspace", async ({ page }) => {
-  await workspaceWithIdea();
+  await seedIdea(h);
   await page.goto(h.base);
   await expect(page.locator('[data-slot="card"][role="button"]')).toHaveCount(0);
   await page.getByRole("button", { name: "alpha", exact: true }).focus();
@@ -68,7 +57,7 @@ test("a Workspace card is a real button that opens the Workspace", async ({ page
 });
 
 test("tapping a Workspace card away from its title still opens it", async ({ page }) => {
-  const { wsId } = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(h.base);
   // The card's button covers the line, so the tap lands on the button: force skips Playwright's
   // check that the line itself is on top.

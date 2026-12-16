@@ -10,6 +10,7 @@ import {
   shiftDuring,
   shiftSinceLoad,
 } from "./motion.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 /**
  * Ticket 247 (spec 238, ADR 0046): each Workspace card on Home shows a small picture of its
@@ -40,7 +41,7 @@ interface Board {
 
 /** A Workspace on the harness's project folder, and ways to fill it. */
 async function workspace(folder = h.project): Promise<Board> {
-  const ws = (await h.api<{ id: string }>("POST", "/api/workspaces", { folder })).body.id;
+  const ws = (await seedWorkspace(h, folder)).id;
   const { flows, stages } = await h.state();
   const stage = (name: string) => {
     const found = stages.find((each) => each.name === name);

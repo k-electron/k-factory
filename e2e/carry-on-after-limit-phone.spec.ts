@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { sendAndWait } from "./session.ts";
 
 /**
  * Ticket 656: a Session the plan's limit stopped carries on by itself once the limit resets.
@@ -19,11 +20,6 @@ test.afterEach(async () => {
 });
 
 const CARRY_ON = "The plan's limit has reset. Carry on where you stopped.";
-
-async function send(sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect.poll(() => h.screen(sessionId)).toContain(`got: ${line}`);
-}
 
 test("the Session row says it carried on after the plan's limit", async ({ page }) => {
   const ws = (
@@ -50,8 +46,8 @@ test("the Session row says it carried on after the plan's limit", async ({ page 
       seven_day: { used_percentage: 40, resets_at: resetsAt + 86_400 },
     }),
   );
-  await send(sessionId, "hello");
-  await send(sessionId, "/rate-limit");
+  await sendAndWait(h, sessionId, "hello");
+  await sendAndWait(h, sessionId, "/rate-limit");
 
   await page.goto(`${h.base}/w/${ws.id}/i/${idea.id}`);
   const row = page.getByRole("region", { name: "Session", exact: true });

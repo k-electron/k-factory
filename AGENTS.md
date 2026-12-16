@@ -45,8 +45,8 @@ How the work is run:
   retro and drop them. The Owner: "every retro is always going to flag some stuff. You gotta be
   smart about what will actually affect experiences vs. what is some edge case that is so
   obscure it will never hit".
-- **One ordered roadmap:** `ROADMAP.md` (and `docs/roadmap/order.txt`, the same order one
-  line per issue) lists every open issue in the order it is done, each with one `type:` label
+- **One ordered roadmap:** `docs/roadmap/order.txt`, one line per issue, with
+  `ROADMAP.md`'s tables drawn from it by `pnpm roadmap`, lists every open issue in the order it is done, each with one `type:` label
   and one `phase:` label (`phase:now`, `phase:next` or `phase:later`). How issues are filed, linked and ordered, and
   how work runs in parallel, is in the builders guide, `docs/agents/builders.md`; every label in
   use is in `docs/agents/triage-labels.md`.

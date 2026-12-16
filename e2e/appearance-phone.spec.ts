@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour, PRIMER_BACKGROUND, PRIMER_RAISED } from "./colour.ts";
+import { seedIdea } from "./sheet.ts";
 
 /**
  * #123: the web UI takes Primer's colours and Geist, in the Appearance the Device shows: its own
@@ -54,20 +55,12 @@ async function shown(page: Page) {
   };
 }
 
-async function workspaceWithIdea() {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Night reading" });
-  return ws.body.id;
-}
-
 for (const scheme of ["light", "dark"] as const) {
   test(`a Device in ${scheme} gets Primer's ${scheme} colours on every page from the first frame`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    const wsId = await workspaceWithIdea();
+    const { workspaceId: wsId } = await seedIdea(h, { title: "Night reading" });
     const pages = [
       { path: "/", ready: page.getByRole("button", { name: "alpha", exact: true }) },
       {

@@ -4,6 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt } from "./callout.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 import { showTerminal } from "./session.ts";
+import { seedIdea } from "./sheet.ts";
 
 /**
  * #170: a failed action says why beside its control, and keeps what the Owner typed
@@ -40,7 +41,7 @@ async function failing(page: Page, method: string, path: RegExp) {
 }
 
 async function openIdea(page: Page, title = "Dark mode") {
-  await h.api("POST", `/api/workspaces/${workspaceId}/ideas`, { title });
+  await seedIdea(h, { title, workspaceId });
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: title, exact: true }).click();
   return page.getByRole("dialog");

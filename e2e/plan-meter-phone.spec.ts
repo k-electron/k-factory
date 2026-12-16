@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { computedColour } from "./colour.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndWait } from "./session.ts";
 
 /**
  * Ticket 168: the plan's usage, the fuller of its two windows, on the Home and Workspace
@@ -41,15 +41,9 @@ function rateLimits(
   );
 }
 
-/** Sends `line` to the Session and waits for its pane to show `seen`. */
-async function send(sessionId: string, line: string, seen = `got: ${line}`) {
-  await h.send(sessionId, line);
-  await expect.poll(() => h.screen(sessionId)).toContain(seen);
-}
-
 /** Sends `line` and waits until the plan reading it brings has reached the server. */
 async function replyWithPlan(sessionId: string, line: string, fiveHour: number) {
-  await send(sessionId, line);
+  await sendAndWait(h, sessionId, line);
   await expect
     .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
     .toBe(fiveHour);
@@ -74,7 +68,7 @@ test("nothing shows before any reading, or when the plan reports no limits", asy
 
   // A reply with no rate limits: a plan without limits, or no subscription.
   const sessionId = await openGrillSession(h, page);
-  await send(sessionId, "one");
+  await sendAndWait(h, sessionId, "one");
   await expect
     .poll(async () => (await h.state()).sessions[0]?.context?.tokens)
     .toBe(16_000);
@@ -195,7 +189,7 @@ test("a stop on the rate limit shows Limited until its reset, which then goes", 
   await replyWithPlan(sessionId, "one", 100);
   await expect(page.getByRole("status").filter({ hasText: "Limited" })).toHaveCount(0);
 
-  await send(sessionId, "/rate-limit", "rate limit reached");
+  await sendAndWait(h, sessionId, "/rate-limit", "rate limit reached");
   const notice = page.getByRole("status").filter({ hasText: "Limited until" });
   await expect(notice).toBeVisible();
   // A flat band, like every Alert (design language 1.5): no shadow.
@@ -216,7 +210,7 @@ test("while Waiting, the Reading view's Waiting notice outranks Limited, which c
   rateLimits(100, 85, { fiveHour: Math.floor(Date.now() / 1000) + 600 });
   const sessionId = await openGrillSession(h, page);
   await replyWithPlan(sessionId, "one", 100);
-  await send(sessionId, "/rate-limit", "rate limit reached");
+  await sendAndWait(h, sessionId, "/rate-limit", "rate limit reached");
   const limited = page.getByRole("status").filter({ hasText: "Limited until" });
   const waiting = page
     .getByRole("status")
@@ -229,7 +223,7 @@ test("while Waiting, the Reading view's Waiting notice outranks Limited, which c
 
   // One page notice at a time, the most urgent (design language 3.2): Waiting needs the
   // Owner, while Limited goes by itself.
-  await send(sessionId, "/ask", "Do you want to proceed?");
+  await sendAndWait(h, sessionId, "/ask", "Do you want to proceed?");
   await expect(waiting).toBeVisible();
   await expect(limited).toHaveCount(0);
 

@@ -20,7 +20,7 @@ import type { FolderListing } from "../../../src/shared/api.ts";
 import { failureMessage } from "../action";
 import { api } from "../api";
 import { crumbs, filtered, type WorkspaceFolder, workspaceAt } from "../folders";
-import { useSpinnerDue } from "../hooks";
+import { useRead, useSpinnerDue } from "../hooks";
 
 /** What the picker has shown: a listing, or why the folder couldn't be read. */
 type Read = { listing: FolderListing } | { error: string };
@@ -50,17 +50,12 @@ export function FolderPicker({
   // request, so Retry reads the same folder again.
   const [request, setRequest] = useState<{ target?: string }>({});
   const [answered, setAnswered] = useState<{ request: object; read: Read }>();
-  useEffect(() => {
-    let current = true;
-    api.listFolders(request.target).then(
-      (listing) => current && setAnswered({ request, read: { listing } }),
-      (caught: unknown) =>
-        current && setAnswered({ request, read: { error: failureMessage(caught) } }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [request]);
+  useRead(
+    () => api.listFolders(request.target),
+    (listing) => setAnswered({ request, read: { listing } }),
+    (caught) => setAnswered({ request, read: { error: failureMessage(caught) } }),
+    [request],
+  );
   // The last answer stays until the next one lands, so a quick move shows no gap.
   const read = answered?.read;
   const settled = answered?.request === request;
