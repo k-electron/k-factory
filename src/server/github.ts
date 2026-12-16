@@ -34,7 +34,7 @@ export interface IssueRef {
 /** What a write to an Issue came to: nothing when it was written, or why not. */
 export type WriteOutcome = { error: string } | undefined;
 
-export const NO_GH = "gh, the GitHub CLI, isn't installed on the Host";
+const NO_GH = "gh, the GitHub CLI, isn't installed on the Host";
 
 /** An Issue as k-factory reads it back from GitHub. */
 export interface GitHubIssue {
@@ -51,7 +51,7 @@ export interface GitHubIssue {
  * A read of the Issues labelled `idea` in a repo: all of them, `unchanged` when GitHub says
  * nothing changed since the last full read of that folder, or why they couldn't be read.
  */
-export type IdeaIssues =
+type IdeaIssues =
   | {
       issues: GitHubIssue[];
       /** Where the repo's Issues are on GitHub, from the first one read; absent with none. */
@@ -61,7 +61,7 @@ export type IdeaIssues =
   | GhError;
 
 /** Why gh couldn't do something; `noRepo` when the folder has no GitHub repo to do it in. */
-export interface GhError {
+interface GhError {
   error: string;
   noRepo?: true;
 }
@@ -102,22 +102,22 @@ export function issueNumber(reference: string): number | undefined {
  * A child Idea's Issue as read among its parent's sub-issues (#91): the Flow its wayfinder
  * label asks for, if any, and the open issues blocking it.
  */
-export interface ChildIssue extends GitHubIssue {
+interface ChildIssue extends GitHubIssue {
   flow: string | null;
   waitingOn: IssueSummary[];
 }
 
-/** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
 /** An Issue's sub-issues, split into its Tickets and its child Ideas (#90, #91). */
 export interface SubIssueRead {
   tickets: Ticket[];
   children: ChildIssue[];
 }
 
-export type SubIssues = SubIssueRead | GhError;
+/** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
+type SubIssues = SubIssueRead | GhError;
 
 /** The pull request that closes an Issue, null when none does, or why it couldn't be read. */
-export type LinkedPull = { pull: PullRequest | null } | GhError;
+type LinkedPull = { pull: PullRequest | null } | GhError;
 
 export class GitHub {
   private readonly ghProgram: string;

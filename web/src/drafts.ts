@@ -6,7 +6,7 @@ import { deviceValue, parsedJson, useDeviceValue } from "./deviceStorage.ts";
  * has a length past which it stays in the field for the page only, so one draft can't crowd
  * the others out of the Device's small storage. Drafts go when what they belong to goes.
  */
-export interface Drafts {
+interface Drafts {
   /** The draft for `id`, "" when there is none, drawn again as it changes. */
   use(id: string): string;
   /** The draft for `id` now, outside a render. */

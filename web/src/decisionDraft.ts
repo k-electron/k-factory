@@ -8,7 +8,7 @@ import { draftsById } from "./drafts.ts";
  */
 
 /** The longest decision draft kept across a reload: a title is a line. */
-export const DECISION_DRAFT_MAX_CHARS = 2_000;
+const DECISION_DRAFT_MAX_CHARS = 2_000;
 
 const drafts = draftsById({
   name: "decision-drafts",

@@ -32,7 +32,7 @@ export const TRIAGE_LABELS: readonly Label[] = [
 ];
 
 /** The file every coding agent reads, written when the repo has no agent file of either name. */
-export const AGENTS_FILE = "AGENTS.md";
+const AGENTS_FILE = "AGENTS.md";
 
 /** The agent files the skill edits, whichever the repo has. */
 const AGENT_FILES = [AGENTS_FILE, "CLAUDE.md"];

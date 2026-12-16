@@ -23,7 +23,7 @@ interface OpenTerminal {
 }
 
 /** What a terminal socket asks for: its Session, its size, and the terminal on a page it is. */
-export interface TerminalTarget {
+interface TerminalTarget {
   sessionId: string;
   cols: number;
   rows: number;
