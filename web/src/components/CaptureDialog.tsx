@@ -20,6 +20,7 @@ import {
 import type { Idea, Workspace } from "../api";
 import { carryDraft } from "../capture";
 import { useGlide } from "../glide";
+import { setIdeaDraft } from "../ideaDraft";
 import { replaceRoute, useStepHere } from "../route";
 import { useAddIdea } from "./AddIdeaForm";
 import { Callout } from "./Callout";
@@ -110,7 +111,10 @@ function Capture({
 }) {
   const pickerId = useId();
   const [workspaceId, setWorkspaceId] = useState(openOn);
-  const { title, setTitle, add, adding, ready } = useAddIdea(workspaceId);
+  const { title, add, adding, ready } = useAddIdea(workspaceId);
+  // The Workspace picked last, set as the pick lands: a letter typed before the pick has drawn
+  // goes to it, so it isn't kept for the Workspace just left, out of the field (issue 552).
+  const picked = useRef(workspaceId);
   const [added, setAdded] = useState<{ idea: Idea; workspace: string }[]>([]);
   const list = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -128,7 +132,8 @@ function Capture({
       );
   };
   const pick = (next: string) => {
-    carryDraft(workspaceId, next);
+    carryDraft(picked.current, next);
+    picked.current = next;
     setWorkspaceId(next);
   };
   const latest = added[0];
@@ -148,7 +153,7 @@ function Capture({
           placeholder="Drop an Idea…"
           className="pointer-coarse:h-11"
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => setIdeaDraft(picked.current, event.target.value)}
         />
       </Callout>
       <Field>
