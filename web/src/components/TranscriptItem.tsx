@@ -107,10 +107,13 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
     case "prompt":
       return (
         // A bubble on the right, as in a messaging app, tinted with the accent (ticket 237),
-        // with its Copy under it (ticket 681).
-        <div className="flex max-w-[85%] flex-col items-end self-end">
-          <Markdown text={item.text} className="owner-message rounded-lg px-3 py-2" />
+        // with its Copy beside it at its foot, so a turn grows no taller (ticket 681).
+        <div className="flex max-w-[85%] items-end gap-1 self-end">
           <CopyButton text={item.text} label="Copy message" />
+          <Markdown
+            text={item.text}
+            className="owner-message min-w-0 rounded-lg px-3 py-2"
+          />
         </div>
       );
     case "reply":

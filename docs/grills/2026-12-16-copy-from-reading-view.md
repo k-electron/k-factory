@@ -40,6 +40,12 @@ The Standards review held answers 4 and 5 against the design language, and they 
 - **A refusal is a Callout (3.10),** "Couldn't copy: the browser didn't allow it.", on the
   Button, until a tap works or the Owner dismisses it, not a word that clears itself.
 
+- **Beside the Owner's message, after the iPhone run.** Under every message and reply, the
+  44 px rows made each turn about 88 px taller, and WebKit on an iPhone 14 (a 494 px Reading
+  view) no longer fit what two tests need in sight. The Owner's bubble is at most 85% wide, so
+  its Copy sits beside it at its foot, at no extra height; a reply is full width, so its Copy
+  stays under it.
+
 The Spec review found two more, fixed: an unrecognised entry no longer gets a Copy (answer 1),
 and a link by name (`[the docs]`) still finds its definition in another piece of the text, so
 each piece renders as before (answer 3). Every code block in a tool's fold gets one, its input

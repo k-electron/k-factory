@@ -21,6 +21,11 @@
   in place; CodeBlock in its own module; one key per piece; plainer names.
 - Spec: an unrecognised entry had a Copy it shouldn't; links by name lost a definition kept in
   another piece. Both fixed and tested.
+- The iPhone run (WebKit, iPhone 14) failed two Reading view tests: the Copy rows made turns
+  too tall for a 494 px view to hold four quick turns, or an open fold's line at the end. The
+  Owner's message now has its Copy beside the bubble; the follow test sends three quick turns and
+  the fold test closes the Thinking fold, whose body is shortest. Checked at the iPhone's size in
+  Chromium before pushing.
 
 ## Findings that affect real use
 
