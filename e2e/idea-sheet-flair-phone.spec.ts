@@ -425,6 +425,20 @@ test("the sheet rests only once it has arrived, though the browser lists its sli
   await slidesThenRests(page);
 });
 
+test("the sheet keeps its slide until it has arrived, though the runner draws few frames (issue 710)", async ({
+  page,
+}) => {
+  // A busy runner can draw only one or two frames of the 300 ms slide. Played here in Chromium:
+  // each frame comes about 150 ms after it is asked for.
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      window.setTimeout(() => ask(callback), 150);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await slidesThenRests(page);
+});
+
 test("a refresh from the Host while the sheet is open starts no animation", async ({
   page,
 }) => {
