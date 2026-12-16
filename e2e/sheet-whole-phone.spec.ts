@@ -82,6 +82,26 @@ test("the Idea sheet keeps its height and its content on every frame of its clos
   expect(frames.filter((frame) => !frame.titled)).toEqual([]);
 });
 
+test("the Idea sheet slides away even when the browser lists no slide as its close starts", async ({
+  page,
+}) => {
+  await openIdea(page);
+  // WebKit sometimes lists no running slide just as the close starts, and the sheet vanished at
+  // once (issue 735). Chromium always lists it, so this hides the browser's own transitions.
+  await popup(page).evaluate((sheet) => {
+    const list = sheet.getAnimations.bind(sheet);
+    sheet.getAnimations = (options) =>
+      list(options).filter((each) => !(each instanceof CSSTransition));
+  });
+  const frames = await framesUntilGone(page, () =>
+    page.getByRole("button", { name: "Close", exact: true }).click(),
+  );
+  expect(frames.length).toBeGreaterThan(5);
+  const first = frames[0]?.height ?? 0;
+  expect(frames.filter((frame) => Math.abs(frame.height - first) > 0.5)).toEqual([]);
+  expect(frames.filter((frame) => !frame.titled)).toEqual([]);
+});
+
 test("the sheet keeps its height as it switches to Recover and back", async ({
   page,
 }) => {

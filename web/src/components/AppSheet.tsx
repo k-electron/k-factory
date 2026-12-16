@@ -60,6 +60,38 @@ function whenArrived(popup: HTMLElement | null, arrived: () => void): () => void
   return stop;
 }
 
+/** How long the phone's sheet takes to slide away when closed with no swipe, as drawer.tsx sets. */
+const SLIDE_AWAY = { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+
+/**
+ * Makes sure the phone's sheet slides away when it closes from rest (issue 735). Base UI removes
+ * the sheet a frame into its close if the popup lists no running animation then, and WebKit
+ * sometimes listed none, so the sheet vanished at once. If no slide shows when the close starts,
+ * this runs the same slide itself, which Base UI then waits for. Returns a way to stop watching.
+ */
+function slideAwayFromRest(popup: HTMLElement): () => void {
+  let leftRest = false;
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.attributeName !== "data-rested") continue;
+      leftRest = record.oldValue !== null && !popup.hasAttribute("data-rested");
+    }
+    if (!leftRest || !popup.hasAttribute("data-ending-style")) return;
+    leftRest = false;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Reading the style brings it up to date, so a slide the browser hadn't started yet starts.
+    const closed = getComputedStyle(popup).transform;
+    if (popup.getAnimations().length > 0) return;
+    popup.animate([{ transform: "none" }, { transform: closed }], SLIDE_AWAY);
+  });
+  observer.observe(popup, {
+    attributes: true,
+    attributeFilter: ["data-rested", "data-ending-style"],
+    attributeOldValue: true,
+  });
+  return () => observer.disconnect();
+}
+
 /**
  * Whether the sheet opened while a page change ran, so it arrives with its page rather than
  * sliding in on its own over the page's slide (ticket 600, design language 1.6 rule 5).
@@ -194,10 +226,23 @@ export function AppSheetContent({
   const popup = React.useContext(PopupRef) ?? own;
   const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null);
   const withPage = React.useContext(WithPage);
+  // The popup, watched while it is in the page so it slides away whole (issue 735).
+  const watched = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      popup.current = element;
+      if (!element) return;
+      const stop = slideAwayFromRest(element);
+      return () => {
+        stop();
+        popup.current = null;
+      };
+    },
+    [popup],
+  );
   if (drawer) {
     return (
       <DrawerContent
-        ref={popup}
+        ref={watched}
         // One fixed height, scrolling inside, so the top edge never moves as the content
         // changes, an error or another pane included (ticket 191, design language 1.6).
         className={cn("h-[92dvh]", className)}
