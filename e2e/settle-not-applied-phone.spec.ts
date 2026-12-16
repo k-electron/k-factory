@@ -1,9 +1,9 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { editIssue, type FakeIssue, readRepo } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openIdeaSheet, untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 363 (Storyboard 13, ADR 0060): a change GitHub overruled leads the Idea's sheet, with
@@ -72,16 +72,6 @@ async function overruled(
   return body.id;
 }
 
-/** The Idea's sheet, opened from its chip and at rest. */
-async function openSheet(page: Page): Promise<Locator> {
-  await page.goto(`${h.base}/w/${ws}`);
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: "Dark mode" })).toBeVisible();
-  await untilSheetRests(page);
-  return sheet;
-}
-
 const noteIn = (sheet: Locator) =>
   sheet.getByRole("status").filter({ hasText: "wasn't applied" });
 
@@ -91,7 +81,7 @@ test("a notes edit GitHub overruled leads the sheet with both values, and Keep G
   await overruled({ notes: "Use the OS setting" }, (each) => {
     each.body = "## Spec";
   });
-  const sheet = await openSheet(page);
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   const note = noteIn(sheet);
   await expect(note).toContainText(
     "Your notes edit wasn't applied: the Issue's body changed on GitHub first",
@@ -126,7 +116,7 @@ test("Keep GitHub's takes the note and the chip's mark away, and the notes stay 
   await overruled({ notes: "Use the OS setting" }, (each) => {
     each.body = "## Spec";
   });
-  const sheet = await openSheet(page);
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   await noteIn(sheet).getByRole("button", { name: "Keep GitHub's" }).click();
   await expect(noteIn(sheet)).toHaveCount(0);
   await expect(sheet.getByLabel("Notes")).toHaveValue("## Spec");
@@ -146,7 +136,7 @@ test("Use mine for notes asks first, then puts them back, and the next sync writ
   await overruled({ notes: "Use the OS setting" }, (each) => {
     each.body = "## Spec";
   });
-  const sheet = await openSheet(page);
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   await noteIn(sheet).getByRole("button", { name: "Use mine" }).click();
   const ask = page.getByRole("alertdialog", {
     name: "Replace Dark mode's notes with yours?",
@@ -166,7 +156,7 @@ test("Keep GitHub's in the question changes nothing", async ({ page }) => {
   await overruled({ notes: "Use the OS setting" }, (each) => {
     each.body = "## Spec";
   });
-  const sheet = await openSheet(page);
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   await noteIn(sheet).getByRole("button", { name: "Use mine" }).click();
   const ask = page.getByRole("alertdialog");
   await ask.getByRole("button", { name: "Keep GitHub's" }).click();
@@ -201,7 +191,7 @@ test("Use mine for a place reads Move back to its Stage, and Moves the Idea ther
   const id = await overruled("move to Grill", (each) => {
     each.labels = ["idea", "stage:tickets"];
   });
-  const sheet = await openSheet(page);
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   const note = noteIn(sheet);
   await expect(note.getByRole("group", { name: "On GitHub" })).toContainText("Tickets");
   await expect(note.getByRole("group", { name: "Yours" })).toContainText("Grill");

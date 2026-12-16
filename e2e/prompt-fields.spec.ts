@@ -7,6 +7,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { seedIdea } from "./sheet.ts";
 
 let h: Harness;
 
@@ -42,10 +43,7 @@ async function openStage(page: Page, name: string) {
 
 /** Opens an Idea's sheet in a new Workspace, and gives the sheet. */
 async function openIdea(page: Page) {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
-  await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Dark mode" });
+  const { workspaceId: ws } = await seedIdea(h);
   // With its Issue opened, so the sheet shows the Issue's row, its field behind Change.
   await expect.poll(async () => (await h.state()).ideas[0]?.issue).toBeTruthy();
   await page.goto(`${h.base}/w/${ws}`);

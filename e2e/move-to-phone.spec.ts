@@ -7,6 +7,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { openIdeaSheet, seedIdea } from "./sheet.ts";
 
 let h: Harness;
 
@@ -21,23 +22,8 @@ test.afterEach(async () => {
 
 /** Opens the sheet of "Dark mode", at `stageName` or in the Idea queue. */
 async function openIdea(page: Page, stageName?: string) {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  if (stageName) {
-    const stage = (await h.state()).stages.find((each) => each.name === stageName);
-    await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
-  }
-  await page.goto(`${h.base}/w/${ws.body.id}`);
-  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  return page.getByRole("dialog");
+  const { workspaceId } = await seedIdea(h, { at: stageName });
+  return openIdeaSheet(page, h, workspaceId, "Dark mode");
 }
 
 const moveTo = (page: Page) =>

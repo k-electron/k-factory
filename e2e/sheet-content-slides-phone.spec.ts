@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { longestBlockDuring } from "./motion.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openIdeaSheet, seedIdea } from "./sheet.ts";
 import {
   oneTransition,
   recordViewTransitions,
@@ -33,16 +33,9 @@ const popup = (page: Page) => page.locator('[data-slot="drawer-popup"]');
 
 /** A Workspace with "Search", whose Issue has a decision under it: "Which index?". */
 async function parentWithChild(): Promise<string> {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
-  const { body } = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
-    title: "Search",
-  });
+  const { workspaceId: ws, ideaId } = await seedIdea(h, { title: "Search" });
   await eventually(async () =>
-    expect((await h.state()).ideas.find((idea) => idea.id === body.id)?.issue).toBe(
-      "#41",
-    ),
+    expect((await h.state()).ideas.find((idea) => idea.id === ideaId)?.issue).toBe("#41"),
   );
   const index = addIssue(h.project, {
     title: "Which index?",
@@ -54,15 +47,6 @@ async function parentWithChild(): Promise<string> {
   await h.api("POST", `/api/workspaces/${ws}/sync`);
   await h.api("POST", `/api/workspaces/${ws}/sync`);
   return ws;
-}
-
-async function openSheet(page: Page, ws: string, title: string) {
-  await page.goto(`${h.base}/w/${ws}`);
-  await page.getByRole("button", { name: title, exact: true }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: title })).toBeVisible();
-  await untilSheetRests(page);
-  return sheet;
 }
 
 /** The sideways shift, in px, of a transform such as `translate(48px, 0px)`; 0 for none. */
@@ -103,7 +87,7 @@ test("opening a child from its parent's sheet slides the content forward while t
   page,
 }) => {
   const ws = await parentWithChild();
-  const sheet = await openSheet(page, ws, "Search");
+  const sheet = await openIdeaSheet(page, h, ws, "Search");
   const edge = await popup(page).boundingBox();
 
   const forward = await oneTransition(page, async () => {
@@ -128,7 +112,7 @@ test("Back taken while the forward slide still runs slides the whole content bac
   page,
 }) => {
   const ws = await parentWithChild();
-  const sheet = await openSheet(page, ws, "Search");
+  const sheet = await openIdeaSheet(page, h, ws, "Search");
   const before = (await transitions(page)).length;
 
   await sheet.getByRole("button", { name: /^Which index\?/ }).click();
@@ -149,7 +133,7 @@ test("the child's sections slide in with its content, rather than rising again",
   page,
 }) => {
   const ws = await parentWithChild();
-  const sheet = await openSheet(page, ws, "Search");
+  const sheet = await openIdeaSheet(page, h, ws, "Search");
   await page.waitForTimeout(1200);
   await page.evaluate(() => {
     const w = window as unknown as { __rose: number };
@@ -178,7 +162,7 @@ test("Recover slides in forward, and its arrow slides the details back", async (
   // Recover shows once the Idea has had a Session (ticket 257).
   const grill = (await h.state()).stages.find((s) => s.name === "Grill");
   await h.api("POST", `/api/ideas/${idea}/moves`, { to: grill?.id });
-  const sheet = await openSheet(page, ws, "Dark mode");
+  const sheet = await openIdeaSheet(page, h, ws, "Dark mode");
   const edge = await popup(page).boundingBox();
 
   const into = await oneTransition(page, async () => {
@@ -200,7 +184,7 @@ test("under reduced motion the content cross-fades at close instead", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const ws = await parentWithChild();
-  const sheet = await openSheet(page, ws, "Search");
+  const sheet = await openIdeaSheet(page, h, ws, "Search");
   const seen = await oneTransition(page, async () => {
     await sheet.getByRole("button", { name: /^Which index\?/ }).click();
     await expect(sheet.getByRole("heading", { name: "Which index?" })).toBeVisible();
@@ -228,7 +212,7 @@ test("no frame blocks for more than 100 ms while the content slides", async ({
   page,
 }) => {
   const ws = await parentWithChild();
-  const sheet = await openSheet(page, ws, "Search");
+  const sheet = await openIdeaSheet(page, h, ws, "Search");
   const longest = await longestBlockDuring(page, async () => {
     await sheet.getByRole("button", { name: /^Which index\?/ }).click();
     await expect(sheet.getByRole("heading", { name: "Which index?" })).toBeVisible();

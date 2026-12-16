@@ -10,7 +10,7 @@ import {
   recordMotion,
   shiftDuring,
 } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
  * Ticket 234: at the end of the Reading view the conversation glides as Claude Code writes,
@@ -40,18 +40,10 @@ const NOTE = "What you typed in the Terminal joins this message.";
 const view = (page: Page, name: "Reading" | "Terminal") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
-/** Sends `line` and waits for the stand-in to answer it in the terminal. */
-async function send(page: Page, sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect(page.locator(".xterm-rows")).toContainText(
-    line.startsWith("/transcript") ? "wrote transcript" : `got: ${line}`,
-  );
-}
-
 /** Opens a Grill Session with a long conversation, in the Reading view at its end. */
 async function openLong(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await view(page, "Reading").click();
   await expect(question(page, 45)).toBeInViewport();
   return sessionId;
@@ -218,7 +210,7 @@ test("scrolled up while the turns still rise, what the Owner reads stays put as 
   // Each item rises 8 px as it lands (ticket 237). The Owner scrolls up while the opening's
   // items are still rising: held part way here, so the Owner's place is taken mid-rise.
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await view(page, "Reading").click();
   await page.waitForFunction(
     () => {
@@ -289,8 +281,8 @@ test("the note over the field never covers the last line, and moves nothing as i
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
-  await send(page, sessionId, "the last words");
+  await sendAndSee(page, h, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "the last words");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
@@ -348,7 +340,7 @@ test("the keyboard opening keeps the latest turn in view at the end, and the pla
   page,
 }) => {
   const sessionId = await openLong(page);
-  await send(page, sessionId, "read while typing");
+  await sendAndSee(page, h, sessionId, "read while typing");
   await expect(reply(page, "read while typing")).toBeInViewport();
   const height = await page.evaluate<number>("window.innerHeight");
   const message = compose(page).getByRole("textbox", { name: "Message" });

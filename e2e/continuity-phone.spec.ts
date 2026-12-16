@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 /**
  * Ticket 185: the Owner picks up where they left off (ux principles 8 and 15, design language
@@ -18,19 +19,12 @@ test.afterEach(async () => {
   await h.close();
 });
 
-async function workspace(): Promise<string> {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  return ws.body.id;
-}
-
 const stop = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true });
 const newIdea = (page: Page) => page.getByRole("textbox", { name: "New Idea" });
 
 test("an Idea title typed and not added outlives a reload", async ({ page }) => {
-  await page.goto(`${h.base}/w/${await workspace()}`);
+  await page.goto(`${h.base}/w/${(await seedWorkspace(h)).id}`);
   await newIdea(page).fill("Half a thought");
   await page.reload();
   await expect(newIdea(page)).toHaveValue("Half a thought");
@@ -39,7 +33,7 @@ test("an Idea title typed and not added outlives a reload", async ({ page }) => 
 test("once the Idea is added, its title doesn't come back on a reload", async ({
   page,
 }) => {
-  await page.goto(`${h.base}/w/${await workspace()}`);
+  await page.goto(`${h.base}/w/${(await seedWorkspace(h)).id}`);
   await newIdea(page).fill("Sync");
   await page.getByRole("button", { name: "Add Idea" }).click();
   await expect(
@@ -56,7 +50,7 @@ test("once the Idea is added, its title doesn't come back on a reload", async ({
 test("Done opened stays open across a reload, and folded again stays folded", async ({
   page,
 }) => {
-  const ws = await workspace();
+  const ws = (await seedWorkspace(h)).id;
   const idea = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
     title: "Search",
   });

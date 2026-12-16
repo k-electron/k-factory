@@ -10,7 +10,7 @@ import {
   recordMotion,
   shiftDuring,
 } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndSee } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -45,18 +45,10 @@ const newTurnsBelow = (page: Page) =>
 const view = (page: Page, name: "Reading" | "Terminal") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
-/** Sends `line` and waits for the stand-in to answer it in the terminal. */
-async function send(page: Page, sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect(page.locator(".xterm-rows")).toContainText(
-    line.startsWith("/transcript") ? "wrote transcript" : `got: ${line}`,
-  );
-}
-
 /** Opens a Grill Session with a long conversation, in the Reading view at its end. */
 async function openLong(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await view(page, "Reading").click();
   await expect(question(page, 45)).toBeInViewport();
   await pause(400);
@@ -176,7 +168,7 @@ test("a turn landing while scrolled up a little lights Go to latest and says so 
   await expect(newTurnsBelow(page)).toHaveCount(1);
   await expect(reply(page, "a turn below")).not.toBeInViewport();
 
-  await send(page, sessionId, "another turn below");
+  await sendAndSee(page, h, sessionId, "another turn below");
   await expect(reply(page, "another turn below")).toBeAttached();
   await pause(300);
   expect(await said()).toBe(1);
@@ -188,7 +180,7 @@ test("from a screen up, a tap glides to the latest turn by transform, then the v
   page,
 }) => {
   const sessionId = await openLong(page);
-  await send(page, sessionId, "the latest");
+  await sendAndSee(page, h, sessionId, "the latest");
   await expect(reply(page, "the latest")).toBeInViewport();
   await scrollAboveEnd(page, 1);
   await expect(goToLatest(page)).toBeVisible();
@@ -216,7 +208,7 @@ test("from the conversation's first page, a tap cross-fades to the latest turn",
   page,
 }) => {
   const sessionId = await openLong(page);
-  await send(page, sessionId, "far below");
+  await sendAndSee(page, h, sessionId, "far below");
   await expect(reply(page, "far below")).toBeInViewport();
   await reading(page).evaluate((element) => {
     element.scrollTop = 0;
@@ -269,7 +261,7 @@ test("reaching the end by swiping hides Go to latest and clears new turns below"
 }) => {
   const sessionId = await openLong(page);
   await scrollAboveEnd(page, 1);
-  await send(page, sessionId, "waiting below");
+  await sendAndSee(page, h, sessionId, "waiting below");
   await expect(goToLatest(page)).toHaveAccessibleName("Go to latest, new turns below");
 
   await scrollPxAboveEnd(page, 0);
@@ -285,7 +277,7 @@ test("with reduced motion, near and far both cross-fade, by opacity longer than 
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const sessionId = await openLong(page);
-  await send(page, sessionId, "near");
+  await sendAndSee(page, h, sessionId, "near");
   await expect(reply(page, "near")).toBeInViewport();
 
   for (const scroll of ["near", "far"] as const) {
@@ -382,7 +374,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
@@ -416,7 +408,7 @@ test("on a 360 px phone the note over the field keeps to one line, and Go to lat
   // for it, and Go to latest stood over it.
   await page.setViewportSize(NARROW_PHONE);
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
