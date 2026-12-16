@@ -311,6 +311,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | A page's Sections index           | `ListTree`                                             |
 | Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
 | Close keyboard                    | `ChevronDown`                                          |
+| Copy / Copied                     | `Copy` / `Check`                                       |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
@@ -756,6 +757,11 @@ Every list, page and panel specifies:
   towards `foreground`, so both reach 4.5:1 on either tint. Links in Claude's items are `link`. Claude's items sit on the left at full width, folds neutral. Turns are
   20 px apart with no rule, items 8 px apart, and each new item rises 8 px as it fades in at
   `open` (only fading under reduced motion).
+- Each of the Owner's messages has a ghost **Copy** Button beside its bubble, at its foot, and
+  each of Claude's replies has one under it on the left, and each code block under it on the right
+  (ticket 681), so the Owner's turns grow no taller on a short screen: always shown, since a
+  phone has no hover. A tap says **Copied** with a tick for a moment, the words fading in place
+  at `open` in a cell as wide as the longer, so nothing moves; a refusal is a Callout (3.10).
 
 ### 3.9 Continuity (15)
 

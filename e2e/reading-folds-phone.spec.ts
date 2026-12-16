@@ -30,6 +30,9 @@ const view = (page: Page, name: "Reading" | "Terminal") =>
 /** The folded tool calls of the made-up `tools` turn. */
 const gitStatus = (page: Page) =>
   reading(page).getByRole("button", { name: /^Bash git status/ });
+// The fold with the shortest body: open, it still leaves its line in sight at the end of an
+// iPhone's screen, now that code and replies carry a Copy (ticket 681).
+const thinking = (page: Page) => reading(page).getByRole("button", { name: "Thinking" });
 const longLog = (page: Page) =>
   reading(page).getByRole("button", { name: /^Bash cat made-up\.log/ });
 
@@ -180,7 +183,7 @@ test("closing a fold at the end keeps its line, the conversation gliding down as
   page,
 }) => {
   await openAtToolsTurn(page);
-  const trigger = gitStatus(page);
+  const trigger = thinking(page);
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await settled(page);

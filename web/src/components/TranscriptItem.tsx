@@ -11,6 +11,8 @@ import type {
   TranscriptToolItem,
 } from "../../../src/shared/transcript.ts";
 import { tellFoldToggled } from "../useReadersPlace";
+import { CodeBlock } from "./CodeBlock";
+import { CopyButton } from "./CopyButton";
 import { Markdown } from "./Markdown";
 
 /**
@@ -39,9 +41,13 @@ function Folded({ summary, children }: { summary: ReactNode; children: ReactNode
   );
 }
 
-/** Text shown as it is, in the code font, wrapped. */
+/** Text shown as it is, in the code font, wrapped, with its Copy (ticket 681). */
 function Code({ children }: { children: string }) {
-  return <pre className="code-block">{children}</pre>;
+  return (
+    <CodeBlock code={children}>
+      <pre className="code-block">{children}</pre>
+    </CodeBlock>
+  );
 }
 
 /** An entry as it was in the file: indented when it is JSON, else as it was. */
@@ -100,14 +106,23 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
   switch (item.kind) {
     case "prompt":
       return (
-        // A bubble on the right, as in a messaging app, tinted with the accent (ticket 237).
-        <Markdown
-          text={item.text}
-          className="owner-message max-w-[85%] self-end rounded-lg px-3 py-2"
-        />
+        // A bubble on the right, as in a messaging app, tinted with the accent (ticket 237),
+        // with its Copy beside it at its foot, so a turn grows no taller (ticket 681).
+        <div className="flex max-w-[85%] items-end gap-1 self-end">
+          <CopyButton text={item.text} label="Copy message" />
+          <Markdown
+            text={item.text}
+            className="owner-message min-w-0 rounded-lg px-3 py-2"
+          />
+        </div>
       );
     case "reply":
-      return <Markdown text={item.text} />;
+      return (
+        <div className="flex flex-col items-start">
+          <Markdown text={item.text} className="w-full" />
+          <CopyButton text={item.text} label="Copy reply" />
+        </div>
+      );
     case "thinking":
       return (
         <Folded summary="Thinking">
@@ -130,7 +145,8 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
     case "raw":
       return (
         <Folded summary="Unrecognised entry">
-          <Code>{rawText(item.json)}</Code>
+          {/* An entry k-factory doesn't know is shown, not offered to copy (ticket 681). */}
+          <pre className="code-block">{rawText(item.json)}</pre>
         </Folded>
       );
   }
