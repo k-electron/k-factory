@@ -54,6 +54,9 @@ import { writeAgentsFile } from "./workspace-setup.ts";
 const CARRY_ON_PROMPT = "Carry on where you stopped. Check the working tree first.";
 
 /** The Workspace's folder is gone, so no Session can open in it. */
+const STOPPED =
+  "This Session has stopped. Carry on to pick up the conversation where it left off.";
+
 export class FolderMissing extends Refused {
   constructor() {
     super(FOLDER_MISSING);
@@ -791,7 +794,7 @@ export class Sessions {
    */
   async sendMessage(id: string, text: string): Promise<void> {
     const after = await this.intoRunning(id, text);
-    await this.tmux.sendMessage(id, after + text);
+    await this.whileRunning(id, () => this.tmux.sendMessage(id, after + text));
   }
 
   /**
@@ -800,7 +803,22 @@ export class Sessions {
    */
   async typeDraft(id: string, text: string): Promise<void> {
     const after = await this.intoRunning(id, text);
-    await this.tmux.typePrompt(id, after + text, { draft: true });
+    await this.whileRunning(id, () =>
+      this.tmux.typePrompt(id, after + text, { draft: true }),
+    );
+  }
+
+  /**
+   * Runs `write` into Session `id`'s pane. A Session closed meanwhile is refused as a stopped
+   * one is, not failed (#782).
+   */
+  private async whileRunning(id: string, write: () => Promise<void>): Promise<void> {
+    try {
+      await write();
+    } catch (error) {
+      if ((await this.tmux.held()).get(id)?.state === "running") throw error;
+      throw new Refused(STOPPED);
+    }
   }
 
   /**
@@ -817,11 +835,7 @@ export class Sessions {
         "Claude Code has exited in this Session. Carry on to pick up the conversation where it left off.",
       );
     }
-    if (held?.state !== "running") {
-      throw new Refused(
-        "This Session has stopped. Carry on to pick up the conversation where it left off.",
-      );
-    }
+    if (held?.state !== "running") throw new Refused(STOPPED);
     // While Waiting, Claude Code shows a permission or question dialog rather than its input,
     // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
     if (held.attention === "waiting") {
