@@ -213,7 +213,7 @@ export function connectTerminal(
   fit.fit();
   // tmux holds the scrollback, so touch and wheel both scroll it with wheel reports.
   const reports = wheelReports(terminal);
-  // A tap on a web address opens it in a new tab, and a Cmd-click does on a desktop (#680).
+  // A tap on a web address opens it in a new tab, and a Cmd-click does on a desktop (ticket 680).
   const stopTouchScroll = touchScrolls(element, reports, tapOpensLink(terminal));
   const plainLinks = terminal.registerLinkProvider(plainTextLinks(terminal));
   terminal.options.linkHandler = {
