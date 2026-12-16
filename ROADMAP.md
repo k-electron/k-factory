@@ -15,36 +15,35 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type   | Phase | Title                                                                                            |
 | ---: | ----- | ------ | ----- | ------------------------------------------------------------------------------------------------ |
-|    1 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
-|    2 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
-|    3 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
-|    4 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
-|    5 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
-|    6 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
-|    7 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
-|    8 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
-|    9 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
-|   10 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
-|   11 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
-|   12 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
+|    1 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
+|    2 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
+|    3 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
+|    4 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
+|    5 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
+|    6 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
+|    7 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
+|    8 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
+|    9 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
+|   10 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
+|   11 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|   13 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   14 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   15 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|   12 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|   13 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|   14 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   16 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|   17 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|   15 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   16 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   18 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   17 | #10   | grill | parked | Per-Workspace Stages and prompts |
