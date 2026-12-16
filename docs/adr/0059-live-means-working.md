@@ -21,7 +21,8 @@ and 5 design the Session to say which. Its grill is `docs/grills/2026-12-14-work
   key, typed in a k-factory terminal as nothing else but that one key, marks the pane 0, as the
   Owner's key ends Waiting (ADR 0020).
 - **A Session launched before this reads as Working while it runs**, as it did: its pane has no
-  mark, and no mark means Working, so nothing it showed before goes still.
+  mark, and no mark means Working, so nothing it showed before goes still. Amended by ticket 744:
+  no such Session is left, and the rule stays for a pane whose Claude Code is still starting.
 - **The sheet's one default Button follows it** (Storyboards 2, 3 and 5): the Session row's open
   action (Open Session, or Answer while Waiting) while Claude Code works or Waits, and the first
   Route once the turn is the Owner's.

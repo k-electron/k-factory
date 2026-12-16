@@ -817,7 +817,6 @@ export class Store {
 
   /** Every Flow in order, each with its Stages in order. */
   flows(): Flow[] {
-    // Every column, as upgrades read Flows before migration 23 gave them a line.
     const rows = this.db.prepare("SELECT * FROM flows ORDER BY position").all() as Array<{
       id: string;
       name: string;
@@ -902,8 +901,6 @@ export class Store {
         next.launch.advisor,
         id,
       );
-    // Written only when given, so the upgrades before migration 14, which has its column,
-    // can still change a Stage.
     if (change.returnPrompt !== undefined)
       this.db
         .prepare("UPDATE stages SET return_prompt = ? WHERE id = ?")
@@ -1824,7 +1821,6 @@ function limitOfRow(row: PlanRow): PlanUsage["limited"] {
   return row.read_at !== null && row.read_at > row.limited_at ? null : { until: null };
 }
 
-/** Every column, so the upgrades before migration 14 can read a Stage without return_prompt. */
 const STAGE_COLUMNS = "*";
 const IDEA_COLUMNS =
   "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, worktree, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
@@ -1875,8 +1871,7 @@ function toStage(row: Record<string, string>, routes: readonly RouteRow[]): Stag
     id: row.id as string,
     name: row.name as string,
     prompt: row.prompt as string,
-    // Missing in the upgrades that run before migration 14 adds it.
-    returnPrompt: (row.return_prompt as string | undefined) ?? "",
+    returnPrompt: row.return_prompt as string,
     policy: row.policy as SessionPolicy,
     launch: launchFromRow(row),
     routes: routes.map(({ id, name, toStageId }) => ({ id, name, toStageId })),
