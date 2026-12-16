@@ -6,18 +6,17 @@
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
 #560  001  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
 #590  002  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#620  003  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  004  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#733  005  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
+#512  003  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#733  004  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  006  chore  next  Check the first install on the Mac mini
-#1  007  prd  next  PRD: k-factory, the software factory interface
-#649  008  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  005  chore  next  Check the first install on the Mac mini
+#1  006  prd  next  PRD: k-factory, the software factory interface
+#649  007  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  009  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  010  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
+#623  008  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#739  009  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  011  grill  parked  Per-Workspace Stages and prompts
+#10  010  grill  parked  Per-Workspace Stages and prompts
