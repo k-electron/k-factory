@@ -22,27 +22,26 @@ Updated 2026-12-15.
 |    5 | #646  | flake  | now   | Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test            |
 |    6 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
 |    7 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
-|    8 | #686  | flake  | now   | A Design section's heading link once landed 31 px short in WebKit                              |
-|    9 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                          |
-|   10 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                     |
-|   11 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                           |
-|   12 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                       |
+|    8 | #565  | chore  | now   | Make the iPhone (WebKit) run blocking again once its flakes are fixed                          |
+|    9 | #682  | ticket | now   | A home screen icon for k-factory on iPhone                                                     |
+|   10 | #680  | ticket | now   | A tap on a web address in a Session's terminal opens it in a new tab                           |
+|   11 | #681  | ticket | now   | Copy a reply, a message or a code block from the Reading view in one tap                       |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------- |
-|   13 | #2    | chore | next  | Check the first install on the Mac mini        |
-|   14 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
+|   12 | #2    | chore | next  | Check the first install on the Mac mini        |
+|   13 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   15 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   14 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   16 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   15 | #10   | grill | parked | Per-Workspace Stages and prompts |
