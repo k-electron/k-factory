@@ -21,6 +21,7 @@ import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../e
 import { useIsPhone, useIsTouch } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
 import {
+  isModifiedClick,
   isSessionView,
   navigate,
   routePath,
@@ -491,13 +492,7 @@ export function TerminalPage({
                     <a
                       href={routePath(parent)}
                       onClick={(event) => {
-                        if (
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey
-                        )
-                          return;
+                        if (isModifiedClick(event)) return;
                         event.preventDefault();
                         back();
                       }}

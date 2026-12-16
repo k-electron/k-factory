@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { ColorScheme } from "../appearance";
 import { specimenSection } from "../designLanguage";
+import { isModifiedClick } from "../route";
 
 /**
  * The parts the Design page (ticket 201) is built from: each section under the doc's number, a
@@ -65,7 +66,7 @@ export function SectionLink({
       onClick={(event) => {
         props.onClick?.(event);
         if (event.defaultPrevented || event.button !== 0) return;
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (isModifiedClick(event)) return;
         event.preventDefault();
         goTo(to);
       }}

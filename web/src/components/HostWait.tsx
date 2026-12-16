@@ -32,7 +32,7 @@ export function useHostWait(): {
  * The least a control that says it waits in its own box is wide, from the start, so the words
  * fit beside its own and nothing moves as they come (design language 1.6, rule 3).
  */
-export const WAITING_WORDS_ROOM = "relative min-w-36";
+const WAITING_WORDS_ROOM = "relative min-w-36";
 
 /** The least a text button is wide, so a Spinner fits before its centred words (3.4). */
 const BUSY_ROOM = "min-w-24";
@@ -264,19 +264,17 @@ export function WaitingBeside({
 }
 
 /**
- * A picker's trigger whose choice is a request to the Host, such as a Move (ticket 215): off
- * while the Host can't be reached, its value rising over the line as a button's words do. A
- * `narrow` one, too narrow for the words, such as a Launch option in a row of three, has its
- * chevron fade into the Host notice's icon instead, as an icon button's does, and the words are
+ * A picker's trigger whose choice is a request to the Host, such as a Launch option in a row of
+ * three (ticket 215): off while the Host can't be reached. It is too narrow for the words, so its
+ * chevron fades into the Host notice's icon instead, as an icon button's does, and the words are
  * its description.
  */
 export function HostSelectTrigger({
   disabled,
   className,
   children,
-  narrow = false,
   ...props
-}: ComponentProps<typeof SelectTrigger> & { narrow?: boolean }) {
+}: ComponentProps<typeof SelectTrigger>) {
   const { waits, lineId, describedBy } = useHostWait();
   return (
     <SelectTrigger
@@ -284,34 +282,22 @@ export function HostSelectTrigger({
       disabled={disabled || waits}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
       className={cn(
-        "relative",
-        narrow &&
-          cn(
-            "[&>svg:last-child]:transition-opacity",
-            waits
-              ? cn("[&>svg:last-child]:opacity-0", arriving)
-              : cn("[&>svg:last-child]:opacity-50", leaving),
-          ),
+        "relative [&>svg:last-child]:transition-opacity",
+        waits
+          ? cn("[&>svg:last-child]:opacity-0", arriving)
+          : cn("[&>svg:last-child]:opacity-50", leaving),
         className,
       )}
     >
-      {narrow ? (
-        <>
-          {children}
-          <WaitLine waits={waits} id={lineId} className="sr-only" />
-          <ServerOff
-            aria-hidden
-            className={cn(
-              "absolute right-3 transition-opacity",
-              waits ? cn("opacity-100", arriving) : cn("opacity-0", leaving),
-            )}
-          />
-        </>
-      ) : (
-        <WaitingWords waits={waits} lineId={lineId} start>
-          {children}
-        </WaitingWords>
-      )}
+      {children}
+      <WaitLine waits={waits} id={lineId} className="sr-only" />
+      <ServerOff
+        aria-hidden
+        className={cn(
+          "absolute right-3 transition-opacity",
+          waits ? cn("opacity-100", arriving) : cn("opacity-0", leaving),
+        )}
+      />
     </SelectTrigger>
   );
 }
@@ -366,7 +352,7 @@ export function HostDialogAction({
 
 /**
  * A Combobox's trigger whose pick needs the Host (ticket 254): off while it can't be reached,
- * saying "Waits for the Host" under its value in its own box, as `HostSelectTrigger` does.
+ * saying "Waits for the Host" under its value in its own box.
  */
 export function HostComboboxTrigger({
   disabled,

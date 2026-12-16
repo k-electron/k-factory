@@ -17,7 +17,7 @@ export type TranscriptToolInput =
   | { form: "json"; json: string };
 
 /** What a tool call answered. */
-export interface TranscriptToolResult {
+interface TranscriptToolResult {
   text: string;
   isError: boolean;
   /** The text was cut to a fixed size. */

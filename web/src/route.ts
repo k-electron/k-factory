@@ -399,13 +399,23 @@ function stepsWithinHere(): number {
   return typeof within === "number" ? within : 0;
 }
 
+/** Whether a click on a link was modified, so it opens the address elsewhere, as a link does. */
+export function isModifiedClick(event: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
+
 /**
  * A link's click handler: a plain click goes to `route` in the app, with `state`; a modified one
  * opens the address elsewhere, as a link does.
  */
 export function followLink(route: Route, state: object | null = null) {
   return (event: MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(route, state);
   };

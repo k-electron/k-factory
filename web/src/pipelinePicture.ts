@@ -51,7 +51,7 @@ export interface PictureLine {
   stops: number[];
 }
 
-export interface Picture {
+interface Picture {
   lines: PictureLine[];
   dots: PictureDot[];
   /** The size of every dot, in px, for how close the lines are. */

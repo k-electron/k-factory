@@ -2,13 +2,13 @@
 import type { LaunchOptions, LaunchOverrides } from "./launch-options.ts";
 import type { FlowColor, SessionPolicy } from "./pipeline.ts";
 
-/** How a Workspace's last read of its Issues from GitHub went (#88). */
 /**
  * How often the changes stream (`/api/events`) says `heartbeat` while it has nothing else to
  * say, so a Device can tell a stream that went silent from a quiet one (ticket 171, ADR 0040).
  */
 export const HEARTBEAT_MS = 5000;
 
+/** How a Workspace's last read of its Issues from GitHub went (#88). */
 export interface WorkspaceSync {
   /** When k-factory last read the Workspace's Issues from GitHub, or null if it never has. */
   syncedAt: number | null;
@@ -426,13 +426,13 @@ export const TERMINAL_PATH = "/api/terminal/";
 /** The WebSocket close code that says the Session has ended, so the page stops reconnecting. */
 export const TERMINAL_SESSION_ENDED = 4000;
 
-/** What a Device sends on a terminal socket. The server sends raw output as text. */
 /** A terminal's size in character cells. */
 export interface TerminalSize {
   cols: number;
   rows: number;
 }
 
+/** What a Device sends on a terminal socket. The server sends raw output as text. */
 export type TerminalClientMessage =
   /**
    * `automatic` marks what the terminal sent by itself, answering tmux's queries (#5). The
