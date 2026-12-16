@@ -40,7 +40,27 @@ export async function expectCalloutAt(page: Page, control: Locator, text: string
           at = index;
       return at;
     })
-    .toBeGreaterThanOrEqual(0);
+    .toBeGreaterThanOrEqual(0)
+    .catch(async (error: Error) => {
+      // Say what was there instead, so a miss tells a lost pick from a misplaced Callout
+      // (issue 512).
+      const field = await control.boundingBox().catch(() => null);
+      const seen = [];
+      for (const one of await page.locator("[data-callout]").all())
+        seen.push({
+          text: (
+            await one
+              .textContent()
+              .then((words) => words ?? "")
+              .catch(() => "")
+          ).slice(0, 80),
+          visible: await one.isVisible(),
+          box: await one.boundingBox().catch(() => null),
+        });
+      throw new Error(
+        `${error.message}\nNo Callout saying "${text}" at the control ${JSON.stringify(field)}; Callouts on the page: ${JSON.stringify(seen)}`,
+      );
+    });
   const shown = callout(page, text).nth(at);
   await expect(shown.getByRole("alert")).toContainText(text);
   await expect(shown.getByRole("button", { name: "Dismiss" })).toBeVisible();
