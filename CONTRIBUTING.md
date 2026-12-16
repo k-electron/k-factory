@@ -38,10 +38,9 @@ one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
 - `pnpm check:changed [--head <commit>]`: the pre-push check, which every push runs for each
   pushed commit (HEAD by default). It runs the blast-radius plan of what the commit changes since
   its merge base with `origin/main`: lint always, typecheck with any code, the unit tests the
-  change can affect, and only the browser specs it touched; every browser spec runs on GitHub.
-  It prints what it picked and why. A docs-only push runs lint alone, a push of one spec that
-  spec; a change to config, `scripts/` or test infrastructure runs lint, typecheck and every unit
-  test. Fetch `origin` first: a stale `origin/main` only widens the change. Runs take one of
+  plan picks, and only the browser specs it touched; every browser spec runs on GitHub. It
+  prints what it picked and why. A docs-only push runs lint alone (GitHub runs its unit tests),
+  a push of one spec that spec; any other change runs lint, typecheck and every unit test. Fetch `origin` first: a stale `origin/main` only widens the change. Runs take one of
   `KF_LOCAL_SLOTS` (2 by default) local slots, so parallel checkouts take turns for the CPU; a
   run that waits says so.
 - `pnpm check:all`: `pnpm check`, then the browser tests. On the pull request GitHub CI runs
@@ -182,12 +181,10 @@ Before each push, the pre-push hook runs `pnpm check:changed` for each pushed co
 (PRINCIPLES.md 6); the browser tests as a whole run on GitHub.
 
 On a pull request, CI runs only the tests the change can affect, by its blast radius (ticket
-311, ADR 0051): docs run nothing, a unit test or a browser spec runs itself, a change to the
-app runs the unit tests that import it, the tests that read the repo as text and every browser
-spec (deleting app code runs every unit test), a browser helper runs the specs that import it
-(every spec when none is found to), and config, the lockfile, workflows, hooks, `scripts/`, test
-infrastructure or a file the rules don't know run everything. Picked browser specs run ten to a
-shard, up to four. The run's summary on GitHub says what was picked and why.
+311, ADR 0051), in three rules: docs run lint and every unit test; a unit test runs itself, and
+a browser spec, its snapshot or a helper the specs that use it (phone specs in WebKit too); anything else, the app included,
+runs everything. Picked browser specs run ten to a shard, up to four. The run's summary on
+GitHub says what was picked and why.
 Every run on `main` runs everything. The pre-push check runs the same plan for each pushed
 commit (ticket 312), lint included, but leaves every browser spec it didn't touch to GitHub.
 
