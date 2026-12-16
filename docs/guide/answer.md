@@ -30,7 +30,8 @@ and neither adds a step to the phone's history.
 <img alt="A Waiting Session in the Reading view on a phone: a Waiting for you notice with Answer in terminal above Claude's first Grill question and its recommendation, and the Compose field at the bottom, with Send off" src="../screenshots/reading-waiting-light.png" width="300">
 
 The Reading view shows the Session's conversation as a page, with Markdown. Tool calls and
-thinking are folded: tap one to open it. It opens on the latest turns, loads older ones as you
+thinking are folded: tap one to open it. **Copy** under a message, a reply or a code block puts
+its text on the clipboard: a message or reply as Markdown, a code block as its code alone. It opens on the latest turns, loads older ones as you
 scroll up, and new turns land as Claude Code writes them. Scrolled up, **Go to latest** takes
 you back to the end, and says when new turns have landed below.
 If the conversation didn't load, as when the Host couldn't be reached, **Retry** asks again.

@@ -28,6 +28,23 @@ agent made are marked **(call)**.
    is served over HTTPS on the tailnet, so the clipboard is there.
 7. **Docs?** One sentence in the guide's Reading view section.
 
+## Changed in review
+
+The Standards review held answers 4 and 5 against the design language, and they gave way to it:
+
+- **A word, not an icon alone (1.7).** The Button says Copy with its `Copy` icon, and Copied
+  with a tick for a moment after a tap, the two words faded in place in one cell, so its width
+  holds and nothing moves (1.6). 36 px tall on a fine pointer, 44 px on a coarse one (1.4).
+- **Under the code block, not in its corner.** A worded Button in the corner would cover the
+  first line's end, so a code block's Copy sits under it on the right, as a message's does.
+- **A refusal is a Callout (3.10),** "Couldn't copy: the browser didn't allow it.", on the
+  Button, until a tap works or the Owner dismisses it, not a word that clears itself.
+
+The Spec review found two more, fixed: an unrecognised entry no longer gets a Copy (answer 1),
+and a link by name (`[the docs]`) still finds its definition in another piece of the text, so
+each piece renders as before (answer 3). Every code block in a tool's fold gets one, its input
+and an edit's before and after included: the same block, the same reason as answer 1.
+
 ## The Owner's side
 
 The work serves Intent 2, Watch a Session: an action beside step 3, the Reading view, recorded in
