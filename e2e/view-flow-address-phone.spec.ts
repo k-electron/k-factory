@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { showFlow } from "./flows.ts";
 import { openGrillSession } from "./session.ts";
+import { seedIdea } from "./sheet.ts";
 
 /**
  * Ticket 401 (spec #173): a Session's view and a board's Flow tab are in the address (design
@@ -29,26 +30,15 @@ const historyLength = (page: Page) => page.evaluate(() => window.history.length)
 
 /** A Workspace with "Dark mode" at Grill, its Session running, and "Offline" queued. */
 async function workspace() {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Offline" });
+  const { workspaceId, ideaId } = await seedIdea(h);
+  await seedIdea(h, { title: "Offline", workspaceId });
   const { stages, flows } = await h.state();
   const grill = stages.find((stage) => stage.name === "Grill");
-  const moved = await h.api<{ sessionId: string }>(
-    "POST",
-    `/api/ideas/${idea.body.id}/moves`,
-    { to: grill?.id },
-  );
+  const moved = await h.api<{ sessionId: string }>("POST", `/api/ideas/${ideaId}/moves`, {
+    to: grill?.id,
+  });
   const wayfinder = flows.find((flow) => flow.name === "Wayfinder")?.id ?? "";
-  return { workspaceId: ws.body.id, sessionId: moved.body.sessionId, wayfinder };
+  return { workspaceId, sessionId: moved.body.sessionId, wayfinder };
 }
 
 test("a link with ?view= opens that view, whatever the Device chose last", async ({

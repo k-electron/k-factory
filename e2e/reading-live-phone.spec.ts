@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
  * Ticket 143: the Reading view follows the conversation live. New turns appear as Claude Code
@@ -25,18 +25,6 @@ const reply = (page: Page, line: string) =>
 const question = (page: Page, n: number) =>
   reading(page).getByText(`made-up question ${n}`, { exact: true });
 
-/** Sends `line` and waits for the stand-in to answer it in the terminal. */
-async function send(page: Page, sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect(page.locator(".xterm-rows")).toContainText(
-    line.startsWith("/transcript")
-      ? `wrote transcript`
-      : line === "/clear"
-        ? "cleared"
-        : `got: ${line}`,
-  );
-}
-
 async function openReading(page: Page) {
   await page
     .getByRole("radiogroup", { name: "View" })
@@ -58,7 +46,7 @@ test("a turn Claude Code writes appears without a reload and, at the bottom, scr
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await openReading(page);
   await expect(question(page, 45)).toBeInViewport();
   await markPage(page);
@@ -81,7 +69,7 @@ test("scrolled up, the turn being read stays put as new turns land below", async
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript many");
   await openReading(page);
   await expect(question(page, 45)).toBeInViewport();
 
@@ -114,7 +102,7 @@ test("after /clear the view moves to the new conversation and follows it", async
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "before the clear");
+  await sendAndSee(page, h, sessionId, "before the clear");
   await openReading(page);
   await expect(reply(page, "before the clear")).toBeInViewport();
   await markPage(page);
@@ -159,7 +147,7 @@ test("the Reading view follows its Transcript on the app's one changes stream", 
     page.evaluate(() => (window as unknown as { kfStreams: number }).kfStreams);
   const sessionId = await openGrillSession(h, page);
   await openReading(page);
-  await send(page, sessionId, "live one");
+  await sendAndSee(page, h, sessionId, "live one");
   await expect(reply(page, "live one")).toBeVisible();
   expect(await streams()).toBe(1);
 });

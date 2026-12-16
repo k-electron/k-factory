@@ -12,6 +12,7 @@ import {
   shiftDuring,
 } from "./motion.ts";
 import { openGrillSession, startWork, untilGrillPromptShows } from "./session.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 /**
  * Ticket 244 (spec 238, ADR 0046): every TopBar's lower edge is a gradient hairline, from the
@@ -81,8 +82,7 @@ async function lowerEdge(page: Page) {
 async function workspace(): Promise<string> {
   const existing = (await h.state()).workspaces[0];
   if (existing) return existing.id;
-  return (await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project }))
-    .body.id;
+  return (await seedWorkspace(h)).id;
 }
 
 /**

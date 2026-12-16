@@ -5,7 +5,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { cssTimeInMs } from "../web/src/motion.ts";
 import { computedColour } from "./colour.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndWait } from "./session.ts";
 
 /**
  * Ticket 245 (spec 238, ADR 0046): a meter marks its lines on its track, its fill brightens
@@ -25,12 +25,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** Sends `line` and waits for its reply in the Session's pane. */
-async function send(sessionId: string, line: string): Promise<void> {
-  await h.send(sessionId, line);
-  await expect.poll(() => h.screen(sessionId)).toContain(`got: ${line}`);
-}
 
 /** What the stand-in's status line reports as the plan's usage from its next reply on. */
 function rateLimits(fiveHour: number): void {
@@ -162,13 +156,13 @@ test("a Session's context meter marks 15% and 25%, and glows once at each crossi
   }
 
   // The first reading is a first draw, not a crossing.
-  await send(sessionId, "one");
+  await sendAndWait(h, sessionId, "one");
   await reads(meter, 8);
   expect(await glows(page)).toBe(0);
 
   // 8% to 16% crosses into attention: one glow, in the attention colour, with nothing shifted.
   const shift = await shiftDuring(page, async () => {
-    await send(sessionId, "two");
+    await sendAndWait(h, sessionId, "two");
     await reads(meter, 16);
   });
   expect(shift).toBeLessThan(0.001);
@@ -188,12 +182,12 @@ test("a Session's context meter marks 15% and 25%, and glows once at each crossi
   await expect.poll(() => glow.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
 
   // 24% stays within attention: no glow.
-  await send(sessionId, "three");
+  await sendAndWait(h, sessionId, "three");
   await reads(meter, 24);
   expect(await glows(page)).toBe(1);
 
   // 32% crosses into danger: one more, in the danger colour.
-  await send(sessionId, "four");
+  await sendAndWait(h, sessionId, "four");
   await reads(meter, 32);
   expect(await glows(page)).toBe(2);
   expect(await glow.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
@@ -208,8 +202,8 @@ test("a Session's context meter marks 15% and 25%, and glows once at each crossi
 
 test("a page that opens on a reading past a line doesn't glow", async ({ page }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(sessionId, "one");
-  await send(sessionId, "two");
+  await sendAndWait(h, sessionId, "one");
+  await sendAndWait(h, sessionId, "two");
   await page.reload();
   await reads(contextMeter(page.getByRole("banner")), 16);
   expect(await glows(page)).toBe(0);
@@ -217,7 +211,8 @@ test("a page that opens on a reading past a line doesn't glow", async ({ page })
 
 test("the fill brightens towards its tip and stays its level's hue", async ({ page }) => {
   const sessionId = await openGrillSession(h, page);
-  for (const line of ["one", "two", "three", "four"]) await send(sessionId, line);
+  for (const line of ["one", "two", "three", "four"])
+    await sendAndWait(h, sessionId, line);
   await reads(contextMeter(page.getByRole("banner")), 32);
   await page.getByRole("button", { name: "Context fill details" }).click();
   const detail = page.getByRole("dialog", { name: "Context fill" });
@@ -245,7 +240,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     rateLimits(70);
     const sessionId = await openGrillSession(h, page);
-    await send(sessionId, "one");
+    await sendAndWait(h, sessionId, "one");
     await expect
       .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
       .toBe(70);
@@ -264,7 +259,7 @@ for (const scheme of ["light", "dark"] as const) {
 
     rateLimits(80);
     const shift = await shiftDuring(page, async () => {
-      await send(sessionId, "two");
+      await sendAndWait(h, sessionId, "two");
       await reads(meter, 80);
     });
     expect(shift).toBeLessThan(0.001);
@@ -283,9 +278,9 @@ test("under reduced motion the glow still fades in and out, at close", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   const sessionId = await openGrillSession(h, page);
   const meter = contextMeter(page.getByRole("banner"));
-  await send(sessionId, "one");
+  await sendAndWait(h, sessionId, "one");
   await reads(meter, 8);
-  await send(sessionId, "two");
+  await sendAndWait(h, sessionId, "two");
   await reads(meter, 16);
   // The build writes 200ms as .2s, so the unit is read, not assumed.
   const close = cssTimeInMs(

@@ -12,6 +12,7 @@ import {
   shiftSinceLoad,
 } from "./motion.ts";
 import { startWork, untilGrillPromptShows } from "./session.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 /**
  * Ticket 242 (spec 238, ADR 0046): Idea chips answer the touch, and a running Session's dot
@@ -44,9 +45,7 @@ interface Board {
  * on a turn and ready for keys once `run` returns.
  */
 async function workspace(): Promise<Board> {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
+  const ws = (await seedWorkspace(h)).id;
   const grill = (await h.state()).flows.find((flow) => flow.name === "Grill");
   if (!grill) throw new Error("the Grill Flow is missing");
   const run = async (title: string) => {
