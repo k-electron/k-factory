@@ -2,7 +2,7 @@
 
 One ordered line of every open issue, tagged by type. Work runs down it in order; within an item, work runs in parallel and is pipelined (the next item's grill or tickets can start while the current one is in CI).
 
-- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec (aimed at cutting back whatever was over-engineered): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). The Owner then chose one idea the pass had left out: the Design page goes to a section with the browser's own anchors and smooth scrolling (#759). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
+- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec (aimed at cutting back whatever was over-engineered): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
 - **Next** (`phase:next`): the first install on the Mac mini, which is the Owner's own step (#2), and the PRD it all comes from (#1).
 - **Later** (`phase:later`): work that needs a macOS Host to check.
 - **Parked** (`parked`): out of the active order; waits on the Owner.
@@ -15,38 +15,36 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type   | Phase | Title                                                                                            |
 | ---: | ----- | ------ | ----- | ------------------------------------------------------------------------------------------------ |
-|    1 | #743  | ticket | now   | Remove the CI leftovers from the macOS runner                                                    |
-|    2 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
-|    3 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
-|    4 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
-|    5 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
-|    6 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
-|    7 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
-|    8 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
-|    9 | #759  | ticket | now   | Design page: go to a section with the browser's anchors and smooth scrolling                     |
-|   10 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
-|   11 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
-|   12 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
-|   13 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
-|   14 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
+|    1 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
+|    2 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
+|    3 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
+|    4 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
+|    5 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
+|    6 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
+|    7 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
+|    8 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
+|    9 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
+|   10 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
+|   11 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
+|   12 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|   15 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   16 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   17 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|   13 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|   14 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|   15 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   18 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|   19 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|   16 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   17 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   20 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   18 | #10   | grill | parked | Per-Workspace Stages and prompts |
