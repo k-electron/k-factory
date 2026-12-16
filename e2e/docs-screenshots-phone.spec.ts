@@ -504,6 +504,8 @@ async function seed(): Promise<Seed> {
   await expect.poll(() => h.screen(sessionId)).toContain("/grill-with-docs");
   // A made-up Grill turn for the Reading view, ending on the question it waits on.
   await h.send(sessionId, "/transcript grill");
+  // On disk before any scene closes the Session, or Recover rightly says it's missing (issue 694).
+  await expect.poll(() => h.screen(sessionId)).toContain("wrote transcript grill");
   return { ...ids, ideas, waiting: sessionId };
 }
 
@@ -535,18 +537,26 @@ async function placeholderHome(page: Page) {
   });
 }
 
-/** Waits for every animation that will end to end by itself, as the Owner sees the page. */
+/**
+ * Waits for every animation that will end to end by itself, as the Owner sees the page, and
+ * again for any that started meanwhile, as the terminal's screen arriving once Claude Code is
+ * ready (issue 678), until a frame passes with none running.
+ */
 async function atRest(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
-      document
+  await page.evaluate(async () => {
+    for (;;) {
+      const running = document
         .getAnimations()
         .filter(
-          (each) => each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
-        )
-        .map((each) => each.finished.catch(() => undefined)),
-    ),
-  );
+          (each) =>
+            each.playState === "running" &&
+            each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+        );
+      if (running.length === 0) return;
+      await Promise.all(running.map((each) => each.finished.catch(() => undefined)));
+      await new Promise((frame) => requestAnimationFrame(frame));
+    }
+  });
 }
 
 /** How many animations that will end are still running on the page. */

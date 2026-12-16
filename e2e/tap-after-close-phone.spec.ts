@@ -86,3 +86,27 @@ test("Close pressed twice before its Back lands leaves the board showing", async
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await expect(page.getByRole("button", { name: "Search", exact: true })).toBeVisible();
 });
+
+test("a chip under the closing sheet takes a tap while the sheet slides away (issue 553)", async ({
+  page,
+}) => {
+  await boardFromHome(page);
+  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+  const box = await chip.boundingBox();
+  if (!box) throw new Error("Dark mode's chip has no box");
+  await openSearch(page);
+  // The sheet covers the chip while it is up, so the chip can be reached only as the sheet goes.
+  const popup = page.locator("[data-slot=drawer-popup]");
+  await popup.evaluate((el) =>
+    Promise.all(el.getAnimations().map((each) => each.finished.catch(() => undefined))),
+  );
+  const sheet = await popup.boundingBox();
+  expect(sheet && sheet.y < box.y + box.height / 2).toBe(true);
+
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  // The Owner's next tap, at once, as a thumb lands while the sheet is still sliding down.
+  await expect(popup).toHaveAttribute("data-ending-style", "");
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+
+  await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
+});
