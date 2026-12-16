@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ChevronDown,
   ClipboardPaste,
   CornerDownLeft,
   SpellCheck,
@@ -143,9 +144,12 @@ export function ExtraKeys({
 export function TypingKeys({
   onKey,
   onPaste,
+  onCloseKeyboard,
 }: {
   onKey: (data: string) => void;
   onPaste: (text: string) => void;
+  /** Lets go of the terminal's focus, so the on-screen keyboard goes down (ticket 731). */
+  onCloseKeyboard: () => void;
 }) {
   const paste = async () => {
     let text: string;
@@ -171,6 +175,11 @@ export function TypingKeys({
       {canReadClipboard() ? (
         <KeyButton name="Paste" label={<ClipboardPaste />} onPress={() => void paste()} />
       ) : null}
+      <KeyButton
+        name="Close keyboard"
+        label={<ChevronDown />}
+        onPress={onCloseKeyboard}
+      />
     </div>
   );
 }
