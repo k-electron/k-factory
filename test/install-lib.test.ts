@@ -11,8 +11,10 @@ import {
   testEnv,
 } from "../scripts/install-lib.ts";
 import {
+  findOwnEntries,
   parseServeConfig,
   portUse,
+  serveOffArgs,
   servePublishArgs,
   serveUrl,
 } from "../scripts/tailscale-serve.ts";
@@ -92,6 +94,26 @@ describe("install", () => {
     expect(serveUrl("mini.example.ts.net", 8443)).toBe(
       "https://mini.example.ts.net:8443/",
     );
+  });
+
+  test("finds k-factory's entry beside its Preview's, and takes each down by its port (ticket 654)", () => {
+    const config = parseServeConfig(
+      JSON.stringify({
+        Web: {
+          "mini.example.ts.net:8443": {
+            Handlers: { "/": { Proxy: "http://127.0.0.1:7780" } },
+          },
+          "mini.example.ts.net:10000": {
+            Handlers: { "/": { Proxy: "http://127.0.0.1:7781" } },
+          },
+        },
+      }),
+    );
+    const [own, ...more] = findOwnEntries(config, 7780);
+    expect(own?.port).toBe(8443);
+    expect(more).toEqual([]);
+    expect(findOwnEntries(config, 7781).map((entry) => entry.port)).toEqual([10000]);
+    if (own) expect(serveOffArgs(own)).toEqual(["serve", "--https=8443", "off"]);
   });
 });
 
