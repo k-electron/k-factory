@@ -36,14 +36,14 @@ test.beforeEach(async ({ context }) => {
       const el = event.target;
       const stop = el.closest && el.closest("[data-entrance]");
       if (!stop) return;
-      const animation = el.getAnimations().find((a) => a.animationName === event.animationName);
-      const timing = animation && animation.effect.getComputedTiming();
+      // Read by the motion recorder, from the style sheets once it has ended (issue 520).
+      const timing = window.__cssAnimationOf(el, event.animationName);
       window.__entered.push({
         name: event.animationName,
         on: stop.getAttribute("data-entrance"),
-        delay: timing ? Number(timing.delay) : -1,
-        duration: timing ? Number(timing.duration) : -1,
-        endTime: timing ? Number(timing.endTime) : -1,
+        delay: timing ? timing.delay : -1,
+        duration: timing ? timing.duration : -1,
+        endTime: timing ? timing.endTime : -1,
       });
     }, true);
   `);
@@ -152,41 +152,35 @@ function contrast(page: Page, one: string, other: string): Promise<number> {
 }
 
 for (const scheme of ["light", "dark"] as const) {
-  test(
-    `in ${scheme}, the line draws in from the first Stop to Done within 700 ms, shifting nothing`,
-    chromiumOnly(
-      "in WebKit a delayed rise can end before its animationstart arrives, so its delay reads -1, issue 520",
-    ),
-    async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
-      const { line } = await board(page);
-      await page.waitForTimeout(900);
-      const stops = await stopNames(line);
-      const all = await entered(page);
-      const rises = all.filter((each) => each.on.startsWith("stop:"));
-      // Each Stop rises once (its pill and what sits beside it, together), in order.
-      const firstRise = stops.map((stop) =>
-        rises.find((each) => each.on === `stop:${stop}` && each.name === "decor-rise"),
-      );
-      expect(firstRise.every(Boolean), `every Stop rises: ${stops.join(", ")}`).toBe(
-        true,
-      );
-      expect(firstRise.map((each) => each?.delay)).toEqual(
-        stops.map((_, index) => Math.min(index, 5) * 40),
-      );
-      for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
-      // Each segment of the line grows down its axis, as its Stop rises.
-      const segments = all.filter((each) => each.on.startsWith("segment:"));
-      expect(segments.length).toBeGreaterThanOrEqual(stops.length - 1);
-      for (const segment of segments) {
-        expect(segment.name).toBe("decor-grow-y");
-        expect(segment.endTime).toBeLessThanOrEqual(700);
-      }
+  test(`in ${scheme}, the line draws in from the first Stop to Done within 700 ms, shifting nothing`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const { line } = await board(page);
+    await page.waitForTimeout(900);
+    const stops = await stopNames(line);
+    const all = await entered(page);
+    const rises = all.filter((each) => each.on.startsWith("stop:"));
+    // Each Stop rises once (its pill and what sits beside it, together), in order.
+    const firstRise = stops.map((stop) =>
+      rises.find((each) => each.on === `stop:${stop}` && each.name === "decor-rise"),
+    );
+    expect(firstRise.every(Boolean), `every Stop rises: ${stops.join(", ")}`).toBe(true);
+    expect(firstRise.map((each) => each?.delay)).toEqual(
+      stops.map((_, index) => Math.min(index, 5) * 40),
+    );
+    for (const rise of rises) expect(rise.endTime).toBeLessThanOrEqual(700);
+    // Each segment of the line grows down its axis, as its Stop rises.
+    const segments = all.filter((each) => each.on.startsWith("segment:"));
+    expect(segments.length).toBeGreaterThanOrEqual(stops.length - 1);
+    for (const segment of segments) {
+      expect(segment.name).toBe("decor-grow-y");
+      expect(segment.endTime).toBeLessThanOrEqual(700);
+    }
 
-      expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
-      expect(outsideTheRule(await recorded(page))).toEqual([]);
-    },
-  );
+    expect(await shiftSinceLoad(page)).toBeLessThan(0.001);
+    expect(outsideTheRule(await recorded(page))).toEqual([]);
+  });
 }
 
 test("a refresh from the Host and a Move start no new entrance", async ({ page }) => {
