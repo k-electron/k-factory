@@ -4,7 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt } from "./callout.ts";
 import { folderShown, pickFolder } from "./folders.ts";
 import { showTerminal } from "./session.ts";
-import { seedIdea } from "./sheet.ts";
+import { seedIdea, untilListCloses, untilListOpens, untilSheetRests } from "./sheet.ts";
 
 /**
  * #170: a failed action says why beside its control, and keeps what the Owner typed
@@ -159,10 +159,17 @@ test("a failed Workspace override says why", async ({ page }) => {
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.getByRole("button", { name: "Workspace settings" }).click();
   const sheet = page.getByRole("dialog");
+  // Each tap once what it lands on has come to rest, as a finger's (issue 512).
+  await untilSheetRests(page);
   await sheet.getByRole("combobox", { name: "Override a Stage" }).click();
+  await untilListOpens(page);
   await page.getByRole("option").first().click();
   await failing(page, "PUT", /\/api\/workspaces\/[^/]+\/overrides\/[^/]+$/);
+  await untilListCloses(page);
+  await expect(sheet.getByLabel("Model").first()).toBeVisible();
+  await untilSheetRests(page);
   await sheet.getByLabel("Model").first().click();
+  await untilListOpens(page);
   await page.getByRole("option").nth(1).click();
   await expectCalloutAt(page, sheet.getByLabel("Model").first(), WHY);
 });
