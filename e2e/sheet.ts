@@ -27,6 +27,35 @@ export async function untilSheetRests(page: Page): Promise<void> {
   );
 }
 
+/** Waits until a picked list, a Select's or a Combobox's, has finished closing and is gone. */
+export async function untilListCloses(page: Page): Promise<void> {
+  await expect(
+    page.locator('[data-slot="select-content"], [data-slot="combobox-content"]'),
+  ).toHaveCount(0);
+}
+
+/**
+ * Waits until the open list, a Select's or a Combobox's, has finished opening and a frame has
+ * drawn, so a tap lands on the option it was aimed at, as a finger's would (issues 590, 773).
+ */
+export async function untilListOpens(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const lists = document.querySelectorAll(
+      '[data-slot="select-content"], [data-slot="combobox-content"]',
+    );
+    await Promise.all(
+      [...lists].flatMap((list) =>
+        list
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+    );
+    await new Promise((frame) =>
+      requestAnimationFrame(() => requestAnimationFrame(frame)),
+    );
+  });
+}
+
 /** Adds a Workspace over `folder`, the harness's project folder unless named, and returns it. */
 export async function seedWorkspace(h: Harness, folder = h.project): Promise<Workspace> {
   return (await h.api<Workspace>("POST", "/api/workspaces", { folder })).body;

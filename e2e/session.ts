@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { Harness } from "../test/harness.ts";
+import { untilListOpens, untilSheetRests } from "./sheet.ts";
 
 /**
  * Moves a fresh Idea to Grill in the UI, which opens its Session's terminal, and returns the
@@ -12,12 +13,25 @@ export async function openGrillSession(h: Harness, page: Page): Promise<string> 
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Dark mode" });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
-  await page.getByRole("option", { name: "Grill" }).click();
+  await pickInMoveTo(page, "Grill");
   await expect(page).toHaveURL(/\/s\//);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await pageChanged(page);
   return new URL(page.url()).pathname.split("/").at(-1) ?? "";
+}
+
+/**
+ * Picks `place` in the open Idea sheet's Move to as a finger would: once the sheet has come to
+ * rest and the list has finished opening, so the tap lands on the item it was aimed at (issue
+ * 590, the same rule as issue 773's tap outside the list).
+ */
+export async function pickInMoveTo(page: Page, place: string): Promise<void> {
+  await untilSheetRests(page);
+  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
+  const option = page.getByRole("option", { name: place });
+  await expect(option).toBeVisible();
+  await untilListOpens(page);
+  await option.click();
 }
 
 /**
