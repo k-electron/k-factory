@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { gitEnv } from "../src/server/git-env.ts";
 import { addPull, editPull } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openIdeaSheet, seedIdea } from "./sheet.ts";
 
 /**
  * Ticket 456 (#179, Storyboard 5, steps 2 and 4): the Idea sheet shows the branch and the pull
@@ -26,27 +26,11 @@ test.afterEach(async () => {
 
 /** A Workspace with "Export to CSV", whose Issue is #41. */
 async function exporting(): Promise<string> {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
-  const { body } = await h.api<{ id: string }>("POST", `/api/workspaces/${ws}/ideas`, {
-    title: "Export to CSV",
-  });
+  const { workspaceId: ws, ideaId } = await seedIdea(h, { title: "Export to CSV" });
   await eventually(async () =>
-    expect((await h.state()).ideas.find((idea) => idea.id === body.id)?.issue).toBe(
-      "#41",
-    ),
+    expect((await h.state()).ideas.find((idea) => idea.id === ideaId)?.issue).toBe("#41"),
   );
   return ws;
-}
-
-async function openSheet(page: Page, ws: string) {
-  await page.goto(`${h.base}/w/${ws}`);
-  await page.getByRole("button", { name: "Export to CSV", exact: true }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: "Export to CSV" })).toBeVisible();
-  await untilSheetRests(page);
-  return sheet;
 }
 
 test("an Idea whose Issue a PR closes shows its branch and PR, each a link to GitHub", async ({
@@ -60,7 +44,7 @@ test("an Idea whose Issue a PR closes shows its branch and PR, each a link to Gi
     body: "Closes #41",
   });
   await h.api("POST", `/api/workspaces/${ws}/sync`);
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Export to CSV");
 
   const github = sheet.getByRole("region", { name: "On GitHub" });
   const branch = github.getByRole("link", { name: /^Branch export\/csv/ });
@@ -102,7 +86,7 @@ test("the PR's row says how its checks stand, after its state", async ({ page })
     body: "Closes #41",
   });
   await h.api("POST", `/api/workspaces/${ws}/sync`);
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Export to CSV");
   const github = sheet.getByRole("region", { name: "On GitHub" });
   const pull = github.getByRole("link", { name: new RegExp(`^PR #${pr}, open, on`) });
   await expect(pull).toBeVisible();
@@ -145,7 +129,7 @@ test("the PR's row says how its checks stand, after its state", async ({ page })
 test("an Idea with no PR shows only its Issue's row On GitHub", async ({ page }) => {
   const ws = await exporting();
   await h.api("POST", `/api/workspaces/${ws}/sync`);
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Export to CSV");
   await expect(sheet.getByRole("group", { name: "Routes" })).toBeVisible();
   const github = sheet.getByRole("region", { name: "On GitHub" });
   await expect(github.getByRole("link", { name: /^Issue #\d+, / })).toBeVisible();
@@ -170,7 +154,7 @@ test("an Idea with a worktree shows its branch On GitHub before any PR, as plain
   await eventually(async () =>
     expect((await h.state()).ideas[0]?.branch).toBe("worktree-idea-41-export-to-csv"),
   );
-  const sheet = await openSheet(page, ws);
+  const sheet = await openIdeaSheet(page, h, ws, "Export to CSV");
   const github = sheet.getByRole("region", { name: "On GitHub" });
   await expect(github.getByText("Branch worktree-idea-41-export-to-csv")).toBeVisible();
   // Not on GitHub until the Session's agent pushes it, so no link.

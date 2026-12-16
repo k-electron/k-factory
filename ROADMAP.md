@@ -16,33 +16,32 @@ Updated 2026-12-16.
 | Rank | Issue | Type   | Phase | Title                                                                                          |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------- |
 |    1 | #743  | ticket | now   | Remove the CI leftovers from the macOS runner                                                  |
-|    2 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                        |
-|    3 | #753  | ticket | now   | Keep the roadmap order in one file                                                             |
-|    4 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                           |
-|    5 | #759  | ticket | now   | Design page: go to a section with the browser's anchors and smooth scrolling                   |
-|    6 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
-|    7 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
-|    8 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
-|    9 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
-|   10 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)             |
+|    2 | #753  | ticket | now   | Keep the roadmap order in one file                                                             |
+|    3 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                           |
+|    4 | #759  | ticket | now   | Design page: go to a section with the browser's anchors and smooth scrolling                   |
+|    5 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
+|    6 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
+|    7 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
+|    8 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
+|    9 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)             |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|   11 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   12 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   13 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|   10 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|   11 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|   12 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   14 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|   15 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|   13 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   14 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   16 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   15 | #10   | grill | parked | Per-Workspace Stages and prompts |

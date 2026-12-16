@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openEmptyFlows, showFlow } from "./flows.ts";
+import { seedIdea } from "./sheet.ts";
 import { airWords, centre, touchDrag } from "./touch.ts";
 
 /**
@@ -18,25 +19,6 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(async () => {
   await h.close();
 });
-
-/** A Workspace with "Dark mode" at `stageName`, or in the Idea queue when none is given. */
-async function workspaceWithIdea(stageName?: string) {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  if (stageName) {
-    const stage = (await h.state()).stages.find((s) => s.name === stageName);
-    await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
-  }
-  return ws.body.id;
-}
 
 async function darkMode() {
   const idea = (await h.state()).ideas.find((i) => i.title === "Dark mode");
@@ -112,7 +94,7 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   // along the board's bottom edge where a held chip scrolls the board (issue 344), below the
   // empty Flows' fold and the Idea queue's drag line (ticket 176).
   await page.setViewportSize({ width: 1280, height: 1300 });
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   // Diagnose holds nothing yet, so its line is under the empty Flows' fold (ticket 500).
   await openEmptyFlows(page);
@@ -141,7 +123,7 @@ test("dragging from Review to Build records the Changes requested Route", async 
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const wsId = await workspaceWithIdea("Review");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
   await page.goto(`${h.base}/w/${wsId}`);
   const grill = page.getByRole("region", { name: "Grill line" });
   const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
@@ -156,7 +138,7 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const wsId = await workspaceWithIdea("Review");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openEmptyFlows(page);
   const grill = page.getByRole("region", { name: "Grill line" });
@@ -182,7 +164,7 @@ test("dropping a chip on the Idea queue takes it back off the Pipeline", async (
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const wsId = await workspaceWithIdea("Review");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
   await page.goto(`${h.base}/w/${wsId}`);
   const queue = page.getByRole("region", { name: "Idea queue", exact: true });
   const { drop } = await mouseDrag(page, chip(page), queue.locator("[data-stop]"));
@@ -198,7 +180,7 @@ test("a long press on a phone picks a chip up and drops it on the line's stop", 
   isMobile,
 }) => {
   test.skip(!isMobile, "by touch on a phone");
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   await showFlow(page, "Diagnose");
   const line = page.getByRole("tabpanel");
@@ -222,7 +204,7 @@ test("a quick swipe over a chip on a phone moves nothing, and a short tap opens 
   isMobile,
 }) => {
   test.skip(!isMobile, "by touch on a phone");
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   const line = page.getByRole("tabpanel");
   await touchDrag(page, chip(page), pill(line, "Grill"), 0);
@@ -235,7 +217,7 @@ test("a quick swipe over a chip on a phone moves nothing, and a short tap opens 
 test("the board shows no drag handle: a chip is one button, its title", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea("Review");
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
   await page.goto(`${h.base}/w/${wsId}`);
   await expect(chip(page)).toBeVisible();
   await expect(page.getByRole("button", { name: /drag|handle|grip/i })).toHaveCount(0);
@@ -246,7 +228,7 @@ test("the board shows no drag handle: a chip is one button, its title", async ({
 test("a queued Idea's sheet offers each Flow to start from one picker, for those who don't drag", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdea();
+  const { workspaceId: wsId } = await seedIdea(h);
   await page.goto(`${h.base}/w/${wsId}`);
   await chip(page).click();
   const routes = page.getByRole("dialog").getByRole("group", { name: "Routes" });
