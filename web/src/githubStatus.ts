@@ -2,7 +2,7 @@
 import type { Idea, NotApplied, WorkspaceSync } from "../../src/shared/api.ts";
 import { timeWords } from "./ago.ts";
 
-export interface GithubStatus {
+interface GithubStatus {
   text: string;
   /** What the line reports: a read, a failed one, or a Workspace with no GitHub repo. */
   kind: "read" | "trouble" | "local";

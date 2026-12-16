@@ -137,7 +137,7 @@ export function needsYouWords(needs: NeedsYou): string[] {
  * Why a Session has a row on Home (tickets 471, 472): Waiting, ended by itself (Exited or
  * Stopped, so it offers Carry on), or a Bell, in that order of urgency.
  */
-export type NeedsYouKind = "waiting" | "ended" | "bell";
+type NeedsYouKind = "waiting" | "ended" | "bell";
 
 /** One row of Home's Needs you list: a Session, with the Idea and Workspace it names. */
 export interface NeedsYouRow {

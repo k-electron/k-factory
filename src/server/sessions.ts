@@ -47,8 +47,7 @@ import { writeAgentsFile } from "./workspace-setup.ts";
 export class Refused extends Error {}
 
 /** What Carry on types into a Session it starts, unsent (#149, ADR 0026). */
-export const CARRY_ON_PROMPT =
-  "Carry on where you stopped. Check the working tree first.";
+const CARRY_ON_PROMPT = "Carry on where you stopped. Check the working tree first.";
 
 /** The Workspace's folder is gone, so no Session can open in it. */
 export class FolderMissing extends Refused {}
@@ -60,7 +59,7 @@ export const SKILLS_SETUP_PROMPT = "/setup-matt-pocock-skills";
  * Skills setup's Launch options (spec 196): Opus, as the Owner runs grills, since setup is a
  * back-and-forth; Claude Code's own effort; no advisor.
  */
-export const SKILLS_SETUP_LAUNCH: LaunchOptions = {
+const SKILLS_SETUP_LAUNCH: LaunchOptions = {
   model: "opus",
   effort: "default",
   advisor: "off",
@@ -843,12 +842,11 @@ function ownerOf(row: SessionRow): SessionOwner {
   return { ideaId: row.ideaId, stageId: row.stageId };
 }
 
-/** What a new Session is started with. */
 /**
  * The `/compact` a Move onto `stageName` sends first (ticket 658, ADR 0063): what that Stage needs
  * to keep of the conversation.
  */
-export function compactFor(stageName: string): string {
+function compactFor(stageName: string): string {
   return `/compact Keep what the ${stageName} Stage needs: the decisions made, the open questions and the Issue.`;
 }
 
