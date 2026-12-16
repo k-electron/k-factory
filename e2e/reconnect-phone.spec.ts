@@ -30,8 +30,11 @@ test("keys typed while the connection is down reach Claude Code once, in order",
   await keys.press("a");
   await keys.press("b");
   await keys.press("c");
-  // Long enough for the backoff to have grown past a second.
-  await pause(2500);
+  // The third retry refused, 3.5 s in: the next waits 4 s, so the quiet below tests the wake
+  // alone, however late the browser tells of each close (issue 691).
+  await expect
+    .poll(() => network.refused(), { timeout: 10_000, intervals: [50] })
+    .toBeGreaterThanOrEqual(3);
 
   // The network coming back while the page is hidden doesn't retry yet: the phone sleeps.
   await showThePage(page, "hidden");
