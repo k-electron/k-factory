@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-react";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { ComboboxContainer } from "@/components/ui/combobox";
 import {
   Drawer,
@@ -47,7 +48,8 @@ function whenArrived(popup: HTMLElement | null, arrived: () => void): () => void
   const ended = (event: TransitionEvent) => {
     if (event.target !== popup || event.propertyName !== "transform") return;
     stop();
-    arrived();
+    // At once, as Base UI's own finish is, so no frame falls between the slide and the rest.
+    flushSync(arrived);
   };
   const stop = () => {
     popup.removeEventListener("transitionend", ended);
