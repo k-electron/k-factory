@@ -865,7 +865,8 @@ only where it can't be read as meaning.
   (`decor-leave`) while the list fades in. A Workspace with no Ideas keeps its card's empty
   picture space on Home: a card isn't an empty state.
 - **A meter marks its lines and glows once as a reading crosses one** (ticket 245). Its lines
-  are 1 px ticks in `muted-foreground` on its track, at 3:1 in both Appearances, under its fill,
+  are 2 px ticks in `muted-foreground` on its track, at 3:1 in both Appearances and in WebKit
+  (a 1 px tick half a pixel off drew faint there, ticket 510), under its fill,
   so the next line ahead is the one in view. Its fill brightens towards its tip within its
   level's colour (the same colour lighter in OKLCH, chroma and hue kept), so the level's colour
   is still the one it shows. In a TopBar, a reading that rises past a line glows once

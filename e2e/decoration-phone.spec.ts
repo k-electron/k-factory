@@ -69,10 +69,17 @@ const liveEntrances = (page: Page) =>
 declare global {
   interface Window {
     __entrances: { name: string; delay: number; endTime: number; duration: number }[];
+    __cssAnimationOf: (
+      el: Element,
+      name: string,
+    ) => { delay: number; endTime: number; duration: number } | undefined;
   }
 }
 
-/** Keeps each staggered-list entrance as it starts, so a read after it ends still has it. */
+/**
+ * Keeps each staggered-list entrance as it starts, so a read after it ends still has it. The
+ * motion recorder, set up first, reads each one.
+ */
 function keepEntrances(): void {
   window.__entrances = [];
   addEventListener(
@@ -80,16 +87,11 @@ function keepEntrances(): void {
     (event) => {
       const target = event.target as Element;
       if (target.getAttribute("data-slot") !== "stagger-item") return;
-      for (const animation of target.getAnimations()) {
-        if ((animation as CSSAnimation).animationName !== event.animationName) continue;
-        const timing = animation.effect?.getComputedTiming();
-        window.__entrances.push({
-          name: event.animationName,
-          delay: Number(timing?.delay),
-          endTime: Number(timing?.endTime),
-          duration: Number(timing?.duration),
-        });
-      }
+      // Read from the style sheets once the fade has ended, as WebKit can tell of it (issue 520).
+      const animation = window.__cssAnimationOf(target, event.animationName);
+      if (!animation) return;
+      const { delay, endTime, duration } = animation;
+      window.__entrances.push({ name: event.animationName, delay, endTime, duration });
     },
     true,
   );
