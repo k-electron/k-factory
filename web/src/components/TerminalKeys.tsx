@@ -3,9 +3,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ChevronDown,
   ClipboardPaste,
   CornerDownLeft,
+  KeyboardOff,
   SpellCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -177,7 +177,7 @@ export function TypingKeys({
       ) : null}
       <KeyButton
         name="Close keyboard"
-        label={<ChevronDown />}
+        label={<KeyboardOff />}
         onPress={onCloseKeyboard}
       />
     </div>

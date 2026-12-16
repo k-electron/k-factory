@@ -19,9 +19,10 @@ own run-in with the same key in k-bench (its issues 55 and 282).
 - 1.7 allows an icon alone for the keys of the Terminal view's key rows that a keyboard draws as
   a symbol (the arrows, Enter, Paste, Close keyboard), each with its key's name as its
   accessible name.
-- Close keyboard is `ChevronDown`, the mark a phone keyboard uses for the same key. Select and
-  Combobox show `ChevronDown` too, but as part of their trigger beside its words, never alone, so
-  on its own it means only Close keyboard.
+- Close keyboard is `KeyboardOff`, a keyboard struck through, which no other control shows.
+  `ChevronDown`, a phone keyboard's own mark for the key, was the first pick, but here a chevron
+  is a disclosure (`ChevronRight`, turning as it opens) or a Select's trigger, so on its own it
+  would mean two things.
 
 ## Consequences
 

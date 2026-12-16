@@ -74,7 +74,7 @@ the Host's own machine, in the Preview), and the keyboard stays down; on a deskt
 - With the keyboard down, a row of extra keys gives what a phone keyboard lacks: Esc, Tab,
   ⇧Tab, ^C, the arrows and ↵ (Enter).
 - With the keyboard up, a shorter row sits above it: Esc, Tab, ⇧⏎ (a new line in Claude Code's
-  input, without sending), ↵, the arrows, Paste and Close keyboard (⌄), which puts the keyboard away.
+  input, without sending), ↵, the arrows, Paste and Close keyboard, which puts the keyboard away.
 - On an iPhone, **Smart typing** lets you type into the Session with autocorrect, suggestions
   and swipe typing. It is on by default; its switch in the keys row turns it off for this
   Session on this Device.

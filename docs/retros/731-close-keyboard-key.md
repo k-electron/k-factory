@@ -21,6 +21,9 @@
   cancels its pointer down; each check fails when the code is broken that way.
 - Spec: #731 named Storyboard 2, which has no terminal step; the grill records why Storyboard 3
   changed instead.
+- The push's unit run caught what review only called a judgement call: a repo test keeps
+  `ChevronDown` out of the app's own components, since a chevron there is a disclosure. The key
+  is `KeyboardOff` instead.
 - The roadmap also drops #559, closed on 15 Dec, as the builders' rules ask.
 
 ## Findings that affect real use

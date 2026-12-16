@@ -310,7 +310,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | A drag handle                     | `GripVertical`                                         |
 | A page's Sections index           | `ListTree`                                             |
 | Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
-| Close keyboard                    | `ChevronDown`                                          |
+| Close keyboard                    | `KeyboardOff`                                          |
 | Copy / Copied                     | `Copy` / `Check`                                       |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag

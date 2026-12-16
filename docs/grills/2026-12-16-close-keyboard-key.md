@@ -12,10 +12,10 @@ same key in the Owner's earlier tool), `web/src/components/TerminalKeys.tsx`,
    after the arrows and Paste, so the keys the Owner already knows keep their places. Only there:
    with the keyboard down there is nothing to close.
 2. **What does it look like?** A key like its neighbours (shadcn's Button, secondary, sharing the
-   row's width, 44 px on a coarse pointer), with lucide's `ChevronDown` and the accessible name
+   row's width, 44 px on a coarse pointer), with lucide's `KeyboardOff` and the accessible name
    "Close keyboard". **(call)** An icon alone, as the arrows and Paste in the same row are: the row
    is a keyboard's own keys, whose names are their accessible names. The design language's icon
-   table gains the row "Close keyboard: `ChevronDown`", and 1.7 now names the key rows' symbol
+   table gains the row "Close keyboard: `KeyboardOff`", and 1.7 now names the key rows' symbol
    keys among the icons allowed alone, which the arrows, Enter and Paste already were.
 3. **What does a tap do?** It blurs the terminal: the keyboard goes down, the page grows back, and
    the extra keys and the header come back as they do when the keyboard closes any other way. It
