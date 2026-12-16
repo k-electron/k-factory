@@ -9,7 +9,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { OpenSessionRequest, Session, SessionEnding } from "../shared/api.ts";
+import type { OpenSessionRequest, Session, SessionEnding, Stage } from "../shared/api.ts";
 import { effectiveLaunchOptions, type LaunchOptions } from "../shared/launch-options.ts";
 import {
   buildStage,
@@ -25,7 +25,7 @@ import {
   limitHasReset,
 } from "./carry-on-after-limit.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
-import { isFolder } from "./folders.ts";
+import { FOLDER_MISSING, isFolder } from "./folders.ts";
 import {
   canHoldWorktrees,
   excludeWorktrees,
@@ -34,7 +34,13 @@ import {
 } from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
 import { ownerStatusLine } from "./status-line.ts";
-import { NotFound, type OwedPrompt, type SessionRow, type Store } from "./store.ts";
+import {
+  NotFound,
+  type OwedPrompt,
+  Refused,
+  type SessionRow,
+  type Store,
+} from "./store.ts";
 import type { HeldSession, TmuxDriver } from "./tmux.ts";
 import {
   isConversationId,
@@ -44,13 +50,15 @@ import {
 } from "./transcript.ts";
 import { writeAgentsFile } from "./workspace-setup.ts";
 
-export class Refused extends Error {}
-
 /** What Carry on types into a Session it starts, unsent (#149, ADR 0026). */
 const CARRY_ON_PROMPT = "Carry on where you stopped. Check the working tree first.";
 
 /** The Workspace's folder is gone, so no Session can open in it. */
-export class FolderMissing extends Refused {}
+export class FolderMissing extends Refused {
+  constructor() {
+    super(FOLDER_MISSING);
+  }
+}
 
 /** What Skills setup types into its Workspace Session, unsent, for the Owner to send (spec 196). */
 export const SKILLS_SETUP_PROMPT = "/setup-matt-pocock-skills";
@@ -289,20 +297,14 @@ export class Sessions {
     }
     const build = buildStage(this.store.stages(), this.store.flows(), idea.flowId);
     if (!build) throw new Refused("The Idea's Flow has no Build Stage");
-    const workspace = this.store.workspace(idea.workspaceId);
-    if (!isFolder(workspace.folder)) {
-      throw new FolderMissing("The Workspace's folder is missing");
-    }
+    const folder = this.folderOf(idea.workspaceId);
     await this.held();
     return this.start(
       {
         owner: { ideaId, stageId: build.id, ticket: number },
-        folder: workspace.folder,
-        worktree: await this.worktreeFor(ideaId, workspace.folder),
-        launch: effectiveLaunchOptions(
-          build.launch,
-          this.store.overrides(workspace.id)[build.id],
-        ),
+        folder,
+        worktree: await this.worktreeFor(ideaId, folder),
+        launch: this.launchAt(build, idea.workspaceId),
         prompt: `/implement #${number}`,
         compaction: null,
       },
@@ -325,10 +327,7 @@ export class Sessions {
     if (idea.stageId === null) {
       throw new Refused("Move the Idea onto the Pipeline before opening a Session");
     }
-    const workspace = this.store.workspace(idea.workspaceId);
-    if (!isFolder(workspace.folder)) {
-      throw new FolderMissing("The Workspace's folder is missing");
-    }
+    const folder = this.folderOf(idea.workspaceId);
     const stage = this.store.stage(idea.stageId);
     await this.held();
     const flowStageIds =
@@ -348,12 +347,9 @@ export class Sessions {
     const compaction = compactFirst && carryingOn ? compactFor(stage.name) : null;
     const opening: NewSession = {
       owner: { ideaId, stageId: stage.id },
-      folder: workspace.folder,
-      worktree: await this.worktreeFor(ideaId, workspace.folder),
-      launch: effectiveLaunchOptions(
-        stage.launch,
-        this.store.overrides(workspace.id)[stage.id],
-      ),
+      folder,
+      worktree: await this.worktreeFor(ideaId, folder),
+      launch: this.launchAt(stage, idea.workspaceId),
       prompt,
       compaction,
     };
@@ -409,10 +405,7 @@ export class Sessions {
   }
 
   private async openSkillsSetupNow(workspaceId: string): Promise<string> {
-    const workspace = this.store.workspace(workspaceId);
-    if (!isFolder(workspace.folder)) {
-      throw new FolderMissing("The Workspace's folder is missing");
-    }
+    const folder = this.folderOf(workspaceId);
     const held = await this.held();
     for (const row of this.store.sessions()) {
       if (row.workspaceId !== workspaceId) continue;
@@ -421,11 +414,11 @@ export class Sessions {
       if (state === "exited") await this.end(row.id);
     }
     // What needs no question goes in first, so the skill doesn't stop on it (ADR 0057).
-    writeAgentsFile(workspace.folder);
+    writeAgentsFile(folder);
     return this.start(
       {
         owner: { workspaceId },
-        folder: workspace.folder,
+        folder,
         worktree: null,
         launch: SKILLS_SETUP_LAUNCH,
         prompt: SKILLS_SETUP_PROMPT,
@@ -612,6 +605,32 @@ export class Sessions {
     this.store.forgetOwedPrompts(id);
   }
 
+  /** The Workspace's folder, refused with FolderMissing when it isn't on the Host. */
+  private folderOf(workspaceId: string): string {
+    const { folder } = this.store.workspace(workspaceId);
+    if (!isFolder(folder)) throw new FolderMissing();
+    return folder;
+  }
+
+  /** A Stage's Launch options in a Workspace, with the Workspace's overrides of it. */
+  private launchAt(stage: Stage, workspaceId: string): LaunchOptions {
+    return effectiveLaunchOptions(
+      stage.launch,
+      this.store.overrides(workspaceId)[stage.id],
+    );
+  }
+
+  /** Starts a Session that resumes `conversationId` with the Carry on Prompt typed in. */
+  private carryOnInto(
+    opening: Omit<NewSession, "prompt" | "compaction">,
+    conversationId: string,
+  ): Promise<string> {
+    return this.start(
+      { ...opening, prompt: CARRY_ON_PROMPT, compaction: null },
+      { conversationId, resume: true },
+    );
+  }
+
   /**
    * The Idea's worktree for a Session in `folder` (ticket 655, ADR 0061): the one it has, or, at
    * its first Session in a folder that can hold worktrees (`canHoldWorktrees`), a new name,
@@ -659,14 +678,11 @@ export class Sessions {
     }
     const row = this.store.session(id);
     const owner = ownerOf(row);
-    const workspace = this.store.workspace(
+    const folder = this.folderOf(
       "workspaceId" in owner
         ? owner.workspaceId
         : this.store.idea(owner.ideaId).workspaceId,
     );
-    if (!isFolder(workspace.folder)) {
-      throw new FolderMissing("The Workspace's folder is missing");
-    }
     if ("stageId" in owner) this.store.stage(owner.stageId); // throws if it has gone since
     // Closing it first is the claim: a second Carry on, from another Device, is refused.
     if (!this.store.closeSession(id)) {
@@ -674,17 +690,15 @@ export class Sessions {
     }
     let sessionId: string;
     try {
-      sessionId = await this.start(
+      sessionId = await this.carryOnInto(
         {
           owner,
-          folder: workspace.folder,
+          folder,
           worktree:
             "ideaId" in owner ? this.store.idea(owner.ideaId).worktree || null : null,
           launch: row.launch,
-          prompt: CARRY_ON_PROMPT,
-          compaction: null,
         },
-        { conversationId: row.conversationId, resume: true },
+        row.conversationId,
       );
     } catch (error) {
       this.store.reopenSession(id); // nothing started: it can still be carried on
@@ -717,10 +731,7 @@ export class Sessions {
         "Move the Idea onto the Pipeline, then carry on in one of its conversations",
       );
     }
-    const workspace = this.store.workspace(idea.workspaceId);
-    if (!isFolder(workspace.folder)) {
-      throw new FolderMissing("The Workspace's folder is missing");
-    }
+    const folder = this.folderOf(idea.workspaceId);
     const held = await this.held();
     const inUse = this.store
       .sessions()
@@ -736,19 +747,14 @@ export class Sessions {
       );
     }
     const stage = this.store.stage(idea.stageId);
-    const sessionId = await this.start(
+    const sessionId = await this.carryOnInto(
       {
         owner: { ideaId, stageId: stage.id },
-        folder: workspace.folder,
+        folder,
         worktree: idea.worktree || null,
-        launch: effectiveLaunchOptions(
-          stage.launch,
-          this.store.overrides(workspace.id)[stage.id],
-        ),
-        prompt: CARRY_ON_PROMPT,
-        compaction: null,
+        launch: this.launchAt(stage, idea.workspaceId),
       },
-      { conversationId, resume: true },
+      conversationId,
     );
     this.store.addSessionOpen(
       { ideaId, sessionId, stageId: stage.id, carriedOn: false },
