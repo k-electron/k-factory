@@ -51,10 +51,19 @@ test("a tap copies a message, a reply or a code block, says Copied, and moves no
   const text = reading(page);
 
   const reply = text.getByRole("button", { name: "Copy reply" });
-  const before = await reply.boundingBox();
+  const heading = text.getByRole("heading", { name: "Made-up plan" });
+  // Where the Button sits against the reply: the view may still be settling at its end.
+  const place = async () => {
+    const [button, top] = await Promise.all([reply.boundingBox(), heading.boundingBox()]);
+    return button && top ? { x: button.x - top.x, y: button.y - top.y } : undefined;
+  };
+  const before = await place();
   await reply.tap();
   await expect(text.getByText("Copied", { exact: true })).toBeVisible();
-  expect(await reply.boundingBox()).toEqual(before);
+  // Within a pixel: scrolling leaves sub-pixel sums, while a word pushing the layout moves it by a line.
+  const after = await place();
+  expect(Math.abs((after?.x ?? Number.NaN) - (before?.x ?? 0))).toBeLessThan(1);
+  expect(Math.abs((after?.y ?? Number.NaN) - (before?.y ?? 0))).toBeLessThan(1);
   expect((await copied(page)).at(-1)).toContain("## Made-up plan");
   // The word goes again after a moment.
   await expect(text.getByText("Copied", { exact: true })).toBeHidden();
