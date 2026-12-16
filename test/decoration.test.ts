@@ -63,6 +63,37 @@ describe("an entrance", () => {
     expect(seen.slice(before)).toEqual(seen.slice(before).map(() => false));
   });
 
+  it("ends only once an entrance that started late has run out (issue 683)", async () => {
+    // A busy phone can start an entrance well after the first frame: its time hasn't run out
+    // when the page's has, and taking its class away then cuts it short, a jump.
+    let ran = () => {};
+    const late = {
+      animationName: "decor-rise",
+      playState: "running",
+      effect: { getComputedTiming: () => ({ endTime: 500 }) },
+      finished: new Promise<void>((done) => {
+        ran = done;
+      }),
+    };
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 0));
+    Object.defineProperty(document, "getAnimations", {
+      configurable: true,
+      value: () => [late],
+    });
+    try {
+      const { seen } = drawPage();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(seen.at(-1)).toBe(true);
+      await act(async () => {
+        ran();
+        await late.finished;
+      });
+      expect(seen.at(-1)).toBe(false);
+    } finally {
+      Reflect.deleteProperty(document, "getAnimations");
+    }
+  });
+
   it("runs again when the page is drawn anew", () => {
     drawPage();
     act(() => vi.advanceTimersByTime(1000));
