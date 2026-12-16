@@ -20,6 +20,7 @@ import {
   GitPullRequestClosed,
   GripVertical,
   HardDrive,
+  KeyboardOff,
   LifeBuoy,
   ListTree,
   Lock,
@@ -633,6 +634,7 @@ const ICON_OF: Record<IconName, ReactNode> = {
   ArrowLeft: icon(ArrowLeft),
   X: icon(X),
   Ellipsis: icon(Ellipsis),
+  KeyboardOff: icon(KeyboardOff),
   Copy: icon(Copy),
   Check: icon(Check),
 };
