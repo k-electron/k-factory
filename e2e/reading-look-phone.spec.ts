@@ -59,8 +59,11 @@ const RECORD_ARRIVALS = `
   const note = (element) => {
     const style = getComputedStyle(element);
     const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+    // Its own words, not its Copy Button's (ticket 681).
+    const words = element.cloneNode(true);
+    for (const button of words.querySelectorAll("button")) button.remove();
     window.__arrivals.push({
-      text: (element.textContent ?? "").trim(),
+      text: (words.textContent ?? "").trim(),
       below: matrix.m42,
       opacity: Number(style.opacity),
       animations: element.getAnimations().map((animation) => ({
