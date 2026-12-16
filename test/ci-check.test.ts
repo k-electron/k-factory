@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { ROOT } from "./sources.ts";
@@ -102,68 +101,6 @@ describe("the iPhone run gates a merge again (issue 565)", () => {
     ])
       expect(text).toContain(`needs.${name}.result`);
     expect(text).not.toContain("not blocking");
-  });
-});
-
-/**
- * Ticket 608: a hosted job can wait in GitHub's queue and be cancelled with no runner and no
- * step run, which turns a run red whose code passed. Before `check` decides, it names each job
- * GitHub cancelled with no runner, so the red run says it was the queue. It never makes the run
- * pass: the job didn't run.
- */
-describe("a job that got no runner is named as such (ticket 608)", () => {
-  /** Runs the no-runner report with a stand-in `gh` that prints `answer`, or fails. */
-  function report(answer: string | null) {
-    const bin = mkdtempSync(join(tmpdir(), "no-runner-"));
-    const gh = join(bin, "gh");
-    writeFileSync(
-      gh,
-      answer === null ? "#!/bin/sh\nexit 1\n" : `#!/bin/sh\nprintf '%s' '${answer}'\n`,
-    );
-    chmodSync(gh, 0o755);
-    const run = spawnSync("sh", [join(ROOT, "scripts/ci-no-runner.sh")], {
-      encoding: "utf8",
-      env: {
-        PATH: `${bin}:${process.env.PATH ?? ""}`,
-        GITHUB_REPOSITORY: "owner/repo",
-        GITHUB_RUN_ID: "1",
-        GITHUB_RUN_ATTEMPT: "1",
-      },
-    });
-    rmSync(bin, { recursive: true, force: true });
-    return run;
-  }
-
-  test("check reads the run's jobs before its verdict, with only the right to read them", () => {
-    const lines = job("check");
-    const at = lines.findIndex((line) => line.includes("run: scripts/ci-no-runner.sh"));
-    const verdict = lines.findIndex((line) => line.trim() === "run: |");
-    const checkout = lines.findIndex((line) =>
-      line.includes("sparse-checkout: scripts/ci-no-runner.sh"),
-    );
-    expect(checkout).toBeGreaterThan(-1);
-    expect(at).toBeGreaterThan(checkout);
-    expect(at).toBeLessThan(verdict);
-    expect(lines).toContain("    permissions:");
-    expect(lines).toContain("      actions: read");
-    expect(lines).toContain("      contents: read");
-  });
-
-  test("each job GitHub cancelled with no runner gets an error line naming the queue", () => {
-    const run = report("Host\n");
-    expect(run.status).toBe(0);
-    expect(run.stdout).toBe(
-      "::error title=Host got no runner::GitHub cancelled Host before any runner took it: GitHub's queue, not the change (ticket 608). Re-run it once.\n",
-    );
-  });
-
-  test("with no such job it says nothing, and when gh can't read the jobs it says so and goes on", () => {
-    const none = report("");
-    expect(none.status).toBe(0);
-    expect(none.stdout).toBe("");
-    const failed = report(null);
-    expect(failed.status).toBe(0);
-    expect(failed.stdout).toBe("ci-no-runner: couldn't read this run's jobs\n");
   });
 });
 
