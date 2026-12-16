@@ -5,9 +5,7 @@
 
 /** No tests, every test, or these files. */
 export type Selection =
-  | { kind: "none" }
-  | { kind: "all" }
-  | { kind: "some"; files: string[] };
+  { kind: "none" } | { kind: "all" } | { kind: "some"; files: string[] };
 
 export interface Plan {
   /** Lint and typecheck. */
