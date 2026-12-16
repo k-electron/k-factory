@@ -110,9 +110,8 @@ test("a chip under the closing sheet takes a tap while the sheet slides away (is
   await openSearch(page);
   // The sheet covers the chip while it is up, so the chip can be reached only as the sheet goes.
   const popup = page.locator("[data-slot=drawer-popup]");
-  await popup.evaluate((el) =>
-    Promise.all(el.getAnimations().map((each) => each.finished.catch(() => undefined))),
-  );
+  // The sheet says it rests only once it has arrived, however late its slide is listed.
+  await expect(popup).toHaveAttribute("data-rested", "");
   const sheet = await popup.boundingBox();
   expect(sheet && sheet.y < box.y + box.height / 2).toBe(true);
 
