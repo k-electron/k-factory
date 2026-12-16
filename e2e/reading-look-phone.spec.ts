@@ -30,6 +30,9 @@ const view = (page: Page, name: "Reading" | "Terminal") =>
 const item = (page: Page, text: string) =>
   reading(page).locator("[data-turn] > *", { hasText: text });
 const reply = (line: string) => `Made-up reply to: ${line}`;
+/** The Owner's message itself, inside its item beside its Copy (ticket 681). */
+const bubbleOf = (page: Page, text: string) =>
+  item(page, text).first().locator(".owner-message");
 
 /** Sends `line` and waits for the stand-in to answer it in the terminal. */
 async function send(page: Page, sessionId: string, line: string) {
@@ -56,8 +59,11 @@ const RECORD_ARRIVALS = `
   const note = (element) => {
     const style = getComputedStyle(element);
     const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+    // Its own words, not its Copy Button's (ticket 681).
+    const words = element.cloneNode(true);
+    for (const button of words.querySelectorAll("button")) button.remove();
     window.__arrivals.push({
-      text: (element.textContent ?? "").trim(),
+      text: (words.textContent ?? "").trim(),
       below: matrix.m42,
       opacity: Number(style.opacity),
       animations: element.getAnimations().map((animation) => ({
@@ -139,7 +145,7 @@ test("the Owner's message is a tinted bubble on the right, and Claude's reply sp
   page,
 }) => {
   await readAfter(page, "a short question");
-  const bubble = item(page, "a short question").first();
+  const bubble = bubbleOf(page, "a short question");
   const answer = item(page, reply("a short question"));
   const turn = reading(page).locator("[data-turn]").last();
 
@@ -200,7 +206,7 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await readAfter(page, "see https://links.example.test/look for the look");
-    const bubble = item(page, "for the look").first();
+    const bubble = bubbleOf(page, "for the look");
     const link = bubble.getByRole("link");
 
     const tints = stops((await look(bubble)).backgroundImage);

@@ -259,14 +259,15 @@ test("turns landing in quick succession each land in view, smoothly, and the gli
   const sessionId = await openLong(page);
   const before = (await recorded(page)).length;
   const height = await laidOutHeight(page);
-  const lines = ["quick one", "quick two", "quick three", "quick four"];
+  // Three, so that all of them fit an iPhone's Reading view with each reply's Copy (ticket 681).
+  const lines = ["quick one", "quick two", "quick three"];
 
   const blocked = await longestBlockDuring(page, async () => {
     for (const line of lines) {
       await h.send(sessionId, line);
       await pause(80);
     }
-    await expect(reply(page, "quick four")).toBeInViewport();
+    await expect(reply(page, "quick three")).toBeInViewport();
   });
 
   expect(blocked).toBeLessThan(100);
