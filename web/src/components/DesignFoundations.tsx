@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BookOpen,
   ChartNoAxesColumn,
+  ChevronDown,
   CircleCheck,
   CircleDashed,
   CloudAlert,
@@ -631,4 +632,5 @@ const ICON_OF: Record<IconName, ReactNode> = {
   ArrowLeft: icon(ArrowLeft),
   X: icon(X),
   Ellipsis: icon(Ellipsis),
+  ChevronDown: icon(ChevronDown),
 };
