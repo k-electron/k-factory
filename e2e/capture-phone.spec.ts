@@ -67,6 +67,9 @@ test("from Home, Add Idea and Enter put the Idea in the picked Workspace's queue
   await field(page).fill("Stream the export");
   await field(page).press("Enter");
 
+  // The Host first, then the capture: if this fails once more on WebKit, which check fails says
+  // whether the add never went or went and the capture lost its list (ticket 733).
+  await expect.poll(() => queueOf(beta)).toEqual(["Stream the export"]);
   await expect(capture(page).getByRole("status")).toHaveText(
     "Added to beta's Idea queue",
   );
