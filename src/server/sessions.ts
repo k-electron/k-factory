@@ -833,8 +833,7 @@ export class Sessions {
 
 /** Whom a Session belongs to: an Idea at a Stage, or a Workspace (ADR 0031). */
 type SessionOwner =
-  | { ideaId: string; stageId: string; ticket?: number }
-  | { workspaceId: string };
+  { ideaId: string; stageId: string; ticket?: number } | { workspaceId: string };
 
 function ownerOf(row: SessionRow): SessionOwner {
   if (row.workspaceId !== null) return { workspaceId: row.workspaceId };
