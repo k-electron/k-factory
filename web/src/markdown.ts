@@ -51,6 +51,41 @@ purify.addHook("afterSanitizeAttributes", (node) => {
   }
 });
 
+/** A part of a message or reply: Markdown, or a top-level code block with its code. */
+export type MarkdownPiece =
+  | { kind: "markdown"; text: string }
+  | { kind: "code"; text: string; code: string };
+
+/** Drops the blank lines at either end, keeping any indent the first line has. */
+const unpadded = (text: string) => text.replace(/^(?:[ \t]*\n)+/, "").replace(/\s+$/, "");
+
+/**
+ * `text` split at its top-level code blocks, so each can carry its own Copy (ticket 681). A
+ * code block inside a list or a quote stays where it is, in its Markdown.
+ */
+export function markdownPieces(text: string): MarkdownPiece[] {
+  const lines = text.split("\n");
+  const fences = markdown
+    .parse(text, {})
+    .filter((token) => token.type === "fence" && token.level === 0 && token.map);
+  if (fences.length === 0) return [{ kind: "markdown", text }];
+  const pieces: MarkdownPiece[] = [];
+  let from = 0;
+  const words = (to: number) => {
+    const part = unpadded(lines.slice(from, to).join("\n"));
+    if (part) pieces.push({ kind: "markdown", text: part });
+  };
+  for (const fence of fences) {
+    const [start, end] = fence.map ?? [0, 0];
+    words(start);
+    const code = fence.content.replace(/\n$/, "");
+    pieces.push({ kind: "code", text: lines.slice(start, end).join("\n"), code });
+    from = end;
+  }
+  words(lines.length);
+  return pieces;
+}
+
 /** `text` as Markdown, rendered to sanitised HTML. */
 export function renderMarkdown(text: string): string {
   return purify.sanitize(markdown.render(text));
