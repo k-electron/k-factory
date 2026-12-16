@@ -45,361 +45,19 @@ import type { PlanLimit } from "./carry-on-after-limit.ts";
 import type { IssueOutcome, IssueRef } from "./github.ts";
 import { worktreeBranch } from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
-import { takeSnapshot } from "./snapshots.ts";
-import { stageLabel } from "./stage-label.ts";
-
-/** Append only. `PRAGMA user_version` records how many have run. */
-const MIGRATIONS: string[] = [
-  `
-  CREATE TABLE workspaces (
-    id         TEXT PRIMARY KEY,
-    name       TEXT NOT NULL UNIQUE,
-    folder     TEXT NOT NULL UNIQUE,
-    position   INTEGER NOT NULL,
-    created_at INTEGER NOT NULL
-  );
-  CREATE TABLE stages (
-    id       TEXT PRIMARY KEY,
-    name     TEXT NOT NULL,
-    position INTEGER NOT NULL,
-    prompt   TEXT NOT NULL,
-    policy   TEXT NOT NULL,
-    model    TEXT NOT NULL,
-    effort   TEXT NOT NULL,
-    advisor  TEXT NOT NULL
-  );
-  CREATE TABLE stage_overrides (
-    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    stage_id     TEXT NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
-    option       TEXT NOT NULL,
-    value        TEXT NOT NULL,
-    PRIMARY KEY (workspace_id, stage_id, option)
-  );
-  CREATE TABLE ideas (
-    id           TEXT PRIMARY KEY,
-    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    title        TEXT NOT NULL,
-    notes        TEXT NOT NULL DEFAULT '',
-    issue        TEXT NOT NULL DEFAULT '',
-    stage_id     TEXT REFERENCES stages(id) ON DELETE SET NULL,
-    position     INTEGER NOT NULL,
-    created_at   INTEGER NOT NULL,
-    updated_at   INTEGER NOT NULL
-  );
-  CREATE TABLE sessions (
-    id              TEXT PRIMARY KEY,
-    idea_id         TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
-    stage_id        TEXT NOT NULL,
-    conversation_id TEXT NOT NULL,
-    model           TEXT NOT NULL,
-    effort          TEXT NOT NULL,
-    advisor         TEXT NOT NULL,
-    created_at      INTEGER NOT NULL
-  );
-  `,
-  `
-  -- No foreign keys on the Stages: a Move stays in the History after its Stage is removed.
-  CREATE TABLE moves (
-    id            TEXT PRIMARY KEY,
-    idea_id       TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
-    from_stage_id TEXT,
-    to_stage_id   TEXT,
-    created_at    INTEGER NOT NULL
-  );
-  CREATE INDEX moves_idea ON moves(idea_id);
-  `,
-  `
-  -- Each time a Session was opened for an Idea, by a Move or by hand. carried_on is 1 when the
-  -- open carried on the Idea's running Session rather than starting one.
-  CREATE TABLE session_opens (
-    id         TEXT PRIMARY KEY,
-    idea_id    TEXT NOT NULL REFERENCES ideas(id) ON DELETE CASCADE,
-    session_id TEXT NOT NULL,
-    stage_id   TEXT NOT NULL,
-    carried_on INTEGER NOT NULL,
-    created_at INTEGER NOT NULL
-  );
-  CREATE INDEX session_opens_idea ON session_opens(idea_id);
-  INSERT INTO session_opens (id, idea_id, session_id, stage_id, carried_on, created_at)
-    SELECT id, idea_id, id, stage_id, 0, created_at FROM sessions;
-  `,
-  `
-  -- Why an Idea has no Issue after entering the Pipeline (#21).
-  ALTER TABLE ideas ADD COLUMN issue_error TEXT NOT NULL DEFAULT '';
-  -- The Spec and Tickets defaults now name the Idea's Issue; Prompts the Owner edited stay.
-  UPDATE stages SET prompt = '/to-spec
-
-Write the spec into {{issue}}: edit that Issue rather than opening a new one.'
-    WHERE name = 'Spec' AND prompt = '/to-spec';
-  UPDATE stages SET prompt = '/to-tickets {{issue}}
-
-Open the tickets as sub-issues of {{issue}}.'
-    WHERE name = 'Tickets' AND prompt = '/to-tickets {{issue}}';
-  `,
-  `
-  -- Done is a state of an Idea, not a Stage (ADR-0007, #23).
-  ALTER TABLE ideas ADD COLUMN done_at INTEGER;
-  ALTER TABLE moves ADD COLUMN from_done INTEGER NOT NULL DEFAULT 0;
-  ALTER TABLE moves ADD COLUMN to_done INTEGER NOT NULL DEFAULT 0;
-  -- The Ideas at an install's Done Stage become Done, with the Move recorded; then the Stage
-  -- goes, and its Overrides with it.
-  UPDATE ideas SET done_at = CAST(unixepoch('subsec') * 1000 AS INTEGER)
-    WHERE stage_id IN (SELECT id FROM stages WHERE name = 'Done');
-  INSERT INTO moves (id, idea_id, from_stage_id, to_stage_id, created_at, to_done)
-    SELECT lower(hex(randomblob(16))), id, stage_id, NULL, done_at, 1
-    FROM ideas WHERE done_at IS NOT NULL;
-  UPDATE ideas SET stage_id = NULL WHERE done_at IS NOT NULL;
-  DELETE FROM stages WHERE name = 'Done';
-  `,
-  `
-  -- Each Stage's routes, in order (#62). A route dies with its Stage and with the Stage it goes
-  -- to; to_stage_id NULL finishes the Idea. A Move keeps the route's name as it was.
-  CREATE TABLE routes (
-    id          TEXT PRIMARY KEY,
-    stage_id    TEXT NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
-    name        TEXT NOT NULL,
-    to_stage_id TEXT REFERENCES stages(id) ON DELETE CASCADE,
-    position    INTEGER NOT NULL
-  );
-  CREATE INDEX routes_stage ON routes(stage_id);
-  ALTER TABLE moves ADD COLUMN route_name TEXT NOT NULL DEFAULT '';
-  `,
-  `
-  -- The AI-DLC defaults (#83): data only, done by upgradeToAiDlc.
-  `,
-  `
-  -- Matt Pocock's flows (#99): each a line through the shared Stages, in order. A Stage
-  -- leaves its Flows when it goes. An Idea is on one Flow, or none in the Idea queue; it is
-  -- no foreign key so the column can be dropped, and Flows aren't removed yet.
-  CREATE TABLE flows (
-    id       TEXT PRIMARY KEY,
-    name     TEXT NOT NULL,
-    color    TEXT NOT NULL,
-    position INTEGER NOT NULL
-  );
-  CREATE TABLE flow_stages (
-    flow_id  TEXT NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
-    stage_id TEXT NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
-    position INTEGER NOT NULL,
-    PRIMARY KEY (flow_id, stage_id)
-  );
-  ALTER TABLE ideas ADD COLUMN flow_id TEXT;
-  `,
-  `
-  -- Reading GitHub back (#88). What the board last read from each Idea's Issue, so a sync can
-  -- tell a change made on GitHub from one the board made: NULL until it has read the Issue.
-  ALTER TABLE ideas ADD COLUMN read_title TEXT;
-  ALTER TABLE ideas ADD COLUMN read_body TEXT;
-  ALTER TABLE ideas ADD COLUMN read_stage TEXT;
-  ALTER TABLE ideas ADD COLUMN read_state TEXT;
-  ALTER TABLE ideas ADD COLUMN unknown_stage TEXT NOT NULL DEFAULT '';
-  ALTER TABLE moves ADD COLUMN not_planned INTEGER NOT NULL DEFAULT 0;
-  ALTER TABLE workspaces ADD COLUMN synced_at INTEGER;
-  ALTER TABLE workspaces ADD COLUMN sync_error TEXT NOT NULL DEFAULT '';
-  ALTER TABLE workspaces ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0;
-  `,
-  `
-  -- Offline changes (#89). Board changes a sync didn't apply, because GitHub changed the same
-  -- field first, as a JSON list of NotApplieds.
-  ALTER TABLE ideas ADD COLUMN not_applied TEXT NOT NULL DEFAULT '[]';
-  `,
-  `
-  -- An Idea's tickets (#90), as last read from its Issue's sub-issues: a JSON list of Tickets.
-  ALTER TABLE ideas ADD COLUMN tickets TEXT NOT NULL DEFAULT '[]';
-  `,
-  `
-  -- Child Ideas (#91): the Idea whose Issue this one's is a sub-issue of, how many of an Idea's
-  -- children are done as JSON, and the open issues blocking it as a JSON list.
-  ALTER TABLE ideas ADD COLUMN parent_id TEXT;
-  ALTER TABLE ideas ADD COLUMN children TEXT NOT NULL DEFAULT '{"done":0,"total":0}';
-  ALTER TABLE ideas ADD COLUMN waiting_on TEXT NOT NULL DEFAULT '[]';
-  `,
-  `
-  -- A decision added on the board whose Issue couldn't go under its parent's (#91): why, until
-  -- a later sync puts it there.
-  ALTER TABLE ideas ADD COLUMN link_error TEXT NOT NULL DEFAULT '';
-  `,
-  `
-  -- The Implement Stage and the Small Flow (#100): data only, done by upgradeToImplement.
-  `,
-  `
-  -- A Stage's Return Prompt (#101), typed on a return to it in the same conversation. Grill's
-  -- default is set by upgradeToReturnPrompts.
-  ALTER TABLE stages ADD COLUMN return_prompt TEXT NOT NULL DEFAULT '';
-  `,
-  `
-  -- A Session's conversations (#148, ADR 0026): every one its Claude Code reported, as after
-  -- /clear or /resume, kept for Recover. sessions.conversation_id is the latest. Each Session
-  -- open records the conversation it was in, so a Return Prompt follows that conversation.
-  CREATE TABLE session_conversations (
-    session_id      TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    conversation_id TEXT NOT NULL,
-    seen_at         INTEGER NOT NULL,
-    PRIMARY KEY (session_id, conversation_id)
-  );
-  INSERT INTO session_conversations (session_id, conversation_id, seen_at)
-    SELECT id, conversation_id, created_at FROM sessions;
-  ALTER TABLE session_opens ADD COLUMN conversation_id TEXT NOT NULL DEFAULT '';
-  UPDATE session_opens SET conversation_id =
-    COALESCE((SELECT conversation_id FROM sessions WHERE sessions.id = session_opens.session_id), '');
-  `,
-  `
-  -- When the Owner, or k-factory, closed a Session (#149), so a Stopped one says whether it was
-  -- closed or lost with tmux or the Host.
-  ALTER TABLE sessions ADD COLUMN closed_at INTEGER;
-  `,
-  `
-  -- When a Session's resume found no conversation and a new one started in its place (#150).
-  ALTER TABLE sessions ADD COLUMN conversation_not_found_at INTEGER;
-  `,
-  `
-  -- Prompts waiting for a Session's Claude Code to be ready, so a restart still types them (#151).
-  CREATE TABLE owed_prompts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    text TEXT NOT NULL
-  );
-  `,
-  `
-  -- The transcript file each conversation's hook reported, so Recover can say whether it is
-  -- still on disk (#152). "" when none was reported.
-  ALTER TABLE session_conversations ADD COLUMN transcript TEXT NOT NULL DEFAULT '';
-  `,
-  `
-  -- The plan's usage (ticket 166): the newest reading of its windows from any Session's status
-  -- line, so it outlives that Session, and the last stop on the rate limit with the reset it
-  -- waits for. One row. Times in ms since the epoch.
-  CREATE TABLE plan_usage (
-    id                  INTEGER PRIMARY KEY CHECK (id = 1),
-    five_hour_percent   REAL,
-    five_hour_resets_at INTEGER,
-    seven_day_percent   REAL,
-    seven_day_resets_at INTEGER,
-    read_at             INTEGER,
-    limited_at          INTEGER,
-    limited_until       INTEGER
-  );
-  INSERT INTO plan_usage (id) VALUES (1);
-  `,
-  `
-  -- When the Owner said Not now to a Workspace's skills setup (ticket 198); null until then.
-  ALTER TABLE workspaces ADD COLUMN skills_declined_at INTEGER;
-  `,
-  `
-  -- A Session belongs to an Idea at a Stage, or to a Workspace as a Workspace Session (ticket
-  -- 199, ADR 0031), never both. SQLite can't loosen NOT NULL in place, so the table is rebuilt
-  -- with foreign keys off (FOREIGN_KEYS_OFF): every row stays, and so does all that points at it.
-  CREATE TABLE sessions_new (
-    id              TEXT PRIMARY KEY,
-    idea_id         TEXT REFERENCES ideas(id) ON DELETE CASCADE,
-    stage_id        TEXT,
-    workspace_id    TEXT REFERENCES workspaces(id) ON DELETE CASCADE,
-    conversation_id TEXT NOT NULL,
-    model           TEXT NOT NULL,
-    effort          TEXT NOT NULL,
-    advisor         TEXT NOT NULL,
-    created_at      INTEGER NOT NULL,
-    closed_at       INTEGER,
-    conversation_not_found_at INTEGER,
-    CHECK ((idea_id IS NULL) <> (workspace_id IS NULL)),
-    CHECK ((idea_id IS NULL) = (stage_id IS NULL))
-  );
-  INSERT INTO sessions_new (id, idea_id, stage_id, conversation_id, model, effort, advisor,
-      created_at, closed_at, conversation_not_found_at)
-    SELECT id, idea_id, stage_id, conversation_id, model, effort, advisor, created_at,
-      closed_at, conversation_not_found_at FROM sessions;
-  DROP TABLE sessions;
-  ALTER TABLE sessions_new RENAME TO sessions;
-  `,
-  `
-  -- A Flow's one line on when to pick it (ticket 253), shown where an Idea starts on a Flow and
-  -- edited in Settings. Matt Pocock's Flows get theirs by name, as frozen literals; Flows
-  -- couldn't be edited before, so none of these is the Owner's. Any other Flow gets none.
-  ALTER TABLE flows ADD COLUMN description TEXT NOT NULL DEFAULT '';
-  UPDATE flows SET description = CASE name
-    WHEN 'Grill' THEN 'Most Ideas: grill, spec, tickets, build, review'
-    WHEN 'Small' THEN 'Work with no tickets: grill, implement, review'
-    WHEN 'Wayfinder' THEN 'Too big to grill at once: chart a map first'
-    WHEN 'Triage' THEN 'An Issue someone else opened: triage, then implement'
-    WHEN 'Diagnose' THEN 'A bug: find the cause, fix it, review'
-    WHEN 'Prototype' THEN 'A question a quick prototype answers'
-    WHEN 'Research' THEN 'A question reading up answers'
-    WHEN 'Decide' THEN 'One decision of a map, grilled on its own'
-    ELSE '' END;
-  `,
-  `
-  -- The Issue of a deleted Idea, kept until GitHub has closed it (ticket 332), so a close that
-  -- failed, or a restart before it ran, doesn't let the next sync bring the Idea back.
-  CREATE TABLE retired_issues (
-    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    folder       TEXT NOT NULL,
-    number       INTEGER NOT NULL,
-    PRIMARY KEY (folder, number)
-  );
-  `,
-  `
-  -- The pull request that closes an Idea's Issue (ticket 456), as last read: JSON, or NULL for none.
-  ALTER TABLE ideas ADD COLUMN pull_request TEXT;
-  `,
-  `
-  -- Where the Workspace's Issues are on GitHub (ticket 256), as last read; '' until a read finds one.
-  ALTER TABLE workspaces ADD COLUMN issues_url TEXT NOT NULL DEFAULT '';
-  `,
-  `
-  -- The name of the Idea's own worktree (ticket 655, ADR 0061), set at its first Session in a git
-  -- Workspace; NULL while it has none, and for an Idea whose Sessions run in the Workspace's folder.
-  ALTER TABLE ideas ADD COLUMN worktree TEXT;
-  `,
-  `
-  -- Carry on after limit (ticket 656): the stop on the rate limit a Session was last carried on
-  -- from, as its pane noted it, and when. The Host's own settings, one row: carrying on is on.
-  ALTER TABLE sessions ADD COLUMN limit_answered INTEGER;
-  ALTER TABLE sessions ADD COLUMN limit_carried_on_at INTEGER;
-  CREATE TABLE host_settings (
-    id                   INTEGER PRIMARY KEY CHECK (id = 1),
-    carry_on_after_limit INTEGER NOT NULL DEFAULT 1
-  );
-  INSERT INTO host_settings (id) VALUES (1);
-  `,
-  `
-  -- Compact first (ticket 658): an owed item can be a /compact to send before the Prompts after
-  -- it, with the pane's count of compactions when it was sent; NULL until then.
-  ALTER TABLE owed_prompts ADD COLUMN compact INTEGER NOT NULL DEFAULT 0;
-  ALTER TABLE owed_prompts ADD COLUMN sent_at_compactions INTEGER;
-  `,
-  `
-  -- The Ticket a Session was opened to build on its own (ticket 659); NULL for any other.
-  ALTER TABLE sessions ADD COLUMN ticket INTEGER;
-  `,
-];
-
-/**
- * The oldest schema this k-factory upgrades: the first after the Pipeline upgrades (#83, #99,
- * #100, #101), which were dropped before the first install (ticket 744). An older database is
- * refused.
- */
-const OLDEST_UPGRADED = 15;
-/** The migration that lets a Session belong to a Workspace (ticket 199). */
-const WORKSPACE_SESSION_MIGRATION = 22;
-/**
- * Migrations that rebuild a table others point at, so they run with foreign keys off: with
- * them on, dropping the old table would delete every row that points at it.
- */
-const FOREIGN_KEYS_OFF: ReadonlySet<number> = new Set([WORKSPACE_SESSION_MIGRATION]);
+import {
+  boardIssue,
+  type IssueDiff,
+  type IssueRead,
+  issueDiff,
+  unsynced,
+} from "./reconcile.ts";
+import { inTransaction, migrate } from "./store-migrations.ts";
 
 interface WorkspaceRow {
   id: string;
   name: string;
   folder: string;
-}
-
-/** An Idea's Issue as the board last read it from GitHub. */
-export interface IssueRead {
-  title: string;
-  body: string;
-  /** Its one `stage:` label, or "" when it has none. */
-  stage: string;
-  state: "open" | "closed";
 }
 
 /** A route with the Stage it starts at. */
@@ -441,11 +99,6 @@ export interface ConversationRow {
 }
 
 export class NotFound extends Error {}
-/**
- * The database's schema is one this k-factory doesn't open (ADR 0052): a newer version wrote
- * it, or it is older than the oldest this one upgrades. Nothing in it is changed.
- */
-export class RefusedDatabase extends Error {}
 export class Conflict extends Error {}
 
 /** A Prompt still to be typed into a Session, kept across a restart (#151). */
@@ -468,7 +121,7 @@ export class Store {
     this.db = new DatabaseSync(join(dataDir, "k-factory.db"));
     try {
       this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-      this.migrate(dataDir);
+      migrate(this.db, dataDir, () => this.insertDefaultPipeline());
     } catch (error) {
       this.db.close();
       throw error;
@@ -477,52 +130,6 @@ export class Store {
 
   close(): void {
     this.db.close();
-  }
-
-  /**
-   * Runs the migrations this database hasn't had. One that already has a schema gets a Snapshot
-   * first (ADR 0052), and nothing migrates when the Snapshot can't be written. One a newer
-   * version wrote, or one older than OLDEST_UPGRADED, is refused before either. A new install
-   * gets the default Pipeline with its last migration.
-   */
-  private migrate(dataDir: string): void {
-    const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number };
-    const file = join(dataDir, "k-factory.db");
-    if (row.user_version > MIGRATIONS.length) {
-      throw new RefusedDatabase(
-        `${file} has schema ${row.user_version}, but this version of k-factory knows ${MIGRATIONS.length}: a newer version wrote it. Update this checkout to the newest main, or put back a Snapshot from ${join(dataDir, "backups")} (docs/setup.md, Updates). Nothing was changed.`,
-      );
-    }
-    if (row.user_version > 0 && row.user_version < OLDEST_UPGRADED) {
-      throw new RefusedDatabase(
-        `${file} has schema ${row.user_version}, but this version of k-factory upgrades only from schema ${OLDEST_UPGRADED} on. Move it out of ${dataDir} to start afresh. Nothing was changed.`,
-      );
-    }
-    if (row.user_version > 0 && row.user_version < MIGRATIONS.length) {
-      takeSnapshot(this.db, dataDir, row.user_version);
-    }
-    const isNew = row.user_version === 0;
-    for (let index = row.user_version; index < MIGRATIONS.length; index++) {
-      // Only outside a transaction does this take effect.
-      const keysOff = FOREIGN_KEYS_OFF.has(index);
-      if (keysOff) this.db.exec("PRAGMA foreign_keys = OFF");
-      try {
-        this.runMigration(index, isNew && index === MIGRATIONS.length - 1);
-      } finally {
-        if (keysOff) this.db.exec("PRAGMA foreign_keys = ON");
-      }
-    }
-  }
-
-  private runMigration(index: number, withDefaults: boolean): void {
-    this.transaction(() => {
-      this.db.exec(MIGRATIONS[index] as string);
-      // Only a new install gets a Pipeline, at today's schema: the Owner may later remove
-      // every Stage.
-      if (withDefaults) this.insertDefaultPipeline();
-      if (FOREIGN_KEYS_OFF.has(index)) this.assertForeignKeys();
-      this.db.exec(`PRAGMA user_version = ${index + 1}`);
-    });
   }
 
   /** Writes the default Stages, their Routes and the Flows over them, as pipeline.ts defines them. */
@@ -542,14 +149,6 @@ export class Store {
     DEFAULT_FLOWS.forEach((flow, position) => {
       this.insertFlow(flow, flow.stages.map(id), position);
     });
-  }
-
-  /** Throws if a row points at one that isn't there, as foreign keys would have refused. */
-  private assertForeignKeys(): void {
-    const broken = this.db.prepare("PRAGMA foreign_key_check").all();
-    if (broken.length > 0) {
-      throw new Error(`A migration broke ${broken.length} foreign key(s)`);
-    }
   }
 
   /** Writes a Stage, as given, at the end of the Pipeline, and returns its id. No checks. */
@@ -613,18 +212,6 @@ export class Store {
       )
       .run(id, stageId, name, to, next.p);
     return this.route(id);
-  }
-
-  private transaction<T>(work: () => T): T {
-    this.db.exec("BEGIN");
-    try {
-      const result = work();
-      this.db.exec("COMMIT");
-      return result;
-    } catch (error) {
-      this.db.exec("ROLLBACK");
-      throw error;
-    }
   }
 
   // --- Workspaces ---
@@ -774,7 +361,7 @@ export class Store {
   setOverrides(workspaceId: string, stageId: string, overrides: LaunchOverrides): void {
     this.workspace(workspaceId);
     this.stage(stageId);
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare("DELETE FROM stage_overrides WHERE workspace_id = ? AND stage_id = ?")
         .run(workspaceId, stageId);
@@ -911,7 +498,7 @@ export class Store {
   reorderStages(ids: readonly string[]): void {
     const current = this.stages().map((s) => s.id);
     assertSameIds(current, ids, "The order must name every Stage exactly once");
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       const update = this.db.prepare("UPDATE stages SET position = ? WHERE id = ?");
       ids.forEach((id, position) => {
         update.run(position, id);
@@ -997,7 +584,7 @@ export class Store {
       ids,
       "The order must name every Route of the Stage exactly once",
     );
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       const update = this.db.prepare("UPDATE routes SET position = ? WHERE id = ?");
       ids.forEach((id, position) => {
         update.run(position, id);
@@ -1289,7 +876,7 @@ export class Store {
         .run(flow, now, id);
       return this.idea(id);
     }
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare(
           "UPDATE ideas SET stage_id = ?, flow_id = ?, done_at = NULL, unknown_stage = '', updated_at = ? WHERE id = ?",
@@ -1315,7 +902,7 @@ export class Store {
       throw new Conflict("Only an Idea in the Pipeline can be finished");
     }
     const now = Date.now();
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare(
           "UPDATE ideas SET stage_id = NULL, done_at = ?, unknown_stage = '', updated_at = ? WHERE id = ?",
@@ -1446,7 +1033,7 @@ export class Store {
    * `/resume`, so carrying it on carries on that one; the ones before it are kept (ADR 0026).
    */
   followConversation(id: string, conversationId: string): void {
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       this.db
         .prepare("UPDATE sessions SET conversation_id = ? WHERE id = ?")
         .run(conversationId, id);
@@ -1595,7 +1182,7 @@ export class Store {
 
   /** Keeps the transcript file Session `id`'s hook reported for `conversationId` (#152). */
   noteTranscript(id: string, conversationId: string, transcript: string): void {
-    this.transaction(() => {
+    inTransaction(this.db, () => {
       this.noteConversation(id, conversationId);
       this.db
         .prepare(
@@ -1921,80 +1508,6 @@ function toIdea(row: Record<string, string | number | null>): Idea {
         : "",
     updatedAt: row.updated_at as number,
   };
-}
-
-/**
- * An Idea's Issue as the board has the Idea: its title, its notes as the body, its Stage's
- * label ("" in the Idea queue or Done) and closed once Done.
- */
-function boardIssue(idea: {
-  title: string;
-  notes: string;
-  stageName: string | null;
-  done: boolean;
-}): IssueRead {
-  return {
-    title: idea.title,
-    body: idea.notes,
-    stage: idea.stageName === null ? "" : stageLabel(idea.stageName).name,
-    state: idea.done ? "closed" : "open",
-  };
-}
-
-/** Which parts of an Idea's Issue differ between two views of it (#89). */
-interface IssueDiff {
-  title: boolean;
-  body: boolean;
-  /** Its Stage's label and whether it is open; a closed Issue's labels don't count. */
-  place: boolean;
-}
-
-/**
- * How the board's view of an Issue differs from `other`, such as what the board last read or
- * wrote, or what GitHub has now. Done is a closed Issue, whatever labels it has, so a label on
- * a closed Issue is GitHub's to keep. With `placeLeftAlone`, while the Idea is flagged for
- * `stage:` labels the board doesn't follow, its place doesn't count.
- */
-export function issueDiff(
-  board: IssueRead,
-  other: IssueRead,
-  placeLeftAlone: boolean,
-): IssueDiff {
-  const place =
-    board.state === "closed"
-      ? other.state !== "closed"
-      : other.state !== "open" || other.stage !== board.stage;
-  return {
-    title: board.title !== other.title,
-    body: board.body !== other.body,
-    place: !placeLeftAlone && place,
-  };
-}
-
-/** Whether a diff has any part. */
-export function differs(diff: IssueDiff): boolean {
-  return diff.title || diff.body || diff.place;
-}
-
-/**
- * Whether the board has a change the Idea's Issue hasn't got: a part that differs from what
- * the board last read or wrote of it.
- */
-function unsynced(row: Record<string, string | number | null>): boolean {
-  if (row.issue === "" || row.read_state === null) return false;
-  const board = boardIssue({
-    title: row.title as string,
-    notes: row.notes as string,
-    stageName: (row.stage_name as string | null) ?? null,
-    done: row.done_at !== null,
-  });
-  const last: IssueRead = {
-    title: row.read_title as string,
-    body: row.read_body as string,
-    stage: row.read_stage as string,
-    state: row.read_state === "closed" ? "closed" : "open",
-  };
-  return differs(issueDiff(board, last, row.unknown_stage !== ""));
 }
 
 function toMove(row: Record<string, string | number | null>): Move {

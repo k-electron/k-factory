@@ -31,9 +31,10 @@ import {
   type WriteOutcome,
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
+import type { IssueRead } from "./reconcile.ts";
 import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
-import { type IssueRead, NotFound, type Store } from "./store.ts";
+import { NotFound, type Store } from "./store.ts";
 import { decisionLabel } from "./wayfinder.ts";
 import { TRIAGE_LABELS } from "./workspace-setup.ts";
 
