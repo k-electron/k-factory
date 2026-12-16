@@ -5,7 +5,7 @@
 // nothing and posts nothing: the runs show on the PR. Needs `gh`, signed in. The wait itself is
 // `waitForGate` in pr-gate-lib.ts, tested on a made-up GitHub.
 import { resolve } from "node:path";
-import { type WorkflowJob, type WorkflowRun, waitForGate } from "./pr-gate-lib.ts";
+import { type WorkflowRun, waitForGate } from "./pr-gate-lib.ts";
 import { fail, gh } from "./script-lib.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -27,11 +27,6 @@ const end = await waitForGate(pr, {
     api<WorkflowRun[]>(
       `actions/runs?event=pull_request&head_sha=${sha}&per_page=50`,
       ".workflow_runs | tojson",
-    ),
-  jobs: (runId) =>
-    api<WorkflowJob[]>(
-      `actions/runs/${runId}/jobs?per_page=100`,
-      "[.jobs[] | {name, conclusion, runner_name}] | tojson",
     ),
   now: () => Date.now(),
   sleep: (ms) => new Promise((done) => setTimeout(done, ms)),

@@ -18,29 +18,6 @@ export interface WorkflowRun {
   created_at: string;
 }
 
-/** A job of a workflow run, as GitHub's REST API lists it, with the fields the gate reads. */
-export interface WorkflowJob {
-  name: string;
-  conclusion: string | null;
-  /** The runner it ran on: empty or null when GitHub never gave it one (ticket 608). */
-  runner_name?: string | null;
-}
-
-/**
- * The jobs GitHub cancelled before any runner took them: a hosted job can wait in GitHub's
- * queue and be dropped with no step run (ticket 608). The run still fails; the gate says why.
- */
-function noRunner(jobs: WorkflowJob[]): WorkflowJob[] {
-  return jobs.filter(
-    (job) =>
-      job.conclusion === "cancelled" &&
-      (job.runner_name === "" || job.runner_name === null),
-  );
-}
-
-/** CI's workflow, whose cancelled jobs are checked for a missing runner (ticket 608). */
-const CI_PATH = ".github/workflows/ci.yml";
-
 /** The workflows whose runs on a PR's head commit gate its merge: each one's file, and its name. */
 export const GATE_WORKFLOWS: Record<string, string> = {
   ".github/workflows/ci.yml": "CI",
@@ -76,15 +53,8 @@ export interface GateVerdict {
   lines: string[];
 }
 
-/**
- * The gate's verdict on commit `sha`, from the runs GitHub lists for it, and, for a finished CI
- * run that didn't succeed, its jobs (ticket 603).
- */
-export function gateVerdict(
-  runs: WorkflowRun[],
-  sha: string,
-  jobs: (run: WorkflowRun) => WorkflowJob[] = () => [],
-): GateVerdict {
+/** The gate's verdict on commit `sha`, from the runs GitHub lists for it. */
+export function gateVerdict(runs: WorkflowRun[], sha: string): GateVerdict {
   const states = Object.entries(GATE_WORKFLOWS).map(([path, name]) => {
     const latest = runs
       .filter(
@@ -102,19 +72,6 @@ export function gateVerdict(
       };
     const outcome =
       latest.status === "completed" ? (latest.conclusion ?? "unknown") : latest.status;
-    const unrun =
-      path === CI_PATH && runState(latest) === "fail" ? noRunner(jobs(latest)) : [];
-    if (unrun.length > 0)
-      return {
-        name,
-        outcome,
-        state: "fail" as GateState,
-        line: `${latest.name}: ${outcome}; ${unrun
-          .map((job) => job.name)
-          .join(
-            ", ",
-          )} got no runner, so GitHub cancelled it before it started: GitHub's queue, not the change (ticket 608) (${latest.html_url})`,
-      };
     return {
       name,
       outcome,
@@ -138,8 +95,6 @@ export interface GateIo {
   head(): string;
   /** The runs GitHub lists for commit `sha` from the pull request. */
   runs(sha: string): WorkflowRun[];
-  /** The jobs of run `runId`, asked only of a finished CI run that didn't succeed (ticket 603). */
-  jobs(runId: number): WorkflowJob[];
   now(): number;
   sleep(ms: number): Promise<void>;
   log(line: string): void;
@@ -183,7 +138,7 @@ async function poll(pr: number, io: GateIo): Promise<GateExit> {
   const started = io.now();
   let shown = "";
   for (;;) {
-    const verdict = gateVerdict(io.runs(sha), sha, (run) => io.jobs(run.id));
+    const verdict = gateVerdict(io.runs(sha), sha);
     // Read after the runs, so a verdict is only ever acted on while its commit is still the head.
     const head = io.head();
     if (head !== sha)
