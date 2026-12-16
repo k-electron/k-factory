@@ -288,9 +288,14 @@ export class IssueSync {
       children: { done, total: read.children.length + onTheirWay.length },
     });
     const { folder } = this.store.workspace(parent.workspaceId);
+    // A child deleted while its parent's sub-issues were read stays deleted (#781).
+    const retired = this.store
+      .retiredIssues(parent.workspaceId)
+      .filter((each) => each.folder === folder);
     for (const child of read.children) {
       const known = this.store.ideaOfIssue(parent.workspaceId, child.number);
       if (!known && child.state === "closed") continue;
+      if (!known && retired.some((each) => each.number === child.number)) continue;
       const id = known?.id ?? adopt(this.store, parent.workspaceId, child, child.flow);
       if (known && known.parentId !== parent.id && !known.stageId && !known.doneAt)
         startOnFlow(this.store, id, child, child.flow);
