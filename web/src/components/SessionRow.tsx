@@ -1,5 +1,4 @@
 import { RotateCcw, Square, SquareTerminal } from "lucide-react";
-import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,13 +32,9 @@ import { HostButton } from "./HostWait";
 export function SessionRow({
   session,
   stages,
-  className,
-  style,
 }: {
   session: Session;
   stages: AppState["stages"];
-  className?: string;
-  style?: CSSProperties;
 }) {
   const reply = useLatestReply(session);
   const carryingOn = useCarryOn(session.id, { ideaId: session.ideaId });
@@ -57,11 +52,7 @@ export function SessionRow({
   const reading = { page: "terminal", sessionId: session.id, view: "reading" } as const;
   const idea = session.ideaId ?? undefined;
   return (
-    <section
-      aria-label="Session"
-      className={cn("grid gap-2 rounded-[10px] bg-shade-band p-3", className)}
-      style={style}
-    >
+    <section aria-label="Session" className="grid gap-2 rounded-[10px] bg-shade-band p-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <SessionBadges session={session} marks />
         <TurnWords session={session} />
