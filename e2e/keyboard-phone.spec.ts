@@ -105,6 +105,25 @@ test("a typing key keeps the terminal focused, so the keyboard stays up", async 
   await expect(typingKeys(page)).toBeVisible();
 });
 
+test("Close keyboard puts the keyboard away: the terminal lets go of focus and the extra keys come back (ticket 731)", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  const close = typingKeys(page).getByRole("button", { name: "Close keyboard" });
+  // The last key of the row, after the ones the Owner already knows.
+  await expect(typingKeys(page).getByRole("button").last()).toHaveAccessibleName(
+    "Close keyboard",
+  );
+  await close.click();
+  expect(
+    await page.evaluate<boolean>(
+      `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
+    ),
+  ).toBe(false);
+  await expect(typingKeys(page)).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Extra keys" })).toBeVisible();
+});
+
 test("New line starts a new line in Claude Code's input without sending", async ({
   page,
 }) => {
