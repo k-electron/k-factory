@@ -96,6 +96,8 @@ export interface TerminalConnection {
   smartTyping(on: boolean): void;
   fit(): void;
   focus(): void;
+  /** Lets go of focus, so a phone's on-screen keyboard goes down (ticket 731). */
+  blur(): void;
   dispose(): void;
 }
 
@@ -314,6 +316,7 @@ export function connectTerminal(
     },
     fit: () => fit.fit(),
     focus: () => terminal.focus(),
+    blur: () => terminal.blur(),
     dispose() {
       disposed = true;
       document.removeEventListener("visibilitychange", claimWhenVisible);

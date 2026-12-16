@@ -360,7 +360,11 @@ export function TerminalPage({
         {!touch ? null : (
           <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
             {aboveKeyboard && !reading ? (
-              <TypingKeys onKey={typeKey} onPaste={(text) => connection?.paste(text)} />
+              <TypingKeys
+                onKey={typeKey}
+                onPaste={(text) => connection?.paste(text)}
+                onCloseKeyboard={() => connection?.blur()}
+              />
             ) : (
               <ExtraKeys
                 onKey={typeKey}
