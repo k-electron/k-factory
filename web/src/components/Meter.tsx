@@ -63,7 +63,9 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
  * meter's meaning, so this is shadcn's Progress, drawn the same way, as a `role="meter"` whose
  * lines are passed in: its fill takes colour only once the value passes them. The lines show as
  * ticks on the track (ticket 245), under the fill, so the next one ahead is the one in view and
- * the fill covers each as it passes. Give it a name
+ * the fill covers each as it passes. A tick is 2 px wide, so its middle covers whole device pixels
+ * at any scale and reads at 3:1 in WebKit too, where a 1 px line half a pixel off drew faint
+ * (ticket 510). Give it a name
  * (`aria-label`) and words (`aria-valuetext`) that say the number and what it means. `value` is
  * a whole percent, or null before the first reading, when the meter is empty.
  */
@@ -98,7 +100,7 @@ export function Meter({
           key={line}
           aria-hidden
           data-slot="meter-line"
-          className="absolute inset-y-0 w-px -translate-x-1/2 bg-muted-foreground"
+          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-muted-foreground"
           style={{ left: `${line}%` }}
         />
       ))}
