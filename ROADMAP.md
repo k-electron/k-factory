@@ -2,7 +2,7 @@
 
 One ordered line of every open issue, tagged by type. Work runs down it in order; within an item, work runs in parallel and is pipelined (the next item's grill or tickets can start while the current one is in CI).
 
-- **Now** (`phase:now`): the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. Then the iPhone run blocks a merge again (#565). After it come three phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone: a home screen icon (#682), links in the terminal (#680) and Copy in the Reading view (#681).
+- **Now** (`phase:now`): the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
 - **Next** (`phase:next`): the first install on the Mac mini, which is the Owner's own step (#2), and the PRD it all comes from (#1).
 - **Later** (`phase:later`): work that needs a macOS Host to check.
 - **Parked** (`parked`): out of the active order; waits on the Owner.
@@ -13,28 +13,31 @@ Updated 2026-12-16.
 
 ## Now: harden the phone runs
 
-| Rank | Issue | Type  | Phase | Title                                                                                          |
-| ---: | ----- | ----- | ----- | ---------------------------------------------------------------------------------------------- |
-|    1 | #560  | flake | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
-|    2 | #590  | flake | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
-|    3 | #620  | flake | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
-|    4 | #512  | flake | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
+| Rank | Issue | Type  | Phase | Title                                                                                           |
+| ---: | ----- | ----- | ----- | ----------------------------------------------------------------------------------------------- |
+|    1 | #560  | flake | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view      |
+|    2 | #590  | flake | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session  |
+|    3 | #620  | flake | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                             |
+|    4 | #512  | flake | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                            |
+|    5 | #733  | flake | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)              |
+|    6 | #734  | flake | now   | Flaky in WebKit, once: tapping Runs on in New decision closed the Dialog and the sheet under it |
+|    7 | #735  | flake | now   | Flaky in WebKit, once: the Idea sheet closed without its slide (5 frames seen)                  |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------- |
-|    5 | #2    | chore | next  | Check the first install on the Mac mini        |
-|    6 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
+|    8 | #2    | chore | next  | Check the first install on the Mac mini        |
+|    9 | #1    | prd   | next  | PRD: k-factory, the software factory interface |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|    7 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   10 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|    8 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   11 | #10   | grill | parked | Per-Workspace Stages and prompts |
