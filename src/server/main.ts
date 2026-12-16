@@ -1,7 +1,7 @@
 /** Runs the server for the instance the environment names (`config.ts`). */
 import { loadConfig } from "./config.ts";
 import { startServer } from "./server.ts";
-import { RefusedDatabase } from "./store.ts";
+import { RefusedDatabase } from "./store-migrations.ts";
 import { launchdUpdater } from "./updater.ts";
 
 const config = loadConfig();
