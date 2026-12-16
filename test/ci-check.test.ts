@@ -6,10 +6,9 @@ import { describe, expect, test } from "vitest";
 import { ROOT } from "./sources.ts";
 
 /**
- * The Owner, Dec 13: "Make iPhone non-blocking". The `iphone` job (WebKit on an iPhone 14) still
- * runs and reports on every pull request, but its failures no longer fail the run or its `check`
- * job, so they don't gate a merge; Chromium on the Pixel 7 and on desktop still does. Issue 565
- * makes it blocking again once its flakes are fixed.
+ * The Owner, Dec 13: "Make iPhone non-blocking", while WebKit on the runner was flaky. Issue 565
+ * makes it blocking again now its flakes are fixed: the `iphone` job (WebKit on an iPhone 14)
+ * gates a merge as Chromium on the Pixel 7 and on desktop does.
  */
 const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
 
@@ -44,20 +43,19 @@ function check(env: Record<string, string>) {
   });
 }
 
-const allPass = "success success success skipped skipped success";
+/** static, unit, e2e, iphone, claude-code, host and retros, all passed or skipped. */
+const allPass = "success success success success skipped skipped success";
 
-describe('the iPhone run reports but doesn\'t gate (the Owner: "Make iPhone non-blocking")', () => {
-  test("the iphone job's failure doesn't fail the workflow run", () => {
-    expect(job("iphone")).toContain("    continue-on-error: true");
-  });
-
-  test("no other job is let off", () => {
+describe("the iPhone run gates a merge again (issue 565)", () => {
+  test("no job is let off, the iPhone's included", () => {
     for (const name of [
       "plan",
       "static",
       "unit",
       "e2e",
+      "iphone",
       "claude-code",
+      "host",
       "retros",
       "check",
     ])
@@ -67,44 +65,43 @@ describe('the iPhone run reports but doesn\'t gate (the Owner: "Make iPhone non-
       ).toBe(false);
   });
 
-  test("check passes when only the iPhone run failed, and says so", () => {
-    const run = check({ PLAN: "success", BLOCKING: allPass, IPHONE: "failure" });
-    expect(run.status, run.stderr).toBe(0);
-    expect(run.stdout).toContain("iphone (not blocking): failure");
-  });
-
-  test("check fails when a blocking job failed", () => {
+  test("check fails when a job failed, the iPhone's included", () => {
     for (const results of [
-      "failure success success skipped skipped success",
-      "success success failure skipped skipped success",
-      "success success success cancelled skipped success",
-      "success success success skipped failure success",
+      "failure success success success skipped skipped success",
+      "success success failure success skipped skipped success",
+      "success success success failure skipped skipped success",
+      "success success success success cancelled skipped success",
+      "success success success success skipped failure success",
     ]) {
-      const run = check({ PLAN: "success", BLOCKING: results, IPHONE: "success" });
+      const run = check({ PLAN: "success", BLOCKING: results });
       expect(run.status, results).not.toBe(0);
     }
   });
 
   test("check fails when the plan didn't run", () => {
-    expect(
-      check({ PLAN: "failure", BLOCKING: allPass, IPHONE: "success" }).status,
-    ).not.toBe(0);
+    expect(check({ PLAN: "failure", BLOCKING: allPass }).status).not.toBe(0);
   });
 
   test("check passes when everything passed or was skipped", () => {
-    expect(check({ PLAN: "success", BLOCKING: allPass, IPHONE: "skipped" }).status).toBe(
-      0,
-    );
+    expect(check({ PLAN: "success", BLOCKING: allPass }).status).toBe(0);
   });
 
-  test("check's blocking results name every job it needs but the iPhone's", () => {
+  test("check's results name every job it needs", () => {
     const text = job("check").join("\n");
     expect(text).toContain(
       "needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]",
     );
-    for (const name of ["static", "unit", "e2e", "claude-code", "host", "retros"])
+    for (const name of [
+      "static",
+      "unit",
+      "e2e",
+      "iphone",
+      "claude-code",
+      "host",
+      "retros",
+    ])
       expect(text).toContain(`needs.${name}.result`);
-    expect(text).toContain("IPHONE: $" + "{{ needs.iphone.result }}");
+    expect(text).not.toContain("not blocking");
   });
 });
 
