@@ -240,7 +240,8 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 7. **A drag follows the finger** by transform. The lift, the drop into its slot and a cancelled
    drag's return all animate. A dropped item never reappears where it came from.
 8. **Reduced motion fades.** Under `prefers-reduced-motion`, slides, scales and FLIPs become a
-   cross-fade at `close`, on Primer's curves. Nothing goes to zero, because a cut is a jump. What
+   cross-fade at `close`, on Primer's curves. Nothing goes to zero, because a cut is a jump,
+   save the browser's own scroll to a section of a long page (3.1). What
    changes in place keeps the `hover` timing: a control's colour, a Switch's thumb, a chevron
    turning. Nothing crosses the screen. A Spinner pulses instead of spinning. Motion is never the
    only sign that something changed.
@@ -521,8 +522,10 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   things"; 3.11). The index flows with the page, with no scroller of its own (2.4): a filter
   shortens it, and what was below glides up (1.6, rule 4). The page's sticky bar has a Sections
   link back to it, and its Light and Dark cross-fade the page (1.6, rule 6). Going to a section
-  replaces the address, so Back and Up still leave the page in one step; it lands where the page's
-  content starts, gliding within two screens and cross-fading past them (1.6). Never a Select.
+  replaces the address, so Back and Up still leave the page in one step; the browser's own smooth
+  scroll takes it to where the page's content starts (`scroll-padding-top` under the bar), or as
+  far as the page goes for the last sections, and goes there at once under reduced motion: a
+  page of sections is the browser's own kind of navigation (issue 759). Never a Select.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
   sits one level down, never off the phone (4).
 
