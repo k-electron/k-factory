@@ -156,10 +156,13 @@ export function AppSheet({
           onOpenChangeComplete={settled}
           onOpenChange={(next, details) => {
             // A Select, menu, Callout or Alert Dialog opened from the sheet is a Radix layer
-            // drawn outside it: a press in it is that layer's, and so is Escape while one is
-            // open, which closes it and leaves the sheet, as one Radix layer over another does.
+            // drawn outside it: while one is open, a press outside the sheet and Escape are that
+            // layer's, which closes it and leaves the sheet, as one Radix layer over another
+            // does. An open Select takes the page's presses, so a tap beside its list lands on
+            // the page's root, in no layer at all (issue 734).
             const belongsToALayer =
-              (details.reason === "outside-press" && inALayer(details.event.target)) ||
+              (details.reason === "outside-press" &&
+                (inALayer(details.event.target) || aLayerIsOpen())) ||
               (details.reason === "escape-key" && aLayerIsOpen());
             if (belongsToALayer) {
               details.cancel();
