@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, pickInMoveTo } from "./session.ts";
 
 /**
  * Ticket 146: a Session opens in the view the Owner last used on that Device. With no choice
@@ -94,8 +94,7 @@ test("a Move still opens the terminal after the Reading view was chosen, and the
   await h.api("POST", `/api/workspaces/${workspaces[0]?.id}/ideas`, { title: "Search" });
   await page.goto(`${h.base}/w/${workspaces[0]?.id}`);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
-  await page.getByRole("option", { name: "Grill" }).click();
+  await pickInMoveTo(page, "Grill");
   // Should no Session open, say what the sheet showed instead (issue 590).
   await expect(page)
     .toHaveURL(/\/s\//)

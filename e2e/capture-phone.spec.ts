@@ -4,7 +4,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { hostNotice } from "./host.ts";
-import { seedWorkspace } from "./sheet.ts";
+import {
+  seedWorkspace,
+  untilListCloses,
+  untilListOpens,
+  untilSheetRests,
+} from "./sheet.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -43,9 +48,16 @@ async function openCapture(page: Page) {
   await expect(capture(page)).toBeVisible();
 }
 
+/** Picks a Workspace as a finger would: each tap once what it lands on has come to rest (issue 733). */
 async function pick(page: Page, name: string) {
+  await untilSheetRests(page);
   await select(page).click();
-  await page.getByRole("option", { name, exact: true }).click();
+  const option = page.getByRole("option", { name, exact: true });
+  await expect(option).toBeVisible();
+  await untilListOpens(page);
+  await option.click();
+  await untilListCloses(page);
+  await untilSheetRests(page);
 }
 
 /** The titles of a Workspace's Ideas in its Idea queue, as the Host holds them. */
