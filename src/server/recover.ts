@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { ChangedFile, UnsavedWork } from "../shared/api.ts";
-import { isFolder } from "./folders.ts";
+import { FOLDER_MISSING, isFolder } from "./folders.ts";
 import { gitEnv } from "./git-env.ts";
 import { issueNumber } from "./github.ts";
-import { Refused } from "./sessions.ts";
+import { Refused } from "./store.ts";
 
 /**
  * Recover's git side (#152, ADR 0026): what the Workspace folder hasn't committed, and saving all
@@ -32,7 +32,6 @@ async function git(
 
 const NOT_A_CHECKOUT =
   "The Workspace folder isn't a git checkout, so there's nothing git can save";
-const FOLDER_MISSING = "The Workspace's folder is missing";
 
 async function isCheckout(folder: string): Promise<boolean> {
   try {

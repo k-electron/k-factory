@@ -8,7 +8,7 @@ import type { Idea, MoveResponse } from "../shared/api.ts";
 import { isLocked, waitingOnWords } from "../shared/waiting.ts";
 import type { IssueSync } from "./issue-sync.ts";
 import { FolderMissing, type Sessions } from "./sessions.ts";
-import { Conflict, type Store } from "./store.ts";
+import { Refused, type Store } from "./store.ts";
 
 /** How a Move to Done treats the Idea's Sessions: they keep running unless asked to stop. */
 export interface Finishing {
@@ -79,7 +79,7 @@ export class Moves {
   private unlocked(ideaId: string): Idea {
     const idea = this.store.idea(ideaId);
     if (isLocked(idea))
-      throw new Conflict(
+      throw new Refused(
         `${idea.title} waits on ${waitingOnWords(idea)}. It moves once that closes.`,
       );
     return idea;
