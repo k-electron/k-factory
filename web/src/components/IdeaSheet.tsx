@@ -10,10 +10,8 @@ import {
 } from "lucide-react";
 import {
   type CSSProperties,
-  createContext,
   Fragment,
   type ReactNode,
-  useContext,
   useId,
   useRef,
   useState,
@@ -31,7 +29,6 @@ import {
 } from "@/components/ui/field";
 import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import {
   effectiveLaunchOptions,
@@ -144,22 +141,14 @@ export function IdeaSheet({
             />
           )
         ) : shown.idea ? (
-          <SheetOpening>
-            {(opening) =>
-              shown.idea ? (
-                <IdeaPanes
-                  key={shown.idea.id}
-                  state={state}
-                  workspace={workspace}
-                  idea={shown.idea}
-                  opening={opening}
-                  onOpenIdea={onOpenIdea}
-                  recovering={shown.recovering}
-                  onRecover={onRecover}
-                />
-              ) : null
-            }
-          </SheetOpening>
+          <OpeningPanes
+            state={state}
+            workspace={workspace}
+            idea={shown.idea}
+            onOpenIdea={onOpenIdea}
+            recovering={shown.recovering}
+            onRecover={onRecover}
+          />
         ) : null}
       </AppSheetContent>
     </AppSheet>
@@ -171,8 +160,9 @@ export function IdeaSheet({
  * opening only, never on a refresh from the Host, nor when another Idea's sheet or Recover takes
  * its place, whose content slides in instead (tickets 243 and 468, design language 3.12).
  */
-function SheetOpening({ children }: { children: (opening: boolean) => ReactNode }) {
-  return children(useFirstDraw({ after: "open" }));
+function OpeningPanes(props: Omit<Parameters<typeof IdeaPanes>[0], "opening">) {
+  const opening = useFirstDraw({ after: "open" });
+  return <IdeaPanes key={props.idea.id} {...props} opening={opening} />;
 }
 
 /**
@@ -238,12 +228,6 @@ function IdeaHeader({
   );
 }
 
-/**
- * Runs a Move taken on the sheet, holding the sheet as the Owner pressed it until the Move
- * fails, ends without leaving, or the page change takes the sheet away (ticket 419).
- */
-const HoldWhileMoving = createContext((work: Promise<unknown>) => work);
-
 /** The Idea's details, or Recover in their place: sheets are never stacked (design language). */
 function IdeaPanes({
   state,
@@ -288,16 +272,15 @@ function IdeaPanes({
       onBack={() => onRecover(false)}
     />
   ) : (
-    <HoldWhileMoving.Provider value={holdWhile}>
-      <IdeaDetails
-        state={shown.state}
-        workspace={workspace}
-        idea={shown.idea}
-        opening={opening}
-        onOpenIdea={onOpenIdea}
-        onRecover={() => onRecover(true)}
-      />
-    </HoldWhileMoving.Provider>
+    <IdeaDetails
+      state={shown.state}
+      workspace={workspace}
+      idea={shown.idea}
+      opening={opening}
+      onOpenIdea={onOpenIdea}
+      onRecover={() => onRecover(true)}
+      holdWhile={holdWhile}
+    />
   );
 }
 
@@ -324,9 +307,6 @@ const SECTION_STEPS = [
 ] as const;
 type Section = (typeof SECTION_STEPS)[number];
 
-/** How a section of the sheet, and the Separator above it, rise in: its class and its step. */
-type Rising = { className?: string; style?: CSSProperties };
-
 /**
  * The header's wash in the Idea's Flow colour, the colour its chip's dot shows: Decor blue for
  * an Idea in the Idea queue, Done or on no Flow (ticket 243, design language 3.12).
@@ -345,6 +325,7 @@ function IdeaDetails({
   opening,
   onOpenIdea,
   onRecover,
+  holdWhile,
 }: {
   state: AppState;
   workspace: Workspace;
@@ -353,6 +334,11 @@ function IdeaDetails({
   opening: boolean;
   onOpenIdea: (ideaId: string) => void;
   onRecover: () => void;
+  /**
+   * Runs a Move taken on the sheet, holding the sheet as the Owner pressed it until the Move
+   * fails, ends without leaving, or the page change takes the sheet away (ticket 419).
+   */
+  holdWhile: (work: Promise<unknown>) => Promise<unknown>;
 }) {
   const stage = state.stages.find((s) => s.id === idea.stageId);
   const sessions = state.sessions
@@ -373,9 +359,14 @@ function IdeaDetails({
   const firstSession = last === undefined && stage !== undefined && idea.doneAt === null;
   // The sheet's Moves share one busy state, so one runs at a time, and each failure shows at its
   // own control (tickets 170, 205), Move to's too where it sits under the fields.
-  const moving = heldWhileMoving(useFailureAt(), useContext(HoldWhileMoving));
+  const moving = heldWhileMoving(useFailureAt(), holdWhile);
   const continuedAt = (stageId: string | null | undefined) =>
     continuedSession(idea, stageId, state);
+  const confirmFinish = useConfirmFinish();
+  // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
+  // while its children are open, though it may still move on.
+  const locked = isLocked(idea);
+  const offers = locked ? [] : moveOffers(idea, state.stages, state.flows, confirmFinish);
 
   // On GitHub leads with the evidence of a verdict, once a PR closes the Issue (Storyboard 5).
   // Before that it holds the Issue's row alone, a link out, so it sits under the fields, as a
@@ -408,26 +399,40 @@ function IdeaDetails({
     history: opens.length > 0 || moves.length > 0,
     actions: true,
   };
+  // Move to, the way off the Routes to any Stage, leads its list with the Routes past the first
+  // two (Storyboard 6, ticket 254). Starting is a queued Idea's job, so its Move to sits one
+  // level down, under its fields (Storyboard 7); else it ends the Routes or, with Progress, has
+  // a section of its own under it (ticket 632).
+  const moveToIn = isQueued(idea) ? "fields" : present.moveTo ? "moveTo" : "moves";
+  const moveTo = (
+    <MoveTo
+      idea={idea}
+      stages={state.stages}
+      flows={state.flows}
+      routes={moveToIn === "fields" ? [] : offers.slice(ROUTE_BUTTONS)}
+      continuedAt={continuedAt}
+      moving={moving}
+      disabled={locked}
+    />
+  );
   const [atOpening] = useState(present);
   // The sections there at opening rise a step apart in the sheet's order, the first first.
   const rising = SECTION_STEPS.filter((name) => atOpening[name]);
-  const riseOf = (name: Section, className?: string): Rising =>
-    opening && atOpening[name]
-      ? {
-          className: cn(className, "decor-rise"),
-          style: stagger(rising.indexOf(name), { after: "open" }),
-        }
-      : { className };
-  // A Separator between sections, rising with the one under it; none above the first.
+  const section = (name: Section) => ({
+    name,
+    separated: name !== first,
+    rise:
+      opening && atOpening[name]
+        ? stagger(rising.indexOf(name), { after: "open" })
+        : undefined,
+  });
+  // The first section there has no Separator above it.
   const first = SECTION_STEPS.find((name) => present[name]);
-  const separator = (name: Section) =>
-    name === first ? null : <Separator {...riseOf(name)} />;
   // On GitHub, in whichever of its two places the Idea takes it.
   const onGitHub = (name: "github" | "githubUnderFields") => (
-    <Placed name={name}>
-      {separator(name)}
-      <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} {...riseOf(name)} />
-    </Placed>
+    <SheetSection {...section(name)}>
+      <OnGitHub idea={idea} issuesUrl={workspace.issuesUrl} />
+    </SheetSection>
   );
   // What lands in a section after the sheet has opened makes room by transform, so nothing under
   // it jumps (§1.6 rule 4, ticket 255): a decision's row as it is added, say. While the sections
@@ -446,52 +451,45 @@ function IdeaDetails({
       />
       <AppSheetBody ref={body}>
         {last ? (
-          <Placed name="session">
-            <SessionRow session={last} stages={state.stages} {...riseOf("session")} />
-          </Placed>
+          <SheetSection {...section("session")}>
+            <SessionRow session={last} stages={state.stages} />
+          </SheetSection>
         ) : firstSession && stage ? (
-          <Placed name="session">
+          <SheetSection {...section("session")}>
             <FirstSessionRow
               idea={idea}
               workspace={workspace}
               stage={stage}
               primary={!present.note}
-              {...riseOf("session")}
             />
-          </Placed>
+          </SheetSection>
         ) : null}
         {present.note ? (
-          <Placed name="note">
-            {separator("note")}
-            <div {...riseOf("note")}>
-              <NotAppliedNote
-                idea={idea}
-                stages={state.stages}
-                primary={!sessionLeads(last)}
-              />
-            </div>
-          </Placed>
+          <SheetSection {...section("note")}>
+            <NotAppliedNote
+              idea={idea}
+              stages={state.stages}
+              primary={!sessionLeads(last)}
+            />
+          </SheetSection>
         ) : null}
         {present.github ? onGitHub("github") : null}
-        <Placed name="moves">
-          {separator("moves")}
+        <SheetSection {...section("moves")}>
           <IdeaMoves
-            rise={riseOf("moves")}
             idea={idea}
-            stages={state.stages}
             flows={state.flows}
+            offers={offers}
+            confirmFinish={confirmFinish}
             moving={moving}
             continuedAt={continuedAt}
             defaultAbove={sessionLeads(last) || firstSession || present.note}
             backTo={backTo}
-            moveToBelow={present.moveTo}
+            moveTo={moveToIn === "moves" ? moveTo : null}
           />
-        </Placed>
+        </SheetSection>
         {present.progress ? (
-          <Placed name="progress">
-            {separator("progress")}
+          <SheetSection {...section("progress")}>
             <Progress
-              {...riseOf("progress")}
               idea={idea}
               childIdeas={childIdeas}
               flows={state.flows}
@@ -500,75 +498,47 @@ function IdeaDetails({
               canAddDecision={canAddDecision}
               canBuildTickets={idea.doneAt === null && !workspace.missing}
             />
-          </Placed>
+          </SheetSection>
         ) : null}
-        {present.moveTo ? (
-          <Placed name="moveTo">
-            {separator("moveTo")}
-            <MoveToSection
-              rise={riseOf("moveTo")}
-              idea={idea}
-              stages={state.stages}
-              flows={state.flows}
-              moving={moving}
-              continuedAt={continuedAt}
-            />
-          </Placed>
+        {moveToIn === "moveTo" ? (
+          <SheetSection {...section("moveTo")}>
+            <div data-glide="move-to">{moveTo}</div>
+          </SheetSection>
         ) : null}
-        <Placed name="fields">
-          {separator("fields")}
-          <IdeaFields rise={riseOf("fields")} idea={idea}>
-            {/* Starting is a queued Idea's job, so Move to sits one level down, under its fields
-                (Storyboard 7, ticket 254). */}
-            {isQueued(idea) ? (
-              <MoveTo
-                idea={idea}
-                stages={state.stages}
-                flows={state.flows}
-                routes={[]}
-                continuedAt={continuedAt}
-                moving={moving}
-                disabled={isLocked(idea)}
-              />
-            ) : null}
-          </IdeaFields>
-        </Placed>
+        <SheetSection {...section("fields")}>
+          <IdeaFields idea={idea}>{moveToIn === "fields" ? moveTo : null}</IdeaFields>
+        </SheetSection>
         {present.githubUnderFields ? onGitHub("githubUnderFields") : null}
-        <Placed name="open">
-          {separator("open")}
+        <SheetSection {...section("open")}>
           {stage ? (
             <OpenSession
               key={`${idea.id}:${stage.id}`}
-              rise={riseOf("open")}
               idea={idea}
               workspace={workspace}
               stage={stage}
               last={last}
             />
           ) : (
-            <p {...riseOf("open", "text-muted-foreground text-sm")}>
+            <p className="text-muted-foreground text-sm">
               {idea.doneAt !== null
                 ? "The Idea is Done. Move it back onto a Stage to open a Session for it."
                 : "Move the Idea onto a Stage to open a Session for it."}
             </p>
           )}
-        </Placed>
+        </SheetSection>
         {present.history ? (
-          <Placed name="history">
-            {separator("history")}
+          <SheetSection {...section("history")}>
             <History
-              rise={riseOf("history")}
               moves={moves}
               opens={opens}
               sessions={sessions}
               latest={last?.id}
               stages={state.stages}
             />
-          </Placed>
+          </SheetSection>
         ) : null}
-        <Placed name="actions">
-          {separator("actions")}
-          <div {...riseOf("actions", "grid gap-2")}>
+        <SheetSection {...section("actions")}>
+          <div className="grid gap-2">
             {/* Recover means something only once the Idea has had a Session (ticket 257). */}
             {last || opens.length > 0 ? (
               <Button variant="outline" className="w-full" onClick={onRecover}>
@@ -577,20 +547,35 @@ function IdeaDetails({
             ) : null}
             <DeleteIdea idea={idea} />
           </div>
-        </Placed>
+        </SheetSection>
       </AppSheetBody>
     </>
   );
 }
 
 /**
- * One section of the sheet, with the Separator above it, named for the sheet's glides: when one
- * grows, those under it slide to their new places rather than jump (ticket 255).
+ * One section of the sheet, with the Separator above it unless it is the first, named for the
+ * sheet's glides: when one grows, those under it slide to their new places rather than jump
+ * (ticket 255). With `rise`, its step in the sheet's order, it and its Separator rise in.
  */
-function Placed({ name, children }: { name: Section; children: ReactNode }) {
+function SheetSection({
+  name,
+  separated,
+  rise,
+  children,
+}: {
+  name: Section;
+  separated: boolean;
+  rise: CSSProperties | undefined;
+  children: ReactNode;
+}) {
+  const rising = rise ? "decor-rise" : undefined;
   return (
     <div data-glide={name} className="grid gap-5">
-      {children}
+      {separated ? <Separator className={rising} style={rise} /> : null}
+      <div className={rising} style={rise}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -611,23 +596,24 @@ function heldWhileMoving(
 
 /** Where the Idea goes next: what holds it, its Routes as Buttons and Move to (Storyboard 6). */
 function IdeaMoves({
-  rise,
   idea,
-  stages,
   flows,
+  offers,
+  confirmFinish,
   moving,
   continuedAt,
   defaultAbove,
   backTo,
-  moveToBelow,
+  moveTo,
 }: {
-  rise: Rising;
-  /** Whether Move to sits in a section of its own, under Progress (ticket 632). */
-  moveToBelow: boolean;
+  /** The Idea's Routes, as `moveOffers` gives them; none while it is locked. */
+  offers: ReturnType<typeof moveOffers>;
+  confirmFinish: ReturnType<typeof useConfirmFinish>;
+  /** Move to, when it ends the Routes rather than sitting elsewhere on the sheet. */
+  moveTo: ReactNode;
   /** A Done Idea's last Stage, which Move back returns it to, its sheet's one default. */
   backTo?: AppState["stages"][number];
   idea: Idea;
-  stages: AppState["stages"];
   flows: AppState["flows"];
   /**
    * Whether a row above the Routes holds the sheet's one default: the Session row's open action
@@ -652,11 +638,7 @@ function IdeaMoves({
       return next;
     });
 
-  const confirmFinish = useConfirmFinish();
-  // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
-  // while its children are open, though it may still move on.
   const locked = isLocked(idea);
-  const offers = locked ? [] : moveOffers(idea, stages, flows, confirmFinish);
   // The first Route and one more show as Buttons; the rest lead Move to (Storyboard 6, ticket
   // 254), so the Routes, a set that grows, never push the Idea out of the first screen.
   const buttons = offers.slice(0, ROUTE_BUTTONS);
@@ -666,7 +648,7 @@ function IdeaMoves({
   const childrenOpen = stillOpenWords(idea.children);
   const back = moving.at("back");
   return (
-    <FieldGroup className={rise.className} style={rise.style}>
+    <FieldGroup>
       {backTo ? (
         // Undoing the Finish is the one thing a Done Idea's sheet is for (design language 3.3,
         // Finished; ticket 366); Move to stays under it for any other Stage.
@@ -768,62 +750,9 @@ function IdeaMoves({
           })}
         </FieldSet>
       ) : null}
-      {isQueued(idea) || moveToBelow ? null : (
-        <IdeaMoveTo
-          idea={idea}
-          stages={stages}
-          flows={flows}
-          offers={offers}
-          moving={moving}
-          continuedAt={continuedAt}
-        />
-      )}
+      {moveTo ? <div data-glide="move-to">{moveTo}</div> : null}
     </FieldGroup>
   );
-}
-
-/**
- * Move to, the way off the Routes to any Stage: its list leads with the Routes past the first
- * two (Storyboard 6, ticket 254). `offers` are the Idea's Routes, as `moveOffers` gives them.
- */
-function IdeaMoveTo({
-  idea,
-  stages,
-  flows,
-  offers,
-  moving,
-  continuedAt,
-  rise,
-}: {
-  idea: Idea;
-  stages: AppState["stages"];
-  flows: AppState["flows"];
-  offers: ReturnType<typeof moveOffers>;
-  moving: ReturnType<typeof useFailureAt>;
-  continuedAt: (stageId: string | null | undefined) => Session | undefined;
-  rise?: Rising;
-}) {
-  return (
-    <div data-glide="move-to" className={rise?.className} style={rise?.style}>
-      <MoveTo
-        idea={idea}
-        stages={stages}
-        flows={flows}
-        routes={offers.slice(ROUTE_BUTTONS)}
-        continuedAt={continuedAt}
-        moving={moving}
-        disabled={isLocked(idea)}
-      />
-    </div>
-  );
-}
-
-/** Move to in its own section, under Progress (ticket 632), with the Routes it leads with. */
-function MoveToSection(props: Omit<Parameters<typeof IdeaMoveTo>[0], "offers">) {
-  const confirmFinish = useConfirmFinish();
-  const { idea, stages, flows } = props;
-  const offers = isLocked(idea) ? [] : moveOffers(idea, stages, flows, confirmFinish);
-  return <IdeaMoveTo {...props} offers={offers} />;
 }
 
 /**
@@ -831,17 +760,15 @@ function MoveToSection(props: Omit<Parameters<typeof IdeaMoveTo>[0], "offers">) 
  * (ticket 256).
  */
 function IdeaFields({
-  rise,
   idea,
   children,
 }: {
-  rise: Rising;
   idea: Idea;
   /** What sits under the fields: a queued Idea's Move to. */
   children?: ReactNode;
 }) {
   return (
-    <FieldGroup className={rise.className} style={rise.style}>
+    <FieldGroup>
       <SavedTextField
         id="idea-title"
         label="Title"
@@ -872,16 +799,12 @@ function FirstSessionRow({
   workspace,
   stage,
   primary,
-  className,
-  style,
 }: {
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
   /** Whether Start Session is the sheet's default: not while a change GitHub overruled leads. */
   primary: boolean;
-  className?: string;
-  style?: CSSProperties;
 }) {
   const opening = useAction();
   const launch = effectiveLaunchOptions(stage.launch, workspace.overrides[stage.id]);
@@ -891,11 +814,7 @@ function FirstSessionRow({
       openWithPromptTyped(sessionId, idea.id);
     });
   return (
-    <section
-      aria-label="Session"
-      className={cn("grid gap-2 rounded-[10px] bg-shade-band p-3", className)}
-      style={style}
-    >
+    <section aria-label="Session" className="grid gap-2 rounded-[10px] bg-shade-band p-3">
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <Badge variant="outline">No Session yet</Badge>
         <span className="min-w-0 max-w-full truncate">
@@ -919,13 +838,11 @@ function FirstSessionRow({
 
 /** Opening a Session by hand at the Idea's Stage, with a chosen Session policy, folded away. */
 function OpenSession({
-  rise,
   idea,
   workspace,
   stage,
   last,
 }: {
-  rise: Rising;
   idea: Idea;
   workspace: Workspace;
   stage: AppState["stages"][number];
@@ -947,7 +864,7 @@ function OpenSession({
   const continuesRunning = policy === "continue" && last?.state === "running";
 
   return (
-    <section className={rise.className} style={rise.style} aria-label="Open a Session">
+    <section aria-label="Open a Session">
       {/* The way to the latest Session is its row, at the top of the sheet (ticket 454). */}
       <Collapsible open={open} onOpenChange={(next) => openSessionUnfolded.set(next)}>
         <FoldTrigger>
@@ -1008,14 +925,12 @@ function LaunchSummary({ launch }: { launch: LaunchOptions }) {
 
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 function History({
-  rise,
   moves,
   opens,
   sessions,
   latest,
   stages,
 }: {
-  rise: Rising;
   moves: Move[];
   opens: SessionOpen[];
   sessions: Session[];
@@ -1035,11 +950,7 @@ function History({
     [...opens].reverse().map((open) => [open.sessionId, open.id]),
   );
   return (
-    <section
-      className={cn("grid gap-2", rise.className)}
-      style={rise.style}
-      aria-label="History"
-    >
+    <section className="grid gap-2" aria-label="History">
       <h2 className="font-medium text-base tracking-title">History</h2>
       <ItemGroup>
         {events.map((event) =>

@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -32,8 +32,6 @@ export function Progress({
   onOpenIdea,
   canAddDecision,
   canBuildTickets,
-  className,
-  style,
 }: {
   idea: Idea;
   /** The Idea's Child Ideas on the board, in its order. */
@@ -46,13 +44,11 @@ export function Progress({
   canAddDecision: boolean;
   /** Whether a Ticket can be built on its own: the Idea isn't Done and its folder is there. */
   canBuildTickets: boolean;
-  className?: string;
-  style?: CSSProperties;
 }) {
   const count = ticketCount(idea.tickets);
   const hasChildren = idea.children.total > 0 || childIdeas.length > 0;
   return (
-    <section aria-label="Progress" className={cn("grid gap-1", className)} style={style}>
+    <section aria-label="Progress" className="grid gap-1">
       {count ? (
         <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
           <TicketRows
