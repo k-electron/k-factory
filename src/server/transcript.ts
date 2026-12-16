@@ -18,7 +18,7 @@ function conversationOf(path: string): string {
 }
 
 /** About how many turns a page holds. */
-export const TURNS_PER_PAGE = 20;
+const TURNS_PER_PAGE = 20;
 
 /**
  * A cursor is where a page starts in its conversation's file, which Claude Code only ever

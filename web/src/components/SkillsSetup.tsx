@@ -19,7 +19,7 @@ const TARGET = "h-9 pointer-coarse:h-11";
  * Skills setup's Workspace Session while it runs (ticket 355): setup is under way, so the offer
  * says so rather than asking again. Once it ends without writing its config, the offer asks again.
  */
-export function runningSetup(
+function runningSetup(
   workspace: Workspace,
   sessions: readonly Session[],
 ): Session | undefined {

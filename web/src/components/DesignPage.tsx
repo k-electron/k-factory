@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { ColorScheme } from "../appearance";
 import { SPECIMEN_PARTS } from "../designLanguage";
 import { crossFadePage } from "../pageTransition";
-import { goBack, navigate, whenBackLands } from "../route";
+import { closeTo } from "../route";
 import { useGoToSection } from "../useGoToSection";
 import { DesignComponents } from "./DesignComponents";
 import { DesignFoundations } from "./DesignFoundations";
@@ -43,12 +43,8 @@ export function DesignPage() {
     document.documentElement.classList.contains("dark") ? "dark" : "light",
   );
   // Up returns to Settings: back through history where Settings opened this page, so Back and
-  // Up agree (design language 3.1).
-  const up = () =>
-    whenBackLands(() => {
-      if (window.history.state?.from === FROM_SETTINGS.from) goBack();
-      else navigate({ page: "settings", tab: "k-factory" });
-    });
+  // Up agree, and otherwise in place of this entry (design language 3.1).
+  const up = () => closeTo({ page: "settings", tab: "k-factory" }, FROM_SETTINGS.from);
   const scroller = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);

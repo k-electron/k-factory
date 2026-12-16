@@ -29,7 +29,7 @@ purify.addHook("afterSanitizeAttributes", (node) => {
 });
 
 /** A part of a message or reply: Markdown, or a top-level code block with its code. */
-export type MarkdownPiece =
+type MarkdownPiece =
   { kind: "markdown"; text: string } | { kind: "code"; text: string; code: string };
 
 /** Drops the blank lines at either end, keeping any indent the first line has. */

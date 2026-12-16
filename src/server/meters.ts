@@ -12,7 +12,7 @@ export interface PlanReading extends PlanWindows {
 }
 
 /** What one status line reading holds. */
-export interface StatusReading {
+interface StatusReading {
   context: ContextReading | null;
   /** Null when it carried no window: no subscription, or no response yet. */
   plan: PlanReading | null;

@@ -35,7 +35,7 @@ export const LAUNCH_OPTION_NAMES: readonly LaunchOption[] = [
 export type LaunchOverrides = Partial<LaunchOptions>;
 
 /** Whether `value` is one of the choices for `option`. */
-export function isLaunchChoice<K extends LaunchOption>(
+function isLaunchChoice<K extends LaunchOption>(
   option: K,
   value: unknown,
 ): value is LaunchOptions[K] {

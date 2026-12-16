@@ -80,7 +80,7 @@ function routeTo(
 export type Direction = "forward" | "back";
 
 /** A stop as the arrow keys see it, listed in the order the stops come on the page. */
-export interface BoardStop {
+interface BoardStop {
   id: string;
   /** Whether the held chip can be dropped there. */
   reachable: boolean;

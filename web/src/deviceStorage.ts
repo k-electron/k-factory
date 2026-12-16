@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
  * storage is unavailable, the value still holds for the page; it just doesn't survive a reload.
  * Components that read it with `useDeviceValue` draw again whenever it changes.
  */
-export interface DeviceValue<T> {
+interface DeviceValue<T> {
   /** The value now, outside a render. */
   get(): T;
   /** Keeps `next`, and tells every reader. */
@@ -17,16 +17,16 @@ export interface DeviceValue<T> {
 }
 
 /** Every key the app keeps in browser storage starts with this, so none meets another site's. */
-export const DEVICE_KEY_PREFIX = "k-factory.";
+const DEVICE_KEY_PREFIX = "k-factory.";
 
 /**
  * The most characters one value may take in storage. Past it the value isn't kept: browser
  * storage is small (about 5 MB a site) and shared by every value, so none may crowd out the rest.
  */
-export const DEVICE_VALUE_MAX_CHARS = 500_000;
+const DEVICE_VALUE_MAX_CHARS = 500_000;
 
 /** How a Device value is named, read and written. */
-export interface DeviceValueSpec<T> {
+interface DeviceValueSpec<T> {
   /** Its name; the key is `k-factory.<name>`. */
   name: string;
   /** The version of its stored format, kept beside it. Raise it when the format changes. */
