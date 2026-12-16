@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { Conflict, Store } from "../src/server/store.ts";
+import { Refused, Store } from "../src/server/store.ts";
 
 let dir: string;
 let store: Store;
@@ -152,7 +152,7 @@ test("a Move can name the Flow, which must have the Stage", () => {
   store.moveIdea(id, stage("Review").id, flow("Triage").id);
   expect(flowOf(id)).toBe("Triage");
   expect(store.moves()).toHaveLength(moves);
-  expect(() => store.moveIdea(id, stage("Spec").id, flow("Triage").id)).toThrow(Conflict);
+  expect(() => store.moveIdea(id, stage("Spec").id, flow("Triage").id)).toThrow(Refused);
   expect(flowOf(id)).toBe("Triage");
 });
 

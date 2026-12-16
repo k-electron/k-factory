@@ -1,7 +1,10 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { FolderListing } from "../shared/api.ts";
-import { Conflict, NotFound } from "./store.ts";
+import { NotFound, Refused } from "./store.ts";
+
+/** What a refusal says when a Workspace's folder isn't there. */
+export const FOLDER_MISSING = "The Workspace's folder is missing";
 
 /** Whether `path` is a folder on the Host. A Workspace whose folder isn't is Missing. */
 export function isFolder(path: string): boolean {
@@ -117,7 +120,7 @@ function entries(folder: string) {
   try {
     return readdirSync(folder, { withFileTypes: true });
   } catch {
-    throw new Conflict("The Host won't let k-factory read that folder");
+    throw new Refused("The Host won't let k-factory read that folder");
   }
 }
 

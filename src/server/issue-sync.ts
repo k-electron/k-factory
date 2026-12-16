@@ -18,7 +18,7 @@
  */
 
 import type { Idea } from "../shared/api.ts";
-import { isFolder } from "./folders.ts";
+import { FOLDER_MISSING, isFolder } from "./folders.ts";
 import {
   type GitHub,
   IDEA_LABEL,
@@ -43,8 +43,6 @@ interface IssueText {
   title?: string;
   body?: string;
 }
-
-const FOLDER_MISSING = "The Workspace's folder is missing";
 
 export class IssueSync {
   private readonly store: Store;

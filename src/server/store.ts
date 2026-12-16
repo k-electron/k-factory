@@ -99,7 +99,8 @@ export interface ConversationRow {
 }
 
 export class NotFound extends Error {}
-export class Conflict extends Error {}
+/** Refused, and nothing changed: the API answers 409. */
+export class Refused extends Error {}
 
 /** A Prompt still to be typed into a Session, kept across a restart (#151). */
 export interface OwedPrompt {
@@ -245,8 +246,8 @@ export class Store {
       .prepare("SELECT name, folder FROM workspaces WHERE name = ? OR folder = ?")
       .get(name, folder) as { name: string; folder: string } | undefined;
     if (taken?.folder === folder)
-      throw new Conflict("A Workspace for this folder already exists");
-    if (taken) throw new Conflict("That name is taken");
+      throw new Refused("A Workspace for this folder already exists");
+    if (taken) throw new Refused("That name is taken");
     const id = randomUUID();
     const next = this.db
       .prepare("SELECT COALESCE(MAX(position) + 1, 0) AS p FROM workspaces")
@@ -264,7 +265,7 @@ export class Store {
     const taken = this.db
       .prepare("SELECT id FROM workspaces WHERE name = ? AND id <> ?")
       .get(name, id);
-    if (taken) throw new Conflict("That name is taken");
+    if (taken) throw new Refused("That name is taken");
     this.db.prepare("UPDATE workspaces SET name = ? WHERE id = ?").run(name, id);
   }
 
@@ -440,7 +441,7 @@ export class Store {
   flowStart(id: string): string {
     const flow = this.flow(id);
     const first = flow.stageIds[0];
-    if (first === undefined) throw new Conflict(`${flow.name} has no Stages`);
+    if (first === undefined) throw new Refused(`${flow.name} has no Stages`);
     return first;
   }
 
@@ -519,7 +520,7 @@ export class Store {
       .all(id) as Array<{ title: string; workspace: string }>;
     if (held.length > 0) {
       const names = held.map((h) => `${h.title} (${h.workspace})`).join(", ");
-      throw new Conflict(`${stage.name} holds ${names}. Move them first.`);
+      throw new Refused(`${stage.name} holds ${names}. Move them first.`);
     }
     this.db.prepare("DELETE FROM stages WHERE id = ?").run(id);
   }
@@ -602,7 +603,7 @@ export class Store {
     const taken = this.stages().some(
       (s) => s.id !== except && s.name.toLowerCase() === name.toLowerCase(),
     );
-    if (taken) throw new Conflict("Another Stage has that name");
+    if (taken) throw new Refused("Another Stage has that name");
   }
 
   // --- Ideas ---
@@ -845,7 +846,7 @@ export class Store {
     const idea = this.idea(ideaId);
     const route = this.route(routeId);
     if (idea.stageId !== route.stageId) {
-      throw new Conflict("That Route doesn't start at the Idea's Stage");
+      throw new Refused("That Route doesn't start at the Idea's Stage");
     }
     return route.toStageId === null
       ? this.finishAlong(ideaId, route.name)
@@ -863,7 +864,7 @@ export class Store {
     if (flowId !== undefined) {
       const named = this.flow(flowId);
       if (to === null || !named.stageIds.includes(to)) {
-        throw new Conflict(`${named.name} doesn't go through that Stage`);
+        throw new Refused(`${named.name} doesn't go through that Stage`);
       }
     }
     const flow = to === null ? null : (flowId ?? this.flowFor(to, idea.flowId));
@@ -899,7 +900,7 @@ export class Store {
     const idea = this.idea(id);
     if (closedOnGitHub && idea.doneAt !== null) return idea;
     if (idea.stageId === null && !closedOnGitHub) {
-      throw new Conflict("Only an Idea in the Pipeline can be finished");
+      throw new Refused("Only an Idea in the Pipeline can be finished");
     }
     const now = Date.now();
     inTransaction(this.db, () => {
