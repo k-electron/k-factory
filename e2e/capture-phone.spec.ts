@@ -299,3 +299,39 @@ test("/capture with no Workspace opens Home's first run, with no capture", async
   await expect(capture(page)).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");
 });
+
+test("words typed in the moment a Workspace is picked stay in the field, for that Workspace (issue 552)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/`);
+  await openCapture(page);
+  const input = await field(page).elementHandle();
+  await select(page).click();
+  const option = await page
+    .getByRole("option", { name: "beta", exact: true })
+    .elementHandle();
+
+  // The pick and the first letters land in one task, before the pick has drawn, as a thumb that
+  // goes straight back to the keyboard can on a busy phone.
+  await page.evaluate(
+    ([betaOption, newIdea]) => {
+      (betaOption as HTMLElement).click();
+      const text = newIdea as HTMLInputElement;
+      const setValue = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      setValue?.call(text, "Stream the export");
+      text.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    [option, input],
+  );
+
+  await expect(select(page)).toHaveText("beta");
+  await expect(field(page)).toHaveValue("Stream the export");
+  await field(page).press("Enter");
+  await expect(capture(page).getByRole("status")).toHaveText(
+    "Added to beta's Idea queue",
+  );
+  await expect.poll(() => queueOf(beta)).toEqual(["Stream the export"]);
+});

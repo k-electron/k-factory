@@ -38,6 +38,23 @@ test("a link to the k-factory tab shows Appearance and the Version's last Update
   await expect(page.getByRole("list", { name: "Stages" })).toHaveCount(0);
 });
 
+test("on an iPhone's 390 x 664 screen the k-factory tab's first screen holds Show the design language whole (issue 685)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`${h.base}/settings?tab=k-factory`);
+  await expect(tab(page, "k-factory")).toHaveAttribute("aria-selected", "true");
+  const show = page.getByRole("button", { name: "Show the design language" });
+  await expect(show).toBeVisible();
+  // Measured once the sections have risen into place.
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((each) => each.finished.catch(() => undefined)),
+    ),
+  );
+  await expect(show).toBeInViewport({ ratio: 1 });
+});
+
 test("switching tabs shifts nothing, animates only opacity and transform, and Back returns to the tab before", async ({
   page,
 }) => {
