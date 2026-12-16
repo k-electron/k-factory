@@ -7,7 +7,7 @@ import {
   GitPullRequestClosed,
   type LucideIcon,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
@@ -37,14 +37,10 @@ const PULL_STATES: Record<PullRequest["state"], { words: string; icon: LucideIco
 export function OnGitHub({
   idea,
   issuesUrl,
-  className,
-  style,
 }: {
   idea: Idea;
   /** Where the Workspace's Issues are on GitHub, as last read; "" until known. */
   issuesUrl: string;
-  className?: string;
-  style?: CSSProperties;
 }) {
   const pull = idea.pullRequest;
   const state = pull ? PULL_STATES[pull.state] : undefined;
@@ -52,8 +48,7 @@ export function OnGitHub({
   return (
     <section
       aria-label="On GitHub"
-      className={cn("grid gap-1 rounded-[10px] bg-shade-band p-3", className)}
-      style={style}
+      className="grid gap-1 rounded-[10px] bg-shade-band p-3"
     >
       <h2 className="font-medium text-base tracking-title">On GitHub</h2>
       <IssueRow

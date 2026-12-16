@@ -5,29 +5,28 @@
 
 # --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
 #743  001  ticket  now  Remove the CI leftovers from the macOS runner
-#749  002  ticket  now  Idea sheet: draw Move to once, and let each section own its rise
-#750  003  ticket  now  Split the Idea sheet into files by concept
-#751  004  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
-#752  005  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
-#753  006  ticket  now  Keep the roadmap order in one file
-#754  007  ticket  now  Cut the blast-radius test plan to the rules that pay
-#759  008  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
+#750  002  ticket  now  Split the Idea sheet into files by concept
+#751  003  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
+#752  004  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
+#753  005  ticket  now  Keep the roadmap order in one file
+#754  006  ticket  now  Cut the blast-radius test plan to the rules that pay
+#759  007  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#560  009  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#590  010  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#620  011  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  012  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#733  013  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
+#560  008  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#590  009  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#620  010  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
+#512  011  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#733  012  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  014  chore  next  Check the first install on the Mac mini
-#1  015  prd  next  PRD: k-factory, the software factory interface
-#649  016  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  013  chore  next  Check the first install on the Mac mini
+#1  014  prd  next  PRD: k-factory, the software factory interface
+#649  015  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  017  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  018  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
+#623  016  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#739  017  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  019  grill  parked  Per-Workspace Stages and prompts
+#10  018  grill  parked  Per-Workspace Stages and prompts
