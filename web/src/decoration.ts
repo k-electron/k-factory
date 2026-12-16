@@ -28,6 +28,20 @@ export interface EntranceAfter {
   after?: MotionToken;
 }
 
+/** The entrances (`decor-` animations and their reduced-motion fade) still to run out. */
+function entrancesRunning(): Animation[] {
+  if (typeof document.getAnimations !== "function") return [];
+  return document.getAnimations().filter((each) => {
+    const name = (each as CSSAnimation).animationName ?? "";
+    const end = Number(each.effect?.getComputedTiming().endTime);
+    return (
+      /^(decor-|motion-fade-in$)/.test(name) &&
+      each.playState !== "finished" &&
+      Number.isFinite(end)
+    );
+  });
+}
+
 /**
  * True on a page's or sheet's first draw until its entrance has run, then false for good, so a
  * refresh from the Host, a poll or any other re-render starts no entrance (rule 11). Put
@@ -43,12 +57,22 @@ export function useFirstDraw({ after }: EntranceAfter = {}): boolean {
       STAGGER_STEP_MS * (STAGGER_STEPS - 1) +
       ENTRANCE_SLACK_MS;
     // The entrances start on the first frame, which a busy phone may paint late: their time
-    // counts from there, so none is cut short.
+    // counts from there, and one still running then (WebKit can start a sheet's well after its
+    // first frame, issue 683) is waited for, so none is cut short.
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
     const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setFirst(false), longest);
+      timer = setTimeout(() => {
+        const running = entrancesRunning();
+        if (running.length === 0) setFirst(false);
+        else
+          void Promise.allSettled(running.map((each) => each.finished)).then(() => {
+            if (!gone) setFirst(false);
+          });
+      }, longest);
     });
     return () => {
+      gone = true;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };

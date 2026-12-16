@@ -24,6 +24,9 @@ import { type Launch, readLaunches } from "./fixtures/launch-log.ts";
 
 export const LOGIN = "owner@example.com";
 
+/** The longest a call to the test server or to tmux may take before it fails, named. */
+const HARNESS_WAIT_MS = 15_000;
+
 export interface Harness {
   base: string;
   root: string;
@@ -194,6 +197,9 @@ export async function startHarness(
   const api: Harness["api"] = async (method, path, body) => {
     const response = await fetch(base + path, {
       method,
+      // A call the test server never answers fails here, naming itself, rather than using up
+      // the test's time with nothing to say which wait it was (issue 536).
+      signal: AbortSignal.timeout(HARNESS_WAIT_MS),
       headers: {
         "tailscale-user-login": LOGIN,
         // A browser sends Origin with every write, and the guard refuses a write without it.
@@ -201,6 +207,10 @@ export async function startHarness(
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((error: unknown) => {
+      if (error instanceof Error && error.name === "TimeoutError")
+        throw new Error(`${method} ${path} had no answer in ${HARNESS_WAIT_MS} ms`);
+      throw error;
     });
     const text = await response.text();
     return { status: response.status, body: (text ? JSON.parse(text) : null) as never };
@@ -234,7 +244,9 @@ export async function startHarness(
     async send(sessionId, line) {
       const target = tmux.paneTarget(sessionId);
       const sendKeys = (...keys: string[]) =>
-        promisify(execFile)("tmux", ["-L", socket, "send-keys", "-t", target, ...keys]);
+        promisify(execFile)("tmux", ["-L", socket, "send-keys", "-t", target, ...keys], {
+          timeout: HARNESS_WAIT_MS,
+        });
       await sendKeys("C-u");
       await sendKeys("-l", line);
       await sendKeys("Enter");

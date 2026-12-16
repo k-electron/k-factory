@@ -268,7 +268,7 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   await workspace(page);
   await page.evaluate(() => {
     const w = window as unknown as {
-      __tops: { top: number; sheet: number; at: number }[];
+      __tops: { top: number; sheet: number; at: number; how?: string }[];
       __topsDone: boolean;
     };
     w.__tops = [];
@@ -276,6 +276,9 @@ test("the sheet's top edge only slides up, then holds still while the sections r
     // Which sheet element each sample read, so a sample from a new one (a sheet drawn again,
     // or another) shows in a failure (issue 540).
     const sheets: Element[] = [];
+    // What set the sheet's place, written only when it changes, so a frame that drops shows
+    // whether the sheet's transform, its open state or its height moved it (issue 683).
+    let how = "";
     // 1.5 s from the sheet's first frame, however long the tap takes to draw it: on a busy
     // iPhone run a window started before the tap held as few as five frames of the sheet.
     let until: number | undefined;
@@ -284,11 +287,25 @@ test("the sheet's top edge only slides up, then holds still while the sections r
       if (sheet) {
         until ??= performance.now() + 1500;
         if (!sheets.includes(sheet)) sheets.push(sheet);
+        const style = getComputedStyle(sheet);
+        const now = [
+          style.transform,
+          style.transitionProperty,
+          Math.round(sheet.getBoundingClientRect().height),
+          ...[
+            "data-starting-style",
+            "data-ending-style",
+            "data-swiping",
+            "data-rested",
+          ].filter((name) => sheet.hasAttribute(name)),
+        ].join(" ");
         w.__tops.push({
           top: sheet.getBoundingClientRect().top,
           sheet: sheets.indexOf(sheet),
           at: Math.round(performance.now()),
+          ...(now === how ? {} : { how: now }),
         });
+        how = now;
       }
       if (until === undefined || performance.now() < until) requestAnimationFrame(frame);
       else w.__topsDone = true;
@@ -305,13 +322,18 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   expect(shift).toBeLessThan(0.001);
   await page.waitForFunction("window.__topsDone");
   const samples =
-    await page.evaluate<{ top: number; sheet: number; at: number }[]>("window.__tops");
+    await page.evaluate<{ top: number; sheet: number; at: number; how?: string }[]>(
+      "window.__tops",
+    );
   const tops = samples.map((sample) => sample.top);
   expect(tops.length).toBeGreaterThan(10);
   const rest = tops[tops.length - 1] ?? 0;
   // Every sample, so a failure says what the sheet did: top px, the sheet read, and when.
   const seen = samples
-    .map((sample) => `${Math.round(sample.top)}#${sample.sheet}@${sample.at}`)
+    .map(
+      (sample) =>
+        `${Math.round(sample.top)}#${sample.sheet}@${sample.at}${sample.how ? ` [${sample.how}]` : ""}`,
+    )
     .join(" ");
   // It only ever moves up, never past where it rests, and once there it stays.
   const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
@@ -329,9 +351,11 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("the sheet keeps its layer and its slide's transform until it has arrived, then rests with neither (issue 540)", async ({
-  page,
-}) => {
+/**
+ * Opens the Idea queue's sheet and checks that it keeps its layer and its slide's transform
+ * until it has arrived, then rests with neither (issue 540).
+ */
+async function slidesThenRests(page: Page) {
   await workspace(page);
   await page.evaluate(() => {
     const w = window as unknown as { __frames: string[]; __framesDone: boolean };
@@ -373,6 +397,32 @@ test("the sheet keeps its layer and its slide's transform until it has arrived, 
   }
   // At rest it carries neither, so WebKit's clip through a transform can't cut its edge.
   expect(frames.at(-1), frames.join("\n")).toBe("still|auto|none");
+}
+
+test("the sheet keeps its layer and its slide's transform until it has arrived, then rests with neither (issue 540)", async ({
+  page,
+}) => {
+  await slidesThenRests(page);
+});
+
+test("the sheet rests only once it has arrived, though the browser lists its slide late (issue 683)", async ({
+  page,
+}) => {
+  // WebKit on a busy phone can list no running slide in the frames just after the sheet appears,
+  // so a check of its animations then finds nothing to wait for. Played here in Chromium: the
+  // sheet's first 100 ms list none.
+  await page.addInitScript(() => {
+    const list = Element.prototype.getAnimations;
+    const born = new WeakMap<Element, number>();
+    Element.prototype.getAnimations = function (options) {
+      if (this.getAttribute("data-slot") === "drawer-popup") {
+        if (!born.has(this)) born.set(this, performance.now());
+        if (performance.now() - (born.get(this) ?? 0) < 100) return [];
+      }
+      return list.call(this, options);
+    };
+  });
+  await slidesThenRests(page);
 });
 
 test("a refresh from the Host while the sheet is open starts no animation", async ({
