@@ -124,6 +124,42 @@ test("a failed add keeps the Dialog open with what was typed, and says why at th
   await expect(field).toHaveValue("How do others rank?");
 });
 
+test("a tap outside the Dialog closes the Dialog onto the sheet, not the sheet too", async ({
+  page,
+}) => {
+  const { sheet } = await openSearch(page);
+  await sheet.getByRole("button", { name: "Add decision" }).click();
+  const dialog = page.getByRole("dialog", { name: "New decision" });
+  await dialog.getByRole("textbox", { name: "Decision" }).fill("How do others rank?");
+  // Above the Dialog, on the dimmed page: the press is the Dialog's to close, and only it
+  // closes, as Back does (ticket 435). On WebKit a stray press closed both (issue 734).
+  const box = await dialog.boundingBox();
+  await page.mouse.click(8, Math.max(4, (box?.y ?? 40) / 2));
+  await expect(dialog).toBeHidden();
+  await expect(sheet).toBeVisible();
+});
+
+test("a tap outside the open Runs on list closes the list, not the Dialog or the sheet", async ({
+  page,
+}) => {
+  const { sheet } = await openSearch(page);
+  await sheet.getByRole("button", { name: "Add decision" }).click();
+  const dialog = page.getByRole("dialog", { name: "New decision" });
+  await dialog.getByRole("textbox", { name: "Decision" }).fill("How do others rank?");
+  await dialog.getByRole("combobox", { name: "Runs on" }).click();
+  await expect(page.getByRole("option")).toHaveCount(3);
+  // While the list is open the page takes no presses of its own, so this one lands on the page's
+  // root: it is the list's to close, and the Dialog and the sheet stay (issue 734).
+  await page.mouse.click(8, 8);
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  // The Dialog hides the sheet from the accessibility tree while it is open, so this finds the
+  // sheet by its slot.
+  await expect(page.locator('[data-slot="drawer-popup"]')).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeVisible();
+});
+
 test("Back closes the Dialog onto the sheet and keeps what was typed on the Device", async ({
   page,
 }) => {
