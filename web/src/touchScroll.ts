@@ -1,4 +1,4 @@
-import { FRAME_MS, glideSpeedAfter } from "./scrollMath";
+import { FRAME_MS, glideSpeedAfter } from "./scrollMath.ts";
 
 /** What a touch scroll moves: whole lines, the way the wheel does. */
 export interface ScrollTarget {
@@ -14,6 +14,8 @@ const VELOCITY_WINDOW_MS = 100;
 const REST_BEFORE_LIFT_MS = 50;
 /** Slower than this (px/ms) a lift doesn't glide. */
 const MIN_GLIDE_SPEED = 0.05;
+/** A finger that strays no further than this (px) is tapping, though it rolls as it lifts. */
+const TAP_SLOP = 10;
 /** A flick this soon after touching down during a glide adds to the glide's speed. */
 const STACK_WITHIN_MS = 300;
 
@@ -51,8 +53,9 @@ export function touchScrolls(
   let lastFrameAt = 0;
   /** The speed of a glide the current touch stopped, for stacking a flick onto. */
   let stoppedSpeed = 0;
-  /** Whether the current touch is still a tap: it stopped no glide and scrolled no line. */
+  /** Whether the current touch is still a tap: it stopped no glide, scrolled no line and strayed little. */
   let tapping = false;
+  let startY = 0;
 
   /** Scrolls by `pixels`, carrying any part of a line; returns how many lines it scrolled. */
   const move = (pixels: number): number => {
@@ -119,6 +122,7 @@ export function touchScrolls(
     }
     const touch = event.touches.length === 1 ? event.touches[0] : undefined;
     lastY = touch?.clientY;
+    startY = touch?.clientY ?? 0;
     touchedAt = performance.now();
     samples = touch ? [{ time: touchedAt, y: touch.clientY }] : [];
   };
@@ -130,6 +134,7 @@ export function touchScrolls(
     // Dragging down pulls earlier lines into view, as the wheel does when rolled up.
     move(lastY - touch.clientY);
     lastY = touch.clientY;
+    if (Math.abs(touch.clientY - startY) > TAP_SLOP) tapping = false;
     const now = performance.now();
     samples.push({ time: now, y: touch.clientY });
     samples = recentSamples(now);
@@ -138,6 +143,15 @@ export function touchScrolls(
   const onEnd = (event: TouchEvent) => {
     if (lastY === undefined || event.touches.length > 0) return;
     lastY = undefined;
+    const lifted = event.changedTouches[0];
+    // A tap that something takes (a tap on a link) brings no click, focus, keyboard or glide.
+    if (tapping && tap && lifted && tap(lifted)) {
+      event.preventDefault();
+      tapping = false;
+      stoppedSpeed = 0;
+      return;
+    }
+    tapping = false;
     const now = performance.now();
     let speed = releaseSpeed(now);
     const stacks =
@@ -145,12 +159,6 @@ export function touchScrolls(
     if (stacks) speed += stoppedSpeed;
     stoppedSpeed = 0;
     if (Math.abs(speed) >= MIN_GLIDE_SPEED) startGlide(speed);
-    else if (tapping && tap) {
-      const touch = event.changedTouches[0];
-      // No click, focus or keyboard follows a tap that something took.
-      if (touch && tap(touch)) event.preventDefault();
-    }
-    tapping = false;
   };
 
   const onCancel = () => {

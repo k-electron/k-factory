@@ -17,9 +17,23 @@ export function isLinkAddress(text: string): boolean {
   }
 }
 
-/** Opens `address` in a new tab that can't reach back to k-factory. */
+/** The Host's own loopback, as a dev server prints its address. */
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
+
+/**
+ * Where a link opens: an address on the Host's own loopback, with a port, opens through
+ * k-factory's Preview (ticket 654, ADR 0064), since the phone's own loopback has nothing on
+ * it; any other address opens as it is.
+ */
+export function linkTarget(address: string): string {
+  const url = new URL(address);
+  if (!LOOPBACK.has(url.hostname) || url.port === "") return address;
+  return `/preview/${url.port}${url.pathname}${url.search}${url.hash}`;
+}
+
+/** Opens `address` in a new tab that can't reach back to k-factory, as the Reading view does. */
 export function openLink(address: string): void {
-  window.open(address, "_blank", "noopener");
+  window.open(linkTarget(address), "_blank", "noopener,noreferrer");
 }
 
 const CANDIDATE = /https?:\/\/[^\s<>"'`]+/gi;
@@ -82,9 +96,11 @@ export function plainTextLinks(terminal: Terminal): ILinkProvider {
   };
 }
 
+const onMac = /Mac|iPhone|iPad/.test(navigator.platform);
+
 /** On a desktop a plain click stays tmux's; Cmd-click (Ctrl-click off a Mac) opens a link. */
 export function opensOnClick(event: MouseEvent): boolean {
-  return event.metaKey || event.ctrlKey;
+  return onMac ? event.metaKey : event.ctrlKey;
 }
 
 /** The buffer cell under a point on the screen, 1-based as xterm.js counts them. */
