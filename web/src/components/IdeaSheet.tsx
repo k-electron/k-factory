@@ -301,14 +301,14 @@ function IdeaPanes({
   );
 }
 
+/** The Routes shown as Buttons; the rest sit in Move to's list, as do every Stage (ticket 254). */
+const ROUTE_BUTTONS = 2;
+
 /**
  * The sheet's sections in the job's order (ticket 454, ticket 179): what its agent did and where
  * that is on GitHub (ticket 456), then where it goes next, its progress, its fields, then the
  * rarer parts. Those there as the sheet opens rise in this order, a stagger step apart.
  */
-/** The Routes shown as Buttons; the rest sit in Move to's list, as do every Stage (ticket 254). */
-const ROUTE_BUTTONS = 2;
-
 const SECTION_STEPS = [
   "session",
   "note",

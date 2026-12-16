@@ -107,13 +107,13 @@ interface ChildIssue extends GitHubIssue {
   waitingOn: IssueSummary[];
 }
 
-/** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
 /** An Issue's sub-issues, split into its Tickets and its child Ideas (#90, #91). */
 export interface SubIssueRead {
   tickets: Ticket[];
   children: ChildIssue[];
 }
 
+/** The sub-issues of an Idea's Issue as read from GitHub, or why they couldn't be. */
 type SubIssues = SubIssueRead | GhError;
 
 /** The pull request that closes an Issue, null when none does, or why it couldn't be read. */
