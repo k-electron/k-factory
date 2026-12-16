@@ -26,6 +26,7 @@
     "ci:local": "node scripts/ci-local.ts",
     "docs:screenshots": "pnpm build && PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright test e2e/docs-screenshots-phone.spec.ts --project=phone --update-snapshots=changed",
     "pr:gate": "node scripts/pr-gate.ts",
+    "roadmap": "node scripts/roadmap.ts",
     "test:e2e:install": "PLAYWRIGHT_BROWSERS_PATH=.runtime/ms-playwright playwright install chromium webkit"
   },
   "devDependencies": {

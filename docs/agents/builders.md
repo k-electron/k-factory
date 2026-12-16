@@ -47,7 +47,9 @@ other lines (headings, blank lines, `#` comments) are ignored. Its lines read:
 #<issue>  <rank>  <type>  <phase>  <title>
 ```
 
-`ROADMAP.md` lists the same items in the same order for reading; change both together.
+`ROADMAP.md` lists the same items in the same order for reading. Its tables are drawn from the
+order: after an edit to `order.txt`, run `pnpm roadmap`, which ranks the lines by where they
+stand and redraws the tables. Only the words around the tables are written in `ROADMAP.md`.
 
 - Work runs down it from the top. An item never comes before an issue it is blocked by.
 - The pull request that changes the plan changes the order: a new issue goes in at its place, a
