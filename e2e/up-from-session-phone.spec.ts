@@ -141,7 +141,8 @@ async function upToTheSheet(page: Page, title: string) {
   const crossing = await longestBlockWhileCrossing(page, () => up(page).tap());
   const sliding = await longestBlockFromEntrance(
     page,
-    '[role="dialog"] section[aria-label="Session"]',
+    // The Session section's rise, on the section's place in the sheet (issue 749).
+    '[role="dialog"] [data-glide="session"]',
   );
   await expect(sheet(page).getByRole("heading", { name: title })).toBeVisible();
   const whileCrossing = await page.evaluate(
