@@ -148,6 +148,14 @@ test("a tap outside the open Runs on list closes the list, not the Dialog or the
   await dialog.getByRole("textbox", { name: "Decision" }).fill("How do others rank?");
   await dialog.getByRole("combobox", { name: "Runs on" }).click();
   await expect(page.getByRole("option")).toHaveCount(3);
+  // Tapped once the list has finished opening, as a finger would: it listens for a press outside
+  // it a moment after it opens, and a busy runner could tap before then (issue 773).
+  await page.locator('[data-slot="select-content"]').evaluate(async (list) => {
+    await Promise.all(list.getAnimations().map((animation) => animation.finished));
+    await new Promise((frame) =>
+      requestAnimationFrame(() => requestAnimationFrame(frame)),
+    );
+  });
   // While the list is open the page takes no presses of its own, so this one lands on the page's
   // root: it is the list's to close, and the Dialog and the sheet stay (issue 734).
   await page.mouse.click(8, 8);
