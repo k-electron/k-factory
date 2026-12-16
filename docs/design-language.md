@@ -315,7 +315,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
 Review`), and the keys of the Terminal view's key rows that a keyboard draws as a symbol (the
-arrows, Enter, Paste, Close keyboard), each named for its key; every other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
+arrows, Enter, Paste, Close keyboard), each named for its key (ADR 0066); every other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
 its icon and number beside context fill, with its words in its accessible name and a tap away
 (3.2, ADR 0039).
 

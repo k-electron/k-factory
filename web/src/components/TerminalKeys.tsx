@@ -46,7 +46,7 @@ const EXTRA_KEYS: Key[] = [
   KEYS.enter,
 ];
 
-/** With the keyboard up: the few that fit one row above it. */
+/** With the keyboard up: the keys that fit one row above it, before Paste and Close keyboard. */
 const TYPING_KEYS: Key[] = [
   KEYS.escape,
   KEYS.tab,
@@ -67,7 +67,7 @@ const ROW = "flex shrink-0 gap-1 overflow-x-auto border-t bg-shade-band p-1";
 // coarse pointer.
 const KEY_BUTTON_CLASS = "min-w-0 flex-1 px-0 pointer-coarse:h-11";
 
-/** One key of a row: pressing it leaves the terminal focused. */
+/** One key of a row: the press itself never takes focus from the terminal. */
 function KeyButton({
   name,
   label,

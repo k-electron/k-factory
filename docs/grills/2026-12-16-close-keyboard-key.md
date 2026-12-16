@@ -23,7 +23,9 @@ same key in the Owner's earlier tool), `web/src/components/TerminalKeys.tsx`,
 4. **Motion?** None of its own: the page's change when the keyboard closes is the browser's and
    the keyboard-up layout's, as today.
 5. **Docs?** The guide's sentence on the keyboard-up row, Storyboard 3's terminal step, and the
-   icon table.
+   icon table. **(call)** #731 names Storyboard 2's keyboard-up row, but Storyboard 2 has no
+   terminal step; the keyboard-up row is Storyboard 3's, step 3, so both its columns gain the key.
+   The rule change to 1.7 is ADR 0066.
 
 ## The Owner's side
 

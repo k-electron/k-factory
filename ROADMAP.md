@@ -9,7 +9,7 @@ One ordered line of every open issue, tagged by type. Work runs down it in order
 
 Each issue carries one `type:` label and one `phase:` label. `docs/roadmap/order.txt` holds the same order, one line per issue; change both together. To reorder, move lines; an item never comes before an issue it is blocked by.
 
-Updated 2026-12-15.
+Updated 2026-12-16.
 
 ## Now: harden the phone runs
 
