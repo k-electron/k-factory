@@ -2,7 +2,7 @@
 
 One ordered line of every open issue, tagged by type. Work runs down it in order; within an item, work runs in parallel and is pipelined (the next item's grill or tickets can start while the current one is in CI).
 
-- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec ("Over engineering = reduce over engineering"): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
+- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec ("Over engineering = reduce over engineering"): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). The Owner then chose one idea the pass had left out: the Design page goes to a section with the browser's own anchors and smooth scrolling (#759). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
 - **Next** (`phase:next`): the first install on the Mac mini, which is the Owner's own step (#2), and the PRD it all comes from (#1).
 - **Later** (`phase:later`): work that needs a macOS Host to check.
 - **Parked** (`parked`): out of the active order; waits on the Owner.
@@ -16,15 +16,15 @@ Updated 2026-12-16.
 | Rank | Issue | Type   | Phase | Title                                                                                            |
 | ---: | ----- | ------ | ----- | ------------------------------------------------------------------------------------------------ |
 |    1 | #743  | ticket | now   | Remove the CI leftovers from the macOS runner                                                    |
-|    2 | #746  | ticket | now   | Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error               |
-|    3 | #747  | ticket | now   | Tmux and transcripts: drop test-only surface and the one-caller pager                            |
-|    4 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
-|    5 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
-|    6 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
-|    7 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
-|    8 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
-|    9 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
-|   10 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
+|    2 | #747  | ticket | now   | Tmux and transcripts: drop test-only surface and the one-caller pager                            |
+|    3 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
+|    4 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
+|    5 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
+|    6 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
+|    7 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
+|    8 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
+|    9 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
+|   10 | #759  | ticket | now   | Design page: go to a section with the browser's anchors and smooth scrolling                     |
 |   11 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
 |   12 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
 |   13 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |

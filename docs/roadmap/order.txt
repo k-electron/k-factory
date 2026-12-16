@@ -5,15 +5,15 @@
 
 # --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
 #743  001  ticket  now  Remove the CI leftovers from the macOS runner
-#746  002  ticket  now  Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error
-#747  003  ticket  now  Tmux and transcripts: drop test-only surface and the one-caller pager
-#748  004  ticket  now  GitHub reads: one conditional-request cache instead of two
-#749  005  ticket  now  Idea sheet: draw Move to once, and let each section own its rise
-#750  006  ticket  now  Split the Idea sheet into files by concept
-#751  007  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
-#752  008  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
-#753  009  ticket  now  Keep the roadmap order in one file
-#754  010  ticket  now  Cut the blast-radius test plan to the rules that pay
+#747  002  ticket  now  Tmux and transcripts: drop test-only surface and the one-caller pager
+#748  003  ticket  now  GitHub reads: one conditional-request cache instead of two
+#749  004  ticket  now  Idea sheet: draw Move to once, and let each section own its rise
+#750  005  ticket  now  Split the Idea sheet into files by concept
+#751  006  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
+#752  007  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
+#753  008  ticket  now  Keep the roadmap order in one file
+#754  009  ticket  now  Cut the blast-radius test plan to the rules that pay
+#759  010  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
 #560  011  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view

@@ -33,10 +33,10 @@ import type { IssueSync } from "./issue-sync.ts";
 import type { Finishing, Moves } from "./moves.ts";
 import { rescueBranch, saveToBranch, unsavedWork } from "./recover.ts";
 import { pastTranscriptPage, recoveredConversation } from "./recover-conversations.ts";
-import { Refused, type Sessions } from "./sessions.ts";
+import type { Sessions } from "./sessions.ts";
 import { setupSkillInstalled, skillsSetup } from "./skills-setup.ts";
 import { mountStatic } from "./static.ts";
-import { Conflict, NotFound, type Store } from "./store.ts";
+import { NotFound, Refused, type Store } from "./store.ts";
 import type { TranscriptWatches } from "./transcript-watch.ts";
 import type { Updater } from "./updater.ts";
 import { decisionLabel } from "./wayfinder.ts";
@@ -84,7 +84,6 @@ export function createApp({
 
   app.onError((error, c) => {
     if (error instanceof NotFound) return c.json({ error: error.message }, 404);
-    if (error instanceof Conflict) return c.json({ error: error.message }, 409);
     if (error instanceof Refused) return c.json({ error: error.message }, 409);
     if (error instanceof RangeError || error instanceof SyntaxError) {
       return c.json({ error: error.message }, 400);
@@ -109,7 +108,7 @@ export function createApp({
   // Update now (ticket 390): asks launchd for the hourly update's run, and answers once asked.
   app.post("/api/update", async (c) => {
     if (updater === undefined) throw new NotFound("This Host has no update to start");
-    if (version().updating !== null) throw new Conflict("An update is already running");
+    if (version().updating !== null) throw new Refused("An update is already running");
     try {
       await updater.start();
     } catch (error) {
@@ -395,11 +394,11 @@ export function createApp({
       throw new RangeError("A decision runs on Decide, Prototype or Research");
     const parent = store.idea(c.req.param("id"));
     if (!parent.issue)
-      throw new Conflict(
+      throw new Refused(
         `${parent.title} has no Issue yet, so a decision can't go under it`,
       );
     if (parent.doneAt !== null)
-      throw new Conflict(`${parent.title} is Done, so a decision can't go under it`);
+      throw new Refused(`${parent.title} is Done, so a decision can't go under it`);
     const child = store.addChild(parent.id, title, flow.id);
     issues
       .open(child.id)
