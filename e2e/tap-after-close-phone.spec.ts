@@ -86,3 +86,39 @@ test("Close pressed twice before its Back lands leaves the board showing", async
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`));
   await expect(page.getByRole("button", { name: "Search", exact: true })).toBeVisible();
 });
+
+test("a chip under the closing sheet takes a tap while the sheet slides away (issue 553)", async ({
+  page,
+}) => {
+  // WebKit on a busy phone can list no running slide just after the sheet appears (issue 707),
+  // so the test plays that here on every engine: the sheet's first 100 ms list none.
+  await page.addInitScript(() => {
+    const list = Element.prototype.getAnimations;
+    const born = new WeakMap<Element, number>();
+    Element.prototype.getAnimations = function (options) {
+      if (this.getAttribute("data-slot") === "drawer-popup") {
+        if (!born.has(this)) born.set(this, performance.now());
+        if (performance.now() - (born.get(this) ?? 0) < 100) return [];
+      }
+      return list.call(this, options);
+    };
+  });
+  await boardFromHome(page);
+  const chip = page.getByRole("button", { name: "Dark mode", exact: true });
+  const box = await chip.boundingBox();
+  if (!box) throw new Error("Dark mode's chip has no box");
+  await openSearch(page);
+  // The sheet covers the chip while it is up, so the chip can be reached only as the sheet goes.
+  const popup = page.locator("[data-slot=drawer-popup]");
+  // The sheet says it rests only once it has arrived, however late its slide is listed.
+  await expect(popup).toHaveAttribute("data-rested", "");
+  const sheet = await popup.boundingBox();
+  expect(sheet && sheet.y < box.y + box.height / 2).toBe(true);
+
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  // The Owner's next tap, at once, as a thumb lands while the sheet is still sliding down.
+  await expect(popup).toHaveAttribute("data-ending-style", "");
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+
+  await expect(page.getByRole("dialog", { name: "Dark mode" })).toBeVisible();
+});

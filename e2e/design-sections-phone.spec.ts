@@ -251,6 +251,20 @@ test("a section's heading links to its own address", async ({ page }) => {
   const home = await firstPlace(page);
   await page.evaluate(() => document.querySelector("main")?.scrollBy(0, 1200));
   const target = heading(page, "1.3 Space, density and layout");
+  // How far the page could scroll as the tap landed, for a landing that misses (issue 686).
+  await page.evaluate(() =>
+    addEventListener(
+      "click",
+      () => {
+        const main = document.querySelector("main");
+        document.body.dataset.tapped = JSON.stringify({
+          scrollHeight: main?.scrollHeight,
+          sections: document.querySelectorAll("section[id]").length,
+        });
+      },
+      { capture: true, once: true },
+    ),
+  );
   await target.getByRole("link").click();
   await expect(page).toHaveURL(/#1\.3$/);
   // Measured once the glide there has played out: two reads alike mid-glide aren't a landing.
@@ -258,7 +272,7 @@ test("a section's heading links to its own address", async ({ page }) => {
   const landed = await belowTheBar(page, target);
   expect(
     Math.abs(landed - home),
-    `landed ${landed} px below the bar, where sections land at ${home}: ${await where(page)}`,
+    `landed ${landed} px below the bar, where sections land at ${home}: ${await where(page)}, when tapped ${await page.evaluate(() => document.body.dataset.tapped)}`,
   ).toBeLessThan(2);
 });
 
