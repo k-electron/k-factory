@@ -6,11 +6,7 @@
  * places: Limited shows only when this is null, and the Host's outranks them all.
  */
 export type SessionNotice =
-  | "stopped"
-  | "exited"
-  | "ended"
-  | "conversation-lost"
-  | "waiting";
+  "stopped" | "exited" | "ended" | "conversation-lost" | "waiting";
 
 /** What the Session page knows that could need a notice. */
 export interface SessionNoticeFacts {

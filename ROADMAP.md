@@ -33,9 +33,10 @@ Updated 2026-12-16.
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
 |    8 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|    9 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|    9 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   10 | #10   | grill | parked | Per-Workspace Stages and prompts |

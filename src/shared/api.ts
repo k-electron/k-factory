@@ -319,9 +319,7 @@ export interface ExitStatus {
  * Carry on replaced it. Stopped: tmux or the Host went away.
  */
 export type SessionEnding =
-  | ({ kind: "exited" } & ExitStatus)
-  | { kind: "closed" }
-  | { kind: "stopped" };
+  ({ kind: "exited" } & ExitStatus) | { kind: "closed" } | { kind: "stopped" };
 
 /**
  * Waiting: Claude Code stopped partway through a turn for the Owner (a permission prompt, a
