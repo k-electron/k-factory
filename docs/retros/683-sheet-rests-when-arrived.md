@@ -9,6 +9,8 @@
 
 - The first look blamed the sections rising inside the sheet; the trace showed the sheet itself moving.
 
+- The first CI run caught a gap: resting on `transitionend` let a task run between the slide's end and the rest, so the docs screenshot of the Stage editor saw the sections' rise start after it had waited for stillness. The rest now commits inside the event, as Base UI's own finish does.
+
 ## What review found (two passes)
 
 - Standards: one small function waits on the slide's own end; the sheet's popup is shared through context rather than looked up in the document, so a child's sheet can't be mistaken for its parent's.
