@@ -292,6 +292,8 @@ test("the sheet's top edge only slides up, then holds still while the sections r
           style.transform,
           style.transitionProperty,
           Math.round(sheet.getBoundingClientRect().height),
+          // Base UI's own variables on the sheet, should a frame drop again (issue 715).
+          sheet.getAttribute("style") ?? "",
           ...[
             "data-starting-style",
             "data-ending-style",
