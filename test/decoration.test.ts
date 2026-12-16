@@ -94,6 +94,31 @@ describe("an entrance", () => {
     }
   });
 
+  it("ends only once a rising section has run, though the browser lists no entrance (issue 713)", () => {
+    // WebKit under load can list a sheet's rises late, or not yet, when the page's time is up:
+    // the section itself still waits for its rise, and taking its class away then is a jump.
+    const draws: boolean[] = [];
+    function Rising() {
+      const first = useFirstDraw();
+      draws.push(first);
+      // Its stylesheet's rise, which jsdom doesn't load, written on the element.
+      return createElement(
+        "section",
+        first ? { className: "decor-rise", style: { animationName: "decor-rise" } } : {},
+      );
+    }
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 0));
+    act(() => root.render(createElement(Rising)));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(draws.at(-1)).toBe(true);
+    const section = host.querySelector("section");
+    if (!section) throw new Error("no section drawn");
+    act(() => {
+      section.dispatchEvent(new Event("animationend", { bubbles: true }));
+    });
+    expect(draws.at(-1)).toBe(false);
+  });
+
   it("runs again when the page is drawn anew", () => {
     drawPage();
     act(() => vi.advanceTimersByTime(1000));
