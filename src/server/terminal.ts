@@ -97,7 +97,7 @@ export class TerminalSockets {
       const early: RawData[] = [];
       const keepEarly = (raw: RawData) => early.push(raw);
       ws.on("message", keepEarly);
-      const state = (await this.tmux.sessionStates()).get(target.sessionId);
+      const state = (await this.tmux.held()).get(target.sessionId)?.state;
       // The Device went away while the Session was looked up: attaching now would leave a
       // tmux client nobody closes.
       if (ws.readyState !== ws.OPEN) return;
