@@ -111,17 +111,6 @@ export function routeWords(stages: Stage[], route: Route): RouteWords {
 }
 
 /**
- * Whether a Route from the Stage `fromStageId` goes back to an earlier Stage (#65), so the board
- * can mark the loops. A skip forward and a Finish are not back moves.
- */
-export function isBackRoute(stages: Stage[], fromStageId: string, route: Route): boolean {
-  if (route.toStageId === null) return false;
-  const from = stages.findIndex((stage) => stage.id === fromStageId);
-  const to = stages.findIndex((stage) => stage.id === route.toStageId);
-  return from !== -1 && to !== -1 && to < from;
-}
-
-/**
  * The Routes an Idea at `stage` is offered (issue 100): every Route, except that of Routes sharing a
  * name, only the one whose target is on the Idea's Flow (`flowStageIds`; Done is on every
  * Flow), or the first of them when none is or the Idea is on no Flow. So "Changes requested" at

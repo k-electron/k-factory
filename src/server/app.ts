@@ -42,7 +42,7 @@ import type { Updater } from "./updater.ts";
 import { decisionLabel } from "./wayfinder.ts";
 import { triageLabelsNamed } from "./workspace-setup.ts";
 
-export interface AppDeps {
+interface AppDeps {
   store: Store;
   sessions: Sessions;
   moves: Moves;

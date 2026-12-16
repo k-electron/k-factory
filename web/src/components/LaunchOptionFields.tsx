@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -54,7 +54,7 @@ type Props = {
  */
 export function LaunchOptionFields(props: Props) {
   const { idPrefix, value } = props;
-  const Trigger = props.savesToHost ? NarrowHostTrigger : SelectTrigger;
+  const Trigger = props.savesToHost ? HostSelectTrigger : SelectTrigger;
   const change = (option: LaunchOption, choice: string) => {
     if (props.inherited === undefined) {
       props.onChange({ ...props.value, [option]: choice }, option);
@@ -104,11 +104,6 @@ export function LaunchOptionFields(props: Props) {
       })}
     </div>
   );
-}
-
-/** A Launch option's trigger, a third of a row: too narrow for the words, so its icon says it. */
-function NarrowHostTrigger(props: ComponentProps<typeof SelectTrigger>) {
-  return <HostSelectTrigger {...props} narrow />;
 }
 
 /**

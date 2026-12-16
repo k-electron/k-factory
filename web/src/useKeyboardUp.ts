@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const KEYBOARD_MIN_DROP = 100;
 
 /** The part of the page the Owner can see above the phone's on-screen keyboard. */
-export interface AboveKeyboard {
+interface AboveKeyboard {
   top: number;
   height: number;
 }

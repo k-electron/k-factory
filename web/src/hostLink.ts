@@ -32,7 +32,7 @@ export interface HostStream {
   close(): void;
 }
 
-export interface HostLinkOptions {
+interface HostLinkOptions {
   /**
    * Opens the event stream, calling `changed` for each change it announces and `heard` for
    * anything else it says, its heartbeat included.

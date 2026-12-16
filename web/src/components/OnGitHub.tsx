@@ -89,7 +89,7 @@ export function OnGitHub({
 }
 
 /** How the PR's checks stand on its newest commit, in words (ticket 657). */
-export function pullChecksWords(checks: PullChecks): string {
+function pullChecksWords(checks: PullChecks): string {
   if (checks.state === "failing") {
     return `${checks.failing} ${checks.failing === 1 ? "check" : "checks"} failing`;
   }

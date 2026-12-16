@@ -58,10 +58,10 @@ const OPUS_HIGH: LaunchOptions = { model: "opus", effort: "high", advisor: "off"
 const BUILDER: LaunchOptions = { model: "sonnet", effort: "high", advisor: "opus" };
 
 /** The Spec Stage writes into the Idea's Issue rather than opening another (ADR-0005). */
-export const SPEC_PROMPT =
+const SPEC_PROMPT =
   "/to-spec\n\nWrite the spec into {{issue}}: edit that Issue rather than opening a new one.";
 /** The Tickets Stage hangs its tickets off the Idea's Issue (ADR-0005). */
-export const TICKETS_PROMPT =
+const TICKETS_PROMPT =
   "/to-tickets {{issue}}\n\nOpen the tickets as sub-issues of {{issue}}.";
 
 /**
@@ -454,7 +454,7 @@ export const DEFAULT_FLOWS: readonly FlowDefinition[] = MATT_FLOWS.flatMap((flow
 });
 
 /** The name of the Stage a Ticket is built at on its own: the Matt Pocock Flows' (ticket 659). */
-export const BUILD_STAGE = "Build";
+const BUILD_STAGE = "Build";
 
 /**
  * The Stage an Idea's Ticket is built at on its own (ticket 659): the one named Build in the
@@ -474,7 +474,7 @@ export function buildStage<S extends { id: string; name: string }>(
 }
 
 /** What a Prompt template is filled with. */
-export interface PromptContext {
+interface PromptContext {
   title: string;
   notes: string;
   issue: string;

@@ -30,7 +30,7 @@ const ENTRANCE_CAP_MS = 5000;
  * What an entrance waits for before its first step: a sheet's sections rise once the sheet has
  * slid up, at `open` (ticket 243). Give the same to `useFirstDraw` and to `stagger`.
  */
-export interface EntranceAfter {
+interface EntranceAfter {
   after?: MotionToken;
 }
 
@@ -229,7 +229,7 @@ export const pressHandlers = {
 };
 
 /** Where something that comes and goes is: on the page, fading out of it, or gone. */
-export type Presence = "shown" | "leaving" | "gone";
+type Presence = "shown" | "leaving" | "gone";
 
 /**
  * Keeps what `shown` no longer holds on the page for `close` while it fades out (ticket 248):

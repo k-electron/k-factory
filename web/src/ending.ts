@@ -30,8 +30,6 @@ export function carriedOnAfterLimitWords(at: number, now = Date.now()): string {
   return `Carried on after the plan's limit, ${timeWords(at, now)}`;
 }
 
-export { canCarryOn } from "./carryOn";
-
 const STATE_LABELS: Record<Session["state"], string> = {
   running: "Running",
   exited: "Exited",
