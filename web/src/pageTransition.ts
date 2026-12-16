@@ -133,6 +133,13 @@ const SHEET_CLOSE = "sheet-close";
 let runningInSheet: ViewTransition | undefined;
 
 /**
+ * Which view change inside a sheet named each element last. One that ends after a newer one
+ * has begun, as WebKit's can, takes off only the names it still holds, so the newer change's
+ * new side keeps its pane and Close (issue 640).
+ */
+const namedBy = new WeakMap<HTMLElement, object>();
+
+/**
  * Changes what the open sheet shows with `apply`, as a view change inside it (ticket 468, design
  * language 1.6 rule 5, ADR 0033): a Child Idea's sheet in its parent's place, or Recover in the
  * Idea's details'. The sheet stays put, its Close too, and the page behind it is never captured;
@@ -151,10 +158,12 @@ export function changeSheet(apply: () => void, step: Step): void {
   root.setAttribute(SHEET_MOVING, step);
   const close = body.parentElement?.querySelector<HTMLElement>(":scope > button") ?? null;
   const named = new Set<HTMLElement>();
+  const mine = {};
   const name = (element: HTMLElement | null, as: string) => {
     if (!element) return;
     element.style.viewTransitionName = as;
     named.add(element);
+    namedBy.set(element, mine);
   };
   name(body, SHEET_PANE);
   name(close, SHEET_CLOSE);
@@ -173,7 +182,8 @@ export function changeSheet(apply: () => void, step: Step): void {
   void change.finished
     .catch(() => {})
     .finally(() => {
-      for (const element of named) element.style.viewTransitionName = "";
+      for (const element of named)
+        if (namedBy.get(element) === mine) element.style.viewTransitionName = "";
       if (runningInSheet !== change) return;
       runningInSheet = undefined;
       root.removeAttribute(SHEET_MOVING);

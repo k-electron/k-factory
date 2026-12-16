@@ -4,33 +4,23 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#520  001  flake  now  The motion recorder can miss a short fade in WebKit
-#553  002  flake  now  Flaky in WebKit, three times: a tap on the board just after the Idea sheet closes opens nothing
-#683  003  flake  now  Flaky in WebKit again: the Idea sheet's top edge drops about 475 px for a frame after it has come to rest
-#552  004  flake  now  Flaky in WebKit, once: the capture's typed Idea was gone when Enter was pressed after picking a Workspace
-#536  005  flake  now  Flaky in WebKit: Compose's Send test ran out its time once on the iPhone
-#560  006  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#640  007  flake  now  Flaky in WebKit, once: a child's sheet content had no sheet-pane on the new side of its slide
-#559  008  flake  now  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
-#590  009  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#662  010  flake  now  Flaky on desktop, once: a Move beside the Reading view left two dialogs open
-#678  011  flake  now  Flaky on CI, once: the terminal docs screenshot found an animation still running after its at-rest wait
-#646  012  flake  now  Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test
-#620  013  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  014  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#685  015  bug  now  Settings' k-factory tab cuts Show the design language at the bottom of an iPhone's first screen
-#686  016  flake  now  A Design section's heading link once landed 31 px short in WebKit
-#565  017  chore  now  Make the iPhone (WebKit) run blocking again once its flakes are fixed
-#682  018  ticket  now  A home screen icon for k-factory on iPhone
-#680  019  ticket  now  A tap on a web address in a Session's terminal opens it in a new tab
-#681  020  ticket  now  Copy a reply, a message or a code block from the Reading view in one tap
+#560  001  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#559  002  flake  now  Flaky on the Pixel, once: a click on Done in a long Stage list picked nothing
+#590  003  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#646  004  flake  now  Flaky on CI, once: a fresh Session's attached screen stayed empty in the /size test
+#620  005  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
+#512  006  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#565  007  chore  now  Make the iPhone (WebKit) run blocking again once its flakes are fixed
+#682  008  ticket  now  A home screen icon for k-factory on iPhone
+#680  009  ticket  now  A tap on a web address in a Session's terminal opens it in a new tab
+#681  010  ticket  now  Copy a reply, a message or a code block from the Reading view in one tap
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  021  chore  next  Check the first install on the Mac mini
-#1  022  prd  next  PRD: k-factory, the software factory interface
+#2  011  chore  next  Check the first install on the Mac mini
+#1  012  prd  next  PRD: k-factory, the software factory interface
 
 # --- Later: macOS Hosts ---
-#623  023  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  013  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  024  grill  parked  Per-Workspace Stages and prompts
+#10  014  grill  parked  Per-Workspace Stages and prompts

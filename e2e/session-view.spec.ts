@@ -96,7 +96,16 @@ test("a Move still opens the terminal after the Reading view was chosen, and the
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
   await page.getByRole("option", { name: "Grill" }).click();
-  await expect(page).toHaveURL(/\/s\//);
+  // Should no Session open, say what the sheet showed instead (issue 590).
+  await expect(page)
+    .toHaveURL(/\/s\//)
+    .catch(async (error: Error) => {
+      const sheet = await page
+        .getByRole("dialog")
+        .allInnerTexts()
+        .catch(() => []);
+      throw new Error(`${error.message}\nOpen dialogs said: ${JSON.stringify(sheet)}`);
+    });
   expect(page.url()).not.toContain(first);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await expectView(page, "Terminal");
@@ -132,7 +141,9 @@ test("a Move beside the Reading view that carries on its Session shows the termi
     .getByRole("dialog")
     .getByRole("button", { name: "Close", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  // Nothing stays open. A sheet still sliding away counts until its slide ends, and two at once
+  // (one leaving, one arriving) are waited out too, not failed at first sight (issue 662).
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(page.url()).toContain(sessionId);
   await expectView(page, "Terminal");
 });
