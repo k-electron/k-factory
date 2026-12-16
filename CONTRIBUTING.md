@@ -175,9 +175,6 @@ run again on `main` after each merge, OSV-Scanner weekly too, and either can be 
 `pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
 one command (ticket 313). An iPhone shard that hits its time limit is cancelled and fails the
 gate like any other job (issue 565).
-A hosted job can wait in GitHub's queue and be cancelled with no runner and no step run.
-The run still fails, since the job didn't run, but `check` and the gate both name it as the
-queue's, not the change's (ticket 608); re-run it once.
 Each browser shard installs Playwright's browsers and their libraries in two tries of two
 minutes, so a slow Ubuntu mirror fails the install step by name, not a shard cut off mid-download
 (ticket 602); re-run such a job once.
