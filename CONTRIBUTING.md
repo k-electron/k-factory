@@ -50,7 +50,7 @@ one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
   Chromium, and runs every phone spec and Storyboard walk (ADR 0048) in WebKit on an iPhone 14
   too (ticket 391). Needs `pnpm test:e2e:install` once; without WebKit it says so and runs in
   Chromium only, and GitHub's run runs WebKit. One project alone: `pnpm test:e2e
-  --project=iphone [<spec>]` (or `phone`, `desktop`). Linux needs WebKit's system libraries
+--project=iphone [<spec>]` (or `phone`, `desktop`). Linux needs WebKit's system libraries
   too: `pnpm test:e2e:install --with-deps`, which asks for `sudo`. On GitHub a failed browser
   test's error context, the page as a screen reader reads it at the failure, is printed into
   its job's log by `scripts/print-failures.sh`, a group per test (issue 536).
@@ -169,15 +169,12 @@ The roadmap is GitHub issues, worked with Matt Pocock's skills (`AGENTS.md`). Wh
 
 The merge gate on each pull request is GitHub CI (ADR 0051): the CI and OSV-Scanner workflows
 run on every pull request to `main`, and a PR merges when CI's `check` job and OSV-Scanner's
-`scan` pass on its head commit. The `iphone` job (WebKit on an iPhone 14) runs and reports on
-every run but doesn't gate: its failure fails neither the run nor `check`, which prints its
-result and warns when it failed (the Owner, Dec 13: "Make iPhone non-blocking"; issue 565 makes
-it blocking again once its flakes are fixed). Chromium on the Pixel 7 and on desktop gates. A new push to the PR cancels the run it replaces. Both workflows
+`scan` pass on its head commit. The `iphone` job (WebKit on an iPhone 14) gates too, as it
+did before the Owner made it non-blocking on Dec 13; its flakes are fixed and issue 565 restored it. Chromium on the Pixel 7 and on desktop gates as well. A new push to the PR cancels the run it replaces. Both workflows
 run again on `main` after each merge, OSV-Scanner weekly too, and either can be started by hand.
 `pnpm pr:gate <PR>` waits for that verdict and exits 0 only on a pass, so a merge is gated by
-one command (ticket 313). An iPhone shard that hits its time limit is cancelled, and GitHub then
-marks the whole run cancelled; the gate reads such a run's jobs and passes it when `check`
-passed and only iPhone shards missed, naming them (ticket 603).
+one command (ticket 313). An iPhone shard that hits its time limit is cancelled and fails the
+gate like any other job (issue 565).
 A hosted job can wait in GitHub's queue and be cancelled with no runner and no step run.
 The run still fails, since the job didn't run, but `check` and the gate both name it as the
 queue's, not the change's (ticket 608); re-run it once.

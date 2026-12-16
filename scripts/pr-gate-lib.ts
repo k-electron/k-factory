@@ -38,28 +38,8 @@ function noRunner(jobs: WorkflowJob[]): WorkflowJob[] {
   );
 }
 
-/**
- * CI's own verdict job, and the jobs that never block a merge (`ci.yml`: "`check` passes when
- * the plan ran and no other job but `iphone` failed"). GitHub marks a run cancelled when an
- * iPhone shard hits its time limit, even with `continue-on-error` (ticket 603).
- */
+/** CI's workflow, whose cancelled jobs are checked for a missing runner (ticket 608). */
 const CI_PATH = ".github/workflows/ci.yml";
-const CI_VERDICT_JOB = "check";
-const nonBlocking = (job: WorkflowJob) => /^iphone \(/.test(job.name);
-
-/**
- * The non-blocking jobs that kept a finished CI run from a success, when they alone did and its
- * `check` job passed; else undefined, and the run's own conclusion stands.
- */
-function onlyNonBlockingMissed(jobs: WorkflowJob[]): WorkflowJob[] | undefined {
-  const missed = jobs.filter(
-    (job) => job.conclusion !== "success" && job.conclusion !== "skipped",
-  );
-  const verdict = jobs.find((job) => job.name === CI_VERDICT_JOB);
-  if (verdict?.conclusion !== "success") return undefined;
-  if (missed.length === 0 || !missed.every(nonBlocking)) return undefined;
-  return missed;
-}
 
 /** The workflows whose runs on a PR's head commit gate its merge: each one's file, and its name. */
 export const GATE_WORKFLOWS: Record<string, string> = {
@@ -122,14 +102,8 @@ export function gateVerdict(
       };
     const outcome =
       latest.status === "completed" ? (latest.conclusion ?? "unknown") : latest.status;
-    const missed =
-      path === CI_PATH && runState(latest) === "fail"
-        ? onlyNonBlockingMissed(jobs(latest))
-        : undefined;
     const unrun =
-      path === CI_PATH && runState(latest) === "fail" && !missed
-        ? noRunner(jobs(latest))
-        : [];
+      path === CI_PATH && runState(latest) === "fail" ? noRunner(jobs(latest)) : [];
     if (unrun.length > 0)
       return {
         name,
@@ -140,15 +114,6 @@ export function gateVerdict(
           .join(
             ", ",
           )} got no runner, so GitHub cancelled it before it started: GitHub's queue, not the change (ticket 608) (${latest.html_url})`,
-      };
-    if (missed)
-      return {
-        name,
-        outcome: "success",
-        state: "pass" as GateState,
-        line: `${latest.name}: success but for the non-blocking ${missed
-          .map((job) => `${job.name} ${job.conclusion ?? "unknown"}`)
-          .join(", ")} (${latest.html_url})`,
       };
     return {
       name,
