@@ -32,7 +32,7 @@ You don't have to open the Workspace first.
    **Add an Idea** opens with the keyboard up.
 2. Type a title. **Workspace** is already set to the one you last added an Idea to on this
    phone, or the first Workspace on Home; pick another if it belongs elsewhere. What you typed
-   goes with it.
+   goes with it, even letters typed as the pick lands.
 3. Tap **Add Idea**, or press Enter. The Idea joins that Workspace's **Idea queue**, its chip
    shows under the field, and the field is ready for the next one. Tap a chip to open the Idea.
 4. Tap **Done**. You're on Home, as you left it.
