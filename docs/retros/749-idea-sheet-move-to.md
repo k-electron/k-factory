@@ -30,3 +30,9 @@ root; the flair spec's 40 ms stagger and count of rising sections still pass.
 **Change**
 
 - None.
+
+**Found on GitHub CI:** each section's rise now runs on a wrapper around it, not on the section
+itself, and the Up from a Session check watched for a rise inside `section[aria-label="Session"]`,
+so it waited forever. It now watches the Session section's place in the sheet
+(`[data-glide="session"]`), the same rise. The blast-radius plan hadn't picked that spec, so this
+time every sheet spec ran locally before the push (71 passed).
