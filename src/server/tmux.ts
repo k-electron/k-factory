@@ -109,7 +109,8 @@ const SERVER_OPTIONS: string[][] = [
   ["set-option", "-g", "default-terminal", "tmux-256color"],
   // `sync` wraps each full redraw in a synchronized update (DEC mode 2026), so a Device that
   // connects again swaps its old screen for the new one in one frame (#51, from k-bench).
-  ["set-option", "-g", "terminal-features[100]", "xterm*:sync"],
+  // `hyperlinks` passes a program's `OSC 8` links on to the browser, which opens them (#680).
+  ["set-option", "-g", "terminal-features[100]", "xterm*:sync:hyperlinks"],
   [
     "bind-key",
     "-T",
@@ -282,6 +283,9 @@ export class TmuxDriver {
         "-d",
         "-s",
         PREFIX + id,
+        // Asks programs that test for it to write their links as `OSC 8` hyperlinks (#680).
+        "-e",
+        "FORCE_HYPERLINK=1",
         "-c",
         folder,
         "-x",
