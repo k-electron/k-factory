@@ -71,22 +71,38 @@ export function markdownPieces(text: string): MarkdownPiece[] {
   if (fences.length === 0) return [{ kind: "markdown", text }];
   const pieces: MarkdownPiece[] = [];
   let from = 0;
-  const words = (to: number) => {
+  /** Adds the Markdown between the last code block and line `to`, if there is any. */
+  const addMarkdownUpTo = (to: number) => {
     const part = unpadded(lines.slice(from, to).join("\n"));
     if (part) pieces.push({ kind: "markdown", text: part });
   };
   for (const fence of fences) {
-    const [start, end] = fence.map ?? [0, 0];
-    words(start);
+    const [start, end] = fence.map as [number, number];
+    addMarkdownUpTo(start);
     const code = fence.content.replace(/\n$/, "");
     pieces.push({ kind: "code", text: lines.slice(start, end).join("\n"), code });
     from = end;
   }
-  words(lines.length);
+  addMarkdownUpTo(lines.length);
   return pieces;
 }
 
-/** `text` as Markdown, rendered to sanitised HTML. */
-export function renderMarkdown(text: string): string {
-  return purify.sanitize(markdown.render(text));
+/** A text's link definitions (`[name]: address`), by the name its links use. */
+export type LinkDefinitions = NonNullable<
+  NonNullable<Parameters<typeof markdown.parse>[1]>["references"]
+>;
+
+/** The link definitions in `text`, so a piece of it can use those of the others. */
+export function linkDefinitions(text: string): LinkDefinitions {
+  const env: { references?: LinkDefinitions } = {};
+  markdown.parse(text, env);
+  return env.references ?? {};
+}
+
+/**
+ * `text` as Markdown, rendered to sanitised HTML. A piece of a longer text takes that text's
+ * `definitions`, so its links by name read as they did in the whole.
+ */
+export function renderMarkdown(text: string, definitions: LinkDefinitions = {}): string {
+  return purify.sanitize(markdown.render(text, { references: { ...definitions } }));
 }

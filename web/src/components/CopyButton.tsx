@@ -2,66 +2,86 @@ import { Check, Copy } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Callout } from "./Callout";
 
-/** How long a Copy button says what happened. */
-const SAID_MS = 1500;
+/** How long the Button says Copied before it says Copy again. */
+const COPIED_MS = 1500;
+
+/** What the last tap did: put the text on the clipboard, or failed to. */
+type Copying = "copied" | "failed" | undefined;
+
+/** Two words or icons in one place, the shown one faded in over the other, so the width holds. */
+function Swap({
+  showsSecond,
+  first,
+  second,
+}: {
+  showsSecond: boolean;
+  first: React.ReactNode;
+  second: React.ReactNode;
+}) {
+  const fade =
+    "col-start-1 row-start-1 transition-opacity duration-(--motion-open-duration) ease-(--motion-open-easing)";
+  return (
+    <span aria-hidden className="grid justify-items-start">
+      <span className={cn(fade, showsSecond && "opacity-0")}>{first}</span>
+      <span className={cn(fade, !showsSecond && "opacity-0")}>{second}</span>
+    </span>
+  );
+}
 
 /**
- * A ghost icon Button that puts `text` on the clipboard inside the tap, as WebKit requires
- * (ticket 681). For a moment its icon is a tick and the word Copied shows on its `side`, or
- * Couldn't copy if the clipboard refused; the word sits outside the flow, so nothing moves.
+ * A ghost Button, Copy, that puts `text` on the clipboard inside the tap, as WebKit requires
+ * (ticket 681). For a moment it says Copied with a tick, the words faded in place, so nothing
+ * moves. If the clipboard refuses, a Callout says so (design language 3.10).
  */
 export function CopyButton({
   text,
   label,
-  side,
   className,
 }: {
-  text: string;
-  /** Its name, such as "Copy reply". */
+  text: string /** Its name, such as "Copy reply". */;
   label: string;
-  /** Where the word shows: beside the Button's left or right edge. */
-  side: "left" | "right";
   className?: string;
 }) {
-  const [said, setSaid] = React.useState<"copied" | "failed">();
+  const [copying, setCopying] = React.useState<Copying>();
 
   React.useEffect(() => {
-    if (!said) return;
-    const timer = setTimeout(() => setSaid(undefined), SAID_MS);
+    if (copying !== "copied") return;
+    const timer = setTimeout(() => setCopying(undefined), COPIED_MS);
     return () => clearTimeout(timer);
-  }, [said]);
+  }, [copying]);
 
+  const copy = () => {
+    const written = navigator.clipboard?.writeText(text);
+    if (!written) return setCopying("failed");
+    written.then(
+      () => setCopying("copied"),
+      () => setCopying("failed"),
+    );
+  };
+
+  const copied = copying === "copied";
   return (
-    <span className={cn("relative inline-flex", className)}>
+    <Callout
+      error={
+        copying === "failed" ? "Couldn't copy: the browser didn't allow it." : undefined
+      }
+    >
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="sm"
         aria-label={label}
-        className="text-muted-foreground pointer-coarse:size-11"
-        onClick={() => {
-          const written = navigator.clipboard?.writeText(text);
-          if (!written) return setSaid("failed");
-          written.then(
-            () => setSaid("copied"),
-            () => setSaid("failed"),
-          );
-        }}
+        className={cn("h-9 text-muted-foreground pointer-coarse:h-11", className)}
+        onClick={copy}
       >
-        {said === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+        <Swap showsSecond={copied} first={<Copy />} second={<Check />} />
+        <Swap showsSecond={copied} first="Copy" second="Copied" />
+        <span aria-live="polite" className="sr-only">
+          {copied ? "Copied" : ""}
+        </span>
       </Button>
-      <span
-        aria-live="polite"
-        className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-sm bg-background px-1 text-xs",
-          side === "right" ? "left-full" : "right-full",
-          said === "failed" ? "text-status-danger" : "text-muted-foreground",
-          !said && "hidden",
-        )}
-      >
-        {said === "copied" ? "Copied" : said === "failed" ? "Couldn't copy" : ""}
-      </span>
-    </span>
+    </Callout>
   );
 }

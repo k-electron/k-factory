@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -14,10 +14,11 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   // Keeps what each tap writes, the same in every engine, without asking for a permission.
   await context.addInitScript(() => {
-    const page = window as unknown as { copied: string[] };
+    const page = window as unknown as { copied: string[]; refuses?: boolean };
     page.copied = [];
     if (navigator.clipboard) {
       navigator.clipboard.writeText = async (text: string) => {
+        if (page.refuses) throw new DOMException("Not allowed", "NotAllowedError");
         page.copied.push(text);
       };
     }
@@ -29,6 +30,9 @@ test.afterEach(async () => {
 });
 
 const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+/** The word a Copy Button shows: its other word is there too, faded out in the same place. */
+const shownWord = (button: Locator) =>
+  button.locator("[aria-hidden] > span:not(.opacity-0)").last();
 const copied = (page: Page) =>
   page.evaluate(() => (window as unknown as { copied: string[] }).copied);
 
@@ -58,15 +62,17 @@ test("a tap copies a message, a reply or a code block, says Copied, and moves no
     return button && top ? { x: button.x - top.x, y: button.y - top.y } : undefined;
   };
   const before = await place();
+  await expect(shownWord(reply)).toHaveText("Copy");
   await reply.tap();
-  await expect(text.getByText("Copied", { exact: true })).toBeVisible();
+  await expect(shownWord(reply)).toHaveText("Copied");
+  await expect(reply.locator('[aria-live="polite"]')).toHaveText("Copied");
   // Within a pixel: scrolling leaves sub-pixel sums, while a word pushing the layout moves it by a line.
   const after = await place();
   expect(Math.abs((after?.x ?? Number.NaN) - (before?.x ?? 0))).toBeLessThan(1);
   expect(Math.abs((after?.y ?? Number.NaN) - (before?.y ?? 0))).toBeLessThan(1);
   expect((await copied(page)).at(-1)).toContain("## Made-up plan");
-  // The word goes again after a moment.
-  await expect(text.getByText("Copied", { exact: true })).toBeHidden();
+  // It says Copy again after a moment.
+  await expect(shownWord(reply)).toHaveText("Copy");
 
   await text.getByRole("button", { name: "Copy code" }).tap();
   expect((await copied(page)).at(-1)).toBe("const answer = 42;");
@@ -84,4 +90,26 @@ test("a command in a tool call's fold copies too", async ({ page }) => {
   await text.getByRole("button", { name: /^Bash git status/ }).tap();
   await text.getByRole("button", { name: "Copy code" }).first().tap();
   expect((await copied(page)).at(-1)).toBe("git status\ngit log -1");
+});
+
+test("when the browser refuses the clipboard, a Callout says so beside the Button", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await readAfter(page, sessionId, "/transcript markdown");
+  await page.evaluate(() => {
+    (window as unknown as { refuses: boolean }).refuses = true;
+  });
+  const reply = reading(page).getByRole("button", { name: "Copy reply" });
+  await reply.tap();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Couldn't copy: the browser didn't allow it.",
+  );
+  await expect(shownWord(reply)).toHaveText("Copy");
+  // A tap that works takes it away.
+  await page.evaluate(() => {
+    (window as unknown as { refuses: boolean }).refuses = false;
+  });
+  await reply.tap();
+  await expect(page.getByRole("alert")).toBeHidden();
 });

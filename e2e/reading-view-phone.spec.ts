@@ -80,6 +80,13 @@ test("thinking, tool calls and unknown entries are folded until opened", async (
   await expect(unknown.first()).toHaveAttribute("aria-expanded", "false");
   await unknown.first().click();
   await expect(text.getByText(/kf-unknown-entry/)).toBeVisible();
+  // It is shown, not offered to copy (ticket 681).
+  await expect(
+    text
+      .locator("pre", { hasText: "kf-unknown-entry" })
+      .locator("..")
+      .getByRole("button"),
+  ).toHaveCount(0);
   const long = text.getByRole("button", { name: /^Bash cat made-up\.log/ });
   await long.click();
   await expect(text.getByText("Cut here: the result is longer.")).toBeVisible();

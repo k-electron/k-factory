@@ -11,8 +11,9 @@ import type {
   TranscriptToolItem,
 } from "../../../src/shared/transcript.ts";
 import { tellFoldToggled } from "../useReadersPlace";
+import { CodeBlock } from "./CodeBlock";
 import { CopyButton } from "./CopyButton";
-import { CodeBlock, Markdown } from "./Markdown";
+import { Markdown } from "./Markdown";
 
 /**
  * A block folded to one line, which a tap opens and folds again. The line tells the Reading
@@ -109,14 +110,14 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
         // with its Copy under it (ticket 681).
         <div className="flex max-w-[85%] flex-col items-end self-end">
           <Markdown text={item.text} className="owner-message rounded-lg px-3 py-2" />
-          <CopyButton text={item.text} label="Copy message" side="left" />
+          <CopyButton text={item.text} label="Copy message" />
         </div>
       );
     case "reply":
       return (
         <div className="flex flex-col items-start">
           <Markdown text={item.text} className="w-full" />
-          <CopyButton text={item.text} label="Copy reply" side="right" />
+          <CopyButton text={item.text} label="Copy reply" />
         </div>
       );
     case "thinking":
@@ -141,7 +142,8 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
     case "raw":
       return (
         <Folded summary="Unrecognised entry">
-          <Code>{rawText(item.json)}</Code>
+          {/* An entry k-factory doesn't know is shown, not offered to copy (ticket 681). */}
+          <pre className="code-block">{rawText(item.json)}</pre>
         </Folded>
       );
   }
