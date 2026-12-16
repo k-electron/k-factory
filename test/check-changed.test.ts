@@ -107,7 +107,7 @@ describe("pnpm check:changed (ticket 312)", () => {
     const result = check(head);
     expect(result.calls).toEqual(["lint"]);
     expect(result.status).toBe(0);
-    expect(result.output).toContain("NOTES.md: docs, no test reads it");
+    expect(result.output).toContain("NOTES.md: docs, so lint and the unit tests");
   });
 
   test("a push of one spec runs lint, typecheck and that spec only", () => {
@@ -136,7 +136,7 @@ describe("pnpm check:changed (ticket 312)", () => {
     expect(check(head).calls).toEqual(["lint"]);
   });
 
-  test("deleting app code runs every unit test, as on GitHub (ticket 311)", () => {
+  test("deleting app code runs everything, as on GitHub (ticket 311)", () => {
     // `vitest related` can't be given a file that is gone, so the tests that imported it would
     // never be picked: the pushed commit's deletions count, as GitHub's do.
     const { git, commit, check } = repo();
@@ -144,7 +144,7 @@ describe("pnpm check:changed (ticket 312)", () => {
     const head = commit({}, "delete app code", ["src/a.ts"]);
     const result = check(head);
     expect(result.calls).toEqual(["lint", "typecheck", "test"]);
-    expect(result.output).toContain("src/a.ts: deleted app code");
+    expect(result.output).toContain("src/a.ts: so everything runs");
   });
 
   test("a failing step fails the check, and the steps after it don't run", () => {

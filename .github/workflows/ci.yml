@@ -7,11 +7,11 @@
 # minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
 # shards split the suites by test file. On a pull request the `plan` job picks the tests the
 # change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
-# other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
-# test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
+# other jobs run or skip by it; when unsure it runs everything (issue 754: docs run the unit
+# tests, a test or spec runs itself, anything else everything), and every run on main checks
 # everything. `e2e` drives Chromium on a Pixel 7 and on desktop; `iphone` runs the phone specs
-# and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request only those the
-# change can affect, and the walks with any app change; it gates a merge as `e2e` does (issue
+# and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request those the
+# plan picks; it gates a merge as `e2e` does (issue
 # 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
@@ -148,9 +148,8 @@ jobs:
           retention-days: 7
 
   # The phone specs and Storyboard walks in WebKit on an iPhone 14 (ticket 391), the engine of
-  # the Owner's phone. On a pull request the plan picks them by blast radius: the phone specs
-  # the change touches, every one when WebKit's own setup changes, the walks for app code and
-  # other infrastructure; every run on main runs them all. It gates a merge as `e2e` does
+  # the Owner's phone. On a pull request the plan picks them by blast radius, as it does the e2e
+  # job's specs; every run on main runs them all. It gates a merge as `e2e` does
   # (issue 565).
   iphone:
     name: iphone (${{ matrix.shard }})

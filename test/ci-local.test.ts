@@ -118,7 +118,7 @@ describe("pnpm ci:local runs what the workflows run (ticket 250)", () => {
       "e2e",
       "iphone",
     ]);
-    const everything = testPlan(null, { unit: {}, e2e: {} });
+    const everything = testPlan(null, { e2e: {} });
     const command = (suite: "unit" | "e2e" | "iphone") =>
       (suiteCommand(everything, suite, "1/1") ?? []).filter(
         (arg) => !arg.startsWith("--shard="),

@@ -41,7 +41,7 @@ function fail(message: string): never {
   process.exit(2);
 }
 
-/** Every unit test and every browser spec or helper, with its text. */
+/** Every browser spec or helper, with its text. */
 function testSources(): TestSources {
   const read = (dir: string, kind: RegExp) =>
     Object.fromEntries(
@@ -49,7 +49,7 @@ function testSources(): TestSources {
         .filter((name) => kind.test(name))
         .map((name) => [`${dir}/${name}`, readFileSync(join(root, dir, name), "utf8")]),
     );
-  return { unit: read("test", /\.test\.ts$/), e2e: read("e2e", /\.ts$/) };
+  return { e2e: read("e2e", /\.ts$/) };
 }
 
 /** The files `head` changes since `base`, a rename as both paths; null if git can't say. */
@@ -70,10 +70,7 @@ function githubPlan(): Plan {
   const event = process.env.GITHUB_EVENT_NAME ?? "";
   if (event !== "pull_request")
     return everything(`a ${event || "non-PR"} run checks everything`);
-  const changed = changedFiles("HEAD^1", "HEAD");
-  // The checkout is the change's head, so a changed file that isn't here was deleted.
-  const deleted = (changed ?? []).filter((file) => !existsSync(join(root, file)));
-  return testPlan(changed, testSources(), deleted);
+  return testPlan(changedFiles("HEAD^1", "HEAD"), testSources());
 }
 
 /** The plan for what `head` changes since its merge base with `origin/main`. */
@@ -88,22 +85,7 @@ function localPlan(head: string): Plan {
   } catch {
     return everything(`${head} has no merge base with origin/main, so everything runs`);
   }
-  return testPlan(changedFiles(base, head), testSources(), deletedFiles(base, head));
-}
-
-/** The files `head` deletes since `base`; none if git can't say, since the diff then fails. */
-function deletedFiles(base: string, head: string): string[] {
-  try {
-    return execFileSync(
-      "git",
-      ["diff", "--name-only", "--no-renames", "--diff-filter=D", base, head],
-      { cwd: root, encoding: "utf8" },
-    )
-      .split("\n")
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
+  return testPlan(changedFiles(base, head), testSources());
 }
 
 /** The selection without files the change deleted, which no runner can be given. */
