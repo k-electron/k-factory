@@ -2,6 +2,8 @@
 
 Amended by ADR 0017: an eighth Flow, Small, and Routes that share a name.
 
+Amended by ticket 744: before the first install, the upgrades that carried older installs onto today's defaults were dropped, with the frozen defaults they read. A new install writes today's Stages, Routes and Flows once, at today's schema, and a database older than schema 15 is refused.
+
 Matt Pocock's process is not one line of Stages: it is a main flow (grill, spec, tickets, build, review, retro) with on-ramps that start elsewhere (wayfinder, triage, diagnosing a bug) and one-question detours (prototype, research, and deciding one question of a wayfinder map). The owner asked for "his flows ... as pipeline types", with each Idea showing which one it is going through (#98). So the Pipeline keeps one global set of Stages (ADR 0007), and a **Flow** is a named, coloured, ordered list of those Stages. Stages that several Flows share, like Build, Review and Retro, are interchanges.
 
 ## Decision (#99)

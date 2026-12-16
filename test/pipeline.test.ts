@@ -1,13 +1,9 @@
 import { describe, expect, it, test } from "vitest";
 import { effectiveLaunchOptions, launchFlags } from "../src/shared/launch-options.ts";
 import {
-  AI_DLC_ROUTES,
   DEFAULT_FLOWS,
   DEFAULT_ROUTES,
   DEFAULT_STAGES,
-  MATT_FLOWS,
-  MATT_FLOWS_ROUTES,
-  MATT_FLOWS_STAGES,
   type RouteDefinition,
   renderPrompt,
 } from "../src/shared/pipeline.ts";
@@ -162,49 +158,6 @@ test("each default Stage offers the Flows' Routes (#99)", () => {
     ],
     Retro: ["→ Done"],
     Triage: ["Ready for an agent → Implement", "Won't fix → Done"],
-    Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
-  });
-});
-
-test("#99's Stages, Routes and Flows stay as the Flows upgrade drew them (ADR 0010)", () => {
-  expect(MATT_FLOWS_STAGES.map((s) => s.name)).not.toContain("Implement");
-  expect(MATT_FLOWS.map((f) => [f.name, f.stages.join(" → ")])).toEqual([
-    ["Grill", "Grill → Spec → Tickets → Build → Review → Retro"],
-    ["Wayfinder", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
-    ["Triage", "Triage → Build → Review → Retro"],
-    ["Diagnose", "Diagnose → Review → Retro"],
-    ["Prototype", "Prototype"],
-    ["Research", "Research"],
-    ["Decide", "Decide"],
-  ]);
-  expect(shapeOf(MATT_FLOWS_ROUTES)).toMatchObject({
-    Grill: [
-      "→ Spec",
-      "Needs a prototype → Prototype",
-      "Too big: chart a map → Chart",
-      "Small: build it now → Build",
-    ],
-    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
-    Review: ["Merged → Retro", "Changes requested → Build"],
-    Triage: ["Ready for an agent → Build", "Won't fix → Done"],
-  });
-});
-
-test("#74's Routes stay as the AI-DLC upgrade left them", () => {
-  expect(shapeOf(AI_DLC_ROUTES)).toEqual({
-    Grill: [
-      "→ Spec",
-      "Needs a prototype → Prototype",
-      "Too big: chart a map → Wayfind",
-      "Small: build it now → Build",
-    ],
-    Wayfind: ["Way is clear → Spec", "Turned out small → Build"],
-    Prototype: ["Answered → Grill"],
-    Spec: ["→ Tickets", "Needs more grilling → Grill"],
-    Tickets: ["→ Build"],
-    Build: ["→ Review"],
-    Review: ["Merged → Retro", "Changes requested → Build"],
-    Retro: ["→ Done"],
     Diagnose: ["Fixed → Review", "Needs a bigger change → Grill"],
   });
 });

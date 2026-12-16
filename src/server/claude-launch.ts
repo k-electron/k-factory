@@ -304,13 +304,8 @@ function settings(ownerStatusLine: OwnerStatusLine | null): string {
  * Claude Code runs as the script's child, not in its place, so the script can put its exit
  * status in the pane's @kf-exit option once it ends (#149). The script then ends with
  * the same status, so tmux sees it too.
- *
- * It first unsets every `K_FACTORY_*` setting, the Host's port, data folder and login, which a
- * tmux server started by an older Host still hands to new Sessions, so nothing Claude Code
- * runs in the project takes the Host's instance (#527).
  */
 const LAUNCHER = `
-for name in $(env | sed -n 's/^\\(K_FACTORY_[A-Za-z0-9_]*\\)=.*/\\1/p'); do unset "$name"; done
 advisor_off=$1
 resume=$2
 conversation=$3

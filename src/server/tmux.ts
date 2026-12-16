@@ -29,8 +29,8 @@ const PREFIX = "kf-";
 export const WAITING_OPTION = "@kf-waiting";
 /**
  * The tmux pane option a Session's turn is marked by (#354, ADR 0059): 1 while Claude Code works
- * on a turn, 0 once the turn is the Owner's. A pane without it was launched before turns were
- * marked.
+ * on a turn, 0 once the turn is the Owner's. A pane without it has not been marked yet, as while
+ * its Claude Code starts, and reads as Working.
  */
 export const WORKING_OPTION = "@kf-working";
 /**
@@ -385,8 +385,8 @@ export class TmuxDriver {
       held.set(id, {
         state,
         attention,
-        // A pane its hooks never marked was launched before turns were (ADR 0059): it reads as
-        // Working while it runs, as every running Session did.
+        // A pane its hooks haven't marked yet, as while its Claude Code starts, reads as
+        // Working while it runs (ADR 0059).
         turn: state === "exited" ? null : working === "0" ? "yours" : "working",
         conversation,
         transcript: transcript.join(" "),

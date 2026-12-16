@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket } from "ws";
@@ -36,7 +37,7 @@ const attention = async () => (await h.state()).sessions[0]?.attention;
 /** A terminal open on the Session, as a Device viewing it, once it shows the screen. */
 async function view(sessionId: string): Promise<WebSocket> {
   const socket = new WebSocket(
-    `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30`,
+    `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30&client=${randomUUID()}`,
     { headers: { "tailscale-user-login": LOGIN, origin: h.base } },
   );
   await new Promise((resolve) => socket.once("message", resolve));
