@@ -90,6 +90,19 @@ test("Close pressed twice before its Back lands leaves the board showing", async
 test("a chip under the closing sheet takes a tap while the sheet slides away (issue 553)", async ({
   page,
 }) => {
+  // WebKit on a busy phone can list no running slide just after the sheet appears (issue 707),
+  // so the test plays that here on every engine: the sheet's first 100 ms list none.
+  await page.addInitScript(() => {
+    const list = Element.prototype.getAnimations;
+    const born = new WeakMap<Element, number>();
+    Element.prototype.getAnimations = function (options) {
+      if (this.getAttribute("data-slot") === "drawer-popup") {
+        if (!born.has(this)) born.set(this, performance.now());
+        if (performance.now() - (born.get(this) ?? 0) < 100) return [];
+      }
+      return list.call(this, options);
+    };
+  });
   await boardFromHome(page);
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });
   const box = await chip.boundingBox();
