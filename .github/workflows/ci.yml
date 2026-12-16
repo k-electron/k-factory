@@ -11,7 +11,8 @@
 # test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
 # everything. `e2e` drives Chromium on a Pixel 7 and on desktop; `iphone` runs the phone specs
 # and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request only those the
-# change can affect, and the walks with any app change; it gates a merge as `e2e` does (issue 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
+# change can affect, and the walks with any app change; it gates a merge as `e2e` does (issue
+# 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
 # `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
 # version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
 # workflow changes, and every run on main runs it. `host` starts the Host's server from the
