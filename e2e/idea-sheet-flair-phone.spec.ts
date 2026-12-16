@@ -358,9 +358,24 @@ test("the sheet's top edge only slides up, then holds still while the sections r
 async function slidesThenRests(page: Page) {
   await workspace(page);
   await page.evaluate(() => {
-    const w = window as unknown as { __frames: string[]; __framesDone: boolean };
+    const w = window as unknown as {
+      __frames: string[];
+      __framesDone: boolean;
+      __arrivedAt?: number;
+    };
     w.__frames = [];
     w.__framesDone = false;
+    // How many frames were drawn when the slide reached its end, however few the runner drew
+    // on the way (issue 710).
+    document.addEventListener(
+      "transitionend",
+      (event) => {
+        const sheet = (event.target as Element).closest?.('[data-slot="drawer-popup"]');
+        if (event.propertyName === "transform" && sheet === event.target)
+          w.__arrivedAt ??= w.__frames.length;
+      },
+      true,
+    );
     let until: number | undefined;
     const frame = () => {
       const sheet = document.querySelector<HTMLElement>('[data-slot="drawer-popup"]');
@@ -386,11 +401,13 @@ async function slidesThenRests(page: Page) {
   await openSheet(page, "Idea queue");
   await page.waitForFunction("window.__framesDone");
   const frames = await page.evaluate<string[]>("window.__frames");
-  const sliding = frames.filter((each) => each.startsWith("sliding"));
-  expect(sliding.length, frames.join("\n")).toBeGreaterThan(2);
-  // While it slides it stays on a layer of its own and moves between two translations: a slide
-  // toward `none`, its layer dropped mid-way, is where WebKit drew one frame far below.
-  for (const each of sliding) {
+  const arrivedAt = await page.evaluate<number | undefined>("window.__arrivedAt");
+  // It slid, to its end: a slide cut short or skipped sends no transform's transitionend.
+  expect(arrivedAt, frames.join("\n")).toBeGreaterThan(0);
+  // Every frame drawn before it arrived, which a busy runner can make as few as one, is a slide
+  // frame: it stays on a layer of its own and moves between two translations. A slide toward
+  // `none`, its layer dropped mid-way, is where WebKit drew one frame far below.
+  for (const each of frames.slice(0, arrivedAt)) {
     const [, willChange, transform] = each.split("|");
     expect(willChange, frames.join("\n")).toBe("transform");
     expect(transform, frames.join("\n")).not.toBe("none");
