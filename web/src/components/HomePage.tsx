@@ -79,8 +79,7 @@ export function HomePage({ state }: { state: AppState }) {
   // nothing jumps (ticket 260); not while they rise on the first draw, which a glide would take
   // for a move.
   const cardsRoot = useRef<HTMLDivElement>(null);
-  const resting = useRef<HTMLDivElement>(null);
-  useGlide(rising ? resting : cardsRoot);
+  useGlide(cardsRoot, { off: rising });
   // The first run's empty state fades out where it was as the first Workspace arrives, and the
   // list that takes its place fades in (ticket 248).
   const empty = usePresence(shownWorkspaces.length === 0);
