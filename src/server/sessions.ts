@@ -446,16 +446,36 @@ export class Sessions {
       opening.worktree,
     );
     await this.tmux.createSession(id, opening.folder, command.program, command.args);
-    this.store.addSession({
-      id,
-      ...opening.owner,
-      conversationId: conversation.conversationId,
-      launch: opening.launch,
-    });
+    try {
+      this.store.addSession({
+        id,
+        ...opening.owner,
+        conversationId: conversation.conversationId,
+        launch: opening.launch,
+      });
+    } catch (error) {
+      // Its Idea or Workspace was deleted while tmux started it: nothing may keep running
+      // unrecorded (#779).
+      await this.tmux.killSession(id);
+      if (this.ownerIsGone(opening.owner))
+        throw new NotFound("Deleted while its Session started");
+      throw error;
+    }
     this.typing.set(id, this.ready(id));
     if (opening.compaction) this.compact(id, opening.compaction);
     if (opening.prompt !== "") this.type(id, opening.prompt);
     return id;
+  }
+
+  private ownerIsGone(owner: SessionOwner): boolean {
+    try {
+      if ("workspaceId" in owner) this.store.workspace(owner.workspaceId);
+      else this.store.idea(owner.ideaId);
+      return false;
+    } catch (error) {
+      if (error instanceof NotFound) return true;
+      throw error;
+    }
   }
 
   /**

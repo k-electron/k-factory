@@ -45,10 +45,12 @@ export async function startServer(
     heartbeatMs?: number;
     /** Starts an update run now (ticket 390); none where the Host has no update to start. */
     updater?: Updater;
+    /** The tmux driver; tests pass one of their own, to hold a Session's start (#779). */
+    tmux?: TmuxDriver;
   } = {},
 ): Promise<RunningServer> {
   const store = new Store(config.dataDir);
-  const tmux = new TmuxDriver(config.tmuxSocket);
+  const tmux = options.tmux ?? new TmuxDriver(config.tmuxSocket);
   const sessions = new Sessions(
     store,
     tmux,

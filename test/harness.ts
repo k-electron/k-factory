@@ -117,6 +117,35 @@ export class TestTmux extends TmuxDriver {
     return Number(out.trim() || 0);
   }
 
+  private startGate: Promise<void> | null = null;
+  /** How many new Sessions wait at their start while starts are held. */
+  startsHeld = 0;
+
+  /** Holds every new Session just before tmux starts it, until the returned call releases them. */
+  holdStarts(): () => void {
+    let release = () => {};
+    this.startGate = new Promise((done) => {
+      release = done;
+    });
+    return () => {
+      this.startGate = null;
+      release();
+    };
+  }
+
+  override async createSession(
+    id: string,
+    folder: string,
+    program: string,
+    args: readonly string[],
+  ): Promise<void> {
+    if (this.startGate) {
+      this.startsHeld++;
+      await this.startGate;
+    }
+    return super.createSession(id, folder, program, args);
+  }
+
   /** Ends the tmux server and every Session on this socket, to clean up. */
   async killServer(): Promise<void> {
     try {
@@ -170,6 +199,7 @@ export async function startHarness(
         sessionPollMs: options.sessionPollMs ?? 200,
         heartbeatMs: options.heartbeatMs,
         updater: options.updates ? updater : undefined,
+        tmux,
       },
     );
   // The stand-in for launchd's update (ticket 390). It does what `k-factory update` does, in
@@ -223,9 +253,9 @@ export async function startHarness(
     }
     rmSync(lock, { recursive: true, force: true });
   };
+  const tmux = new TestTmux(socket);
   let server = await boot();
   let base = `http://127.0.0.1:${server.port}`;
-  const tmux = new TestTmux(socket);
 
   const api: Harness["api"] = async (method, path, body) => {
     const response = await fetch(base + path, {
