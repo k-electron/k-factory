@@ -15,7 +15,7 @@ export function isWorking(session: Session | undefined): boolean {
 }
 
 export const WORKING_WORDS = "Working";
-export const YOUR_TURN_WORDS = "Your turn";
+const YOUR_TURN_WORDS = "Your turn";
 
 /** "Working" or "Your turn" for a running Session that isn't Finished; null for any other. */
 export function turnWords(session: Session | undefined): string | null {

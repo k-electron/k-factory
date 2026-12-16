@@ -16,7 +16,7 @@ export interface Look {
 }
 
 /** What moved since a look, counted. */
-export interface SinceLook {
+interface SinceLook {
   /** Moves that didn't finish their Idea, and those that closed it as not planned. */
   moves: number;
   /** Moves that finished their Idea as planned. */

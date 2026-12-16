@@ -154,7 +154,7 @@ export function takeDrop(
  * Goes to the terminal of the Session a Move opened or carried on, if it did, the Idea's name
  * becoming the Session's title on the way (ticket 189).
  */
-export function landIn(sessionId: string | null, ideaId: string): void {
+function landIn(sessionId: string | null, ideaId: string): void {
   if (sessionId) openWithPromptTyped(sessionId, ideaId);
 }
 

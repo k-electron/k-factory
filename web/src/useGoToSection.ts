@@ -15,7 +15,7 @@ import { goToBy } from "./pageSections";
 /** The id a page address's fragment names, `#3.10` naming `3.10`. */
 const placeIn = (hash: string): string => decodeURIComponent(hash.replace(/^#/, ""));
 
-export interface PageParts {
+interface PageParts {
   /** What scrolls. */
   scroller: RefObject<HTMLElement | null>;
   /** The bar that stays at its top. */

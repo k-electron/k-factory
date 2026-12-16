@@ -131,7 +131,7 @@ export function NewWorkspaceDialog({
  * Create's words name the Workspace it makes, where it is pressed (ticket 261): the Name typed,
  * else the folder's name. Before a folder is picked, it says what it makes.
  */
-export function createWords(folder: string | undefined, name: string): string {
+function createWords(folder: string | undefined, name: string): string {
   if (folder === undefined) return "Create Workspace";
   return `Create “${name.trim() || folderName(folder)}”`;
 }

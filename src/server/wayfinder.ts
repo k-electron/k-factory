@@ -24,7 +24,7 @@ export function decisionLabel(flowName: string): Label | undefined {
 }
 
 /** What a sub-issue is to its parent Idea, by its labels. */
-export type SubIssueKind = { child: true; flow: string | null } | { child: false };
+type SubIssueKind = { child: true; flow: string | null } | { child: false };
 
 export function subIssueKind(labels: readonly string[], ideaLabel: string): SubIssueKind {
   for (const label of labels) {

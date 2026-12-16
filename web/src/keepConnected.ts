@@ -39,16 +39,16 @@ const OPEN = 1;
 const FIRST_RETRY_MS = 500;
 const LONGEST_RETRY_MS = 5000;
 /** How often a visible page asks a quiet server whether the socket is alive: the Host's beat. */
-export const BEAT_MS = 5000;
+const BEAT_MS = 5000;
 /** How long a socket has to answer a ping or an Owner's key before it counts as dead. */
-export const ANSWER_MS = 3000;
+const ANSWER_MS = 3000;
 
 /** How long to wait before retry number `attempt`, counted from 0: doubling, at most 5 s. */
 export function retryDelay(attempt: number): number {
   return Math.min(FIRST_RETRY_MS * 2 ** attempt, LONGEST_RETRY_MS);
 }
 
-export interface KeepConnectedOptions {
+interface KeepConnectedOptions {
   /** Opens a socket to the Session at the terminal's size now; called again for each retry. */
   open(): ReconnectingSocket;
   /** Subscribes `retry` to what says the network may be back; returns how to unsubscribe. */

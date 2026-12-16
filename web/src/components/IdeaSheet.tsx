@@ -43,11 +43,11 @@ import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import { useAction, useFailureAt } from "../action";
 import { timeWords } from "../ago";
 import { type AppState, api, type Idea, type Workspace } from "../api";
+import { canCarryOn } from "../carryOn";
 import { stillOpenWords } from "../children";
 import { stagger, useFirstDraw } from "../decoration";
 import { useDeviceValue } from "../deviceStorage";
 import {
-  canCarryOn,
   carriedOnAfterLimitWords,
   endingWords,
   NOT_FOUND_WORDS,
@@ -65,7 +65,7 @@ import {
 } from "../move";
 import { openSessionUnfolded } from "../openSessionFold";
 import { ideaFlow, ideaWhere, isQueued, moveLabel, placeLabel } from "../place";
-import { navigate, routePath } from "../route";
+import { isModifiedClick, navigate, routePath } from "../route";
 import { openWithPromptTyped } from "../sessionView";
 import { sessionLeads } from "../turn";
 import {
@@ -225,8 +225,7 @@ function IdeaHeader({
               ideaId: parent.id,
             })}
             onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-                return;
+              if (isModifiedClick(event)) return;
               event.preventDefault();
               onOpenIdea(parent.id);
             }}

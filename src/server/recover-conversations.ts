@@ -15,7 +15,7 @@ import { readTranscriptPage } from "./transcript.ts";
  */
 
 /** About two lines of a phone's row. */
-export const EXCERPT_LENGTH = 200;
+const EXCERPT_LENGTH = 200;
 
 /** Whether a reported transcript file is still on disk; unknown when none was reported. */
 export function transcriptState(path: string): RecoveredConversation["transcript"] {

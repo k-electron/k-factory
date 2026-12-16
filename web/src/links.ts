@@ -1,7 +1,7 @@
 import type { IBufferCellPosition, ILink, ILinkProvider, Terminal } from "@xterm/xterm";
 
 /** A web address found in a line of text, with the columns it spans (end exclusive). */
-export interface FoundAddress {
+interface FoundAddress {
   address: string;
   start: number;
   end: number;
@@ -104,7 +104,7 @@ export function opensOnClick(event: MouseEvent): boolean {
 }
 
 /** The buffer cell under a point on the screen, 1-based as xterm.js counts them. */
-export function cellAt(
+function cellAt(
   terminal: Terminal,
   point: { clientX: number; clientY: number },
 ): IBufferCellPosition | undefined {
@@ -131,7 +131,7 @@ let warned = false;
  * and ours for plain text. xterm.js asks them only under a mouse, so a tap asks them
  * directly, through internals k-bench reads the same way.
  */
-export function linkAt(terminal: Terminal, cell: IBufferCellPosition): ILink | undefined {
+function linkAt(terminal: Terminal, cell: IBufferCellPosition): ILink | undefined {
   const providers = (terminal as unknown as LinkInternals)._core?._linkProviderService
     ?.linkProviders;
   if (!Array.isArray(providers)) {

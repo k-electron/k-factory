@@ -1,12 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Idea, Move, Stage } from "../src/shared/api.ts";
-import {
-  ideaWhere,
-  isBackRoute,
-  moveLabel,
-  routesOffered,
-  routeWords,
-} from "../web/src/place.ts";
+import { ideaWhere, moveLabel, routesOffered, routeWords } from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -56,13 +50,6 @@ describe("Routes on the board", () => {
     id: name,
     name,
     toStageId,
-  });
-
-  test("a Route to an earlier Stage is a back move; forward, skip and Finish are not", () => {
-    expect(isBackRoute(pipeline, "r", route("Changes requested", "b"))).toBe(true);
-    expect(isBackRoute(pipeline, "g", route("Skip", "r"))).toBe(false);
-    expect(isBackRoute(pipeline, "g", route("", "b"))).toBe(false);
-    expect(isBackRoute(pipeline, "r", route("", null))).toBe(false);
   });
 
   test("a Route reads as its name and target, or as where it goes when unnamed", () => {

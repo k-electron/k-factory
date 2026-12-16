@@ -5,7 +5,7 @@ import type { FolderListing, Workspace } from "../../src/shared/api.ts";
 export type WorkspaceFolder = Pick<Workspace, "name" | "folder">;
 
 /** One step of the path from Home down to the folder shown. */
-export interface Crumb {
+interface Crumb {
   name: string;
   path: string;
 }

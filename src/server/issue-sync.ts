@@ -38,7 +38,7 @@ import { decisionLabel } from "./wayfinder.ts";
 import { TRIAGE_LABELS } from "./workspace-setup.ts";
 
 /** A change to an Idea's text, as its Issue's title and body. */
-export interface IssueText {
+interface IssueText {
   title?: string;
   body?: string;
 }

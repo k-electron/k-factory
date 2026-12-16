@@ -12,14 +12,14 @@ import type { HeldSession } from "./tmux.ts";
 import { reportedTranscript } from "./transcript.ts";
 
 /** Starts watching the file at `path`, calling `onChange` on each change; returns a stop. */
-export type WatchFile = (path: string, onChange: () => void) => () => void;
+type WatchFile = (path: string, onChange: () => void) => () => void;
 
 /**
  * Watches the file's folder rather than the file, so a file Claude Code hasn't written yet,
  * or writes afresh, is still seen. Throws if the folder isn't there yet; a later poll tries
  * again.
  */
-export const watchFolderOf: WatchFile = (path, onChange) => {
+const watchFolderOf: WatchFile = (path, onChange) => {
   const name = basename(path);
   const watcher = watch(dirname(path), { persistent: false }, (_event, changed) => {
     if (changed === null || changed.toString() === name) onChange();

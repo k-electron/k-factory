@@ -5,10 +5,10 @@ import type { TranscriptPage } from "../../src/shared/transcript.ts";
 import { api } from "./api";
 
 /** What the row's reply slot says: the reply, that there is none yet, or why it can't be read. */
-export type LatestReply =
+type LatestReply =
   { kind: "loading" } | { kind: "reply"; text: string } | { kind: "words"; text: string };
 
-export const NO_REPLY_YET = "No reply yet.";
+const NO_REPLY_YET = "No reply yet.";
 
 const UNREADABLE: LatestReply = {
   kind: "words",
@@ -16,7 +16,7 @@ const UNREADABLE: LatestReply = {
 };
 
 /** The last reply on a Transcript page, newest turn first, or why there is none. */
-export function latestReplyOf(page: TranscriptPage): LatestReply {
+function latestReplyOf(page: TranscriptPage): LatestReply {
   if (page.status === "restart")
     return { kind: "words", text: "Carry on this Session to read its conversation." };
   if (page.status !== "ok") return UNREADABLE;
