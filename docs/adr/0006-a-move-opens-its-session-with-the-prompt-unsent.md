@@ -1,5 +1,7 @@
 # 6. A Move opens its Session, with the Prompt typed in and unsent
 
+Amended by ticket 744: the launcher no longer unsets the `K_FACTORY_*` settings. The Host starts its tmux server without them, so no pane ever had them to unset.
+
 A Move to a Fresh Stage opens a new Session and a Move to a Continue Stage carries on the Idea's conversation; either way, and whenever the owner opens a Session by hand, the Stage's Prompt is pasted into Claude Code once it reports it is ready, and never sent. The owner asked for Sessions opened "due to a state transition that warranted a fresh session", with a Prompt he can "fire off, or edit if i want before firing off".
 
 ## Considered Options

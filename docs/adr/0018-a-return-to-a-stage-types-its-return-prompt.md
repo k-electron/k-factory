@@ -2,6 +2,8 @@
 
 Amends ADR 0006: a Continue open types the Stage's Prompt, or its Return Prompt on a return.
 
+Amended by ticket 744: no upgrade runs before migration 14 any more, since a database older than schema 15 is refused, and a new install writes Grill's Return Prompt with the default Stages.
+
 Since #99, Continue carries an Idea's grilling Session across a detour. When a Prototype answers, the Idea goes back to Grill in the same conversation. But Grill typed its opening Prompt again, and that Prompt has no `{{issue}}`, so nothing pointed the grilling at the verdict `/prototype` had written to the Issue. Matt Pocock's `/ask-matt` bridges the prototype detour with `/handoff` "in both directions" and has you "reference it from the original idea thread". (#101)
 
 ## Decision
