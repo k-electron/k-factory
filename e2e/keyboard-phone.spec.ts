@@ -33,6 +33,8 @@ async function keyboardUp(page: Page): Promise<{ height: number; top: number }> 
 }
 
 const typingKeys = (page: Page) => page.getByRole("group", { name: "Typing keys" });
+/** xterm.js's hidden textarea: while it has focus, the on-screen keyboard stays up. */
+const terminalInput = (page: Page) => page.locator(".xterm-helper-textarea");
 
 test("with the keyboard up the page fits what is visible, with the typing keys above the keyboard", async ({
   page,
@@ -97,12 +99,39 @@ test("a typing key keeps the terminal focused, so the keyboard stays up", async 
 }) => {
   await keyboardUp(page);
   await typingKeys(page).getByRole("button", { name: "Escape" }).click();
-  expect(
-    await page.evaluate<boolean>(
-      `document.activeElement?.classList.contains("xterm-helper-textarea") ?? false`,
-    ),
-  ).toBe(true);
+  await expect(terminalInput(page)).toBeFocused();
   await expect(typingKeys(page)).toBeVisible();
+});
+
+test("Close keyboard puts the keyboard away: the terminal lets go of focus and the extra keys come back (ticket 731)", async ({
+  page,
+}) => {
+  await keyboardUp(page);
+  // Typed but not sent: anything the key sent would land in the same line.
+  await page.keyboard.type("one");
+  // The last key of the row, after the ones the Owner already knows.
+  await expect(typingKeys(page).getByRole("button").last()).toHaveAccessibleName(
+    "Close keyboard",
+  );
+  const close = typingKeys(page).getByRole("button", { name: "Close keyboard" });
+  // The press itself takes no focus, as no key's does: a phone's browser moves focus on pointer
+  // down unless the page cancels it, which emulation here doesn't show (ticket 731).
+  expect(
+    await close.evaluate((key) => {
+      const press = new PointerEvent("pointerdown", { bubbles: true, cancelable: true });
+      key.dispatchEvent(press);
+      return press.defaultPrevented;
+    }),
+  ).toBe(true);
+  await close.click();
+
+  await expect(terminalInput(page)).not.toBeFocused();
+  await expect(typingKeys(page)).toHaveCount(0);
+  const extraKeys = page.getByRole("group", { name: "Extra keys" });
+  await expect(extraKeys).toBeVisible();
+  // It sent the Session nothing: Enter sends the line exactly as typed.
+  await extraKeys.getByRole("button", { name: "Enter" }).click();
+  await eventually(async () => expect(h.launches()[0]?.input).toMatch(/(^|\n)one\n$/));
 });
 
 test("New line starts a new line in Claude Code's input without sending", async ({
