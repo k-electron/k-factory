@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { chromiumOnly, THROUGH_CDP } from "./engines.ts";
+import { turnSawHold } from "./held.ts";
 import { longestBlockDuring } from "./motion.ts";
 
 /**
@@ -34,8 +35,14 @@ async function stallMidFrame(
 ): Promise<{ seen: () => Promise<boolean>; stopped: number[] }> {
   // Found first, so the task's own work before the first hold stays small.
   const pids = await renderers(browser);
+  await page.addScriptTag({
+    content: `window.__turnSawHold = ${turnSawHold.toString()};`,
+  });
   await page.evaluate(() => {
-    const w = window as unknown as { __held?: boolean };
+    const w = window as unknown as {
+      __held?: boolean;
+      __turnSawHold: (clock: () => number, end: number) => boolean;
+    };
     w.__held = false;
     // The task spins in 20 ms turns, each its own task, so however late the runner is to the
     // first hold, the work in any one frame stays small (issue 537). A message starts the next
@@ -43,18 +50,13 @@ async function stallMidFrame(
     // Until it sees a hold, however late the runner is to it (issue 568), within ten seconds.
     const deadline = performance.now() + 10_000;
     const next = new MessageChannel();
+    const clock = () => performance.now();
     const turn = () => {
-      const end = Math.min(performance.now() + 20, deadline);
-      let last = performance.now();
-      while (performance.now() < end) {
-        const now = performance.now();
-        if (now - last > 100) {
-          w.__held = true;
-          return;
-        }
-        last = now;
+      if (w.__turnSawHold(clock, Math.min(clock() + 20, deadline))) {
+        w.__held = true;
+        return;
       }
-      if (performance.now() < deadline) next.port2.postMessage(null);
+      if (clock() < deadline) next.port2.postMessage(null);
     };
     next.port1.onmessage = turn;
     setTimeout(turn, 0);
