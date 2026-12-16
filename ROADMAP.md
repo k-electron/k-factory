@@ -15,40 +15,39 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type   | Phase | Title                                                                                            |
 | ---: | ----- | ------ | ----- | ------------------------------------------------------------------------------------------------ |
-|    1 | #744  | ticket | now   | Drop the upgrade paths and shims for states that no install has                                  |
-|    2 | #745  | ticket | now   | Split store.ts by concept: migrations in their own module, Issue diffs with the sync             |
-|    3 | #746  | ticket | now   | Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error               |
-|    4 | #747  | ticket | now   | Tmux and transcripts: drop test-only surface and the one-caller pager                            |
-|    5 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
-|    6 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
-|    7 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
-|    8 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
-|    9 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
-|   10 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
-|   11 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
-|   12 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
-|   13 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
-|   14 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
-|   15 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
-|   16 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
+|    1 | #745  | ticket | now   | Split store.ts by concept: migrations in their own module, Issue diffs with the sync             |
+|    2 | #746  | ticket | now   | Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error               |
+|    3 | #747  | ticket | now   | Tmux and transcripts: drop test-only surface and the one-caller pager                            |
+|    4 | #748  | ticket | now   | GitHub reads: one conditional-request cache instead of two                                       |
+|    5 | #749  | ticket | now   | Idea sheet: draw Move to once, and let each section own its rise                                 |
+|    6 | #750  | ticket | now   | Split the Idea sheet into files by concept                                                       |
+|    7 | #751  | ticket | now   | Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper |
+|    8 | #752  | ticket | now   | e2e: share opening an Idea's sheet and seeding a Workspace with an Idea                          |
+|    9 | #753  | ticket | now   | Keep the roadmap order in one file                                                               |
+|   10 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                             |
+|   11 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view       |
+|   12 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session   |
+|   13 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                              |
+|   14 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                             |
+|   15 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)               |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|   17 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   18 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   19 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|   16 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|   17 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|   18 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   20 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|   21 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|   19 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   20 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   22 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   21 | #10   | grill | parked | Per-Workspace Stages and prompts |

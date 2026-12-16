@@ -4,33 +4,32 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
-#744  001  ticket  now  Drop the upgrade paths and shims for states that no install has
-#745  002  ticket  now  Split store.ts by concept: migrations in their own module, Issue diffs with the sync
-#746  003  ticket  now  Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error
-#747  004  ticket  now  Tmux and transcripts: drop test-only surface and the one-caller pager
-#748  005  ticket  now  GitHub reads: one conditional-request cache instead of two
-#749  006  ticket  now  Idea sheet: draw Move to once, and let each section own its rise
-#750  007  ticket  now  Split the Idea sheet into files by concept
-#751  008  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
-#752  009  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
-#753  010  ticket  now  Keep the roadmap order in one file
-#754  011  ticket  now  Cut the blast-radius test plan to the rules that pay
+#745  001  ticket  now  Split store.ts by concept: migrations in their own module, Issue diffs with the sync
+#746  002  ticket  now  Sessions: one Workspace-folder guard, one Launch-options helper, one refusal error
+#747  003  ticket  now  Tmux and transcripts: drop test-only surface and the one-caller pager
+#748  004  ticket  now  GitHub reads: one conditional-request cache instead of two
+#749  005  ticket  now  Idea sheet: draw Move to once, and let each section own its rise
+#750  006  ticket  now  Split the Idea sheet into files by concept
+#751  007  ticket  now  Web: one copy each of the glide switch, the read-in-effect guard and the view-transition wrapper
+#752  008  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
+#753  009  ticket  now  Keep the roadmap order in one file
+#754  010  ticket  now  Cut the blast-radius test plan to the rules that pay
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#560  012  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#590  013  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#620  014  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  015  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#733  016  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
+#560  011  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#590  012  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#620  013  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
+#512  014  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#733  015  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  017  chore  next  Check the first install on the Mac mini
-#1  018  prd  next  PRD: k-factory, the software factory interface
-#649  019  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  016  chore  next  Check the first install on the Mac mini
+#1  017  prd  next  PRD: k-factory, the software factory interface
+#649  018  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  020  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  021  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
+#623  019  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#739  020  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  022  grill  parked  Per-Workspace Stages and prompts
+#10  021  grill  parked  Per-Workspace Stages and prompts

@@ -594,12 +594,9 @@ describe("Sessions", () => {
     ]);
   });
 
-  test("the open request carries only the Session policy", async () => {
+  test("the open request needs a Session policy", async () => {
     const { idea: created } = await ideaAt("Grill");
     await launched(1); // the Move's
-    const launch = { model: "opus", effort: "high", advisor: "off" };
-    expect((await open(created.id, { ...FRESH, prompt: "hi" })).status).toBe(400);
-    expect((await open(created.id, { ...FRESH, launch })).status).toBe(400);
     expect((await open(created.id, {})).status).toBe(400);
     const oldField = await open(created.id, { mode: "fresh" });
     expect(oldField.status).toBe(400);

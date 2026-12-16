@@ -1,6 +1,7 @@
 /**
- * The first install's database, with data like the Owner's, upgraded to today's schema by the
- * Store (ticket 333, spec #328): an Update runs this whole path for an install that old.
+ * A database at the oldest schema this version upgrades, with data like the Owner's, upgraded to
+ * today's schema by the Store (ticket 333, spec #328; ticket 744): an Update runs this whole path
+ * for an install that old.
  */
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +17,7 @@ beforeEach(() => {
   fresh = mkdtempSync(join(tmpdir(), "kf-fresh-"));
   const db = new DatabaseSync(join(dir, "k-factory.db"));
   db.exec(
-    readFileSync(join(import.meta.dirname, "fixtures", "install-schema-1.sql"), "utf8"),
+    readFileSync(join(import.meta.dirname, "fixtures", "install-schema-15.sql"), "utf8"),
   );
   db.close();
 });
@@ -36,7 +37,7 @@ function pragma(folder: string, name: string): unknown[] {
 const OPUS = { model: "opus", effort: "high", advisor: "off" };
 const BUILDER = { model: "sonnet", effort: "high", advisor: "opus" };
 
-test("the first install's Workspaces, Ideas, Sessions and Overrides come through every migration (ticket 333)", () => {
+test("an install's Workspaces, Ideas, Sessions and Overrides come through every migration since the oldest it upgrades (ticket 333)", () => {
   const store = new Store(dir);
   const stageName = (id: string | null) =>
     id === null ? null : (store.stages().find((s) => s.id === id)?.name ?? "removed");
@@ -158,7 +159,7 @@ test("the first install's Workspaces, Ideas, Sessions and Overrides come through
   store.close();
 });
 
-test("the Owner's edited Prompt is kept while the Prompts left as shipped move to today's (ticket 333)", () => {
+test("the Owner's edited Prompt and the Prompts left as shipped come through as they were (ticket 333)", () => {
   const store = new Store(dir);
   const prompt = (name: string) => store.stages().find((s) => s.name === name)?.prompt;
   expect(prompt("Grill")).toBe(
@@ -177,7 +178,7 @@ test("the Owner's edited Prompt is kept while the Prompts left as shipped move t
   store.close();
 });
 
-test("the upgraded database is whole, at today's schema, with a Snapshot of the first one (ticket 333)", () => {
+test("the upgraded database is whole, at today's schema, with a Snapshot of the one before (ticket 333)", () => {
   new Store(dir).close();
   new Store(fresh).close();
 
@@ -185,6 +186,6 @@ test("the upgraded database is whole, at today's schema, with a Snapshot of the 
   expect(pragma(dir, "foreign_key_check")).toEqual([]);
   expect(pragma(dir, "user_version")).toEqual(pragma(fresh, "user_version"));
   expect(readdirSync(join(dir, "backups"))).toEqual([
-    expect.stringMatching(/^before-schema-1-.+\.db$/),
+    expect.stringMatching(/^before-schema-15-.+\.db$/),
   ]);
 });
