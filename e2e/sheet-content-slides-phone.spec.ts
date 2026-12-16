@@ -4,7 +4,12 @@ import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { longestBlockDuring } from "./motion.ts";
 import { untilSheetRests } from "./sheet.ts";
-import { oneTransition, recordViewTransitions, type Seen } from "./view-transitions.ts";
+import {
+  oneTransition,
+  recordViewTransitions,
+  type Seen,
+  transitions,
+} from "./view-transitions.ts";
 
 /**
  * Ticket 468 (design language 1.6 rule 5, ADR 0033, Storyboards 8 and 12): when an Idea's sheet
@@ -117,6 +122,27 @@ test("opening a child from its parent's sheet slides the content forward while t
   });
   expectSlide(back, "back");
   expect(await popup(page).boundingBox()).toEqual(edge);
+});
+
+test("Back taken while the forward slide still runs slides the whole content back, its Close held still (issue 640)", async ({
+  page,
+}) => {
+  const ws = await parentWithChild();
+  const sheet = await openSheet(page, ws, "Search");
+  const before = (await transitions(page)).length;
+
+  await sheet.getByRole("button", { name: /^Which index\?/ }).click();
+  await expect(sheet.getByRole("heading", { name: "Which index?" })).toBeVisible();
+  // At once, as WebKit can still be ending the forward slide when Back starts: the forward
+  // slide's end must not take the names off what the Back slide captures.
+  await page.goBack();
+  await expect(sheet.getByRole("heading", { name: "Search" })).toBeVisible();
+
+  await expect.poll(async () => (await transitions(page)).length).toBe(before + 2);
+  const back = (await transitions(page))[before + 1] as Seen;
+  expect(back.sheetMove).toBe("back");
+  expect(back.old).toEqual(expect.arrayContaining(["sheet-pane", "sheet-close"]));
+  expect(back.new).toEqual(expect.arrayContaining(["sheet-pane", "sheet-close"]));
 });
 
 test("the child's sections slide in with its content, rather than rising again", async ({
