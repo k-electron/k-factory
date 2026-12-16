@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openIdeaSheet, seedIdea, untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 191 (design language 1.6, Storyboards 9, 12, 15 and 16): a phone's sheet stays whole.
@@ -31,18 +31,9 @@ async function openIdea(
   title = "Dark mode",
   { hadSession = false } = {},
 ): Promise<Locator> {
-  const idea = (
-    await h.api<{ id: string }>("POST", `/api/workspaces/${workspaceId}/ideas`, { title })
-  ).body.id;
-  if (hadSession) {
-    // Recover shows once the Idea has had a Session (ticket 257).
-    const grill = (await h.state()).stages.find((s) => s.name === "Grill");
-    await h.api("POST", `/api/ideas/${idea}/moves`, { to: grill?.id });
-  }
-  await page.goto(`${h.base}/w/${workspaceId}`);
-  await page.getByRole("button", { name: title, exact: true }).click();
-  await untilSheetRests(page);
-  return page.getByRole("dialog");
+  // Recover shows once the Idea has had a Session (ticket 257).
+  await seedIdea(h, { title, workspaceId, at: hadSession ? "Grill" : undefined });
+  return openIdeaSheet(page, h, workspaceId, title);
 }
 
 /** The sheet's height and whether its title shows, on every frame until it has gone. */

@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { longestBlockDuring, shiftDuring } from "./motion.ts";
+import { seedIdea, seedWorkspace } from "./sheet.ts";
 import {
   oneTransition,
   recordViewTransitions,
@@ -45,25 +46,11 @@ async function openHome(page: Page, ws: { name: string }) {
   await page.waitForTimeout(400);
 }
 
-/** A Workspace with "Dark mode" in its Idea queue. */
-async function workspaceWithIdea() {
-  const ws = await h.api<{ id: string; name: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  const idea = await h.api<{ id: string }>(
-    "POST",
-    `/api/workspaces/${ws.body.id}/ideas`,
-    {
-      title: "Dark mode",
-    },
-  );
-  return { ws: ws.body, ideaId: idea.body.id };
-}
-
 test("Home to a Workspace and Back, then Settings to Design and Back: one transition each, the TopBar shared and staying put", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   const home = page.getByRole("heading", { name: "k-factory" });
 
@@ -147,7 +134,8 @@ test("a tap that changes page while the first load still fades away runs its tra
 test("a Back taken while a page change is still starting lands where the address says", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   // Forward and straight back, before the first change has drawn its first frame.
   await page.evaluate(() => {
@@ -162,7 +150,8 @@ test("a Back taken while a page change is still starting lands where the address
 test("opening and closing an Idea's sheet is not a page change, so it runs no transition", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await page.goto(`${h.base}/w/${ws.id}`);
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });
   await expect(chip).toBeVisible();
@@ -179,7 +168,8 @@ test("opening and closing an Idea's sheet is not a page change, so it runs no tr
 test("where the browser animated a swipe back itself, the page changes without another", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   const loaded = (await transitions(page)).length;
   // What a swipe back leaves the page: the entry changed and a popstate that says the browser
@@ -196,7 +186,8 @@ test("where the browser animated a swipe back itself, the page changes without a
 test("a Move that opens a Session is one transition: the Idea's name becomes the Session's title, and nothing shifts", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await page.goto(`${h.base}/w/${ws.id}`);
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const start = page.getByRole("dialog").getByRole("button", { name: "Start Grill" });
@@ -228,7 +219,8 @@ test("a Move that opens a Session is one transition: the Idea's name becomes the
 });
 
 test("a page change keeps the main thread free", async ({ page }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   const blocked = await longestBlockDuring(page, async () => {
     await page.getByRole("button", { name: ws.name }).click();
@@ -243,7 +235,8 @@ test("a page change keeps the main thread free", async ({ page }) => {
 test("the first load shows the TopBar at once, then the content fading in at open, with no layout shift", async ({
   page,
 }) => {
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await page.addInitScript(() => {
     const w = window as unknown as { __shift: number };
     w.__shift = 0;
@@ -346,7 +339,8 @@ test("the incoming page's content rises 8 px into place on the reveal curve, and
 }) => {
   // Ticket 249 (design language 1.6 rule 5, the `reveal` token): as a page crosses over, its
   // content rises into place, Stripe's way, while the TopBar stays put.
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   const incoming = (seen: Seen) =>
     seen.animations?.find((each) => each.pseudo === "::view-transition-new(root)");
@@ -373,7 +367,8 @@ test("the incoming page's content rises 8 px into place on the reveal curve, and
 
 test("with reduced motion, a page change fades in place", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const { ws } = await workspaceWithIdea();
+  const ws = await seedWorkspace(h);
+  await seedIdea(h, { workspaceId: ws.id });
   await openHome(page, ws);
   const seen = await oneTransition(page, async () => {
     await page.getByRole("button", { name: ws.name }).click();
