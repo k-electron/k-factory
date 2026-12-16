@@ -47,8 +47,27 @@ export function useComputed<T extends HTMLElement>(
   return [ref, value];
 }
 
-/** How the Design page goes to one of its places by its id, without adding to history. */
-export const GoToSection = createContext<(id: string) => void>(() => {});
+/**
+ * Takes the Design page to a place by its id, if it is drawn: the browser scrolls there itself,
+ * smoothly or at once, to where the page's `scroll-padding-top` puts it, under the sticky bar.
+ * Reading and the keyboard carry on from the place's own link, as a link within a page does.
+ */
+export function landAt(id: string, behavior: ScrollBehavior = "auto") {
+  const place = document.getElementById(id);
+  place?.querySelector<HTMLElement>(`a[href="#${id}"]`)?.focus({ preventScroll: true });
+  place?.scrollIntoView({ block: "start", behavior });
+}
+
+/**
+ * Goes to a place on the Design page by its id (ticket 266, issue 759), smoothly, and at once
+ * under reduced motion (the page's `scroll-smooth`). The address is replaced rather than added
+ * to history, so Back and Up still leave the page in one step (3.1); a place not drawn yet is
+ * landed at as the page draws it (issue 407).
+ */
+export function goToSection(id: string) {
+  window.history.replaceState(window.history.state, "", `#${encodeURI(id)}`);
+  landAt(id);
+}
 
 /**
  * A link to a place on the Design page by its id (ticket 266). A plain tap goes there as the
@@ -58,7 +77,6 @@ export function SectionLink({
   to,
   ...props
 }: Omit<ComponentProps<"a">, "href"> & { to: string }) {
-  const goTo = useContext(GoToSection);
   return (
     <a
       {...props}
@@ -68,7 +86,7 @@ export function SectionLink({
         if (event.defaultPrevented || event.button !== 0) return;
         if (isModifiedClick(event)) return;
         event.preventDefault();
-        goTo(to);
+        goToSection(to);
       }}
     />
   );

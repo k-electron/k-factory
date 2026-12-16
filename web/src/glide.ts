@@ -182,19 +182,23 @@ function fadeOut(root: HTMLElement, seen: Seen) {
 /**
  * Glides what moved in `root` between one render and the next. Call it in the render of the
  * component that owns `root`: it notes where everything is drawn before React changes the page,
- * then slides each moved element from there once it has.
+ * then slides each moved element from there once it has. With `off`, nothing glides in that
+ * render, as while sections rise in on a first draw, whose rise a glide would take for a move.
  */
-export function useGlide(root: RefObject<HTMLElement | null>): void {
+export function useGlide(
+  root: RefObject<HTMLElement | null>,
+  { off = false }: { off?: boolean } = {},
+): void {
   const before = useRef<Map<string, Seen>>(undefined);
   // Read during render, before the commit changes the page: where each element is drawn now,
   // part way through a glide included.
-  if (root.current) before.current = look(root.current);
+  if (!off && root.current) before.current = look(root.current);
 
   useLayoutEffect(() => {
     const board = root.current;
     const was = before.current;
     before.current = undefined;
-    if (!board || !was) return;
+    if (off || !board || !was) return;
     const now = look(board);
     const held = ghosts(board);
     const reduce = reducedMotion();

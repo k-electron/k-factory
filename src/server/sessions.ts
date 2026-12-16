@@ -366,7 +366,7 @@ export class Sessions {
     };
 
     if (carryingOn) {
-      const state = (await this.tmux.sessionStates()).get(last.id);
+      const state = (await this.tmux.held()).get(last.id)?.state;
       if (state === "running") {
         if (compaction) this.compact(last.id, compaction);
         if (prompt !== "") this.type(last.id, prompt);
@@ -464,7 +464,8 @@ export class Sessions {
    */
   private async ready(id: string): Promise<void> {
     const watch = setInterval(async () => {
-      if (!(await this.tmux.isRunning(id))) await this.tmux.release(id);
+      if ((await this.tmux.held()).get(id)?.state !== "running")
+        await this.tmux.release(id);
     }, 1000);
     this.watches.add(watch);
     try {
@@ -524,7 +525,7 @@ export class Sessions {
     try {
       if (owed.compaction) {
         if ((await this.compactNow(owed, owed.compaction)) === "closed") return;
-      } else if (await this.tmux.isRunning(sessionId))
+      } else if ((await this.tmux.held()).get(sessionId)?.state === "running")
         await this.tmux.typePrompt(sessionId, text);
     } catch {
       // The Session ended; there is nothing to type into.

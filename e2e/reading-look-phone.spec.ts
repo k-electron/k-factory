@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { computedColour } from "./colour.ts";
 import { shiftDuring } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
  * Ticket 237: the Reading view reads like a conversation in a messaging app, in Primer's
@@ -34,16 +34,10 @@ const reply = (line: string) => `Made-up reply to: ${line}`;
 const bubbleOf = (page: Page, text: string) =>
   item(page, text).first().locator(".owner-message");
 
-/** Sends `line` and waits for the stand-in to answer it in the terminal. */
-async function send(page: Page, sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect(page.locator(".xterm-rows")).toContainText(`got: ${line}`);
-}
-
 /** Opens a Grill Session that has had `lines` sent, in the Reading view, settled. */
 async function readAfter(page: Page, ...lines: string[]): Promise<string> {
   const sessionId = await openGrillSession(h, page);
-  for (const line of lines) await send(page, sessionId, line);
+  for (const line of lines) await sendAndSee(page, h, sessionId, line);
   await view(page, "Reading").click();
   await expect(item(page, reply(lines.at(-1) ?? ""))).toBeInViewport();
   await pause(400);

@@ -9,7 +9,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession, untilBoardRests } from "./session.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { seedIdea, untilSheetRests } from "./sheet.ts";
 
 let h: Harness;
 
@@ -89,20 +89,12 @@ async function undersized(scope: Locator): Promise<string[]> {
 
 const whole = (page: Page) => page.locator("body");
 
-async function workspaceWithIdea(): Promise<string> {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
-  await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Dark mode" });
-  return ws;
-}
-
 test("Home's controls are touch targets", async ({ page }) => {
   await page.goto(h.base);
   await expect(page.getByRole("button", { name: "New Workspace" })).toBeVisible();
   expect(await undersized(whole(page))).toEqual([]);
 
-  await workspaceWithIdea();
+  await seedIdea(h);
   await page.reload();
   await expect(page.getByRole("button", { name: "alpha" })).toBeVisible();
   expect(await undersized(whole(page))).toEqual([]);
@@ -111,7 +103,7 @@ test("Home's controls are touch targets", async ({ page }) => {
 test("the board's controls are touch targets: the add form, the chips and the Flow tabs", async ({
   page,
 }) => {
-  const ws = await workspaceWithIdea();
+  const { workspaceId: ws } = await seedIdea(h);
   await page.goto(`${h.base}/w/${ws}`);
   await expect(
     page.getByRole("button", { name: "Dark mode", exact: true }),
@@ -121,7 +113,7 @@ test("the board's controls are touch targets: the add form, the chips and the Fl
 });
 
 test("Add Idea sits under the Idea queue, in the thumb's reach", async ({ page }) => {
-  const ws = await workspaceWithIdea();
+  const { workspaceId: ws } = await seedIdea(h);
   await h.api("POST", `/api/workspaces/${ws}/ideas`, { title: "Offline cache" });
   await page.goto(`${h.base}/w/${ws}`);
   const chips = [

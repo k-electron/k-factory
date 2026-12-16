@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type DependencyList, useEffect, useState } from "react";
 
 /** Whether the page matches a media query, following it as the window changes. */
 function useMediaQuery(query: string): boolean {
@@ -50,4 +50,31 @@ export function useSpinnerDue(waiting: boolean): boolean {
     return () => clearTimeout(timer);
   }, [waiting]);
   return due;
+}
+
+/**
+ * Reads `load()` whenever `deps` change, and hands its answer to `land` or its failure to `fail`,
+ * unless `deps` have changed or the component has gone since: a late answer never overwrites a
+ * newer one.
+ */
+export function useRead<T>(
+  load: () => Promise<T>,
+  land: (answer: T) => void,
+  fail: (caught: unknown) => void,
+  deps: DependencyList,
+): void {
+  useEffect(
+    () => {
+      let current = true;
+      load().then(
+        (answer) => current && land(answer),
+        (caught: unknown) => current && fail(caught),
+      );
+      return () => {
+        current = false;
+      };
+    },
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the caller's deps say when to read
+    deps,
+  );
 }

@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { renumbered, roadmapFrom } from "../scripts/roadmap-lib.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const labels = () => read("docs/agents/triage-labels.md");
@@ -63,4 +64,53 @@ test("AGENTS.md points to the labels doc and the builders guide, which keeps the
     "## Blocked by",
   ])
     expect(guide).toContain(needed);
+});
+
+/**
+ * The order is edited in one place (issue 753): `ROADMAP.md`'s tables and the order's ranks are
+ * drawn from `docs/roadmap/order.txt` by `pnpm roadmap`, so both files are as it leaves them.
+ */
+test("the order's ranks and ROADMAP.md's tables are as `pnpm roadmap` draws them", () => {
+  const order = read("docs/roadmap/order.txt");
+  expect(renumbered(order), "run pnpm roadmap").toBe(order);
+  expect(roadmapFrom(order, read("ROADMAP.md")), "run pnpm roadmap").toBe(
+    read("ROADMAP.md"),
+  );
+});
+
+test("moving a line in the order moves its item in ROADMAP.md's table, ranked again", () => {
+  const order = [
+    "# --- Now ---",
+    "#7  001  ticket  now  First",
+    "#8  002  flake  now  Second",
+    "#9  003  chore  next  Third",
+  ].join("\n");
+  const moved = renumbered(order.replace(/(#7.*)\n(#8.*)/, "$2\n$1"));
+  expect(moved).toContain("#8  001  flake  now  Second\n#7  002  ticket  now  First");
+  const roadmap = [
+    "## Now",
+    "",
+    "| Rank | x |",
+    "| -: | - |",
+    "",
+    "## Next",
+    "",
+    "| Rank |",
+  ].join("\n");
+  expect(roadmapFrom(moved, roadmap)).toBe(
+    [
+      "## Now",
+      "",
+      "| Rank | Issue | Type   | Phase | Title  |",
+      "| ---: | ----- | ------ | ----- | ------ |",
+      "|    1 | #8    | flake  | now   | Second |",
+      "|    2 | #7    | ticket | now   | First  |",
+      "",
+      "## Next",
+      "",
+      "| Rank | Issue | Type  | Phase | Title |",
+      "| ---: | ----- | ----- | ----- | ----- |",
+      "|    3 | #9    | chore | next  | Third |",
+    ].join("\n"),
+  );
 });

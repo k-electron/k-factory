@@ -60,7 +60,7 @@ function move(ideaId: string, to: string | null) {
 
 /** The ids of the Sessions tmux holds, running or Exited. */
 async function tmuxSessions(): Promise<Set<string>> {
-  return new Set((await h.tmux.sessionStates()).keys());
+  return new Set((await h.tmux.held()).keys());
 }
 
 /** Waits until Claude Code has been launched `count` times, and returns the launches. */

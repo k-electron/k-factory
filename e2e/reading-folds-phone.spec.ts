@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { type Motion, outsideTheRule, recorded, recordMotion } from "./motion.ts";
-import { openGrillSession } from "./session.ts";
+import { openGrillSession, sendAndSee } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -36,22 +36,14 @@ const thinking = (page: Page) => reading(page).getByRole("button", { name: "Thin
 const longLog = (page: Page) =>
   reading(page).getByRole("button", { name: /^Bash cat made-up\.log/ });
 
-/** Sends `line` and waits for the stand-in to answer it in the terminal. */
-async function send(page: Page, sessionId: string, line: string) {
-  await h.send(sessionId, line);
-  await expect(page.locator(".xterm-rows")).toContainText(
-    line.startsWith("/transcript") ? "wrote transcript" : `got: ${line}`,
-  );
-}
-
 /**
  * Opens a Grill Session whose conversation is long and ends in a turn of tool calls, in the
  * Reading view at its end, once the opening's items have risen into place.
  */
 async function openAtToolsTurn(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript many");
-  await send(page, sessionId, "/transcript tools");
+  await sendAndSee(page, h, sessionId, "/transcript many");
+  await sendAndSee(page, h, sessionId, "/transcript tools");
   await view(page, "Reading").click();
   await expect(reading(page).getByText("Checked the made-up project.")).toBeInViewport();
   await settled(page);
@@ -219,9 +211,9 @@ test("scrolled up mid-conversation, opening and closing a fold keeps its line", 
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await send(page, sessionId, "/transcript tools");
+  await sendAndSee(page, h, sessionId, "/transcript tools");
   for (const line of ["one after", "two after", "three after", "four after"])
-    await send(page, sessionId, line);
+    await sendAndSee(page, h, sessionId, line);
   await view(page, "Reading").click();
   await expect(reply(page, "four after")).toBeInViewport();
   await settled(page);

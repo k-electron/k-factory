@@ -35,7 +35,7 @@ export interface Harness {
   /** The Owner's own Claude Code settings folder, as `CLAUDE_CONFIG_DIR` would name it. */
   claudeConfigDir: string;
   server: RunningServer;
-  tmux: TmuxDriver;
+  tmux: TestTmux;
   api<T = unknown>(
     method: string,
     path: string,
@@ -93,6 +93,39 @@ export interface UpdatePlan {
 }
 
 let counter = 0;
+
+/** The tmux driver, with the asks of tmux that only tests make. */
+export class TestTmux extends TmuxDriver {
+  override paneTarget(id: string): string {
+    return super.paneTarget(id);
+  }
+
+  /** Whether tmux still holds the Session, running or Exited. */
+  async hasSession(id: string): Promise<boolean> {
+    return (await this.held()).has(id);
+  }
+
+  /** How many lines Session `id`'s pane is scrolled back into scrollback; 0 at the live screen. */
+  async scrollPosition(id: string): Promise<number> {
+    const out = await this.run([
+      "display-message",
+      "-p",
+      "-t",
+      this.paneTarget(id),
+      "#{scroll_position}",
+    ]);
+    return Number(out.trim() || 0);
+  }
+
+  /** Ends the tmux server and every Session on this socket, to clean up. */
+  async killServer(): Promise<void> {
+    try {
+      await this.run(["kill-server"]);
+    } catch {
+      // No server.
+    }
+  }
+}
 
 export async function startHarness(
   options: {
@@ -192,7 +225,7 @@ export async function startHarness(
   };
   let server = await boot();
   let base = `http://127.0.0.1:${server.port}`;
-  const tmux = new TmuxDriver(socket);
+  const tmux = new TestTmux(socket);
 
   const api: Harness["api"] = async (method, path, body) => {
     const response = await fetch(base + path, {

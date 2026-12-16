@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { addIssue, editIssue } from "../test/fixtures/fake-repo.ts";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 let h: Harness;
 
@@ -15,17 +16,10 @@ test.afterEach(async () => {
   await h.close();
 });
 
-async function workspace() {
-  const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
-    folder: h.project,
-  });
-  return ws.body.id;
-}
-
 test("an Idea added on GitHub appears on the board when the Workspace opens", async ({
   page,
 }) => {
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   addIssue(h.project, { title: "Offline mode" });
   await page.goto(`${h.base}/w/${id}`);
   await expect(
@@ -39,7 +33,7 @@ test("an Idea added on GitHub appears on the board when the Workspace opens", as
 test("a change on GitHub reaches an open board when the page comes back", async ({
   page,
 }) => {
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   const number = addIssue(h.project, { title: "Offline mode" });
   await page.goto(`${h.base}/w/${id}`);
   await expect(
@@ -58,7 +52,7 @@ test("a change on GitHub reaches an open board when the page comes back", async 
 test("an Issue whose stage label names no Stage waits in the queue, flagged", async ({
   page,
 }) => {
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   addIssue(h.project, { title: "Offline mode", labels: ["idea", "stage:polish"] });
   await page.goto(`${h.base}/w/${id}`);
   const chip = page.getByRole("button", { name: "Offline mode", exact: true });
@@ -77,7 +71,7 @@ test("with no GitHub repo the Workspace says its state stays on the Host", async
   page,
 }) => {
   writeFileSync(join(h.project, "no-github"), "");
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   await page.goto(`${h.base}/w/${id}`);
   await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
     "No GitHub repo: this Workspace's state stays on the Host",
@@ -86,7 +80,7 @@ test("with no GitHub repo the Workspace says its state stays on the Host", async
 
 test("a failed read says why on the board", async ({ page }) => {
   writeFileSync(join(h.project, "gh-silent"), "");
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   await page.goto(`${h.base}/w/${id}`);
   await expect(page.getByRole("status", { name: "GitHub" })).toHaveText(
     "Couldn't read GitHub: gh couldn't read the Issues and gave no reason",
@@ -96,7 +90,7 @@ test("a failed read says why on the board", async ({ page }) => {
 test("a stage label and closing on GitHub move the Idea on the phone board", async ({
   page,
 }) => {
-  const id = await workspace();
+  const id = (await seedWorkspace(h)).id;
   const number = addIssue(h.project, { title: "Offline mode" });
   await page.goto(`${h.base}/w/${id}`);
   await expect(

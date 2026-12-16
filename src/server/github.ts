@@ -121,8 +121,6 @@ type LinkedPull = { pull: PullRequest | null } | GhError;
 
 export class GitHub {
   private readonly ghProgram: string;
-  /** The ETag of the last full read's first page, by folder. */
-  private readonly etags = new Map<string, string>();
   /** The last answer to each GET that is read again with its ETag, by folder and path. */
   private readonly answers = new Map<string, { etag: string; body: string }>();
   /** Labels each folder's repo already has, by folder. */
@@ -303,9 +301,11 @@ export class GitHub {
     this.labelled.set(folder, made);
   }
 
-  /** Forgets the last read of `folder`, so the next one reads every page again. */
+  /** Forgets every answer kept for `folder`, so the next read of it reads every page again. */
   forgetRead(folder: string): void {
-    this.etags.delete(folder);
+    for (const key of this.answers.keys()) {
+      if (key.startsWith(`${folder}\n`)) this.answers.delete(key);
+    }
   }
 
   /**
@@ -315,31 +315,18 @@ export class GitHub {
    * costs no rate limit. The ETag is kept only once every page has been read.
    */
   async readIdeaIssues(folder: string): Promise<IdeaIssues> {
-    const issues: GitHubIssue[] = [];
-    let issuesUrl: string | undefined;
-    let etag: string | undefined;
-    for (let page = 1; ; page++) {
-      const known = page === 1 ? this.etags.get(folder) : undefined;
-      const response = await this.api(
-        folder,
-        "read the Issues",
-        `repos/{owner}/{repo}/issues?labels=${IDEA_LABEL.name}&state=all&sort=updated&direction=desc&per_page=${PAGE}&page=${page}`,
-        known ? ["-H", `If-None-Match: ${known}`] : [],
-        [304],
-      );
-      if ("error" in response) {
-        this.etags.delete(folder);
-        return response;
-      }
-      if (response.status === 304) return { unchanged: true };
-      if (page === 1) etag = response.headers.get("etag");
-      const read = JSON.parse(response.body) as RestIssue[];
-      issuesUrl ??= read.map((issue) => issuesPage(issue.html_url)).find(Boolean);
-      issues.push(...read.filter((issue) => !issue.pull_request).map(fromRest));
-      if (read.length < PAGE) break;
+    const path = `repos/{owner}/{repo}/issues?labels=${IDEA_LABEL.name}&state=all&sort=updated&direction=desc`;
+    const read = await this.readAll(folder, "read the Issues", path, {
+      untilUnchanged: true,
+    });
+    if ("error" in read) {
+      // The first page's answer stays only once every page has been read.
+      this.answers.delete(`${folder}\n${pagePath(path, 1)}`);
+      return read;
     }
-    if (etag) this.etags.set(folder, etag);
-    else this.etags.delete(folder);
+    if ("unchanged" in read) return read;
+    const issuesUrl = read.items.map((issue) => issuesPage(issue.html_url)).find(Boolean);
+    const issues = read.items.filter((issue) => !issue.pull_request).map(fromRest);
     return issuesUrl ? { issues, issuesUrl } : { issues };
   }
 
@@ -478,20 +465,32 @@ export class GitHub {
     );
   }
 
-  /** Every page of a list, of issues unless said, each read with the ETag of its last answer. */
+  /**
+   * Every page of a list, of issues unless said, each read with the ETag of its last answer.
+   * With `untilUnchanged`, a first page GitHub answers unchanged ends the read as unchanged.
+   */
   private async readAll<Item = RestIssue>(
     folder: string,
     doing: string,
     path: string,
-  ): Promise<{ items: Item[] } | GhError> {
+  ): Promise<{ items: Item[] } | GhError>;
+  private async readAll<Item = RestIssue>(
+    folder: string,
+    doing: string,
+    path: string,
+    options: { untilUnchanged: true },
+  ): Promise<{ items: Item[] } | { unchanged: true } | GhError>;
+  private async readAll<Item = RestIssue>(
+    folder: string,
+    doing: string,
+    path: string,
+    { untilUnchanged = false } = {},
+  ): Promise<{ items: Item[] } | { unchanged: true } | GhError> {
     const items: Item[] = [];
     for (let page = 1; ; page++) {
-      const read = await this.cachedGet(
-        folder,
-        doing,
-        `${path}?per_page=${PAGE}&page=${page}`,
-      );
+      const read = await this.cachedGet(folder, doing, pagePath(path, page));
       if ("error" in read) return read;
+      if (untilUnchanged && page === 1 && read.unchanged) return { unchanged: true };
       const pageItems = JSON.parse(read.body) as Item[];
       items.push(...pageItems);
       if (pageItems.length < PAGE) return { items };
@@ -503,7 +502,7 @@ export class GitHub {
     folder: string,
     doing: string,
     path: string,
-  ): Promise<{ body: string } | GhError> {
+  ): Promise<{ body: string; unchanged: boolean } | GhError> {
     const key = `${folder}\n${path}`;
     const known = this.answers.get(key);
     const response = await this.api(
@@ -514,11 +513,11 @@ export class GitHub {
       [304],
     );
     if ("error" in response) return response;
-    if (response.status === 304 && known) return { body: known.body };
+    if (response.status === 304 && known) return { body: known.body, unchanged: true };
     const etag = response.headers.get("etag");
     if (etag) this.answers.set(key, { etag, body: response.body });
     else this.answers.delete(key);
-    return { body: response.body };
+    return { body: response.body, unchanged: false };
   }
 
   /**
@@ -684,4 +683,9 @@ function parseIncluded(printed: string): GhResponse | undefined {
       headers.set(line.slice(0, at).trim().toLowerCase(), line.slice(at + 1).trim());
   }
   return { status: Number(status[1]), headers, body };
+}
+
+/** Page `page` of the list at `path`, `PAGE` items to a page. */
+function pagePath(path: string, page: number): string {
+  return `${path}${path.includes("?") ? "&" : "?"}per_page=${PAGE}&page=${page}`;
 }

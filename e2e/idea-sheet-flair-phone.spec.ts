@@ -9,6 +9,7 @@ import {
   recordMotion,
   shiftDuring,
 } from "./motion.ts";
+import { seedWorkspace } from "./sheet.ts";
 
 /**
  * Ticket 243 (spec 238, ADR 0046): the Idea sheet opens in its Flow's colour. Its header carries
@@ -84,9 +85,7 @@ const openedAt = (page: Page) => page.evaluate<number>("window.__openedAt");
 
 /** A Workspace with "Map the moon" on the Wayfinder Flow and "Export" in the Idea queue. */
 async function workspace(page: Page) {
-  const ws = (
-    await h.api<{ id: string }>("POST", "/api/workspaces", { folder: h.project })
-  ).body.id;
+  const ws = (await seedWorkspace(h)).id;
   const wayfinder = (await h.state()).flows.find((flow) => flow.name === "Wayfinder");
   if (!wayfinder) throw new Error("the default Flows are missing Wayfinder");
   const mapTheMoon = (
