@@ -100,6 +100,19 @@ export function AppSheet({
   React.useEffect(() => {
     if (!open) waiting.current();
   }, [open]);
+  // The sheet rests the moment its slide ends, not only once Base UI says the open finished,
+  // which on a busy phone comes later: in that gap WebKit drew the sheet one frame far below
+  // its place (issue 715).
+  React.useEffect(() => {
+    if (!phone || !open) return;
+    const ended = (event: TransitionEvent) => {
+      if (event.target !== popup.current || event.propertyName !== "transform") return;
+      waiting.current();
+      flushSync(() => setRested(true));
+    };
+    document.addEventListener("transitionend", ended, true);
+    return () => document.removeEventListener("transitionend", ended, true);
+  }, [phone, open]);
   // Noted as the sheet opens, and kept while it stays open.
   const [opened, setOpened] = React.useState({ open, withPage: open && pageMoving() });
   if (open !== opened.open) setOpened({ open, withPage: open && pageMoving() });
