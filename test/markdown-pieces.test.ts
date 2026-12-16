@@ -25,7 +25,8 @@ test("a code block inside a list stays in its list", () => {
 
 /** A link by name keeps its address when its definition is in another piece of the text. */
 test("a piece's links by name read their definitions from the whole text", () => {
-  const text = "See [the docs].\n\n```sh\nls\n```\n\n[the docs]: https://docs.example.test/";
+  const text =
+    "See [the docs].\n\n```sh\nls\n```\n\n[the docs]: https://docs.example.test/";
   const [first] = markdownPieces(text);
   expect(renderMarkdown(first?.text ?? "", linkDefinitions(text))).toContain(
     'href="https://docs.example.test/"',
