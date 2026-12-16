@@ -3,7 +3,6 @@
 # Keep it in step with ROADMAP.md (same items, same order).
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
-# --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
 
 # --- Next: the first install on the Mac mini, and the PRD ---
 #2  001  chore  next  Check the first install on the Mac mini
