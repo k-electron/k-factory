@@ -351,9 +351,11 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   expect(outsideTheRule(await recorded(page))).toEqual([]);
 });
 
-test("the sheet keeps its layer and its slide's transform until it has arrived, then rests with neither (issue 540)", async ({
-  page,
-}) => {
+/**
+ * Opens the Idea queue's sheet and checks that it keeps its layer and its slide's transform
+ * until it has arrived, then rests with neither (issue 540).
+ */
+async function slidesThenRests(page: Page) {
   await workspace(page);
   await page.evaluate(() => {
     const w = window as unknown as { __frames: string[]; __framesDone: boolean };
@@ -395,6 +397,32 @@ test("the sheet keeps its layer and its slide's transform until it has arrived, 
   }
   // At rest it carries neither, so WebKit's clip through a transform can't cut its edge.
   expect(frames.at(-1), frames.join("\n")).toBe("still|auto|none");
+}
+
+test("the sheet keeps its layer and its slide's transform until it has arrived, then rests with neither (issue 540)", async ({
+  page,
+}) => {
+  await slidesThenRests(page);
+});
+
+test("the sheet rests only once it has arrived, though the browser lists its slide late (issue 683)", async ({
+  page,
+}) => {
+  // WebKit on a busy phone can list no running slide in the frames just after the sheet appears,
+  // so a check of its animations then finds nothing to wait for. Played here in Chromium: the
+  // sheet's first 100 ms list none.
+  await page.addInitScript(() => {
+    const list = Element.prototype.getAnimations;
+    const born = new WeakMap<Element, number>();
+    Element.prototype.getAnimations = function (options) {
+      if (this.getAttribute("data-slot") === "drawer-popup") {
+        if (!born.has(this)) born.set(this, performance.now());
+        if (performance.now() - (born.get(this) ?? 0) < 100) return [];
+      }
+      return list.call(this, options);
+    };
+  });
+  await slidesThenRests(page);
 });
 
 test("a refresh from the Host while the sheet is open starts no animation", async ({
