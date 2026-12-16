@@ -7,9 +7,11 @@ import type { Page } from "@playwright/test";
  */
 export async function networkSwitch(page: Page) {
   let down = false;
+  let refused = 0;
   const open = new Set<{ close(): Promise<void> }>();
   await page.routeWebSocket(/\/api\/terminal\//, (ws) => {
     if (down) {
+      refused += 1;
       void ws.close();
       return;
     }
@@ -24,6 +26,10 @@ export async function networkSwitch(page: Page) {
     },
     restore() {
       down = false;
+    },
+    /** How many connections were refused while the network was down. */
+    refused() {
+      return refused;
     },
   };
 }

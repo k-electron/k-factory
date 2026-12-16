@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
+import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { type Motion, outsideTheRule, recorded, recordMotion } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
@@ -55,13 +55,38 @@ async function openAtToolsTurn(page: Page): Promise<string> {
   return sessionId;
 }
 
-/** Waits for whatever moves in the Reading view to come to rest. */
+/**
+ * Waits for whatever moves in the Reading view to come to rest: its listed animations run out,
+ * then nothing in it moves for three frames running. WebKit on a busy runner can list a fold's
+ * opening or the view's glide a while after it starts, so the list alone can come up empty
+ * while the view still moves (issue 716).
+ */
 async function settled(page: Page) {
-  await reading(page).evaluate((element) =>
-    Promise.allSettled(
+  await reading(page).evaluate(async (element) => {
+    await Promise.allSettled(
       element.getAnimations({ subtree: true }).map((each) => each.finished),
-    ),
-  );
+    );
+    await new Promise<void>((done) => {
+      let last = "";
+      let still = 0;
+      const look = () => {
+        const content = element.firstElementChild;
+        const now = [
+          element.scrollTop,
+          element.scrollHeight,
+          content ? getComputedStyle(content).transform : "",
+          ...[...element.querySelectorAll("[aria-expanded]")].map((each) =>
+            Math.round(each.getBoundingClientRect().top * 2),
+          ),
+        ].join();
+        still = now === last ? still + 1 : 0;
+        last = now;
+        if (still >= 3) done();
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+  });
 }
 
 /** Where `locator`'s top is drawn, in px from the page's top. */
@@ -79,8 +104,9 @@ async function scrollToEnd(page: Page) {
   await reading(page).evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  // The scroll is reported a frame later.
-  await pause(150);
+  // The scroll is reported in the frame after, and a follow it starts glides: once the view is
+  // still, both are done.
+  await settled(page);
 }
 
 /**
@@ -140,7 +166,7 @@ test("once a fold opened at the end pushes the end out of view, the view holds t
 
   await h.send(sessionId, "a turn below the open fold");
   await expect(reply(page, "a turn below the open fold")).toBeAttached();
-  await pause(400);
+  await settled(page);
 
   await expect(reply(page, "a turn below the open fold")).not.toBeInViewport();
   expect(Math.abs((await topOf(trigger)) - before)).toBeLessThanOrEqual(1);
@@ -198,7 +224,7 @@ test("scrolled up mid-conversation, opening and closing a fold keeps its line", 
   await settled(page);
   const trigger = gitStatus(page);
   await trigger.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  await pause(150);
+  await settled(page);
   const before = await topOf(trigger);
 
   await trigger.click();

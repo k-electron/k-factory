@@ -32,6 +32,20 @@ afterEach(() => {
 /** What each draw of the sample page saw, and how to give it new state as the Host would. */
 const page = { seen: [] as boolean[], refresh: () => {} };
 
+/** What each draw of a page with a rising section saw (issue 713). */
+const rising = { seen: [] as boolean[] };
+
+/** A page whose section rises in on its first draw. */
+function Rising() {
+  const first = useFirstDraw();
+  rising.seen.push(first);
+  // Its stylesheet's rise, which jsdom doesn't load, written on the element.
+  return createElement(
+    "section",
+    first ? { className: "decor-rise", style: { animationName: "decor-rise" } } : {},
+  );
+}
+
 /** A page that draws again whenever its state changes. */
 function Page() {
   const [, setReading] = useState(0);
@@ -61,6 +75,54 @@ describe("an entrance", () => {
     refresh();
     expect(seen.length).toBeGreaterThan(before);
     expect(seen.slice(before)).toEqual(seen.slice(before).map(() => false));
+  });
+
+  it("ends only once an entrance that started late has run out (issue 683)", async () => {
+    // A busy phone can start an entrance well after the first frame: its time hasn't run out
+    // when the page's has, and taking its class away then cuts it short, a jump.
+    let ran = () => {};
+    const late = {
+      animationName: "decor-rise",
+      playState: "running",
+      effect: { getComputedTiming: () => ({ endTime: 500 }) },
+      finished: new Promise<void>((done) => {
+        ran = done;
+      }),
+    };
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 0));
+    Object.defineProperty(document, "getAnimations", {
+      configurable: true,
+      value: () => [late],
+    });
+    try {
+      const { seen } = drawPage();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(seen.at(-1)).toBe(true);
+      await act(async () => {
+        ran();
+        await late.finished;
+      });
+      expect(seen.at(-1)).toBe(false);
+    } finally {
+      Reflect.deleteProperty(document, "getAnimations");
+    }
+  });
+
+  it("ends only once a rising section has run, though the browser lists no entrance (issue 713)", () => {
+    // WebKit under load can list a sheet's rises late, or not yet, when the page's time is up:
+    // the section itself still waits for its rise, and taking its class away then is a jump.
+    const draws = rising.seen;
+    draws.length = 0;
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 0));
+    act(() => root.render(createElement(Rising)));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(draws.at(-1)).toBe(true);
+    const section = host.querySelector("section");
+    if (!section) throw new Error("no section drawn");
+    act(() => {
+      section.dispatchEvent(new Event("animationend", { bubbles: true }));
+    });
+    expect(draws.at(-1)).toBe(false);
   });
 
   it("runs again when the page is drawn anew", () => {

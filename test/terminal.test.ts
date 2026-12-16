@@ -169,9 +169,15 @@ async function attached(sessionId: string, size: { cols: number; rows: number })
     { "tailscale-user-login": LOGIN, origin: h.base },
     size,
   );
+  // The screen from the first message on: when tmux sends its attach redraw with its first
+  // bytes, a listener added after this returns would miss what's on the screen (issue 646).
+  let screen = "";
+  socket.on("message", (data) => {
+    screen += data.toString();
+  });
   await new Promise((resolve) => socket.once("message", resolve));
   const send = (message: object) => socket.send(JSON.stringify(message));
-  return { socket, send };
+  return { socket, send, screen: () => screen };
 }
 
 test("only the terminal that claims a Session sizes it; another one's size is ignored (#52)", async () => {
@@ -256,11 +262,7 @@ test("the stand-in Claude Code's /size is its terminal's size as the line is rea
   const sessionId = await openSession();
   await eventually(() => expect(h.launches()).toHaveLength(1));
   const laptop = await attached(sessionId, { cols: 60, rows: 20 });
-  let screen = "";
-  laptop.socket.on("message", (data) => {
-    screen += data.toString();
-  });
-  await eventually(() => expect(screen).toContain("fake claude ready"));
+  await eventually(() => expect(laptop.screen()).toContain("fake claude ready"));
   // Never 0: a signal to process 0 would stop this test's own process group.
   const [launch] = h.launches();
   if (!launch) throw new Error("the stand-in hasn't launched");
@@ -277,8 +279,8 @@ test("the stand-in Claude Code's /size is its terminal's size as the line is rea
   } finally {
     process.kill(pid, "SIGCONT");
   }
-  await eventually(() => expect(screen).toMatch(/size: \d+x\d+/));
-  expect(screen).toContain("size: 60x20");
+  await eventually(() => expect(laptop.screen()).toMatch(/size: \d+x\d+/));
+  expect(laptop.screen()).toContain("size: 60x20");
   laptop.socket.close();
 });
 

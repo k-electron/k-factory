@@ -211,9 +211,12 @@ test("with the keyboard up the page fits above it, with the field in view", asyn
   await page.evaluate(
     `window.__viewport({ height: ${height - KEYBOARD}, offsetTop: 0 })`,
   );
-  const box = await compose(page).boundingBox();
-  expect(box).not.toBeNull();
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height - KEYBOARD + 1);
+  // The page lays out for the keyboard a render after the resize, so wait for it (issue 720).
+  const bottom = async () => {
+    const box = await compose(page).boundingBox();
+    return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+  };
+  await expect.poll(bottom).toBeLessThanOrEqual(height - KEYBOARD + 1);
   await expect(reading(page)).toBeVisible();
 });
 
