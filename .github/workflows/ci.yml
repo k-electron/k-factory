@@ -1,26 +1,7 @@
-# The merge gate on each pull request to main, and the backstop on main after each merge
-# (ADR 0051). The Owner, Dec 12: run local tests in parallel, and it is acceptable to relax some local testing in favor of GitHub CI. The repo is public, so GitHub's standard runners cost nothing,
-# and a PR merges when this run's `check` job and OSV-Scanner's `scan` pass on its head commit
-# (CONTRIBUTING.md). Every job runs on Ubuntu, with tmux from apt: the Owner, Dec 15, asked that there be no Mac-specific dependencies at all (ticket 676).
-#
-# The same checks as `pnpm check:all`, spread over parallel jobs so the verdict comes in
-# minutes: a 4-vCPU runner runs Playwright with 2 workers and Vitest with 3 in each shard. The
-# shards split the suites by test file. On a pull request the `plan` job picks the tests the
-# change can affect, by its blast radius (ticket 311, `scripts/test-plan-lib.ts`), and the
-# other jobs run or skip by it; when unsure it picks more (deleted app code runs every unit
-# test, an e2e/ file no spec is found to import runs every spec), and every run on main checks
-# everything. `e2e` drives Chromium on a Pixel 7 and on desktop; `iphone` runs the phone specs
-# and Storyboard walks in WebKit on an iPhone (ticket 391), on a pull request only those the
-# change can affect, and the walks with any app change; it gates a merge as `e2e` does (issue
-# 565). `retros` checks a pull request that closes a ticket adds its retro (ticket 387).
-# `claude-code` checks the inputs k-factory relies on against the real Claude Code at the pinned
-# version (ticket 412, ADR 0053); the plan picks it only when the list and pin, its check or this
-# workflow changes, and every run on main runs it. `host` starts the Host's server from the
-# checkout and develops k-factory's own repo from a Session in it (tickets 527 and 676), with a
-# stand-in for Claude Code; the plan picks it when a change can move that, and every run on main
-# runs it. Install, update, rollback and uninstall go through launchd on the Owner's Mac, which no
-# runner here has: `k-factory status` checks them there (docs/setup.md). `check` passes when the
-# plan ran and no other job failed.
+# The merge gate on each pull request to main, and the backstop on main after each merge: what
+# each job checks, when the blast-radius plan runs it and how `check` decides are in
+# CONTRIBUTING.md ("Work flow") and ADRs 0051, 0053 and 0065. Every job runs on Ubuntu; what only the
+# Owner's Mac can run (launchd) is checked there, by `k-factory status` (docs/setup.md).
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -256,20 +237,7 @@ jobs:
     needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Only to read this run's jobs, for the step below.
-    permissions:
-      contents: read
-      actions: read
     steps:
-      # Each job GitHub cancelled before any runner took it, named as the queue's, not the
-      # change's (ticket 608): a hosted job can wait and be dropped with no step run.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts/ci-no-runner.sh
-          sparse-checkout-cone-mode: false
-      - run: scripts/ci-no-runner.sh
-        env:
-          GH_TOKEN: ${{ github.token }}
       # A job the plan skipped passes; the plan itself must have run. The iPhone's result counts
       # again (issue 565).
       - env:
