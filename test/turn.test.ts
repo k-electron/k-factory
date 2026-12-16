@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { WebSocket } from "ws";
@@ -37,7 +38,7 @@ const turn = async () => (await h.state()).sessions[0]?.turn;
 /** A terminal open on the Session, as a Device viewing it, once it shows the screen. */
 async function view(sessionId: string): Promise<WebSocket> {
   const socket = new WebSocket(
-    `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30`,
+    `${h.base.replace("http", "ws")}/api/terminal/${sessionId}?cols=100&rows=30&client=${randomUUID()}`,
     { headers: { "tailscale-user-login": LOGIN, origin: h.base } },
   );
   await new Promise((resolve) => socket.once("message", resolve));
@@ -111,7 +112,7 @@ test("a key that only starts with Escape, and what the terminal answers by itsel
   socket.close();
 });
 
-test("a Session launched before turns were marked reads as Working while it runs", async () => {
+test("a running Session whose hooks haven't marked its turn yet reads as Working", async () => {
   const id = await openSession();
   await eventually(async () => expect(await turn()).toBe("yours"));
   await promisify(execFile)("tmux", [

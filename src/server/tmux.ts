@@ -385,8 +385,8 @@ export class TmuxDriver {
       held.set(id, {
         state,
         attention,
-        // A pane its hooks never marked was launched before turns were (ADR 0059): it reads as
-        // Working while it runs, as every running Session did.
+        // A pane its hooks haven't marked yet, as while its Claude Code starts, reads as
+        // Working while it runs (ADR 0059).
         turn: state === "exited" ? null : working === "0" ? "yours" : "working",
         conversation,
         transcript: transcript.join(" "),

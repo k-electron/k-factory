@@ -27,8 +27,8 @@ export interface TerminalTarget {
   sessionId: string;
   cols: number;
   rows: number;
-  /** The terminal on a page, the same for each of its sockets; absent from an older page. */
-  client?: string;
+  /** The terminal on a page, the same for each of its sockets. */
+  client: string;
 }
 
 /** The Owner's keys that interrupt Claude Code's turn when typed alone: Escape and Ctrl+C. */
@@ -59,18 +59,19 @@ export class TerminalSockets {
     this.tmux = tmux;
   }
 
-  /** The Session a terminal upgrade asks for, or undefined when it is not one. */
+  /** The Session a terminal upgrade asks for, or undefined when it is not one or names no terminal on a page. */
   static match(request: IncomingMessage): TerminalTarget | undefined {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith(TERMINAL_PATH)) return undefined;
     const sessionId = url.pathname.slice(TERMINAL_PATH.length);
     if (!/^[0-9a-f-]{36}$/.test(sessionId)) return undefined;
     const client = url.searchParams.get("client") ?? "";
+    if (!/^[\w-]{8,64}$/.test(client)) return undefined;
     return {
       sessionId,
       cols: clamp(Number(url.searchParams.get("cols")), 80),
       rows: clamp(Number(url.searchParams.get("rows")), 24),
-      ...(/^[\w-]{8,64}$/.test(client) ? { client } : {}),
+      client,
     };
   }
 
@@ -134,8 +135,8 @@ export class TerminalSockets {
             if (seq !== undefined) say({ type: "ack", seq });
           });
       };
-      const client = target.client && `${target.sessionId} ${target.client}`;
-      if (client) this.forgetOldClients();
+      const client = `${target.sessionId} ${target.client}`;
+      this.forgetOldClients();
       const pty = spawn("tmux", this.tmux.attachArgs(target.sessionId), {
         name: "xterm-256color",
         cols: target.cols,
@@ -158,7 +159,7 @@ export class TerminalSockets {
           // A key this terminal sent before, on a socket whose acknowledgement was lost, was
           // taken then: it is acknowledged again, not typed twice (ticket 392).
           const seq = message.seq;
-          if (client && seq !== undefined) {
+          if (seq !== undefined) {
             const last = this.taken.get(client)?.seq ?? 0;
             this.taken.delete(client);
             this.taken.set(client, { seq: Math.max(last, seq), at: Date.now() });
@@ -207,7 +208,7 @@ export class TerminalSockets {
         // only puts the key in the pty: the client is given a moment to pass it on to tmux.
         const kill = () => setTimeout(() => pty.kill(), PASS_ON_MS);
         void writes.then(kill, kill);
-        const kept = client && this.taken.get(client);
+        const kept = this.taken.get(client);
         if (kept) kept.at = Date.now();
         // The Session keeps the size it had: a terminal leaving never resizes it.
         if (holds()) this.holders.delete(target.sessionId);

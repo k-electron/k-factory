@@ -874,9 +874,6 @@ function validate(request: OpenSessionRequest): void {
   if (typeof request !== "object" || request === null) {
     throw new RangeError("The request must be a JSON object with a policy");
   }
-  if ("prompt" in request || "launch" in request) {
-    throw new RangeError("The Prompt and Launch options come from the Stage");
-  }
   if (!isSessionPolicy(request.policy))
     throw new RangeError("policy must be fresh or continue");
   if (
