@@ -61,7 +61,17 @@ test("a tap copies a message, a reply or a code block, says Copied, and moves no
     const [button, top] = await Promise.all([reply.boundingBox(), heading.boundingBox()]);
     return button && top ? { x: button.x - top.x, y: button.y - top.y } : undefined;
   };
-  const before = await place();
+  // Measured once the layout has settled: under load the fonts or the code's highlighting can
+  // land after the view shows, and move the Button by a pixel before any tap.
+  let before = await place();
+  await expect
+    .poll(async () => {
+      const now = await place();
+      const same = JSON.stringify(now) === JSON.stringify(before);
+      before = now;
+      return same;
+    })
+    .toBe(true);
   await expect(shownWord(reply)).toHaveText("Copy");
   await reply.tap();
   await expect(shownWord(reply)).toHaveText("Copied");
