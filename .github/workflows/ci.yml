@@ -129,9 +129,8 @@ jobs:
           retention-days: 7
 
   # The phone specs and Storyboard walks in WebKit on an iPhone 14 (ticket 391), the engine of
-  # the Owner's phone. On a pull request the plan picks them by blast radius: the phone specs
-  # the change touches, every one when WebKit's own setup changes, the walks for app code and
-  # other infrastructure; every run on main runs them all. It gates a merge as `e2e` does
+  # the Owner's phone. On a pull request the plan picks them by blast radius, as it does the e2e
+  # job's specs; every run on main runs them all. It gates a merge as `e2e` does
   # (issue 565).
   iphone:
     name: iphone (${{ matrix.shard }})

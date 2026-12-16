@@ -33,49 +33,41 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   everything, by hand.
 - **Tests are picked by blast radius** of a change, on GitHub (ticket 311) and before a push
   (ticket 312), failing safe: when unsure, everything runs. `scripts/test-plan-lib.ts` holds
-  the rules, a pure function of the changed files and the test sources; first match per file:
-  - Markdown is docs and runs no suite, unless a repo reader names it (its file name, or a
-    folder it reads whole): then those readers run.
-  - Config, the lockfile, workflows, hooks, `scripts/` and test infrastructure (`package.json`,
-    `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`, both `tsconfig.json`s, the Vite,
-    Vitest, Playwright, Biome and shadcn configs, `.github/`, `.githooks/`, `scripts/`,
-    `test/harness.ts`, `test/sources.ts`, `test/fixtures/`) run everything.
-  - `src/` and `web/` are the app: the unit tests that import the file (Vitest's own module
-    graph, `vitest related`), the repo readers, and every browser spec, since every spec drives
-    the whole built app and no map from components to specs would stay true. Deleting a file
-    there runs every unit test: `vitest related` can't be given a file that is gone, so the
-    tests that imported it would never be picked.
-  - A unit test runs itself, with the repo readers; a browser spec runs itself; another file in
-    `e2e/` runs the specs that import it, directly or through other helpers, and every spec when
-    none is found to (it may be read another way); a snapshot runs its spec, and a docs
-    screenshot (`docs/screenshots/`) the spec that makes it with the check that every picture is
-    shown (ticket 296). A file in `e2e/`
-    runs only the repo readers that name it, as docs do (ticket 312): no reader reads `e2e/`
-    today, and running all of them cost a push 26 seconds.
-  - `osv-scanner.toml` runs no suite: OSV-Scanner runs on every PR anyway.
-  - Anything else runs everything, and so does a diff that can't be read or is empty.
+  the rules, a pure function of the changed files and the browser test sources. Issue 754
+  (Dec 16, the simplification pass) cut them to three, first match per file:
+  - Docs (Markdown anywhere, or anything under `docs/`) run lint and every unit test, and no
+    browser. Every unit test, not none: some tests read docs by path (the roadmap, the design
+    specimen), and finding them from their source was its own rule set.
+  - A unit test runs itself; a browser spec, its snapshot or a helper in `e2e/` runs those
+    specs (a helper, the specs that import it, directly or through other helpers), with lint
+    and typecheck. A helper no spec is found to import runs everything: it may be read
+    another way.
+  - Anything else runs everything: the app, config, `scripts/`, test infrastructure, a deleted
+    file, and a diff that can't be read or is empty.
 
-  Repo readers are unit tests that read the repo's files by path instead of importing them
-  (`import.meta.dirname`, `./sources`, `process.cwd()`, or a file call on a quoted path), found
-  from their source on each run so a new one is never missed; they run with any change to the
-  app or the unit tests, and lint and typecheck run with any code change. A test's own text can
-  make it look like a reader (a made-up path in a string), which only runs it more often. On GitHub the change is the merge
+  Two lists stay beside the rules, since a path filter on a job would need a third-party action
+  or a workflow the gate can't see: `CLAUDE_CODE_FILES` runs the check against the pinned
+  Claude Code (ADR 0053), and `HOST_FILES` the Host job. On GitHub the change is the merge
   commit against its first parent, exactly what the PR changes on today's `main`; a `plan` job
   writes what it picked and why to the run's summary, and the other jobs run or skip by it.
   Every spec runs in four browser shards; picked specs run ten to a shard, up to four, so a
-  change to a helper most specs use (`e2e/session.ts` picks about 37) isn't one long shard.
-  Every run on `main`, by hand or weekly runs everything, the backstop for anything a rule
-  missed. Playwright's browser is cached on the lockfile.
+  one-spec change spins up one browser job. Every run on `main`, by hand or weekly runs
+  everything, the backstop for anything a rule missed. Playwright's browser is cached on the
+  lockfile.
+
+  Before issue 754 the app ran only the unit tests that import it plus the "repo readers" (unit
+  tests found to read files by path), a file in `e2e/` ran the readers that name it, docs ran
+  only the readers that name them, docs screenshots and `osv-scanner.toml` had rules of their
+  own, and WebKit ran only the walks for app code. Each rule saved minutes on some PRs; together
+  they were 549 lines and a test file of 731 that every change to CI had to reason through.
 
 - **The phone specs run in WebKit on an iPhone too** (ticket 391, grill
   `docs/grills/2026-12-13-iphone-webkit.md`), in an `iphone` job of their own beside the e2e
   shards, which keep Chromium on the Pixel 7 and desktop. The plan picks its specs as it does the
-  e2e job's, but narrower: a phone spec, its snapshot or a helper runs those phone specs and
-  Storyboard walks in WebKit too; WebKit's own setup (`playwright.config.ts`, the lockfile,
-  `package.json`, `ci.yml`) runs all of them; app code and other infrastructure run only the
-  walks; docs and unit tests none; anything unknown, and every run on `main`, all. A Safari-only
-  break from app code is so caught by `main`'s run at worst, one merge late, rather than doubling
-  the browser time of nearly every PR. A test WebKit can't run passes `chromiumOnly(why)`
+  e2e job's: the phone specs and Storyboard walks among the picked specs, and all of them when
+  everything runs. Until issue 754, app code ran only the walks in WebKit, to spare runner time;
+  it now runs every phone spec there in parallel shards, so a Safari-only break from app code is
+  caught before the merge, at the cost of more WebKit runs that can flake. A test WebKit can't run passes `chromiumOnly(why)`
   (`e2e/engines.ts`) and the `iphone` project leaves it out. The `iphone` job installs the
   browsers as the e2e job does, past a third-party apt source that is down (#489). From
   Dec 13 it reported but didn't gate (the Owner: the iPhone checks should report without blocking) while WebKit on
