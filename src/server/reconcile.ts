@@ -2,13 +2,14 @@
  * Brings what GitHub says about a Workspace's Ideas into the store (#88, ADR 0013). GitHub wins
  * each field it changed since the board last read it; a field GitHub still has as last read
  * keeps the board's value, so a board change GitHub hasn't got yet isn't undone. A Move that
- * comes from GitHub opens no Session.
+ * comes from GitHub opens no Session. Here too is how the board's view of an Idea's Issue
+ * differs from another, which the Store reads for an Idea's unsynced mark.
  */
 
 import type { Idea, NotApplied } from "../shared/api.ts";
 import type { GitHubIssue } from "./github.ts";
 import { STAGE_PREFIX, stageLabel } from "./stage-label.ts";
-import { type IssueRead, issueDiff, type Store } from "./store.ts";
+import type { Store } from "./store.ts";
 
 /**
  * Reconciles the Workspace's `idea` Issues into the store, and says whether anything on the
@@ -196,4 +197,87 @@ function place(
   const stageId = read.stage === "" ? null : stageOf.get(read.stage);
   store.moveIdea(ideaId, stageId ?? null);
   store.setUnknownStage(ideaId, stageId === undefined ? read.stage : "");
+}
+
+/** An Idea's Issue as the board last read it from GitHub. */
+export interface IssueRead {
+  title: string;
+  body: string;
+  /** Its one `stage:` label, or "" when it has none. */
+  stage: string;
+  state: "open" | "closed";
+}
+
+/**
+ * An Idea's Issue as the board has the Idea: its title, its notes as the body, its Stage's
+ * label ("" in the Idea queue or Done) and closed once Done.
+ */
+export function boardIssue(idea: {
+  title: string;
+  notes: string;
+  stageName: string | null;
+  done: boolean;
+}): IssueRead {
+  return {
+    title: idea.title,
+    body: idea.notes,
+    stage: idea.stageName === null ? "" : stageLabel(idea.stageName).name,
+    state: idea.done ? "closed" : "open",
+  };
+}
+
+/** Which parts of an Idea's Issue differ between two views of it (#89). */
+export interface IssueDiff {
+  title: boolean;
+  body: boolean;
+  /** Its Stage's label and whether it is open; a closed Issue's labels don't count. */
+  place: boolean;
+}
+
+/**
+ * How the board's view of an Issue differs from `other`, such as what the board last read or
+ * wrote, or what GitHub has now. Done is a closed Issue, whatever labels it has, so a label on
+ * a closed Issue is GitHub's to keep. With `placeLeftAlone`, while the Idea is flagged for
+ * `stage:` labels the board doesn't follow, its place doesn't count.
+ */
+export function issueDiff(
+  board: IssueRead,
+  other: IssueRead,
+  placeLeftAlone: boolean,
+): IssueDiff {
+  const place =
+    board.state === "closed"
+      ? other.state !== "closed"
+      : other.state !== "open" || other.stage !== board.stage;
+  return {
+    title: board.title !== other.title,
+    body: board.body !== other.body,
+    place: !placeLeftAlone && place,
+  };
+}
+
+/** Whether a diff has any part. */
+function differs(diff: IssueDiff): boolean {
+  return diff.title || diff.body || diff.place;
+}
+
+/**
+ * Whether the board has a change the Idea's Issue hasn't got: a part that differs from what
+ * the board last read or wrote of it.
+ */
+export function unsynced(row: Record<string, string | number | null>): boolean {
+  if (row.issue === "" || row.read_state === null) return false;
+  const board = boardIssue({
+    title: row.title as string,
+    notes: row.notes as string,
+    stageName: (row.stage_name as string | null) ?? null,
+    done: row.done_at !== null,
+  });
+  const last: IssueRead = {
+    title: row.read_title as string,
+    body: row.read_body as string,
+    stage: row.read_stage as string,
+    state: row.read_state === "closed" ? "closed" : "open",
+  };
+  return differs(issueDiff(board, last, row.unknown_stage !== ""));
 }
