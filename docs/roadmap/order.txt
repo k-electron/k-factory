@@ -4,27 +4,25 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Now: reduce over-engineering and simplify (the Owner, 16 Dec), smallest risk first ---
-#743  001  ticket  now  Remove the CI leftovers from the macOS runner
-#752  002  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
-#753  003  ticket  now  Keep the roadmap order in one file
-#754  004  ticket  now  Cut the blast-radius test plan to the rules that pay
-#759  005  ticket  now  Design page: go to a section with the browser's anchors and smooth scrolling
+#752  001  ticket  now  e2e: share opening an Idea's sheet and seeding a Workspace with an Idea
+#753  002  ticket  now  Keep the roadmap order in one file
+#754  003  ticket  now  Cut the blast-radius test plan to the rules that pay
 
 # --- Now: harden the phone runs on a best guess, then make the iPhone run blocking (the Owner, 15 Dec) ---
-#560  006  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
-#590  007  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
-#620  008  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
-#512  009  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
-#733  010  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
+#560  004  flake  now  Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view
+#590  005  flake  now  Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session
+#620  006  flake  now  Flaky check: the long-frame stall test saw no hold after ten pulses
+#512  007  flake  now  A failed Workspace override's Callout wasn't found once on GitHub CI
+#733  008  flake  now  Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  011  chore  next  Check the first install on the Mac mini
-#1  012  prd  next  PRD: k-factory, the software factory interface
-#649  013  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  009  chore  next  Check the first install on the Mac mini
+#1  010  prd  next  PRD: k-factory, the software factory interface
+#649  011  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  014  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  015  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
+#623  012  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#739  013  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  016  grill  parked  Per-Workspace Stages and prompts
+#10  014  grill  parked  Per-Workspace Stages and prompts
