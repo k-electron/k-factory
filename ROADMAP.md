@@ -2,7 +2,7 @@
 
 One ordered line of every open issue, tagged by type. Work runs down it in order; within an item, work runs in parallel and is pipelined (the next item's grill or tickets can start while the current one is in CI).
 
-- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec (aimed at cutting back whatever was over-engineered): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
+- **Now** (`phase:now`): the Owner's simplification pass of 16 Dec (aimed at cutting back whatever was over-engineered) is done (#742 to #754, and #759). Next, the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
 - **Next** (`phase:next`): the first install on the Mac mini, which is the Owner's own step (#2), and the PRD it all comes from (#1).
 - **Later** (`phase:later`): work that needs a macOS Host to check.
 - **Parked** (`parked`): out of the active order; waits on the Owner.
@@ -11,7 +11,7 @@ Each issue carries one `type:` label and one `phase:` label. `docs/roadmap/order
 
 Updated 2026-12-16.
 
-## Now: simplify, then harden the phone runs
+## Now: harden the phone runs
 
 | Rank | Issue | Type  | Phase | Title                                                                                          |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------------------------------- |
