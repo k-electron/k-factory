@@ -40,8 +40,8 @@ How the work is run:
 - **File a ticket only when a finding would affect real use:** something the Owner would hit
   on a phone, data loss, a broken flow, or a likely failure. Note obscure edge cases in the
   retro and drop them. The Owner: every retro will always raise some findings, so judge which ones would actually affect the experience and which are edge cases so obscure they will never occur.
-- **One ordered roadmap:** `ROADMAP.md` (and `docs/roadmap/order.txt`, the same order one
-  line per issue) lists every open issue in the order it is done, each with one `type:` label
+- **One ordered roadmap:** `docs/roadmap/order.txt`, one line per issue, with
+  `ROADMAP.md`'s tables drawn from it by `pnpm roadmap`, lists every open issue in the order it is done, each with one `type:` label
   and one `phase:` label (`phase:now`, `phase:next` or `phase:later`). How issues are filed, linked and ordered, and
   how work runs in parallel, is in the builders guide, `docs/agents/builders.md`; every label in
   use is in `docs/agents/triage-labels.md`.
