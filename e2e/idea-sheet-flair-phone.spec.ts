@@ -222,9 +222,9 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
     (button) =>
       new Promise<{ hit: boolean; opacity: number }>((done) => {
         const sheet = button.closest('[data-slot="drawer-popup"]');
+        // Once it has slid up: the sheet says so (issue 683), where WebKit can list no slide yet.
         const look = () => {
-          if (sheet?.getAnimations().some((a) => a.playState === "running"))
-            return requestAnimationFrame(look);
+          if (!sheet?.hasAttribute("data-rested")) return requestAnimationFrame(look);
           const box = button.getBoundingClientRect();
           const hit = document.elementFromPoint(
             box.left + box.width / 2,
