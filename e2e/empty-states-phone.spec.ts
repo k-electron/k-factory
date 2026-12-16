@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { backdropContrast } from "./colour.ts";
-import { chromiumOnly } from "./engines.ts";
 import {
   longestBlockDuring,
   outsideTheRule,
@@ -329,26 +328,24 @@ for (const [place, open] of [
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   });
 
-  test(
-    `${place}: under reduced motion its picture only fades in, together, at close`,
-    chromiumOnly("the recorder can miss a short fade in WebKit, issue 520"),
-    async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await open(page);
-      await expect(pictureOf(emptyState(page))).toBeVisible();
-      const fades = await entrances(page);
-      expect(fades.length).toBeGreaterThan(1);
-      for (const fade of fades)
-        expect(fade).toEqual(
-          expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
-        );
-      await page.waitForTimeout(400);
-      const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
-      expect(moved.length).toBeGreaterThan(0);
-      for (const each of moved) expect(each.properties).toEqual(["opacity"]);
-      expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
-    },
-  );
+  test(`${place}: under reduced motion its picture only fades in, together, at close`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await expect(pictureOf(emptyState(page))).toBeVisible();
+    const fades = await entrances(page);
+    expect(fades.length).toBeGreaterThan(1);
+    for (const fade of fades)
+      expect(fade).toEqual(
+        expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
+      );
+    await page.waitForTimeout(400);
+    const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
+    expect(moved.length).toBeGreaterThan(0);
+    for (const each of moved) expect(each.properties).toEqual(["opacity"]);
+    expect((await recorded(page)).filter((each) => each.durationMs === 0)).toEqual([]);
+  });
 }
 
 test("the first Idea takes the empty state's place: it fades, the chip comes in, nothing shifts", async ({
