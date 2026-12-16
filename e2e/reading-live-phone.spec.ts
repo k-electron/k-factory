@@ -98,6 +98,52 @@ test("scrolled up, the turn being read stays put as new turns land below", async
   await expect(reply(page, "a message at the bottom")).toBeInViewport();
 });
 
+/**
+ * Goes back to the end of the Reading view while its scroll's report is held back, as WebKit
+ * holds it a frame or more (issue 560, k-bench's #315), and lands a turn before it is reported.
+ */
+async function landBeforeTheScrollIsReported(
+  page: Page,
+  sessionId: string,
+  line: string,
+) {
+  await reading(page).evaluate((element) => {
+    const hold = (event: Event) => {
+      if (event.target === element) event.stopImmediatePropagation();
+    };
+    window.addEventListener("scroll", hold, { capture: true });
+    (window as unknown as { kfRelease: () => void }).kfRelease = () =>
+      window.removeEventListener("scroll", hold, { capture: true });
+    element.scrollTop = element.scrollHeight;
+  });
+  await h.send(sessionId, line);
+  await expect(reply(page, line)).toBeAttached();
+  await page.evaluate(() => (window as unknown as { kfRelease: () => void }).kfRelease());
+  await expect(reply(page, line)).toBeInViewport();
+}
+
+test("back at the bottom before the scroll is reported, the view follows a new turn", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await sendAndSee(page, h, sessionId, "/transcript many");
+  await openReading(page);
+  await expect(question(page, 45)).toBeInViewport();
+  await question(page, 32).evaluate((element) => element.scrollIntoView());
+  await expect(page.getByRole("button", { name: "Go to latest" })).toBeVisible();
+
+  // Straight back from where the Owner scrolled to.
+  await landBeforeTheScrollIsReported(page, sessionId, "a message straight back");
+
+  // And after a turn landed below while they read above, as on GitHub CI.
+  await question(page, 32).evaluate((element) => element.scrollIntoView());
+  await expect(page.getByRole("button", { name: "Go to latest" })).toBeVisible();
+  await h.send(sessionId, "a message while reading above");
+  await expect(reply(page, "a message while reading above")).toBeAttached();
+  await expect(reply(page, "a message while reading above")).not.toBeInViewport();
+  await landBeforeTheScrollIsReported(page, sessionId, "a message after one above");
+});
+
 test("after /clear the view moves to the new conversation and follows it", async ({
   page,
 }) => {

@@ -229,9 +229,13 @@ export function useReadersPlace(
   // last kept: the view opening at the latest turn doesn't glide there (ticket 190's).
   const moving = useRef<Move | undefined>(undefined);
   const hadTurns = useRef(false);
-  // Where keeping the place last scrolled to. Its own scrolls are reported a frame later,
-  // when the turns may have moved again, so they never note a place.
+  // Where the view last stood when the place was kept or the Owner's scroll was reported.
+  // Keeping the place's own scrolls are reported a frame later, when the turns may have moved
+  // again, so they never note a place.
   const scrolledTo = useRef<number | null>(null);
+  // How tall the content was then: a scroll not yet reported is judged against the end as it
+  // was, before a turn that landed since made the content taller (issue 560).
+  const keptHeight = useRef<number | null>(null);
   // Something new landed below while the view didn't follow, and the cross-fade of a far
   // Go to latest while it runs (ticket 235).
   const newBelow = useRef(false);
@@ -270,10 +274,20 @@ export function useReadersPlace(
       const cut = last !== null && endCameUp(element, last);
       // The Owner scrolled since the place was last kept, and the turns changed before the
       // scroll was reported, as when a new turn lands just then (ticket 143): where they went
-      // is the place, rather than where they were. A scroll range cut from under the place
+      // is the place, rather than where they were. Gone to the end, they are judged against
+      // the end as it stood before that turn made it longer, so the view follows (issue 560). A scroll range cut from under the place
       // wasn't the Owner's: the place holds, and the end coming up glides (ticket 236).
       if (last !== null && !cut && Math.abs(element.scrollTop - last) >= 1) {
-        place.current = atBottom(element) ? { stuck: true } : placeIn(element);
+        const was = keptHeight.current;
+        const reachedEnd =
+          atBottom(element) ||
+          (was !== null &&
+            atEnd({
+              top: element.scrollTop,
+              height: was,
+              viewport: element.clientHeight,
+            }));
+        place.current = reachedEnd ? { stuck: true } : placeIn(element);
       }
       let now = place.current;
       // A fold's line the Owner toggled holds until a turn lands; then the view follows again
@@ -313,6 +327,7 @@ export function useReadersPlace(
         if (now.toggled) now.toggled.endNear = atBottom(element);
       }
       scrolledTo.current = element.scrollTop;
+      keptHeight.current = contentHeight(element);
       hadTurns.current = element.querySelector("[data-turn]") !== null;
       report();
     },
@@ -347,6 +362,7 @@ export function useReadersPlace(
         toggled: { endNear: atBottom(element) },
       };
       scrolledTo.current = element.scrollTop;
+      keptHeight.current = contentHeight(element);
     };
     element.addEventListener(FOLD_TOGGLED, onToggled);
     return () => element.removeEventListener(FOLD_TOGGLED, onToggled);
@@ -363,9 +379,11 @@ export function useReadersPlace(
       keepPlace(false);
       return;
     }
-    scrolledTo.current = null;
     // Back at the latest turn it stays there; anywhere else, the place is where they went.
     place.current = atBottom(element) ? { stuck: true } : placeIn(element);
+    // Noted, so a later scroll that a turn lands ahead of is seen too (issue 560).
+    scrolledTo.current = element.scrollTop;
+    keptHeight.current = contentHeight(element);
     report();
   }, [scroller, report, keepPlace]);
 
@@ -380,6 +398,7 @@ export function useReadersPlace(
       const was = element.scrollTop;
       element.scrollTop = endOf(element);
       scrolledTo.current = element.scrollTop;
+      keptHeight.current = contentHeight(element);
       report();
       return element.scrollTop - was;
     };
