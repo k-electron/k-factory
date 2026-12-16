@@ -6,9 +6,7 @@ import { api } from "./api";
 
 /** What the row's reply slot says: the reply, that there is none yet, or why it can't be read. */
 export type LatestReply =
-  | { kind: "loading" }
-  | { kind: "reply"; text: string }
-  | { kind: "words"; text: string };
+  { kind: "loading" } | { kind: "reply"; text: string } | { kind: "words"; text: string };
 
 export const NO_REPLY_YET = "No reply yet.";
 
