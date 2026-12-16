@@ -21,6 +21,12 @@ export const STAGGER_STEPS = 6;
 const ENTRANCE_SLACK_MS = 100;
 
 /**
+ * The longest a first draw waits for an entrance shown but not yet run, however late a busy
+ * phone starts it (issue 713): one that never starts doesn't keep it forever.
+ */
+const ENTRANCE_CAP_MS = 5000;
+
+/**
  * What an entrance waits for before its first step: a sheet's sections rise once the sheet has
  * slid up, at `open` (ticket 243). Give the same to `useFirstDraw` and to `stagger`.
  */
@@ -42,6 +48,54 @@ function entrancesRunning(): Animation[] {
   });
 }
 
+/** What enters on a first draw, and the animations it runs, its reduced-motion fade included. */
+const ENTRANCE = ".decor-rise, .decor-grow-x, .decor-grow-y";
+const ENTRANCE_NAME = /^(decor-rise|decor-grow-x|decor-grow-y|motion-fade-in)$/;
+
+/** Each entrance element whose entrance has run, ended or cut, since it last started. */
+const ran = new WeakSet<Element>();
+
+/** The entrance element an animation event is about, if it is one. */
+function entranceOf(event: Event): Element | undefined {
+  const name = (event as AnimationEvent).animationName;
+  if (name && !ENTRANCE_NAME.test(name)) return undefined;
+  const target = event.target;
+  return target instanceof Element && target.matches(ENTRANCE) ? target : undefined;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "animationstart",
+    (event) => {
+      const entrance = entranceOf(event);
+      if (entrance) ran.delete(entrance);
+    },
+    true,
+  );
+  for (const type of ["animationend", "animationcancel"])
+    document.addEventListener(
+      type,
+      (event) => {
+        const entrance = entranceOf(event);
+        if (entrance) ran.add(entrance);
+      },
+      true,
+    );
+}
+
+/**
+ * The entrance elements shown whose entrance hasn't run yet. Read from the elements, not the
+ * browser's list of animations, which WebKit under load can fill late (issue 713).
+ */
+function entrancesWaiting(): Element[] {
+  return [...document.querySelectorAll(ENTRANCE)].filter(
+    (each) =>
+      !ran.has(each) &&
+      getComputedStyle(each).animationName !== "none" &&
+      (each.checkVisibility?.() ?? true),
+  );
+}
+
 /**
  * True on a page's or sheet's first draw until its entrance has run, then false for good, so a
  * refresh from the Host, a poll or any other re-render starts no entrance (rule 11). Put
@@ -59,22 +113,46 @@ export function useFirstDraw({ after }: EntranceAfter = {}): boolean {
     // The entrances start on the first frame, which a busy phone may paint late: their time
     // counts from there, and one still running then (WebKit can start a sheet's well after its
     // first frame, issue 683) is waited for, so none is cut short.
+    // An entrance shown but not yet run is waited for too, though the browser hasn't listed it
+    // (issue 713), up to a cap for one that never starts.
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let cap: ReturnType<typeof setTimeout> | undefined;
     let gone = false;
+    const stopWaiting = () => {
+      clearTimeout(cap);
+      document.removeEventListener("animationend", settle, true);
+      document.removeEventListener("animationcancel", settle, true);
+    };
+    const end = () => {
+      if (gone) return;
+      gone = true;
+      stopWaiting();
+      setFirst(false);
+    };
+    const waited = () => !gone && entrancesWaiting().length === 0;
+    function settle() {
+      if (!waited()) return;
+      const running = entrancesRunning();
+      if (running.length === 0) end();
+      // Each listed once: what is still shown and not yet run after them is the events' to tell.
+      else
+        void Promise.allSettled(running.map((each) => each.finished)).then(() => {
+          if (waited()) end();
+        });
+    }
     const frame = requestAnimationFrame(() => {
       timer = setTimeout(() => {
-        const running = entrancesRunning();
-        if (running.length === 0) setFirst(false);
-        else
-          void Promise.allSettled(running.map((each) => each.finished)).then(() => {
-            if (!gone) setFirst(false);
-          });
+        document.addEventListener("animationend", settle, true);
+        document.addEventListener("animationcancel", settle, true);
+        cap = setTimeout(end, ENTRANCE_CAP_MS);
+        settle();
       }, longest);
     });
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
+      stopWaiting();
     };
   }, [after]);
   return first;
