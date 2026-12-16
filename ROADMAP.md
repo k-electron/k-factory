@@ -2,12 +2,12 @@
 
 One ordered line of every open issue, tagged by type. Work runs down it in order; within an item, work runs in parallel and is pipelined (the next item's grill or tickets can start while the current one is in CI).
 
-- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec ("Over engineering = reduce over engineering"): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). The Owner then chose one idea the pass had left out: the Design page goes to a section with the browser's own anchors and smooth scrolling (#759). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
+- **Now** (`phase:now`): first, the Owner's simplification pass of 16 Dec ("Over engineering = reduce over engineering"): dead code, leftovers from the macOS runner, upgrade paths no install needs yet, and the biggest modules split by concept, each change guarded by the existing tests (#742 to #754). Then: the Owner asked on 15 Dec to harden the phone runs on a best guess of a touch phone, without a real iPhone: the WebKit bugs and the flakes seen once, each fixed at its cause in the app where it has one, else by having its test wait on the right state. The iPhone run blocks a merge again (#565), and the phone gaps found in k-bench's issue history, where the Owner hit them on an iPhone, are built: a home screen icon (#682), links in the terminal (#680), Copy in the Reading view (#681) and a key that closes the keyboard (#731). The first blocking runs turned up three more WebKit flakes (#733, #734, #735).
 - **Next** (`phase:next`): the first install on the Mac mini, which is the Owner's own step (#2), and the PRD it all comes from (#1).
 - **Later** (`phase:later`): work that needs a macOS Host to check.
 - **Parked** (`parked`): out of the active order; waits on the Owner.
 
-Each issue carries one `type:` label and one `phase:` label. `docs/roadmap/order.txt` holds the same order, one line per issue, and the tables below are drawn from it: edit the order there and run `pnpm roadmap`. To reorder, move lines; an item never comes before an issue it is blocked by.
+Each issue carries one `type:` label and one `phase:` label. `docs/roadmap/order.txt` holds the same order, one line per issue; change both together. To reorder, move lines; an item never comes before an issue it is blocked by.
 
 Updated 2026-12-16.
 
@@ -15,32 +15,30 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type   | Phase | Title                                                                                          |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------------------- |
-|    1 | #743  | ticket | now   | Remove the CI leftovers from the macOS runner                                                  |
-|    2 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                           |
-|    3 | #759  | ticket | now   | Design page: go to a section with the browser's anchors and smooth scrolling                   |
-|    4 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
-|    5 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
-|    6 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
-|    7 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
-|    8 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)             |
+|    1 | #754  | ticket | now   | Cut the blast-radius test plan to the rules that pay                                           |
+|    2 | #560  | flake  | now   | Flaky in WebKit, once: back at the end of the Reading view, a new reply landed out of view     |
+|    3 | #590  | flake  | now   | Flaky on desktop, once: picking Grill in Move to left the second Idea's sheet open, no Session |
+|    4 | #620  | flake  | now   | Flaky check: the long-frame stall test saw no hold after ten pulses                            |
+|    5 | #512  | flake  | now   | A failed Workspace override's Callout wasn't found once on GitHub CI                           |
+|    6 | #733  | flake  | now   | Flaky in WebKit, once more: capture Add Idea on Enter shows no status (after #552)             |
 
 ## Next: the first install, and the PRD
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|    9 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   10 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   11 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|    7 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|    8 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|    9 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   12 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|   13 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|   10 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   11 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   14 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   12 | #10   | grill | parked | Per-Workspace Stages and prompts |
