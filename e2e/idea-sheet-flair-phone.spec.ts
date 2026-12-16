@@ -215,30 +215,40 @@ test("the sections rise in after the sheet has slid up, 40 ms apart, in place wi
   page,
 }) => {
   await workspace(page);
-  const sheet = await openSheet(page, "Idea queue");
   // Tappable from the first frame: the moment the sheet has slid up, before the Title field
-  // has risen in, what is under its box is the field.
-  const early = await sheet.getByLabel("Title").evaluate(
-    (button) =>
-      new Promise<{ hit: boolean; opacity: number }>((done) => {
-        const sheet = button.closest('[data-slot="drawer-popup"]');
-        // Once it has slid up: the sheet says so (issue 683), where WebKit can list no slide yet.
-        const look = () => {
-          if (!sheet?.hasAttribute("data-rested")) return requestAnimationFrame(look);
-          const box = button.getBoundingClientRect();
-          const hit = document.elementFromPoint(
-            box.left + box.width / 2,
-            box.top + box.height / 2,
-          );
-          const section = button.closest(".decor-rise");
-          done({
-            hit: hit !== null && button.contains(hit),
-            opacity: section ? Number(getComputedStyle(section).opacity) : 1,
-          });
-        };
-        look();
-      }),
-  );
+  // has risen in, what is under its box is the field. Watched from before the tap, so a slow
+  // runner that draws the sheet late still reads that moment, not one after the rise (issue 762).
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __early?: Promise<{ hit: boolean; opacity: number }>;
+    };
+    w.__early = new Promise((done) => {
+      // Once it has slid up: the sheet says so (issue 683), where WebKit can list no slide yet.
+      const watch = new MutationObserver(() => {
+        const sheet = document.querySelector('[data-slot="drawer-popup"][data-rested]');
+        const field = sheet?.querySelector<HTMLElement>("#idea-title");
+        if (!field) return;
+        watch.disconnect();
+        const box = field.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        const section = field.closest(".decor-rise");
+        done({
+          hit: hit !== null && field.contains(hit),
+          opacity: section ? Number(getComputedStyle(section).opacity) : 1,
+        });
+      });
+      watch.observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-rested"],
+      });
+    });
+  });
+  await openSheet(page, "Idea queue");
+  const early = await page.evaluate<{ hit: boolean; opacity: number }>("window.__early");
   expect(early.hit).toBe(true);
   expect(early.opacity).toBeLessThan(1);
   await page.waitForTimeout(1200);
