@@ -55,7 +55,7 @@ The Stages' Prompts use Matt Pocock's skills, and each repo needs their config o
    Workspace settings sheet still offers it.
 
 If the notice doesn't show, the skills plugin isn't installed on the Host: see
-[setup, step 2](../setup.md#2-matt-pococks-skills). A repo already set up, k-factory's own
+[setup](../setup.md#matt-pococks-skills). A repo already set up, k-factory's own
 among them, shows no notice: its Workspace settings say **Matt's skills: set up**.
 
 ## Add an Idea
