@@ -205,10 +205,12 @@ export function Pipeline({
       <div
         key={idea.id}
         data-slot="chip-answer"
-        className="flex w-full items-stretch gap-1"
+        className="flex w-full flex-wrap items-stretch gap-1"
       >
-        {/* The chip is full width on its own; here it shares the row with its Answer. */}
-        <div className="min-w-0 flex-1">{face}</div>
+        {/* The chip is full width on its own; here it shares the row with its Answer, which
+            goes under it where the stop is too narrow for both, so the title keeps its words
+            whole (issue 794). */}
+        <div className="min-w-0 flex-1 basis-32">{face}</div>
         <Button
           size="sm"
           variant={session === leading ? "default" : "outline"}
