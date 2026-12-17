@@ -357,6 +357,7 @@ function CarryOnAfterLimitSwitch({ on }: { on: boolean }) {
     <HostSettingSwitch
       setting="carryOnAfterLimit"
       id="carry-on-after-limit"
+      className="mt-4"
       on={on}
       label="Carry on after the plan's limit"
       description={`Once the limit resets, a Session it stopped is sent "The plan's limit has reset. Carry on where you stopped." Off, it waits for you.`}
@@ -389,12 +390,14 @@ function HostSettingSwitch({
   on,
   label,
   description,
+  className,
 }: {
   setting: keyof HostSettings;
   id: string;
   on: boolean;
   label: string;
   description: string;
+  className?: string;
 }) {
   const saving = useAction();
   const [asked, setAsked] = useState<boolean>();
@@ -408,7 +411,7 @@ function HostSettingSwitch({
     }
   };
   return (
-    <Field orientation="horizontal" className="mt-4">
+    <Field orientation="horizontal" className={className}>
       <Callout error={saving.error}>
         <Switch
           id={id}
