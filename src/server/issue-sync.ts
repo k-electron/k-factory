@@ -177,8 +177,10 @@ export class IssueSync {
               ),
           );
           reconcile(this.store, workspaceId, kept);
-          for (const issue of retired) await this.closeRetired(issue);
         }
+        // Also when GitHub answered that nothing changed, since a close that failed changed nothing (#789).
+        for (const issue of this.store.retiredIssues(workspaceId))
+          await this.closeRetired(issue);
         const now = this.openIdeas(workspaceId);
         const parents = new Set(now.map((idea) => idea.parentId));
         const subIssueFailure = await this.readSubIssuesAndPulls([
