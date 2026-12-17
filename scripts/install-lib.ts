@@ -1,12 +1,16 @@
 // The pure parts of the `k-factory` commands: reading Tailscale's status, and writing the
-// LaunchAgents. `cli.ts` runs the programs; these only take and return plain data, so they
+// LaunchAgents (a Mac) or systemd user units (Linux). `cli.ts` runs the programs; these only take and return plain data, so they
 // are tested on any machine (test/install-lib.test.ts).
 import { accessSync, constants, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CLAUDE_CODE_VERSION, versionOf } from "../src/server/claude-code.ts";
 
 export const SERVER_LABEL = "com.k-factory.server";
-export { UPDATE_LABEL } from "../src/server/updater.ts";
+export { UPDATE_LABEL, UPDATE_UNIT } from "../src/server/updater.ts";
+/** The server's systemd user unit on a Linux Host (ADR 0067). */
+export const SERVER_UNIT = "k-factory.service";
+/** The timer that runs the update's unit every hour on a Linux Host. */
+export const UPDATE_TIMER = "k-factory-update.timer";
 /** How often the update agent looks for a new version of main, in seconds. */
 export const UPDATE_INTERVAL_SECONDS = 3600;
 
@@ -176,4 +180,91 @@ ${schedule}
 </dict>
 </plist>
 `;
+}
+
+/** Where the Host's service manager keeps k-factory's agents, and where their logs go. */
+export function hostPaths(
+  platform: NodeJS.Platform,
+  home: string,
+): { serviceDir: string; logDir: string } {
+  return platform === "darwin"
+    ? {
+        serviceDir: join(home, "Library", "LaunchAgents"),
+        logDir: join(home, "Library", "Logs", "k-factory"),
+      }
+    : {
+        serviceDir: join(home, ".config", "systemd", "user"),
+        logDir: join(home, ".local", "state", "k-factory"),
+      };
+}
+
+/** `%` starts a specifier in every unit setting: written `%%` it is a plain `%`. */
+const unitText = (text: string) => text.replaceAll("%", "%%");
+
+/** A quoted word of a unit setting: backslashes and quotes escaped (`systemd.syntax(7)`). */
+const unitWord = (text: string) =>
+  `"${unitText(text).replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+
+/**
+ * A systemd user unit for k-factory on a Linux Host (ADR 0067).
+ * - The server is `simple` and restarts after a crash; it starts with the user's manager.
+ * - The update is a `oneshot`, run by its timer (`buildSystemdTimer`).
+ * - `KillMode=process`: stopping the unit stops its own process only, not the rest of its
+ *   group, which is where tmux, and so every Session, may live (ADR-0001), as
+ *   `AbandonProcessGroup` does on a Mac.
+ */
+export function buildSystemdUnit(options: {
+  description: string;
+  programArguments: string[];
+  workingDirectory: string;
+  logPath: string;
+  env: Record<string, string>;
+  /** A run that ends, started by a timer, rather than an always-on server. */
+  oneshot?: boolean;
+}): string {
+  // In ExecStart `$` starts a variable: written `$$` it is a plain `$`.
+  const exec = options.programArguments
+    .map((arg) => unitWord(arg).replaceAll("$", () => "$$"))
+    .join(" ");
+  const env = Object.entries(options.env)
+    .map(([key, value]) => `Environment=${unitWord(`${key}=${value}`)}`)
+    .join("\n");
+  const log = unitText(options.logPath);
+  const lines = [
+    "[Unit]",
+    `Description=${options.description}`,
+    "",
+    "[Service]",
+    `Type=${options.oneshot ? "oneshot" : "simple"}`,
+    `WorkingDirectory=${unitText(options.workingDirectory)}`,
+    `ExecStart=${exec}`,
+    env,
+    ...(options.oneshot ? [] : ["Restart=always", "RestartSec=5"]),
+    "KillMode=process",
+    `StandardOutput=append:${log}`,
+    `StandardError=append:${log}`,
+    ...(options.oneshot ? [] : ["", "[Install]", "WantedBy=default.target"]),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
+/** A timer that runs `unit` every `seconds`, counted from when it starts and from each run. */
+export function buildSystemdTimer(options: {
+  description: string;
+  unit: string;
+  seconds: number;
+}): string {
+  return [
+    "[Unit]",
+    `Description=${options.description}`,
+    "",
+    "[Timer]",
+    `Unit=${options.unit}`,
+    `OnActiveSec=${options.seconds}`,
+    `OnUnitActiveSec=${options.seconds}`,
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+    "",
+  ].join("\n");
 }

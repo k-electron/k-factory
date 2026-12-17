@@ -105,7 +105,8 @@ export function createApp({
 
   app.get("/api/version", (c) => c.json(version()));
 
-  // Update now (ticket 390): asks launchd for the hourly update's run, and answers once asked.
+  // Update now (ticket 390): asks the Host's service manager for the hourly update's run, and
+  // answers once asked.
   app.post("/api/update", async (c) => {
     if (updater === undefined) throw new NotFound("This Host has no update to start");
     if (version().updating !== null) throw new Refused("An update is already running");

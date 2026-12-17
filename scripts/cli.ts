@@ -8,11 +8,12 @@
 //   k-factory recover [save <idea id>]
 //
 // The checkout this runs from is the installed app (docs/setup.md): `install` builds it in
-// place, loads two LaunchAgents (the server, and an hourly update) and publishes the server
-// on the tailnet with `tailscale serve`, with its Preview beside it (ticket 654). Nothing else
-// on the Mac changes (PRINCIPLES.md 10).
+// place, loads two agents (the server, and an hourly update) with the Host's service manager
+// (launchd on a Mac, systemd's user manager on Linux, ADR 0067) and publishes the server on
+// the tailnet with `tailscale serve`, with its Preview beside it (ticket 654). Nothing else on
+// the Host changes (PRINCIPLES.md 10).
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -20,18 +21,17 @@ import { DEFAULT_PREVIEW_HTTPS_PORT, loadConfig } from "../src/server/config.ts"
 import { newestSnapshot, putBack, schemaOf } from "../src/server/snapshots.ts";
 import { markStep, recordUpdate, UPDATE_LOCK } from "../src/server/version.ts";
 import type { UpdateRecord } from "../src/shared/api.ts";
+import { hostService } from "./host-service.ts";
 import {
-  buildLaunchAgentPlist,
   claudeCodeOnHost,
   findPrerequisites,
+  hostPaths,
   leftToDelete,
   type Prerequisite,
   parseTailscaleStatus,
   resolveTailscaleCli,
-  SERVER_LABEL,
   testEnv,
   UPDATE_INTERVAL_SECONDS,
-  UPDATE_LABEL,
 } from "./install-lib.ts";
 import { recoveryReport, rescueIdea, shellQuote } from "./recover-lib.ts";
 import {
@@ -49,10 +49,8 @@ const appDir = resolve(import.meta.dirname, "..");
 const runtimeBin = join(appDir, ".runtime", "bin");
 // Explicit env: never pick up a K_FACTORY_* override from the shell.
 const config = loadConfig({ K_FACTORY_INSTANCE: "installed" });
-const logDir = join(homedir(), "Library", "Logs", "k-factory");
-const agentsDir = join(homedir(), "Library", "LaunchAgents");
-const plistOf = (label: string) => join(agentsDir, `${label}.plist`);
-const domain = `gui/${process.getuid?.() ?? 501}`;
+const { serviceDir, logDir } = hostPaths(process.platform, homedir());
+const service = hostService(process.platform, serviceDir);
 const pathDirs = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
 
 function fail(message: string): never {
@@ -74,10 +72,6 @@ function claudeCodeOnPath(): { path: string; line: string } | null {
 
 function succeeds(command: string, args: string[]): boolean {
   return spawnSync(command, args, { stdio: "ignore" }).status === 0;
-}
-
-function loaded(label: string): boolean {
-  return succeeds("launchctl", ["print", `${domain}/${label}`]);
 }
 
 /** Runs a step of the build with this checkout's own Node and pnpm first on PATH. */
@@ -139,10 +133,6 @@ async function serverAnswers(): Promise<boolean> {
   }
 }
 
-function bootout(label: string): void {
-  if (loaded(label)) succeeds("launchctl", ["bootout", `${domain}/${label}`]);
-}
-
 // --- install ---
 
 async function install(argv: string[]): Promise<void> {
@@ -181,7 +171,16 @@ async function install(argv: string[]): Promise<void> {
       flag: "--preview-https-port",
     },
   ];
-  if (process.platform !== "darwin" && !dryRun) fail("install runs on macOS only");
+  const mac = process.platform === "darwin";
+  if (!mac && process.platform !== "linux" && !dryRun) {
+    fail("install runs on a Mac or on Linux");
+  }
+  if (
+    process.platform === "linux" &&
+    !succeeds("systemctl", ["--user", "show-environment"])
+  ) {
+    fail("systemd's user manager isn't running for you. See docs/setup.md.");
+  }
 
   // Prerequisites: read-only checks, so they run in a dry run too.
   const { found, missing } = findPrerequisites([
@@ -197,7 +196,8 @@ async function install(argv: string[]): Promise<void> {
     fail("the GitHub CLI isn't signed in. Run `gh auth login`, then install again.");
   }
   const tailscale = resolveTailscaleCli(pathDirs);
-  if (!tailscale) fail("the Tailscale CLI was not found on PATH or in Tailscale.app");
+  if (!tailscale)
+    fail("the Tailscale CLI was not found on PATH (or, on a Mac, in Tailscale.app)");
 
   const identity = (() => {
     try {
@@ -258,10 +258,11 @@ async function install(argv: string[]): Promise<void> {
     build(true),
   );
 
-  // Stopping the old server leaves tmux, and every Session, running (AbandonProcessGroup).
-  await step("stop the running LaunchAgents, if loaded", () => {
-    bootout(SERVER_LABEL);
-    bootout(UPDATE_LABEL);
+  // Stopping the old server leaves tmux, and every Session, running (AbandonProcessGroup on a
+  // Mac, KillMode=process on Linux).
+  await step(`stop the running ${service.kind}, if loaded`, () => {
+    service.stop("server");
+    service.stop("update");
   });
 
   const agentPath = [
@@ -271,7 +272,7 @@ async function install(argv: string[]): Promise<void> {
         dirname(tool as string),
       ),
     ),
-    "/opt/homebrew/bin",
+    ...(mac ? ["/opt/homebrew/bin"] : [join(homedir(), ".local", "bin")]),
     "/usr/local/bin",
     "/usr/bin",
     "/bin",
@@ -280,13 +281,10 @@ async function install(argv: string[]): Promise<void> {
   ].join(delimiter);
   const node = join(runtimeBin, "node");
 
-  await step(`write ${plistOf(SERVER_LABEL)} and ${plistOf(UPDATE_LABEL)}`, () => {
-    mkdirSync(agentsDir, { recursive: true });
+  await step(`write ${service.files.join(", ")}`, () => {
     mkdirSync(logDir, { recursive: true });
-    writeFileSync(
-      plistOf(SERVER_LABEL),
-      buildLaunchAgentPlist({
-        label: SERVER_LABEL,
+    service.write(
+      {
         programArguments: [node, join(appDir, "src", "server", "main.ts")],
         workingDirectory: appDir,
         logPath: join(logDir, "server.log"),
@@ -298,24 +296,18 @@ async function install(argv: string[]): Promise<void> {
           PATH: agentPath,
           HOME: homedir(),
         },
-      }),
-    );
-    writeFileSync(
-      plistOf(UPDATE_LABEL),
-      buildLaunchAgentPlist({
-        label: UPDATE_LABEL,
+      },
+      {
         programArguments: [node, join(appDir, "scripts", "cli.ts"), "update"],
         workingDirectory: appDir,
         logPath: join(logDir, "update.log"),
         env: { PATH: agentPath, HOME: homedir() },
-        startInterval: UPDATE_INTERVAL_SECONDS,
-      }),
+      },
     );
   });
 
-  await step("load the LaunchAgents and wait for the server to answer", async () => {
-    execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
-    execFileSync("launchctl", ["bootstrap", domain, plistOf(UPDATE_LABEL)]);
+  await step(`load the ${service.kind} and wait for the server to answer`, async () => {
+    service.load();
     await waitFor("the server to answer on 127.0.0.1", serverAnswers);
   });
 
@@ -378,14 +370,14 @@ async function update(): Promise<void> {
           build(false);
         },
         restart: async () => {
-          if (!loaded(SERVER_LABEL)) {
+          if (!service.loaded("server")) {
             // Not installed (a Dev checkout): nothing to restart. Installed but stopped (an
             // earlier go-back that couldn't start it): start it on the new commit.
-            if (!existsSync(plistOf(SERVER_LABEL))) return true;
-            execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+            if (!service.installed()) return true;
+            service.startServer();
             return answersWithin(serverAnswers, RESTART_SECONDS);
           }
-          execFileSync("launchctl", ["kickstart", "-k", `${domain}/${SERVER_LABEL}`]);
+          service.restartServer();
           return answersWithin(serverAnswers, RESTART_SECONDS);
         },
         schema: () => {
@@ -395,14 +387,14 @@ async function update(): Promise<void> {
             return 0;
           }
         },
-        stop: () => bootout(SERVER_LABEL),
+        stop: () => service.stop("server"),
         putBackData: (schema, since) => {
           const snapshot = newestSnapshot(config.dataDir, schema, since);
           if (snapshot) putBack(config.dataDir, snapshot);
           return snapshot !== null;
         },
         start: async () => {
-          execFileSync("launchctl", ["bootstrap", domain, plistOf(SERVER_LABEL)]);
+          service.startServer();
           return answersWithin(serverAnswers, RESTART_SECONDS);
         },
         step: (name) => markStep(config.dataDir, name, Date.now()),
@@ -429,10 +421,10 @@ async function update(): Promise<void> {
 async function status(): Promise<void> {
   console.log(`app      ${appDir} at ${git(["log", "-1", "--format=%h %cs %s"])}`);
   console.log(
-    `server   ${loaded(SERVER_LABEL) ? "loaded" : "not loaded"}, ${(await serverAnswers()) ? "answering" : "not answering"} on 127.0.0.1:${config.port}`,
+    `server   ${service.loaded("server") ? "loaded" : "not loaded"}, ${(await serverAnswers()) ? "answering" : "not answering"} on 127.0.0.1:${config.port}`,
   );
   console.log(
-    `update   ${loaded(UPDATE_LABEL) ? `checks main every ${UPDATE_INTERVAL_SECONDS / 60} minutes` : "not loaded"}`,
+    `update   ${service.loaded("update") ? `checks main every ${UPDATE_INTERVAL_SECONDS / 60} minutes` : "not loaded"}`,
   );
   const tailscale = resolveTailscaleCli(pathDirs);
   if (tailscale) {
@@ -467,11 +459,8 @@ async function uninstall(argv: string[]): Promise<void> {
     args: argv,
     options: { purge: { type: "boolean", default: false } },
   });
-  bootout(UPDATE_LABEL);
-  bootout(SERVER_LABEL);
-  for (const label of [SERVER_LABEL, UPDATE_LABEL])
-    rmSync(plistOf(label), { force: true });
-  console.log("removed the LaunchAgents");
+  service.remove();
+  console.log(`removed the ${service.kind}`);
 
   const tailscale = resolveTailscaleCli(pathDirs);
   if (tailscale) {

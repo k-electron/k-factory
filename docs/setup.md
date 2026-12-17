@@ -1,18 +1,25 @@
-# Setting up the Mac mini (once)
+# Setting up the Host (once)
 
-This installs k-factory on the Host. Afterwards it updates itself every hour from `main`.
-Run each step in Terminal on the Mac, signed in as the owner.
+This installs k-factory on the Host, a Mac or a Linux machine. Afterwards it updates itself
+every hour from `main`. Run each step in a terminal on the Host, signed in as the owner.
 
 ## 1. Host dependencies
 
-You likely have most of these from k-bench. Install what's missing:
+You likely have most of these from k-bench. Install what's missing. On a Mac, with Homebrew:
 
 ```sh
 brew install tmux gh
 ```
 
-- **Tailscale**: the Mac app, signed in to your tailnet, with HTTPS certificates turned on for
-  the tailnet (admin console, DNS, HTTPS Certificates).
+On Linux, with your package manager, for example on Debian or Ubuntu:
+
+```sh
+sudo apt install tmux gh
+```
+
+- **Tailscale**: signed in to your tailnet, with HTTPS certificates turned on for the tailnet
+  (admin console, DNS, HTTPS Certificates). On a Mac, the Tailscale app. On Linux, the
+  `tailscale` package from [Tailscale's install page](https://tailscale.com/download/linux).
 - **Claude Code**: `claude` on your PATH and signed in (run `claude` once). k-factory runs
   your own Claude Code for every Session and leaves its updates to it; it installs no copy of
   its own (ADR 0054). CI checks k-factory against one pinned Claude Code release (ADR 0053);
@@ -37,12 +44,29 @@ the skills its own development uses (`/tdd`, `/code-review` and the rest that `A
 names) come from this same plugin. CI checks that each skill a Stage, k-factory's development or
 Skills setup uses is in the plugin (ticket 528).
 
-## 3. Clone and install
+## 3. On Linux: two settings
+
+k-factory runs as a systemd user service, which stops when you log out unless lingering is on.
+And `tailscale serve` needs root unless you are Tailscale's operator. Both are one-time
+settings of your own machine:
 
 ```sh
-mkdir -p ~/Library/Application\ Support/k-factory
-gh repo clone k-electron/k-factory ~/Library/Application\ Support/k-factory/app
-cd ~/Library/Application\ Support/k-factory/app
+sudo loginctl enable-linger "$USER"
+sudo tailscale set --operator="$USER"
+```
+
+A Mac needs neither: launchd starts k-factory at login, and the Tailscale app lets you serve.
+
+## 4. Clone and install
+
+The clone and its data live in one folder: `~/Library/Application Support/k-factory` on a Mac,
+`~/.local/share/k-factory` on Linux.
+
+```sh
+root=~/Library/Application\ Support/k-factory   # on Linux: root=~/.local/share/k-factory
+mkdir -p "$root"
+gh repo clone k-electron/k-factory "$root/app"
+cd "$root/app"
 scripts/k-factory install --dry-run
 scripts/k-factory install
 ```
@@ -53,8 +77,13 @@ on your tailnet. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
 To check it, run `scripts/k-factory status`: the server loaded and answering, the hourly update
-loaded, and the address and the Preview published on your tailnet. CI runs on Linux and has no
-launchd, so this is where install is checked (ticket 676).
+loaded, and the address and the Preview published on your tailnet. CI runs on GitHub's Linux
+runners, which have no service manager of yours to load, so this is where install is checked
+(ticket 676).
+
+On a Mac, install loads two LaunchAgents in `~/Library/LaunchAgents`. On Linux it writes three
+systemd user units in `~/.config/systemd/user`: `k-factory.service`, the server, and
+`k-factory-update.service` with its hourly `k-factory-update.timer` (ADR 0067).
 
 It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`. It also
 publishes the **Preview**, where an Idea's running app opens from the phone, on HTTPS port
@@ -64,26 +93,28 @@ until you run `scripts/k-factory install` again.
 ## Afterwards
 
 - **Updates** happen by themselves every hour. To update now, tap **Update now** in Settings'
-  Version, or run `~/Library/Application\ Support/k-factory/app/scripts/k-factory update`.
+  Version, or run `scripts/k-factory update` in the clone.
   A new version that fails to build or test is not installed, and one that doesn't answer
   within a minute of its restart is taken back out: the update goes back to the commit you had
   and, if the new version had already changed your data, puts its Snapshot back, keeping the
   changed database in `backups/` as a `failed-` copy. Settings shows the running commit and
   how the last update went, with the reason if it failed.
   Before a new version changes how your data is stored, k-factory takes a **Snapshot** of
-  its database in `~/Library/Application Support/k-factory/data/backups/` and keeps the last
+  its database in the `data/backups/` folder beside the clone and keeps the last
   three. If the Snapshot can't be written (a full disk), nothing changes and the server doesn't
   start; the log says why. A version older than your data won't start on it: see
   [When the data is newer than the code](#when-the-data-is-newer-than-the-code).
 - **Status**: `scripts/k-factory status` in the clone, with your Claude Code's version beside
   the pinned one.
-- **Logs**: `~/Library/Logs/k-factory/` (`server.log`, `update.log`).
+- **Logs**: `server.log` and `update.log`, in `~/Library/Logs/k-factory/` on a Mac and
+  `~/.local/state/k-factory/` on Linux.
 - **Recovery**: when Carry on can't help or k-factory's page doesn't load, see
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
-- **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 3,
-  clone and all: `rm -rf ~/Library/Application\ Support/k-factory`. That ends any running
-  Sessions and removes everything k-factory added; `launchctl list | grep k-factory` then
-  prints nothing.
+- **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 4,
+  clone and all: `rm -rf ~/Library/Application\ Support/k-factory` on a Mac, or
+  `rm -rf ~/.local/share/k-factory` on Linux. That ends any running Sessions and removes
+  everything k-factory added: `launchctl list | grep k-factory` on a Mac, or
+  `systemctl --user list-unit-files | grep k-factory` on Linux, then prints nothing.
   Without `--purge`, your Workspaces and Ideas are kept in that folder's `data/`, so delete only
   `app/` then.
 
@@ -91,7 +122,7 @@ Your running Sessions keep running through updates and restarts: they live in tm
 
 ## When the data is newer than the code
 
-If k-factory's page doesn't load and `~/Library/Logs/k-factory/server.log` ends with
+If k-factory's page doesn't load and its `server.log` ends with
 `k-factory.db has schema N, but this version of k-factory knows M`, the checkout runs an older
 version than the one that last stored your data, usually because the clone was moved back by
 hand. k-factory refuses to start rather than change data it doesn't understand, and leaves the
@@ -102,10 +133,10 @@ file as it was.
   in k-factory since then is lost from the app, but stays on disk in `backups/aside/`:
 
   ```sh
-  cd ~/Library/Application\ Support/k-factory/data
+  cd ~/Library/Application\ Support/k-factory/data   # on Linux: cd ~/.local/share/k-factory/data
   ls backups/   # before-schema-<M>-<time>.db: take the newest whose schema is the M in the log
-  launchctl bootout gui/$(id -u)/com.k-factory.server
+  launchctl bootout gui/$(id -u)/com.k-factory.server   # on Linux: systemctl --user stop k-factory
   mkdir -p backups/aside && mv k-factory.db* backups/aside/
   cp backups/before-schema-<M>-<time>.db k-factory.db
-  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.k-factory.server.plist
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.k-factory.server.plist   # on Linux: systemctl --user start k-factory
   ```

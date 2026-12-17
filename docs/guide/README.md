@@ -1,8 +1,8 @@
 # User guide
 
 How to use k-factory from your phone, one page per thing you do, most frequent first after the
-first day. To install it on your Mac, see [setup](../setup.md); the words used here are defined
-in the [glossary](../../GLOSSARY.md).
+first day. To install it on your Mac or Linux machine, see [setup](../setup.md); the words used
+here are defined in the [glossary](../../GLOSSARY.md).
 
 1. [First day](first-day.md): from the address setup prints to your first Grill.
 2. [Check](check.md): does anything need me, and is the work moving?
