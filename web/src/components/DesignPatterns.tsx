@@ -126,7 +126,7 @@ export function DesignPatterns() {
       </Specimen>
       <Specimen number="3.8">
         <Example name="A list, its create action under it">
-          <ul aria-label="Sample Ideas" className="grid gap-2">
+          <ul aria-label="Sample Ideas" className="flex flex-col gap-2">
             <li>
               <SampleRow title="Faster sync" detail="Idea queue" />
             </li>
@@ -169,7 +169,7 @@ export function DesignPatterns() {
           name="Surface, never mark"
           note="Decoration means nothing, so it goes only where it can't be read as meaning."
         >
-          <ul className="grid gap-1 text-sm">
+          <ul className="flex flex-col gap-1 text-sm">
             {DECORATION.map(({ where, places }) => (
               <li key={where}>
                 <span className="font-medium">{where}:</span>{" "}
@@ -260,9 +260,9 @@ function States() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <div className="grid h-40 content-start rounded-lg border p-3">
+      <div className="flex h-40 flex-col rounded-lg border p-3">
         {state === "loading" && (
-          <div className="grid gap-2">
+          <div className="flex flex-col gap-2">
             <Skeleton className="h-9 w-full" />
             <Skeleton className="h-9 w-full" />
           </div>

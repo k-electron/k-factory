@@ -100,7 +100,7 @@ export function Specimen({ number, children }: { number: string; children: React
   const id = useId();
   const { name } = specimenSection(number);
   return (
-    <section id={number} aria-labelledby={id} className="grid grid-cols-1 gap-3">
+    <section id={number} aria-labelledby={id} className="flex flex-col gap-3">
       <h3 id={id} className="font-medium">
         <SectionLink
           to={number}
@@ -125,7 +125,7 @@ export function Example({
   children?: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-2">
+    <div className="flex flex-col gap-2">
       <div>
         <p className="font-medium text-sm">{name}</p>
         {note && <p className="text-muted-foreground text-sm">{note}</p>}
