@@ -929,7 +929,7 @@ async function addChildren(seed: Seed) {
   await sync(seed);
 }
 
-/** The Session page's switch between its Reading and TUI views. */
+/** The Session page's switch between its Chat and TUI views. */
 const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 

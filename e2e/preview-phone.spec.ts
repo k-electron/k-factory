@@ -7,7 +7,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 654 (ADR 0064): the dev server a Session started opens on the phone. The Reading
+ * Ticket 654 (ADR 0064): the dev server a Session started opens on the phone. The Chat
  * view's link to the Host's loopback goes through k-factory to the Preview; `tailscale serve`'s
  * part, HTTPS on the tailnet name, is stood in for by a route to the Preview's listener.
  */

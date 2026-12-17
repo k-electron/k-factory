@@ -279,10 +279,7 @@ export function TerminalPage({
     <div
       // With the keyboard up the page fits what is visible above it, wherever iOS has
       // scrolled to, so the cursor line stays in sight.
-      className={cn(
-        "flex flex-col",
-        aboveKeyboard ? "fixed inset-x-0" : "h-dvh pb-[env(safe-area-inset-bottom)]",
-      )}
+      className={cn("flex flex-col", aboveKeyboard ? "fixed inset-x-0" : "h-dvh")}
       style={aboveKeyboard}
     >
       {aboveKeyboard ? null : (
@@ -550,6 +547,14 @@ export function TerminalPage({
           </Badge>
         ) : null}
       </div>
+      {aboveKeyboard ? null : (
+        // The foot's shade carries on under the Compose field or the key row into the home
+        // indicator's safe area, so no unshaded strip shows on an iPhone (ticket 814).
+        <div
+          aria-hidden
+          className="h-[env(safe-area-inset-bottom)] shrink-0 bg-shade-band"
+        />
+      )}
     </div>
   );
 

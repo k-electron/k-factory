@@ -4,7 +4,7 @@ Spec #140 gives every Session two views, the Chat view and the TUI view (#141). 
 
 ## Decision
 
-- **One choice per Device.** The view the Owner last tapped, Reading or Terminal, is what every Session opens in on that Device, kept in its browser storage. It never reaches the Host, so a phone and a laptop each keep their own.
+- **One choice per Device.** The view the Owner last tapped, Chat or TUI, is what every Session opens in on that Device, kept in its browser storage. It never reaches the Host, so a phone and a laptop each keep their own.
 - **Before any choice, the screen decides.** A phone opens the Chat view, where reading and the Compose field suit a small screen and a thumb. A wider screen opens the TUI view, where Claude Code's own TUI has room.
 - **A typed Prompt opens the terminal.** A Session that has just opened with its Prompt typed in and unsent (a Move, an open or a Carry on, ADR 0006) opens in the TUI view, where the Prompt is, so sending it is one Enter. This doesn't change the remembered choice, and it lasts for that page's history entry only, so it holds through a reload of that page and nothing else.
 - **Older turns load into a fixed slot.** The Chat view opens on the latest turns and loads older ones a page at a time as the Owner scrolls within a screen of the top, into a slot of fixed height: a Spinner after 1 s, or what failed and Try again. The turn being read stays where it is as a page lands above it, kept by the app, since an iPhone's WebKit has no scroll anchoring (#142, design language §3.8).

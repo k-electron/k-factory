@@ -38,7 +38,7 @@ const sentLines = () => (h.launches()[0]?.input ?? "").split("\n").slice(0, -1);
  * Opens a Grill Session with its input emptied (the Grill Prompt is sent away first), then its
  * Chat view.
  */
-async function openReading(page: Page): Promise<string> {
+async function openChat(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await expect(terminal(page)).toContainText("got: first");
@@ -50,7 +50,7 @@ async function openReading(page: Page): Promise<string> {
 test("Send pastes the message into Claude Code and presses Enter, then the field clears", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await expect(compose(page)).toBeVisible();
   await message(page).fill("hello from the web");
   await send(page).click();
@@ -69,7 +69,7 @@ test("Send pastes the message into Claude Code and presses Enter, then the field
 });
 
 test("Enter in the field starts a new line and sends nothing", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).click();
   await page.keyboard.type("one");
   await page.keyboard.press("Enter");
@@ -84,7 +84,7 @@ test("Enter in the field starts a new line and sends nothing", async ({ page }) 
 });
 
 test("a failed send keeps the message and says why at Send", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await page.route("**/api/sessions/*/messages", (route) => route.abort());
   await message(page).fill("keep me");
   await send(page).click();
@@ -96,7 +96,7 @@ test("a failed send keeps the message and says why at Send", async ({ page }) =>
 test("switching to the TUI view carries the draft into Claude Code's input, unsent", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).fill("finish this\nin the terminal");
   await view(page, "TUI").click();
 
@@ -116,7 +116,7 @@ test("switching to the TUI view carries the draft into Claude Code's input, unse
 test("a line typed in the terminal is noted under the field until a message is sent", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await expect(compose(page)).not.toContainText("joins this message");
 
   await view(page, "TUI").click();
@@ -142,7 +142,7 @@ test("a line typed in the terminal is noted under the field until a message is s
 test("questions asked in plain text at the end of a turn leave Send on, and a multi-line answer goes as one message", async ({
   page,
 }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   // A Grill asks its questions in its reply and ends the turn: no dialog, so the Session is
   // not Waiting (ADR 0020) and the Compose field answers them.
   await h.send(sessionId, "/grill-questions");
@@ -170,7 +170,7 @@ test("questions asked in plain text at the end of a turn leave Send on, and a mu
 });
 
 test("a draft outlives a reload", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).fill("not lost");
   await page.reload();
   await view(page, "Chat").click();
@@ -180,7 +180,7 @@ test("a draft outlives a reload", async ({ page }) => {
 test("a draft is cleared from the Device once its Session is gone, wherever the page is", async ({
   page,
 }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   await message(page).fill("about to go");
   const kept = () =>
     page.evaluate(() => localStorage.getItem("k-factory.compose-drafts"));
@@ -193,7 +193,7 @@ test("a draft is cleared from the Device once its Session is gone, wherever the 
 });
 
 test("an Exited Session's Compose field is off", async ({ page }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   await h.send(sessionId, "/exit");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
   await expect(message(page)).toBeDisabled();
@@ -203,7 +203,7 @@ test("an Exited Session's Compose field is off", async ({ page }) => {
 test("with the keyboard up the page fits above it, with the field in view", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).focus();
   const height = await page.evaluate<number>("window.innerHeight");
   await page.evaluate(
@@ -221,7 +221,7 @@ test("with the keyboard up the page fits above it, with the field in view", asyn
 test("sending a message that wraps gives the field's height back without moving the page", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   const redirect =
     "Stream the rows first, then add the header row once the export has started writing";
   await message(page).fill(redirect);

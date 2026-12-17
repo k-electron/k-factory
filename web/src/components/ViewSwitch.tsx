@@ -12,26 +12,32 @@ import { Callout } from "./Callout";
  * in words with their icons, at the target size, in a pill that floats at the top right under the
  * TopBar, the same place in both views (ADR 0069). The chosen view's fill glides to the other on
  * a switch, at the open timing, and cross-fades under reduced motion (ADR 0029). V switches on a fine
- * pointer's keyboard. `error` says why the Compose field's draft didn't go into the TUI on the
- * last switch (ticket 144).
+ * pointer's keyboard, unless `keyless` (the design page's specimen, where nothing acts). `error`
+ * says why the Compose field's draft didn't go into the TUI on the last switch (ticket 144).
  */
 export function ViewSwitch({
   view,
   onChange,
   error,
   under,
+  keyless,
   className,
 }: {
   view: SessionView;
   onChange: (view: SessionView) => void;
-  error: string | undefined;
+  error?: string;
   /** The notices it floats under, if any: it lies below them while one shows. */
   under?: RefObject<HTMLElement | null>;
+  /** No V shortcut: for a specimen, so a key on the design page switches no Session's view. */
+  keyless?: boolean;
   /** Where it floats: the Session's page places it at the top right. */
   className?: string;
 }) {
   // V switches to the other view on a fine pointer's keyboard (ticket 186).
-  const viewKey = useShortcut("view", () => onChange(view === "chat" ? "tui" : "chat"));
+  const viewKey = useShortcut(
+    "view",
+    keyless ? undefined : () => onChange(view === "chat" ? "tui" : "chat"),
+  );
   // Under reduced motion nothing slides (ADR 0029): the thumb isn't drawn, and the chosen item's
   // own fill cross-fades to the other at the close timing.
   const pill = useRef<HTMLDivElement>(null);
@@ -47,7 +53,7 @@ export function ViewSwitch({
       ref={pill}
       data-slot="view-switch"
       className={cn(
-        "pointer-events-auto rounded-full border bg-shade-raised p-0.5 shadow-overlay",
+        "pointer-events-auto rounded-full border bg-shade-raised p-0.5 shadow-floating",
         className,
       )}
       style={below}

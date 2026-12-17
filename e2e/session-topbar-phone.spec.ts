@@ -148,7 +148,7 @@ test("the view switch floats at the top right under the TopBar, in words at the 
   expect(pill.y).toBeLessThanOrEqual(bar.y + bar.height + 16);
   expect(viewport.width - (pill.x + pill.width)).toBeLessThanOrEqual(16);
   expect(pill.width).toBeLessThan(viewport.width / 2);
-  // It casts the overlay shadow, as what floats does (design language 1.5).
+  // It casts the floating shadow, as a Popover does (design language 1.5).
   expect(
     await viewSwitch(page).evaluate(
       (element) =>

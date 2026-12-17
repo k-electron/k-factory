@@ -5,8 +5,8 @@ import { WEB } from "./sources.ts";
 
 /**
  * The words the glossary avoids, each with the words it uses instead (ticket 184). Only prose
- * is checked: a string of two or more words, so a route name like `terminal` passes. "Terminal
- * view", with its capital, is the view's name and passes too.
+ * is checked: a string of two or more words, so a route name like `terminal` passes. The views
+ * are the Chat view and the TUI view (ADR 0069).
  */
 export const AVOIDED: { word: RegExp; use: string }[] = [
   { word: /\brestart(s|ed|ing)?\b/i, use: "Carry on" },
