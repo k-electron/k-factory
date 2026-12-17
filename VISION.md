@@ -1,7 +1,7 @@
 # Vision
 
 k-factory is a visual orchestrator for building software with Claude. It runs on the owner's
-Mac mini, is reached over Tailscale from a phone first, and drives the Claude Code TUI through
+own machine, a Mac or Linux, is reached over Tailscale from a phone first, and drives the Claude Code TUI through
 the software development lifecycle. The owner's own words are in the [appendix](#appendix-the-owners-words);
 this page organises them by topic.
 

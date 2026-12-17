@@ -246,8 +246,8 @@ export class TmuxDriver {
 
   /**
    * Starts Session `id` in `folder`, running `program` with `args` under the owner's login
-   * shell, so it gets their PATH even though launchd provides a bare environment. The folder
-   * and arguments are passed as arguments, never spliced into the script.
+   * shell, so it gets their PATH even though the Host's service manager provides a bare
+   * environment. The folder and arguments are passed as arguments, never spliced into the script.
    *
    * A tmux server that was killed goes only once its last client has left, such as a wait for
    * a Session to be ready. Until then it lists no Sessions but turns a new one away, so the

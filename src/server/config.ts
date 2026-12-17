@@ -40,12 +40,25 @@ export interface InstanceConfig {
 /** The tailnet HTTPS port the Preview is published on unless install says otherwise. */
 export const DEFAULT_PREVIEW_HTTPS_PORT = 10000;
 
+/**
+ * The folder an installed k-factory lives in on the Host: the checkout (`app/`) and its data
+ * (`data/`). A Mac keeps it under Application Support; Linux under `~/.local/share` (ADR 0067).
+ */
+export function installRoot(
+  platform: NodeJS.Platform = process.platform,
+  home: string = homedir(),
+): string {
+  return platform === "darwin"
+    ? join(home, "Library", "Application Support", "k-factory")
+    : join(home, ".local", "share", "k-factory");
+}
+
 const PRESETS = {
   dev: { port: 7790, tmuxSocket: "k-factory-dev", dataDir: resolve(".data") },
   installed: {
     port: 7780,
     tmuxSocket: "k-factory",
-    dataDir: join(homedir(), "Library", "Application Support", "k-factory", "data"),
+    dataDir: join(installRoot(), "data"),
   },
 } as const;
 

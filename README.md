@@ -25,7 +25,8 @@ phone, reachable only on your tailnet.
 ## What it is
 
 k-factory is for one person who builds software with Claude Code and wants to run that work
-from their phone. It runs on your own Mac and gives you a board for each project:
+from their phone. It runs on your own Mac or Linux machine and gives you a board for each
+project:
 
 1. You drop **Ideas** into a project's queue whenever they come to you.
 2. Each Idea moves through the **Stages** of an AI-assisted development lifecycle, after Matt
@@ -39,26 +40,35 @@ Claude Code is your own, on your own plan: k-factory starts it and keeps track o
 no model itself.
 
 What it is not: a hosted service, a multi-user tool, or anything reachable off your tailnet. It
-admits one Tailscale login, yours, and its Host is a Mac.
+admits one Tailscale login, yours, and its Host is your own machine.
 
 ## Getting started
 
 You need:
 
-- A Mac as the **Host**, where k-factory and every Session run.
+- A Mac or a Linux machine with systemd as the **Host**, where k-factory and every Session run.
 - Tailscale, signed in to your tailnet, with HTTPS certificates turned on.
-- tmux, and the GitHub CLI (`gh`) signed in.
+- tmux, and the GitHub CLI (`gh`) signed in: `brew install tmux gh` on a Mac, your package
+  manager on Linux.
 - Claude Code (`claude`), signed in.
 - Matt Pocock's skills plugin for Claude Code.
 
-On the Mac, in Terminal:
+On Linux, first turn on lingering and make yourself Tailscale's operator, so k-factory keeps
+running when you log out and can publish itself:
 
 ```sh
-brew install tmux gh
+sudo loginctl enable-linger "$USER"
+sudo tailscale set --operator="$USER"
+```
+
+Then, on the Host, in a terminal:
+
+```sh
 claude plugin install mattpocock-skills@claude-plugins-official
-mkdir -p ~/Library/Application\ Support/k-factory
-gh repo clone k-electron/k-factory ~/Library/Application\ Support/k-factory/app
-cd ~/Library/Application\ Support/k-factory/app
+root=~/Library/Application\ Support/k-factory   # on Linux: root=~/.local/share/k-factory
+mkdir -p "$root"
+gh repo clone k-electron/k-factory "$root/app"
+cd "$root/app"
 scripts/k-factory install --dry-run
 scripts/k-factory install
 ```
@@ -67,7 +77,7 @@ Install builds, tests and starts the server, and ends by printing its address, l
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open it on your phone and add it to your Home
 Screen. Then:
 
-1. Add a **Workspace**: pick a project folder on the Mac.
+1. Add a **Workspace**: pick a project folder on the Host.
 2. Drop an **Idea** into its queue.
 3. Start it on **Grill**, read the Prompt, and send it.
 
@@ -91,7 +101,7 @@ Route. Made from seeded placeholder data and a stand-in for Claude Code.
 
 ### What it does
 
-- **Workspaces and the Idea queue**: one Workspace per project folder on the Mac, fresh or with
+- **Workspaces and the Idea queue**: one Workspace per project folder on the Host, fresh or with
   history, each with a queue for Ideas. See [capture](docs/guide/capture.md).
 - **Flows of Stages**: each Flow is drawn as a Metro line. The Grill Flow runs grill, spec,
   tickets, build, review and retro; other lines carry small work, wayfinding, triage and bugs.
@@ -118,14 +128,14 @@ flowchart LR
   subgraph device["Your phone or laptop"]
     web["k-factory's web app<br>board, Reading view, Terminal view"]
   end
-  subgraph host["The Host, your Mac"]
+  subgraph host["The Host, your Mac or Linux machine"]
     serve["tailscale serve<br>HTTPS on your tailnet"]
     server["k-factory server<br>on 127.0.0.1"]
     db[("SQLite<br>Workspaces, Ideas, Settings")]
     tmux["tmux"]
     claude["Claude Code<br>one per Session,<br>in the Idea's worktree"]
     transcript["Claude Code's transcripts<br>and status line"]
-    updater["Hourly update<br>launchd"]
+    updater["Hourly update<br>launchd or systemd"]
   end
   github["GitHub Issues<br>in each Workspace's repo"]
 
@@ -195,7 +205,10 @@ docs/         guide, setup, decisions, grills, retros, storyboards
 
 GitHub CI gates each pull request on Linux and runs the tests its change can reach
 ([ADR 0051](docs/adr/0051-github-ci-gates-each-pr-and-tests-are-picked-by-blast-radius.md)),
-the phone tests in WebKit among them. Dependabot keeps the dependencies current and OSV-Scanner
+the phone tests in WebKit among them, with a stand-in for Claude Code in the browser tests and
+a pinned Claude Code release
+([ADR 0053](docs/adr/0053-k-factory-is-checked-against-a-pinned-claude-code-in-ci.md)).
+Dependabot keeps the dependencies current and OSV-Scanner
 checks them for known vulnerabilities. The docs change in the same pull request as the code
 ([ADR 0049](docs/adr/0049-the-docs-change-in-the-same-pr-as-the-change.md)).
 
@@ -209,13 +222,6 @@ checks them for known vulnerabilities. The docs change in the same pull request 
 - [Decisions](docs/adr/): one record for each decision.
 - [UX principles](docs/ux-principles.md) and [design language](docs/design-language.md): how
   its screens are chosen and drawn.
-
-## Status
-
-k-factory is young and changes daily. It is built and tested on Linux, with a stand-in for
-Claude Code in the browser tests and a pinned Claude Code release in CI
-([ADR 0053](docs/adr/0053-k-factory-is-checked-against-a-pinned-claude-code-in-ci.md)). Its
-first install on a Mac Host is next, so expect setup to change as that teaches us more.
 
 ## Feedback and contributing
 

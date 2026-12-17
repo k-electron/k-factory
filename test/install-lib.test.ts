@@ -1,11 +1,15 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   buildLaunchAgentPlist,
+  buildSystemdTimer,
+  buildSystemdUnit,
   claudeCodeOnHost,
   findPrerequisites,
+  hostPaths,
   leftToDelete,
   parseTailscaleStatus,
   testEnv,
@@ -19,6 +23,7 @@ import {
   serveUrl,
 } from "../scripts/tailscale-serve.ts";
 import { CLAUDE_CODE_VERSION } from "../src/server/claude-code.ts";
+import { installRoot } from "../src/server/config.ts";
 
 describe("install", () => {
   // Ticket 413 (spec 410, ADR 0053): setup and status name the Host's Claude Code beside the
@@ -153,5 +158,119 @@ describe("the Host's build", () => {
       HOME: "/Users/owner/Library/Application Support/k-factory/app/.runtime/home",
       PATH: "/usr/bin",
     });
+  });
+});
+
+// Issue 801 (ADR 0067): a Linux Host runs k-factory under systemd's user manager, as a Mac
+// runs it under launchd.
+describe("a Linux Host", () => {
+  const base = {
+    programArguments: ["/app/.runtime/bin/node", "/app/src/server/main.ts"],
+    workingDirectory: "/app",
+    logPath: "/logs/server.log",
+    env: { K_FACTORY_ALLOWED_LOGIN: "you@example.com", PATH: "/usr/bin:/bin" },
+  };
+
+  test("keeps the app, data, units and logs in the usual places on each Host", () => {
+    expect(installRoot("darwin", "/Users/owner")).toBe(
+      "/Users/owner/Library/Application Support/k-factory",
+    );
+    expect(installRoot("linux", "/home/owner")).toBe(
+      "/home/owner/.local/share/k-factory",
+    );
+    expect(hostPaths("darwin", "/Users/owner")).toEqual({
+      serviceDir: "/Users/owner/Library/LaunchAgents",
+      logDir: "/Users/owner/Library/Logs/k-factory",
+    });
+    expect(hostPaths("linux", "/home/owner")).toEqual({
+      serviceDir: "/home/owner/.config/systemd/user",
+      logDir: "/home/owner/.local/state/k-factory",
+    });
+  });
+
+  test("the server's unit stays up, starts with the user's manager and leaves tmux running", () => {
+    const server = buildSystemdUnit({ description: "k-factory", ...base });
+    expect(server).toContain("Type=simple\n");
+    expect(server).toContain("Restart=always\n");
+    expect(server).toContain("KillMode=process\n");
+    expect(server).toContain(
+      'ExecStart="/app/.runtime/bin/node" "/app/src/server/main.ts"\n',
+    );
+    expect(server).toContain('Environment="K_FACTORY_ALLOWED_LOGIN=you@example.com"\n');
+    expect(server).toContain("StandardOutput=append:/logs/server.log\n");
+    expect(server).toContain("WantedBy=default.target\n");
+  });
+
+  test("the update's unit is a run that ends, started by an hourly timer", () => {
+    const update = buildSystemdUnit({
+      description: "k-factory update",
+      ...base,
+      oneshot: true,
+    });
+    expect(update).toContain("Type=oneshot\n");
+    expect(update).not.toContain("Restart=");
+    expect(update).not.toContain("[Install]");
+    const timer = buildSystemdTimer({
+      description: "hourly",
+      unit: "k-factory-update.service",
+      seconds: 3600,
+    });
+    expect(timer).toContain("Unit=k-factory-update.service\n");
+    expect(timer).toContain("OnActiveSec=3600\n");
+    expect(timer).toContain("OnUnitActiveSec=3600\n");
+    expect(timer).toContain("WantedBy=timers.target\n");
+  });
+
+  test("a path with a quote, a percent or a dollar reaches the program as it is", () => {
+    const unit = buildSystemdUnit({
+      ...base,
+      description: "k-factory",
+      programArguments: ['/srv/it\'s "k" 100%/$HOME/node'],
+      env: { PATH: "/a%b" },
+      logPath: "/logs/100%.log",
+    });
+    expect(unit).toContain('ExecStart="/srv/it\'s \\"k\\" 100%%/$$HOME/node"\n');
+    expect(unit).toContain('Environment="PATH=/a%%b"\n');
+    expect(unit).toContain("StandardOutput=append:/logs/100%%.log\n");
+  });
+
+  // systemd's own check of the units install writes, where systemd is (GitHub's Linux runners).
+  const analyze = spawnSync("systemd-analyze", ["--version"]).status === 0;
+  test.runIf(analyze)("systemd accepts the units and the timer as written", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kf-units-"));
+    const unit = {
+      ...base,
+      programArguments: ["/bin/true"],
+      logPath: join(dir, "k.log"),
+    };
+    writeFileSync(
+      join(dir, "k-factory.service"),
+      buildSystemdUnit({ description: "k-factory", ...unit }),
+    );
+    writeFileSync(
+      join(dir, "k-factory-update.service"),
+      buildSystemdUnit({ description: "k-factory update", ...unit, oneshot: true }),
+    );
+    writeFileSync(
+      join(dir, "k-factory-update.timer"),
+      buildSystemdTimer({
+        description: "hourly",
+        unit: "k-factory-update.service",
+        seconds: 3600,
+      }),
+    );
+    const verified = spawnSync(
+      "systemd-analyze",
+      [
+        "verify",
+        "k-factory.service",
+        "k-factory-update.service",
+        "k-factory-update.timer",
+      ],
+      { cwd: dir, encoding: "utf8" },
+    );
+    rmSync(dir, { recursive: true });
+    expect(verified.stderr).not.toMatch(/k-factory/);
+    expect(verified.status).toBe(0);
   });
 });

@@ -34,3 +34,5 @@ shouldn't be any Mac specific dependencies", "That way we can use the Linux runn
   or in Settings' Version after an hourly update, not in CI. An update that doesn't answer still
   goes back by itself (ADR 0052).
 - Whether the browser tests pass on a Mac (#623) is now checked only on the Owner's Mac.
+
+**Later**: ADR 0067 lets the Host be a Linux machine too, installed under systemd user units.

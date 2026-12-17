@@ -20,7 +20,8 @@ Host dependencies for development: tmux and git.
 
 k-factory's own repo can be a Workspace on the installed Host, and its Sessions develop it
 (ticket 527, grill `docs/grills/2026-12-15-session-env.md`). Clone it into a folder of its own,
-not the Host's checkout under `~/Library/Application Support/k-factory`, add that folder as a
+not the Host's checkout under `~/Library/Application Support/k-factory` (on Linux,
+`~/.local/share/k-factory`), add that folder as a
 Workspace, and the steps above run from a Session as from a terminal, one worktree per branch.
 What Claude runs there gets nothing of the Host's own: the launcher drops every `K_FACTORY_*`
 setting, so `pnpm dev` and `pnpm start` take the Dev instance (port 7790, `./.data`, the
@@ -219,9 +220,10 @@ Host's server must run on throughout (ticket 527, grill `docs/grills/2026-12-15-
 A local bare repo stands in for GitHub, and `test/fixtures/host/claude` for Claude Code. The
 plan runs it when a change touches the run's own files, the toolchain, the pre-push hook, the
 server's start or `ci.yml`, and every run on `main` does. Install, update, rollback and
-uninstall go through launchd's LaunchAgents on the Owner's Mac, which no GitHub runner has, so
-CI doesn't run them: their logic has unit tests (`test/install-lib.test.ts`,
-`test/update-lib.test.ts`), install builds and runs the tests on the Mac before it loads
+uninstall go through the Host's service manager (launchd's LaunchAgents on a Mac, systemd's
+user units on Linux, ADR 0067), which no GitHub runner has for them, so CI doesn't run them:
+their logic and the units they write have unit tests (`test/install-lib.test.ts`,
+`test/update-lib.test.ts`), install builds and runs the tests on the Host before it loads
 anything, and `scripts/k-factory status` checks the result there (`docs/setup.md`). The script
 refuses to run outside CI, as it takes the Installed instance's port and tmux socket.
 
