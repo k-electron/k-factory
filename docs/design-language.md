@@ -121,13 +121,13 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   surface at `raised` or above also takes `shade-raised` as its face, and its height reads by
   tone as well.
 
-  | Token             | From Primer's            | For                                 |
-  | ----------------- | ------------------------ | ----------------------------------- |
-  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page  |
-  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse |
-  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list    |
-  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                  |
-  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                    |
+  | Token             | From Primer's            | For                                               |
+  | ----------------- | ------------------------ | ------------------------------------------------- |
+  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page                |
+  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse               |
+  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list, the view switch |
+  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                                |
+  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                  |
 
 - **Shades:** tonal steps of the neutral surfaces, each a token per Appearance from Primer's own
   neutral backgrounds. A surface may also shade from its own colour towards a step, lit from the
@@ -341,7 +341,7 @@ below, and the section it names for the detail. A set **can grow** when its memb
 Owner's settings (Stages, Routes), from data (Workspaces, Ideas, Sessions, folders,
 conversations) or from the product as it gains features (Flows: Decide came later); judge it at
 three times today's count. A set is
-**fixed** only when the product closes it (the Appearances, the Reading and TUI views).
+**fixed** only when the product closes it (the Appearances, the Chat and TUI views).
 
 | The Owner is                                 | The set                          | Use                                                                                                                                                                        | Not                                                          |
 | -------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -434,7 +434,7 @@ that answer a question (three, nine at three times), so as a Select.
 | Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
 | Progress           | A task with a known end, longer than 10 s: an Update                                                                                                                                                                  | A level; an unknown wait                                                              |
 | Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                                        | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Chat view                                                                                                                              | A single control                                                                      |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Chat view                                                                                                                                 | A single control                                                                      |
 | Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                   | An error or an outage (6)                                                             |
 | Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                          |                                                                                       |
 
@@ -443,10 +443,10 @@ that answer a question (three, nine at three times), so as a Select.
 | Component                    | Use when                                                                                                                                                                                                      | Not when                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                                          | A second action in the same view                             |
-| Button, outline or secondary | Other actions (Go to latest over the Chat view)                                                                                                                                                            |                                                              |
+| Button, outline or secondary | Other actions (Go to latest over the Chat view)                                                                                                                                                               |                                                              |
 | Button, ghost                | Icon or dense actions inside a row                                                                                                                                                                            | The only way to do something important                       |
 | Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                                          | The button that opens that dialog (outline with danger text) |
-| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Reading or Terminal, Appearance                                                                               | Switching between different content                          |
+| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Chat or TUI, Appearance                                                                                       | Switching between different content                          |
 | Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                                                                                                       | A setting                                                    |
 | RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                                                                                                    | Many options                                                 |
 | Select                       | One of four or more, or of a set that can grow; where space is short: an Override, a Route's Stage                                                                                                            | Two or three fixed options, which show (22); past about ten  |
@@ -466,7 +466,7 @@ that answer a question (three, nine at three times), so as a Select.
 | ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
 | Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line  | Other text entry: only here does the place stand as label |
+| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
 
 An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
 title truncating on its own line; in a row with buttons, its time is a caption under the title, so
@@ -477,7 +477,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 ### 3.1 Navigation and wayfinding (10, 11, 16)
 
 - **Addresses.** `/` Home; `/w/:id` a Workspace, `?flow=` its tab; `/w/:id/i/:idea` an Idea's
-  sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=reading`
+  sheet over its board, `/w/:id/i/:idea/recover` its Recover pane, `/w/:id/i/:idea/recover/:conversation` one of its past conversations, read only (ticket 267); `/w/:id/settings` Workspace settings; `/s/:id` a Session, `?view=chat`
   or `terminal`; `/settings` Settings, `?tab=pipeline` or `k-factory` its tab, `/settings/stages/:stage` a Stage's editor, `/settings/design` the Design
   page, which shows this language as the app draws it, by these section numbers (ticket 201), and
   `/settings/design#3.10` one section of it (ticket 266); `/capture` opens Home with the capture's
@@ -535,7 +535,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 | Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                              |
 | ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Chat view               |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Chat view                  |
 | Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                        |
 | Session Working or Your turn | While it runs                                                          | Ambient                                                                          | The Live dot's ripple and the Live light along its TopBar while Working, resting on Your turn; the words in its TopBar's subtitle and on the sheet's Session row (#354) |
 | Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                       |
@@ -667,8 +667,8 @@ Every list, page and panel specifies:
 | Question           | Answered by                                                                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | What is it doing?  | The chip's state, the Session's TopBar and its live view                                                                                            |
-| What does it need? | Waiting or Bell, and its question at the top of the Chat view                                                                                    |
-| What did it do?    | The latest reply on the Idea sheet, the Chat view, History, Tickets, the branch and PR                                                           |
+| What does it need? | Waiting or Bell, and its question at the top of the Chat view                                                                                       |
+| What did it do?    | The latest reply on the Idea sheet, the Chat view, History, Tickets, the branch and PR                                                              |
 | How do I step in?  | Close Session, Carry on and a Move back: on the Session page and the Idea sheet's Session row; Recover at the foot of the Idea sheet, beside Delete |
 
 ### 3.8 Collections
@@ -773,7 +773,7 @@ Every list, page and panel specifies:
 Each device remembers, per place: the Flow tab, what is folded, and drafts. The URL carries the
 rest, so a link opens the same place on any device.
 
-The Reading or TUI view is the exception: one choice for all of a device's Sessions, the
+The Chat or TUI view is the exception: one choice for all of a device's Sessions, the
 last one the Owner tapped. Before any, a phone opens the Chat view and a wider screen the
 terminal. Settings' tab is one choice too: Settings opened with no tab in its address opens on
 the tab this device picked last, Pipeline the first time, and names it in the address (ticket

@@ -54,7 +54,7 @@ test("a Move opens its Session in the TUI view, where the Prompt waits unsent", 
   await expectView(page, "TUI");
 });
 
-test("with no choice yet, a phone opens the Chat view and a wide screen the terminal", async ({
+test("with no choice yet, a phone opens the Chat view and a wide screen the TUI view", async ({
   page,
 }, info) => {
   await openGrillSession(h, page);
@@ -83,7 +83,7 @@ test("the view last used is kept on the Device, through a reload and for other S
   await expectView(page, "TUI");
 });
 
-test("a Move still opens the terminal after the Chat view was chosen, and the choice stays", async ({
+test("a Move still opens the TUI view after the Chat view was chosen, and the choice stays", async ({
   page,
 }) => {
   const first = await openGrillSession(h, page);
@@ -113,7 +113,7 @@ test("a Move still opens the terminal after the Chat view was chosen, and the ch
   await expectView(page, "Chat");
 });
 
-test("a Move beside the Chat view that carries on its Session shows the terminal", async ({
+test("a Move beside the Chat view that carries on its Session shows the TUI view", async ({
   page,
 }, info) => {
   test.skip(

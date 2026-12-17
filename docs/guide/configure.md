@@ -31,7 +31,7 @@ returns to the tab before.
    ([ADR 0024](../adr/0024-the-appearance-follows-the-device.md)).
 2. **Keyboard**, on a computer only: the single keys for the frequent jobs. **U** goes up, as
    the arrow at the top does. **N** opens the next Session that needs you, in Home's order, and
-   from one of them the one after it. **V** switches a Session between Reading and Terminal.
+   from one of them the one after it. **V** switches a Session between Chat and TUI.
    **C** adds an Idea, from Home or a Session. **Enter** opens a focused chip's sheet. A key never
    acts while you type in a field or the terminal, or while a dialog, sheet or menu is open.
 3. **Version**: the commit the Host runs, how its last Update went, and **Update now**.

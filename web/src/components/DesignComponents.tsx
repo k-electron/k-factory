@@ -389,7 +389,7 @@ function ChoosingAndActing() {
         name="ToggleGroup"
         note="The same thing shown differently. A Session's view switch floats in a pill, its chosen fill gliding to the other."
       >
-        <ViewSwitch view={view} onChange={setView} error={undefined} className="w-fit" />
+        <ViewSwitch view={view} onChange={setView} keyless className="w-fit" />
       </Example>
       <Example name="Tabs" note="Sibling sections of different content in one place.">
         <Tabs defaultValue="build">

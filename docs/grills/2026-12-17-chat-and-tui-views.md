@@ -34,13 +34,12 @@ are marked **(call)**. The decision is [ADR 0069](../adr/0069-a-sessions-views-a
 6. **What about thumb reach on a phone?** The top right is a reach, the trade made for the
    content: the choice is remembered per Device, so it is a rare tap; V on a keyboard switches
    too (ticket 186). The Waiting notice's own button still takes the Owner to the TUI.
-7. **And the on-screen keyboard?** With the keyboard up in the TUI view the TopBar goes, and so
-   does the switch, as the band did: the Owner is typing. In the Chat view the keyboard is under
-   the Compose field, far from the switch.
+7. **And the on-screen keyboard?** With the keyboard up the TopBar goes, in either view, and so
+   does the switch: the Owner is typing, and the lines above the keyboard matter more.
 8. **What about notices at the top?** A Session's notice, and Waiting over the Chat view, lie at
    the top. The switch goes under the notice while one shows, gliding down and back up, so it
    never covers a notice's words or its Dismiss.
-9. **How does it look and move?** A small pill on the raised shade with the overlay shadow, so it
+9. **How does it look and move?** A small pill on the raised shade with the floating shadow, as a Popover has, so it
    reads as floating over either view, light or dark: each segment an icon and its word,
    MessagesSquare for Chat and SquareTerminal for TUI, at the target size on a touch screen. The
    chosen segment's fill glides to the other on a switch, at the design language's open timing;
