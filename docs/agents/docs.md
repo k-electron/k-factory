@@ -9,7 +9,9 @@ the same PR. No ticket or PR exists only to bring the docs up to date with anoth
 
 ## What it covers
 
-- `README.md`: what k-factory is, its requirements and getting started.
+- `README.md`: the front page, in this order: what k-factory is, getting started, a closer look
+  (the walkthroughs, what it does, how it works), working on this repo, then status, feedback,
+  acknowledgements and the licence.
 - `docs/guide/`: the user guide, one page per Job of `docs/ux-principles.md`, from the PR that
   adds each page.
 - `docs/setup.md` and `docs/recovery.md`: the commands the Owner runs on the Host.
