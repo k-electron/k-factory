@@ -62,19 +62,19 @@ test("a decision whose Issue went under its parent's as the Host died stays one 
   const parent = await add("Search");
   await eventually(async () => expect((await ideaOf(parent))?.issue).toBe("#41"));
   const decide = (await h.state()).flows.find((flow) => flow.name === "Decide");
-  const release = turnOn("gh-hold-answers", "POST /project/issues");
+  // GitHub puts the new Issue under its parent's, and the Host dies before hearing so.
+  const release = turnOn("gh-hold-answers", "POST /sub_issues");
   const { body: child } = await h.api<Idea>("POST", `/api/ideas/${parent}/children`, {
     title: "Which index?",
     flowId: decide?.id,
   });
-  await eventually(() => expect(readRepo(h.project).issues).toHaveLength(2));
-  await h.crash(release);
-  // The old process went on and put the Issue under its parent's, as GitHub would have kept it.
   await eventually(() =>
     expect(readRepo(h.project).issues.find((i) => i.number === 41)?.subIssues).toEqual([
       42,
     ]),
   );
+  await h.crash(release);
+  expect((await ideaOf(child.id))?.issue).toBe("");
   await sync();
   await eventually(async () => expect((await ideaOf(child.id))?.issue).toBe("#42"));
   const children = (await ideas()).filter((idea) => idea.parentId === parent);
