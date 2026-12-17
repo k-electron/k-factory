@@ -21,7 +21,8 @@ Session still running in it.
 
 ## k-factory's page doesn't load
 
-On the Host, in the k-factory clone (`~/Library/Application Support/k-factory/app`):
+On the Host, in the k-factory clone (`~/Library/Application Support/k-factory/app` on a Mac,
+`~/.local/share/k-factory/app` on Linux):
 
 ```sh
 scripts/k-factory recover
