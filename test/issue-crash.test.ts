@@ -90,3 +90,20 @@ test("an Idea added while GitHub was down gets its Issue from a sync once it is 
   await sync();
   await eventually(async () => expect((await ideaOf(id))?.issue).toBe("#41"));
 });
+
+test("an Issue whose Idea was deleted while GitHub was down is closed by a sync once it is back", async () => {
+  const id = await add("Search");
+  await eventually(async () => expect((await ideaOf(id))?.issue).toBe("#41"));
+  await sync();
+  const off = turnOn("gh-fail-path", "PATCH /issues/41");
+  await h.api("DELETE", `/api/ideas/${id}`);
+  await eventually(() =>
+    expect(
+      h.ghCalls().some((call) => call.args.includes("PATCH") && call.status !== 200),
+    ).toBe(true),
+  );
+  off();
+  // Nothing else changed on GitHub, so its list of Issues answers 304.
+  await sync();
+  await eventually(() => expect(readRepo(h.project).issues[0]?.state).toBe("closed"));
+});
