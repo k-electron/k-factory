@@ -51,7 +51,7 @@ export function SessionRow({
   const { state } = session;
   const why =
     session.ending && canCarryOn(session.ending) ? endingWords(session.ending) : "";
-  const reading = { page: "terminal", sessionId: session.id, view: "reading" } as const;
+  const inChat = { page: "terminal", sessionId: session.id, view: "chat" } as const;
   const idea = session.ideaId ?? undefined;
   return (
     <section aria-label="Session" className="grid gap-2 rounded-[10px] bg-shade-band p-3">
@@ -93,7 +93,7 @@ export function SessionRow({
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="link" className="mr-auto h-auto p-0 pointer-coarse:h-11">
-          <a href={routePath(reading)} onClick={followLink(reading)}>
+          <a href={routePath(inChat)} onClick={followLink(inChat)}>
             Read more
           </a>
         </Button>

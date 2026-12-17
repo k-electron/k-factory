@@ -77,15 +77,13 @@ const SCENES: Scene[] = [
     },
   },
   {
-    name: "reading-waiting",
+    name: "chat-waiting",
     appearances: ["light", "dark"],
     devices: ["phone"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in TUI" }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await expect(
         page
           .getByRole("region", { name: "Chat view" })
@@ -309,15 +307,13 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in TUI" }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
     highlight: (page) => page.getByRole("radiogroup", { name: "View" }),
   },
   {
-    name: "reading",
+    name: "chat",
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
@@ -332,14 +328,12 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("button", { name: "Copy reply" }).locator(".."),
   },
   {
-    name: "answer-in-terminal",
+    name: "answer-in-tui",
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in TUI" }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
     highlight: (page) => page.getByRole("button", { name: "Answer in TUI" }),
@@ -358,7 +352,7 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("form", { name: "Compose field" }),
   },
   {
-    name: "terminal",
+    name: "tui",
     appearances: ["light"],
     // The terminal places each character on the cell width it measures, which differs by a
     // fraction of a pixel between machines, so its letters' edges differ by a few hundred

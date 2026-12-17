@@ -12,7 +12,7 @@ const none: SessionNoticeFacts = {
   exited: false,
   ended: false,
   conversationLost: false,
-  waitingInReading: false,
+  waitingInChat: false,
 };
 
 test("with nothing to say, the page shows no notice of its own", () => {
@@ -24,7 +24,7 @@ test("each notice shows when it is the only one", () => {
   expect(sessionNotice({ ...none, exited: true })).toBe("exited");
   expect(sessionNotice({ ...none, ended: true })).toBe("ended");
   expect(sessionNotice({ ...none, conversationLost: true })).toBe("conversation-lost");
-  expect(sessionNotice({ ...none, waitingInReading: true })).toBe("waiting");
+  expect(sessionNotice({ ...none, waitingInChat: true })).toBe("waiting");
 });
 
 test("the Session's own end outranks a lost conversation, which outranks Waiting", () => {
@@ -33,7 +33,7 @@ test("the Session's own end outranks a lost conversation, which outranks Waiting
     exited: true,
     ended: true,
     conversationLost: true,
-    waitingInReading: true,
+    waitingInChat: true,
   };
   expect(sessionNotice(everything)).toBe("stopped");
   expect(sessionNotice({ ...everything, stopped: false })).toBe("exited");

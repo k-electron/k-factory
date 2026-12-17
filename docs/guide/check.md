@@ -15,7 +15,7 @@ that needs you has a row: its Idea, with a question mark while it waits or a bel
 over its Stage and Workspace, such as "Grill stage · alpha". Waiting Sessions come first, then
 an Idea's Session that **Exited** or **Stopped** by itself, then the bells. Tap **Answer** on a
 Waiting row to go straight to its question (on a phone, in the Chat view, where **Answer in
-terminal** opens it in the terminal), or **Open Session** on any other to open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
+TUI** opens it in the TUI view), or **Open Session** on any other to open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
 needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
 Workspace's card says.
 

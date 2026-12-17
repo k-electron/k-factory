@@ -18,9 +18,9 @@ import {
 import { crossFade, drawnBelow, motionToken, reducedMotion } from "./motion";
 
 /*
- * Keeps the Owner's place in the Reading view (ticket 142), ported from k-bench's Transcript.
+ * Keeps the Owner's place in the Chat view (ticket 142), ported from k-bench's Transcript.
  * The place is kept here rather than left to the browser's scroll anchoring, which WebKit,
- * and so every iPhone browser, doesn't do for a scrolling element; the Reading view turns the
+ * and so every iPhone browser, doesn't do for a scrolling element; the Chat view turns the
  * browser's off (`overflow-anchor: none`) so every browser behaves as an iPhone does. At the
  * end, within about a line, the view follows Claude Code, and each move there glides rather
  * than jumps (ticket 234); `follow.ts` holds the arithmetic. Anywhere else, Go to latest brings
@@ -46,11 +46,11 @@ type Place =
 
 /**
  * The event a fold's line sends, bubbling, as the Owner taps it, before the fold opens or
- * closes (ticket 236): the Reading view's place then holds that line.
+ * closes (ticket 236): the Chat view's place then holds that line.
  */
 const FOLD_TOGGLED = "kf-fold-toggled";
 
-/** Tells the Reading view around `trigger`, a fold's line, that the Owner is toggling it. */
+/** Tells the Chat view around `trigger`, a fold's line, that the Owner is toggling it. */
 export function tellFoldToggled(trigger: Element): void {
   trigger.dispatchEvent(new Event(FOLD_TOGGLED, { bubbles: true }));
 }
@@ -191,7 +191,7 @@ function placeIn(scroller: HTMLElement): Place {
   };
 }
 
-/** What the Reading view shows of the Owner's place: Go to latest, and whether it's lit. */
+/** What the Chat view shows of the Owner's place: Go to latest, and whether it's lit. */
 interface LatestReadOut {
   /** Go to latest shows: the end is far, or something new is below. */
   shows: boolean;
@@ -201,7 +201,7 @@ interface LatestReadOut {
 
 const NOTHING_TO_SHOW: LatestReadOut = { shows: false, newBelow: false };
 
-/** What `useReadersPlace` gives the Reading view. */
+/** What `useReadersPlace` gives the Chat view. */
 interface ReadersPlace extends LatestReadOut {
   /** Goes on the scroller's `onScroll`. */
   onScroll: () => void;

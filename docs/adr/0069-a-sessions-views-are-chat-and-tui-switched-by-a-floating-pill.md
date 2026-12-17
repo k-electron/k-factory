@@ -24,7 +24,7 @@ Owner said the views are closer to a chat interface versus a TUI and that the ba
 - The switch is a ToggleGroup in a small pill on the raised shade, floating at the top right of
   the Session under the TopBar, the same place in both views and on every Device. A notice at the
   top pushes it below the notice. With the keyboard up in the TUI view it goes, as the TopBar
-  does. The chosen segment's fill glides on a switch.
+  does. The chosen segment's fill glides on a switch, and cross-fades under reduced motion.
 - The band and its row go.
 
 ## Consequences

@@ -251,7 +251,7 @@ function ConversationRow({
             ) : null}
           </ItemContent>
           <ItemActions>
-            {/* It opens in the Reading view's layout (design language 1.7). */}
+            {/* It opens in the Chat view's layout (design language 1.7). */}
             <BookOpen className="size-4 text-muted-foreground" aria-hidden />
           </ItemActions>
         </a>

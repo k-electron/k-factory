@@ -199,7 +199,7 @@ describe("a Session's view and a board's Flow tab in the address (ticket 401)", 
   });
 
   test("a view or a Flow tab is the same page as the place without it", () => {
-    expect(pageOf({ page: "terminal", sessionId: "s1", view: "reading" })).toBe(
+    expect(pageOf({ page: "terminal", sessionId: "s1", view: "chat" })).toBe(
       pageOf({ page: "terminal", sessionId: "s1" }),
     );
     expect(pageOf({ page: "workspace", workspaceId: "w1", flow: "f1" })).toBe(

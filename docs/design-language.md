@@ -302,7 +302,7 @@ lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has o
 | Recover / a branch                | `LifeBuoy` / `GitBranch`                               |
 | PR open / merged / closed         | `GitPullRequest` / `GitMerge` / `GitPullRequestClosed` |
 | Opens GitHub in a new tab         | `ExternalLink`                                         |
-| TUI view / Chat view      | `SquareTerminal` / `BookOpen`                          |
+| Chat view / TUI view              | `MessagesSquare` / `SquareTerminal`                    |
 | Start Session / Close Session     | `Play` / `Square`                                      |
 | Settings / Workspace settings     | `Settings` / `SlidersHorizontal`                       |
 | Context fill / Plan usage         | `Gauge` / `ChartNoAxesColumn`                          |
@@ -507,10 +507,12 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 - **TopBar.** Up (its arrow, labelled "Up" on every page), the place's name on up to two lines,
   never cut to a word, its subtitle (what it belongs to), and on the right its meters and at most
   two icon actions. A Session's page shows its Idea's chip face as the name (its Flow's dot, its
-  title, its marks), "Build stage · alpha" under it as the Idea's sheet says it, and its view
-  switch in words in a band at the foot of both views, under the Compose field or the key row;
-  the key row keeps its space under the Chat view, so a switch never resizes the Session
-  (ticket 262). The page title is `(n) Place · k-factory`, where n counts the
+  title, its marks), "Build stage · alpha" under it as the Idea's sheet says it. Its view switch,
+  Chat and TUI in words, floats in a pill at the top right just under the TopBar, the same place
+  in both views and on every Device, below any notice, and goes with the TopBar while the
+  keyboard is up; the chosen view's fill glides to the other (ADR 0069, ticket 814). Nothing sits
+  under the Compose field or the key row, and the key row keeps its space under the Chat view, so
+  a switch never resizes the Session (ticket 262). The page title is `(n) Place · k-factory`, where n counts the
   Sessions Waiting or with a Bell across every Workspace, with no prefix at 0, and the Place is
   what the place's heading names: Home, the Workspace, the Idea (its sheet, Recover, a past
   conversation, its Session), Workspace settings, Settings, the Stage, Design; a Workspace
