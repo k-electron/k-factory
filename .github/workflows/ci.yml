@@ -1,7 +1,8 @@
 # The merge gate on each pull request to main, and the backstop on main after each merge: what
 # each job checks, when the blast-radius plan runs it and how `check` decides are in
-# CONTRIBUTING.md ("Work flow") and ADRs 0051, 0053 and 0065. Every job runs on Ubuntu; what only the
-# Owner's Mac can run (launchd) is checked there, by `k-factory status` (docs/setup.md).
+# CONTRIBUTING.md ("Work flow") and ADRs 0051, 0053 and 0065. Every job runs on Ubuntu; the Linux
+# install runs here, and what only a Mac can run (launchd) is checked there, by `k-factory status`
+# (docs/setup.md).
 name: CI
 
 # On each pull request to main, as its merge gate; on main after each merge; and by hand from
@@ -35,6 +36,7 @@ jobs:
       iphone-shards: ${{ steps.plan.outputs.iphone-shards }}
       claude-code: ${{ steps.plan.outputs.claude-code }}
       host: ${{ steps.plan.outputs.host }}
+      linux-install: ${{ steps.plan.outputs.linux-install }}
     steps:
       # The merge commit and its first parent, today's main: the diff is what the PR changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,6 +219,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  # Install, update and uninstall as docs/setup.md gives them for Linux (ticket 811): systemd's
+  # user manager, with lingering on for the runner's own user, runs the three units.
+  # `scripts/ci-linux-install.sh` says how; GitHub, Claude Code and Tailscale are stood in for.
+  linux-install:
+    name: Linux install
+    needs: plan
+    if: needs.plan.outputs.linux-install == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get install -y tmux
+      - uses: ./.github/actions/setup
+      - run: sudo loginctl enable-linger "$USER"
+      - run: scripts/ci-linux-install.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # Each pull request that closes a ticket adds its retro (ticket 387): the body names the
   # tickets, the merge commit holds docs/retros/. Skipped on main, where each PR was checked.
   retros:
@@ -233,7 +253,7 @@ jobs:
 
   check:
     if: always()
-    needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]
+    needs: [plan, static, unit, e2e, iphone, claude-code, host, linux-install, retros]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -241,9 +261,9 @@ jobs:
       # again (issue 565).
       - env:
           PLAN: ${{ needs.plan.result }}
-          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.iphone.result }} ${{ needs.claude-code.result }} ${{ needs.host.result }} ${{ needs.retros.result }}
+          BLOCKING: ${{ needs.static.result }} ${{ needs.unit.result }} ${{ needs.e2e.result }} ${{ needs.iphone.result }} ${{ needs.claude-code.result }} ${{ needs.host.result }} ${{ needs.linux-install.result }} ${{ needs.retros.result }}
         run: |
-          echo "plan: $PLAN; static, unit, e2e, iphone, claude-code, host and retros: $BLOCKING"
+          echo "plan: $PLAN; static, unit, e2e, iphone, claude-code, host, linux-install and retros: $BLOCKING"
           [ "$PLAN" = success ] || exit 1
           for result in $BLOCKING; do
             [ "$result" = success ] || [ "$result" = skipped ] || exit 1
