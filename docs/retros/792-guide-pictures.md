@@ -32,3 +32,8 @@ plain phone pictures, light and dark. Every picture is still a visual baseline i
 - Copy timing from the spec that already owns a behaviour before inventing a wait.
 - A spotlight on the original chip during a drag points at the wrong thing: highlight what the
   reader looks at, the lifted chip and its label.
+
+## After CI
+
+- The desktop pictures of the board differed from GitHub CI by 392 to 798 pixels on every run, while the phone pictures matched. The board's Flow line at the desktop's single pixel density draws its edges a little differently from machine to machine, as the terminal's letters do. Those ten scenes now take 1500 pixels on desktop, the allowance the terminal already has; a changed label or a moved chip differs by thousands, so a real change still fails.
+- The iPhone job also failed once in the sheet's slide-in timing test, which this change does not touch.
