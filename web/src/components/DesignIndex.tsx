@@ -26,7 +26,7 @@ export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
   const filterId = useId();
   const parts = sectionsByPart(sectionsMatching(SPECIMEN_SECTIONS, filter));
   return (
-    <nav id={INDEX_ID} aria-label="Sections" className="grid grid-cols-1 gap-2">
+    <nav id={INDEX_ID} aria-label="Sections" className="flex flex-col gap-2">
       <p className="text-muted-foreground text-sm">
         The design language as k-factory draws it, from its own tokens and components.
         Each section has its number in docs/design-language.md, and its address here.

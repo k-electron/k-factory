@@ -75,14 +75,14 @@ export function DesignFoundations() {
         <Washes />
       </Specimen>
       <Specimen number="1.2">
-        <ul className="grid gap-3">
+        <ul className="flex flex-col gap-3">
           {TYPE.map((style) => (
             <TypeStyle key={style.name} {...style} />
           ))}
         </ul>
       </Specimen>
       <Specimen number="1.3">
-        <ul className="grid gap-2">
+        <ul className="flex flex-col gap-2">
           {SPACE.map((step) => (
             <Measure key={step.name} {...step} read={width} />
           ))}
@@ -92,7 +92,7 @@ export function DesignFoundations() {
         </p>
       </Specimen>
       <Specimen number="1.4">
-        <ul className="grid gap-2">
+        <ul className="flex flex-col gap-2">
           {SIZE.map((size) => (
             <Measure key={size.name} {...size} read={width} />
           ))}
@@ -144,7 +144,7 @@ export function DesignFoundations() {
         </Example>
       </Specimen>
       <Specimen number="1.6">
-        <ul className="grid gap-4">
+        <ul className="flex flex-col gap-4">
           {MOTION_TOKENS.map((token) => (
             <Motion key={token} token={token} />
           ))}
@@ -167,7 +167,7 @@ export function DesignFoundations() {
         </Example>
       </Specimen>
       <Specimen number="1.7">
-        <ul className="grid gap-1">
+        <ul className="flex flex-col gap-1">
           {ICON_ROWS.map(({ thing, icons }) => (
             <li key={thing} className="flex min-h-9 items-center gap-3 text-sm">
               <span className="flex w-28 shrink-0 gap-2">
@@ -235,7 +235,7 @@ function Washes() {
         {DECOR_TOKENS.map((token) => (
           <li
             key={token}
-            className="decor-wash grid gap-0.5 rounded-lg border p-3"
+            className="decor-wash flex flex-col gap-0.5 rounded-lg border p-3"
             style={{ "--decor-wash-colour": `var(--${token})` } as CSSProperties}
           >
             <p className="text-sm">Text over {token}</p>
@@ -290,7 +290,7 @@ function TypeStyle({ name, use, className }: (typeof TYPE)[number]) {
     return `${family}, ${style.fontSize}, ${style.fontWeight}${tracking}`;
   });
   return (
-    <li className="grid gap-0.5">
+    <li className="flex flex-col gap-0.5">
       <p ref={ref} className={className}>
         {name}: {use}
       </p>
@@ -376,7 +376,7 @@ function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
       )}
     >
       <p className="font-medium text-sm">{SCHEME_NAMES[scheme]}</p>
-      <ul aria-label="Elevation" className="grid gap-4">
+      <ul aria-label="Elevation" className="flex flex-col gap-4">
         {ELEVATION_LEVELS.map((level) => (
           <Surface
             key={level}
@@ -385,7 +385,7 @@ function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
           />
         ))}
       </ul>
-      <ul aria-label="Shades" className="grid gap-2">
+      <ul aria-label="Shades" className="flex flex-col gap-2">
         {SHADE_TOKENS.flatMap((token) => {
           const [flat, lit] = SHADE_CLASSES[token];
           const { name, use } = SHADE_USES[token];
@@ -423,7 +423,7 @@ function Surface({
   use: string;
 }) {
   return (
-    <li className={cn("grid gap-0.5 rounded-lg border p-2", className)}>
+    <li className={cn("flex flex-col gap-0.5 rounded-lg border p-2", className)}>
       <p className="font-medium text-sm">{name}</p>
       <p className="text-muted-foreground text-xs">{use}</p>
       <div className="flex items-center gap-1 text-muted-foreground text-xs">
@@ -501,7 +501,7 @@ function Motion({ token }: { token: MotionToken }) {
     });
   };
   return (
-    <li className="grid gap-2">
+    <li className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 text-sm">
           <p className="font-medium font-mono">{token}</p>
@@ -545,7 +545,7 @@ const STAGGERED = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seve
 function StaggeredList() {
   const firstDraw = useFirstDraw();
   return (
-    <ul aria-label="Staggered list" className="grid gap-2">
+    <ul aria-label="Staggered list" className="flex flex-col gap-2">
       {STAGGERED.map((name, index) => (
         <li
           key={name}
