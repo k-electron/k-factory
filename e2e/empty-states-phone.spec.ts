@@ -26,6 +26,7 @@ test.beforeEach(async ({ context }) => {
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
   await recordMotion(context);
+  await context.addInitScript(keepPictureEntrances);
 });
 
 test.afterEach(async () => {
@@ -65,6 +66,41 @@ const entrances = (page: Page) =>
         };
       }),
   );
+
+declare global {
+  interface Window {
+    __pictureEntrances: { name: string; delay: number; duration: number }[];
+    __cssAnimationOf: (
+      el: Element,
+      name: string,
+    ) => { delay: number; endTime: number; duration: number } | undefined;
+  }
+}
+
+/**
+ * Keeps each entrance on an empty state's picture as it starts, so a read after it ends still
+ * has it: a loaded runner can show the picture only once its 200 ms fades have ended, and WebKit
+ * then no longer lists them (#798). The motion recorder, set up first, reads each one.
+ */
+function keepPictureEntrances(): void {
+  window.__pictureEntrances = [];
+  addEventListener(
+    "animationstart",
+    (event) => {
+      const target = event.target as Element;
+      if (!target.closest('[data-slot="empty-picture"]')) return;
+      // Read from the style sheets once the fade has ended, as WebKit can tell of it (issue 520).
+      const animation = window.__cssAnimationOf(target, event.animationName);
+      if (!animation) return;
+      const { delay, duration } = animation;
+      window.__pictureEntrances.push({ name: event.animationName, delay, duration });
+    },
+    true,
+  );
+}
+
+/** The entrances that started on an empty state's picture since the page loaded. */
+const startedEntrances = (page: Page) => page.evaluate(() => window.__pictureEntrances);
 
 /**
  * Waits until every entrance on an empty state's picture has finished or been cancelled, however
@@ -334,13 +370,14 @@ for (const [place, open] of [
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await expect(pictureOf(emptyState(page))).toBeVisible();
-    const fades = await entrances(page);
+    // A loaded runner can show the picture only once its 200 ms fades have ended (#798).
+    await page.waitForTimeout(400);
+    const fades = await startedEntrances(page);
     expect(fades.length).toBeGreaterThan(1);
     for (const fade of fades)
       expect(fade).toEqual(
         expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
       );
-    await page.waitForTimeout(400);
     const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
     expect(moved.length).toBeGreaterThan(0);
     for (const each of moved) expect(each.properties).toEqual(["opacity"]);
