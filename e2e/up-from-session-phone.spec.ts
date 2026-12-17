@@ -8,7 +8,7 @@ import {
   recorded,
   recordMotion,
 } from "./motion.ts";
-import { openGrillSession, showTerminal } from "./session.ts";
+import { openGrillSession, showTui } from "./session.ts";
 import { worldOf } from "./storyboard-world.ts";
 
 /**
@@ -102,7 +102,7 @@ test("Close Session on an Exited Session's notice lands on its Idea's sheet, and
 }) => {
   const sessionId = await openGrillSession(h, page);
   const before = await historyLength(page);
-  await showTerminal(page);
+  await showTui(page);
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.press("Control+U");
   await page.keyboard.type("/exit");
@@ -165,7 +165,7 @@ test("Up from a Session with a conversation crosses over to the board and the sh
   await expect.poll(() => h.screen(session)).toContain("> ");
   await page.goto(`${h.base}/w/${alpha}`);
   await page.goto(`${h.base}/s/${session}`);
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
 
   const { block, whileCrossing } = await upToTheSheet(page, "Share sheet");
 

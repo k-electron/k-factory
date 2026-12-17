@@ -1,7 +1,7 @@
 /**
  * The Session page's one notice (ticket 174, design language 3.2): at most one shows at a time,
  * the most urgent first. The Session's own end comes first (Stopped, Exited, then ended with its
- * terminal gone), then a lost conversation, then Waiting's notice over the Reading view. The rest
+ * terminal gone), then a lost conversation, then Waiting's notice over the Chat view. The rest
  * wait, and show once the one before is dealt with. Limited and the Host's notice keep their own
  * places: Limited shows only when this is null, and the Host's outranks them all.
  */
@@ -18,8 +18,8 @@ export interface SessionNoticeFacts {
   ended: boolean;
   /** Its resume found no conversation, and the Owner hasn't dismissed that here. */
   conversationLost: boolean;
-  /** Waiting, with the Reading view showing (the terminal shows the question itself). */
-  waitingInReading: boolean;
+  /** Waiting, with the Chat view showing (the terminal shows the question itself). */
+  waitingInChat: boolean;
 }
 
 const RANK: readonly [SessionNotice, keyof SessionNoticeFacts][] = [
@@ -27,7 +27,7 @@ const RANK: readonly [SessionNotice, keyof SessionNoticeFacts][] = [
   ["exited", "exited"],
   ["ended", "ended"],
   ["conversation-lost", "conversationLost"],
-  ["waiting", "waitingInReading"],
+  ["waiting", "waitingInChat"],
 ];
 
 /** The one notice the Session page shows, or null for none of its own. */

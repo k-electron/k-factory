@@ -6,7 +6,7 @@ import { shiftDuring } from "./motion.ts";
 import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
- * Ticket 237: the Reading view reads like a conversation in a messaging app, in Primer's
+ * Ticket 237: the Chat view reads like a conversation in a messaging app, in Primer's
  * colours, light and dark. The Owner's messages sit on the right in a bubble tinted with a soft
  * gradient of the accent; Claude's items sit on the left at full width; turns are grouped by
  * space; and each new item rises a little as it fades in (ADR 0045).
@@ -23,8 +23,8 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 /** The item of a turn that holds `text`: the Owner's message or Claude's reply. */
 const item = (page: Page, text: string) =>
@@ -34,18 +34,18 @@ const reply = (line: string) => `Made-up reply to: ${line}`;
 const bubbleOf = (page: Page, text: string) =>
   item(page, text).first().locator(".owner-message");
 
-/** Opens a Grill Session that has had `lines` sent, in the Reading view, settled. */
+/** Opens a Grill Session that has had `lines` sent, in the Chat view, settled. */
 async function readAfter(page: Page, ...lines: string[]): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   for (const line of lines) await sendAndSee(page, h, sessionId, line);
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(item(page, reply(lines.at(-1) ?? ""))).toBeInViewport();
   await pause(400);
   return sessionId;
 }
 
 /**
- * Notes each item as it lands in a turn of the Reading view, the moment it is added: how far
+ * Notes each item as it lands in a turn of the Chat view, the moment it is added: how far
  * below its place it is drawn, how opaque it is, and what its animations move, for how long.
  */
 const RECORD_ARRIVALS = `

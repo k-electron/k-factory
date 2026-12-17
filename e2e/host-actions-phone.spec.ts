@@ -146,7 +146,7 @@ test("the sheet's Start Session and the board's chips wait for the Host too", as
   await expectWaiting(remove, remove.getByText(WAITS));
 });
 
-test("Send under the Reading view waits for the Host, and keeps the message", async ({
+test("Send under the Chat view waits for the Host, and keeps the message", async ({
   page,
 }) => {
   await page.goto(`${h.base}/w/${workspaceId}`);
@@ -156,7 +156,7 @@ test("Send under the Reading view waits for the Host, and keeps the message", as
   await expect(page).toHaveURL(/\/s\//);
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   const compose = page.getByRole("form", { name: "Compose field" });
   await compose.getByRole("textbox", { name: "Message" }).fill("hello");

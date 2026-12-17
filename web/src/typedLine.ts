@@ -2,7 +2,7 @@
  * Whether the Owner has started a line in a Session's terminal: typed into Claude Code's input
  * since its last Enter (ticket 144). k-factory doesn't read the screen (ADR 0020), so it follows
  * what the Owner sent instead. A started line joins the next message the Compose field sends,
- * and the Reading view says so.
+ * and the Chat view says so.
  */
 
 const PASTE_START = "\x1b[200~";

@@ -22,7 +22,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const viewRadio = (page: Page, name: "Reading" | "Terminal") =>
+const viewRadio = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 const flowTab = (page: Page, name: RegExp) =>
   page.getByRole("tablist", { name: "Flows" }).getByRole("tab", { name });
@@ -45,14 +45,24 @@ test("a link with ?view= opens that view, whatever the Device chose last", async
   page,
 }) => {
   const { sessionId } = await workspace();
-  // A phone opens the Reading view with no choice yet; the link says the terminal.
-  await page.goto(`${h.base}/s/${sessionId}?view=terminal`);
-  await expect(viewRadio(page, "Terminal")).toBeChecked();
+  // A phone opens the Chat view with no choice yet; the link says the TUI view.
+  await page.goto(`${h.base}/s/${sessionId}?view=tui`);
+  await expect(viewRadio(page, "TUI")).toBeChecked();
 
-  // The Device's choice is now the terminal; the link says the Reading view.
-  await viewRadio(page, "Terminal").click();
+  // The Device's choice is now the TUI view; the link says the Chat view.
+  await viewRadio(page, "TUI").click();
+  await page.goto(`${h.base}/s/${sessionId}?view=chat`);
+  await expect(viewRadio(page, "Chat")).toBeChecked();
+});
+
+test("a link from before Chat and TUI, ?view=terminal or ?view=reading, opens the same view (ticket 814)", async ({
+  page,
+}) => {
+  const { sessionId } = await workspace();
+  await page.goto(`${h.base}/s/${sessionId}?view=terminal`);
+  await expect(viewRadio(page, "TUI")).toBeChecked();
   await page.goto(`${h.base}/s/${sessionId}?view=reading`);
-  await expect(viewRadio(page, "Reading")).toBeChecked();
+  await expect(viewRadio(page, "Chat")).toBeChecked();
 });
 
 test("switching the view adds a step, and Back returns to the view before", async ({
@@ -60,15 +70,15 @@ test("switching the view adds a step, and Back returns to the view before", asyn
 }) => {
   const { sessionId } = await workspace();
   await page.goto(`${h.base}/s/${sessionId}`);
-  await expect(viewRadio(page, "Reading")).toBeChecked();
+  await expect(viewRadio(page, "Chat")).toBeChecked();
 
-  await viewRadio(page, "Terminal").click();
-  await expect(page).toHaveURL(`${h.base}/s/${sessionId}?view=terminal`);
-  await expect(viewRadio(page, "Terminal")).toBeChecked();
+  await viewRadio(page, "TUI").click();
+  await expect(page).toHaveURL(`${h.base}/s/${sessionId}?view=tui`);
+  await expect(viewRadio(page, "TUI")).toBeChecked();
 
   await page.goBack();
   await expect(page).toHaveURL(`${h.base}/s/${sessionId}`);
-  await expect(viewRadio(page, "Reading")).toBeChecked();
+  await expect(viewRadio(page, "Chat")).toBeChecked();
 });
 
 test("Up after switching views still goes back to the Idea's sheet, growing nothing", async ({
@@ -76,8 +86,8 @@ test("Up after switching views still goes back to the Idea's sheet, growing noth
 }) => {
   await openGrillSession(h, page);
   const before = await historyLength(page);
-  await viewRadio(page, "Reading").click();
-  await expect(page).toHaveURL(/\?view=reading$/);
+  await viewRadio(page, "Chat").click();
+  await expect(page).toHaveURL(/\?view=chat$/);
 
   await page.getByRole("button", { name: "Up", exact: true }).click();
 
@@ -132,8 +142,8 @@ test("Up after switching views on a Session opened from elsewhere leaves nothing
   const { workspaceId, sessionId } = await workspace();
   await page.goto(`${h.base}/w/${workspaceId}`);
   await page.goto(`${h.base}/s/${sessionId}`);
-  await viewRadio(page, "Terminal").click();
-  await expect(page).toHaveURL(/\?view=terminal$/);
+  await viewRadio(page, "TUI").click();
+  await expect(page).toHaveURL(/\?view=tui$/);
 
   await page.getByRole("button", { name: "Up", exact: true }).click();
 

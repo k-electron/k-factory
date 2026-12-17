@@ -9,7 +9,7 @@ import {
 import { eventually, type Harness, LOGIN, pause, startHarness } from "./harness.ts";
 
 /**
- * Ticket 143: the Reading view follows the conversation live. While a Device reads a Session,
+ * Ticket 143: the Chat view follows the conversation live. While a Device reads a Session,
  * the changes stream tells it each time the Session's Transcript changes, and the turns since
  * the latest page's start can be asked for, so new turns merge in under the ones shown.
  */

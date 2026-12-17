@@ -219,13 +219,22 @@ and one browser spec, then a worktree and a push through the pre-push hook's loc
 Host's server must run on throughout (ticket 527, grill `docs/grills/2026-12-15-session-env.md`).
 A local bare repo stands in for GitHub, and `test/fixtures/host/claude` for Claude Code. The
 plan runs it when a change touches the run's own files, the toolchain, the pre-push hook, the
-server's start or `ci.yml`, and every run on `main` does. Install, update, rollback and
-uninstall go through the Host's service manager (launchd's LaunchAgents on a Mac, systemd's
-user units on Linux, ADR 0067), which no GitHub runner has for them, so CI doesn't run them:
-their logic and the units they write have unit tests (`test/install-lib.test.ts`,
-`test/update-lib.test.ts`), install builds and runs the tests on the Host before it loads
-anything, and `scripts/k-factory status` checks the result there (`docs/setup.md`). The script
-refuses to run outside CI, as it takes the Installed instance's port and tmux socket.
+server's start or `ci.yml`, and every run on `main` does. The script refuses to run outside CI,
+as it takes the Installed instance's port and tmux socket.
+
+CI's `linux-install` job runs install, update and uninstall as `docs/setup.md` gives them for
+Linux, by `scripts/ci-linux-install.sh` (ticket 811): with lingering on for the runner's own
+user, systemd's user manager loads the three units (ADR 0067). It clones a local bare repo where
+setup.md clones, installs, checks `k-factory status`, kills the server and sees systemd start it
+again with a Session still running, updates to a new `main`, and uninstalls with `--purge`,
+leaving no unit, publication, Session, data or log. `test/fixtures/host/claude` stands in for
+Claude Code and `test/fixtures/host/tailscale` for Tailscale, which a runner can't join. The plan
+runs it when a change touches the run's own files, the `k-factory` command and what install,
+update and uninstall call, the toolchain, the server's start or `ci.yml`, and every run on `main`
+does. A Mac's LaunchAgents aren't on any runner: their logic and the plists have unit tests
+(`test/install-lib.test.ts`, `test/update-lib.test.ts`), install builds and runs the tests on the
+Host before it loads anything, and `scripts/k-factory status` checks the result there. The
+script refuses to run outside CI, as it installs k-factory for the user it runs as.
 
 **Moving the pin**: in a pull request, set `CLAUDE_CODE_VERSION` to Claude Code's newest
 `stable` release that is at least three days old (the npm package's `stable` tag), and nothing

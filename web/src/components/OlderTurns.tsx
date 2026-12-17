@@ -5,7 +5,7 @@ import { useSpinnerDue } from "../hooks";
 import type { TranscriptPages } from "../transcriptPages";
 
 /**
- * The place above a Reading view's turns where older ones arrive (ticket 142), shown until
+ * The place above a Chat view's turns where older ones arrive (ticket 142), shown until
  * the turns reach the conversation's first. Scrolling within a screen of it asks for the page
  * before; a Spinner shows there if the page takes over a second, and if it didn't load, the
  * Owner can ask again. It keeps one height throughout, so nothing below it moves.

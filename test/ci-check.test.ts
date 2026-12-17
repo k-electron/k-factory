@@ -42,8 +42,8 @@ function check(env: Record<string, string>) {
   });
 }
 
-/** static, unit, e2e, iphone, claude-code, host and retros, all passed or skipped. */
-const allPass = "success success success success skipped skipped success";
+/** static, unit, e2e, iphone, claude-code, host, linux-install and retros, all passed or skipped. */
+const allPass = "success success success success skipped skipped skipped success";
 
 describe("the iPhone run gates a merge again (issue 565)", () => {
   test("no job is let off, the iPhone's included", () => {
@@ -55,6 +55,7 @@ describe("the iPhone run gates a merge again (issue 565)", () => {
       "iphone",
       "claude-code",
       "host",
+      "linux-install",
       "retros",
       "check",
     ])
@@ -66,11 +67,12 @@ describe("the iPhone run gates a merge again (issue 565)", () => {
 
   test("check fails when a job failed, the iPhone's included", () => {
     for (const results of [
-      "failure success success success skipped skipped success",
-      "success success failure success skipped skipped success",
-      "success success success failure skipped skipped success",
-      "success success success success cancelled skipped success",
-      "success success success success skipped failure success",
+      "failure success success success skipped skipped skipped success",
+      "success success failure success skipped skipped skipped success",
+      "success success success failure skipped skipped skipped success",
+      "success success success success cancelled skipped skipped success",
+      "success success success success skipped failure skipped success",
+      "success success success success skipped skipped failure success",
     ]) {
       const run = check({ PLAN: "success", BLOCKING: results });
       expect(run.status, results).not.toBe(0);
@@ -88,7 +90,7 @@ describe("the iPhone run gates a merge again (issue 565)", () => {
   test("check's results name every job it needs", () => {
     const text = job("check").join("\n");
     expect(text).toContain(
-      "needs: [plan, static, unit, e2e, iphone, claude-code, host, retros]",
+      "needs: [plan, static, unit, e2e, iphone, claude-code, host, linux-install, retros]",
     );
     for (const name of [
       "static",
@@ -97,6 +99,7 @@ describe("the iPhone run gates a merge again (issue 565)", () => {
       "iphone",
       "claude-code",
       "host",
+      "linux-install",
       "retros",
     ])
       expect(text).toContain(`needs.${name}.result`);
@@ -123,6 +126,15 @@ describe("CI runs on Linux runners only (ticket 676)", () => {
   test("no job installs with Homebrew or runs a macOS-only script", () => {
     expect(workflow).not.toMatch(/\bbrew\b/);
     expect(workflow).not.toMatch(/macos/i);
+  });
+
+  test("the Linux install job turns on lingering for the runner's user and runs install, update and uninstall (ticket 811)", () => {
+    const text = job("linux-install").join("\n");
+    expect(text).toContain("name: Linux install");
+    expect(text).toContain("if: needs.plan.outputs.linux-install == 'true'");
+    expect(text).toContain("- run: sudo apt-get install -y tmux");
+    expect(text).toContain('- run: sudo loginctl enable-linger "$USER"');
+    expect(text).toContain("- run: scripts/ci-linux-install.sh");
   });
 
   test("the Host job takes tmux from apt and runs the Workspace check", () => {

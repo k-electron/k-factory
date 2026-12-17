@@ -5,8 +5,8 @@ import { alphaAndBeta } from "./storyboard-world.ts";
 /**
  * The walk of Storyboard 3, Answer a Waiting Session
  * (`docs/storyboards/03-answer-a-waiting-session.md`), as built: from Home, whose top Needs-you
- * row is the Waiting Session, its Answer Home's one default (ticket 471), into the Reading view at
- * the question (ticket 178), whose notice's Answer in terminal opens the dialog (ADR 0035), and
+ * row is the Waiting Session, its Answer Home's one default (ticket 471), into the Chat view at
+ * the question (ticket 178), whose notice's Answer in TUI opens the dialog (ADR 0035), and
  * the key row's Enter on the recommended first option. Three taps, as designed.
  */
 test.describe.configure({ timeout: 90_000 });
@@ -27,9 +27,9 @@ walkStoryboard({
       primary: { role: "button", name: "Answer" },
     },
     {
-      name: "The question in the Reading view",
-      shows: { role: "region", name: "Reading view" },
-      primary: { role: "button", name: "Answer in terminal" },
+      name: "The question in the Chat view",
+      shows: { role: "region", name: "Chat view" },
+      primary: { role: "button", name: "Answer in TUI" },
     },
     {
       name: "The dialog in the terminal",

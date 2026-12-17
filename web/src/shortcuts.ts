@@ -19,7 +19,7 @@ export const SHORTCUT_KEYS: Record<Shortcut, string> = {
 export const SHORTCUTS: readonly { keys: string; does: string }[] = [
   { keys: SHORTCUT_KEYS.up, does: "Up, as the arrow at the top" },
   { keys: SHORTCUT_KEYS.next, does: "Open the next Session that needs you" },
-  { keys: SHORTCUT_KEYS.view, does: "Switch a Session between Reading and Terminal" },
+  { keys: SHORTCUT_KEYS.view, does: "Switch a Session between Chat and TUI" },
   { keys: SHORTCUT_KEYS.capture, does: "Add an Idea, from Home or a Session" },
   { keys: "Enter", does: "Open a focused chip's sheet; Space picks it up to move it" },
 ];

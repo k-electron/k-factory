@@ -7,7 +7,7 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 5, Judge what an agent did (`docs/storyboards/05-judge-what-an-agent-did.md`),
  * as built: from the board, the running chip with its Tickets opens its sheet, where the verdict
  * waits on the open Tickets and the Session's row leads, its latest reply and Read more in the
- * first screen (ticket 454); Read more opens the Session's Reading view. Two taps to the whole
+ * first screen (ticket 454); Read more opens the Session's Chat view. Two taps to the whole
  * conversation, and a third, Up (labelled Back, gap 262), back to the sheet for the verdict.
  */
 test.describe.configure({ timeout: 90_000 });

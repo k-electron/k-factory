@@ -135,7 +135,7 @@ test("with nothing opened yet, the Preview says how to open a running app", asyn
   const response = await fetch(`${preview()}/`, { headers: owner });
 
   expect(response.status).toBe(404);
-  expect(await response.text()).toContain("Reading view");
+  expect(await response.text()).toContain("Chat view");
 });
 
 test("when nothing answers on the port, the Preview says so in one line", async () => {

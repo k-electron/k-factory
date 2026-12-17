@@ -78,7 +78,7 @@ test("one notice at a time: a lost conversation outranks Waiting, which shows on
   await expect.poll(() => h.screen(sessionId)).toContain("got: Carry on");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await h.send(sessionId, "/ask");
   await expect

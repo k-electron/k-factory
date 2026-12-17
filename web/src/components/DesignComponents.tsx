@@ -1,4 +1,4 @@
-import { BookOpen, CircleAlert, Ellipsis, Plus, SquareTerminal } from "lucide-react";
+import { CircleAlert, Ellipsis, Plus } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -75,10 +75,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { endingWords } from "../ending";
 import { PLAN_LINES } from "../meters";
+import type { SessionView } from "../route";
 import {
   AppSheet,
   AppSheetBody,
@@ -91,6 +91,7 @@ import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
 import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { ViewSwitch } from "./ViewSwitch";
 
 /** Design language 2: each component for its job, in its states. Nothing here acts. */
 export function DesignComponents() {
@@ -340,7 +341,7 @@ function StatusAndFeedback() {
 
 function ChoosingAndActing() {
   const scheme = useSpecimenScheme();
-  const [view, setView] = useState("reading");
+  const [view, setView] = useState<SessionView>("chat");
   const [smart, setSmart] = useState(true);
   const [compact, setCompact] = useState(true);
   const [policy, setPolicy] = useState<SessionPolicy>("continue");
@@ -384,22 +385,11 @@ function ChoosingAndActing() {
           </Button>
         </div>
       </Example>
-      <Example name="ToggleGroup" note="The same thing shown differently.">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          aria-label="Session view"
-          value={view}
-          onValueChange={(value) => value && setView(value)}
-          className="w-full"
-        >
-          <ToggleGroupItem value="reading" className="flex-1 pointer-coarse:min-h-11">
-            <BookOpen /> Reading
-          </ToggleGroupItem>
-          <ToggleGroupItem value="terminal" className="flex-1 pointer-coarse:min-h-11">
-            <SquareTerminal /> Terminal
-          </ToggleGroupItem>
-        </ToggleGroup>
+      <Example
+        name="ToggleGroup"
+        note="The same thing shown differently. A Session's view switch floats in a pill, its chosen fill gliding to the other."
+      >
+        <ViewSwitch view={view} onChange={setView} keyless className="w-fit" />
       </Example>
       <Example name="Tabs" note="Sibling sections of different content in one place.">
         <Tabs defaultValue="build">
@@ -567,7 +557,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="Compose field"
-        note="A message to a Session, under its Reading view only, with Send beside it."
+        note="A message to a Session, under its Chat view only, with Send beside it."
       />
       <NotInTheApp name="Table" why="not used. It doesn't fit a phone." />
     </>

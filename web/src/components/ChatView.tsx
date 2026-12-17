@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
 import { useSpinnerDue } from "../hooks";
 import { type TranscriptSource, useTranscriptPages } from "../transcriptPages";
@@ -20,11 +21,11 @@ const NOTICES: Record<Exclude<TranscriptPage["status"], "ok" | "changed">, Notic
   restart: {
     title: "Carry on this Session to read its conversation",
     description:
-      "It started before k-factory followed its conversation. Its Terminal view still works.",
+      "It started before k-factory followed its conversation. Its TUI view still works.",
   },
   unreadable: {
     title: "The conversation can't be read",
-    description: "Its Terminal view still shows it.",
+    description: "Its TUI view still shows it.",
   },
 };
 
@@ -42,7 +43,7 @@ const NOT_LOADED: Notice = {
 };
 
 /**
- * A Session's Reading view (ticket 141): its Transcript as a web page, the Owner's messages and
+ * A Session's Chat view (ticket 141): its Transcript as a web page, the Owner's messages and
  * Claude's replies as Markdown, the rest folded, opening at the latest turns. Older turns load
  * above as the Owner scrolls up, and the turn being read stays where it is (ticket 142). New
  * turns land below as Claude Code writes them: at the bottom the view follows them, scrolled
@@ -50,7 +51,7 @@ const NOT_LOADED: Notice = {
  * A past conversation, read from Recover, doesn't grow and has no Compose field under it
  * (ticket 267): the same view, read only.
  */
-export function ReadingView({
+export function ChatView({
   source,
   latest,
 }: {
@@ -91,12 +92,19 @@ export function ReadingView({
     <>
       <section
         ref={scroller}
-        aria-label="Reading view"
+        aria-label="Chat view"
         aria-busy={page.status === "loading" || undefined}
         onScroll={place.onScroll}
         className="absolute inset-0 overflow-y-auto overscroll-contain bg-background [overflow-anchor:none]"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-3 py-4 text-sm">
+        <div
+          // A live Session's view switch floats over the top right (ADR 0069): its room is kept
+          // at the top, so the first turn and a Try again are never under it.
+          className={cn(
+            "mx-auto flex max-w-3xl flex-col gap-5 px-3 pb-4 text-sm",
+            past ? "pt-4" : "pt-15 pointer-coarse:pt-17",
+          )}
+        >
           {page.status === "ok" && page.turns.length > 0 && !page.atStart ? (
             <OlderTurns
               root={scroller}
@@ -171,7 +179,7 @@ export function ReadingView({
 }
 
 /**
- * The Reading view's first page while it is slow (ticket 480, Storyboard 2's Loading row): three
+ * The Chat view's first page while it is slow (ticket 480, Storyboard 2's Loading row): three
  * turns' shapes, each the Owner's message and a reply, as the layout is known. It shows after a
  * second and not before (design language 2.2), so a quick page arrives with nothing in between.
  */
