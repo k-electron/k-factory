@@ -5,7 +5,10 @@ and it takes no taps: each page answers it as it opens.
 
 ## See every Workspace at a glance
 
-<img alt="Home on a phone: Needs you, with one row for Share sheet, waiting at the Grill stage in alpha, and its Answer button; then two Workspace cards, alpha, which says 1 Waiting, and beta, each with its folder, how many Ideas are in its Idea queue and on the Pipeline, and a small line for each Flow with work on it; under the cards, New Workspace" src="../screenshots/home-light.png" width="300">
+<p>
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+</p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
 that needs you has a row: its Idea, with a question mark while it waits or a bell if it rang,
@@ -31,7 +34,10 @@ device, there's no line.
 
 ## Read a Workspace's board
 
-<img alt="A Workspace's board on a phone: the Idea queue, the Grill tab saying 1 Waiting, then the Grill Flow's Metro line with an Idea at Grill waiting for you, one at Spec and one at Build" src="../screenshots/board-light.png" width="300">
+<p>
+  <img alt="A Workspace's board on a phone: the Idea queue in the spotlight, with Offline drafts and Keyboard shortcuts and the Drop an Idea field, over the Grill and Wayfinder Flows" src="../screenshots/board-queue-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop: the Idea queue in the spotlight, with Offline drafts and Keyboard shortcuts and the Drop an Idea field, over the Grill and Wayfinder Flows" src="../screenshots/board-queue-desktop-light.png" width="500">
+</p>
 
 1. Under the top bar, a line says when the board last read GitHub, or what went wrong.
 2. The **Idea queue** holds the Ideas not started yet.
@@ -43,6 +49,11 @@ device, there's no line.
    while Claude Code is working on a turn, and rests once the turn is yours.
 
 ## See whether Claude Code is working
+
+<p>
+  <img alt="A Session's page on a phone for Dark mode, its header saying Your turn in the spotlight, since Claude Code has finished and waits for a Prompt" src="../screenshots/your-turn-phone-light.png" width="250">
+  <img alt="A Session's page on a desktop for Dark mode, its header saying Your turn in the spotlight, since Claude Code has finished and waits for a Prompt" src="../screenshots/your-turn-desktop-light.png" width="500">
+</p>
 
 A running Session is either **Working**, Claude Code at work on the turn you gave it, or **Your
 turn**: it answered, asked you something in plain text as a Grill does, was interrupted, or is
@@ -57,6 +68,11 @@ waiting on you.
 - Pressing Escape or Ctrl+C in the terminal interrupts Claude Code, and the turn is yours again.
 
 ## Know when a Session needs you
+
+<p>
+  <img alt="A Workspace's board on a phone: Share sheet's chip at Grill, with its question mark, and its Answer button, in the spotlight" src="../screenshots/needs-you-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop: Share sheet's chip at Grill, with its question mark, and its Answer button, in the spotlight" src="../screenshots/needs-you-desktop-light.png" width="500">
+</p>
 
 A Session needs you when Claude Code has stopped partway through a turn for you: a permission
 prompt, a question, or a plan to approve. That is **Waiting**.
@@ -73,6 +89,11 @@ prompt, a question, or a plan to approve. That is **Waiting**.
   answer, see [Answer](answer.md).
 
 ## Watch the meters
+
+<p>
+  <img alt="A Workspace's board on a phone, the plan meter in its header in the spotlight at 62%" src="../screenshots/meters-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop, the plan meter in its header in the spotlight at 62%" src="../screenshots/meters-desktop-light.png" width="500">
+</p>
 
 - **Plan usage** shows in the top bar of Home and of a board once a Session has reported it:
   the fuller of your plan's five-hour and weekly windows, as "5h 62%" or "Week 80%". It turns to

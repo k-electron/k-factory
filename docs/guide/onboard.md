@@ -13,6 +13,11 @@ tied to one project.
 
 ## Run Skills setup
 
+<p>
+  <img alt="The beta Workspace's board on a phone, with the offer to set up Matt's skills for this repo, its Set up and Not now buttons, in the spotlight" src="../screenshots/skills-setup-phone-light.png" width="250">
+  <img alt="The beta Workspace's board on a desktop, with the offer to set up Matt's skills for this repo, its Set up and Not now buttons, in the spotlight" src="../screenshots/skills-setup-desktop-light.png" width="500">
+</p>
+
 Tap **Set up** on the board's notice. Before the Session opens, k-factory writes what needs no
 question, and only what is missing:
 

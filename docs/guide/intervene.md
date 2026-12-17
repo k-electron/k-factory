@@ -6,6 +6,11 @@ be lost, so each step says what it keeps. The words in bold are defined in the
 
 ## Stop or close a Session
 
+<p>
+  <img alt="A Session's page on a phone with its More menu open: Add Idea, Recover and Close Session, which is in the spotlight" src="../screenshots/session-menu-phone-light.png" width="250">
+  <img alt="A Session's page on a desktop with its More menu open: Add Idea, Recover and Close Session, which is in the spotlight" src="../screenshots/session-menu-desktop-light.png" width="500">
+</p>
+
 - **From the Idea's sheet:** its latest Session's row, at the top, has a square button:
   **Close Session**, running or not. It ends it on purpose, and it reads **Closed**.
 - **From the Session's page,** running or not: tap **⋯** (More) at the top right, then
@@ -21,6 +26,11 @@ be lost, so each step says what it keeps. The words in bold are defined in the
 To redirect a running Session rather than end it, type to it: see [Answer](answer.md).
 
 ## Carry on a Stopped or Exited Session
+
+<p>
+  <img alt="A Session's page on a phone saying This Session stopped, with Carry on in the spotlight beside Close Session" src="../screenshots/carry-on-phone-light.png" width="250">
+  <img alt="A Session's page on a desktop saying This Session stopped, with Carry on in the spotlight beside Close Session" src="../screenshots/carry-on-desktop-light.png" width="500">
+</p>
 
 A Session is **Exited** when Claude Code ended by itself, and **Stopped** when tmux or the Host
 went away, after a restart for one.
@@ -46,12 +56,15 @@ Idea** opens the Idea's sheet.
 
 ## Recover an Idea's work
 
+<p>
+  <img alt="Recover on a phone for Share sheet: Unsaved work in the spotlight, listing share.md as Changed above a Save to a branch button, then its one Closed conversation" src="../screenshots/recover-phone-light.png" width="250">
+  <img alt="Recover on a desktop for Share sheet: Unsaved work in the spotlight, listing share.md as Changed above a Save to a branch button, then its one Closed conversation" src="../screenshots/recover-desktop-light.png" width="500">
+</p>
+
 When Carry on can't help, tap **⋯** (More) on the Session's page, then **Recover…**; or tap
 **Recover** on the notice that its conversation couldn't be found; or open the Idea's sheet and
 tap **Recover** at its foot
 ([ADR 0033](../adr/0033-recover-is-a-pane-in-the-idea-sheet.md)).
-
-<img alt="Recover on a phone for the Share sheet Idea, its header in the Idea's colour: Unsaved work first, listing share.md as Changed in an inset well above a Save to a branch button, then one Closed Grill conversation with how its last reply began" src="../screenshots/recover-light.png" width="300">
 
 - **Unsaved work** comes first when the Idea's worktree, or the Workspace folder for an Idea
   with none, has anything uncommitted, since that is what can be lost for good. Its files sit in a well that scrolls after eight, so **Save to a
@@ -70,7 +83,10 @@ Host prints the same conversations and the command that saves the work: see
 
 ## When the Host can't be reached
 
-<img alt="A Workspace's board on a phone under the notice Can't reach the Host, Last read just now, The page updates by itself once the Host answers" src="../screenshots/host-lost-light.png" width="300">
+<p>
+  <img alt="A Workspace's board on a phone under the notice Can't reach the Host, in the spotlight: Last read just now, The page updates by itself once the Host answers" src="../screenshots/host-lost-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop under the notice Can't reach the Host, in the spotlight: Last read just now, The page updates by itself once the Host answers" src="../screenshots/host-lost-desktop-light.png" width="500">
+</p>
 
 - The page keeps what it last showed, under **Can't reach the Host** with how old it is. The
   notice can't be dismissed, and goes by itself once the Host answers
@@ -86,6 +102,11 @@ Host prints the same conversations and the command that saves the work: see
   [recovery](../recovery.md#k-factorys-page-doesnt-load).
 
 ## Not synced yet and Not applied
+
+<p>
+  <img alt="A Workspace's board on a phone, the notice A change wasn't applied: Dark mode in the spotlight, and a warning sign on Dark mode's chip" src="../screenshots/not-applied-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop, the notice A change wasn't applied: Dark mode in the spotlight, and a warning sign on Dark mode's chip" src="../screenshots/not-applied-desktop-light.png" width="500">
+</p>
 
 - **Not synced yet:** a change made on the board while GitHub couldn't be reached. The Idea's
   chip and sheet say so, and the next sync writes it to the Issue. Nothing to do.
