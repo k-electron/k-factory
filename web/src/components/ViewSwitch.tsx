@@ -26,7 +26,7 @@ export function ViewSwitch({
   view: SessionView;
   onChange: (view: SessionView) => void;
   error?: string;
-  /** The notices it floats under, if any: it lies below them while one shows. */
+  /** The Session's notices it floats under, if any: it lies below them, and below the TopBar's own, while one shows. */
   under?: RefObject<HTMLElement | null>;
   /** No V shortcut: for a specimen, so a key on the design page switches no Session's view. */
   keyless?: boolean;
@@ -92,6 +92,15 @@ export function ViewSwitch({
  * so nothing jumps and the browser counts no layout shift (design language 1.6 rules 3 and 4).
  * Under reduced motion nothing slides (ADR 0029): it fades in where it lands.
  */
+/** The notice slot of the TopBar over the page the pill floats in: the nearest one up the tree. */
+function topBarNotices(from: HTMLElement | null): HTMLElement | null {
+  for (let at = from?.parentElement; at; at = at.parentElement) {
+    const slot = at.querySelector<HTMLElement>("[data-notice-slot]");
+    if (slot) return slot;
+  }
+  return null;
+}
+
 function useBelow(
   under: RefObject<HTMLElement | null> | undefined,
   pill: RefObject<HTMLElement | null>,
@@ -100,10 +109,14 @@ function useBelow(
   useEffect(() => {
     const notices = under?.current;
     if (!notices) return;
-    const observer = new ResizeObserver(() => setBy(notices.offsetHeight));
-    observer.observe(notices);
+    // The TopBar's own notice slot (Limited, Can't reach the Host) floats over the same top edge
+    // (TopBar.tsx), so the pill lies below whichever of the two is taller.
+    const bands = [notices, topBarNotices(pill.current)].filter((band) => band !== null);
+    const measure = () => setBy(Math.max(...bands.map((band) => band.offsetHeight)));
+    const observer = new ResizeObserver(measure);
+    for (const band of bands) observer.observe(band);
     return () => observer.disconnect();
-  }, [under]);
+  }, [under, pill]);
   const reduce = reducedMotion();
   const was = useRef(by);
   useEffect(() => {
