@@ -14,6 +14,7 @@ the same PR. No ticket or PR exists only to bring the docs up to date with anoth
 - `docs/setup.md` and `docs/recovery.md`: the commands the Owner runs on the Host.
 - `CONTRIBUTING.md`: what a contributor runs, the `pnpm` scripts among it.
 - `docs/screenshots/`: the pictures the pages show.
+- `docs/walkthroughs/`: the README's walkthroughs, phone and desktop (`pnpm docs:walkthroughs`).
 
 A change covers them when it alters anything the Owner sees or does in the app (a control, a
 page, a word, a default Stage or Prompt), any command in setup.md or recovery.md, any host

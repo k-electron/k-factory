@@ -22,6 +22,17 @@ phone, reachable only on your tailnet.
   </picture>
 </p>
 
+## A day with it
+
+A walk through the main day, on a phone and on a desktop: Home, a Workspace's board, an Idea
+dropped into the queue and started, its Prompt sent, a Waiting Session's question, and an Idea
+moved on by its Route. Made from seeded placeholder data and a stand-in for Claude Code.
+
+<p align="center">
+  <img alt="A walkthrough on a phone: Home's Needs you, the alpha board, Price alerts typed into the Idea queue and started on Grill, its Prompt sent in the Terminal view, Share sheet's question opened from Answer, and Export to CSV moved to Review" src="docs/walkthroughs/phone.webp" width="300">
+  <img alt="The same walkthrough on a desktop, the board beside each Session" src="docs/walkthroughs/desktop.webp" width="640">
+</p>
+
 ## What it does
 
 - **Workspaces**: one per project folder on your Mac, each with an **Idea queue** to drop
