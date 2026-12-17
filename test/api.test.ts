@@ -1,6 +1,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { markedBody } from "../src/server/github.ts";
 import type {
   Flow,
   Idea,
@@ -1168,7 +1169,11 @@ describe("Write-through to GitHub", () => {
   test("editing the title or notes edits the Issue", async () => {
     const created = await added();
     await h.api("PATCH", `/api/ideas/${created.id}`, { title: "Dark theme" });
-    await issueBecomes({ title: "Dark theme", body: "Follow the system" });
+    // The body keeps the marker naming the Idea until the board writes a new one (#787).
+    await issueBecomes({
+      title: "Dark theme",
+      body: markedBody("Follow the system", created.id),
+    });
     await h.api("PATCH", `/api/ideas/${created.id}`, { notes: "Match the OS" });
     await issueBecomes({ title: "Dark theme", body: "Match the OS" });
   });
@@ -1418,7 +1423,7 @@ describe("Issues", () => {
       {
         number: 41,
         title: "Dark mode",
-        body: "Follow the system",
+        body: markedBody("Follow the system", created.id),
         state: "open",
         labels: ["idea"],
       },

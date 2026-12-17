@@ -335,8 +335,15 @@ if (changed) {
 }
 process.off("exit", unlock);
 unlock();
-while (changed && existsSync("gh-hold-answers"))
-  await new Promise((done) => setTimeout(done, 50));
+// GitHub made the change but the answer was lost on the way, as a timeout or dropped connection (#787).
+if (changed && existsSync("gh-fail-answers")) fail("gh: Bad Gateway (HTTP 502)", 502);
+// Holds a change's answer, after GitHub made it; the file may name "METHOD /path-ending" to hold only those.
+const holdsAnswer = () => {
+  if (!existsSync("gh-hold-answers")) return false;
+  const [held, ending] = readFileSync("gh-hold-answers", "utf8").trim().split(" ");
+  return !held || (method === held && url.pathname.endsWith(ending));
+};
+while (changed && holdsAnswer()) await new Promise((done) => setTimeout(done, 50));
 const text = JSON.stringify(body);
 const etag = `W/"${createHash("sha1").update(text).digest("hex")}"`;
 const status =

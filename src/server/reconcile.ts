@@ -26,7 +26,8 @@ export function reconcile(
   let changed = false;
   for (const issue of issues) {
     const read = readOf(issue);
-    const ideaId = byIssue.get(`#${issue.number}`);
+    const ideaId =
+      byIssue.get(`#${issue.number}`) ?? linkOpened(store, workspaceId, issue);
     if (ideaId === undefined) {
       if (read.state === "open") {
         arrive(store, workspaceId, issue, read, stageOf);
@@ -39,6 +40,27 @@ export function reconcile(
     store.setLastRead(ideaId, keep(read));
   }
   return changed;
+}
+
+/**
+ * Links `issue` to the Idea it was opened for, when that Idea still has no Issue because the
+ * store never heard GitHub opened it (#787): the Host died, or the answer was lost. It counts
+ * as just read, so the board's own changes go on to it. A decision is taken as not yet under
+ * its parent's Issue until its parent's sub-issues say so. Returns the Idea's id.
+ */
+export function linkOpened(
+  store: Store,
+  workspaceId: string,
+  issue: GitHubIssue,
+): string | undefined {
+  const idea = issue.ideaId
+    ? store.ideas().find((each) => each.id === issue.ideaId)
+    : undefined;
+  if (!idea || idea.workspaceId !== workspaceId || idea.issue !== "") return undefined;
+  store.setIssue(idea.id, { issue: `#${issue.number}` });
+  store.setLastRead(idea.id, keep(readOf(issue)));
+  if (idea.parentId) store.setLinkError(idea.id, "Not under its parent's Issue yet");
+  return idea.id;
 }
 
 /** What the board read from an Issue: what it keeps, its `stage:` labels and how it closed. */

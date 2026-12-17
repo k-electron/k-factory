@@ -45,6 +45,8 @@ export interface GitHubIssue {
   /** Why it was closed, such as "completed" or "not_planned"; null while open. */
   stateReason: string | null;
   labels: string[];
+  /** The Idea this Issue was opened for, from the hidden marker in its body (#787). */
+  ideaId?: string;
 }
 
 /**
@@ -642,14 +644,30 @@ function closes(body: string, number: number): boolean {
 }
 
 function fromRest(issue: RestIssue): GitHubIssue {
+  const body = issue.body ?? "";
+  const marked = IDEA_MARKER.exec(body);
   return {
     number: issue.number,
     title: issue.title,
-    body: issue.body ?? "",
+    body: marked ? body.slice(0, marked.index) : body,
     state: issue.state,
     stateReason: issue.state_reason,
     labels: issueLabels(issue),
+    ...(marked ? { ideaId: marked[1] } : {}),
   };
+}
+
+/** The hidden end of an Issue's body that names the Idea it was opened for (#787). */
+const IDEA_MARKER = /\s*<!-- k-factory idea ([\w-]+) -->\s*$/;
+
+/**
+ * An Idea's notes as the body of the Issue opened for it: with a marker GitHub doesn't show,
+ * which names the Idea, so a sync can link an Issue the store never heard was opened (#787).
+ * Reads take it off again, and a later edit of the body may drop it.
+ */
+export function markedBody(notes: string, ideaId: string): string {
+  const marker = `<!-- k-factory idea ${ideaId} -->`;
+  return notes === "" ? marker : `${notes}\n\n${marker}`;
 }
 
 /** An issue's label names, which GitHub sends as objects or, now and then, as names. */
