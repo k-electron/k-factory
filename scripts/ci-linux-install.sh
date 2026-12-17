@@ -47,6 +47,15 @@ within() {
 }
 active() { systemctl --user is-active --quiet "$1"; }
 main_pid() { systemctl --user show -p MainPID --value k-factory.service; }
+# Runs `$@` into $work/<name>.log and shows it; its own exit status is the step's.
+logged() {
+  name=$1
+  shift
+  status=0
+  "$@" >"$work/$name.log" 2>&1 || status=$?
+  cat "$work/$name.log"
+  return "$status"
+}
 stop() {
   status=$?
   if [ "$status" -ne 0 ]; then
@@ -55,7 +64,9 @@ stop() {
     done
     systemctl --user status k-factory.service --no-pager 2>/dev/null | tail -n 20 || true
   fi
-  [ -x "$app/scripts/k-factory" ] && "$app/scripts/k-factory" uninstall --purge >/dev/null 2>&1
+  if [ -x "$app/scripts/k-factory" ]; then
+    "$app/scripts/k-factory" uninstall --purge >/dev/null 2>&1 || true
+  fi
   tmux -L k-factory kill-server 2>/dev/null || true
   rm -rf "$work" "$root" "$HOME/kf-linux-project"
 }
@@ -89,18 +100,17 @@ say "setup.md, Install on Linux, step 4: clone and install"
 mkdir -p "$root"
 git clone -q "$origin" "$app"
 cd "$app"
-scripts/k-factory install --dry-run >"$work/dry-run.log"
-cat "$work/dry-run.log"
+check "the dry run finished" logged dry-run scripts/k-factory install --dry-run
 check "the dry run wrote no unit" test ! -e "$units/k-factory.service"
 check "the dry run published nothing" test ! -e "$KF_TAILSCALE_STATE"
-scripts/k-factory install
+check "install finished" logged install scripts/k-factory install
 for unit in k-factory.service k-factory-update.service k-factory-update.timer; do
   check "install wrote $unit" test -f "$units/$unit"
 done
 check "the server's unit is running" active k-factory.service
 check "the hourly update's timer is running" active k-factory-update.timer
 check "the server answers on 127.0.0.1:7780, refusing a request with no login" answers
-scripts/k-factory status | tee "$work/status.log"
+check "status ran" logged status scripts/k-factory status
 check "status says the server is loaded and answering" \
   grep -q "^server   loaded, answering" "$work/status.log"
 check "status says the hourly update is loaded" grep -q "^update   checks main every" "$work/status.log"
@@ -131,6 +141,7 @@ check "its tmux session is running" within 30 has_session
 
 say "the server crashes: systemd starts it again, and the Session keeps running"
 before=$(main_pid)
+check "systemd knows the server's process" test "${before:-0}" != 0
 kill -9 "$before"
 moved_on() { pid=$(main_pid); [ -n "$pid" ] && [ "$pid" != 0 ] && [ "$pid" != "$before" ]; }
 check "systemd started the server again" within 30 moved_on
@@ -143,21 +154,25 @@ git -C "$seed" commit -q -am "a change after install"
 git -C "$seed" push -q "$origin" main
 newest=$(git -C "$seed" rev-parse HEAD)
 before=$(main_pid)
-scripts/k-factory update | tee "$work/update.log"
+check "update finished" logged update scripts/k-factory update
 check "update says it updated" grep -q " updated " "$work/update.log"
 check "the clone is on the new main" test "$(git rev-parse HEAD)" = "$newest"
 check "the server was started again" moved_on
 check "the server answers after the update" within 60 answers
+running_commit() { api GET /api/version | json "d['running']['commit']"; }
+check "the server runs the new commit" test "$(running_commit)" = "$(git rev-parse --short=7 HEAD)"
 check "the Session kept running through the update" has_session
-scripts/k-factory update | tee "$work/update-again.log"
+check "the second update finished" logged update-again scripts/k-factory update
 check "a second update finds nothing new" grep -q " up to date at " "$work/update-again.log"
 
 say "setup.md, Afterwards: remove"
-scripts/k-factory uninstall --purge
+check "uninstall finished" logged uninstall scripts/k-factory uninstall --purge
 for unit in k-factory.service k-factory-update.service k-factory-update.timer; do
   check "uninstall removed $unit" test ! -e "$units/$unit"
 done
-no_units() { ! systemctl --user list-unit-files | grep -q k-factory; }
+no_units() {
+  systemctl --user list-unit-files >"$work/unit-files" && ! grep -q k-factory "$work/unit-files"
+}
 check "systemd lists no k-factory unit" no_units
 check "the server stopped" sh -c '! curl -s -o /dev/null http://127.0.0.1:7780/api/state'
 check "nothing is published" sh -c "test \"\$(tailscale serve status --json)\" = '{}'"
