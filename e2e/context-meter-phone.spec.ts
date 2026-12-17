@@ -79,16 +79,16 @@ test("the Session page's meter reads — at first, then the context fill after e
     .toBe(await computedColour(page, "var(--destructive)"));
 });
 
-test("the Reading view shows the context meter too, following each reply, its detail a tap away", async ({
+test("the Chat view shows the context meter too, following each reply, its detail a tap away", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
   const reading = page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" });
+    .getByRole("radio", { name: "Chat" });
   await reading.click();
   await expect(reading).toBeChecked();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
   const meter = contextMeter(page.getByRole("banner"));
   await expect(meter).toHaveAttribute("aria-valuetext", "No reading yet");
 
@@ -99,7 +99,7 @@ test("the Reading view shows the context meter too, following each reply, its de
     "16% of the context window, filling up",
   );
   await expect(page.getByRole("banner")).toContainText("16%");
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
 
   await page.getByRole("button", { name: "Context fill details" }).click();
   const detail = page.getByRole("dialog", { name: "Context fill" });

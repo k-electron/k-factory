@@ -13,7 +13,7 @@ import {
 import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
- * Ticket 234: at the end of the Reading view the conversation glides as Claude Code writes,
+ * Ticket 234: at the end of the Chat view the conversation glides as Claude Code writes,
  * and the last words are never covered. At the end means within about a line; scrolled up,
  * the Owner's place holds as before (ticket 143).
  */
@@ -30,26 +30,26 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
 const reply = (page: Page, line: string) =>
   reading(page).getByText(`Made-up reply to: ${line}`, { exact: true });
 const question = (page: Page, n: number) =>
   reading(page).getByText(`made-up question ${n}`, { exact: true });
 const NOTE = "What you typed in the Terminal joins this message.";
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
-/** Opens a Grill Session with a long conversation, in the Reading view at its end. */
+/** Opens a Grill Session with a long conversation, in the Chat view at its end. */
 async function openLong(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await sendAndSee(page, h, sessionId, "/transcript many");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(question(page, 45)).toBeInViewport();
   return sessionId;
 }
 
-/** Scrolls the Reading view to `above` px above the end, as the Owner's swipe would. */
+/** Scrolls the Chat view to `above` px above the end, as the Owner's swipe would. */
 async function scrollAboveEnd(page: Page, above: number | "half a screen") {
   await reading(page).evaluate((element, above) => {
     const by = above === "half a screen" ? element.clientHeight / 2 : above;
@@ -59,7 +59,7 @@ async function scrollAboveEnd(page: Page, above: number | "half a screen") {
   await pause(150);
 }
 
-/** Waits until every animation in the Reading view has ended: its items' rises and its glides. */
+/** Waits until every animation in the Chat view has ended: its items' rises and its glides. */
 async function risesLanded(page: Page) {
   await reading(page).evaluate((element) =>
     Promise.all(
@@ -70,7 +70,7 @@ async function risesLanded(page: Page) {
   );
 }
 
-/** The glides the Reading view's turns ran: scripted transforms. */
+/** The glides the Chat view's turns ran: scripted transforms. */
 const glides = (motion: Motion[]) =>
   motion.filter(
     (each) => each.kind === "script" && each.properties.includes("transform"),
@@ -86,7 +86,7 @@ const laidOutHeight = (page: Page) =>
     (element) => (element.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0,
   );
 
-/** Whether `locator` is wholly inside the Reading view's box. */
+/** Whether `locator` is wholly inside the Chat view's box. */
 async function wholeInView(page: Page, locator: Locator) {
   const box = await locator.boundingBox();
   const frame = await reading(page).boundingBox();
@@ -95,7 +95,7 @@ async function wholeInView(page: Page, locator: Locator) {
 }
 
 /**
- * The first item of a turn in view at the Reading view's top, and how far below that top it
+ * The first item of a turn in view at the Chat view's top, and how far below that top it
  * is drawn (the page above the view can change as the keyboard opens).
  */
 function topItem(page: Page) {
@@ -148,7 +148,7 @@ test("where scroll positions are kept in whole pixels, as in WebKit, the place h
   await scrollAboveEnd(page, "half a screen");
   await risesLanded(page);
   // WebKit keeps a scroller's position in whole pixels, so a place set to 0.4 px past one lands
-  // on it. Modelled here in any browser: the Reading view's scrollTop drops any fraction.
+  // on it. Modelled here in any browser: the Chat view's scrollTop drops any fraction.
   await reading(page).evaluate((element) => {
     const native = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
     Object.defineProperty(element, "scrollTop", {
@@ -211,11 +211,11 @@ test("scrolled up while the turns still rise, what the Owner reads stays put as 
   // items are still rising: held part way here, so the Owner's place is taken mid-rise.
   const sessionId = await openGrillSession(h, page);
   await sendAndSee(page, h, sessionId, "/transcript many");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await page.waitForFunction(
     () => {
       const rises = (
-        document.querySelector('[aria-label="Reading view"]')?.getAnimations({
+        document.querySelector('[aria-label="Chat view"]')?.getAnimations({
           subtree: true,
         }) ?? []
       ).filter((each) => each instanceof CSSAnimation);
@@ -251,7 +251,7 @@ test("turns landing in quick succession each land in view, smoothly, and the gli
   const sessionId = await openLong(page);
   const before = (await recorded(page)).length;
   const height = await laidOutHeight(page);
-  // Three, so that all of them fit an iPhone's Reading view with each reply's Copy (ticket 681).
+  // Three, so that all of them fit an iPhone's Chat view with each reply's Copy (ticket 681).
   const lines = ["quick one", "quick two", "quick three"];
 
   const blocked = await longestBlockDuring(page, async () => {
@@ -287,7 +287,7 @@ test("the note over the field never covers the last line, and moves nothing as i
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
 
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   const note = compose(page).getByText(NOTE);
   await expect(note).toBeVisible();
   await expect(reply(page, "the last words")).toBeInViewport();
@@ -325,7 +325,7 @@ test("with reduced motion, following cross-fades rather than glides", async ({
 
   expect(shift).toBeLessThan(0.001);
   // The context meter's fill, in the bar above, changes in place, which rule 8 lets keep its
-  // slide; everything else that moved, the Reading view's items among them, only fades.
+  // slide; everything else that moved, the Chat view's items among them, only fades.
   const motion = (await recorded(page))
     .slice(before)
     .filter((each) => each.on !== "meter-indicator");

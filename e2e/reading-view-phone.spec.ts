@@ -5,7 +5,7 @@ import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * #141: a Session's Reading view shows its Transcript, folded where it should be, and one tap
+ * #141: a Session's Chat view shows its Transcript, folded where it should be, and one tap
  * goes back to the same terminal.
  */
 let h: Harness;
@@ -19,22 +19,22 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 
-/** Sends `lines` to the Session and opens its Reading view once the last has its reply. */
+/** Sends `lines` to the Session and opens its Chat view once the last has its reply. */
 async function readAfter(page: Page, sessionId: string, ...lines: string[]) {
   for (const line of lines) await h.send(sessionId, line);
   await expect(page.locator(".xterm-rows")).toContainText(
     lines.at(-1)?.startsWith("/transcript") ? "wrote transcript" : "got:",
   );
-  await view(page, "Reading").click();
-  await expect(view(page, "Reading")).toBeChecked();
+  await view(page, "Chat").click();
+  await expect(view(page, "Chat")).toBeChecked();
   await expect(reading(page)).toBeVisible();
 }
 
-test("the Reading view shows the conversation, with Markdown and links", async ({
+test("the Chat view shows the conversation, with Markdown and links", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
@@ -92,7 +92,7 @@ test("thinking, tool calls and unknown entries are folded until opened", async (
   await expect(text.getByText("Cut here: the result is longer.")).toBeVisible();
 });
 
-test("the terminal takes no keys while the Reading view shows, and comes back as it was", async ({
+test("the terminal takes no keys while the Chat view shows, and comes back as it was", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
@@ -101,7 +101,7 @@ test("the terminal takes no keys while the Reading view shows, and comes back as
 
   await page.keyboard.type("stray");
   await pause(300);
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
   await expect(reading(page)).toBeHidden();
   const terminal = page.locator(".xterm-rows");
   await expect(terminal).toContainText("got: hello there");
@@ -119,7 +119,7 @@ test("a Session whose Claude Code reported no transcript asks for a restart", as
 }) => {
   writeFileSync(join(h.root, "claude-log", "no-transcript-path"), "");
   await openGrillSession(h, page);
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page)).toContainText(
     "Carry on this Session to read its conversation",
   );

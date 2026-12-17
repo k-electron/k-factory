@@ -4,7 +4,7 @@ import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
 /**
  * Ticket 144: what the Compose field sends reaches the Session's own Claude Code through its
- * tmux pane, as one paste and then Enter; a draft carried to the Terminal view is pasted unsent.
+ * tmux pane, as one paste and then Enter; a draft carried to the TUI view is pasted unsent.
  */
 let h: Harness;
 beforeEach(async () => {
@@ -146,7 +146,7 @@ describe("sending a message from the Compose field", () => {
   });
 });
 
-describe("carrying a draft into the Terminal view", () => {
+describe("carrying a draft into the TUI view", () => {
   test("pastes the draft into Claude Code's input and sends nothing", async () => {
     const sessionId = await openSession();
     const carried = await carryDraft(sessionId, { text: "half a\nthought" });

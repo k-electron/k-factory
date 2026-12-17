@@ -1,6 +1,6 @@
 # 66. A key row's symbol keys go without a word
 
-Design language 1.7 lets only a few controls show an icon alone. The Terminal view's key rows
+Design language 1.7 lets only a few controls show an icon alone. The TUI view's key rows
 already broke that rule: the arrows, Enter and Paste show a symbol, as a keyboard does, with the
 key's name as the accessible name. Ticket 731 adds one more, Close keyboard, from the Owner's
 own run-in with the same key in k-bench (its issues 55 and 282).
@@ -16,7 +16,7 @@ own run-in with the same key in k-bench (its issues 55 and 282).
 
 ## Decision (#731)
 
-- 1.7 allows an icon alone for the keys of the Terminal view's key rows that a keyboard draws as
+- 1.7 allows an icon alone for the keys of the TUI view's key rows that a keyboard draws as
   a symbol (the arrows, Enter, Paste, Close keyboard), each with its key's name as its
   accessible name.
 - Close keyboard is `KeyboardOff`, a keyboard struck through, which no other control shows.

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { openGrillSession, showTerminal } from "./session.ts";
+import { openGrillSession, showTui } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -53,7 +53,7 @@ test("the lost-conversation notice has an icon and a title, and its Dismiss is a
 }) => {
   const carried = await carriedOnLost(page);
   await page.goto(`${h.base}/s/${carried}`);
-  await showTerminal(page);
+  await showTui(page);
 
   const notice = page.getByRole("status").filter({ hasText: "couldn't be found" });
   await expect(notice).toBeVisible();
@@ -78,7 +78,7 @@ test("an exited Session's notice is polite, with its icon and title, none nested
     expect((await sessionOf(sessionId))?.ending?.kind).toBe("exited"),
   );
   await page.goto(`${h.base}/s/${sessionId}`);
-  await showTerminal(page);
+  await showTui(page);
 
   const notice = page.getByRole("status").filter({ hasText: "Claude Code has exited" });
   await expect(notice).toBeVisible();

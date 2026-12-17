@@ -6,7 +6,7 @@ import { openGrillSession, sendAndSee } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
- * Ticket 236: a fold the Owner opens or closes in the Reading view keeps its line under the
+ * Ticket 236: a fold the Owner opens or closes in the Chat view keeps its line under the
  * thumb and grows or shrinks downwards, near the end too. Where the end comes up to meet a
  * closing fold, the conversation glides there rather than jumping.
  */
@@ -22,10 +22,10 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const reply = (page: Page, line: string) =>
   reading(page).getByText(`Made-up reply to: ${line}`, { exact: true });
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 /** The folded tool calls of the made-up `tools` turn. */
 const gitStatus = (page: Page) =>
@@ -38,20 +38,20 @@ const longLog = (page: Page) =>
 
 /**
  * Opens a Grill Session whose conversation is long and ends in a turn of tool calls, in the
- * Reading view at its end, once the opening's items have risen into place.
+ * Chat view at its end, once the opening's items have risen into place.
  */
 async function openAtToolsTurn(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await sendAndSee(page, h, sessionId, "/transcript many");
   await sendAndSee(page, h, sessionId, "/transcript tools");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page).getByText("Checked the made-up project.")).toBeInViewport();
   await settled(page);
   return sessionId;
 }
 
 /**
- * Waits for whatever moves in the Reading view to come to rest: its listed animations run out,
+ * Waits for whatever moves in the Chat view to come to rest: its listed animations run out,
  * then nothing in it moves for three frames running. WebKit on a busy runner can list a fold's
  * opening or the view's glide a while after it starts, so the list alone can come up empty
  * while the view still moves (issue 716).
@@ -94,7 +94,7 @@ async function topOf(locator: Locator): Promise<number> {
 const startedAt = (glide: Motion | undefined) =>
   Number(/translateY\((-?[\d.]+)px\)/.exec(glide?.from ?? "")?.[1] ?? Number.NaN);
 
-/** Scrolls the Reading view to its end, as the Owner's swipe would. */
+/** Scrolls the Chat view to its end, as the Owner's swipe would. */
 async function scrollToEnd(page: Page) {
   await reading(page).evaluate((element) => {
     element.scrollTop = element.scrollHeight;
@@ -214,7 +214,7 @@ test("scrolled up mid-conversation, opening and closing a fold keeps its line", 
   await sendAndSee(page, h, sessionId, "/transcript tools");
   for (const line of ["one after", "two after", "three after", "four after"])
     await sendAndSee(page, h, sessionId, line);
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reply(page, "four after")).toBeInViewport();
   await settled(page);
   const trigger = gitStatus(page);

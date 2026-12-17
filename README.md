@@ -14,7 +14,7 @@ phone, reachable only on your tailnet.
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-waiting-phone-dark.png">
-    <img alt="A Session in the Reading view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-phone-light.png" width="250">
+    <img alt="A Session in the Chat view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-phone-light.png" width="250">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-phone-dark.png">
@@ -102,7 +102,7 @@ queue and started, its Prompt sent, a Waiting Session's question, and an Idea mo
 Route. Made from seeded placeholder data and a stand-in for Claude Code.
 
 <p align="center">
-  <img alt="A walkthrough on a phone: Home's Needs you, the alpha board, Price alerts typed into the Idea queue and started on Grill, its Prompt sent in the Terminal view, Share sheet's question opened from Answer, and Export to CSV moved to Review" src="docs/walkthroughs/phone.webp" width="300">
+  <img alt="A walkthrough on a phone: Home's Needs you, the alpha board, Price alerts typed into the Idea queue and started on Grill, its Prompt sent in the TUI view, Share sheet's question opened from Answer, and Export to CSV moved to Review" src="docs/walkthroughs/phone.webp" width="300">
   <img alt="The same walkthrough on a desktop, the board beside each Session" src="docs/walkthroughs/desktop.webp" width="640">
 </p>
 
@@ -117,12 +117,12 @@ Route. Made from seeded placeholder data and a stand-in for Claude Code.
 - **Sessions**: Claude Code in tmux, in the Idea's own **worktree** and branch, so Ideas in one
   Workspace run side by side. A Session the plan's limit stopped **carries on** once the limit
   resets, one that crashed or a Host restart stopped carries on by itself in its conversation, and one **Ticket** can be built in a fresh Session of its own.
-- **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
-  **Reading view**, which shows the conversation to read and answer and says when Claude Code
+- **Two views of a Session**: the **TUI view**, with the keys a phone lacks, and the
+  **Chat view**, which shows the conversation to read and answer and says when Claude Code
   is waiting for you. See [answer](docs/guide/answer.md).
 - **Needs you**: Home lists every Session waiting for you, across Workspaces, with the plan's
   meters. See [check](docs/guide/check.md).
-- **The Preview**: tap a dev server's address in the Reading view to see the running app from
+- **The Preview**: tap a dev server's address in the Chat view to see the running app from
   your phone, on the tailnet behind the same login. See [review](docs/guide/review.md).
 - **Settings**: edit the Stages, their Prompts, Routes and launch options for every Workspace,
   and override a launch option for one. Running Sessions are never changed. See
@@ -133,7 +133,7 @@ Route. Made from seeded placeholder data and a stand-in for Claude Code.
 ```mermaid
 flowchart LR
   subgraph device["Your phone or laptop"]
-    web["k-factory's web app<br>board, Reading view, Terminal view"]
+    web["k-factory's web app<br>board, Chat view, TUI view"]
   end
   subgraph host["The Host, your Mac or Linux machine"]
     serve["tailscale serve<br>HTTPS on your tailnet"]
@@ -150,7 +150,7 @@ flowchart LR
   serve <--> server
   server <--> db
   server -->|"opens Sessions,<br>types the Prompt"| tmux --> claude
-  claude --> transcript -->|"read back for the<br>Reading view and meters"| server
+  claude --> transcript -->|"read back for the<br>Chat view and meters"| server
   server <-->|"gh: Issues, labels,<br>sub-issues"| github
   updater -->|"pull, build, test,<br>restart"| server
 ```
@@ -160,7 +160,7 @@ flowchart LR
   ([ADR 0013](docs/adr/0013-the-board-reads-github-back-and-github-wins-what-it-changed.md)).
 - **Sessions outlive the server.** They live in tmux, so a restart or an update leaves them
   running ([ADR 0001](docs/adr/0001-tmux-owns-terminals.md)).
-- **What you read is what Claude Code wrote.** The Reading view comes from Claude Code's own
+- **What you read is what Claude Code wrote.** The Chat view comes from Claude Code's own
   transcript, and the meters from its status line
   ([ADR 0025](docs/adr/0025-the-reading-view-reads-claude-codes-transcript.md),
   [ADR 0037](docs/adr/0037-claude-codes-status-line-feeds-the-meters.md)).

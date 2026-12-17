@@ -90,7 +90,7 @@ export async function seed(h: Harness): Promise<Seed> {
     })
     .not.toBe("");
   await expect.poll(() => h.screen(sessionId)).toContain("/grill-with-docs");
-  // A made-up Grill turn for the Reading view, ending on the question it waits on.
+  // A made-up Grill turn for the Chat view, ending on the question it waits on.
   await h.send(sessionId, "/transcript grill");
   // On disk before any scene closes the Session, or Recover rightly says it's missing (issue 694).
   await expect.poll(() => h.screen(sessionId)).toContain("wrote transcript grill");

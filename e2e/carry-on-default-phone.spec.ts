@@ -19,15 +19,15 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** The Session's page in the Reading view, where the Compose field is. */
+/** The Session's page in the Chat view, where the Compose field is. */
 async function openReading(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
   return sessionId;
 }
 

@@ -12,15 +12,15 @@ mostly on a phone, in one or two taps from where you land.
 
 On the board, a chip whose Session waits for you, with a question mark (see [Check](check.md)),
 has **Answer** beside it; one that rang the bell has **Open Session**. Tap it, or the same button
-on the Session's row on Home. On a phone the Session's page opens in the Reading view, at the
+on the Session's row on Home. On a phone the Session's page opens in the Chat view, at the
 question; on a wider screen, in the view you used last. Tapping the chip itself still opens the
 Idea's sheet, whose Session row has the same button. At a computer, **N** opens the next
 Session that needs you from anywhere, and **V** switches its view (see
 [Configure](configure.md), Settings' Keyboard).
 
 Opened any other way, the Session's page opens on the view you used last on this Device. On a phone, the first time,
-that is the Reading view. **Reading** and **Terminal**, at the foot of the page under the Compose
-field or the terminal's keys, switch between the **Reading view** and the **Terminal view**;
+that is the Chat view. **Reading** and **Terminal**, at the foot of the page under the Compose
+field or the terminal's keys, switch between the **Chat view** and the **TUI view**;
 your choice is kept on this Device. A switch changes nothing else: the terminal keeps its size. Each switch is a step: the
 phone's Back returns to the view before. The address names the view (`?view=reading` or
 `?view=terminal`), so a link opens the Session in that view, whatever this Device chose last.
@@ -33,11 +33,11 @@ and neither adds a step to the phone's history.
 ## Read the conversation
 
 <p>
-  <img alt="A Waiting Session in the Reading view on a phone: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-phone-light.png" width="250">
-  <img alt="A Waiting Session in the Reading view on a desktop: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-desktop-light.png" width="500">
+  <img alt="A Waiting Session in the Chat view on a phone: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Chat view on a desktop: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-desktop-light.png" width="500">
 </p>
 
-The Reading view shows the Session's conversation as a page, with Markdown. Tool calls and
+The Chat view shows the Session's conversation as a page, with Markdown. Tool calls and
 thinking are folded: tap one to open it. **Copy** beside your message, or under a reply or a code block, puts
 its text on the clipboard: a message or reply as Markdown, a code block as its code alone. It opens on the latest turns, loads older ones as you
 scroll up, and new turns land as Claude Code writes them. Scrolled up, **Go to latest** takes
@@ -47,17 +47,17 @@ If the conversation didn't load, as when the Host couldn't be reached, **Retry**
 ## Answer a question in the terminal
 
 <p>
-  <img alt="A Waiting Session in the Reading view on a phone: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-phone-light.png" width="250">
-  <img alt="A Waiting Session in the Reading view on a desktop: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-desktop-light.png" width="500">
+  <img alt="A Waiting Session in the Chat view on a phone: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Chat view on a desktop: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-desktop-light.png" width="500">
 </p>
 
 Claude Code asks permission, its own questions and plans in its terminal dialogs, so while a
-Session is Waiting, the Reading view says **Waiting for you** at the top.
+Session is Waiting, the Chat view says **Waiting for you** at the top.
 
-1. Tap **Answer in terminal**. The Terminal view opens on the question.
+1. Tap **Answer in terminal**. The TUI view opens on the question.
 2. Pick the answer with the arrow keys and tap ↵, or type it.
 
-**Send** under the Reading view is off while Waiting, so a message can't answer a dialog by
+**Send** under the Chat view is off while Waiting, so a message can't answer a dialog by
 accident; a draft you typed stays in the field.
 
 ## Reply in the Compose field
@@ -69,26 +69,26 @@ accident; a draft you typed stays in the field.
 
 When Claude Code has finished its turn and asked you something in plain text, as a Grill does:
 
-1. Type your reply in **Message Claude Code** at the bottom of the Reading view. Enter starts a
+1. Type your reply in **Message Claude Code** at the bottom of the Chat view. Enter starts a
    new line.
 2. Tap **Send**. Your message goes into Claude Code's input and is sent, and the field clears.
 
-A draft outlives a reload. Switching to the Terminal view carries it into Claude Code's input,
+A draft outlives a reload. Switching to the TUI view carries it into Claude Code's input,
 not sent, so you can finish it there.
 
 A Session k-factory just opened has its Stage's Prompt typed in Claude Code's input and not sent.
 Until it is sent, the line over the field says **A Prompt waits; Send adds your words under
 it.** Sending a message then sends both: the Prompt, a blank line, and your words under it.
-To send the Prompt alone, switch to the Terminal view and press Enter there.
+To send the Prompt alone, switch to the TUI view and press Enter there.
 
-## Use the Terminal view
+## Use the TUI view
 
 <p>
-  <img alt="A Session's Terminal view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-phone-light.png" width="250">
-  <img alt="A Session's Terminal view on a desktop: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-desktop-light.png" width="500">
+  <img alt="A Session's TUI view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-phone-light.png" width="250">
+  <img alt="A Session's TUI view on a desktop: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-desktop-light.png" width="500">
 </p>
 
-The Terminal view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
+The TUI view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
 A web address in it, such as a pull request's, opens in a new tab when you tap it (one on
 the Host's own machine, in the Preview), and the keyboard stays down; on a desktop, Cmd-click it (Ctrl-click off a Mac).
 

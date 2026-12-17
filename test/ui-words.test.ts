@@ -4,7 +4,7 @@ import { avoidedWords, prose } from "./ui-words.ts";
 
 /**
  * Ticket 184: the UI speaks the glossary. No "restart" (Carry on), no "terminal" for a Session
- * (the Session, or the Terminal view), no "ended" (Exited, Stopped or Closed), no "Mac" (the
+ * (the Session, or the TUI view), no "ended" (Exited, Stopped or Closed), no "Mac" (the
  * Host), in any words the web app shows.
  */
 const files = sourceFiles(WEB, /\.tsx?$/).filter((file) => !/\.test\.tsx?$/.test(file));

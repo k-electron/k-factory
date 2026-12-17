@@ -52,7 +52,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("a dev server's address in the Reading view opens the running app through the Preview", async ({
+test("a dev server's address in the Chat view opens the running app through the Preview", async ({
   page,
 }) => {
   const port = (app.address() as AddressInfo).port;
@@ -61,11 +61,11 @@ test("a dev server's address in the Reading view opens the running app through t
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
 
   const link = page
-    .getByRole("region", { name: "Reading view" })
+    .getByRole("region", { name: "Chat view" })
     .getByRole("link", { name: `http://localhost:${port}/` });
   await expect(link).toHaveAttribute("href", `/preview/${port}/`);
   await expect(link).toHaveAttribute("target", "_blank");

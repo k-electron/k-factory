@@ -64,7 +64,7 @@ describe("the README", () => {
     expect(license).toContain("Permission is hereby granted, free of charge,");
   });
 
-  test("shows the board, the Reading view and an Idea's sheet, each light and dark", () => {
+  test("shows the board, the Chat view and an Idea's sheet, each light and dark", () => {
     for (const scene of ["board", "reading-waiting", "idea-sheet"]) {
       expect(readme).toContain(
         `<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/${scene}-phone-dark.png">`,

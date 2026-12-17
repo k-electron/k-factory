@@ -73,7 +73,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openGrillSession(h, page);
     const band = await token(page, "background-color", "var(--shade-band)");
-    // The view switch's band, and over it the Terminal view's key row.
+    // The view switch's band, and over it the TUI view's key row.
     const viewBand = page.locator('[data-slot="view-band"]');
     await expect(viewBand).toBeVisible();
     expect(await groundOf(viewBand)).toBe(band);
@@ -81,8 +81,8 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(keys).toBeVisible();
     expect(await groundOf(keys)).toBe(band);
     expect(await shadowed(page)).toEqual([]);
-    // The Reading view's foot is the Compose field over the same band.
-    await page.getByRole("radio", { name: "Reading" }).click();
+    // The Chat view's foot is the Compose field over the same band.
+    await page.getByRole("radio", { name: "Chat" }).click();
     const compose = page.getByRole("form", { name: "Compose field" });
     await expect(compose).toBeVisible();
     expect(await groundOf(compose)).toBe(band);

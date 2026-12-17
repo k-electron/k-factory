@@ -4,7 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession, sendAndSee } from "./session.ts";
 
 /**
- * Ticket 143: the Reading view follows the conversation live. New turns appear as Claude Code
+ * Ticket 143: the Chat view follows the conversation live. New turns appear as Claude Code
  * writes them, the view follows them at the bottom and holds the Owner's place when scrolled
  * up, and it moves with Claude Code to a new conversation.
  */
@@ -19,7 +19,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const reply = (page: Page, line: string) =>
   reading(page).getByText(`Made-up reply to: ${line}`, { exact: true });
 const question = (page: Page, n: number) =>
@@ -28,7 +28,7 @@ const question = (page: Page, n: number) =>
 async function openReading(page: Page) {
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(reading(page)).toBeVisible();
 }
@@ -99,7 +99,7 @@ test("scrolled up, the turn being read stays put as new turns land below", async
 });
 
 /**
- * Goes back to the end of the Reading view while its scroll's report is held back, as WebKit
+ * Goes back to the end of the Chat view while its scroll's report is held back, as WebKit
  * holds it a frame or more (issue 560, k-bench's #315), and lands a turn before it is reported.
  */
 async function landBeforeTheScrollIsReported(
@@ -169,7 +169,7 @@ test("after /clear the view moves to the new conversation and follows it", async
   expect(await stillMarked(page)).toBe(true);
 });
 
-test("the Reading view follows its Transcript on the app's one changes stream", async ({
+test("the Chat view follows its Transcript on the app's one changes stream", async ({
   page,
 }) => {
   // Counts the changes streams open at once: each holds a connection, and a browser allows

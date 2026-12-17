@@ -35,7 +35,7 @@ async function inFirstScreen(page: Page, target: Locator): Promise<boolean> {
   return box !== null && box.y >= 0 && box.y + box.height <= height;
 }
 
-test("the sheet leads with the latest reply, and Read more opens the Reading view", async ({
+test("the sheet leads with the latest reply, and Read more opens the Chat view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -61,8 +61,8 @@ test("the sheet leads with the latest reply, and Read more opens the Reading vie
   expect(await inFirstScreen(page, firstRoute.getByRole("button").first())).toBe(true);
 
   await readMore.click();
-  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}\\?view=reading$`));
-  await expect(page.getByRole("region", { name: "Reading view" })).toContainText(
+  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}\\?view=chat$`));
+  await expect(page.getByRole("region", { name: "Chat view" })).toContainText(
     "The second list is tidy too.",
   );
 });
@@ -80,7 +80,7 @@ test("the latest Session's controls are on its row, and History keeps the record
   await expect(history.getByRole("button")).toHaveCount(0);
   await expect(
     sheet.getByRole("region", { name: "Open a Session" }).getByRole("button", {
-      name: "Terminal",
+      name: "TUI",
     }),
   ).toHaveCount(0);
 

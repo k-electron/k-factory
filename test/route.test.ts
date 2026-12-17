@@ -147,22 +147,33 @@ describe("a Session's parent place, where its Up goes (ticket 400)", () => {
 
 describe("a Session's view and a board's Flow tab in the address (ticket 401)", () => {
   test("a Session's view is its address's ?view=, and any other value is no view", () => {
+    expect(parseRoute("/s/s1?view=chat")).toEqual({
+      page: "terminal",
+      sessionId: "s1",
+      view: "chat",
+    });
+    expect(parseRoute("/s/s1?view=tui")).toEqual({
+      page: "terminal",
+      sessionId: "s1",
+      view: "tui",
+    });
+    // An address from before the views were Chat and TUI opens the same view (ticket 814).
     expect(parseRoute("/s/s1?view=reading")).toEqual({
       page: "terminal",
       sessionId: "s1",
-      view: "reading",
+      view: "chat",
     });
     expect(parseRoute("/s/s1?view=terminal")).toEqual({
       page: "terminal",
       sessionId: "s1",
-      view: "terminal",
+      view: "tui",
     });
     expect(parseRoute("/s/s1?view=sideways")).toEqual({
       page: "terminal",
       sessionId: "s1",
     });
-    expect(routePath({ page: "terminal", sessionId: "s1", view: "reading" })).toBe(
-      "/s/s1?view=reading",
+    expect(routePath({ page: "terminal", sessionId: "s1", view: "chat" })).toBe(
+      "/s/s1?view=chat",
     );
   });
 

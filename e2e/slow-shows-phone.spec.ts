@@ -6,7 +6,7 @@ import { untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 480 (#183, design language 2.2 and 3.4; Storyboard 2's Loading row): what is slow shows
- * it after a second and not before. The Reading view's first page is a Skeleton of turns, as its
+ * it after a second and not before. The Chat view's first page is a Skeleton of turns, as its
  * layout is known; a busy Host action's button is off at once and shows a Spinner beside its
  * words, which stay so nothing moves.
  */
@@ -37,7 +37,7 @@ async function hold(page: Page, matches: (url: URL, method: string) => boolean) 
   return release;
 }
 
-test("the Reading view's slow first page shows a Skeleton of turns after a second", async ({
+test("the Chat view's slow first page shows a Skeleton of turns after a second", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
@@ -47,9 +47,9 @@ test("the Reading view's slow first page shows a Skeleton of turns after a secon
   );
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
-  const reading = page.getByRole("region", { name: "Reading view" });
+  const reading = page.getByRole("region", { name: "Chat view" });
   await expect(reading).toBeVisible();
   const skeleton = reading.locator('[data-slot="skeleton"]');
 

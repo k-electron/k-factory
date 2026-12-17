@@ -66,7 +66,7 @@ This step is only for a Flow other than Grill; Grill's start skips it.
 
 | Part                | As built                                                                                                                               | As designed                                                                                                                                |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Place and address   | Session page, `/s/:id`, in the Terminal view, where the Prompt is (§3.9)                                                               | Same                                                                                                                                       |
+| Place and address   | Session page, `/s/:id`, in the TUI view, where the Prompt is (§3.9)                                                               | Same                                                                                                                                       |
 | First screen        | TopBar: "Offline drafts", "Grill · opus"; the terminal with the Grill Prompt typed in and unsent ("Idea: Offline drafts"); the key row | Storyboard 2's TopBar: the Idea's chip face, now in Grill's colour, and "Grill stage · alpha"; the terminal with the Prompt; the foot band |
 | Primary action      | Send the Prompt: ↵ in the key row                                                                                                      | Same                                                                                                                                       |
 | Actions beside it   | The view switch (#262)                                                                                                                 | As Storyboard 2 designs them                                                                                                               |
@@ -126,7 +126,7 @@ None open.
 
 `e2e/storyboard-07-start-an-idea.spec.ts` (#290) walks it as built on a phone, light and dark:
 the queued Idea opens its sheet, whose Flow picker shows Grill and whose `Start Grill` is its one
-default Button. One tap to Start, and Start lands in the first Session's Terminal view: 2 taps,
+default Button. One tap to Start, and Start lands in the first Session's TUI view: 2 taps,
 the sheet holding still as the page leaves it (#419, PR #420; walked since #647). The way back, the chip's
 glide, is held by `e2e/chip-glides-back-phone.spec.ts` (ticket 365).
 Each step's picture, light and dark, goes to the test output folder, never the repo.

@@ -45,10 +45,17 @@ describe("the Session view", () => {
   it("carries over from before versions, and is kept with a version", async () => {
     localStorage.setItem("k-factory.session-view", "reading");
     const view = await import("../web/src/sessionView.ts");
-    expect(view.openingView(false)).toBe("reading");
+    // A choice stored before the views were Chat and TUI (ticket 814) still opens its view.
+    expect(view.openingView(false)).toBe("chat");
 
-    view.chooseView("terminal");
-    expect(stored("k-factory.session-view")).toEqual({ v: 1, value: "terminal" });
+    view.chooseView("tui");
+    expect(stored("k-factory.session-view")).toEqual({ v: 1, value: "tui" });
+  });
+
+  it("reads a versioned choice from before Chat and TUI as its view (ticket 814)", async () => {
+    localStorage.setItem("k-factory.session-view", JSON.stringify({ v: 1, value: "terminal" }));
+    const view = await import("../web/src/sessionView.ts");
+    expect(view.openingView(true)).toBe("tui");
   });
 });
 

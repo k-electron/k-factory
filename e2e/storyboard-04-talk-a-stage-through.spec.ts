@@ -4,11 +4,11 @@ import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 4, Talk a Stage through (`docs/storyboards/04-talk-a-stage-through.md`),
- * as built, from a Grill Session's Reading view whose turn ends on questions in plain text: a
+ * as built, from a Grill Session's Chat view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
  * terminal, Enter on the recommended first option, then Reading again: 3), and the way out, Up
  * (labelled Back, gap 262) to the Idea's sheet over its board, whose first Route is its default,
- * and the Route into Spec's Session, its Prompt typed in the Terminal view: seven taps, the sheet
+ * and the Route into Spec's Session, its Prompt typed in the TUI view: seven taps, the sheet
  * holding still as the Move leaves it (#419, PR 420; #647).
  */
 test.describe.configure({ timeout: 90_000 });
@@ -49,9 +49,9 @@ walkStoryboard({
     },
     {
       name: "A question with options",
-      shows: { role: "button", name: "Answer in terminal" },
-      // While Waiting, Answer in terminal is the default and Send steps back.
-      primary: { role: "button", name: "Answer in terminal" },
+      shows: { role: "button", name: "Answer in TUI" },
+      // While Waiting, Answer in TUI is the default and Send steps back.
+      primary: { role: "button", name: "Answer in TUI" },
     },
     {
       name: "The dialog in the terminal",
@@ -63,11 +63,11 @@ walkStoryboard({
       name: "Answered",
       shows: { role: "group", name: "Extra keys" },
       primary: null,
-      next: { role: "radio", name: "Reading" },
+      next: { role: "radio", name: "Chat" },
     },
     {
       name: "Back in the conversation",
-      shows: { role: "region", name: "Reading view" },
+      shows: { role: "region", name: "Chat view" },
       primary: { role: "button", name: "Send" },
       // Up, its arrow still labelled Back (gap 262).
       next: { role: "button", name: "Up" },
@@ -79,7 +79,7 @@ walkStoryboard({
       primary: { role: "button", name: "Move to Spec" },
     },
     {
-      // In the Terminal view, where Spec's Prompt is typed: the key row's Enter sends it.
+      // In the TUI view, where Spec's Prompt is typed: the key row's Enter sends it.
       name: "Spec's Session",
       shows: { role: "group", name: "Extra keys" },
       primary: null,

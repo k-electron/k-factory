@@ -12,18 +12,14 @@ export const AVOIDED: { word: RegExp; use: string }[] = [
   { word: /\brestart(s|ed|ing)?\b/i, use: "Carry on" },
   { word: /\bended\b/i, use: "Exited, Stopped or Closed" },
   { word: /\bMac\b/, use: "the Host" },
-  { word: /\bterminals?\b/, use: "the Session, or the Terminal view" },
+  { word: /\bterminals?\b/, use: "the Session, or the TUI view" },
 ];
 
 /**
- * Words where "terminal" names the Terminal view, as the Storyboards design them: Answer in
- * terminal and its lines (Storyboards 3 and 4). Each is a call the Storyboards made, not drift.
+ * Words where "terminal" is the designed word for the TUI view. None since ticket 814: the UI
+ * says the TUI ("Answer in TUI"), as the Owner calls it.
  */
-export const DESIGNED: readonly string[] = [
-  "Answer in terminal",
-  "Claude Code is asking something in the terminal.",
-  "Answer Claude Code in the terminal first.",
-];
+export const DESIGNED: readonly string[] = [];
 
 /** Attributes and calls whose strings are class names or selectors, not words the Owner reads. */
 const NOT_WORDS = new Set(["className", "cn", "cva", "clsx", "querySelector", "closest"]);

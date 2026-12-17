@@ -23,7 +23,7 @@ Host's loopback reachable from the phone, on the tailnet only and behind the one
   for Dev). `k-factory install` publishes it with `tailscale serve` on HTTPS port 10000
   (`--preview-https-port`), one of the ports Tailscale documents for HTTPS, beside k-factory's
   8443; `status` lists it and `uninstall` removes it. Serve only, never Funnel.
-- In the Reading view, a link to the Host's loopback (`localhost`, `127.0.0.1`, `[::1]` or
+- In the Chat view, a link to the Host's loopback (`localhost`, `127.0.0.1`, `[::1]` or
   `0.0.0.0`) with a port opens `/preview/<port>/<path>` on k-factory, which notes the port and
   sends the browser to the same path and query on the Preview's origin.
 - The Preview forwards every request and WebSocket upgrade, at its own path, to
@@ -41,4 +41,4 @@ Host's loopback reachable from the phone, on the tailnet only and behind the one
   write or upgrade whose `Origin` isn't its own `Host`. k-factory keeps no cookies for it to read.
 - An install made before this has no Preview until `k-factory install` runs again; an update
   doesn't touch `tailscale serve`.
-- Addresses in the Terminal view aren't links, so they don't open the Preview.
+- Addresses in the TUI view aren't links, so they don't open the Preview.
