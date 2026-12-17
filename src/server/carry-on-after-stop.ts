@@ -27,9 +27,9 @@ export function stoppedByItself(held: HeldSession | undefined): boolean {
 
 /** Which try a stop of this Session would be. */
 export function nextTry(
-  session: { recoveredFrom: string | null; recoveryTry: number; createdAt: number },
+  session: { carriedOnFrom: string | null; carryOnTry: number; createdAt: number },
   stoppedAt: number,
 ): number {
   const shortLived = stoppedAt - session.createdAt < SHORT_LIVED_MS;
-  return session.recoveredFrom !== null && shortLived ? session.recoveryTry + 1 : 1;
+  return session.carriedOnFrom !== null && shortLived ? session.carryOnTry + 1 : 1;
 }

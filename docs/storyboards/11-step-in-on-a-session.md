@@ -92,6 +92,13 @@ blank line, never glued onto its end (ticket 668, found by the outside review of
 
 ### Carry on: from the Exited or Stopped notice
 
+With `Carry on after a Session stops` on (ADR 0068), the Owner rarely meets this notice for a
+Session k-factory saw running: k-factory carries it on by itself, and the new Session's row and
+History row say `Carried on by itself after the Session stopped`, with the time, in the muted line
+the plan's limit uses. When it kept stopping soon after starting, the notice adds `It kept
+stopping soon after starting, so it wasn't carried on again.` after why, and Carry on is the
+Owner's, as below.
+
 | Part                | As built                                                                                                                                                                                            | As designed                                                                                                                                                                                                                       |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Place and address   | The Session's page, `/s/:id`, its notice lying over the top of the Session under the TopBar: it slides in and moves nothing (ticket 190)                                                            | Same                                                                                                                                                                                                                              |
