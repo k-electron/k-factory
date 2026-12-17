@@ -373,7 +373,7 @@ function SessionsSection({ step, carryOn }: { step: number; carryOn: boolean }) 
         id="carry-on-after-stop"
         on={carryOn}
         label="Carry on after a Session stops"
-        description="When Claude Code crashes or the Host restarts, a Session that was running comes back in its conversation. One that was at work is sent the Carry on Prompt. Off, it waits for you."
+        description="When Claude Code crashes or the Host starts again, a Session that was running carries on in its conversation. One that was at work is sent the Carry on Prompt. Off, it waits for you."
       />
     </SettingsSection>
   );
