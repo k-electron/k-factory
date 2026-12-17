@@ -42,6 +42,8 @@ export async function startServer(
   config: InstanceConfig,
   options: {
     sessionPollMs?: number;
+    /** How long each try to carry on a stopped Session waits after its stop (ADR 0068). */
+    carryOnTriesMs?: readonly number[];
     heartbeatMs?: number;
     /** Starts an update run now (ticket 390); none where the Host has no update to start. */
     updater?: Updater;
@@ -76,6 +78,9 @@ export async function startServer(
     transcripts.seen(held);
     // Each read is also when a Session the plan's limit stopped is carried on (ticket 656).
     if (await sessions.carryOnAfterLimit(held)) changes.notify();
+    // And a Session that stopped by itself carries on by itself (ADR 0068).
+    if (await sessions.carryOnAfterStop(held, Date.now(), options.carryOnTriesMs))
+      changes.notify();
     return held;
   }, options.sessionPollMs ?? 3000);
   const terminals = new TerminalSockets(tmux);
