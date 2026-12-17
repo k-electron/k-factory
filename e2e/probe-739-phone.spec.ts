@@ -25,9 +25,16 @@ test.afterEach(async () => {
 function watch() {
   const w = window as unknown as Record<string, unknown>;
   const counts: Record<string, number> = {};
+  const start = performance.now();
   const count = (name: string) => {
     counts[name] = (counts[name] ?? 0) + 1;
   };
+  const ms: Record<string, number> = {};
+  const slow: { name: string; ms: number; at: number; on: string; from: string }[] = [];
+  const describe = (el: unknown) =>
+    el instanceof Element
+      ? `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+      : String(el).slice(0, 20);
   const wrap = (owner: object, key: string, name: string) => {
     const was = (owner as Record<string, unknown>)[key];
     if (typeof was !== "function") return;
@@ -36,7 +43,23 @@ function watch() {
       ...args: unknown[]
     ) {
       count(name);
-      return (was as (...a: unknown[]) => unknown).apply(this, args);
+      const t = performance.now();
+      const out = (was as (...a: unknown[]) => unknown).apply(this, args);
+      const took = performance.now() - t;
+      ms[name] = Math.round((ms[name] ?? 0) + took);
+      if (took > 50 && slow.length < 12)
+        slow.push({
+          name,
+          ms: Math.round(took),
+          at: Math.round(t - start),
+          on: describe(name === "getComputedStyle" ? args[0] : this),
+          from: (new Error().stack ?? "")
+            .split("\n")
+            .slice(1, 4)
+            .join(" < ")
+            .slice(0, 300),
+        });
+      return out;
     };
   };
   wrap(window, "requestAnimationFrame", "raf");
@@ -50,7 +73,6 @@ function watch() {
   wrap(MessagePort.prototype, "postMessage", "port.postMessage");
   wrap(Element.prototype, "scrollIntoView", "scrollIntoView");
   wrap(Element.prototype, "scrollTo", "el.scrollTo");
-  const start = performance.now();
   const gaps: { at: number; gap: number }[] = [];
   let last = start;
   const beat = () => {
@@ -67,6 +89,8 @@ function watch() {
   }).observe(document, { childList: true, subtree: true });
   w.__probe = () => ({
     counts,
+    ms,
+    slow,
     gaps,
     partsAt,
     now: Math.round(performance.now() - start),
