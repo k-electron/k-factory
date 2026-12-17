@@ -107,9 +107,11 @@ export class IssueSync {
    */
   retire(ideaId: string): Promise<void> {
     const idea = this.findIdea(ideaId);
-    const issue = idea && this.issueOf(idea);
-    if (!idea || !issue) return Promise.resolve();
-    return this.close(idea.workspaceId, issue);
+    const number = idea && issueNumber(idea.issue);
+    if (!idea || number === undefined) return Promise.resolve();
+    // Kept even while the folder is missing: a sync once it is back closes it (#785).
+    const { folder } = this.store.workspace(idea.workspaceId);
+    return this.close(idea.workspaceId, { folder, number });
   }
 
   /**
