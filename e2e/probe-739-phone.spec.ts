@@ -24,71 +24,73 @@ test.afterEach(async () => {
   await h?.close();
 });
 
-/** Marks every part of the Design page (or a marked element's children) and returns how many. */
-function mark(of: string | null) {
-  const root = of ? document.querySelector(`[data-probe="${of}"]`) : null;
-  const set = of
-    ? [...(root?.children ?? [])]
-    : [...document.querySelectorAll('[data-glide^="part:"]')];
-  for (const [at, el] of set.entries())
-    el.setAttribute("data-probe", `${of ?? "p"}.${at}`);
-  return set.length;
+/** CSS that turns one feature off across the page, to see which one makes WebKit's layout slow. */
+const OVERRIDES: Record<string, string> = {
+  none: "",
+  "text-wrap": "*,*::before,*::after{text-wrap:wrap!important}",
+  container: "*{container-type:normal!important}",
+  "field-sizing": "*{field-sizing:fixed!important}",
+  motion:
+    "*,*::before,*::after{transition-property:none!important;animation-name:none!important}",
+  effects:
+    "*,*::before,*::after{backdrop-filter:none!important;filter:none!important;box-shadow:none!important}",
+  mask: "*,*::before,*::after{mask:none!important;-webkit-mask:none!important}",
+  anchor: "*{anchor-name:none!important;position-anchor:auto!important}",
+  "font-sans": "*,*::before,*::after{font-family:sans-serif!important}",
+  "font-features":
+    "*,*::before,*::after{font-feature-settings:normal!important;font-variant:normal!important}",
+  "no-glide":
+    "[data-glide]{view-transition-name:none!important;transform:none!important}",
+};
+
+/** With one override in place, times a fresh layout after toggling the first heading. */
+function time([name, css]: [string, string]) {
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.append(style);
+  void document.body.offsetHeight;
+  const heading = document.querySelector<HTMLElement>("h2");
+  const once = () => {
+    if (heading) heading.style.display = heading.style.display === "none" ? "" : "none";
+    const t = performance.now();
+    void document.body.offsetHeight;
+    return Math.round(performance.now() - t);
+  };
+  const ms = [once(), once()];
+  style.remove();
+  void document.body.offsetHeight;
+  return `${name} ${ms.join("/")}ms`;
 }
 
-/** Times a fresh layout of one marked element. */
-function time(id: string) {
-  const el = document.querySelector<HTMLElement>(`[data-probe="${id}"]`);
-  if (!el) return { ms: -1, el: "gone" };
-  const describe = `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} "${(el.textContent ?? "").slice(0, 30)}" n=${el.querySelectorAll("*").length}`;
-  el.style.display = "none";
-  void document.body.offsetHeight;
-  el.style.display = "";
-  const t = performance.now();
-  void document.body.offsetHeight;
-  return { ms: Math.round(performance.now() - t), el: describe };
-}
-
-test("probe 739: which part of the Design page lays out slowly", async ({
+test("probe 739: which CSS feature makes the Design page lay out slowly", async ({
   page,
   browserName,
 }) => {
   test.setTimeout(170_000);
   await page.goto(`${h.base}/settings/design`);
   await page.waitForTimeout(15_000);
-  const seen: string[] = [];
+  const seen: string[] = [
+    `elements ${await page.evaluate(() => document.querySelectorAll("*").length)}`,
+  ];
   const started = Date.now();
-  const within = <T>(work: Promise<T>, ms: number) =>
-    Promise.race([
-      work,
-      new Promise<"stuck">((done) => setTimeout(() => done("stuck"), ms)),
-    ]);
-  let of: string | null = null;
-  outer: for (let depth = 0; depth < 6; depth++) {
-    const count = await within(page.evaluate(mark, of), 20_000);
-    if (count === "stuck") {
-      seen.push(`mark ${of} stuck`);
+  for (const [name, css] of [
+    ...Object.entries(OVERRIDES),
+    ["none again", ""] as [string, string],
+  ]) {
+    if (Date.now() - started > 130_000) {
+      seen.push("out of time");
       break;
     }
-    let slowest: { id: string; ms: number } | null = null;
-    for (let at = 0; at < count; at++) {
-      if (Date.now() - started > 130_000) {
-        seen.push("out of time");
-        break outer;
-      }
-      const id: string = `${of ?? "p"}.${at}`;
-      const took = await within(page.evaluate(time, id), 20_000);
-      if (took === "stuck") {
-        seen.push(`${id} stuck over 20 s`);
-        break outer;
-      }
-      if (took.ms > 50) seen.push(`${id} ${took.ms}ms ${took.el}`);
-      if (!slowest || took.ms > slowest.ms) slowest = { id, ms: took.ms };
-    }
-    seen.push(`depth ${depth}: ${count} timed, slowest ${slowest?.id} ${slowest?.ms}ms`);
-    if (!slowest || slowest.ms < 50) break;
-    of = slowest.id;
+    const took = await Promise.race([
+      page.evaluate(time, [name, css] as [string, string]),
+      new Promise<string>((done) =>
+        setTimeout(() => done(`${name} stuck over 25 s`), 25_000),
+      ),
+    ]);
+    seen.push(took);
+    if (took.includes("stuck")) break;
   }
-  const message = `PROBE 739 bisect ${browserName} ${JSON.stringify(seen)}`;
+  const message = `PROBE 739 features ${browserName} ${JSON.stringify(seen)}`;
   if (browserName === "webkit") throw new Error(message);
   console.log(message);
 });
