@@ -15,19 +15,19 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|    1 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|    2 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|    3 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|    3 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|    4 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|    5 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|    4 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
-|    5 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
+|    6 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|    7 | #739  | ticket | later | Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2  |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|    6 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|    8 | #10   | grill | parked | Per-Workspace Stages and prompts |

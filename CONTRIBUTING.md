@@ -78,12 +78,14 @@ one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
   - 4: a bad argument (not a pull request number), or no such pull request in this checkout's
     repository.
 - `pnpm docs:screenshots`: makes the docs' screenshots in `docs/screenshots/` again from
-  seeded placeholder data, on a phone, light and dark. Run it when a change alters a screen a
-  picture shows (`pnpm test:e2e` fails on it with a diff image), and commit the new pictures
-  with the change. A new picture is a line in `SCENES` in
-  `e2e/docs-screenshots-phone.spec.ts`, shown by a page in
-  README.md, `docs/guide/` or `docs/*.md` and under 200 KB, or `pnpm check` fails. The
-  pictures are compared on Linux only.
+  seeded placeholder data, named `<scene>-<device>-<appearance>.png`. The README's are on a
+  phone, light and dark; the guide's are on a phone and a desktop, light, with the feature
+  their section is about in a spotlight, shown side by side (ticket 792). Run it when a change
+  alters a screen a picture shows (`pnpm test:e2e` fails on it with a diff image), and commit
+  the new pictures with the change. A new picture is a line in `SCENES` in
+  `e2e/docs-screenshots.spec.ts`, shown by a page in
+  README.md, `docs/guide/` or `docs/*.md` and under 200 KB, or `pnpm check` fails; a scene
+  too big for that is cropped to the part it shows. The pictures are compared on Linux only.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests

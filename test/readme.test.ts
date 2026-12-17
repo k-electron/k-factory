@@ -67,9 +67,9 @@ describe("the README", () => {
   test("shows the board, the Reading view and an Idea's sheet, each light and dark", () => {
     for (const scene of ["board", "reading-waiting", "idea-sheet"]) {
       expect(readme).toContain(
-        `<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/${scene}-dark.png">`,
+        `<source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/${scene}-phone-dark.png">`,
       );
-      expect(readme).toContain(`src="docs/screenshots/${scene}-light.png"`);
+      expect(readme).toContain(`src="docs/screenshots/${scene}-phone-light.png"`);
     }
   });
 
