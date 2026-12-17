@@ -25,6 +25,7 @@ import {
   type IssuePlace,
   type IssueRef,
   issueNumber,
+  markedBody,
   type OpenedIssue,
   type SubIssuePlacement,
   type SubIssueRead,
@@ -32,7 +33,7 @@ import {
 } from "./github.ts";
 import type { InFlight } from "./in-flight.ts";
 import type { IssueRead } from "./reconcile.ts";
-import { adopt, reconcile, startOnFlow } from "./reconcile.ts";
+import { adopt, linkOpened, reconcile, startOnFlow } from "./reconcile.ts";
 import { stageLabel } from "./stage-label.ts";
 import { NotFound, type Store } from "./store.ts";
 import { decisionLabel } from "./wayfinder.ts";
@@ -107,9 +108,11 @@ export class IssueSync {
    */
   retire(ideaId: string): Promise<void> {
     const idea = this.findIdea(ideaId);
-    const issue = idea && this.issueOf(idea);
-    if (!idea || !issue) return Promise.resolve();
-    return this.close(idea.workspaceId, issue);
+    const number = idea && issueNumber(idea.issue);
+    if (!idea || number === undefined) return Promise.resolve();
+    // Kept even while the folder is missing: a sync once it is back closes it (#785).
+    const { folder } = this.store.workspace(idea.workspaceId);
+    return this.close(idea.workspaceId, { folder, number });
   }
 
   /**
@@ -189,6 +192,7 @@ export class IssueSync {
             ),
         ]);
         this.pushUnsynced(workspaceId);
+        this.openMissing(workspaceId);
         this.store.setWorkspaceSync(
           workspaceId,
           subIssueFailure
@@ -242,7 +246,6 @@ export class IssueSync {
     for (const idea of ideas) {
       const issue = this.issueOf(idea);
       if (!issue) continue;
-      await this.linkPending(idea, issue);
       const read = await this.github.readSubIssues(issue);
       if ("error" in read)
         failed ??= {
@@ -252,6 +255,8 @@ export class IssueSync {
         const taken = await this.takeSubIssues(idea, read);
         if (taken) failed ??= taken;
       }
+      // After the read, so a decision already under the parent's Issue isn't put there twice.
+      await this.linkPending(idea, issue);
       const linked = await this.github.readLinkedPull(issue);
       if ("error" in linked)
         failed ??= {
@@ -293,7 +298,10 @@ export class IssueSync {
       .retiredIssues(parent.workspaceId)
       .filter((each) => each.folder === folder);
     for (const child of read.children) {
+      linkOpened(this.store, parent.workspaceId, child);
       const known = this.store.ideaOfIssue(parent.workspaceId, child.number);
+      // Listed under the parent's Issue, it is no longer on its way there.
+      if (known?.linkError) this.store.setLinkError(known.id, "");
       if (!known && child.state === "closed") continue;
       if (!known && retired.some((each) => each.number === child.number)) continue;
       const id = known?.id ?? adopt(this.store, parent.workspaceId, child, child.flow);
@@ -311,6 +319,17 @@ export class IssueSync {
       if (!goingUnder(idea)) this.store.setChildOf(idea.id, null, []);
     }
     return failed;
+  }
+
+  /**
+   * Opens the Issue of each Idea not Done that still has none, such as one added while GitHub
+   * couldn't be reached (#787). Run it once the repo has been read and its Issues linked, so an
+   * Issue GitHub already opened for an Idea is linked, not opened again.
+   */
+  private openMissing(workspaceId: string): void {
+    for (const idea of this.openIdeas(workspaceId)) {
+      if (idea.issue === "") void this.open(idea.id);
+    }
   }
 
   /**
@@ -460,7 +479,7 @@ export class IssueSync {
       ? await this.github.openIdeaIssue(
           folder,
           idea.title,
-          idea.notes,
+          markedBody(idea.notes, idea.id),
           this.subIssuePlacement(idea),
         )
       : { error: FOLDER_MISSING };

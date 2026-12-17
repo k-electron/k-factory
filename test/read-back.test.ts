@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from "node:fs";
+import { renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Idea, MoveResponse, Stage, Workspace } from "../src/shared/api.ts";
@@ -281,6 +281,20 @@ test("an Idea deleted while GitHub can't be reached stays deleted, and its Issue
   });
   await sync();
   expect(await ideaOf(number)).toBeUndefined();
+});
+
+test("an Idea deleted while its folder is missing has its Issue closed once the folder is back (#785)", async () => {
+  const { id, number } = await added();
+  renameSync(h.project, `${h.project}.away`);
+  expect((await h.api("DELETE", `/api/ideas/${id}`)).status).toBe(204);
+  renameSync(`${h.project}.away`, h.project);
+
+  await sync();
+  expect(await ideaOf(number)).toBeUndefined();
+  expect(readRepo(h.project).issues[0]).toMatchObject({
+    state: "closed",
+    stateReason: "not_planned",
+  });
 });
 
 test("an Idea deleted just before a restart stays deleted, and its Issue still closes (ticket 332)", async () => {
