@@ -5,6 +5,11 @@ because a Move back undoes it. The words in bold are defined in the [glossary](.
 
 ## Read the Metro lines
 
+<p>
+  <img alt="A Workspace's board on a phone, the Grill Flow's Metro line in the spotlight: its Stops from Grill to Done, the Routes back drawn as arcs, and an Idea at Grill, Spec and Build" src="../screenshots/metro-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop, the Grill Flow's Metro line in the spotlight: its Stops from Grill to Done, the Routes back drawn as arcs, and an Idea at Grill, Spec and Build" src="../screenshots/metro-desktop-light.png" width="500">
+</p>
+
 Each Flow is one of Matt Pocock's flows, drawn as a **Metro line** in its own colour: its Stages
 as stops in order, then **Done**. On a phone the board shows one line at a time; the tabs above
 it switch lines and say how many Ideas each has. Each tab is a step of its own: the phone's Back
@@ -27,7 +32,10 @@ Workspace.
 
 ## Take a Route
 
-<img alt="An Idea's sheet on a phone at the Review stage: Merged to Retro in blue at the top, Continues the running Session under it, and Changes requested to Build below" src="../screenshots/routes-light.png" width="300">
+<p>
+  <img alt="An Idea's sheet on a phone at the Review stage, its Routes in the spotlight: Merged to Retro, and Changes requested to Build" src="../screenshots/routes-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop at the Review stage, its Routes in the spotlight: Merged to Retro, and Changes requested to Build" src="../screenshots/routes-desktop-light.png" width="500">
+</p>
 
 1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
    next one in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send
@@ -60,6 +68,11 @@ The History keeps the Route's name.
 
 ## Move to any Stage
 
+<p>
+  <img alt="An Idea's sheet on a phone with Move to open in the spotlight: every Stop of its Flow, what each does with the Session, and the other Flows' Stops below" src="../screenshots/move-to-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop with Move to open in the spotlight: every Stop of its Flow, what each does with the Session, and the other Flows' Stops below" src="../screenshots/move-to-desktop-light.png" width="500">
+</p>
+
 1. In the sheet, open **Move to**. It lists the Stage's other Routes first, then the Stages on
    the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
    onto, then the **Idea queue** and **Done**. Type to filter it.
@@ -72,6 +85,11 @@ The History keeps the Route's name.
 A queued Idea's sheet keeps **Move to** under its fields, as starting it is the usual step.
 
 ## Drag a chip
+
+<p>
+  <img alt="The Grill Flow on a phone with Dark mode lifted off Spec over Tickets, the chip and its label, Move to Tickets, in the spotlight" src="../screenshots/drag-phone-light.png" width="250">
+  <img alt="The Grill Flow on a desktop with Dark mode lifted off Spec over Tickets, the chip and its label, Move to Tickets, in the spotlight" src="../screenshots/drag-desktop-light.png" width="500">
+</p>
 
 The Idea queue says how in one line while it holds a chip.
 
@@ -88,6 +106,11 @@ The Idea queue says how in one line while it holds a chip.
 
 ## Build one Ticket on its own
 
+<p>
+  <img alt="The Export to CSV sheet on a phone, its Tickets with the button that builds one Ticket on its own in the spotlight" src="../screenshots/build-ticket-phone-light.png" width="250">
+  <img alt="The Export to CSV sheet on a desktop, its Tickets with the button that builds one Ticket on its own in the spotlight" src="../screenshots/build-ticket-desktop-light.png" width="500">
+</p>
+
 An Idea at Build usually builds all its Tickets in one Session. To build one apart, say to
 keep a conversation short or to try a Ticket again:
 
@@ -99,6 +122,11 @@ keep a conversation short or to try a Ticket again:
    on the Idea's own conversation, not this one.
 
 ## Finish an Idea
+
+<p>
+  <img alt="The Finish Dark mode? dialog on a phone, in the spotlight: Finish, Finish and close Sessions, and Keep it at Spec" src="../screenshots/finish-phone-light.png" width="250">
+  <img alt="The Finish Dark mode? dialog on a desktop, in the spotlight: Finish, Finish and close Sessions, and Keep it at Spec" src="../screenshots/finish-desktop-light.png" width="500">
+</p>
 
 1. From any Stage, pick **Done** in **Move to**, take a Route to Done, like Retro's, or drag
    the chip onto **Done**.

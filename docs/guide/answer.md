@@ -5,6 +5,11 @@ mostly on a phone, in one or two taps from where you land.
 
 ## Open the Session
 
+<p>
+  <img alt="A Waiting Session's page on a phone, the Reading and Terminal switch at its foot in the spotlight" src="../screenshots/view-switch-phone-light.png" width="250">
+  <img alt="A Waiting Session's page on a desktop, the Reading and Terminal switch at its foot in the spotlight" src="../screenshots/view-switch-desktop-light.png" width="500">
+</p>
+
 On the board, a chip whose Session waits for you, with a question mark (see [Check](check.md)),
 has **Answer** beside it; one that rang the bell has **Open Session**. Tap it, or the same button
 on the Session's row on Home. On a phone the Session's page opens in the Reading view, at the
@@ -27,7 +32,10 @@ and neither adds a step to the phone's history.
 
 ## Read the conversation
 
-<img alt="A Waiting Session in the Reading view on a phone: a Waiting for you notice with Answer in terminal above Claude's first Grill question and its recommendation, and the Compose field at the bottom, with Send off" src="../screenshots/reading-waiting-light.png" width="300">
+<p>
+  <img alt="A Waiting Session in the Reading view on a phone: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Reading view on a desktop: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-desktop-light.png" width="500">
+</p>
 
 The Reading view shows the Session's conversation as a page, with Markdown. Tool calls and
 thinking are folded: tap one to open it. **Copy** beside your message, or under a reply or a code block, puts
@@ -37,6 +45,11 @@ you back to the end, and says when new turns have landed below.
 If the conversation didn't load, as when the Host couldn't be reached, **Retry** asks again.
 
 ## Answer a question in the terminal
+
+<p>
+  <img alt="A Waiting Session in the Reading view on a phone: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Reading view on a desktop: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-desktop-light.png" width="500">
+</p>
 
 Claude Code asks permission, its own questions and plans in its terminal dialogs, so while a
 Session is Waiting, the Reading view says **Waiting for you** at the top.
@@ -48,6 +61,11 @@ Session is Waiting, the Reading view says **Waiting for you** at the top.
 accident; a draft you typed stays in the field.
 
 ## Reply in the Compose field
+
+<p>
+  <img alt="A Session's page on a phone for Dark mode, the Compose field in the spotlight with a reply typed in and Send on" src="../screenshots/compose-phone-light.png" width="250">
+  <img alt="A Session's page on a desktop for Dark mode, the Compose field in the spotlight with a reply typed in and Send on" src="../screenshots/compose-desktop-light.png" width="500">
+</p>
 
 When Claude Code has finished its turn and asked you something in plain text, as a Grill does:
 
@@ -65,7 +83,10 @@ To send the Prompt alone, switch to the Terminal view and press Enter there.
 
 ## Use the Terminal view
 
-<img alt="A Session's Terminal view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent, and the row of extra keys at the bottom" src="../screenshots/terminal-light.png" width="300">
+<p>
+  <img alt="A Session's Terminal view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-phone-light.png" width="250">
+  <img alt="A Session's Terminal view on a desktop: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-desktop-light.png" width="500">
+</p>
 
 The Terminal view is the real Claude Code, through tmux. Tap it to bring up the keyboard.
 A web address in it, such as a pull request's, opens in a new tab when you tap it (one on

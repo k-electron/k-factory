@@ -6,9 +6,12 @@ that it went well. The words in bold are defined in the [glossary](../../GLOSSAR
 
 ## Open an Idea's sheet
 
-On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
+<p>
+  <img alt="The Export to CSV sheet on a phone at the Build stage, its Session row in the spotlight, with Read more and Open Session" src="../screenshots/sheet-phone-light.png" width="250">
+  <img alt="The Export to CSV sheet on a desktop at the Build stage, its Session row in the spotlight, with Read more and Open Session" src="../screenshots/sheet-desktop-light.png" width="500">
+</p>
 
-<img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its running Session's row with Read more and Open Session, then Move to Review, then its three Tickets, 1 of 3 done, with Add decision, then Move to showing Build" src="../screenshots/idea-sheet-light.png" width="300">
+On a Workspace's board, tap an Idea's chip. Its sheet opens over the board.
 
 It is in the order you use it, what the agent did first:
 
@@ -36,6 +39,11 @@ It is in the order you use it, what the agent did first:
 
 ## Check its Tickets
 
+<p>
+  <img alt="The Export to CSV sheet on a phone, its three Tickets in the spotlight, one of them done" src="../screenshots/tickets-phone-light.png" width="250">
+  <img alt="The Export to CSV sheet on a desktop, its three Tickets in the spotlight, one of them done" src="../screenshots/tickets-desktop-light.png" width="500">
+</p>
+
 When the agent has split the work into sub-issues, the sheet lists them as **Tickets**, under
 its Routes, in GitHub's order, with how many are done. Tap **Tickets** to fold the list to its
 count; this phone or laptop remembers it for every Idea
@@ -50,11 +58,14 @@ count; this phone or laptop remembers it for every Idea
 
 ## Follow its Child Ideas
 
+<p>
+  <img alt="The Wayfinder Flow on a phone: Onboarding tour at Chart in the spotlight, saying 1 of 3 children done" src="../screenshots/children-phone-light.png" width="250">
+  <img alt="The Wayfinder Flow on a desktop: Onboarding tour at Chart in the spotlight, saying 1 of 3 children done" src="../screenshots/children-desktop-light.png" width="500">
+</p>
+
 A wayfinder map splits a big Idea into decisions, each a **Child Idea** run on Decide,
 Prototype or Research
 ([ADR 0016](../adr/0016-wayfinder-decisions-become-child-ideas-read-from-sub-issues.md)).
-
-<img alt="The Wayfinder Flow's Metro line on a phone: Onboarding tour at Chart, saying 1 of 3 children done, and Search everything at Wayfind" src="../screenshots/children-light.png" width="300">
 
 - The parent's chip says how many of its children are done, and its sheet how many are still
   open.
@@ -76,6 +87,11 @@ Prototype or Research
   button: it opens the Stage's Session with its Prompt typed in, for you to read and send.
 
 ## Read its History and past conversations
+
+<p>
+  <img alt="The Keyboard shortcuts sheet on a phone, its History in the spotlight: from the Idea queue to Review, and the Session at Review" src="../screenshots/history-phone-light.png" width="250">
+  <img alt="The Keyboard shortcuts sheet on a desktop, its History in the spotlight: from the Idea queue to Review, and the Session at Review" src="../screenshots/history-desktop-light.png" width="500">
+</p>
 
 - **History**, near the bottom of the sheet, lists the Idea's Moves and each time a Session was
   opened for it, in order, with the Route's name where one was taken. Each row's time reads as
@@ -113,6 +129,11 @@ dev server, then reload. Addresses in the Terminal view aren't links
 ([ADR 0064](../adr/0064-the-running-app-opens-on-the-preview.md)).
 
 ## Look at the code on GitHub
+
+<p>
+  <img alt="The Export to CSV sheet on a phone, On GitHub in the spotlight: its Issue, its branch and its pull request with checks passing" src="../screenshots/on-github-phone-light.png" width="250">
+  <img alt="The Export to CSV sheet on a desktop, On GitHub in the spotlight: its Issue, its branch and its pull request with checks passing" src="../screenshots/on-github-desktop-light.png" width="500">
+</p>
 
 The agent's branch and pull request are in the Workspace's repo on GitHub, beside the Idea's
 Issue. Once the pull request says it closes the Issue ("Closes #43" in its description), the

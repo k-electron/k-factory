@@ -17,9 +17,12 @@ under their cards.
 
 ## Add a Workspace
 
-A Workspace is a project folder in your home folder on the Host, with its Ideas.
+<p>
+  <img alt="The New Workspace sheet on a phone: the folder picker at Home, projects, gamma, the Name field saying gamma, and Create “gamma” in the spotlight" src="../screenshots/new-workspace-phone-light.png" width="250">
+  <img alt="The New Workspace sheet on a desktop: the folder picker at Home, projects, gamma, the Name field saying gamma, and Create “gamma” in the spotlight" src="../screenshots/new-workspace-desktop-light.png" width="500">
+</p>
 
-<img alt="The New Workspace sheet on a phone: the folder picker's path reads Home, projects, gamma, the Name field says gamma, Create “gamma” is ready, and a line under it says gamma isn't a git repo" src="../screenshots/new-workspace-light.png" width="300">
+A Workspace is a project folder in your home folder on the Host, with its Ideas.
 
 1. The **New Workspace** sheet opens at your home folder. Tap a folder to go into it; the one
    shown at the end of the path is the one picked. **Filter** narrows a long list, a folder
@@ -31,6 +34,11 @@ A Workspace is a project folder in your home folder on the Host, with its Ideas.
    Its board opens. The phone's Back from it comes Home; Back while the sheet is open closes it.
 
 ## Set up Matt Pocock's skills
+
+<p>
+  <img alt="The beta Workspace's board on a phone, with the offer to set up Matt's skills for this repo, its Set up and Not now buttons, in the spotlight" src="../screenshots/skills-setup-phone-light.png" width="250">
+  <img alt="The beta Workspace's board on a desktop, with the offer to set up Matt's skills for this repo, its Set up and Not now buttons, in the spotlight" src="../screenshots/skills-setup-desktop-light.png" width="500">
+</p>
 
 The Stages' Prompts use Matt Pocock's skills, and each repo needs their config once
 ([Skills setup](../../GLOSSARY.md)).
@@ -58,7 +66,10 @@ among them, shows no notice: its Workspace settings say **Matt's skills: set up*
 
 ## Pick a Flow and start
 
-<img alt="An Idea's sheet on a phone: the Idea is in the Idea queue, its Flow picker reads Grill and the Start Grill button is under it" src="../screenshots/idea-start-light.png" width="300">
+<p>
+  <img alt="The Offline drafts sheet on a phone in the Idea queue: its Flow picker reads Grill, and the Start Grill button is in the spotlight" src="../screenshots/idea-start-phone-light.png" width="250">
+  <img alt="The Offline drafts sheet on a desktop in the Idea queue: its Flow picker reads Grill, and the Start Grill button is in the spotlight" src="../screenshots/idea-start-desktop-light.png" width="500">
+</p>
 
 1. Tap the Idea in the Idea queue, beside **Drop an Idea…**. Its sheet opens.
 2. **Flow** says which of Matt Pocock's flows it runs. Grill is the main one; open the picker to
@@ -68,6 +79,11 @@ among them, shows no notice: its Workspace settings say **Matt's skills: set up*
    folder, with the Stage's Prompt typed in and not sent.
 
 ## Send the Grill's Prompt
+
+<p>
+  <img alt="A new Session's Terminal view on a phone, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-phone-light.png" width="250">
+  <img alt="A new Session's Terminal view on a desktop, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-desktop-light.png" width="500">
+</p>
 
 1. Read the Prompt. Edit it if you want to add something: tap the terminal to bring up the
    keyboard.
