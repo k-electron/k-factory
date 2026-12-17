@@ -29,3 +29,8 @@ shared with the docs' pictures.
 
 - A walk that runs in CI without recording keeps the README honest: a changed step fails there,
   and `pnpm docs:walkthroughs` makes the pictures again in the same PR.
+
+## After CI
+
+- On GitHub's run the question showed in both the terminal and the phone's Reading view before the check ran, so the check matched two places. It now asks for the first, since on desktop only the terminal shows it.
+- The walk closed its context with a read still in flight, which can fail the walk once its last check is fast. It now lets go of its routes first, as the screenshots spec already did.

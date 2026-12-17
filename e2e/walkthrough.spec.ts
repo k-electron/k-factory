@@ -76,6 +76,8 @@ test(
     try {
       await walk(page, ids, device);
     } finally {
+      // A read still in flight as the walk ends must not fail it when the context goes.
+      await page.unrouteAll({ behavior: "ignoreErrors" });
       await context.close();
       if (RECORD) {
         const video = await page.video()?.path();
@@ -123,7 +125,8 @@ async function walk(page: Page, ids: Seed, device: Device) {
   if (device === "phone") await showFlow(page, "Grill");
   await step(page, "Share sheet waits for you: Answer opens its question");
   await tap(page, page.getByRole("button", { name: "Answer Share sheet" }));
-  await expect(page.getByText("Where should Share sheet live?")).toBeVisible();
+  // The question shows in the terminal, and on a phone in the Reading view too once it has drawn.
+  await expect(page.getByText("Where should Share sheet live?").first()).toBeVisible();
   await pause(page);
 
   await page.goto(`${h.base}/w/${ids.alpha}`);
