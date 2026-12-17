@@ -105,9 +105,9 @@ on your tailnet. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
 To check it, run `scripts/k-factory status` in the clone: the server loaded and answering, the
-hourly update loaded, and the address and the Preview published on your tailnet. CI runs on
-GitHub's Linux runners, which have no service manager of yours to load, so this is where
-install is checked (ticket 676).
+hourly update loaded, and the address and the Preview published on your tailnet. On every
+change to them, CI runs the Linux steps above on a GitHub runner, from clone to uninstall
+(ticket 811); a Mac's install is checked only here.
 
 It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`. It also
 publishes the **Preview**, where an Idea's running app opens from the phone, on HTTPS port
