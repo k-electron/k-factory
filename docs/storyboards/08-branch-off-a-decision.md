@@ -100,7 +100,7 @@ always open, about 270 px, on every sheet with an Issue, for a job that comes up
 | Actions beside it   | The view switch (#262)                                                                                     | As Storyboard 2 designs them                                                                                                                                                                      |
 | Way back            | Up and Back return to the child's sheet, and Back again to the parent's where the child was opened from it | Up and Back return to the child's sheet, and Back again to the parent's                                                                                                                           |
 | Decoration          | The hairline's Live light                                                                                  | Same                                                                                                                                                                                              |
-| Elevation and shade | The foot on `shade-band`; the floating view switch at `shadow-floating` (§3.12, #351)                      | Same                                                                                                                                                                                              |
+| Elevation and shade | The foot on `shade-band`; the floating view switch at `shadow-floating`, its face `shade-raised` (§3.12, #351)                      | Same                                                                                                                                                                                              |
 
 ## The moves
 
