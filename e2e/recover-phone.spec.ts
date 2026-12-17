@@ -152,7 +152,7 @@ test("a conversation whose transcript is gone says so, with how long ago it was"
 
   // Its page says it can't be read, and still offers Carry on (ticket 267).
   await row.getByRole("link").click();
-  await expect(page.getByRole("region", { name: "Reading view" })).toContainText(
+  await expect(page.getByRole("region", { name: "Chat view" })).toContainText(
     "can't be read",
   );
   await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
@@ -325,7 +325,7 @@ test("tapping a conversation reads it, with Carry on at its foot, and Back retur
     .nth(1);
   await older.getByRole("link").click();
 
-  const reading = page.getByRole("region", { name: "Reading view" });
+  const reading = page.getByRole("region", { name: "Chat view" });
   await expect(reading).toContainText("keep the plan with tabs");
   await expect(reading).toContainText("Made-up reply to: keep the plan with tabs");
   await expect(reading).not.toContainText("try the plan with a drawer");

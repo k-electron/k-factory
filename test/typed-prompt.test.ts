@@ -42,7 +42,7 @@ test("a Session opened with its Prompt typed says so, and stops once a message i
   const sessionId = await openSession();
   await eventually(async () => expect(await promptTyped(sessionId)).toBe(true));
 
-  // The Owner sends the Prompt in the Terminal view.
+  // The Owner sends the Prompt in the TUI view.
   await h.send(sessionId, "/grill-with-docs");
   await eventually(async () => expect(await promptTyped(sessionId)).toBe(false));
 });
@@ -64,7 +64,7 @@ test("a message sent while the Prompt waits goes under it after a blank line", a
   );
 });
 
-test("a draft carried to the Terminal view while the Prompt waits goes under it too", async () => {
+test("a draft carried to the TUI view while the Prompt waits goes under it too", async () => {
   const sessionId = await openSession();
   await eventually(async () => expect(await promptTyped(sessionId)).toBe(true));
 

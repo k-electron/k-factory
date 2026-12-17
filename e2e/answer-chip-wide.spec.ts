@@ -5,7 +5,7 @@ import { openGrillSession } from "./session.ts";
 
 /**
  * Ticket 178 (Storyboard 3's wide screen): on a wide screen a Waiting chip's Answer opens its
- * Session in the view this Device used last, the Terminal view at first, where the dialog is.
+ * Session in the view this Device used last, the TUI view at first, where the dialog is.
  */
 let h: Harness;
 

@@ -6,7 +6,7 @@ import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 178 (Storyboards 1 and 3): a Waiting or Bell chip on the board carries its Answer, which
- * opens its Session in one tap; on a phone in the Reading view, at the question. The rest of the
+ * opens its Session in one tap; on a phone in the Chat view, at the question. The rest of the
  * chip still opens the Idea's sheet.
  */
 let h: Harness;
@@ -32,10 +32,10 @@ const line = (page: Page) => page.getByRole("region", { name: "Grill" });
 const chip = (page: Page) =>
   line(page).getByRole("button", { name: "Dark mode", exact: true });
 
-/** Expects the Session's page in the Reading view, scrolled to its end, where the question is. */
+/** Expects the Session's page in the Chat view, scrolled to its end, where the question is. */
 async function expectAtTheQuestion(page: Page, sessionId: string) {
-  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}\\?view=reading$`));
-  const reading = page.getByRole("region", { name: "Reading view" });
+  await expect(page).toHaveURL(new RegExp(`/s/${sessionId}\\?view=chat$`));
+  const reading = page.getByRole("region", { name: "Chat view" });
   await expect(reading).toBeVisible();
   await expect
     .poll(() =>
@@ -50,7 +50,7 @@ async function expectAtTheQuestion(page: Page, sessionId: string) {
     .toBeLessThan(2);
 }
 
-test("a Waiting chip's Answer opens its Session in the Reading view, at the question", async ({
+test("a Waiting chip's Answer opens its Session in the Chat view, at the question", async ({
   page,
 }) => {
   const sessionId = await onTheBoard(page);

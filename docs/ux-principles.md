@@ -73,7 +73,7 @@ the domain deeply and use k-factory every day.
     from where the Owner lands; any common job takes at most three. The audit counts them.
 13. **Two levels of detail at most.** The thing, then its detail. What is needed often is up
     front, and the path to the rest is obvious.
-14. **Few modes, always visible.** Where a mode exists (the Reading or Terminal view, the
+14. **Few modes, always visible.** Where a mode exists (the Chat or TUI view, the
     keyboard up, Smart typing, a drag in progress), its state is on screen and leaving it is one
     tap.
 15. **Pick up where you left off.** Each device remembers its last view of a place, a link opens

@@ -185,14 +185,14 @@ export function needsYouRows(
 
 /**
  * Where a Session's Answer or Open Session goes (tickets 454, 471, 178; Storyboard 3): on a phone,
- * a Waiting or Bell Session's page in the Reading view, which opens at its end, where the question
- * is, its notice leading to the terminal for a dialog (ADR 0035). On a `wide` screen, and for a
+ * a Waiting or Bell Session's page in the Chat view, which opens at its end, where the question
+ * is, its notice leading to the TUI view for a dialog (ADR 0035). On a `wide` screen, and for a
  * Session that needs nothing, the Device's own view. The address names the view, so the
  * Device's choice of view isn't changed (design language 3.9).
  */
 export function answerPlace(session: Session, wide: boolean): Route {
   return session.attention !== null && !wide
-    ? { page: "terminal", sessionId: session.id, view: "reading" }
+    ? { page: "terminal", sessionId: session.id, view: "chat" }
     : { page: "terminal", sessionId: session.id };
 }
 

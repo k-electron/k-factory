@@ -1,18 +1,9 @@
-import {
-  BookOpen,
-  CircleAlert,
-  LifeBuoy,
-  RotateCcw,
-  Square,
-  SquareTerminal,
-  X,
-} from "lucide-react";
+import { CircleAlert, LifeBuoy, RotateCcw, Square, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
@@ -28,7 +19,6 @@ import { useIsPhone, useIsTouch } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
 import {
   isModifiedClick,
-  isSessionView,
   navigate,
   routePath,
   type SessionView,
@@ -54,7 +44,6 @@ import { sessionTranscript } from "../transcriptPages";
 import { isWorking, turnWords } from "../turn";
 import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
-import { useShortcut } from "../useShortcut";
 import { Callout } from "./Callout";
 import { ComposeField } from "./ComposeField";
 import { SessionMeters } from "./ContextMeter";
@@ -67,6 +56,7 @@ import { usePresence, useSteadyFlag } from "./presence";
 import { SessionMore } from "./SessionMore";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
+import { ViewSwitch } from "./ViewSwitch";
 import { WaitingNotice } from "./WaitingNotice";
 
 /**
@@ -83,9 +73,9 @@ const RECONNECTING = { after: 400, atLeast: 600, offFor: 250 };
  */
 const SESSION_NOTICE = "w-full rounded-none border-x-0 border-t-0 bg-background";
 
-const loadReadingView = () => import("./ReadingView");
-const ReadingView = lazy(() =>
-  loadReadingView().then(({ ReadingView }) => ({ default: ReadingView })),
+const loadChatView = () => import("./ChatView");
+const ChatView = lazy(() =>
+  loadChatView().then(({ ChatView }) => ({ default: ChatView })),
 );
 
 /**
@@ -108,7 +98,9 @@ export function TerminalPage({
   const touch = useIsTouch();
   const aboveKeyboard = useKeyboardUp(touch);
   const container = useRef<HTMLDivElement>(null);
-  // The Reading view's go-to-latest, which a Send that works calls (ticket 235).
+  // The notices over the top of the Session, which the floating view switch lies below.
+  const notices = useRef<HTMLDivElement>(null);
+  // The Chat view's go-to-latest, which a Send that works calls (ticket 235).
   const goToLatest = useRef<(() => void) | null>(null);
   const transcript = useMemo(() => sessionTranscript(sessionId), [sessionId]);
   const [ended, setEnded] = useState(false);
@@ -124,24 +116,24 @@ export function TerminalPage({
     useSteadyFlag(reconnecting, RECONNECTING) ? true : null,
   );
   // Which view of the Session shows (ticket 141): the one its address names (ticket 401), else
-  // the one last chosen on this Device, or the terminal where a Prompt was just typed in
-  // (ticket 146). The terminal stays connected under the Reading view, so switching back draws
+  // the one last chosen on this Device, or the TUI view where a Prompt was just typed in
+  // (ticket 146). The terminal stays connected under the Chat view, so switching back draws
   // at once.
   const [opened, setOpened] = useState<SessionView>(() => openingView(phone));
   const view = addressedView ?? opened;
-  // A Move beside this page that types a Prompt into this same Session shows the terminal.
-  useEffect(() => onPromptTyped(() => setOpened("terminal")), []);
-  const reading = view === "reading";
-  // The Reading view fades in over the terminal and out from it, a cross-fade (ticket 190).
-  const readingLayer = usePresence(reading ? true : null);
+  // A Move beside this page that types a Prompt into this same Session shows the TUI view.
+  useEffect(() => onPromptTyped(() => setOpened("tui")), []);
+  const chat = view === "chat";
+  // The Chat view fades in over the terminal and out from it, a cross-fade (ticket 190).
+  const chatLayer = usePresence(chat ? true : null);
   // Its code loads with the page, so the first switch has no empty frame (ticket 190).
   useEffect(() => {
-    void loadReadingView();
+    void loadChatView();
   }, []);
   // The terminal fades in on its first output rather than showing an empty box (ticket 190).
   const [drawn, setDrawn] = useState(false);
   // Whether the Owner typed into the terminal since its last Enter (ticket 144): that line
-  // joins the next message the Compose field sends, so the Reading view says so.
+  // joins the next message the Compose field sends, so the Chat view says so.
   const [lineStarted, setLineStarted] = useState(false);
 
   const session = state.sessions.find((s) => s.id === sessionId);
@@ -190,7 +182,7 @@ export function TerminalPage({
 
   const typeKey = (data: string) => connection?.type(data);
 
-  // Switching to the Terminal view carries the Compose field's draft into Claude Code's input,
+  // Switching to the TUI view carries the Compose field's draft into Claude Code's input,
   // unsent, so the Owner finishes it there (ticket 144). A failure keeps the draft and says so
   // at the switch.
   const running = session?.state === "running";
@@ -204,8 +196,7 @@ export function TerminalPage({
     carryingDraft.clear();
     const draft = composeDraft(sessionId);
     // While the Host can't be reached the draft stays in the field (ticket 215).
-    if (next !== "terminal" || !running || waiting || hostLost || draft.trim() === "")
-      return;
+    if (next !== "tui" || !running || waiting || hostLost || draft.trim() === "") return;
     void carryingDraft
       .run(() => api.carryDraft(sessionId, draft))
       .then((carried) => {
@@ -279,8 +270,8 @@ export function TerminalPage({
     exited: exited && !ended,
     ended: ended && !closedHere,
     conversationLost: !!session?.conversationNotFound && !lostSeen,
-    // The Waiting notice lies over the Reading view only; the terminal shows the question itself.
-    waitingInReading: reading && waiting,
+    // The Waiting notice lies over the Chat view only; the terminal shows the question itself.
+    waitingInChat: chat && waiting,
   });
   const notice = heldNotice === undefined ? shownNotice : heldNotice;
 
@@ -350,23 +341,23 @@ export function TerminalPage({
           }
         />
       )}
-      {/* The terminal and its key row keep one size in both views: the Reading view covers
+      {/* The terminal and its key row keep one size in both views: the Chat view covers
           them together, the key row laid out under it, so a switch never resizes the Session
           (ticket 262, settled with ticket 190). */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="relative min-h-0 flex-1 bg-background p-1">
           {/* The terminal scrolls by touch itself (touchScroll.ts), so the page mustn't. While
-              the Reading view covers it, it takes no keys and no taps (inert). */}
+              the Chat view covers it, it takes no keys and no taps (inert). */}
           <div
             ref={container}
             data-drawn={drawn || undefined}
             className="h-full w-full touch-none opacity-0 transition-opacity duration-(--motion-open-duration) ease-(--motion-open-easing) data-drawn:opacity-100"
-            inert={reading}
+            inert={chat}
           />
         </div>
         {!touch ? null : (
-          <div inert={reading} className={cn("shrink-0", reading && "invisible")}>
-            {aboveKeyboard && !reading ? (
+          <div inert={chat} className={cn("shrink-0", chat && "invisible")}>
+            {aboveKeyboard && !chat ? (
               <TypingKeys
                 onKey={typeKey}
                 onPaste={(text) => connection?.paste(text)}
@@ -387,20 +378,16 @@ export function TerminalPage({
             )}
           </div>
         )}
-        {readingLayer.shown ? (
+        {chatLayer.shown ? (
           <div
-            data-state={readingLayer.leaving ? "closed" : "open"}
-            inert={readingLayer.leaving}
+            data-state={chatLayer.leaving ? "closed" : "open"}
+            inert={chatLayer.leaving}
             className="absolute inset-0 flex flex-col bg-background data-[state=closed]:pointer-events-none data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)"
           >
             <div className="relative min-h-0 flex-1">
               <Suspense fallback={null}>
-                <ReadingView source={transcript} latest={goToLatest} />
+                <ChatView source={transcript} latest={goToLatest} />
               </Suspense>
-              <WaitingNotice
-                waiting={notice === "waiting"}
-                onAnswer={() => switchView("terminal")}
-              />
             </div>
             <ComposeField
               sessionId={sessionId}
@@ -416,113 +403,135 @@ export function TerminalPage({
             />
           </div>
         ) : null}
-        {/* The Session's own notice lies over the top of the terminal and the Reading view,
-            sliding in as it arrives, so the page never moves and the Session keeps its size
-            (ticket 190, design language 1.6 rule 3). */}
-        <div
-          data-slot="session-notice"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 *:pointer-events-auto *:animate-in *:fade-in-0 *:slide-in-from-top-2 *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
-        >
-          {notice === "conversation-lost" ? (
-            <Alert className={cn(SESSION_NOTICE, "pr-14 pointer-coarse:pr-16")}>
-              <CircleAlert />
-              <AlertTitle>A new conversation</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                {NOT_FOUND_WORDS}
-                {/* What the lost conversation left can still be rescued (ticket 263). */}
-                {idea && workspaceId ? (
+        {/* What lies over the top of both views: the Session's own notice, sliding in as it
+            arrives, so the page never moves and the Session keeps its size (ticket 190, design
+            language 1.6 rule 3); the Waiting notice over the Chat view; and under them the
+            floating view switch, at the top right, the same place in both views (ticket 814,
+            ADR 0069). With the keyboard up the switch goes, as the TopBar does. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+          <div ref={notices}>
+            <div
+              data-slot="session-notice"
+              className="*:pointer-events-auto *:animate-in *:fade-in-0 *:slide-in-from-top-2 *:duration-(--motion-open-duration) *:ease-(--motion-open-easing)"
+            >
+              {notice === "conversation-lost" ? (
+                <Alert className={cn(SESSION_NOTICE, "pr-14 pointer-coarse:pr-16")}>
+                  <CircleAlert />
+                  <AlertTitle>A new conversation</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    {NOT_FOUND_WORDS}
+                    {/* What the lost conversation left can still be rescued (ticket 263). */}
+                    {idea && workspaceId ? (
+                      <Button
+                        variant="outline"
+                        className="pointer-coarse:h-11"
+                        onClick={() =>
+                          navigate({
+                            page: "workspace",
+                            workspaceId,
+                            ideaId: idea.id,
+                            pane: "recover",
+                          })
+                        }
+                      >
+                        <LifeBuoy /> Recover
+                      </Button>
+                    ) : null}
+                  </AlertDescription>
+                  {/* The one dismiss control (design language 3.2): an X at the target size. */}
                   <Button
-                    variant="outline"
-                    className="pointer-coarse:h-11"
-                    onClick={() =>
-                      navigate({
-                        page: "workspace",
-                        workspaceId,
-                        ideaId: idea.id,
-                        pane: "recover",
-                      })
-                    }
+                    size="icon"
+                    variant="ghost"
+                    className="absolute top-1 right-1 size-9 pointer-coarse:size-11"
+                    aria-label="Dismiss"
+                    onClick={() => setLostSeen(true)}
                   >
-                    <LifeBuoy /> Recover
+                    <X />
                   </Button>
-                ) : null}
-              </AlertDescription>
-              {/* The one dismiss control (design language 3.2): an X at the target size. */}
-              <Button
-                size="icon"
-                variant="ghost"
-                className="absolute top-1 right-1 size-9 pointer-coarse:size-11"
-                aria-label="Dismiss"
-                onClick={() => setLostSeen(true)}
-              >
-                <X />
-              </Button>
-            </Alert>
-          ) : null}
-          {notice === "exited" ? (
-            <Alert className={SESSION_NOTICE}>
-              <RotateCcw />
-              <AlertTitle>Claude Code has exited</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                {ending ? endingWords(ending) : null} Its last words stay below until you
-                close it.
-                {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
-                {carryOnButton}
-                {closeButton}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {notice === "stopped" ? (
-            <Alert className={SESSION_NOTICE}>
-              <RotateCcw />
-              <AlertTitle>This Session stopped</AlertTitle>
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                {ending ? endingWords(ending) : null}
-                {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
-                {carryOnButton}
-                {closeButton}
-              </AlertDescription>
-            </Alert>
-          ) : notice === "ended" ? (
-            <Alert className={SESSION_NOTICE}>
-              <Square />
-              <AlertTitle>This Session was closed</AlertTitle>
-              {ownWorkspace ? (
-                <AlertDescription>
-                  Its Workspace can start Skills setup again.
-                </AlertDescription>
-              ) : (
-                // Its way on, here rather than on the Idea's sheet (ticket 263), and the way to its
-                // Idea, which Up also takes (ticket 184).
-                <AlertDescription className="flex flex-wrap items-center gap-2">
-                  <span>
-                    Carry on continues its conversation in a new Session, or open{" "}
-                    <a
-                      href={routePath(parent)}
-                      onClick={(event) => {
-                        if (isModifiedClick(event)) return;
-                        event.preventDefault();
-                        back();
-                      }}
-                      className="font-medium text-foreground underline underline-offset-4"
-                    >
-                      its Idea
-                    </a>
-                    .
-                  </span>
-                  <Callout error={carryingClosed.error}>
-                    <HostButton
-                      className="pointer-coarse:h-11"
-                      onClick={() => void carryingClosed.carryOn()}
-                      busy={carryingClosed.busy}
-                    >
-                      <RotateCcw /> Carry on
-                    </HostButton>
-                  </Callout>
-                </AlertDescription>
-              )}
-            </Alert>
-          ) : null}
+                </Alert>
+              ) : null}
+              {notice === "exited" ? (
+                <Alert className={SESSION_NOTICE}>
+                  <RotateCcw />
+                  <AlertTitle>Claude Code has exited</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    {ending ? endingWords(ending) : null} Its last words stay below until
+                    you close it.
+                    {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
+                    {carryOnButton}
+                    {closeButton}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              {notice === "stopped" ? (
+                <Alert className={SESSION_NOTICE}>
+                  <RotateCcw />
+                  <AlertTitle>This Session stopped</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    {ending ? endingWords(ending) : null}
+                    {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
+                    {carryOnButton}
+                    {closeButton}
+                  </AlertDescription>
+                </Alert>
+              ) : notice === "ended" ? (
+                <Alert className={SESSION_NOTICE}>
+                  <Square />
+                  <AlertTitle>This Session was closed</AlertTitle>
+                  {ownWorkspace ? (
+                    <AlertDescription>
+                      Its Workspace can start Skills setup again.
+                    </AlertDescription>
+                  ) : (
+                    // Its way on, here rather than on the Idea's sheet (ticket 263), and the way to its
+                    // Idea, which Up also takes (ticket 184).
+                    <AlertDescription className="flex flex-wrap items-center gap-2">
+                      <span>
+                        Carry on continues its conversation in a new Session, or open{" "}
+                        <a
+                          href={routePath(parent)}
+                          onClick={(event) => {
+                            if (isModifiedClick(event)) return;
+                            event.preventDefault();
+                            back();
+                          }}
+                          className="font-medium text-foreground underline underline-offset-4"
+                        >
+                          its Idea
+                        </a>
+                        .
+                      </span>
+                      <Callout error={carryingClosed.error}>
+                        <HostButton
+                          className="pointer-coarse:h-11"
+                          onClick={() => void carryingClosed.carryOn()}
+                          busy={carryingClosed.busy}
+                        >
+                          <RotateCcw /> Carry on
+                        </HostButton>
+                      </Callout>
+                    </AlertDescription>
+                  )}
+                </Alert>
+              ) : null}
+            </div>
+            <WaitingNotice
+              waiting={notice === "waiting"}
+              onAnswer={() => switchView("tui")}
+            />
+          </div>
+          {aboveKeyboard ? null : (
+            <ViewSwitch
+              view={view}
+              onChange={(next) => {
+                chooseView(next);
+                switchView(next);
+              }}
+              error={carryingDraft.error}
+              under={notices}
+              className="absolute top-2 right-2"
+            />
+          )}
         </div>
         {reconnectingBadge.shown ? (
           // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51). It fades
@@ -538,17 +547,12 @@ export function TerminalPage({
           </Badge>
         ) : null}
       </div>
-      {/* The foot band: the view switch, in words, where the thumb rests, the same in both
-          views and never moved by a switch (ticket 262). With the keyboard up it goes, as the
-          TopBar does. */}
       {aboveKeyboard ? null : (
-        <ViewSwitch
-          view={view}
-          onChange={(next) => {
-            chooseView(next);
-            switchView(next);
-          }}
-          error={carryingDraft.error}
+        // The foot's shade carries on under the Compose field or the key row into the home
+        // indicator's safe area, so no unshaded strip shows on an iPhone (ticket 814).
+        <div
+          aria-hidden
+          className="h-[env(safe-area-inset-bottom)] shrink-0 bg-shade-band"
         />
       )}
     </div>
@@ -558,59 +562,5 @@ export function TerminalPage({
     <WithPipelinePanel state={state} workspaceId={workspaceId} currentIdeaId={idea?.id}>
       {terminal}
     </WithPipelinePanel>
-  );
-}
-
-/**
- * The switch between a Session's Reading view and its terminal (ticket 141), in the foot band of
- * both views (ticket 262): Reading and Terminal in words with their icons, full width, at the
- * target size, where the thumb rests; V on a fine pointer's keyboard. `error` says why the Compose field's draft didn't go into
- * the terminal on the last switch (ticket 144).
- */
-function ViewSwitch({
-  view,
-  onChange,
-  error,
-}: {
-  view: SessionView;
-  onChange: (view: SessionView) => void;
-  error: string | undefined;
-}) {
-  // V switches to the other view on a fine pointer's keyboard (ticket 186).
-  const viewKey = useShortcut("view", () =>
-    onChange(view === "reading" ? "terminal" : "reading"),
-  );
-  return (
-    <div
-      data-slot="view-band"
-      className="shrink-0 border-t bg-shade-band px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]"
-    >
-      <Callout error={error}>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          aria-label="View"
-          className="w-full"
-          value={view}
-          // Radix sends "" when the chosen item is pressed again: the view stays.
-          onValueChange={(value) => isSessionView(value) && onChange(value)}
-        >
-          <ToggleGroupItem
-            value="reading"
-            aria-keyshortcuts={viewKey}
-            className="h-9 flex-1 pointer-coarse:h-11"
-          >
-            <BookOpen /> Reading
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="terminal"
-            aria-keyshortcuts={viewKey}
-            className="h-9 flex-1 pointer-coarse:h-11"
-          >
-            <SquareTerminal /> Terminal
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </Callout>
-    </div>
   );
 }

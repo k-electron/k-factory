@@ -31,7 +31,7 @@ export function linkTarget(address: string): string {
   return `/preview/${url.port}${url.pathname}${url.search}${url.hash}`;
 }
 
-/** Opens `address` in a new tab that can't reach back to k-factory, as the Reading view does. */
+/** Opens `address` in a new tab that can't reach back to k-factory, as the Chat view does. */
 export function openLink(address: string): void {
   window.open(linkTarget(address), "_blank", "noopener,noreferrer");
 }

@@ -21,7 +21,7 @@ function visible() {
 
 /**
  * Whether keyboard focus is where the Owner types into a Session: a terminal (xterm.js types
- * through a hidden textarea) or the Compose field under the Reading view (ticket 144).
+ * through a hidden textarea) or the Compose field under the Chat view (ticket 144).
  */
 function typingIntoSession(): boolean {
   return document.activeElement?.closest(".xterm, [data-compose-field]") != null;

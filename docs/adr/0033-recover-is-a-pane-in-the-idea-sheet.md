@@ -23,7 +23,7 @@ Recover opens from the foot of the Idea sheet, beside Delete, and takes the shee
 
 The Owner picks which conversation to carry on in only once they can tell them apart. Each row
 now says how its conversation ended (Running, Cleared, Exited, Stopped or Closed) and how its last
-reply began, and opens that conversation, read only, in the Reading view's layout on a page of its
+reply began, and opens that conversation, read only, in the Chat view's layout on a page of its
 own, `/w/:id/i/:idea/recover/:conversation`: a conversation is too long for a third level in the
 sheet (principle 13), and reading one is the same job as on a Session's page (25). Carry on sits at
 that page's foot, the view's one primary action, rather than on every row: Buttons that differ only
