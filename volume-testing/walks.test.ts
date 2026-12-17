@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { stageLabel } from "../src/server/stage-label.ts";
@@ -12,6 +12,17 @@ const WALKS = Number(process.env.WALKS ?? 5);
 const STEPS = Number(process.env.STEPS ?? 40);
 const SEED = Number(process.env.SEED ?? 1);
 const OUT = process.env.OUT ?? "/tmp/walks";
+// With FAULTS, about one step in six runs while GitHub fails, loses answers or the Host dies
+// inside a gh call (the Owner, 17 Dec), then the board's sync heals and the data is checked.
+const FAULTS = process.env.FAULTS === "1";
+const FAULT_KINDS = ["down", "lost", "fail-path", "crash"] as const;
+const FAIL_PATHS = [
+  "POST /issues",
+  "POST /labels",
+  "DELETE /labels",
+  "PATCH /issues/",
+  "GET /issues",
+];
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -34,6 +45,7 @@ interface Finding {
 }
 
 const findings: Finding[] = [];
+const faults: Record<string, number> = {};
 
 test(`walks seed ${SEED}`, async () => {
   mkdirSync(OUT, { recursive: true });
@@ -45,12 +57,12 @@ test(`walks seed ${SEED}`, async () => {
   const { writeFileSync } = await import("node:fs");
   writeFileSync(
     join(OUT, `seed-${SEED}.json`),
-    JSON.stringify({ seed: SEED, walks: WALKS, steps, findings }, null, 1),
+    JSON.stringify({ seed: SEED, walks: WALKS, steps, faults, findings }, null, 1),
   );
   console.log(
     `seed ${SEED}: ${WALKS} walks, ${steps} steps, ${findings.length} findings`,
   );
-}, 3_600_000);
+}, 14_400_000);
 
 async function walk(seed: number): Promise<number> {
   const r = rng(seed);
@@ -112,7 +124,11 @@ async function walk(seed: number): Promise<number> {
         const target = burst && r() < 0.6 ? idea : pick(ideas);
         actions.push(choose(i === 0 ? roll : r(), s, target, burst));
       }
-      if (burst) {
+      const fault = FAULTS && r() < 0.17 ? pick(FAULT_KINDS) : undefined;
+      if (fault) {
+        await faulted(fault, actions);
+        for (const id of expected.keys()) expected.set(id, "unsure");
+      } else if (burst) {
         say(`-- burst of ${count}`);
         let release: (() => void) | undefined;
         if (r() < 0.5) release = h.holdGh();
@@ -127,6 +143,7 @@ async function walk(seed: number): Promise<number> {
         await actions[0]();
       }
       await settle(h);
+      if (fault) await heal();
       if (process.env.TRACE)
         say(
           `ideas: ${(await h.state()).ideas.map((i) => `${i.id.slice(0, 8)} ${i.title.slice(0, 12)} ${i.issue} parent ${i.parentId?.slice(0, 8)}`).join(" | ")}`,
@@ -170,6 +187,70 @@ async function walk(seed: number): Promise<number> {
     await h.close();
   }
   return step;
+
+  /** Runs the step's actions while GitHub misbehaves as `fault` says, then puts GitHub right. */
+  async function faulted(
+    fault: (typeof FAULT_KINDS)[number],
+    actions: Array<() => Promise<void>>,
+  ) {
+    const switches: Record<typeof fault, [string, string]> = {
+      down: ["gh-silent", ""],
+      lost: ["gh-fail-answers", ""],
+      "fail-path": ["gh-fail-path", pick(FAIL_PATHS) ?? ""],
+      crash: ["gh-hold-answers", ""],
+    };
+    const [name, content] = switches[fault];
+    say(`-- fault ${fault} ${content}`);
+    faults[fault] = (faults[fault] ?? 0) + 1;
+    const on = folders.filter(existsSync).map((folder) => join(folder, name));
+    for (const file of on) writeFileSync(file, content);
+    const off = () => {
+      for (const file of on) rmSync(file, { force: true });
+    };
+    const running = actions.map((each) =>
+      each().catch((error) => say(`action failed: ${String(error).slice(0, 200)}`)),
+    );
+    if (fault === "crash") {
+      // Kill the Host once GitHub has made a change and its answer is held, or soon anyway.
+      const from = h.ghCalls().length;
+      for (let i = 0; i < 20; i++) {
+        if (
+          h
+            .ghCalls()
+            .slice(from)
+            .some((call) => call.status === undefined)
+        )
+          break;
+        await pause(25);
+      }
+      await pause(r() * 200);
+      say("crash");
+      await h.crash(off);
+      await Promise.all(running);
+      return;
+    }
+    await Promise.all(running);
+    await settle(h);
+    off();
+  }
+
+  /** The board's minute sync, twice: the first links and opens, the second sees it through. */
+  async function heal() {
+    for (let round = 0; round < 2; round++) {
+      for (const w of (await h.state()).workspaces)
+        if (existsSync(w.folder)) await call("POST", `/api/workspaces/${w.id}/sync`);
+      await settle(h);
+    }
+    for (const idea of (await h.state()).ideas) {
+      const w = (await h.state()).workspaces.find((x) => x.id === idea.workspaceId);
+      if (w && existsSync(w.folder) && !idea.doneAt && !idea.issue)
+        fail(
+          step,
+          "no-issue-after-heal",
+          `${idea.title}: ${idea.issueError || "no error"}`,
+        );
+    }
+  }
 
   function choose(
     roll: number,

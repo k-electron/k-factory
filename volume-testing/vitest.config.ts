@@ -6,7 +6,7 @@ export default defineConfig({
   root: fileURLToPath(new URL("..", import.meta.url)),
   test: {
     include: ["volume-testing/**/*.test.ts"],
-    testTimeout: 60 * 60_000,
+    testTimeout: 4 * 60 * 60_000,
     hookTimeout: 60_000,
   },
 });

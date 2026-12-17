@@ -20,6 +20,22 @@ and that a restart brings the store back as it was. Findings go to `OUT/seed-N.j
 last steps and GitHub calls; `TRACE=1` adds each Idea and its Issue after every step, and
 `WALK_FROM=n` starts at walk n to replay one.
 
+### GitHub failures (`FAULTS=1`)
+
+With `FAULTS=1`, about one step in six runs while GitHub misbehaves, in every Workspace's fake
+repo at once:
+
+- **down**: every gh call fails, as with no network;
+- **lost**: GitHub makes each change, then the call reports failure, as with a timeout;
+- **fail-path**: one kind of call fails (opening an Issue, making or removing a label, editing an
+  Issue, reading Issues);
+- **crash**: GitHub makes a change and its answer is held, then the Host dies (`h.crash`: the
+  database keeps only what was committed) and starts again.
+
+Then GitHub is put right and the board's minute sync runs twice, and the usual checks follow,
+plus one more: every Idea not Done in a folder that exists has its Issue. `report.py` counts the
+fault steps.
+
 ## Phone UI walks
 
 ```sh
