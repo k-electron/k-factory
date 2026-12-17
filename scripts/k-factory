@@ -1,7 +1,8 @@
 #!/bin/sh
 # The k-factory command: runs scripts/cli.ts with this checkout's own Node, bootstrapping it
-# first when it is missing. See docs/setup.md.
+# first when it is missing (without OSV-Scanner: the Host keeps none, ticket 508). See
+# docs/setup.md.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-[ -x "$root/.runtime/bin/node" ] || sh "$root/scripts/bootstrap.sh"
+[ -x "$root/.runtime/bin/node" ] || sh "$root/scripts/bootstrap.sh" --no-osv-scanner
 exec "$root/.runtime/bin/node" "$root/scripts/cli.ts" "$@"
