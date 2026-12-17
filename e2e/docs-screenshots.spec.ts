@@ -554,6 +554,39 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("button", { name: "Carry on" }).first(),
   },
   {
+    name: "carried-on-by-itself",
+    appearances: ["light"],
+    async open(page, seed, device) {
+      // As an Installed Host has it, then tmux goes away, as at a restart: Dark mode's Session,
+      // seen running, carries on by itself in its conversation (ADR 0068).
+      const stopped = await sessionOf(seed.ideas["Dark mode"]);
+      await h.api("PUT", "/api/settings", { carryOnAfterStop: true });
+      // A conversation with a turn in it, for the new Session to resume.
+      await h.send(stopped, "hello");
+      await expect.poll(() => h.screen(stopped)).toContain("got: hello");
+      await page.waitForTimeout(500);
+      await h.tmux.killServer();
+      await expect
+        .poll(
+          async () =>
+            (await h.state()).sessions.some(
+              (s) =>
+                s.ideaId === seed.ideas["Dark mode"] &&
+                s.carriedOnByItselfAt !== null &&
+                s.state === "running",
+            ),
+          { timeout: 15_000 },
+        )
+        .toBe(true);
+      await openSheet(page, seed, "Grill", "Dark mode", device);
+      await blur(page);
+    },
+    highlight: (page) =>
+      page
+        .getByRole("region", { name: "Session", exact: true })
+        .getByText(/^Carried on by itself after the Session stopped/),
+  },
+  {
     name: "recover",
     appearances: ["light"],
     async open(page, seed, device) {

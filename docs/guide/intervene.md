@@ -50,6 +50,11 @@ went away, after a restart for one.
    Carried on from its own page, the new Session's page takes the old one's place, so the
    phone's Back never returns to the closed Session.
 
+<p>
+  <img alt="An Idea's sheet on a phone, its Session row saying Carried on by itself after the Session stopped, just now, in the spotlight" src="../screenshots/carried-on-by-itself-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop, its Session row saying Carried on by itself after the Session stopped, just now, in the spotlight" src="../screenshots/carried-on-by-itself-desktop-light.png" width="500">
+</p>
+
 With **Carry on after a Session stops** on in Settings, as it starts, k-factory carries on by
 itself a Session it saw running that stopped without you, so you rarely need step 2. When Claude
 Code was working on a turn, the Prompt is sent; when the turn was yours, it is typed and waits.
