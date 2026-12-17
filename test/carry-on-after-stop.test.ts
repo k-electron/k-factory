@@ -123,9 +123,14 @@ describe("a real Session that stops by itself (ADR 0068)", () => {
       expect(await h.screen(sessionId)).toContain("/grill-with-docs"),
     );
     await h.send(sessionId, "hello");
+    // The reply is over once the prompt is back: its Stop hook has run by then.
     await eventually(async () =>
-      expect(await h.screen(sessionId)).toContain("got: hello"),
+      expect(await h.screen(sessionId)).toMatch(/got: hello\r?\n> /),
     );
+    // A read that began while the reply was at work can still note "working" after an older
+    // "yours" was seen, so the Owner's turn counts as noted only once it holds over a few reads.
+    await noted(sessionId, "yours");
+    await pause(600);
     await noted(sessionId, "yours");
     return { idea, sessionId };
   }
