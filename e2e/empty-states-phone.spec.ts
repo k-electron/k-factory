@@ -67,6 +67,36 @@ const entrances = (page: Page) =>
   );
 
 /**
+ * The entrances an empty state's picture runs, read through the motion recorder: from each
+ * animation while it runs, and from the style sheets once it has ended. A loaded runner can show
+ * the picture only after a 200 ms fade has ended, and WebKit then no longer lists it (#798).
+ */
+const entrancesRun = (page: Page) =>
+  page.evaluate(() => {
+    const read = (
+      window as unknown as {
+        __cssAnimationOf: (
+          el: Element,
+          name: string,
+        ) => { delay: number; duration: number } | undefined;
+      }
+    ).__cssAnimationOf;
+    return [
+      ...document.querySelectorAll(
+        '[data-slot="empty-picture"], [data-slot="empty-picture"] *',
+      ),
+    ].flatMap((el) =>
+      getComputedStyle(el)
+        .animationName.split(", ")
+        .filter((name) => name !== "none")
+        .flatMap((name) => {
+          const run = read(el, name);
+          return run ? [{ name, delay: run.delay, duration: run.duration }] : [];
+        }),
+    );
+  });
+
+/**
  * Waits until every entrance on an empty state's picture has finished or been cancelled, however
  * late the engine started it: WebKit can start a CSS animation a few frames after Chromium does,
  * so a fixed wait can catch it still running (ticket 391).
@@ -336,7 +366,7 @@ for (const [place, open] of [
     await expect(pictureOf(emptyState(page))).toBeVisible();
     // A loaded runner can show the picture only once its 200 ms fades have ended (#798).
     await page.waitForTimeout(400);
-    const fades = await entrances(page);
+    const fades = await entrancesRun(page);
     expect(fades.length).toBeGreaterThan(1);
     for (const fade of fades)
       expect(fade).toEqual(
