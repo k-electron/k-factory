@@ -206,6 +206,7 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
       "iphone-shards": '["1/4","2/4","3/4","4/4"]',
       "claude-code": "true",
       host: "true",
+      "linux-install": "true",
     });
     expect(githubOutputs(testPlan(["e2e/drag.spec.ts"], SOURCES))).toEqual({
       static: "true",
@@ -216,6 +217,7 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
       "iphone-shards": "[]",
       "claude-code": "false",
       host: "false",
+      "linux-install": "false",
     });
     expect(githubOutputs(testPlan(["README.md"], SOURCES))).toEqual({
       static: "false",
@@ -226,6 +228,7 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
       "iphone-shards": "[]",
       "claude-code": "false",
       host: "false",
+      "linux-install": "false",
     });
   });
 
@@ -247,8 +250,8 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
       ".github/workflows/ci.yml",
     ])
       expect(picks([file]), file).toBe(true);
-    // Install, update, rollback and uninstall go through launchd on the Owner's Mac, which no
-    // GitHub runner has: a change to them doesn't run the Host job.
+    // Install, update and uninstall are the Linux install job's (ticket 811): a change to them
+    // doesn't run the Host job.
     for (const file of [
       "scripts/install-lib.ts",
       "scripts/update-lib.ts",
@@ -256,6 +259,36 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
       "scripts/test-plan.ts",
       "web/src/App.tsx",
     ])
+      expect(picks([file]), file).toBe(false);
+    expect(picks(null)).toBe(true);
+    expect(picks([])).toBe(true);
+  });
+
+  test("the Linux install runs only when a change could move install, update or uninstall (ticket 811)", () => {
+    const picks = (files: string[] | null) => testPlan(files, SOURCES).linuxInstall;
+    for (const file of [
+      "scripts/ci-linux-install.sh",
+      "test/fixtures/host/tailscale",
+      "test/fixtures/host/claude",
+      "test/fixtures/fake-claude.mjs",
+      "scripts/k-factory",
+      "scripts/cli.ts",
+      "scripts/host-service.ts",
+      "scripts/install-lib.ts",
+      "scripts/update-lib.ts",
+      "scripts/recover-lib.ts",
+      "scripts/tailscale-serve.ts",
+      "src/server/snapshots.ts",
+      "src/server/version.ts",
+      "scripts/bootstrap.sh",
+      "src/server/main.ts",
+      "src/server/config.ts",
+      "package.json",
+      "pnpm-lock.yaml",
+      ".github/workflows/ci.yml",
+    ])
+      expect(picks([file]), file).toBe(true);
+    for (const file of ["docs/setup.md", "scripts/test-plan.ts", "web/src/App.tsx"])
       expect(picks([file]), file).toBe(false);
     expect(picks(null)).toBe(true);
     expect(picks([])).toBe(true);
@@ -311,6 +344,7 @@ describe("the blast-radius plan (ticket 311, issue 754)", () => {
         "- iPhone (WebKit): e2e/sheet-phone.spec.ts",
         "- Pinned Claude Code: skipped",
         "- Host: skipped",
+        "- Linux install: skipped",
         "",
         "Why:",
         "",
