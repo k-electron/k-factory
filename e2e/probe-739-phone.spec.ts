@@ -25,41 +25,66 @@ test.afterEach(async () => {
 });
 
 /** CSS that turns one feature off across the page, to see which one makes WebKit's layout slow. */
-const OVERRIDES: Record<string, string> = {
-  none: "",
-  "text-wrap": "*,*::before,*::after{text-wrap:wrap!important}",
-  container: "*{container-type:normal!important}",
-  "field-sizing": "*{field-sizing:fixed!important}",
-  motion:
-    "*,*::before,*::after{transition-property:none!important;animation-name:none!important}",
-  effects:
-    "*,*::before,*::after{backdrop-filter:none!important;filter:none!important;box-shadow:none!important}",
-  mask: "*,*::before,*::after{mask:none!important;-webkit-mask:none!important}",
-  anchor: "*{anchor-name:none!important;position-anchor:auto!important}",
-  "font-sans": "*,*::before,*::after{font-family:sans-serif!important}",
-  "font-features":
+const OVERRIDES: [string, string][] = [
+  ["none", ""],
+  ["font-sans", "*,*::before,*::after{font-family:sans-serif!important}"],
+  ["anchor", "*{anchor-name:none!important;position-anchor:auto!important}"],
+  [
+    "font-features",
     "*,*::before,*::after{font-feature-settings:normal!important;font-variant:normal!important}",
-  "no-glide":
+  ],
+  [
+    "no-glide",
     "[data-glide]{view-transition-name:none!important;transform:none!important}",
-};
+  ],
+  ["sheets off", "!sheets"],
+  ["no :has()", "!has"],
+  ["none again", ""],
+];
 
-/** With one override in place, times a fresh layout after toggling the first heading. */
+/**
+ * With one override in place, times the style recalc and then the layout that follow toggling the
+ * first heading. "!sheets" turns every style sheet off for the timing; "!has" deletes every rule
+ * whose selector holds :has(), for good.
+ */
 function time([name, css]: [string, string]) {
   const style = document.createElement("style");
-  style.textContent = css;
-  document.head.append(style);
+  const sheets = [...document.styleSheets];
+  if (css === "!sheets") for (const sheet of sheets) sheet.disabled = true;
+  else if (css === "!has") {
+    let gone = 0;
+    const strip = (rules: CSSRuleList) => {
+      for (let at = rules.length - 1; at >= 0; at--) {
+        const rule = rules[at];
+        if (!rule) continue;
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(":has(")) {
+          if (rule.parentRule) (rule.parentRule as CSSGroupingRule).deleteRule(at);
+          else rule.parentStyleSheet?.deleteRule(at);
+          gone++;
+        } else if ("cssRules" in rule) strip((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const sheet of sheets) strip(sheet.cssRules);
+    name = `${name} (${gone} rules)`;
+  } else {
+    style.textContent = css;
+    document.head.append(style);
+  }
   void document.body.offsetHeight;
   const heading = document.querySelector<HTMLElement>("h2");
   const once = () => {
     if (heading) heading.style.display = heading.style.display === "none" ? "" : "none";
     const t = performance.now();
+    if (heading) void getComputedStyle(heading).display;
+    const styled = performance.now();
     void document.body.offsetHeight;
-    return Math.round(performance.now() - t);
+    return `${Math.round(styled - t)}+${Math.round(performance.now() - styled)}`;
   };
   const ms = [once(), once()];
   style.remove();
+  if (css === "!sheets") for (const sheet of sheets) sheet.disabled = false;
   void document.body.offsetHeight;
-  return `${name} ${ms.join("/")}ms`;
+  return `${name} ${ms.join(" / ")} ms (style+layout)`;
 }
 
 test("probe 739: which CSS feature makes the Design page lay out slowly", async ({
@@ -73,10 +98,7 @@ test("probe 739: which CSS feature makes the Design page lay out slowly", async 
     `elements ${await page.evaluate(() => document.querySelectorAll("*").length)}`,
   ];
   const started = Date.now();
-  for (const [name, css] of [
-    ...Object.entries(OVERRIDES),
-    ["none again", ""] as [string, string],
-  ]) {
+  for (const [name, css] of OVERRIDES) {
     if (Date.now() - started > 130_000) {
       seen.push("out of time");
       break;
