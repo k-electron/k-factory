@@ -14,11 +14,20 @@
 
 - No systemd on the build box, so GitHub's runner is the only place the job can run.
 
-**What review found**
+- The first run on GitHub passed every step: the Linux install had no bug to find. The whole job
+  takes about five minutes, two of them the unit tests that install and update each run.
 
-- (to come)
+**What review found** (one pass, both axes, from a fresh read of the diff)
 
-**Findings that affect real use:** (to come)
+- Spec: piping `status` and `update` into `tee` hid their own exit status; each command's status
+  is checked now. The update is checked by the commit the server reports, not only by the clone's
+  HEAD and a new process. A process id of 0 and a failed `list-unit-files` can't pass a check.
+- Spec: the plan missed files install and update load (`snapshots.ts`, `version.ts`,
+  `recover-lib.ts`) and the stand-in a Session runs; they run the job now.
+- Standards: the cleanup's second uninstall could fail a passing run under `set -e`; it can't
+  now. The Claude Code stand-in's header names both jobs.
+
+**Findings that affect real use:** none.
 
 **Did the UX drift?** No.
 
