@@ -27,19 +27,26 @@ test.afterEach(async () => {
 /** CSS that turns one feature off across the page, to see which one makes WebKit's layout slow. */
 const OVERRIDES: [string, string][] = [
   ["none", ""],
-  ["font-sans", "*,*::before,*::after{font-family:sans-serif!important}"],
-  ["anchor", "*{anchor-name:none!important;position-anchor:auto!important}"],
   [
-    "font-features",
-    "*,*::before,*::after{font-feature-settings:normal!important;font-variant:normal!important}",
+    "grid to block",
+    "*{grid-template-columns:none!important;grid-template-rows:none!important}.grid,[class*=grid]{display:block!important}",
+  ],
+  ["flex to block", ".flex,[class*=flex]{display:block!important}"],
+  ["grid and flex to block", "*{display:block!important}"],
+  ["min sizes 0", "*,*::before,*::after{min-width:0!important;min-height:0!important}"],
+  ["overflow visible", "*,*::before,*::after{overflow:visible!important}"],
+  ["position static", "*,*::before,*::after{position:static!important}"],
+  [
+    "sizes auto",
+    "*,*::before,*::after{width:auto!important;height:auto!important;max-width:none!important;max-height:none!important}",
   ],
   [
-    "no-glide",
-    "[data-glide]{view-transition-name:none!important;transform:none!important}",
+    "aspect and contain",
+    "*,*::before,*::after{aspect-ratio:auto!important;contain:none!important}",
   ],
+  ["no pseudo boxes", "*::before,*::after{content:none!important}"],
   ["sheets off", "!sheets"],
-  ["no :has()", "!has"],
-  ["none again", ""],
+  ["mask", "*,*::before,*::after{mask:none!important;-webkit-mask:none!important}"],
 ];
 
 /**
@@ -80,7 +87,7 @@ function time([name, css]: [string, string]) {
     void document.body.offsetHeight;
     return `${Math.round(styled - t)}+${Math.round(performance.now() - styled)}`;
   };
-  const ms = [once(), once()];
+  const ms = [once()];
   style.remove();
   if (css === "!sheets") for (const sheet of sheets) sheet.disabled = false;
   void document.body.offsetHeight;
@@ -91,7 +98,7 @@ test("probe 739: which CSS feature makes the Design page lay out slowly", async 
   page,
   browserName,
 }) => {
-  test.setTimeout(170_000);
+  test.setTimeout(300_000);
   await page.goto(`${h.base}/settings/design`);
   await page.waitForTimeout(15_000);
   const seen: string[] = [
@@ -99,7 +106,7 @@ test("probe 739: which CSS feature makes the Design page lay out slowly", async 
   ];
   const started = Date.now();
   for (const [name, css] of OVERRIDES) {
-    if (Date.now() - started > 130_000) {
+    if (Date.now() - started > 250_000) {
       seen.push("out of time");
       break;
     }
