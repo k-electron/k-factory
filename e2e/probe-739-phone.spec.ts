@@ -4,7 +4,7 @@
  * on WebKit, carrying what it saw in its message, since CI shows a failure's text.
  */
 import { resolve } from "node:path";
-import { type Page, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 
 let h: Harness;
@@ -12,7 +12,10 @@ let h: Harness;
 test.beforeEach(async ({ context, browserName }) => {
   // Chromium's counts, taken on the build box with 1.65: no gap over 200 ms, parts drawn at
   // about 310 ms, 607 getComputedStyle, 118 getBoundingClientRect, 5 rAF, 17 port messages.
-  test.skip(browserName !== "webkit", "a probe of WebKit only");
+  test.skip(
+    browserName !== "webkit" && !process.env.PROBE_LOCAL,
+    "a probe of WebKit only",
+  );
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
 });
@@ -21,101 +24,42 @@ test.afterEach(async () => {
   await h?.close();
 });
 
-/** Counts the calls that can hold the main thread, and a heartbeat that shows how long it was held. */
-function watch() {
-  const w = window as unknown as Record<string, unknown>;
-  const counts: Record<string, number> = {};
-  const start = performance.now();
-  const count = (name: string) => {
-    counts[name] = (counts[name] ?? 0) + 1;
+/** Times a fresh layout of each part of the Design page, then of the slowest one's children, four levels down. */
+function bisect() {
+  const describe = (el: Element) =>
+    `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).slice(0, 50)} "${(el.textContent ?? "").slice(0, 30)}" n=${el.querySelectorAll("*").length}`;
+  const relayout = (el: HTMLElement) => {
+    el.style.display = "none";
+    void document.body.offsetHeight;
+    el.style.display = "";
+    const t = performance.now();
+    void document.body.offsetHeight;
+    return Math.round(performance.now() - t);
   };
-  const ms: Record<string, number> = {};
-  const slow: { name: string; ms: number; at: number; on: string; from: string }[] = [];
-  const describe = (el: unknown) =>
-    el instanceof Element
-      ? `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
-      : String(el).slice(0, 20);
-  const wrap = (owner: object, key: string, name: string) => {
-    const was = (owner as Record<string, unknown>)[key];
-    if (typeof was !== "function") return;
-    (owner as Record<string, unknown>)[key] = function (
-      this: unknown,
-      ...args: unknown[]
-    ) {
-      count(name);
-      const t = performance.now();
-      const out = (was as (...a: unknown[]) => unknown).apply(this, args);
-      const took = performance.now() - t;
-      ms[name] = Math.round((ms[name] ?? 0) + took);
-      if (took > 50 && slow.length < 12)
-        slow.push({
-          name,
-          ms: Math.round(took),
-          at: Math.round(t - start),
-          on: describe(name === "getComputedStyle" ? args[0] : this),
-          from: (new Error().stack ?? "")
-            .split("\n")
-            .slice(1, 4)
-            .join(" < ")
-            .slice(0, 300),
-        });
-      return out;
-    };
-  };
-  wrap(window, "requestAnimationFrame", "raf");
-  wrap(window, "setTimeout", "setTimeout");
-  wrap(window, "getComputedStyle", "getComputedStyle");
-  wrap(Element.prototype, "getBoundingClientRect", "getBoundingClientRect");
-  wrap(Element.prototype, "getClientRects", "getClientRects");
-  wrap(Element.prototype, "animate", "animate");
-  wrap(Element.prototype, "getAnimations", "el.getAnimations");
-  wrap(Document.prototype, "getAnimations", "doc.getAnimations");
-  wrap(MessagePort.prototype, "postMessage", "port.postMessage");
-  wrap(Element.prototype, "scrollIntoView", "scrollIntoView");
-  wrap(Element.prototype, "scrollTo", "el.scrollTo");
-  const gaps: { at: number; gap: number }[] = [];
-  let last = start;
-  const beat = () => {
-    const now = performance.now();
-    if (now - last > 200)
-      gaps.push({ at: Math.round(last - start), gap: Math.round(now - last) });
-    last = now;
-  };
-  window.setInterval(beat, 50);
-  let partsAt: number | undefined;
-  new MutationObserver(() => {
-    if (partsAt === undefined && document.querySelector('[data-glide^="part:"]'))
-      partsAt = Math.round(performance.now() - start);
-  }).observe(document, { childList: true, subtree: true });
-  w.__probe = () => ({
-    counts,
-    ms,
-    slow,
-    gaps,
-    partsAt,
-    now: Math.round(performance.now() - start),
-  });
+  const levels: { ms: number; el: string }[][] = [];
+  let set = [...document.querySelectorAll<HTMLElement>('[data-glide^="part:"]')];
+  for (let depth = 0; depth < 5 && set.length > 0; depth++) {
+    const timed = set.map((el) => ({ el, ms: relayout(el) })).sort((a, b) => b.ms - a.ms);
+    levels.push(timed.slice(0, 4).map(({ el, ms }) => ({ ms, el: describe(el) })));
+    set = [...(timed[0]?.el.children ?? [])].filter(
+      (c): c is HTMLElement => c instanceof HTMLElement,
+    );
+  }
+  return levels;
 }
 
-async function report(page: Page): Promise<unknown> {
-  const seen = page.evaluate("window.__probe()");
-  const hung = new Promise((done) => setTimeout(() => done("no answer in 20 s"), 20_000));
-  return Promise.race([seen, hung]);
-}
-
-for (const motion of ["no-preference", "reduce"] as const) {
-  test(`probe 739: what holds the Design page, motion ${motion}`, async ({
-    page,
-    browserName,
-  }) => {
-    test.setTimeout(90_000);
-    await page.emulateMedia({ reducedMotion: motion });
-    await page.addInitScript(watch);
-    await page.goto(`${h.base}/settings/design`);
-    await page.waitForTimeout(12_000);
-    const seen = await report(page);
-    const message = `PROBE 739 ${browserName} ${motion} ${JSON.stringify(seen)}`;
-    if (browserName === "webkit") throw new Error(message);
-    console.log(message);
-  });
-}
+test("probe 739: which part of the Design page lays out slowly", async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto(`${h.base}/settings/design`);
+  await page.waitForTimeout(20_000);
+  const seen = await Promise.race([
+    page.evaluate(bisect),
+    new Promise((done) => setTimeout(() => done("no answer in 90 s"), 90_000)),
+  ]);
+  const message = `PROBE 739 bisect ${browserName} ${JSON.stringify(seen)}`;
+  if (browserName === "webkit") throw new Error(message);
+  console.log(message);
+});
