@@ -30,6 +30,18 @@ export function carriedOnAfterLimitWords(at: number, now = Date.now()): string {
   return `Carried on after the plan's limit, ${timeWords(at, now)}`;
 }
 
+/**
+ * That k-factory carried a Session on by itself after it stopped, and when, on its row and in
+ * its History (ADR 0068).
+ */
+export function carriedOnByItselfWords(at: number, now = Date.now()): string {
+  return `Carried on by itself after the Session stopped, ${timeWords(at, now)}`;
+}
+
+/** What a Session that kept stopping says once k-factory stops carrying it on (ADR 0068). */
+export const GAVE_UP_WORDS =
+  "It kept stopping soon after starting, so it wasn't carried on again.";
+
 const STATE_LABELS: Record<Session["state"], string> = {
   running: "Running",
   exited: "Exited",

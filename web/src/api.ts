@@ -94,7 +94,7 @@ export const api = {
   /** Puts the Stages in this order; it must name every Stage once. */
   reorderStages: (ids: string[]) => request<void>("PUT", "/api/stages/order", { ids }),
   /** Changes the Host's own settings (ticket 656): whether to carry on after the plan's limit. */
-  setSettings: (settings: HostSettings) =>
+  setSettings: (settings: Partial<HostSettings>) =>
     request<HostSettings>("PUT", "/api/settings", settings),
   /** Removes an empty Stage. A Stage that holds Ideas is refused, naming them. */
   deleteStage: (id: string) => request<void>("DELETE", `/api/stages/${id}`),

@@ -39,6 +39,9 @@ returns to the tab before.
 5. **Plan usage**, with **Carry on after the plan's limit**: on, as it starts, a Session the
    plan's limit stopped is sent "The plan's limit has reset. Carry on where you stopped." once
    the limit resets (see [Check](check.md)).
+6. **Sessions**, with **Carry on after a Session stops**: on, as it starts, a Session that
+   stopped by itself, as when Claude Code crashed or the Host restarted, carries on in its
+   conversation (see [Intervene](intervene.md)).
 
 <p>
   <img alt="Settings on a phone on the k-factory tab, Appearance in the spotlight: Follow the phone, Light and Dark" src="../screenshots/settings-k-factory-phone-light.png" width="250">

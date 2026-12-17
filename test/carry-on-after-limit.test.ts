@@ -201,12 +201,18 @@ describe("a real Session the limit stopped", () => {
   });
 
   test("is left alone with the Switch off", async () => {
-    expect((await h.state()).settings).toEqual({ carryOnAfterLimit: true });
+    expect((await h.state()).settings).toEqual({
+      carryOnAfterLimit: true,
+      carryOnAfterStop: false,
+    });
     const off = await h.api<AppState["settings"]>("PUT", "/api/settings", {
       carryOnAfterLimit: false,
     });
     expect(off.status).toBe(200);
-    expect((await h.state()).settings).toEqual({ carryOnAfterLimit: false });
+    expect((await h.state()).settings).toEqual({
+      carryOnAfterLimit: false,
+      carryOnAfterStop: false,
+    });
 
     const id = await openSession();
     const until = await stopOnTheLimit(id, 3);
@@ -215,7 +221,10 @@ describe("a real Session the limit stopped", () => {
 
     // The Switch holds across a restart.
     await h.restart();
-    expect((await h.state()).settings).toEqual({ carryOnAfterLimit: false });
+    expect((await h.state()).settings).toEqual({
+      carryOnAfterLimit: false,
+      carryOnAfterStop: false,
+    });
   });
 
   test("the Switch takes only true or false", async () => {

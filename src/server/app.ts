@@ -8,6 +8,7 @@ import { streamSSE } from "hono/streaming";
 import type {
   AppState,
   ComposeRequest,
+  HostSettings,
   Idea,
   OpenSessionRequest,
   OpenSessionResponse,
@@ -150,13 +151,19 @@ export function createApp({
     return c.json(state);
   });
 
-  // The Host's own settings (ticket 656): only whether to carry on after the plan's limit.
+  // The Host's own settings: whether to carry on after the plan's limit (ticket 656) and after a
+  // Session stops by itself (ADR 0068). Each one given is changed; the others are kept.
   app.put("/api/settings", async (c) => {
-    const { carryOnAfterLimit } = await c.req.json<{ carryOnAfterLimit?: unknown }>();
-    if (typeof carryOnAfterLimit !== "boolean") {
-      throw new RangeError("Carry on after the plan's limit is on or off");
+    const body = await c.req.json<Record<string, unknown>>();
+    const changes: Partial<HostSettings> = {};
+    for (const name of ["carryOnAfterLimit", "carryOnAfterStop"] as const) {
+      if (!(name in body)) continue;
+      const value = body[name];
+      if (typeof value !== "boolean") throw new RangeError("A setting is on or off");
+      changes[name] = value;
     }
-    store.setSettings({ carryOnAfterLimit });
+    if (Object.keys(changes).length === 0) throw new RangeError("No setting to change");
+    store.setSettings(changes);
     return c.json(store.settings());
   });
 

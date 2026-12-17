@@ -17,7 +17,13 @@ import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
 import { composeDraft, setComposeDraft } from "../composeDraft";
-import { endingWords, NOT_FOUND_WORDS, useCarryOn, useCarryOnClosed } from "../ending";
+import {
+  endingWords,
+  GAVE_UP_WORDS,
+  NOT_FOUND_WORDS,
+  useCarryOn,
+  useCarryOnClosed,
+} from "../ending";
 import { useIsPhone, useIsTouch } from "../hooks";
 import { ideaFlow, ideaWhere } from "../place";
 import {
@@ -460,6 +466,7 @@ export function TerminalPage({
               <AlertDescription className="flex flex-wrap items-center gap-2">
                 {ending ? endingWords(ending) : null} Its last words stay below until you
                 close it.
+                {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
                 {carryOnButton}
                 {closeButton}
               </AlertDescription>
@@ -471,6 +478,7 @@ export function TerminalPage({
               <AlertTitle>This Session stopped</AlertTitle>
               <AlertDescription className="flex flex-wrap items-center gap-2">
                 {ending ? endingWords(ending) : null}
+                {session?.gaveUpCarryingOn ? ` ${GAVE_UP_WORDS}` : null}
                 {carryOnButton}
                 {closeButton}
               </AlertDescription>

@@ -42,6 +42,7 @@ import {
 } from "../shared/pipeline.ts";
 import { planAt } from "../shared/plan.ts";
 import type { PlanLimit } from "./carry-on-after-limit.ts";
+import type { SeenTurn } from "./carry-on-after-stop.ts";
 import type { IssueOutcome, IssueRef } from "./github.ts";
 import { worktreeBranch } from "./idea-worktree.ts";
 import type { PlanReading } from "./meters.ts";
@@ -80,6 +81,17 @@ export interface SessionRow {
   createdAt: number;
   /** The Ticket it builds on its own (ticket 659); null for any other. */
   ticket: number | null;
+}
+
+/** What k-factory noted of a Session to carry it on after a stop (ADR 0068). */
+export interface SessionWatch {
+  seenRunning: boolean;
+  seenTurn: SeenTurn | null;
+  stopSeenAt: number | null;
+  carriedOnFrom: string | null;
+  carryOnTry: number;
+  carriedOnByItselfAt: number | null;
+  gaveUpAt: number | null;
 }
 
 /** A Session to record: an Idea's at a Stage, or a Workspace's. */
@@ -1152,15 +1164,85 @@ export class Store {
   /** The Host's own settings (ticket 656). */
   settings(): HostSettings {
     const row = this.db
-      .prepare("SELECT carry_on_after_limit FROM host_settings WHERE id = 1")
-      .get() as { carry_on_after_limit: number };
-    return { carryOnAfterLimit: row.carry_on_after_limit === 1 };
+      .prepare(
+        "SELECT carry_on_after_limit, carry_on_after_stop FROM host_settings WHERE id = 1",
+      )
+      .get() as { carry_on_after_limit: number; carry_on_after_stop: number };
+    return {
+      carryOnAfterLimit: row.carry_on_after_limit === 1,
+      carryOnAfterStop: row.carry_on_after_stop === 1,
+    };
   }
 
-  setSettings(settings: HostSettings): void {
+  /** Changes the settings given, keeping the others. */
+  setSettings(settings: Partial<HostSettings>): void {
+    const next = { ...this.settings(), ...settings };
     this.db
-      .prepare("UPDATE host_settings SET carry_on_after_limit = ? WHERE id = 1")
-      .run(settings.carryOnAfterLimit ? 1 : 0);
+      .prepare(
+        "UPDATE host_settings SET carry_on_after_limit = ?, carry_on_after_stop = ? WHERE id = 1",
+      )
+      .run(next.carryOnAfterLimit ? 1 : 0, next.carryOnAfterStop ? 1 : 0);
+  }
+
+  /** What k-factory noted of each Session to carry it on after a stop (ADR 0068). */
+  sessionWatches(): ReadonlyMap<string, SessionWatch> {
+    const rows = this.db
+      .prepare(
+        `SELECT id, seen_running AS seenRunning, seen_turn AS seenTurn, stop_seen_at AS stopSeenAt,
+          carried_on_from AS carriedOnFrom, carry_on_try AS carryOnTry,
+          carried_on_by_itself_at AS carriedOnByItselfAt,
+          gave_up_carrying_on_at AS gaveUpAt
+        FROM sessions`,
+      )
+      .all() as unknown as Array<
+      Omit<SessionWatch, "seenRunning"> & { id: string; seenRunning: number }
+    >;
+    return new Map(
+      rows.map(({ id, seenRunning, ...watch }) => [
+        id,
+        { ...watch, seenRunning: seenRunning === 1 },
+      ]),
+    );
+  }
+
+  /** Notes Session `id` seen running at `turn`, which clears any stop seen before. */
+  noteRunning(id: string, turn: SeenTurn | null): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET seen_running = 1, seen_turn = ?, stop_seen_at = NULL, gave_up_carrying_on_at = NULL WHERE id = ?",
+      )
+      .run(turn, id);
+  }
+
+  /** Notes when Session `id`, seen running before, was first seen stopped. */
+  noteStopSeen(id: string, at: number): void {
+    this.db.prepare("UPDATE sessions SET stop_seen_at = ? WHERE id = ?").run(at, id);
+  }
+
+  /** Answers Session `id`'s stop: it no longer counts as seen running, so it is answered once. */
+  answerStop(id: string): void {
+    this.db.prepare("UPDATE sessions SET seen_running = 0 WHERE id = ?").run(id);
+  }
+
+  /** Answers Session `id`'s stop by giving up carrying it on, at `at`. */
+  giveUpCarryingOn(id: string, at: number): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET seen_running = 0, gave_up_carrying_on_at = ? WHERE id = ?",
+      )
+      .run(at, id);
+  }
+
+  /**
+   * Records that Session `id` carried Session `from` on by itself at `at`, as try `attempt`. k-factory
+   * started it, so it counts as seen running: a crash before the next read is still carried on.
+   */
+  noteCarriedOnByItself(id: string, from: string, attempt: number, at: number): void {
+    this.db
+      .prepare(
+        "UPDATE sessions SET carried_on_from = ?, carry_on_try = ?, carried_on_by_itself_at = ?, seen_running = 1 WHERE id = ?",
+      )
+      .run(from, attempt, at, id);
   }
 
   /** The ids of every Session closed on purpose (#149). */
