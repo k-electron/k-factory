@@ -24,6 +24,12 @@ import {
   carriesOnAfterLimit,
   limitHasReset,
 } from "./carry-on-after-limit.ts";
+import {
+  CARRY_ON_TRIES_MS,
+  nextTry,
+  seenTurn,
+  stoppedByItself,
+} from "./carry-on-after-stop.ts";
 import { type Conversation, claudeCommand } from "./claude-launch.ts";
 import { FOLDER_MISSING, isFolder } from "./folders.ts";
 import {
@@ -96,6 +102,12 @@ export class Sessions {
   private readonly watches = new Set<ReturnType<typeof setInterval>>();
   /** The last read of what tmux holds, so reads follow conversations in the order they ran. */
   private following: Promise<unknown> = Promise.resolve();
+  /** Which read of tmux each reading was, so an older one is never acted on after a newer one. */
+  private readonly readOrder = new WeakMap<object, number>();
+  private reads = 0;
+  /** The newest read Carry on after a stop has looked at, and whether it is looking now. */
+  private stopsSeenUpTo = 0;
+  private lookingAtStops = false;
   /** Each Session's plan reading as k-factory last saw it; undefined before the first look. */
   private planSeen: Map<string, string> | undefined;
   /** Skills setup opens under way, by Workspace, so two at once share one Session. */
@@ -168,6 +180,7 @@ export class Sessions {
       for (const { limitedAt } of held.values()) {
         if (limitedAt !== null) this.store.recordRateLimitStop(limitedAt);
       }
+      this.readOrder.set(held, ++this.reads);
       return held;
     });
     this.following = read.catch(() => {});
@@ -210,6 +223,7 @@ export class Sessions {
     const closed = this.store.closedSessions();
     const notFound = this.store.conversationsNotFound();
     const carriedOn = this.store.limitsAnswered();
+    const watches = this.store.sessionWatches();
     return this.store.sessions().map(({ conversationId: _, ...row }) => {
       const tmux = held.get(row.id);
       const state = tmux?.state ?? "stopped";
@@ -223,6 +237,9 @@ export class Sessions {
         conversationNotFound: notFound.has(row.id),
         context: tmux?.context ?? null,
         carriedOnAfterLimitAt: carriedOn.get(row.id)?.at ?? null,
+        carriedOnByItselfAt: watches.get(row.id)?.carriedOnByItselfAt ?? null,
+        gaveUpCarryingOn:
+          state !== "running" && (watches.get(row.id)?.gaveUpAt ?? null) !== null,
         promptTyped: tmux?.promptTyped ?? false,
       };
     });
@@ -264,6 +281,139 @@ export class Sessions {
       }
     }
     return sent;
+  }
+
+  /**
+   * Carries on each Session that stopped by itself (ADR 0068): one seen running, then seen
+   * Exited or Stopped, that nobody closed and that didn't exit cleanly. Notes each running
+   * Session's turn as it changes, so a Host restart is caught too. Each stop is answered once:
+   * by Carry on, after the wait for its try; by giving up after three tries in a row; or by
+   * leaving it alone. Nothing carries on while the Host's Switch is off. Says whether anything
+   * changed that the Sessions show.
+   */
+  async carryOnAfterStop(
+    held: ReadonlyMap<string, HeldSession>,
+    now = Date.now(),
+    tries: readonly number[] = CARRY_ON_TRIES_MS,
+  ): Promise<boolean> {
+    // One look at a time, at readings in order: an older reading would note an older turn.
+    const order = this.readOrder.get(held) ?? this.reads;
+    if (this.lookingAtStops || order < this.stopsSeenUpTo) return false;
+    this.lookingAtStops = true;
+    this.stopsSeenUpTo = order;
+    try {
+      return await this.lookAtStops(held, now, tries);
+    } finally {
+      this.lookingAtStops = false;
+    }
+  }
+
+  private async lookAtStops(
+    held: ReadonlyMap<string, HeldSession>,
+    now: number,
+    tries: readonly number[],
+  ): Promise<boolean> {
+    const on = this.store.settings().carryOnAfterStop;
+    const watches = this.store.sessionWatches();
+    const closed = this.store.closedSessions();
+    const rows = this.store.sessions();
+    let changed = false;
+    for (const row of rows) {
+      const watch = watches.get(row.id);
+      if (!watch) continue;
+      const pane = held.get(row.id);
+      if (pane?.state === "running") {
+        const turn = seenTurn(pane);
+        if (!watch.seenRunning || watch.seenTurn !== turn || watch.stopSeenAt !== null)
+          this.store.noteRunning(row.id, turn);
+        continue;
+      }
+      if (!watch.seenRunning) continue;
+      if (!on || closed.has(row.id) || !stoppedByItself(pane)) {
+        this.store.answerStop(row.id);
+        continue;
+      }
+      if (watch.stopSeenAt === null) {
+        this.store.noteStopSeen(row.id, now);
+        continue;
+      }
+      const attempt = nextTry(
+        {
+          recoveredFrom: watch.carriedOnFrom,
+          recoveryTry: watch.carryOnTry,
+          createdAt: row.createdAt,
+        },
+        watch.stopSeenAt,
+      );
+      const wait = tries[attempt - 1];
+      if (wait === undefined) {
+        this.store.giveUpCarryingOn(row.id, now);
+        changed = true;
+        continue;
+      }
+      if (now < watch.stopSeenAt + wait) continue;
+      this.store.answerStop(row.id);
+      if (!this.mayCarryOnByItself(row, rows, held, watches)) continue;
+      try {
+        const sessionId = await this.carryOn(row.id, "");
+        this.store.noteCarriedOnByItself(sessionId, row.id, attempt, now);
+        void this.sendCarryOn(sessionId, watch.seenTurn === "working");
+        changed = true;
+      } catch {
+        // Carry on refused it, as for a removed Stage or a missing folder: it stays stopped.
+      }
+    }
+    return changed;
+  }
+
+  /**
+   * Whether a stopped Session may carry on by itself: it reported a conversation or carried one
+   * on, its Idea isn't
+   * finished, and no Session for its Idea or Workspace opened after it runs, other than one that
+   * carried on by itself or builds a Ticket beside it (ADR 0068): the Owner, or a Move, moved on.
+   */
+  private mayCarryOnByItself(
+    row: SessionRow,
+    rows: readonly SessionRow[],
+    held: ReadonlyMap<string, HeldSession>,
+    watches: ReadonlyMap<string, { carriedOnByItselfAt: number | null }>,
+  ): boolean {
+    // One that never reported a conversation was still starting, unless it carried one on.
+    const carried = watches.get(row.id)?.carriedOnByItselfAt ?? null;
+    if (carried === null && this.store.conversationsOf(row.id).length === 0) return false;
+    if (row.ideaId !== null && this.store.idea(row.ideaId).doneAt !== null) return false;
+    return !rows.some(
+      (other) =>
+        other.id !== row.id &&
+        other.ideaId === row.ideaId &&
+        other.workspaceId === row.workspaceId &&
+        other.createdAt > row.createdAt &&
+        other.ticket === null &&
+        held.get(other.id)?.state === "running" &&
+        watches.get(other.id)?.carriedOnByItselfAt === null,
+    );
+  }
+
+  /**
+   * Once Session `id`, carried on by itself, has reported its conversation: sends the Carry on
+   * Prompt when Claude Code was at work when it stopped, as Send does, and otherwise types it,
+   * unsent. A resume that found no conversation is only typed into (ADR 0068).
+   */
+  private async sendCarryOn(id: string, atWork: boolean): Promise<void> {
+    await this.typing.get(id);
+    await this.untilReported(id);
+    if (this.closed) return;
+    const pane = (await this.tmux.held()).get(id);
+    if (pane?.state !== "running") return;
+    if (atWork && !pane.conversationNotFound) {
+      try {
+        await this.sendMessage(id, CARRY_ON_PROMPT);
+        return;
+      } catch {
+        // Waiting on a question meanwhile: the Prompt is typed instead.
+      }
+    }
+    this.type(id, CARRY_ON_PROMPT);
   }
 
   /** When each Session last had a Stage's Prompt typed into it by a Move that carried it on. */
@@ -644,13 +794,14 @@ export class Sessions {
     );
   }
 
-  /** Starts a Session that resumes `conversationId` with the Carry on Prompt typed in. */
+  /** Starts a Session that resumes `conversationId` with `prompt`, the Carry on Prompt unless given, typed in. */
   private carryOnInto(
     opening: Omit<NewSession, "prompt" | "compaction">,
     conversationId: string,
+    prompt = CARRY_ON_PROMPT,
   ): Promise<string> {
     return this.start(
-      { ...opening, prompt: CARRY_ON_PROMPT, compaction: null },
+      { ...opening, prompt, compaction: null },
       { conversationId, resume: true },
     );
   }
@@ -695,7 +846,7 @@ export class Sessions {
    * is typed in. The stopped one is closed, so it is carried on once. Returns the new Session's
    * id.
    */
-  async carryOn(id: string): Promise<string> {
+  async carryOn(id: string, prompt = CARRY_ON_PROMPT): Promise<string> {
     const held = await this.held();
     if (held.get(id)?.state === "running") {
       throw new Refused("This Session is still running");
@@ -723,6 +874,7 @@ export class Sessions {
           launch: row.launch,
         },
         row.conversationId,
+        prompt,
       );
     } catch (error) {
       this.store.reopenSession(id); // nothing started: it can still be carried on

@@ -50,6 +50,14 @@ went away, after a restart for one.
    Carried on from its own page, the new Session's page takes the old one's place, so the
    phone's Back never returns to the closed Session.
 
+With **Carry on after a Session stops** on in Settings, as it starts, k-factory carries on by
+itself a Session it saw running that stopped without you, so you rarely need step 2. When Claude
+Code was working on a turn, the Prompt is sent; when the turn was yours, it is typed and waits.
+The new Session's row says **Carried on by itself after the Session stopped**, with the time. A
+Session that keeps stopping soon after it starts gets three tries; then its page says it wasn't
+carried on again, and **Carry on** is yours
+([ADR 0068](../adr/0068-a-session-that-stops-by-itself-carries-on.md)).
+
 A Session closed from somewhere else, such as another Device, says **This Session was closed**
 on its page; its **Carry on** goes on in the same conversation in a new Session, and **its
 Idea** opens the Idea's sheet.

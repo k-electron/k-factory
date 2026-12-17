@@ -328,6 +328,19 @@ Open the tickets as sub-issues of {{issue}}.'
   -- The Ticket a Session was opened to build on its own (ticket 659); NULL for any other.
   ALTER TABLE sessions ADD COLUMN ticket INTEGER;
   `,
+  `
+  -- Carry on after a stop (ADR 0068): whether a Session was last seen running and its turn then;
+  -- when it was first seen stopped; the Session it carried on by itself, which try that was and
+  -- when; when k-factory gave up carrying it on. Carrying on after a stop is on.
+  ALTER TABLE sessions ADD COLUMN seen_running INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE sessions ADD COLUMN seen_turn TEXT;
+  ALTER TABLE sessions ADD COLUMN stop_seen_at INTEGER;
+  ALTER TABLE sessions ADD COLUMN carried_on_from TEXT;
+  ALTER TABLE sessions ADD COLUMN carry_on_try INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE sessions ADD COLUMN carried_on_by_itself_at INTEGER;
+  ALTER TABLE sessions ADD COLUMN gave_up_carrying_on_at INTEGER;
+  ALTER TABLE host_settings ADD COLUMN carry_on_after_stop INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 /**

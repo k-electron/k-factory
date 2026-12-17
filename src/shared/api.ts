@@ -251,6 +251,10 @@ export interface Session {
    * epoch; null if it never has.
    */
   carriedOnAfterLimitAt: number | null;
+  /** When k-factory started this Session to carry on one that stopped by itself (ADR 0068). */
+  carriedOnByItselfAt: number | null;
+  /** Whether it stopped again after three tries to carry it on, so k-factory stopped trying. */
+  gaveUpCarryingOn: boolean;
   /**
    * A Prompt k-factory typed into Claude Code's input still waits there unsent (ticket
    * 668): a message sent now goes under it.
@@ -264,6 +268,8 @@ export interface Session {
 export interface HostSettings {
   /** Whether a Session the plan's limit stopped is carried on once the limit resets. */
   carryOnAfterLimit: boolean;
+  /** Whether a Session that stops by itself carries on by itself (ADR 0068). */
+  carryOnAfterStop: boolean;
 }
 
 /** A Session's context fill, from Claude Code's status line (ticket 166). */

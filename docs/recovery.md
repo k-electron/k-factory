@@ -10,6 +10,12 @@ Its page says why and offers **Carry on**: a new Session at the same Stage, with
 effort and advisor, in the conversation it was in. `Carry on where you stopped. Check the
 working tree first.` is typed in for you to send or edit.
 
+With **Carry on after a Session stops** on in Settings, as it starts, k-factory does this by
+itself for a Session it saw running that stopped without you: Claude Code crashed, or tmux or
+the Host went away. When Claude Code was working, the Prompt is sent; otherwise it is typed. A
+Session that keeps stopping soon after it starts gets three tries, then waits for you
+([ADR 0068](adr/0068-a-session-that-stops-by-itself-carries-on.md)).
+
 ## Carry on can't help
 
 Open the Idea, then **Recover** at the foot of its sheet. When the Workspace folder has
@@ -55,8 +61,10 @@ Detach with `Ctrl-b d`; the Session keeps running. Leave it running unless you m
 
 ## After a restart
 
-tmux doesn't survive a restart of the Host, so every Session stops. k-factory doesn't relaunch them by itself:
-each one shows as Stopped, with **Carry on** (ADR 0026).
+tmux doesn't survive a restart of the Host, so every Session stops. Once k-factory is back, each
+one that was running carries on by itself in its conversation. With **Carry on after a Session
+stops** off, each shows as Stopped, with **Carry on**
+([ADR 0068](adr/0068-a-session-that-stops-by-itself-carries-on.md)).
 
 ## An Idea has no Issue
 

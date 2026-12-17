@@ -8,7 +8,9 @@ import { type AppState, api } from "../api";
 import { canCarryOn } from "../carryOn";
 import {
   carriedOnAfterLimitWords,
+  carriedOnByItselfWords,
   endingWords,
+  GAVE_UP_WORDS,
   NOT_FOUND_WORDS,
   useCarryOn,
 } from "../ending";
@@ -153,6 +155,14 @@ function SessionItem({
           <p className="text-muted-foreground text-sm">{NOT_FOUND_WORDS}</p>
         ) : null}
         {why ? <p className="text-muted-foreground text-sm">{why}</p> : null}
+        {newest && session && session.carriedOnByItselfAt !== null ? (
+          <p className="text-muted-foreground text-sm">
+            {carriedOnByItselfWords(session.carriedOnByItselfAt)}
+          </p>
+        ) : null}
+        {newest && session?.gaveUpCarryingOn ? (
+          <p className="text-muted-foreground text-sm">{GAVE_UP_WORDS}</p>
+        ) : null}
         {newest && session && session.carriedOnAfterLimitAt !== null ? (
           <p className="text-muted-foreground text-sm">
             {carriedOnAfterLimitWords(session.carriedOnAfterLimitAt)}
