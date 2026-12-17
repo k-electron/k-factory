@@ -11,7 +11,6 @@
 
 # --- Later: macOS Hosts ---
 #623  004  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
-#739  005  ticket  later  Playwright 1.66's WebKit fails the Design page phone specs, so it stays at 1.65.2
 
 # --- Parked ---
-#10  006  grill  parked  Per-Workspace Stages and prompts
+#10  005  grill  parked  Per-Workspace Stages and prompts
