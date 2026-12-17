@@ -1,5 +1,5 @@
 /**
- * Follows a Session's Transcript while some Device reads it (ticket 143), so the Reading view
+ * Follows a Session's Transcript while some Device reads it (ticket 143), so the Chat view
  * shows new turns as Claude Code writes them. Three things tell of a change: the file's own
  * watch, a nudge from the Session's `UserPromptSubmit` and `Stop` hooks (the file can trail
  * the screen, and a file watch can miss a write), and a new path from its `SessionStart` hook,

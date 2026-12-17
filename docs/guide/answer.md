@@ -6,8 +6,8 @@ mostly on a phone, in one or two taps from where you land.
 ## Open the Session
 
 <p>
-  <img alt="A Waiting Session's page on a phone, the Reading and Terminal switch at its foot in the spotlight" src="../screenshots/view-switch-phone-light.png" width="250">
-  <img alt="A Waiting Session's page on a desktop, the Reading and Terminal switch at its foot in the spotlight" src="../screenshots/view-switch-desktop-light.png" width="500">
+  <img alt="A Waiting Session's page on a phone, the floating Chat and TUI switch at its top right in the spotlight" src="../screenshots/view-switch-phone-light.png" width="250">
+  <img alt="A Waiting Session's page on a desktop, the floating Chat and TUI switch at its top right in the spotlight" src="../screenshots/view-switch-desktop-light.png" width="500">
 </p>
 
 On the board, a chip whose Session waits for you, with a question mark (see [Check](check.md)),
@@ -19,11 +19,14 @@ Session that needs you from anywhere, and **V** switches its view (see
 [Configure](configure.md), Settings' Keyboard).
 
 Opened any other way, the Session's page opens on the view you used last on this Device. On a phone, the first time,
-that is the Chat view. **Reading** and **Terminal**, at the foot of the page under the Compose
-field or the terminal's keys, switch between the **Chat view** and the **TUI view**;
-your choice is kept on this Device. A switch changes nothing else: the terminal keeps its size. Each switch is a step: the
-phone's Back returns to the view before. The address names the view (`?view=reading` or
-`?view=terminal`), so a link opens the Session in that view, whatever this Device chose last.
+that is the Chat view. **Chat** and **TUI**, in a small switch that floats at the top right just
+under the page's title, switch between the **Chat view**, the conversation as a chat, and the
+**TUI view**, Claude Code's own terminal UI; your choice is kept on this Device. The switch
+stays in the same place in both views, moves down below a notice while one shows, and goes away
+with the TUI view's keyboard up, as the title does. A switch changes nothing else: the terminal
+keeps its size. Each switch is a step: the phone's Back returns to the view before. The address
+names the view (`?view=chat` or `?view=tui`), so a link opens the Session in that view, whatever
+this Device chose last.
 
 The top of the page names the Idea, its Stage and its Workspace, as its sheet does; the model is
 in the context meter's details. The arrow at the top left, **Up**, goes to the Idea's sheet over its board, and the phone's Back goes
@@ -33,8 +36,8 @@ and neither adds a step to the phone's history.
 ## Read the conversation
 
 <p>
-  <img alt="A Waiting Session in the Chat view on a phone: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-phone-light.png" width="250">
-  <img alt="A Waiting Session in the Chat view on a desktop: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/reading-desktop-light.png" width="500">
+  <img alt="A Waiting Session in the Chat view on a phone: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/chat-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Chat view on a desktop: Claude's first Grill question and its recommendation, in the spotlight, under the Waiting for you notice" src="../screenshots/chat-desktop-light.png" width="500">
 </p>
 
 The Chat view shows the Session's conversation as a page, with Markdown. Tool calls and
@@ -44,17 +47,17 @@ scroll up, and new turns land as Claude Code writes them. Scrolled up, **Go to l
 you back to the end, and says when new turns have landed below.
 If the conversation didn't load, as when the Host couldn't be reached, **Retry** asks again.
 
-## Answer a question in the terminal
+## Answer a question in the TUI
 
 <p>
-  <img alt="A Waiting Session in the Chat view on a phone: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-phone-light.png" width="250">
-  <img alt="A Waiting Session in the Chat view on a desktop: the Waiting for you notice, with Answer in terminal in the spotlight" src="../screenshots/answer-in-terminal-desktop-light.png" width="500">
+  <img alt="A Waiting Session in the Chat view on a phone: the Waiting for you notice, with Answer in TUI in the spotlight" src="../screenshots/answer-in-tui-phone-light.png" width="250">
+  <img alt="A Waiting Session in the Chat view on a desktop: the Waiting for you notice, with Answer in TUI in the spotlight" src="../screenshots/answer-in-tui-desktop-light.png" width="500">
 </p>
 
-Claude Code asks permission, its own questions and plans in its terminal dialogs, so while a
+Claude Code asks permission, its own questions and plans in its TUI's dialogs, so while a
 Session is Waiting, the Chat view says **Waiting for you** at the top.
 
-1. Tap **Answer in terminal**. The TUI view opens on the question.
+1. Tap **Answer in TUI**. The TUI view opens on the question.
 2. Pick the answer with the arrow keys and tap ↵, or type it.
 
 **Send** under the Chat view is off while Waiting, so a message can't answer a dialog by
@@ -84,8 +87,8 @@ To send the Prompt alone, switch to the TUI view and press Enter there.
 ## Use the TUI view
 
 <p>
-  <img alt="A Session's TUI view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-phone-light.png" width="250">
-  <img alt="A Session's TUI view on a desktop: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/terminal-desktop-light.png" width="500">
+  <img alt="A Session's TUI view on a phone: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/tui-phone-light.png" width="250">
+  <img alt="A Session's TUI view on a desktop: Claude Code with the Build Stage's Prompt typed in and not sent; the row of extra keys is in the spotlight on a phone, the terminal on a desktop" src="../screenshots/tui-desktop-light.png" width="500">
 </p>
 
 The TUI view is the real Claude Code, through tmux. Tap it to bring up the keyboard.

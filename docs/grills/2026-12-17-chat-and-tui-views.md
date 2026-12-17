@@ -47,7 +47,8 @@ are marked **(call)**. The decision is [ADR 0069](../adr/0069-a-sessions-views-a
    reads as floating over either view, light or dark: each segment an icon and its word,
    MessagesSquare for Chat and SquareTerminal for TUI, at the target size on a touch screen. The
    chosen segment's fill glides to the other on a switch, at the design language's open timing;
-   under reduced motion it changes in place. It fades in with the page and out with the keyboard.
+   under reduced motion nothing slides (ADR 0029), so the fill cross-fades to the other at the
+   close timing. It goes with the keyboard up, as the TopBar does.
 10. **What happens to the band's room?** It goes: the terminal and the Chat view take the whole
     height down to the Compose field or the key row. That changes the terminal's size once, as
     any resize does; a switch itself still never resizes the Session (ticket 262).

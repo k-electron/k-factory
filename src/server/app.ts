@@ -525,7 +525,7 @@ export function createApp({
   });
 
   // What the Owner writes in the Compose field (ticket 144): a message is pasted and sent, a
-  // draft carried to the Terminal view is pasted unsent.
+  // draft carried to the TUI view is pasted unsent.
   app.post("/api/sessions/:id/messages", async (c) => {
     await sessions.sendMessage(c.req.param("id"), composedText(await c.req.json()));
     return c.body(null, 204);

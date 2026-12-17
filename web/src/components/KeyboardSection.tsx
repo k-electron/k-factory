@@ -12,7 +12,7 @@ export function KeyboardSection({ step }: { step: number }) {
       id="keyboard"
       step={step}
       title="Keyboard"
-      description="Single keys for the frequent jobs. They never act while you type in a field or the Terminal view."
+      description="Single keys for the frequent jobs. They never act while you type in a field or the TUI view."
     >
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
         {SHORTCUTS.map(({ keys, does }) => (

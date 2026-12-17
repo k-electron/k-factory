@@ -13,8 +13,8 @@ phone, reachable only on your tailnet.
     <img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Stages with an Idea at Grill waiting for you, one at Spec and one at Build" src="docs/screenshots/board-phone-light.png" width="250">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-waiting-phone-dark.png">
-    <img alt="A Session in the Chat view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-phone-light.png" width="250">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-waiting-phone-dark.png">
+    <img alt="A Session in the Chat view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/chat-waiting-phone-light.png" width="250">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-phone-dark.png">
@@ -117,9 +117,10 @@ Route. Made from seeded placeholder data and a stand-in for Claude Code.
 - **Sessions**: Claude Code in tmux, in the Idea's own **worktree** and branch, so Ideas in one
   Workspace run side by side. A Session the plan's limit stopped **carries on** once the limit
   resets, one that crashed or a Host restart stopped carries on by itself in its conversation, and one **Ticket** can be built in a fresh Session of its own.
-- **Two views of a Session**: the **TUI view**, with the keys a phone lacks, and the
-  **Chat view**, which shows the conversation to read and answer and says when Claude Code
-  is waiting for you. See [answer](docs/guide/answer.md).
+- **Two views of a Session**: the **Chat view**, which shows the conversation as a chat to
+  read and answer and says when Claude Code is waiting for you, and the **TUI view**, Claude
+  Code's own terminal UI with the keys a phone lacks. A small floating switch flips between
+  them. See [answer](docs/guide/answer.md).
 - **Needs you**: Home lists every Session waiting for you, across Workspaces, with the plan's
   meters. See [check](docs/guide/check.md).
 - **The Preview**: tap a dev server's address in the Chat view to see the running app from

@@ -93,7 +93,7 @@ function pageFrom(path: string, start: number, lines: string[]): TranscriptPage 
 
 /**
  * The turns in the file at `path` from a `since` cursor a page answered to its end: that page's
- * turns as they are now, and every turn written after them (ticket 143). The Reading view
+ * turns as they are now, and every turn written after them (ticket 143). The Chat view
  * puts them in place of that page's, so a turn still being written grows where it is. A cursor
  * the file no longer reaches answers `changed`, as with `before`.
  */

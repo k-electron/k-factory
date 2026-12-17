@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { token } from "./elevation.ts";
 import { pageChanged } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
@@ -140,7 +141,7 @@ test("the view switch floats at the top right under the TopBar, in words at the 
   }
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");
-  const bar = await box(page.locator("[data-slot=topbar]"));
+  const bar = await box(page.locator("[data-slot=topbar]").filter({ hasText: TITLE }));
   const pill = await box(viewSwitch(page));
   // Just under the TopBar, at the right edge, and narrower than half the page: it floats.
   expect(pill.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
@@ -150,7 +151,8 @@ test("the view switch floats at the top right under the TopBar, in words at the 
   // It casts the overlay shadow, as what floats does (design language 1.5).
   expect(
     await viewSwitch(page).evaluate(
-      (element) => getComputedStyle(element.closest("[data-slot=view-switch]") ?? element).boxShadow,
+      (element) =>
+        getComputedStyle(element.closest("[data-slot=view-switch]") ?? element).boxShadow,
     ),
   ).not.toBe("none");
   // Nothing is under the Compose field: it reaches the foot of the page.
@@ -182,7 +184,7 @@ test("switching views resizes neither the terminal nor moves the switch", async 
   expect(await box(viewSwitch(page))).toEqual(before.band);
 });
 
-test("the chosen view's fill glides to the other on a switch, and changes in place under reduced motion", async ({
+test("the chosen view's fill glides to the other on a switch, and cross-fades under reduced motion", async ({
   page,
 }) => {
   const sessionId = await grillSession();
@@ -201,10 +203,21 @@ test("the chosen view's fill glides to the other on a switch, and changes in pla
   await expect.poll(at).toBeGreaterThan(chat);
   await expect(radio(page, "TUI")).toBeChecked();
 
+  // Under reduced motion nothing slides (ADR 0029): the thumb goes, and the chosen item's own
+  // fill cross-fades at the close timing.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await thumb.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe(
-    "0s",
-  );
+  await expect(thumb).toBeHidden();
+  const tui = radio(page, "TUI");
+  expect(
+    await tui.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { property: style.transitionProperty, duration: style.transitionDuration };
+    }),
+  ).toEqual({ property: "color, background-color", duration: "0.2s" });
+  // Its fill fades in where it is.
+  await expect
+    .poll(() => tui.evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe(await token(page, "background-color", "var(--accent)"));
 });
 
 test.describe("on a 390 px phone", () => {

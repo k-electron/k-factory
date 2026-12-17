@@ -952,7 +952,7 @@ export class Sessions {
 
   /**
    * Types a Compose field draft into Session `id`'s Claude Code input, unsent, as a Prompt is
-   * (ticket 144, ADR-0006): the Owner finishes it in the Terminal view.
+   * (ticket 144, ADR-0006): the Owner finishes it in the TUI view.
    */
   async typeDraft(id: string, text: string): Promise<void> {
     const after = await this.intoRunning(id, text);
@@ -993,7 +993,7 @@ export class Sessions {
     // and the paste and Enter could answer it unseen (spec 140 stories 25 and 26).
     if (held.attention === "waiting") {
       throw new Refused(
-        "Claude Code is asking something. Answer it in the terminal first, then send again.",
+        "Claude Code is asking something. Answer it in the TUI first, then send again.",
       );
     }
     await this.typing.get(id);

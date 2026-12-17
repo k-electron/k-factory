@@ -9,7 +9,8 @@ import { untilSheetRests } from "./sheet.ts";
  * Ticket 351 (Storyboards 1 to 4, each step's "Elevation and shade" row; design language 1.5):
  * Home's Workspace cards and the board's chips rest at `shadow-resting`, the Idea sheet floats
  * at `shadow-overlay` with its header on `shade-band`, and a Session's foot stands on
- * `shade-band`. Nothing else in these steps casts a shadow. Light and dark.
+ * `shade-band`, with its view switch floating at `shadow-overlay` (ticket 814). Nothing else in
+ * these steps casts a shadow. Light and dark.
  */
 let h: Harness;
 
@@ -67,25 +68,27 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await shadowed(page)).not.toContain("card");
   });
 
-  test(`in ${scheme}, a Session's foot stands on a band in both views, and nothing casts a shadow`, async ({
+  test(`in ${scheme}, a Session's foot stands on a band in both views, and only its floating view switch casts a shadow`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openGrillSession(h, page);
     const band = await token(page, "background-color", "var(--shade-band)");
-    // The view switch's band, and over it the TUI view's key row.
-    const viewBand = page.locator('[data-slot="view-band"]');
-    await expect(viewBand).toBeVisible();
-    expect(await groundOf(viewBand)).toBe(band);
+    const overlay = await token(page, "box-shadow", "var(--elevation-overlay)");
+    // The TUI view's foot is its key row, on the band.
     const keys = page.getByRole("group", { name: "Extra keys" });
     await expect(keys).toBeVisible();
     expect(await groundOf(keys)).toBe(band);
-    expect(await shadowed(page)).toEqual([]);
+    // The view switch floats, at overlay, as what floats does (design language 1.5).
+    const viewSwitch = page.locator('[data-slot="view-switch"]');
+    await expect(viewSwitch).toBeVisible();
+    expect(await shadowOf(viewSwitch)).toBe(overlay);
+    expect(await shadowed(page)).toEqual(["view-switch"]);
     // The Chat view's foot is the Compose field over the same band.
     await page.getByRole("radio", { name: "Chat" }).click();
     const compose = page.getByRole("form", { name: "Compose field" });
     await expect(compose).toBeVisible();
     expect(await groundOf(compose)).toBe(band);
-    expect(await shadowed(page)).toEqual([]);
+    expect(await shadowed(page)).toEqual(["view-switch"]);
   });
 }

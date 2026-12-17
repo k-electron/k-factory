@@ -150,9 +150,7 @@ test("questions asked in plain text at the end of a turn leave Send on, and a mu
   await pause(300);
   const attention = (await h.state()).sessions.find((s) => s.id === sessionId)?.attention;
   expect(attention).not.toBe("waiting");
-  await expect(compose(page)).not.toContainText(
-    "Answer Claude Code in the TUI first.",
-  );
+  await expect(compose(page)).not.toContainText("Answer Claude Code in the TUI first.");
 
   await message(page).click();
   await page.keyboard.type("1. Blue");

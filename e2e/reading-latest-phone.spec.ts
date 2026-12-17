@@ -379,9 +379,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
   await view(page, "Chat").click();
-  const note = compose(page).getByText(
-    "What you typed in the Terminal joins this message.",
-  );
+  const note = compose(page).getByText("What you typed in the TUI joins this message.");
   await expect(note).toBeVisible();
   await expect(question(page, 45)).toBeInViewport();
 

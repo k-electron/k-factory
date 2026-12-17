@@ -50,7 +50,7 @@ export function SessionMeters({
 }
 
 /**
- * A Session's context fill in its TopBar (ticket 167), in the terminal and the Reading view
+ * A Session's context fill in its TopBar (ticket 167), in the terminal and the Chat view
  * alike. A tap opens the detail: the tokens against the whole window, how old the reading is,
  * the Session's model (ticket 262) and the plan's usage.
  */

@@ -53,7 +53,10 @@ describe("the Session view", () => {
   });
 
   it("reads a versioned choice from before Chat and TUI as its view (ticket 814)", async () => {
-    localStorage.setItem("k-factory.session-view", JSON.stringify({ v: 1, value: "terminal" }));
+    localStorage.setItem(
+      "k-factory.session-view",
+      JSON.stringify({ v: 1, value: "terminal" }),
+    );
     const view = await import("../web/src/sessionView.ts");
     expect(view.openingView(true)).toBe("tui");
   });
