@@ -28,6 +28,14 @@
 - Outside review: eleven storyboard lines still put the switch at the foot, called it icon-only,
   or missed that it goes with the keyboard and sits below notices.
 
+**What CI found** (after review, on the phone and iPhone runs)
+
+- The pill sat under the TopBar's own notices (Limited, the Host notice), which overlay the
+  page: it now measures those too and moves below the lower one.
+- In the Chat view the pill covered a Try again at the top of the turns: a live Session's
+  Chat view keeps room at its top now (ADR 0069). The first design only thought of the TUI
+  view's top lines.
+
 **Findings that affect real use:** the unshaded strip under the foot on an iPhone, fixed here.
 
 **Did the UX drift?** No new rule: the pill follows the ToggleGroup rule (§2.3) and the

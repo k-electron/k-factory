@@ -112,7 +112,7 @@ export function DesignPage() {
           <div
             ref={content}
             data-slot="design-content"
-            className="mx-auto grid max-w-2xl grid-cols-1 gap-5 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
+            className="mx-auto flex max-w-2xl flex-col gap-5 p-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))]"
           >
             <DesignIndex page={content} />
             {whole &&
@@ -150,7 +150,7 @@ function Part({
 }) {
   return (
     // Glides up or down as a filter changes the Sections index above it (issue 398).
-    <div data-glide={`part:${number}`} className="grid grid-cols-1 gap-5">
+    <div data-glide={`part:${number}`} className="flex flex-col gap-5">
       <h2 className="border-b pb-2 font-semibold text-lg">
         {number}. {name}
       </h2>
