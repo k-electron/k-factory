@@ -40,3 +40,8 @@ Linux, where CI runs them (ADR 0065).
   checks them. Loading them, like loading the LaunchAgents, is checked on the Host by
   `k-factory status`, not in CI (ADR 0065).
 - An installed Mac Host keeps its paths and agents: nothing moves for it.
+
+**Later**: ticket 811 checks loading the units on Linux in CI after all. A GitHub runner is a VM
+with systemd, and with lingering on for its own user it has a user manager, so the
+`linux-install` job runs install, a crash, update and uninstall through it as setup.md gives
+them. A Mac's LaunchAgents are still checked only on the Host.

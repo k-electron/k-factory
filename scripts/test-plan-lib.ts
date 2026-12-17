@@ -22,6 +22,8 @@ export interface Plan {
   claudeCode: boolean;
   /** The Host on a Linux runner: k-factory's own repo developed from a Session (tickets 527, 676). */
   host: boolean;
+  /** Install, update and uninstall through systemd's user manager on a Linux runner (ticket 811). */
+  linuxInstall: boolean;
   /** Why, one line per changed file. */
   reasons: string[];
 }
@@ -59,6 +61,31 @@ export const HOST_FILES = [
   "scripts/env.sh",
   "scripts/fix-node-pty.mjs",
   ".githooks/",
+  "src/server/main.ts",
+  "src/server/config.ts",
+  "package.json",
+  "pnpm-lock.yaml",
+  ".node-version",
+  ".github/workflows/ci.yml",
+];
+
+/**
+ * The files a change to which can move the Linux install job (ticket 811): the run and its
+ * stand-ins, the `k-factory` command and what install, update and uninstall call, the toolchain
+ * they bootstrap, the server they start, and the workflow.
+ */
+export const LINUX_INSTALL_FILES = [
+  "scripts/ci-linux-install.sh",
+  "test/fixtures/host/",
+  "scripts/k-factory",
+  "scripts/cli.ts",
+  "scripts/host-service.ts",
+  "scripts/install-lib.ts",
+  "scripts/update-lib.ts",
+  "scripts/tailscale-serve.ts",
+  "scripts/bootstrap.sh",
+  "scripts/env.sh",
+  "scripts/fix-node-pty.mjs",
   "src/server/main.ts",
   "src/server/config.ts",
   "package.json",
@@ -124,6 +151,7 @@ export function everything(...reasons: string[]): Plan {
     iphone: ALL,
     claudeCode: true,
     host: true,
+    linuxInstall: true,
     reasons,
   };
 }
@@ -142,6 +170,7 @@ export function testPlan(changed: string[] | null, sources: TestSources): Plan {
     return everything("no changed file was found, so everything runs");
   const claudeCode = changed.some((path) => listed(CLAUDE_CODE_FILES, path));
   const host = changed.some((path) => listed(HOST_FILES, path));
+  const linuxInstall = changed.some((path) => listed(LINUX_INSTALL_FILES, path));
   const reasons: string[] = [];
   let docs = false;
   const tests = new Set<string>();
@@ -167,7 +196,7 @@ export function testPlan(changed: string[] | null, sources: TestSources): Plan {
     all = true;
     reasons.push(`${path}: so everything runs`);
   }
-  if (all) return { ...everything(...reasons), claudeCode, host };
+  if (all) return { ...everything(...reasons), claudeCode, host, linuxInstall };
   const e2e: Selection =
     specs.size > 0 ? { kind: "some", files: [...specs].sort() } : NONE;
   const iphoneFiles = [...specs].filter((spec) => IPHONE_SPEC.test(spec)).sort();
@@ -178,6 +207,7 @@ export function testPlan(changed: string[] | null, sources: TestSources): Plan {
     iphone: iphoneFiles.length > 0 ? { kind: "some", files: iphoneFiles } : NONE,
     claudeCode,
     host,
+    linuxInstall,
     reasons,
   };
 }
@@ -319,6 +349,7 @@ export function githubOutputs(plan: Plan): Record<string, string> {
     "iphone-shards": JSON.stringify(browserShards(plan.iphone)),
     "claude-code": String(plan.claudeCode),
     host: String(plan.host),
+    "linux-install": String(plan.linuxInstall),
   };
 }
 
@@ -344,6 +375,7 @@ export function planSummary(plan: Plan): string {
     `- iPhone (WebKit): ${described(plan.iphone, "every spec")}`,
     `- Pinned Claude Code: ${plan.claudeCode ? "run" : "skipped"}`,
     `- Host: ${plan.host ? "run" : "skipped"}`,
+    `- Linux install: ${plan.linuxInstall ? "run" : "skipped"}`,
     "",
     "Why:",
     "",
