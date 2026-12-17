@@ -280,7 +280,7 @@ function StatusAndFeedback() {
         name="Meter"
         note="A level against a limit: here plan usage, by its lines."
       >
-        <ul className="grid gap-2">
+        <ul className="flex flex-col gap-2">
           {[null, 40, 80, 95].map((value) => (
             <li key={String(value)} className="flex items-center gap-3 text-sm">
               <Meter
@@ -311,7 +311,7 @@ function StatusAndFeedback() {
         name="Skeleton"
         note="A page or list whose layout is known, while it loads."
       >
-        <div className="grid gap-2">
+        <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
         </div>
@@ -431,7 +431,7 @@ function ChoosingAndActing() {
         </Select>
       </Example>
       <Example name="Switch" note="An on or off setting that applies at once.">
-        <div className="grid gap-3">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <Switch id="design-smart" checked={smart} onCheckedChange={setSmart} />
             <Label htmlFor="design-smart">Smart typing</Label>
@@ -463,7 +463,7 @@ function ChoosingAndActing() {
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="grid gap-1 px-3 text-sm">
+            <ul className="flex flex-col gap-1 px-3 text-sm">
               <li>Faster sync</li>
               <li>Dark mode</li>
             </ul>
@@ -486,7 +486,7 @@ function CollectionsAndInput() {
         </Card>
       </Example>
       <Example name="Item" note="A member of a list.">
-        <ul aria-label="Sample rows" className="grid gap-2">
+        <ul aria-label="Sample rows" className="flex flex-col gap-2">
           <li>
             <Item variant="outline">
               <ItemContent>
