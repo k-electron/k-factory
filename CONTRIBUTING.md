@@ -86,6 +86,11 @@ one its own with `K_FACTORY_PORT` and `K_FACTORY_TMUX_SOCKET`.
   `e2e/docs-screenshots.spec.ts`, shown by a page in
   README.md, `docs/guide/` or `docs/*.md` and under 200 KB, or `pnpm check` fails; a scene
   too big for that is cropped to the part it shows. The pictures are compared on Linux only.
+- `pnpm docs:walkthroughs`: records the README's walkthroughs again, on a phone and a desktop,
+  from `e2e/walkthrough.spec.ts` with a caption for each step and a mark where each tap lands,
+  and turns them into `docs/walkthroughs/<device>.webp` with ffmpeg (libwebp). Run it on the
+  build box, never in GitHub's CI, when a change alters a step of the walk; every run of
+  `pnpm test:e2e` walks it without recording, so a step that changes fails there first.
 - `pnpm format`: Biome, writing fixes.
 
 ## Tests
