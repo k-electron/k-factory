@@ -40,6 +40,8 @@ interface Scene {
   devices?: Device[];
   /** How many pixels may differ, where a scene needs more than TOLERANCE's. */
   maxDiffPixels?: number;
+  /** As maxDiffPixels, on the desktop alone. */
+  desktopMaxDiffPixels?: number;
   /** Opens the page and waits until what the picture shows is there. */
   open(page: Page, seed: Seed, device: Device): Promise<void>;
   /** The feature the picture is about, put in a spotlight; none for the README's pictures. */
@@ -47,6 +49,13 @@ interface Scene {
   /** The part of the page the picture is cropped to, where the whole page is too big a file. */
   crop?(page: Page, device: Device): Locator;
 }
+
+/**
+ * The board at the desktop's single pixel density: its Flow line's edges differ by a few
+ * hundred pixels between machines (392 to 798 on GitHub CI, the same on every run), as the
+ * terminal's letters do. A changed label or a moved chip differs by thousands.
+ */
+const BOARD_ON_DESKTOP = 1500;
 
 /** Every docs screenshot. A new one is a line here, then `pnpm docs:screenshots`. */
 const SCENES: Scene[] = [
@@ -130,6 +139,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "skills-setup",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed) {
       // The skills plugin on the Host, and beta not set up yet, so its board offers setup.
@@ -146,6 +156,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "add-idea",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -224,6 +235,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "board-queue",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -248,6 +260,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "needs-you",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -262,6 +275,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "meters",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed) {
       // A plan reading at 62% of its five-hour window, from the Session's next reply.
@@ -395,6 +409,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "children",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await addChildren(seed);
@@ -441,6 +456,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "metro",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -477,6 +493,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "drag",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -567,6 +584,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "host-lost",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       await page.goto(`${h.base}/w/${seed.alpha}`);
@@ -589,6 +607,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "not-applied",
+    desktopMaxDiffPixels: BOARD_ON_DESKTOP,
     appearances: ["light"],
     async open(page, seed, device) {
       // Notes changed on the board while GitHub was out of reach, and on the Issue meanwhile.
@@ -1005,6 +1024,9 @@ for (const scene of SCENES) {
           {
             ...TOLERANCE,
             ...(scene.maxDiffPixels ? { maxDiffPixels: scene.maxDiffPixels } : {}),
+            ...(device === "desktop" && scene.desktopMaxDiffPixels
+              ? { maxDiffPixels: scene.desktopMaxDiffPixels }
+              : {}),
             animations: "disabled",
             caret: "hide",
             // At the Device's own pixel density, so the picture is sharp on a phone too.
