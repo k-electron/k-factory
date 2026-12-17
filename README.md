@@ -44,34 +44,41 @@ admits one Tailscale login, yours, and its Host is your own machine.
 
 ## Getting started
 
-You need:
+You need a Mac or a Linux machine with systemd as the **Host**, where k-factory and every
+Session run, with Tailscale signed in to your tailnet and HTTPS certificates turned on, and
+Claude Code (`claude`) and the GitHub CLI (`gh`) signed in. Then follow the steps for your
+Host, in a terminal on it.
 
-- A Mac or a Linux machine with systemd as the **Host**, where k-factory and every Session run.
-- Tailscale, signed in to your tailnet, with HTTPS certificates turned on.
-- tmux, and the GitHub CLI (`gh`) signed in: `brew install tmux gh` on a Mac, your package
-  manager on Linux.
-- Claude Code (`claude`), signed in.
-- Matt Pocock's skills plugin for Claude Code.
-
-On Linux, first turn on lingering and make yourself Tailscale's operator, so k-factory keeps
-running when you log out and can publish itself:
+### On a Mac
 
 ```sh
-sudo loginctl enable-linger "$USER"
-sudo tailscale set --operator="$USER"
-```
-
-Then, on the Host, in a terminal:
-
-```sh
+brew install tmux gh
 claude plugin install mattpocock-skills@claude-plugins-official
-root=~/Library/Application\ Support/k-factory   # on Linux: root=~/.local/share/k-factory
-mkdir -p "$root"
-gh repo clone k-electron/k-factory "$root/app"
-cd "$root/app"
+mkdir -p ~/Library/Application\ Support/k-factory
+gh repo clone k-electron/k-factory ~/Library/Application\ Support/k-factory/app
+cd ~/Library/Application\ Support/k-factory/app
 scripts/k-factory install --dry-run
 scripts/k-factory install
 ```
+
+### On Linux
+
+The two `sudo` settings keep k-factory running when you log out and let it publish itself on
+your tailnet without root.
+
+```sh
+sudo apt install tmux gh
+claude plugin install mattpocock-skills@claude-plugins-official
+sudo loginctl enable-linger "$USER"
+sudo tailscale set --operator="$USER"
+mkdir -p ~/.local/share/k-factory
+gh repo clone k-electron/k-factory ~/.local/share/k-factory/app
+cd ~/.local/share/k-factory/app
+scripts/k-factory install --dry-run
+scripts/k-factory install
+```
+
+### Then
 
 Install builds, tests and starts the server, and ends by printing its address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open it on your phone and add it to your Home
