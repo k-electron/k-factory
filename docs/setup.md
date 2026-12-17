@@ -1,94 +1,136 @@
 # Setting up the Host (once)
 
-This installs k-factory on the Host, a Mac or a Linux machine. Afterwards it updates itself
-every hour from `main`. Run each step in a terminal on the Host, signed in as the owner.
+This installs k-factory on the Host, a Mac or a Linux machine with systemd. Follow
+[Install on a Mac](#install-on-a-mac) or [Install on Linux](#install-on-linux), not both; each
+is complete on its own. Afterwards k-factory updates itself every hour from `main`. Run each
+step in a terminal on the Host, signed in as the owner.
 
-## 1. Host dependencies
+## Install on a Mac
 
-You likely have most of these from k-bench. Install what's missing. On a Mac, with Homebrew:
+### 1. Host dependencies
+
+You likely have most of these from k-bench. Install what's missing, with Homebrew:
 
 ```sh
 brew install tmux gh
 ```
 
-On Linux, with your package manager, for example on Debian or Ubuntu:
+- **Tailscale**: the Tailscale app, signed in to your tailnet, with HTTPS certificates turned on
+  for the tailnet (admin console, DNS, HTTPS Certificates).
+- **Claude Code**: `claude` on your PATH and signed in (run `claude` once). See
+  [Claude Code's version](#claude-codes-version).
+- **GitHub CLI**: `gh auth login`. Install stops if `gh` isn't signed in.
 
-```sh
-sudo apt install tmux gh
-```
-
-- **Tailscale**: signed in to your tailnet, with HTTPS certificates turned on for the tailnet
-  (admin console, DNS, HTTPS Certificates). On a Mac, the Tailscale app. On Linux, the
-  `tailscale` package from [Tailscale's install page](https://tailscale.com/download/linux).
-- **Claude Code**: `claude` on your PATH and signed in (run `claude` once). k-factory runs
-  your own Claude Code for every Session and leaves its updates to it; it installs no copy of
-  its own (ADR 0054). CI checks k-factory against one pinned Claude Code release (ADR 0053);
-  install and `k-factory status` show your version beside it. A newer Claude Code is expected
-  and gets no warning; if a Session won't start after Claude Code updates, the pinned release
-  is the one known to work.
-- **GitHub CLI**: `gh auth login`. k-factory uses it to open each Idea's Issue in its
-  Workspace's repo, and install stops if `gh` isn't signed in.
-
-## 2. Matt Pocock's skills
-
-The Pipeline's prompts use these skills in your Workspaces:
+### 2. Matt Pocock's skills
 
 ```sh
 claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
-In each project you add as a Workspace, run `/setup-matt-pocock-skills` once in Claude Code
-(a Grill Session is a fine place to do it). The k-factory repo itself needs none: its
-`CLAUDE.md` and `docs/agents/` are that setup, so added as a Workspace it shows as set up, and
-the skills its own development uses (`/tdd`, `/code-review` and the rest that `AGENTS.md`
-names) come from this same plugin. CI checks that each skill a Stage, k-factory's development or
-Skills setup uses is in the plugin (ticket 528).
+See [Matt Pocock's skills](#matt-pococks-skills) for the one step each Workspace needs.
 
-## 3. On Linux: two settings
+### 3. Clone and install
 
-k-factory runs as a systemd user service, which stops when you log out unless lingering is on.
-And `tailscale serve` needs root unless you are Tailscale's operator. Both are one-time
-settings of your own machine:
+The clone and its data live in `~/Library/Application Support/k-factory`:
+
+```sh
+mkdir -p ~/Library/Application\ Support/k-factory
+gh repo clone k-electron/k-factory ~/Library/Application\ Support/k-factory/app
+cd ~/Library/Application\ Support/k-factory/app
+scripts/k-factory install --dry-run
+scripts/k-factory install
+```
+
+Install loads two LaunchAgents in `~/Library/LaunchAgents`: the server, which launchd starts at
+login, and the hourly update. Logs go to `~/Library/Logs/k-factory/`. Then see
+[After install](#after-install).
+
+## Install on Linux
+
+### 1. Host dependencies
+
+You likely have most of these from k-bench. Install what's missing with your package manager,
+for example on Debian or Ubuntu:
+
+```sh
+sudo apt install tmux gh
+```
+
+- **Tailscale**: from [Tailscale's Linux page](https://tailscale.com/download/linux), signed in
+  to your tailnet (`sudo tailscale up`), with HTTPS certificates turned on for the tailnet
+  (admin console, DNS, HTTPS Certificates).
+- **Claude Code**: `claude` on your PATH and signed in (run `claude` once). See
+  [Claude Code's version](#claude-codes-version).
+- **GitHub CLI**: `gh auth login`. Install stops if `gh` isn't signed in.
+
+### 2. Matt Pocock's skills
+
+```sh
+claude plugin install mattpocock-skills@claude-plugins-official
+```
+
+See [Matt Pocock's skills](#matt-pococks-skills) for the one step each Workspace needs.
+
+### 3. Two settings of your machine
+
+k-factory runs as a systemd user service, which stops when you log out unless lingering is on,
+and `tailscale serve` needs root unless you are Tailscale's operator. Turn both on once:
 
 ```sh
 sudo loginctl enable-linger "$USER"
 sudo tailscale set --operator="$USER"
 ```
 
-A Mac needs neither: launchd starts k-factory at login, and the Tailscale app lets you serve.
+### 4. Clone and install
 
-## 4. Clone and install
-
-The clone and its data live in one folder: `~/Library/Application Support/k-factory` on a Mac,
-`~/.local/share/k-factory` on Linux.
+The clone and its data live in `~/.local/share/k-factory`:
 
 ```sh
-root=~/Library/Application\ Support/k-factory   # on Linux: root=~/.local/share/k-factory
-mkdir -p "$root"
-gh repo clone k-electron/k-factory "$root/app"
-cd "$root/app"
+mkdir -p ~/.local/share/k-factory
+gh repo clone k-electron/k-factory ~/.local/share/k-factory/app
+cd ~/.local/share/k-factory/app
 scripts/k-factory install --dry-run
 scripts/k-factory install
 ```
+
+Install writes three systemd user units in `~/.config/systemd/user`: `k-factory.service`, the
+server, and `k-factory-update.service` with its hourly `k-factory-update.timer` (ADR 0067).
+Logs go to `~/.local/state/k-factory/`. Then see [After install](#after-install).
+
+## After install
 
 The dry run changes nothing and prints what install would do. Install downloads its own Node
 into the clone's `.runtime/` folder, builds, runs the tests, starts the server and publishes it
 on your tailnet. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
-To check it, run `scripts/k-factory status`: the server loaded and answering, the hourly update
-loaded, and the address and the Preview published on your tailnet. CI runs on GitHub's Linux
-runners, which have no service manager of yours to load, so this is where install is checked
-(ticket 676).
-
-On a Mac, install loads two LaunchAgents in `~/Library/LaunchAgents`. On Linux it writes three
-systemd user units in `~/.config/systemd/user`: `k-factory.service`, the server, and
-`k-factory-update.service` with its hourly `k-factory-update.timer` (ADR 0067).
+To check it, run `scripts/k-factory status` in the clone: the server loaded and answering, the
+hourly update loaded, and the address and the Preview published on your tailnet. CI runs on
+GitHub's Linux runners, which have no service manager of yours to load, so this is where
+install is checked (ticket 676).
 
 It uses HTTPS port 8443, leaving 443 to k-bench. Another port: `--https-port <n>`. It also
 publishes the **Preview**, where an Idea's running app opens from the phone, on HTTPS port
 10000; another port: `--preview-https-port <n>`. An install made before the Preview has none
 until you run `scripts/k-factory install` again.
+
+## Matt Pocock's skills
+
+The Pipeline's prompts use these skills in your Workspaces. In each project you add as a
+Workspace, run `/setup-matt-pocock-skills` once in Claude Code (a Grill Session is a fine place
+to do it). The k-factory repo itself needs none: its `CLAUDE.md` and `docs/agents/` are that
+setup, so added as a Workspace it shows as set up, and the skills its own development uses
+(`/tdd`, `/code-review` and the rest that `AGENTS.md` names) come from this same plugin. CI
+checks that each skill a Stage, k-factory's development or Skills setup uses is in the plugin
+(ticket 528).
+
+## Claude Code's version
+
+k-factory runs your own Claude Code for every Session and leaves its updates to it; it installs
+no copy of its own (ADR 0054). CI checks k-factory against one pinned Claude Code release
+(ADR 0053); install and `k-factory status` show your version beside it. A newer Claude Code is
+expected and gets no warning; if a Session won't start after Claude Code updates, the pinned
+release is the one known to work.
 
 ## Afterwards
 
@@ -110,7 +152,7 @@ until you run `scripts/k-factory install` again.
   `~/.local/state/k-factory/` on Linux.
 - **Recovery**: when Carry on can't help or k-factory's page doesn't load, see
   [recovery.md](recovery.md). `scripts/k-factory recover` works with the server stopped.
-- **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder from step 4,
+- **Remove**: `scripts/k-factory uninstall --purge`, then delete the folder you cloned into,
   clone and all: `rm -rf ~/Library/Application\ Support/k-factory` on a Mac, or
   `rm -rf ~/.local/share/k-factory` on Linux. That ends any running Sessions and removes
   everything k-factory added: `launchctl list | grep k-factory` on a Mac, or
@@ -132,11 +174,24 @@ file as it was.
 - **Or put back the Snapshot** taken before that newer version changed the data. Anything done
   in k-factory since then is lost from the app, but stays on disk in `backups/aside/`:
 
+  On a Mac:
+
   ```sh
-  cd ~/Library/Application\ Support/k-factory/data   # on Linux: cd ~/.local/share/k-factory/data
+  cd ~/Library/Application\ Support/k-factory/data
   ls backups/   # before-schema-<M>-<time>.db: take the newest whose schema is the M in the log
-  launchctl bootout gui/$(id -u)/com.k-factory.server   # on Linux: systemctl --user stop k-factory
+  launchctl bootout gui/$(id -u)/com.k-factory.server
   mkdir -p backups/aside && mv k-factory.db* backups/aside/
   cp backups/before-schema-<M>-<time>.db k-factory.db
-  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.k-factory.server.plist   # on Linux: systemctl --user start k-factory
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.k-factory.server.plist
+  ```
+
+  On Linux:
+
+  ```sh
+  cd ~/.local/share/k-factory/data
+  ls backups/   # before-schema-<M>-<time>.db: take the newest whose schema is the M in the log
+  systemctl --user stop k-factory
+  mkdir -p backups/aside && mv k-factory.db* backups/aside/
+  cp backups/before-schema-<M>-<time>.db k-factory.db
+  systemctl --user start k-factory
   ```
