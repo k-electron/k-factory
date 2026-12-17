@@ -17,7 +17,7 @@ The designed way through one **Intent**, phone first: its steps in order, what t
 _Avoid_: visual workflow, user flow, wireframe
 
 **Host**:
-The **Owner**'s Mac, where k-factory and every **Session** run.
+The **Owner**'s own Mac or Linux machine, where k-factory and every **Session** run.
 _Avoid_: server, machine
 
 **Update**:
