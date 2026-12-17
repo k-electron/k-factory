@@ -334,13 +334,14 @@ for (const [place, open] of [
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await expect(pictureOf(emptyState(page))).toBeVisible();
+    // A loaded runner can show the picture only once its 200 ms fades have ended (#798).
+    await page.waitForTimeout(400);
     const fades = await entrances(page);
     expect(fades.length).toBeGreaterThan(1);
     for (const fade of fades)
       expect(fade).toEqual(
         expect.objectContaining({ name: "motion-fade-in", delay: 0, duration: 200 }),
       );
-    await page.waitForTimeout(400);
     const moved = (await recorded(page)).filter((each) => each.on.startsWith("empty"));
     expect(moved.length).toBeGreaterThan(0);
     for (const each of moved) expect(each.properties).toEqual(["opacity"]);
