@@ -18,7 +18,7 @@ It is in the order you use it, what the agent did first:
 1. Its title, Stage and Workspace.
 2. **Its latest Session**: whether it is running, waiting for you, Exited, Stopped or Closed, its Stage and
    model, and the first three lines of the agent's latest reply. **Read more** opens the whole
-   conversation in the Reading view; **Open Session** opens its page (**Answer** while it is
+   conversation in the Chat view; **Open Session** opens its page (**Answer** while it is
    waiting for you, straight into the terminal, where you answer). Stop, Close and Carry on are
    on this row too.
 3. A change that wasn't applied, if GitHub kept its own value (see [Intervene](intervene.md)).
@@ -100,7 +100,7 @@ Prototype or Research
   record, with controls only for an older Session.
 - **Recover**, at the foot of the sheet once the Idea has had a Session, lists every
   conversation the Idea has had, newest first, each with its Stage, its
-  state and its last reply. Open one to read it in the Reading view, and carry on in it from
+  state and its last reply. Open one to read it in the Chat view, and carry on in it from
   there if the work needs more. When work is stuck or lost, see [recovery](../recovery.md).
 
 ## Where an Idea's work happens
@@ -121,11 +121,11 @@ Workspace's folder
 ## See the running app
 
 When the agent starts the project's dev server, Claude Code prints its address on the Host,
-such as `http://localhost:5173/`. Tap that link in the Session's **Reading view**: it opens the
+such as `http://localhost:5173/`. Tap that link in the Session's **Chat view**: it opens the
 **Preview**, the app as it runs on the Host, at `https://<your-host>.<tailnet>.ts.net:10000/`
 on your tailnet, behind the same login as k-factory. The Preview shows the app you opened last;
 tap another address to switch. If nothing answers there, it says so: ask the agent to start the
-dev server, then reload. Addresses in the Terminal view aren't links
+dev server, then reload. Addresses in the TUI view aren't links
 ([ADR 0064](../adr/0064-the-running-app-opens-on-the-preview.md)).
 
 ## Look at the code on GitHub

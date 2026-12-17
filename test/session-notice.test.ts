@@ -4,7 +4,7 @@ import { type SessionNoticeFacts, sessionNotice } from "../web/src/sessionNotice
 /**
  * Ticket 174: the Session page shows at most one notice at a time, the most urgent first
  * (design language 3.2): the Session's own end (Stopped, Exited, ended), then a lost
- * conversation, then Waiting's notice over the Reading view. The rest show once it is dealt with.
+ * conversation, then Waiting's notice over the Chat view. The rest show once it is dealt with.
  */
 
 const none: SessionNoticeFacts = {

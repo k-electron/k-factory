@@ -76,12 +76,12 @@ test("nothing needs the Owner: no rows", () => {
   ).toEqual([]);
 });
 
-test("on a phone, Answer opens a Waiting or Bell Session in the Reading view, at the question (ticket 178)", () => {
+test("on a phone, Answer opens a Waiting or Bell Session in the Chat view, at the question (ticket 178)", () => {
   for (const attention of ["waiting", "bell"] as const)
     expect(answerPlace(session("w", "share", attention), false)).toEqual({
       page: "terminal",
       sessionId: "w",
-      view: "reading",
+      view: "chat",
     });
 });
 

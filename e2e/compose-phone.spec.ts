@@ -6,7 +6,7 @@ import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 144: the Compose field under the Reading view sends a message into the Session's own
+ * Ticket 144: the Compose field under the Chat view sends a message into the Session's own
  * Claude Code, and a draft left in it goes to the terminal's input, unsent, on a switch. Ticket
  * 428: sending a message that wraps gives the field's height back by a glide, moving nothing.
  */
@@ -23,9 +23,9 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
 const message = (page: Page) => compose(page).getByRole("textbox", { name: "Message" });
 const send = (page: Page) => compose(page).getByRole("button", { name: "Send" });
@@ -36,13 +36,13 @@ const sentLines = () => (h.launches()[0]?.input ?? "").split("\n").slice(0, -1);
 
 /**
  * Opens a Grill Session with its input emptied (the Grill Prompt is sent away first), then its
- * Reading view.
+ * Chat view.
  */
 async function openReading(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await expect(terminal(page)).toContainText("got: first");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page)).toBeVisible();
   return sessionId;
 }
@@ -61,8 +61,8 @@ test("Send pastes the message into Claude Code and presses Enter, then the field
   // It is the Owner's message in the conversation. Switching away and back reads the latest
   // page.
   await expect(terminal(page)).toContainText("got: hello from the web");
-  await view(page, "Terminal").click();
-  await view(page, "Reading").click();
+  await view(page, "TUI").click();
+  await view(page, "Chat").click();
   await expect(
     reading(page).getByText("Made-up reply to: hello from the web"),
   ).toBeVisible();
@@ -93,19 +93,19 @@ test("a failed send keeps the message and says why at Send", async ({ page }) =>
   expect(sentLines()).toEqual(["first"]);
 });
 
-test("switching to the Terminal view carries the draft into Claude Code's input, unsent", async ({
+test("switching to the TUI view carries the draft into Claude Code's input, unsent", async ({
   page,
 }) => {
   await openReading(page);
   await message(page).fill("finish this\nin the terminal");
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
 
   await expect(terminal(page)).toContainText("in the terminal");
   await pause(300);
   expect(sentLines()).toEqual(["first"]);
   expect(h.launches()[0]?.pastes.at(-1)).toBe("finish this\nin the terminal");
 
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("");
   // The carried draft is in the terminal's input now, so it would join the next message.
   await expect(compose(page)).toContainText("joins this message");
@@ -119,11 +119,11 @@ test("a line typed in the terminal is noted under the field until a message is s
   await openReading(page);
   await expect(compose(page)).not.toContainText("joins this message");
 
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(terminal(page)).toContainText("half typed");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(compose(page)).toContainText("joins this message");
 
   await message(page).fill(" and the rest");
@@ -151,7 +151,7 @@ test("questions asked in plain text at the end of a turn leave Send on, and a mu
   const attention = (await h.state()).sessions.find((s) => s.id === sessionId)?.attention;
   expect(attention).not.toBe("waiting");
   await expect(compose(page)).not.toContainText(
-    "Answer Claude Code in the terminal first.",
+    "Answer Claude Code in the TUI first.",
   );
 
   await message(page).click();
@@ -175,7 +175,7 @@ test("a draft outlives a reload", async ({ page }) => {
   await openReading(page);
   await message(page).fill("not lost");
   await page.reload();
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("not lost");
 });
 

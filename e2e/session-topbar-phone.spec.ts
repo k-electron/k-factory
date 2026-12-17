@@ -7,9 +7,10 @@ import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
  * Ticket 262 (Storyboard 2's TopBar, grill `docs/grills/2026-12-13-session-page.md`): a
- * Session's page names its Idea in full on a phone, beside the meters and More; the view switch
- * is in words, at the target size, in a band of its own at the foot; switching views resizes
- * nothing; and the key row fits a 390 px phone.
+ * Session's page names its Idea in full on a phone, beside the meters and More; switching views
+ * resizes nothing; and the key row fits a 390 px phone. Ticket 814 (ADR 0069): the view switch,
+ * Chat and TUI in words at the target size, floats in a pill at the top right under the TopBar,
+ * with no band at the foot.
  */
 let h: Harness;
 
@@ -61,13 +62,13 @@ async function grillSession(title = TITLE): Promise<string> {
 }
 
 /** Opens Session `sessionId`'s page in `view`. */
-async function open(page: Page, sessionId: string, view: "reading" | "terminal") {
+async function open(page: Page, sessionId: string, view: "chat" | "tui") {
   await page.goto(`${h.base}/s/${sessionId}?view=${view}`);
   await pageChanged(page);
 }
 
 const viewSwitch = (page: Page) => page.getByRole("radiogroup", { name: "View" });
-const radio = (page: Page, name: "Reading" | "Terminal") =>
+const radio = (page: Page, name: "Chat" | "TUI") =>
   viewSwitch(page).getByRole("radio", { name });
 
 async function box(locator: Locator) {
@@ -85,7 +86,7 @@ test("the TopBar names the Idea in full beside the meters, with its Stage and Wo
   await expect
     .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
     .toBe(80);
-  await open(page, sessionId, "reading");
+  await open(page, sessionId, "chat");
   const bar = page.locator("[data-slot=topbar]");
   await expect(bar.getByRole("meter", { name: "Plan usage" })).toBeVisible();
 
@@ -121,51 +122,89 @@ test("the TopBar names the Idea in full beside the meters, with its Stage and Wo
 
 test("the context meter's Popover names the model", async ({ page }) => {
   const sessionId = await grillSession();
-  await open(page, sessionId, "reading");
+  await open(page, sessionId, "chat");
   await page.getByRole("button", { name: /Context fill/ }).click();
   await expect(page.getByRole("dialog")).toContainText("opus");
 });
 
-test("the view switch is in words, at the target size, at the very foot of both views", async ({
+test("the view switch floats at the top right under the TopBar, in words at the target size, with no band at the foot", async ({
   page,
 }) => {
   const sessionId = await grillSession();
-  await open(page, sessionId, "reading");
-  for (const name of ["Reading", "Terminal"] as const) {
+  await open(page, sessionId, "chat");
+  for (const name of ["Chat", "TUI"] as const) {
     await expect(radio(page, name)).toHaveText(name);
     expect(tapLength((await box(radio(page, name))).height)).toBeGreaterThanOrEqual(
       TAP_TARGET,
     );
   }
-  const compose = page.getByRole("form", { name: "Compose field" });
-  expect((await box(viewSwitch(page))).y).toBeGreaterThanOrEqual(
-    (await box(compose)).y + (await box(compose)).height - 1,
-  );
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  const bar = await box(page.locator("[data-slot=topbar]"));
+  const pill = await box(viewSwitch(page));
+  // Just under the TopBar, at the right edge, and narrower than half the page: it floats.
+  expect(pill.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  expect(pill.y).toBeLessThanOrEqual(bar.y + bar.height + 16);
+  expect(viewport.width - (pill.x + pill.width)).toBeLessThanOrEqual(16);
+  expect(pill.width).toBeLessThan(viewport.width / 2);
+  // It casts the overlay shadow, as what floats does (design language 1.5).
+  expect(
+    await viewSwitch(page).evaluate(
+      (element) => getComputedStyle(element.closest("[data-slot=view-switch]") ?? element).boxShadow,
+    ),
+  ).not.toBe("none");
+  // Nothing is under the Compose field: it reaches the foot of the page.
+  const compose = await box(page.getByRole("form", { name: "Compose field" }));
+  expect(compose.y + compose.height).toBeGreaterThanOrEqual(viewport.height - 1);
 
-  await radio(page, "Terminal").click();
-  const keys = page.getByRole("group", { name: "Extra keys" });
-  expect((await box(viewSwitch(page))).y).toBeGreaterThanOrEqual(
-    (await box(keys)).y + (await box(keys)).height - 1,
-  );
+  await radio(page, "TUI").click();
+  expect(await box(viewSwitch(page))).toEqual(pill);
+  const keys = await box(page.getByRole("group", { name: "Extra keys" }));
+  expect(keys.y + keys.height).toBeGreaterThanOrEqual(viewport.height - 1);
 });
 
 test("switching views resizes neither the terminal nor moves the switch", async ({
   page,
 }) => {
   const sessionId = await grillSession();
-  await open(page, sessionId, "terminal");
+  await open(page, sessionId, "tui");
   const terminal = page.locator(".xterm");
   await expect(terminal).toBeVisible();
   const before = { terminal: await box(terminal), band: await box(viewSwitch(page)) };
 
-  await radio(page, "Reading").click();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await radio(page, "Chat").click();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
   expect(await box(viewSwitch(page))).toEqual(before.band);
 
-  await radio(page, "Terminal").click();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeHidden();
+  await radio(page, "TUI").click();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeHidden();
   expect(await box(terminal)).toEqual(before.terminal);
   expect(await box(viewSwitch(page))).toEqual(before.band);
+});
+
+test("the chosen view's fill glides to the other on a switch, and changes in place under reduced motion", async ({
+  page,
+}) => {
+  const sessionId = await grillSession();
+  await open(page, sessionId, "chat");
+  const thumb = page.locator("[data-slot=view-switch-thumb]");
+  const at = async () => (await box(thumb)).x;
+  const chat = await at();
+  // It slides by a transform transition, at the design language's open timing (1.6 rule 2).
+  expect(
+    await thumb.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { property: style.transitionProperty, duration: style.transitionDuration };
+    }),
+  ).toEqual({ property: "transform", duration: "0.3s" });
+  await radio(page, "TUI").click();
+  await expect.poll(at).toBeGreaterThan(chat);
+  await expect(radio(page, "TUI")).toBeChecked();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await thumb.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe(
+    "0s",
+  );
 });
 
 test.describe("on a 390 px phone", () => {
@@ -173,7 +212,7 @@ test.describe("on a 390 px phone", () => {
 
   test("the key row fits, its Enter wholly on screen", async ({ page }) => {
     const sessionId = await grillSession();
-    await open(page, sessionId, "terminal");
+    await open(page, sessionId, "tui");
     const enter = page.getByRole("group", { name: "Extra keys" }).getByRole("button", {
       name: "Enter",
     });

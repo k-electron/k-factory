@@ -40,7 +40,7 @@ test("N on Home opens the Waiting Session; there U goes up, V switches the view,
   // Out of the terminal, so the page has the keys.
   await page.getByRole("heading", { name: "Share sheet", level: 1 }).click();
   const view = page.getByRole("radiogroup", { name: "View" });
-  const reading = view.getByRole("radio", { name: "Reading" });
+  const reading = view.getByRole("radio", { name: "Chat" });
   const before = await reading.getAttribute("aria-checked");
   await page.keyboard.press("v");
   await expect(reading).not.toHaveAttribute("aria-checked", before ?? "");
@@ -70,13 +70,13 @@ test("letters typed into the terminal go to Claude Code, never to a shortcut", a
 }, info) => {
   test.skip(!desk(info.project.name), "Keys are for a fine pointer");
   const session = await alphaAndBeta(h);
-  await page.goto(`${h.base}/s/${session}?view=terminal`);
+  await page.goto(`${h.base}/s/${session}?view=tui`);
   const terminal = page.locator(".xterm");
   await expect(terminal).toBeVisible();
   await terminal.click();
   await page.keyboard.type("unvc");
   await expect.poll(() => h.screen(session)).toContain("unvc");
-  await expect(page).toHaveURL(new RegExp(`/s/${session}\\?view=terminal`));
+  await expect(page).toHaveURL(new RegExp(`/s/${session}\\?view=tui`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

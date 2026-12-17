@@ -14,7 +14,7 @@ import { openGrillSession, sendAndSee } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
- * Ticket 235: scrolled up in the Reading view, Go to latest brings the Owner back to the
+ * Ticket 235: scrolled up in the Chat view, Go to latest brings the Owner back to the
  * latest turn in one tap, saying when new turns are below, and a Send that works does the
  * same, so the Owner's own message lands in view. It glides when the latest turn is near and
  * cross-fades when it is far; then the view follows again.
@@ -32,7 +32,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
 const message = (page: Page) => compose(page).getByRole("textbox", { name: "Message" });
 const reply = (page: Page, line: string) =>
@@ -42,20 +42,20 @@ const question = (page: Page, n: number) =>
 const goToLatest = (page: Page) => page.getByRole("button", { name: /^Go to latest/ });
 const newTurnsBelow = (page: Page) =>
   page.getByRole("status").filter({ hasText: "New turns below" });
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
-/** Opens a Grill Session with a long conversation, in the Reading view at its end. */
+/** Opens a Grill Session with a long conversation, in the Chat view at its end. */
 async function openLong(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await sendAndSee(page, h, sessionId, "/transcript many");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(question(page, 45)).toBeInViewport();
   await pause(400);
   return sessionId;
 }
 
-/** Scrolls the Reading view to `screens` screens above the end, as the Owner's swipe would. */
+/** Scrolls the Chat view to `screens` screens above the end, as the Owner's swipe would. */
 async function scrollAboveEnd(page: Page, screens: number) {
   await reading(page).evaluate((element, screens) => {
     element.scrollTop =
@@ -65,7 +65,7 @@ async function scrollAboveEnd(page: Page, screens: number) {
   await pause(150);
 }
 
-/** Scrolls the Reading view to `px` px above the end. */
+/** Scrolls the Chat view to `px` px above the end. */
 async function scrollPxAboveEnd(page: Page, px: number) {
   await reading(page).evaluate((element, px) => {
     element.scrollTop = element.scrollHeight - element.clientHeight - px;
@@ -73,10 +73,10 @@ async function scrollPxAboveEnd(page: Page, px: number) {
   await pause(150);
 }
 
-/** The scripted moves of the conversation: the glides and cross-fades of the Reading view. */
+/** The scripted moves of the conversation: the glides and cross-fades of the Chat view. */
 const scripted = (motion: Motion[]) => motion.filter((each) => each.kind === "script");
 
-/** Whether `locator` is wholly inside the Reading view's box. */
+/** Whether `locator` is wholly inside the Chat view's box. */
 async function wholeInView(page: Page, locator: Locator) {
   const box = await locator.boundingBox();
   const frame = await reading(page).boundingBox();
@@ -84,7 +84,7 @@ async function wholeInView(page: Page, locator: Locator) {
   return box.y >= frame.y - 0.5 && box.y + box.height <= frame.y + frame.height + 0.5;
 }
 
-/** The first item of a turn in view at the Reading view's top, and how far down it is drawn. */
+/** The first item of a turn in view at the Chat view's top, and how far down it is drawn. */
 function topItem(page: Page) {
   return reading(page).evaluate((element) => {
     const top = element.getBoundingClientRect().top;
@@ -378,7 +378,7 @@ test("Go to latest floats 12 px in from the column's edge and 12 px above the no
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   const note = compose(page).getByText(
     "What you typed in the Terminal joins this message.",
   );
@@ -412,7 +412,7 @@ test("on a 360 px phone the note over the field keeps to one line, and Go to lat
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(page.locator(".xterm-rows")).toContainText("half typed");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   const note = compose(page).locator("p").filter({ hasText: "this message" });
   await expect(note).toBeVisible();
   expect(await lines(note)).toBe(1);

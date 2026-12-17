@@ -504,7 +504,7 @@ const SECTIONS = {
       `The dev server is running at http://localhost:${existsSync(join(dir, "devserver-port")) ? readFileSync(join(dir, "devserver-port"), "utf8").trim() : "5173"}/ for you to try.`,
     ),
   ],
-  // The opening of a made-up Grill, for the docs' Reading view picture (ticket 298): the Grill
+  // The opening of a made-up Grill, for the docs' Chat view picture (ticket 298): the Grill
   // Prompt sent, a file read, and the first question with a recommendation, which then waits
   // for the Owner.
   grill: () => [

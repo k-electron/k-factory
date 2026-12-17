@@ -208,11 +208,11 @@ test("opening a tool call's fold fades its content in", async ({ page }) => {
   await h.send(sessionId, "/transcript tools");
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript");
   const reading = page.getByRole("radiogroup", { name: "View" }).getByRole("radio", {
-    name: "Reading",
+    name: "Chat",
   });
   await reading.click();
   const bash = page
-    .getByRole("region", { name: "Reading view" })
+    .getByRole("region", { name: "Chat view" })
     .getByRole("button", { name: /^Bash git status/ });
   await expect(bash).toBeVisible();
   await page.waitForTimeout(800);

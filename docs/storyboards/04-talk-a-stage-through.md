@@ -1,7 +1,7 @@
 # 4. Talk a Stage through: a back and forth of many turns, Grill the example
 
 **Status:** as designed (gaps open). As built was walked on a 390 px phone (390 × 844) in light
-and dark on 13 Dec 2026: a running Session's Reading view with a reply typed in its Compose field,
+and dark on 13 Dec 2026: a running Session's Chat view with a reply typed in its Compose field,
 and the Grill Session of Storyboard 3, whose question Claude Code asked as a dialog.
 
 ## The Intent
@@ -14,7 +14,7 @@ and the Grill Session of Storyboard 3, whose question Claude Code asked as a dia
 | Frequency         | Daily, a session of ten to forty turns, often on a phone in a stretch of minutes, sometimes at a desk                                                                                                                                |
 | Context           | Mid-Session; reading long turns, then typing or dictating a reply one-handed, the keyboard up for much of it                                                                                                                         |
 | Cost of a mistake | Medium: a message sent half-written, or into a dialog by accident, sends the agent the wrong way for a turn; the next message corrects it. A draft lost to a reload or a dropped connection costs the Owner's thinking (principle 8) |
-| Lands on          | The Session page's Reading view (`/s/:id?view=reading`), arriving from Storyboard 2 or 3, or from a Move that opened the Session (Storyboard 6)                                                                                      |
+| Lands on          | The Session page's Chat view (`/s/:id?view=reading`), arriving from Storyboard 2 or 3, or from a Move that opened the Session (Storyboard 6)                                                                                      |
 
 ## The steps
 
@@ -28,7 +28,7 @@ and the Grill Session of Storyboard 3, whose question Claude Code asked as a dia
 | Actions beside it   | Fold and unfold a turn's tools (Collapsible, §2.3); Go to latest, away from the end; the view switch; context fill                                                                                                                                                                                                                                                   | Same, the view switch at the foot (#262); More (Storyboard 2)                                                                                                                                                                                                                                   |
 | Way back            | Up (its arrow still labelled Back, #262), to the Idea's sheet over its board (#400)                                                                                                                                                                                                                                                                                  | Up, to the Idea's sheet; Back, where the Owner came from (#262)                                                                                                                                                                                                                                 |
 | Decoration          | Each item rises 8 px as it fades in; the Owner's bubbles tinted from Decor blue (ADR 0045); the Live light while Claude Code works (#354)                                                                                                                                                                                                                            | Same                                                                                                                                                                                                                                                                                            |
-| Elevation and shade | None in the Reading view; the foot band on `shade-band`                                                                                                                                                                                                                                                                                                              | Same                                                                                                                                                                                                                                                                                            |
+| Elevation and shade | None in the Chat view; the foot band on `shade-band`                                                                                                                                                                                                                                                                                                              | Same                                                                                                                                                                                                                                                                                            |
 
 ### Step 2: write the reply
 
@@ -37,7 +37,7 @@ and the Grill Session of Storyboard 3, whose question Claude Code asked as a dia
 | Place and address   | The same page, the keyboard up                                                                                     | Same                                                                                                                                                                                                                                                                                                                               |
 | First screen        | The conversation's end, the Compose field over the keyboard (it grows to five lines, then scrolls), Send beside it | The conversation's end kept in view above the field (§3.8: the view follows while at the end); the Compose field and Send ride on the keyboard; the view switch's row steps aside while the keyboard is up, its space kept by the keyboard's own, so the field sits right on it. The draft is the Device's until it is sent (§3.9) |
 | Primary action      | Send, a default Button beside the field, 44 px                                                                     | Same                                                                                                                                                                                                                                                                                                                               |
-| Actions beside it   | Enter: a new line (Send sends). Dictation, autocorrect and paste: the phone's own, in a web field                  | Same (guide: entering text → the Compose field, §2.4). Switching to the Terminal view carries the draft into Claude Code's input, not sent, as built                                                                                                                                                                               |
+| Actions beside it   | Enter: a new line (Send sends). Dictation, autocorrect and paste: the phone's own, in a web field                  | Same (guide: entering text → the Compose field, §2.4). Switching to the TUI view carries the draft into Claude Code's input, not sent, as built                                                                                                                                                                               |
 | Way back            | Tap outside the field: the keyboard goes; the draft stays                                                          | Same                                                                                                                                                                                                                                                                                                                               |
 | Decoration          | None                                                                                                               | None                                                                                                                                                                                                                                                                                                                               |
 | Elevation and shade | None                                                                                                               | The foot band on `shade-band`, riding on the keyboard                                                                                                                                                                                                                                                                              |
@@ -109,7 +109,7 @@ None open.
 ## The walk
 
 `e2e/storyboard-04-talk-a-stage-through.spec.ts` (#289) walks the as-built column's two turns and
-the way out into Spec's Session, at 7 taps: it lands on a Grill Session's Reading view whose turn ends on questions in plain text;
+the way out into Spec's Session, at 7 taps: it lands on a Grill Session's Chat view whose turn ends on questions in plain text;
 taps the Compose field, types a reply (typing is no tap) and Sends it (2); the stand-in then asks
 a question with options, answered by Answer in terminal, Enter on the recommended first option
 and Reading again (3, the ↓ of the as-built row not needed for the first option). It holds each
@@ -117,7 +117,7 @@ step's one default action (Send, or Answer in terminal while Waiting) and pictur
 light and dark under the test output folder, never the repo. The key row fits a 390 px phone whole (ticket 262).
 
 The way out to Move on (Up, labelled Back, to the Idea's sheet, then `Move to Spec`, landing in
-the Session's Terminal view with Spec's Prompt: 2 taps) is walked whole. Up lands on the sheet,
+the Session's TUI view with Spec's Prompt: 2 taps) is walked whole. Up lands on the sheet,
 whose first Route is its one default: the board crosses over with the sheet's header, the
 Session's title landing on it, and the sheet's sections draw once it has, so no frame blocks
 100 ms (#422, #600). The Route then lands in Spec's Session, the sheet holding still as the Move

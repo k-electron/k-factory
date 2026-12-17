@@ -16,6 +16,6 @@ The Owner asked: every session should always start with focus mode turned on (#1
 ## Consequences
 
 - Claude Code draws on the terminal's alternate screen and asks for the mouse. tmux then hands the wheel to Claude Code (`send-keys -M`, by the wheel binding in `src/server/tmux.ts`) instead of scrolling its own history, so a drag on the phone scrolls Claude Code's view, by Claude Code's own step.
-- The conversation never reaches tmux's history. When Claude Code exits it leaves the alternate screen, so an Exited Session's pane holds only what was printed after it. The Reading view (ADR 0025) reads the whole conversation from the Transcript instead.
+- The conversation never reaches tmux's history. When Claude Code exits it leaves the alternate screen, so an Exited Session's pane holds only what was printed after it. The Chat view (ADR 0025) reads the whole conversation from the Transcript instead.
 - tmux before 3.7 has no synchronized output, so the fullscreen renderer may flicker more inside tmux than in a terminal of its own.
 - The stand-in for Claude Code in tests never draws fullscreen, so only the Host can show how scrolling and an Exited pane look. A failed `--resume` message may also be lost with the alternate screen.

@@ -9,7 +9,7 @@ import {
   screensAway,
 } from "../web/src/follow.ts";
 
-/** A phone's Reading view: 800 px of a 5000 px conversation in view. */
+/** A phone's Chat view: 800 px of a 5000 px conversation in view. */
 const VIEWPORT = 800;
 const HEIGHT = 5000;
 const END = HEIGHT - VIEWPORT;

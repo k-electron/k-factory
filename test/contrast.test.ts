@@ -294,7 +294,7 @@ describe("the Idea sheet's header over its Flow's wash", () => {
   }
 });
 
-describe("the Owner's message in the Reading view (ticket 237)", () => {
+describe("the Owner's message in the Chat view (ticket 237)", () => {
   const colour = (scheme: Map<string, string>, name: string) => {
     const raw = ruleProperties(".owner-message").get(name);
     if (raw === undefined) throw new Error(`.owner-message sets no ${name}`);
@@ -347,11 +347,11 @@ describe("the Owner's message in the Reading view (ticket 237)", () => {
 });
 
 /**
- * Links in Claude's replies in the Reading view (ticket 141) are words, so they read at 4.5:1
+ * Links in Claude's replies in the Chat view (ticket 141) are words, so they read at 4.5:1
  * on every surface text sits on. The Accent's fill (`primary`, Primer's bgColor-accent-emphasis)
  * doesn't in dark, so a link takes Primer's own link colour, fgColor-accent: `link`.
  */
-describe("a link in the Reading view", () => {
+describe("a link in the Chat view", () => {
   it("is Primer's fgColor-accent, light and dark", () => {
     expect(LIGHT.get("--link")).toBe("#0969da");
     expect(DARK.get("--link")).toBe("#4493f8");
