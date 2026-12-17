@@ -1,7 +1,7 @@
 /**
- * PROBE for issue 739, removed before merge: what WebKit under Playwright 1.66 does on the Design
- * page, where its specs time out "waiting for element to be stable". It runs on WebKit only and
- * fails on purpose, carrying what it saw in its message, since CI shows a failure's text.
+ * PROBE for issue 739, removed before merge: what holds WebKit's main thread under Playwright
+ * 1.66 when the Design page draws its parts after opening without an address. It fails on purpose
+ * on WebKit, carrying what it saw in its message, since CI shows a failure's text.
  */
 import { resolve } from "node:path";
 import { type Page, test } from "@playwright/test";
@@ -10,6 +10,8 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 let h: Harness;
 
 test.beforeEach(async ({ context, browserName }) => {
+  // Chromium's counts, taken on the build box with 1.65: no gap over 200 ms, parts drawn at
+  // about 310 ms, 607 getComputedStyle, 118 getBoundingClientRect, 5 rAF, 17 port messages.
   test.skip(browserName !== "webkit", "a probe of WebKit only");
   h = await startHarness({ webDir: resolve("dist/web") });
   await context.setExtraHTTPHeaders({ "Tailscale-User-Login": LOGIN });
@@ -19,87 +21,77 @@ test.afterEach(async () => {
   await h?.close();
 });
 
-/** What the page shows about its frames, with a guard should the page not answer at all. */
-async function look(page: Page): Promise<unknown> {
-  const seen = page.evaluate(
-    () =>
-      new Promise((done) => {
-        let frames = 0;
-        const tick = () => {
-          frames++;
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        const main = document.querySelector("main");
-        const tops: number[] = [];
-        const sample = setInterval(() => tops.push(main?.scrollTop ?? -1), 100);
-        setTimeout(() => {
-          clearInterval(sample);
-          const describe = (el: Element | null | undefined) =>
-            el
-              ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${
-                  el.getAttribute("data-slot") ? `[${el.getAttribute("data-slot")}]` : ""
-                }.${String(el.className).slice(0, 60)}`
-              : "none";
-          const animations = document.getAnimations().map((a) => ({
-            kind: a.constructor.name,
-            name:
-              (a as CSSAnimation).animationName ??
-              (a as CSSTransition).transitionProperty,
-            state: a.playState,
-            iterations: a.effect?.getTiming().iterations,
-            target: describe((a.effect as KeyframeEffect | null)?.target),
-            pseudo: (a.effect as KeyframeEffect | null)?.pseudoElement ?? null,
-          }));
-          done({
-            framesIn1s: frames,
-            visibility: document.visibilityState,
-            focus: document.hasFocus(),
-            rootAttrs: [...document.documentElement.attributes].map(
-              (x) => `${x.name}=${x.value}`,
-            ),
-            activeViewTransition: Boolean(
-              (document as unknown as { activeViewTransition?: unknown })
-                .activeViewTransition,
-            ),
-            parts: document.querySelectorAll('[data-glide^="part:"]').length,
-            scrollTops: tops,
-            animationCount: animations.length,
-            animations: animations.slice(0, 25),
-          });
-        }, 1000);
-      }),
-  );
-  const hung = new Promise((done) =>
-    setTimeout(() => done("evaluate did not answer in 8 s"), 8000),
-  );
+/** Counts the calls that can hold the main thread, and a heartbeat that shows how long it was held. */
+function watch() {
+  const w = window as unknown as Record<string, unknown>;
+  const counts: Record<string, number> = {};
+  const count = (name: string) => {
+    counts[name] = (counts[name] ?? 0) + 1;
+  };
+  const wrap = (owner: object, key: string, name: string) => {
+    const was = (owner as Record<string, unknown>)[key];
+    if (typeof was !== "function") return;
+    (owner as Record<string, unknown>)[key] = function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      count(name);
+      return (was as (...a: unknown[]) => unknown).apply(this, args);
+    };
+  };
+  wrap(window, "requestAnimationFrame", "raf");
+  wrap(window, "setTimeout", "setTimeout");
+  wrap(window, "getComputedStyle", "getComputedStyle");
+  wrap(Element.prototype, "getBoundingClientRect", "getBoundingClientRect");
+  wrap(Element.prototype, "getClientRects", "getClientRects");
+  wrap(Element.prototype, "animate", "animate");
+  wrap(Element.prototype, "getAnimations", "el.getAnimations");
+  wrap(Document.prototype, "getAnimations", "doc.getAnimations");
+  wrap(MessagePort.prototype, "postMessage", "port.postMessage");
+  wrap(Element.prototype, "scrollIntoView", "scrollIntoView");
+  wrap(Element.prototype, "scrollTo", "el.scrollTo");
+  const start = performance.now();
+  const gaps: { at: number; gap: number }[] = [];
+  let last = start;
+  const beat = () => {
+    const now = performance.now();
+    if (now - last > 200)
+      gaps.push({ at: Math.round(last - start), gap: Math.round(now - last) });
+    last = now;
+  };
+  window.setInterval(beat, 50);
+  let partsAt: number | undefined;
+  new MutationObserver(() => {
+    if (partsAt === undefined && document.querySelector('[data-glide^="part:"]'))
+      partsAt = Math.round(performance.now() - start);
+  }).observe(document, { childList: true, subtree: true });
+  w.__probe = () => ({
+    counts,
+    gaps,
+    partsAt,
+    now: Math.round(performance.now() - start),
+  });
+}
+
+async function report(page: Page): Promise<unknown> {
+  const seen = page.evaluate("window.__probe()");
+  const hung = new Promise((done) => setTimeout(() => done("no answer in 20 s"), 20_000));
   return Promise.race([seen, hung]);
 }
 
-test("probe 739: frames and motion on the Design page", async ({ page }) => {
-  test.setTimeout(120_000);
-  const report: Record<string, unknown> = {};
-  const logged: string[] = [];
-  page.on("console", (m) => logged.push(`${m.type()}: ${m.text().slice(0, 200)}`));
-  page.on("pageerror", (e) => logged.push(`pageerror: ${String(e).slice(0, 200)}`));
-  for (const path of ["/settings", "/settings/design", "/settings/design#sections"]) {
-    await page.goto(`${h.base}${path}`);
-    await page.waitForTimeout(1500);
-    report[path] = await look(page);
-    const h1 = page.getByRole("heading", { level: 1 });
-    const boxes: unknown[] = [];
-    for (let i = 0; i < 3; i++) {
-      boxes.push(
-        await Promise.race([
-          h1
-            .boundingBox({ timeout: 3000 })
-            .catch((e) => `boundingBox: ${String(e).slice(0, 80)}`),
-          new Promise((done) => setTimeout(() => done("boundingBox hung"), 4000)),
-        ]),
-      );
-    }
-    report[`${path} h1 boxes`] = boxes;
-  }
-  report.console = logged.slice(0, 30);
-  throw new Error(`PROBE 739 ${JSON.stringify(report)}`);
-});
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`probe 739: what holds the Design page, motion ${motion}`, async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.addInitScript(watch);
+    await page.goto(`${h.base}/settings/design`);
+    await page.waitForTimeout(12_000);
+    const seen = await report(page);
+    const message = `PROBE 739 ${browserName} ${motion} ${JSON.stringify(seen)}`;
+    if (browserName === "webkit") throw new Error(message);
+    console.log(message);
+  });
+}
