@@ -20,8 +20,8 @@
 - A probe that timed everything in one call hung past its timeout and reported nothing; each
   later probe gave every step its own call and cap.
 
-**Findings that affect real use:** the Design page drew slowly in WebKit on the Owner's
-iPhone too, since Safari is WebKit; it lays out at once now.
+**Findings that affect real use:** a newer Safari on the Owner's iPhone may have drawn the
+Design page as slowly, since it is WebKit too (not checked on a phone); it lays out at once now.
 
 **Did the UX drift?** No: the page looks the same.
 
