@@ -179,6 +179,13 @@ export async function startHarness(
     heartbeatMs?: number;
     /** A stand-in for launchd's update, as on an Installed Host (ticket 390); none by default. */
     updates?: boolean;
+    /**
+     * Whether a Session that stops by itself carries on by itself (ADR 0068). Off by default,
+     * so a test can stop a Session and look at it.
+     */
+    carryOnAfterStop?: boolean;
+    /** How long each try to carry one on waits after its stop is seen; short by default. */
+    carryOnTriesMs?: number[];
   } = {},
 ): Promise<Harness> {
   // Its real path: on macOS the temp folder is under /var, a link to /private/var, and the
@@ -211,6 +218,7 @@ export async function startHarness(
       },
       {
         sessionPollMs: options.sessionPollMs ?? 200,
+        carryOnTriesMs: options.carryOnTriesMs ?? [300, 600, 900],
         heartbeatMs: options.heartbeatMs,
         updater: options.updates ? updater : undefined,
         tmux,
@@ -293,6 +301,9 @@ export async function startHarness(
     return { status: response.status, body: (text ? JSON.parse(text) : null) as never };
   };
 
+  if (!options.carryOnAfterStop) {
+    await api("PUT", "/api/settings", { carryOnAfterStop: false });
+  }
   return {
     get base() {
       return base;

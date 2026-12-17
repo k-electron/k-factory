@@ -67,6 +67,14 @@ const UNDO_MIGRATION: Record<number, string> = {
   29: `ALTER TABLE owed_prompts DROP COLUMN sent_at_compactions;
       ALTER TABLE owed_prompts DROP COLUMN compact;`,
   30: "ALTER TABLE sessions DROP COLUMN ticket;",
+  31: `ALTER TABLE host_settings DROP COLUMN carry_on_after_stop;
+      ALTER TABLE sessions DROP COLUMN gave_up_carrying_on_at;
+      ALTER TABLE sessions DROP COLUMN carried_on_by_itself_at;
+      ALTER TABLE sessions DROP COLUMN carry_on_try;
+      ALTER TABLE sessions DROP COLUMN carried_on_from;
+      ALTER TABLE sessions DROP COLUMN stop_seen_at;
+      ALTER TABLE sessions DROP COLUMN seen_turn;
+      ALTER TABLE sessions DROP COLUMN seen_running;`,
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */

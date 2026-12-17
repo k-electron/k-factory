@@ -20,7 +20,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import type { Flow } from "../../../src/shared/api.ts";
+import type { Flow, HostSettings } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api, type Stage } from "../api";
 import { useFirstDraw } from "../decoration";
@@ -154,6 +154,10 @@ export function SettingsPage({
                 step={3 + keys}
                 plan={state.plan}
                 carryOn={state.settings.carryOnAfterLimit}
+              />
+              <SessionsSection
+                step={4 + keys}
+                carryOn={state.settings.carryOnAfterStop}
               />
             </SettingsPanel>
           </Tabs>
@@ -346,10 +350,55 @@ function PlanUsageSection({
 
 /**
  * Whether a Session the plan's limit stopped carries on by itself once the limit resets (ticket
- * 656, ADR 0062). An on or off setting that applies at once: it shows the Owner's choice while
- * the Host saves it.
+ * 656, ADR 0062).
  */
 function CarryOnAfterLimitSwitch({ on }: { on: boolean }) {
+  return (
+    <HostSettingSwitch
+      setting="carryOnAfterLimit"
+      id="carry-on-after-limit"
+      className="mt-4"
+      on={on}
+      label="Carry on after the plan's limit"
+      description={`Once the limit resets, a Session it stopped is sent "The plan's limit has reset. Carry on where you stopped." Off, it waits for you.`}
+    />
+  );
+}
+
+/** What k-factory does with a Session that stops by itself (ADR 0068). */
+function SessionsSection({ step, carryOn }: { step: number; carryOn: boolean }) {
+  return (
+    <SettingsSection id="sessions" step={step} title="Sessions">
+      <HostSettingSwitch
+        setting="carryOnAfterStop"
+        id="carry-on-after-stop"
+        on={carryOn}
+        label="Carry on after a Session stops"
+        description="When Claude Code crashes or the Host starts again, a Session that was running carries on in its conversation. One that was at work is sent the Carry on Prompt. Off, it waits for you."
+      />
+    </SettingsSection>
+  );
+}
+
+/**
+ * One of the Host's own settings, on or off, that applies at once: it shows the Owner's choice
+ * while the Host saves it.
+ */
+function HostSettingSwitch({
+  setting,
+  id,
+  on,
+  label,
+  description,
+  className,
+}: {
+  setting: keyof HostSettings;
+  id: string;
+  on: boolean;
+  label: string;
+  description: string;
+  className?: string;
+}) {
   const saving = useAction();
   const [asked, setAsked] = useState<boolean>();
   useEffect(() => {
@@ -357,28 +406,23 @@ function CarryOnAfterLimitSwitch({ on }: { on: boolean }) {
   }, [asked, on]);
   const change = async (checked: boolean) => {
     setAsked(checked);
-    if (!(await saving.run(() => api.setSettings({ carryOnAfterLimit: checked })))) {
+    if (!(await saving.run(() => api.setSettings({ [setting]: checked })))) {
       setAsked(undefined);
     }
   };
   return (
-    <Field orientation="horizontal" className="mt-4">
+    <Field orientation="horizontal" className={className}>
       <Callout error={saving.error}>
         <Switch
-          id="carry-on-after-limit"
+          id={id}
           className="pointer-coarse:my-2.5"
           checked={asked ?? on}
           onCheckedChange={(checked) => void change(checked)}
         />
       </Callout>
       <FieldContent>
-        <FieldLabel htmlFor="carry-on-after-limit">
-          Carry on after the plan's limit
-        </FieldLabel>
-        <FieldDescription>
-          Once the limit resets, a Session it stopped is sent "The plan's limit has reset.
-          Carry on where you stopped." Off, it waits for you.
-        </FieldDescription>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldDescription>{description}</FieldDescription>
       </FieldContent>
     </Field>
   );

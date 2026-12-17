@@ -116,7 +116,7 @@ Route. Made from seeded placeholder data and a stand-in for Claude Code.
   [steer](docs/guide/steer.md).
 - **Sessions**: Claude Code in tmux, in the Idea's own **worktree** and branch, so Ideas in one
   Workspace run side by side. A Session the plan's limit stopped **carries on** once the limit
-  resets, and one **Ticket** can be built in a fresh Session of its own.
+  resets, one that crashed or a Host restart stopped carries on by itself in its conversation, and one **Ticket** can be built in a fresh Session of its own.
 - **Two views of a Session**: the **Terminal view**, with the keys a phone lacks, and the
   **Reading view**, which shows the conversation to read and answer and says when Claude Code
   is waiting for you. See [answer](docs/guide/answer.md).
