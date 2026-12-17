@@ -1,6 +1,6 @@
 #!/bin/sh
-# A stand-in for Claude Code on the Host job's Linux runner (tickets 527 and 676,
-# scripts/ci-host.sh). A Session runs the tests' stand-in, test/fixtures/fake-claude.mjs, whose
+# A stand-in for Claude Code on the Host and Linux install jobs' runners (tickets 527, 676 and
+# 811: scripts/ci-host.sh, scripts/ci-linux-install.sh). A Session runs the tests' stand-in, test/fixtures/fake-claude.mjs, whose
 # `/bash` runs a command as Claude Code's Bash tool does. It runs under this checkout's own Node,
 # whatever the Session's PATH holds, and keeps its log in the temp folder.
 case "$1" in

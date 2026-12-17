@@ -24,7 +24,7 @@
   --popover-foreground: var(--foreground);
   --primary: #0969da; /* bgColor-accent-emphasis */
   --primary-foreground: #ffffff; /* fgColor-onEmphasis */
-  /* A link in words Claude wrote (the Reading view): Primer's link colour, which reads at 4.5:1
+  /* A link in words Claude wrote (the Chat view): Primer's link colour, which reads at 4.5:1
      on every text surface where the Accent's fill doesn't in dark (test/contrast.test.ts). */
   --link: #0969da; /* fgColor-accent */
   --secondary: #f6f8fa; /* control-bgColor-rest */
@@ -249,7 +249,7 @@
   }
   /* tw-animate's enter and exit become a fade: no slide, zoom or spin. */
   /* The registry writes them per state, as data-[state=open]:animate-in; a parent can write
-     them for its children, as *:animate-in (the Reading view's items, ticket 234), whatever
+     them for its children, as *:animate-in (the Chat view's items, ticket 234), whatever
      state a child is in: a fold's closed state is no exit, and its items keep one fade as it
      opens and closes, rather than sliding in again (ticket 236). */
   [class*="animate-in"]:not([data-state="closed"]),
@@ -1041,7 +1041,7 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
- * Markdown in the Reading view (ticket 141): Claude's replies and the Owner's messages, in
+ * Markdown in the Chat view (ticket 141): Claude's replies and the Owner's messages, in
  * Primer's type scale, with code in the terminal's font. The one place k-factory styles HTML
  * it didn't build: sanitised Markdown can't hold components (ADR 0025).
  */
@@ -1113,7 +1113,7 @@ html[data-page-fade]::view-transition-new(root) {
   }
 
   /*
-   * The Owner's message in the Reading view (ticket 237): a bubble tinted with a soft gradient
+   * The Owner's message in the Chat view (ticket 237): a bubble tinted with a soft gradient
    * of Decor blue mixed into the page, about 8% at one corner and 14% at the other, never past
    * the wash alpha, under a hairline of Decor blue, under the Owner's allowance of decorative
    * colour (ADR 0045); a tint is a surface's decoration, so it comes from Decor (ADR 0046).

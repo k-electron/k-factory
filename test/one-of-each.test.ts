@@ -19,7 +19,7 @@ const ownSources = () =>
 const naming = (icon: string) => matching(new RegExp(`\\b${icon}\\b`), ownSources());
 
 describe("one icon for each thing", () => {
-  // A disclosure is `ChevronRight`, turning down as it opens (the Reading view's tool rows and
+  // A disclosure is `ChevronRight`, turning down as it opens (the Chat view's tool rows and
   // Progress); a Select's own chevron lives in components/ui/.
   it("no disclosure turns a ChevronDown", () => {
     expect(naming("ChevronDown")).toEqual([]);
@@ -31,8 +31,8 @@ describe("one icon for each thing", () => {
     expect(naming("Settings2")).toEqual([]);
   });
 
-  // `TerminalSquare` is lucide's old name for `SquareTerminal`, the Terminal view's one icon.
-  it("the Terminal view is SquareTerminal everywhere", () => {
+  // `TerminalSquare` is lucide's old name for `SquareTerminal`, the TUI view's one icon.
+  it("the TUI view is SquareTerminal everywhere", () => {
     expect(naming("TerminalSquare")).toEqual([]);
   });
 });

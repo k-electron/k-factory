@@ -39,13 +39,13 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   );
   await expect(page.getByText("Nothing needs you.")).toHaveCount(0);
 
-  // On a phone it opens at the question, in the Reading view (ticket 178).
+  // On a phone it opens at the question, in the Chat view (ticket 178).
   await answer.click();
-  await expect(page).toHaveURL(new RegExp(`/s/${session}\\?view=reading`));
+  await expect(page).toHaveURL(new RegExp(`/s/${session}\\?view=chat`));
   await expect(
     page.getByRole("heading", { name: "Share sheet", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
 });
 
 test("with nothing waiting, Home says nothing needs you", async ({ page }) => {

@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  BookOpen,
   ChartNoAxesColumn,
   Check,
   CircleCheck,
@@ -25,6 +24,7 @@ import {
   ListTree,
   Lock,
   type LucideIcon,
+  MessagesSquare,
   Play,
   Plus,
   RotateCcw,
@@ -277,7 +277,7 @@ const TYPE = [
   },
   {
     name: "Code",
-    use: "Paths, Prompts, the Terminal view",
+    use: "Paths, Prompts, the TUI view",
     className: "font-mono text-xs",
   },
 ];
@@ -618,7 +618,7 @@ const ICON_OF: Record<IconName, ReactNode> = {
   GitPullRequestClosed: icon(GitPullRequestClosed),
   ExternalLink: icon(ExternalLink),
   SquareTerminal: icon(SquareTerminal),
-  BookOpen: icon(BookOpen),
+  MessagesSquare: icon(MessagesSquare),
   Play: icon(Play),
   Square: icon(Square),
   Settings: icon(Settings),

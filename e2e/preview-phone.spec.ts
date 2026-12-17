@@ -7,7 +7,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 654 (ADR 0064): the dev server a Session started opens on the phone. The Reading
+ * Ticket 654 (ADR 0064): the dev server a Session started opens on the phone. The Chat
  * view's link to the Host's loopback goes through k-factory to the Preview; `tailscale serve`'s
  * part, HTTPS on the tailnet name, is stood in for by a route to the Preview's listener.
  */
@@ -52,7 +52,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-test("a dev server's address in the Reading view opens the running app through the Preview", async ({
+test("a dev server's address in the Chat view opens the running app through the Preview", async ({
   page,
 }) => {
   const port = (app.address() as AddressInfo).port;
@@ -61,11 +61,11 @@ test("a dev server's address in the Reading view opens the running app through t
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
 
   const link = page
-    .getByRole("region", { name: "Reading view" })
+    .getByRole("region", { name: "Chat view" })
     .getByRole("link", { name: `http://localhost:${port}/` });
   await expect(link).toHaveAttribute("href", `/preview/${port}/`);
   await expect(link).toHaveAttribute("target", "_blank");

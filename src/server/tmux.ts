@@ -53,7 +53,7 @@ export const SOURCE_OPTION = "@kf-source";
 export const TRANSCRIPT_OPTION = "@kf-transcript";
 /**
  * The pane option that counts the turns Claude Code's hooks have nudged about (ticket 143):
- * `UserPromptSubmit` and `Stop` each add one, so the Reading view hears of a turn even when
+ * `UserPromptSubmit` and `Stop` each add one, so the Chat view hears of a turn even when
  * the transcript file's change went unseen.
  */
 export const NUDGES_OPTION = "@kf-nudges";
@@ -533,7 +533,7 @@ export class TmuxDriver {
    * program asked for bracketed paste. `-r` keeps line breaks as line feeds, which Claude Code
    * takes as new lines in its input, where carriage returns would press Enter. Nothing presses
    * Enter after it (ADR-0006). A Prompt k-factory types is marked as waiting (ticket 668); the
-   * Owner's own draft, carried to the Terminal view, is not.
+   * Owner's own draft, carried to the TUI view, is not.
    */
   async typePrompt(id: string, text: string, { draft = false } = {}): Promise<void> {
     if (draft) return this.paste(id, text);

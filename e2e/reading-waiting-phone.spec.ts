@@ -5,8 +5,8 @@ import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 145: while the Session is Waiting, the Reading view says Claude Code is asking
- * something in the terminal and offers "Answer in terminal". It never switches by itself.
+ * Ticket 145: while the Session is Waiting, the Chat view says Claude Code is asking
+ * something in the terminal and offers "Answer in TUI". It never switches by itself.
  */
 let h: Harness;
 
@@ -20,13 +20,13 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const notice = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Claude Code is asking something" });
 const answer = (page: Page) =>
-  notice(page).getByRole("button", { name: "Answer in terminal" });
+  notice(page).getByRole("button", { name: "Answer in TUI" });
 const message = (page: Page) =>
   page
     .getByRole("form", { name: "Compose field" })
@@ -36,15 +36,15 @@ const send = (page: Page) =>
 const answerFirst = (page: Page) =>
   page
     .getByRole("form", { name: "Compose field" })
-    .getByText("Answer Claude Code in the terminal first.");
+    .getByText("Answer Claude Code in the TUI first.");
 const terminal = (page: Page) => page.locator(".xterm-rows");
 
-/** Opens a Grill Session with one turn in its conversation, then its Reading view. */
+/** Opens a Grill Session with one turn in its conversation, then its Chat view. */
 async function openReading(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await expect(terminal(page)).toContainText("got: first");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page).getByText("Made-up reply to: first")).toBeVisible();
   return sessionId;
 }
@@ -75,17 +75,17 @@ test("the notice shows while the Session is Waiting, over the conversation, and 
   );
   // It never switches by itself.
   await pause(500);
-  await expect(view(page, "Reading")).toBeChecked();
+  await expect(view(page, "Chat")).toBeChecked();
   await expect(reading(page)).toBeVisible();
 
   // Claude Code carries on: Waiting ends, and so does the notice.
   await h.send(sessionId, "next");
   await expect.poll(attentionOf(sessionId)).toBeNull();
   await expect(notice(page)).toHaveCount(0);
-  await expect(view(page, "Reading")).toBeChecked();
+  await expect(view(page, "Chat")).toBeChecked();
 });
 
-test("Answer in terminal shows the question in the Terminal view, and a key there answers it", async ({
+test("Answer in TUI shows the question in the TUI view, and a key there answers it", async ({
   page,
 }) => {
   const sessionId = await openReading(page);
@@ -93,13 +93,13 @@ test("Answer in terminal shows the question in the Terminal view, and a key ther
   await expect(notice(page)).toBeVisible();
 
   await answer(page).click();
-  await expect(view(page, "Terminal")).toBeChecked();
+  await expect(view(page, "TUI")).toBeChecked();
   await expect(reading(page)).toHaveCount(0);
   await expect(terminal(page)).toContainText("Do you want to proceed?");
 
   await page.locator(".xterm-helper-textarea").press("n");
   await expect.poll(attentionOf(sessionId)).toBeNull();
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page)).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
 });
@@ -114,17 +114,17 @@ test("a draft stays in the Compose field when the Owner goes to answer, so it ca
   const pastes = h.launches()[0]?.pastes.length;
 
   await answer(page).click();
-  await expect(view(page, "Terminal")).toBeChecked();
+  await expect(view(page, "TUI")).toBeChecked();
   await pause(500);
   expect(h.launches()[0]?.pastes.length).toBe(pastes);
 
   // The toggle does the same while Waiting.
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("half a thought");
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
   await pause(500);
   expect(h.launches()[0]?.pastes.length).toBe(pastes);
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("half a thought");
 });
 
@@ -140,7 +140,7 @@ test("Send is off while Waiting, so a message can't answer the dialog, and comes
   await expect(notice(page)).toBeVisible();
   await expect(send(page)).toBeDisabled();
   await expect(answerFirst(page)).toBeVisible();
-  // Answer in terminal is the one default Button while Waiting (design language 3.4).
+  // Answer in TUI is the one default Button while Waiting (design language 3.4).
   await expect(answer(page)).toHaveAttribute("data-variant", "default");
   await expect(send(page)).not.toHaveAttribute("data-variant", "default");
   // The draft stays, and can still be changed.
@@ -193,4 +193,27 @@ test("under reduced motion the notice only fades, in and out", async ({ page }) 
     expect(properties).toEqual(["opacity"]);
     expect(durationMs).toBeGreaterThan(0);
   }
+});
+
+test("the floating view switch moves below the Waiting notice, never over it, and back up when it goes (ticket 814)", async ({
+  page,
+}) => {
+  const sessionId = await openReading(page);
+  const pill = page.getByRole("radiogroup", { name: "View" });
+  const alone = await pill.boundingBox();
+  if (!alone) throw new Error("no switch");
+
+  await h.send(sessionId, "/ask");
+  await expect(notice(page)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = await pill.boundingBox();
+      const over = await notice(page).boundingBox();
+      return box && over ? box.y - (over.y + over.height) : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+
+  await h.send(sessionId, "next");
+  await expect(notice(page)).toHaveCount(0);
+  await expect.poll(async () => (await pill.boundingBox())?.y).toBe(alone.y);
 });

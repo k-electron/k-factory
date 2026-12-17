@@ -40,7 +40,7 @@ went away, after a restart for one.
    Session's end, then a lost conversation, then Waiting's. The next shows once you deal with
    the one before. A notice lies over the top of the Session as it arrives, so nothing on the
    page moves and the terminal keeps its size.
-2. Tap **Carry on**, the page's one highlighted button: **Send** under the Reading view steps
+2. Tap **Carry on**, the page's one highlighted button: **Send** under the Chat view steps
    back while Claude Code isn't running, since there is nothing to send to. A new Session opens at the same Stage, with the same Launch options, in
    the conversation it was in, with `Carry on where you stopped. Check the working tree first.`
    typed in and not sent.
@@ -86,7 +86,7 @@ tap **Recover** at its foot
   With nothing uncommitted, one line under the conversations says `Nothing unsaved in the
   folder`.
 - **Conversations** lists every conversation the Idea has had, newest first, each with its
-  Stage, its state and how its last reply began. Open one to read it in the Reading view, then
+  Stage, its state and how its last reply began. Open one to read it in the Chat view, then
   tap **Carry on** at its foot: it goes on in a new Session at the Idea's Stage. While a Session
   still runs in that conversation, the foot says so and offers **Open Session** instead.
 

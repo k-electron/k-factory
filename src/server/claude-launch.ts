@@ -83,7 +83,7 @@ function sedJsonString(key: string): string {
 /**
  * This `SessionStart` hook records the conversation running in its pane and the transcript
  * file Claude Code keeps it in, as k-bench does: on launch, resume, `/clear`, `/resume` and
- * compaction alike, so the Reading view follows whatever Claude Code is on (#141). It takes
+ * compaction alike, so the Chat view follows whatever Claude Code is on (#141). It takes
  * `session_id`, `transcript_path` and `source` (startup, resume, clear or compact) from its
  * stdin and sets the pane options in one tmux call, the path empty when there is none, so a
  * path never outlives its conversation. The values go as arguments, so they can't inject a
@@ -189,7 +189,7 @@ const TURN_EVENTS: { event: string; working: boolean; ignore: string[] }[] = [
 
 /**
  * This hook nudges the server that a turn began or ended (ticket 143): it adds one to its
- * pane's count, with tmux's own arithmetic, so the Reading view refetches even when the
+ * pane's count, with tmux's own arithmetic, so the Chat view refetches even when the
  * transcript file's change went unseen, as the file can trail the screen.
  */
 const NUDGE_HOOK = silentHook(
@@ -225,7 +225,7 @@ type HookGroup = { matcher?: string; hooks: { type: "command"; command: string }
 
 /**
  * The hooks every launch passes: the ready hook, those that keep Waiting (#5) and the turn
- * (#354), those that nudge the Reading view (ticket 143), and the one that notes a stop on the
+ * (#354), those that nudge the Chat view (ticket 143), and the one that notes a stop on the
  * rate limit (ticket 166).
  */
 function hooks(): Record<string, HookGroup[]> {

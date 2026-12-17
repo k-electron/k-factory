@@ -5,7 +5,7 @@ import { isLinkAddress, linkTarget } from "./links.ts";
 /**
  * Markdown in a Transcript (ticket 141): the Owner's messages and Claude's replies, rendered to
  * sanitised HTML, as k-bench does. Raw HTML in the text stays text, images stay links (one
- * would load as the Reading view opens), and only http and https addresses become links,
+ * would load as the Chat view opens), and only http and https addresses become links,
  * opened in a new tab; a file path, or a bare name such as `plan.md`, stays text. An address on
  * the Host's own loopback opens through the Preview (`linkTarget`).
  */

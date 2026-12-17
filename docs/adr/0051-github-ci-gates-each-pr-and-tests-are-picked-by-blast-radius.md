@@ -45,9 +45,10 @@ take turns, and on Dec 12 only three PRs merged in eight hours. The Owner, that 
   - Anything else runs everything: the app, config, `scripts/`, test infrastructure, a deleted
     file, and a diff that can't be read or is empty.
 
-  Two lists stay beside the rules, since a path filter on a job would need a third-party action
+  Three lists stay beside the rules, since a path filter on a job would need a third-party action
   or a workflow the gate can't see: `CLAUDE_CODE_FILES` runs the check against the pinned
-  Claude Code (ADR 0053), and `HOST_FILES` the Host job. On GitHub the change is the merge
+  Claude Code (ADR 0053), `HOST_FILES` the Host job, and `LINUX_INSTALL_FILES` the Linux install
+  job (ticket 811). On GitHub the change is the merge
   commit against its first parent, exactly what the PR changes on today's `main`; a `plan` job
   writes what it picked and why to the run's summary, and the other jobs run or skip by it.
   Every spec runs in four browser shards; picked specs run ten to a shard, up to four, so a

@@ -115,7 +115,7 @@ check "a Session opened in the Workspace" test -n "$session"
 pane() { tmux -L k-factory capture-pane -p -J -t "=kf-$session:"; }
 # The Stage's Prompt is typed unsent into the input once Claude Code is ready, and a message
 # sent from Compose would go in under it (ticket 668). So wait for it, then clear it and type the
-# command in its place, as the Owner would in the Terminal view.
+# command in its place, as the Owner would in the TUI view.
 typed=$(api GET /api/state | json "d['stages'][0]['prompt'].split()[0]")
 prompt_typed() { pane | grep -qF -- "$typed"; }
 waited=0

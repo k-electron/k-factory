@@ -8,7 +8,7 @@ import {
 } from "../markdown";
 import { CodeBlock } from "./CodeBlock";
 
-/** Rendered, sanitised Markdown (`markdown.ts`), in the Reading view's type styles. */
+/** Rendered, sanitised Markdown (`markdown.ts`), in the Chat view's type styles. */
 function Html({ text, definitions }: { text: string; definitions: LinkDefinitions }) {
   const html = useMemo(() => renderMarkdown(text, definitions), [text, definitions]);
   return (

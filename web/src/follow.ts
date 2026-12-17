@@ -1,5 +1,5 @@
 /**
- * The arithmetic behind the Reading view following Claude Code at the end of the conversation
+ * The arithmetic behind the Chat view following Claude Code at the end of the conversation
  * (ticket 234, ADR 0045), kept free of the DOM so it can be tested on its own. `useReadersPlace`
  * moves the page; this decides from numbers, Go to latest's showing and its way there among them
  * (ticket 235).

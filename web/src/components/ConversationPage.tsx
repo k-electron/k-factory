@@ -15,13 +15,13 @@ import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
 import { TopBar } from "./TopBar";
 
-const ReadingView = lazy(() =>
-  import("./ReadingView").then(({ ReadingView }) => ({ default: ReadingView })),
+const ChatView = lazy(() =>
+  import("./ChatView").then(({ ChatView }) => ({ default: ChatView })),
 );
 
 /**
  * One of an Idea's past conversations, opened from Recover (ticket 267): its Transcript in the
- * Reading view, read only, so the Owner reads it before choosing, and Carry on at its foot, in
+ * Chat view, read only, so the Owner reads it before choosing, and Carry on at its foot, in
  * the thumb's reach, to carry on in it in a new Session at the Idea's Stage. While a Session
  * still runs in it, the foot says so and opens that Session instead, since a Carry on could only
  * fail (ticket 362). Up, like Back, returns to Recover.
@@ -65,7 +65,7 @@ export function ConversationPage({
       />
       <div className="relative min-h-0 flex-1">
         <Suspense fallback={null}>
-          <ReadingView source={source} />
+          <ChatView source={source} />
         </Suspense>
       </div>
       <footer className="border-t bg-background p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">

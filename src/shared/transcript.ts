@@ -62,7 +62,7 @@ export interface TranscriptTurn {
  * One page of a Transcript, or why there is none:
  * - `ok`: the turns, oldest first, and `before`, an opaque cursor for the page before them,
  *   null at the conversation's start. `since` is an opaque cursor that asks for these turns
- *   again with every turn written after them, which is how the Reading view follows the
+ *   again with every turn written after them, which is how the Chat view follows the
  *   conversation live (ticket 143). A conversation with no messages yet, whose file Claude
  *   Code hasn't written, has no turns.
  * - `restart`: Claude Code hasn't reported the conversation's file, as one started before

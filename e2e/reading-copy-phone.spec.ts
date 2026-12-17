@@ -4,7 +4,7 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 681: a message, a reply or a code block in the Reading view copies in one tap, says
+ * Ticket 681: a message, a reply or a code block in the Chat view copies in one tap, says
  * Copied for a moment, and moves nothing. From k-bench's issues 303, 307 and 314.
  */
 let h: Harness;
@@ -29,20 +29,20 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 /** The word a Copy Button shows: its other word is there too, faded out in the same place. */
 const shownWord = (button: Locator) =>
   button.locator("[aria-hidden] > span:not(.opacity-0)").last();
 const copied = (page: Page) =>
   page.evaluate(() => (window as unknown as { copied: string[] }).copied);
 
-/** Sends `lines` to the Session and opens its Reading view once the last is written. */
+/** Sends `lines` to the Session and opens its Chat view once the last is written. */
 async function readAfter(page: Page, sessionId: string, ...lines: string[]) {
   for (const line of lines) await h.send(sessionId, line);
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(reading(page)).toBeVisible();
 }

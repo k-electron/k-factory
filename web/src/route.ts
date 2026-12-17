@@ -2,11 +2,21 @@
 import { type MouseEvent, useSyncExternalStore } from "react";
 import { changePage, changeSheet, type Step } from "./pageTransition.ts";
 
-/** The two views of a Session (ticket 141). */
-export type SessionView = "reading" | "terminal";
+/** The two views of a Session (ticket 141), named Chat and TUI since ticket 814. */
+export type SessionView = "chat" | "tui";
 
 export const isSessionView = (value: unknown): value is SessionView =>
-  value === "reading" || value === "terminal";
+  value === "chat" || value === "tui";
+
+/**
+ * A view from an address or a stored choice. Addresses and choices from before ticket 814 named
+ * the views reading and terminal, and still open the same views (ADR 0069).
+ */
+export const sessionViewFrom = (value: unknown): SessionView | undefined => {
+  if (value === "reading") return "chat";
+  if (value === "terminal") return "tui";
+  return isSessionView(value) ? value : undefined;
+};
 
 /** Settings' two tabs (ticket 359): the Pipeline's Stages and Flows, and k-factory's own. */
 export type SettingsTab = "pipeline" | "k-factory";
@@ -63,8 +73,8 @@ export function parseRoute(address: string): Route {
     return { page: "conversation", workspaceId: id, ideaId, conversationId };
   }
   if (kind === "s" && id) {
-    const view = params.get("view");
-    return isSessionView(view)
+    const view = sessionViewFrom(params.get("view"));
+    return view
       ? { page: "terminal", sessionId: id, view }
       : { page: "terminal", sessionId: id };
   }

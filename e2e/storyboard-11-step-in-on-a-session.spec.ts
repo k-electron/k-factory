@@ -52,7 +52,7 @@ walkStoryboard({
     },
     {
       name: "Redirected",
-      shows: { role: "region", name: "Reading view" },
+      shows: { role: "region", name: "Chat view" },
       primary: { role: "button", name: "Send" },
     },
   ],
@@ -118,7 +118,7 @@ walkStoryboard({
       primary: { role: "button", name: "Carry on" },
     },
     {
-      // In the Terminal view, where the Prompt is typed: the key row's Enter sends it.
+      // In the TUI view, where the Prompt is typed: the key row's Enter sends it.
       name: "Carried on, its Prompt typed",
       shows: { role: "group", name: "Extra keys" },
       primary: null,

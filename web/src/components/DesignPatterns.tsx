@@ -48,7 +48,7 @@ export function DesignPatterns() {
       <Specimen number="3.2">
         <Example
           name="A notice over the page"
-          note="Waiting lies over the Reading view rather than pushing it down."
+          note="Waiting lies over the Chat view rather than pushing it down."
         >
           <div className="relative h-40 overflow-hidden rounded-lg border bg-muted">
             <WaitingNotice waiting onAnswer={() => {}} />
@@ -193,7 +193,7 @@ const DECORATION = [
   {
     where: "Never on",
     places:
-      "dots, icons, badges, status text, counts, a chip's border, page notices, Callouts, AlertDialogs, the Terminal view, the Reading view",
+      "dots, icons, badges, status text, counts, a chip's border, page notices, Callouts, AlertDialogs, the TUI view, the Chat view",
   },
 ];
 

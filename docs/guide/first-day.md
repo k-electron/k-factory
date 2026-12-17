@@ -75,14 +75,14 @@ among them, shows no notice: its Workspace settings say **Matt's skills: set up*
 2. **Flow** says which of Matt Pocock's flows it runs. Grill is the main one; open the picker to
    see each Flow's one line on when to pick it.
 3. Tap **Start Grill** (it names the Flow you picked). The Idea moves to the Flow's first Stage,
-   and its Session opens in the Terminal view: the real Claude Code, in tmux in the Workspace's
+   and its Session opens in the TUI view: the real Claude Code, in tmux in the Workspace's
    folder, with the Stage's Prompt typed in and not sent.
 
 ## Send the Grill's Prompt
 
 <p>
-  <img alt="A new Session's Terminal view on a phone, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-phone-light.png" width="250">
-  <img alt="A new Session's Terminal view on a desktop, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-desktop-light.png" width="500">
+  <img alt="A new Session's TUI view on a phone, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-phone-light.png" width="250">
+  <img alt="A new Session's TUI view on a desktop, with the Stage's Prompt typed into Claude Code and not yet sent; the spotlight is on the Enter key, or on the terminal on a desktop" src="../screenshots/send-prompt-desktop-light.png" width="500">
 </p>
 
 1. Read the Prompt. Edit it if you want to add something: tap the terminal to bring up the

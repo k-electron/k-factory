@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { expectCalloutAt } from "./callout.ts";
 import { hostNotice } from "./host.ts";
-import { openGrillSession, showTerminal } from "./session.ts";
+import { openGrillSession, showTui } from "./session.ts";
 import { TAP_TARGET, tapLength } from "./tap.ts";
 
 /**
@@ -146,7 +146,7 @@ test("an Exited Session's notice offers Carry on and Close Session, which closes
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
-  await showTerminal(page);
+  await showTui(page);
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.press("Control+U");
   await page.keyboard.type("/exit");

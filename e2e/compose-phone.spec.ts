@@ -6,7 +6,7 @@ import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 144: the Compose field under the Reading view sends a message into the Session's own
+ * Ticket 144: the Compose field under the Chat view sends a message into the Session's own
  * Claude Code, and a draft left in it goes to the terminal's input, unsent, on a switch. Ticket
  * 428: sending a message that wraps gives the field's height back by a glide, moving nothing.
  */
@@ -23,9 +23,9 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
 const message = (page: Page) => compose(page).getByRole("textbox", { name: "Message" });
 const send = (page: Page) => compose(page).getByRole("button", { name: "Send" });
@@ -36,13 +36,13 @@ const sentLines = () => (h.launches()[0]?.input ?? "").split("\n").slice(0, -1);
 
 /**
  * Opens a Grill Session with its input emptied (the Grill Prompt is sent away first), then its
- * Reading view.
+ * Chat view.
  */
-async function openReading(page: Page): Promise<string> {
+async function openChat(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await expect(terminal(page)).toContainText("got: first");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(reading(page)).toBeVisible();
   return sessionId;
 }
@@ -50,7 +50,7 @@ async function openReading(page: Page): Promise<string> {
 test("Send pastes the message into Claude Code and presses Enter, then the field clears", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await expect(compose(page)).toBeVisible();
   await message(page).fill("hello from the web");
   await send(page).click();
@@ -61,15 +61,15 @@ test("Send pastes the message into Claude Code and presses Enter, then the field
   // It is the Owner's message in the conversation. Switching away and back reads the latest
   // page.
   await expect(terminal(page)).toContainText("got: hello from the web");
-  await view(page, "Terminal").click();
-  await view(page, "Reading").click();
+  await view(page, "TUI").click();
+  await view(page, "Chat").click();
   await expect(
     reading(page).getByText("Made-up reply to: hello from the web"),
   ).toBeVisible();
 });
 
 test("Enter in the field starts a new line and sends nothing", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).click();
   await page.keyboard.type("one");
   await page.keyboard.press("Enter");
@@ -84,7 +84,7 @@ test("Enter in the field starts a new line and sends nothing", async ({ page }) 
 });
 
 test("a failed send keeps the message and says why at Send", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await page.route("**/api/sessions/*/messages", (route) => route.abort());
   await message(page).fill("keep me");
   await send(page).click();
@@ -93,19 +93,19 @@ test("a failed send keeps the message and says why at Send", async ({ page }) =>
   expect(sentLines()).toEqual(["first"]);
 });
 
-test("switching to the Terminal view carries the draft into Claude Code's input, unsent", async ({
+test("switching to the TUI view carries the draft into Claude Code's input, unsent", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).fill("finish this\nin the terminal");
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
 
   await expect(terminal(page)).toContainText("in the terminal");
   await pause(300);
   expect(sentLines()).toEqual(["first"]);
   expect(h.launches()[0]?.pastes.at(-1)).toBe("finish this\nin the terminal");
 
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("");
   // The carried draft is in the terminal's input now, so it would join the next message.
   await expect(compose(page)).toContainText("joins this message");
@@ -116,14 +116,14 @@ test("switching to the Terminal view carries the draft into Claude Code's input,
 test("a line typed in the terminal is noted under the field until a message is sent", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await expect(compose(page)).not.toContainText("joins this message");
 
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.type("half typed");
   await expect(terminal(page)).toContainText("half typed");
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(compose(page)).toContainText("joins this message");
 
   await message(page).fill(" and the rest");
@@ -142,7 +142,7 @@ test("a line typed in the terminal is noted under the field until a message is s
 test("questions asked in plain text at the end of a turn leave Send on, and a multi-line answer goes as one message", async ({
   page,
 }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   // A Grill asks its questions in its reply and ends the turn: no dialog, so the Session is
   // not Waiting (ADR 0020) and the Compose field answers them.
   await h.send(sessionId, "/grill-questions");
@@ -150,9 +150,7 @@ test("questions asked in plain text at the end of a turn leave Send on, and a mu
   await pause(300);
   const attention = (await h.state()).sessions.find((s) => s.id === sessionId)?.attention;
   expect(attention).not.toBe("waiting");
-  await expect(compose(page)).not.toContainText(
-    "Answer Claude Code in the terminal first.",
-  );
+  await expect(compose(page)).not.toContainText("Answer Claude Code in the TUI first.");
 
   await message(page).click();
   await page.keyboard.type("1. Blue");
@@ -172,17 +170,17 @@ test("questions asked in plain text at the end of a turn leave Send on, and a mu
 });
 
 test("a draft outlives a reload", async ({ page }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).fill("not lost");
   await page.reload();
-  await view(page, "Reading").click();
+  await view(page, "Chat").click();
   await expect(message(page)).toHaveValue("not lost");
 });
 
 test("a draft is cleared from the Device once its Session is gone, wherever the page is", async ({
   page,
 }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   await message(page).fill("about to go");
   const kept = () =>
     page.evaluate(() => localStorage.getItem("k-factory.compose-drafts"));
@@ -195,7 +193,7 @@ test("a draft is cleared from the Device once its Session is gone, wherever the 
 });
 
 test("an Exited Session's Compose field is off", async ({ page }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   await h.send(sessionId, "/exit");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
   await expect(message(page)).toBeDisabled();
@@ -205,7 +203,7 @@ test("an Exited Session's Compose field is off", async ({ page }) => {
 test("with the keyboard up the page fits above it, with the field in view", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await message(page).focus();
   const height = await page.evaluate<number>("window.innerHeight");
   await page.evaluate(
@@ -223,7 +221,7 @@ test("with the keyboard up the page fits above it, with the field in view", asyn
 test("sending a message that wraps gives the field's height back without moving the page", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   const redirect =
     "Stream the rows first, then add the header row once the export has started writing";
   await message(page).fill(redirect);

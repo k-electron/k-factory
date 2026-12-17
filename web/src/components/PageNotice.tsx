@@ -10,7 +10,7 @@ import { usePresence } from "./presence";
  * ticket 176), that slides in at `open` as it arrives and only fades
  * at `close` as it goes, then leaves the page. Where it sits is its place's call: the TopBar's
  * notice slot, where it is a band the page's full width with square ends and its one border at
- * its foot, and no shadow or shade (1.5, ticket 437); or over the Reading view, set in as a box.
+ * its foot, and no shadow or shade (1.5, ticket 437); or over the Chat view, set in as a box.
  *
  * One page notice shows at a time, and losing the Host outranks every other: while the Host
  * can't be reached the rest fade away, and come back once it answers. A place with notices of
