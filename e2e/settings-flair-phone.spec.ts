@@ -31,7 +31,7 @@ test.afterEach(async () => {
 /** Settings' sections on each tab, top to bottom, by their titles (ticket 359). */
 const TABS = {
   pipeline: ["Stages", "Flows"],
-  "k-factory": ["Appearance", "Version", "Design", "Plan usage"],
+  "k-factory": ["Appearance", "Version", "Design", "Plan usage", "Sessions"],
 } as const;
 /** The Pipeline tab's, which Settings opens on the first time. */
 const SECTIONS = TABS.pipeline;
