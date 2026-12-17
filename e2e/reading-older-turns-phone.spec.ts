@@ -5,7 +5,7 @@ import { shiftDuring } from "./motion.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 142: scrolling up the Reading view loads older turns, a page at a time, back to the
+ * Ticket 142: scrolling up the Chat view loads older turns, a page at a time, back to the
  * conversation's first, and the turn being read stays where it is as each page lands above.
  */
 let h: Harness;
@@ -19,24 +19,24 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const reading = (page: Page) => page.getByRole("region", { name: "Reading view" });
+const reading = (page: Page) => page.getByRole("region", { name: "Chat view" });
 const question = (page: Page, n: number) =>
   reading(page).getByText(`made-up question ${n}`, { exact: true });
 
-/** Opens a Session whose conversation holds 45 turns, in its Reading view. */
+/** Opens a Session whose conversation holds 45 turns, in its Chat view. */
 async function readLongConversation(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "/transcript many");
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript many");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(question(page, 45)).toBeInViewport();
   return sessionId;
 }
 
-/** Scrolls the Reading view to its top, as the Owner's finger would. */
+/** Scrolls the Chat view to its top, as the Owner's finger would. */
 async function scrollToTop(page: Page) {
   await reading(page).evaluate((element) => {
     element.scrollTop = 0;
@@ -140,7 +140,7 @@ test("a conversation that didn't load says so and loads on Retry (ticket 184)", 
   await expect(page.locator(".xterm-rows")).toContainText("wrote transcript many");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(reading(page)).toContainText("The conversation didn't load");
 

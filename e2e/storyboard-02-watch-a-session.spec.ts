@@ -7,7 +7,7 @@ import { worldOf } from "./storyboard-world.ts";
  * The walk of Storyboard 2, Watch a Session work (`docs/storyboards/02-watch-a-session.md`), as
  * built: from the board, the chip of a Session at work on a turn opens its sheet, which leads with
  * the Session's row (ticket 454); its Open Session, the sheet's default while Claude Code works
- * (#354), opens the Session's Reading view, a phone's first. Two taps.
+ * (#354), opens the Session's Chat view, a phone's first. Two taps.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -40,7 +40,7 @@ walkStoryboard({
       primary: { role: "button", name: "Open Session" },
     },
     {
-      name: "The Reading view",
+      name: "The Chat view",
       shows: { role: "heading", name: "Export to CSV", level: 1 },
       // Send, off until there is text: watching takes no tap.
       primary: { role: "button", name: "Send" },

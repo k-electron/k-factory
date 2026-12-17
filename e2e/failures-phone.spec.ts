@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { callout, expectCalloutAt } from "./callout.ts";
 import { folderShown, pickFolder } from "./folders.ts";
-import { showTerminal } from "./session.ts";
+import { showTui } from "./session.ts";
 import { seedIdea, untilListCloses, untilListOpens, untilSheetRests } from "./sheet.ts";
 
 /**
@@ -189,7 +189,7 @@ test("a failed Close of an exited Session stays in its terminal and says why", a
     { to: grill?.id },
   );
   await page.goto(`${h.base}/s/${moved.body.sessionId}`);
-  await showTerminal(page);
+  await showTui(page);
   await expect(page.locator(".xterm-rows")).toContainText("/grill-with-docs");
   await page.locator(".xterm-helper-textarea").focus();
   await page.keyboard.press("Control+U");

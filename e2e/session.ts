@@ -100,13 +100,13 @@ export async function answerFinish(
 }
 
 /**
- * Shows the Session's Terminal view, as the Owner does on a phone, where a Session opened from
- * a link starts in the Reading view (ticket 146). The choice is kept on the Device.
+ * Shows the Session's TUI view, as the Owner does on a phone, where a Session opened from
+ * a link starts in the Chat view (ticket 146). The choice is kept on the Device.
  */
-export async function showTerminal(page: Page): Promise<void> {
+export async function showTui(page: Page): Promise<void> {
   const terminal = page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Terminal" });
+    .getByRole("radio", { name: "TUI" });
   await terminal.click();
   await expect(terminal).toBeChecked();
 }

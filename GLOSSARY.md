@@ -158,19 +158,19 @@ A **Session** that belongs to a **Workspace** rather than an **Idea**, for a job
 The one-time run of `/setup-matt-pocock-skills` in a **Workspace**'s repo, which writes the config the **Stages**' skills read. It is done when the repo has an `## Agent skills` heading in `CLAUDE.md` or `AGENTS.md` and `docs/agents/issue-tracker.md`. Until then the **Workspace** offers it, unless the **Owner** said Not now. Before the command is typed, k-factory writes an `AGENTS.md` into a repo that has neither file and makes the five triage labels the repo lacks; it writes over nothing (ADR 0057).
 
 **Transcript**:
-The file Claude Code writes a **Session**'s conversation to, one entry per line, which the **Reading view** reads (ADR 0025).
+The file Claude Code writes a **Session**'s conversation to, one entry per line, which the **Chat view** reads (ADR 0025).
 _Avoid_: log, history
 
-**Reading view**:
-A **Session** shown as a page: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). While the **Owner** is at its end it follows the latest turn, and sending from the **Compose field** takes them there; anywhere else it holds their place, and its Go to latest button brings them back, saying when new turns are below (ADR 0045). One tap from the **Terminal view** of the same **Session** (#141); each **Device** opens the view last chosen on it (#146).
-_Avoid_: chat, chat mode, web mode
+**Chat view**:
+A **Session** shown as a chat: its **Transcript**'s turns, with Markdown, and tools, thinking and unknown entries folded. It opens on the latest turns and loads older ones as the **Owner** scrolls up (#142). New turns land as Claude Code writes them, and it follows Claude Code to a new conversation (#143). While the **Owner** is at its end it follows the latest turn, and sending from the **Compose field** takes them there; anywhere else it holds their place, and its Go to latest button brings them back, saying when new turns are below (ADR 0045). One tap from the **TUI view** of the same **Session** (#141), on the floating Chat and TUI switch (ADR 0069); each **Device** opens the view last chosen on it (#146).
+_Avoid_: Reading view, chat mode, web mode
 
-**Terminal view**:
-A **Session** shown as its real Claude Code TUI, through tmux.
-_Avoid_: TUI mode
+**TUI view**:
+A **Session** shown as its real Claude Code TUI (its terminal UI), in a terminal, through tmux.
+_Avoid_: Terminal view, TUI mode
 
 **Compose field**:
-The plain web text field under the **Reading view** whose text k-factory pastes into the **Session**'s Claude Code input, the same input the **Terminal view** types into (#144).
+The plain web text field under the **Chat view** whose text k-factory pastes into the **Session**'s Claude Code input, the same input the **TUI view** types into (#144).
 _Avoid_: compose box, chat box
 
 **Smart typing**:
@@ -234,7 +234,7 @@ _Avoid_: checkout, clone, sandbox
 A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for building k-factory itself.
 
 **Recover**:
-Rescuing an **Idea**'s work when **Carry on** can't, from its sheet: carrying on in any of its past conversations, in a new **Session** at its **Stage**, and saving the uncommitted work of the Idea's **Worktree**, or of the Workspace folder when it has none, to a `rescue/` branch without touching it. Either can come first (#147, #152). Each conversation says how it ended and how its last reply began, and opens read only in the **Reading view**'s layout, with Carry on at its foot (ticket 267).
+Rescuing an **Idea**'s work when **Carry on** can't, from its sheet: carrying on in any of its past conversations, in a new **Session** at its **Stage**, and saving the uncommitted work of the Idea's **Worktree**, or of the Workspace folder when it has none, to a `rescue/` branch without touching it. Either can come first (#147, #152). Each conversation says how it ended and how its last reply began, and opens read only in the **Chat view**'s layout, with Carry on at its foot (ticket 267).
 _Avoid_: restore, repair
 
 **Host unreachable**:
@@ -258,7 +258,7 @@ A **Session** stopped by the plan's rate limit, until the time it resets.
 _Avoid_: throttled, blocked
 
 **Preview**:
-The app a **Session** runs on the **Host**'s own loopback, such as a project's dev server, opened on the **Device** from a loopback link in the **Reading view**, on an address of its own on the tailnet, behind the one login (ADR 0064). It shows the app last opened.
+The app a **Session** runs on the **Host**'s own loopback, such as a project's dev server, opened on the **Device** from a loopback link in the **Chat view**, on an address of its own on the tailnet, behind the one login (ADR 0064). It shows the app last opened.
 _Avoid_: tunnel, port forward, live site
 
 **Carry on after limit**:

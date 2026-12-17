@@ -77,18 +77,16 @@ const SCENES: Scene[] = [
     },
   },
   {
-    name: "reading-waiting",
+    name: "chat-waiting",
     appearances: ["light", "dark"],
     devices: ["phone"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
-      await view(page, "Reading").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in terminal" }),
-      ).toBeVisible();
+      await view(page, "Chat").click();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await expect(
         page
-          .getByRole("region", { name: "Reading view" })
+          .getByRole("region", { name: "Chat view" })
           .getByText("Where should Share sheet live?"),
       ).toBeVisible();
       await blur(page);
@@ -252,7 +250,7 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
-      await view(page, "Reading").click();
+      await view(page, "Chat").click();
       await expect(page.getByRole("banner")).toContainText("Your turn");
       await blur(page);
     },
@@ -308,23 +306,21 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
-      await view(page, "Reading").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in terminal" }),
-      ).toBeVisible();
+      await view(page, "Chat").click();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
     highlight: (page) => page.getByRole("radiogroup", { name: "View" }),
   },
   {
-    name: "reading",
+    name: "chat",
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
-      await view(page, "Reading").click();
+      await view(page, "Chat").click();
       await expect(
         page
-          .getByRole("region", { name: "Reading view" })
+          .getByRole("region", { name: "Chat view" })
           .getByText("Where should Share sheet live?"),
       ).toBeVisible();
       await blur(page);
@@ -332,24 +328,22 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("button", { name: "Copy reply" }).locator(".."),
   },
   {
-    name: "answer-in-terminal",
+    name: "answer-in-tui",
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
-      await view(page, "Reading").click();
-      await expect(
-        page.getByRole("button", { name: "Answer in terminal" }),
-      ).toBeVisible();
+      await view(page, "Chat").click();
+      await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
-    highlight: (page) => page.getByRole("button", { name: "Answer in terminal" }),
+    highlight: (page) => page.getByRole("button", { name: "Answer in TUI" }),
   },
   {
     name: "compose",
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
-      await view(page, "Reading").click();
+      await view(page, "Chat").click();
       await page
         .getByRole("textbox", { name: "Message", exact: true })
         .fill("Follow the system's setting, with a switch in Settings.");
@@ -358,7 +352,7 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("form", { name: "Compose field" }),
   },
   {
-    name: "terminal",
+    name: "tui",
     appearances: ["light"],
     // The terminal places each character on the cell width it measures, which differs by a
     // fraction of a pixel between machines, so its letters' edges differ by a few hundred
@@ -534,7 +528,7 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
-      await view(page, "Reading").click();
+      await view(page, "Chat").click();
       await page.getByRole("banner").getByRole("button", { name: "More" }).click();
       await expect(page.getByRole("menu")).toBeVisible();
     },
@@ -547,7 +541,7 @@ const SCENES: Scene[] = [
       // tmux went away, as at a restart: the Session Stopped, its conversation kept.
       await h.tmux.killServer();
       await page.goto(`${h.base}/s/${seed.waiting}`);
-      await view(page, "Reading").click();
+      await view(page, "Chat").click();
       await expect(page.getByText("This Session stopped")).toBeVisible();
       await blur(page);
     },
@@ -817,7 +811,7 @@ async function openPromptSession(page: Page, seed: Seed) {
     { policy: "fresh" },
   );
   await page.goto(`${h.base}/s/${session.body.sessionId}`);
-  await view(page, "Terminal").click();
+  await view(page, "TUI").click();
   await expect(page.locator(".xterm-rows")).toContainText("Idea: Export to CSV");
   await blur(page);
 }
@@ -935,8 +929,8 @@ async function addChildren(seed: Seed) {
   await sync(seed);
 }
 
-/** The Session page's switch between its Reading and Terminal views. */
-const view = (page: Page, name: "Reading" | "Terminal") =>
+/** The Session page's switch between its Chat and TUI views. */
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
 /** Drops focus, so no focus ring or blinking caret reaches a picture. */

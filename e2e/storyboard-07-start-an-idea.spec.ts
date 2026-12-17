@@ -5,7 +5,7 @@ import { worldOf } from "./storyboard-world.ts";
 /**
  * The walk of Storyboard 7, Start an Idea on a Flow (`docs/storyboards/07-start-an-idea.md`), as
  * built: from the board, the queued Idea opens its sheet, whose Flow picker shows Grill and whose
- * `Start Grill` is its default. Start opens the first Session in the Terminal view, its Prompt
+ * `Start Grill` is its default. Start opens the first Session in the TUI view, its Prompt
  * typed in: 2 taps, the sheet holding still as the page leaves it (#419, PR 420; #647). The way
  * back's glide is held by chip-glides-back-phone (ticket 365).
  */
@@ -34,7 +34,7 @@ walkStoryboard({
       primary: { role: "button", name: "Start Grill" },
     },
     {
-      // In the Terminal view, where the Prompt is typed: the key row's Enter sends it.
+      // In the TUI view, where the Prompt is typed: the key row's Enter sends it.
       name: "Its first Session",
       shows: { role: "group", name: "Extra keys" },
       primary: null,

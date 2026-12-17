@@ -4,7 +4,7 @@ import { eventually, type Harness, pause, startHarness } from "./harness.ts";
 
 /**
  * Ticket 144: what the Compose field sends reaches the Session's own Claude Code through its
- * tmux pane, as one paste and then Enter; a draft carried to the Terminal view is pasted unsent.
+ * tmux pane, as one paste and then Enter; a draft carried to the TUI view is pasted unsent.
  */
 let h: Harness;
 beforeEach(async () => {
@@ -88,14 +88,14 @@ describe("sending a message from the Compose field", () => {
     expect(sent.body.error).toMatch(/Carry on/);
   });
 
-  test("is refused while the Session is Waiting, saying to answer in the terminal, and sends nothing", async () => {
+  test("is refused while the Session is Waiting, saying to answer in the TUI, and sends nothing", async () => {
     const sessionId = await openSession();
     await h.send(sessionId, "/ask");
     await eventually(async () => expect(await attentionOf(sessionId)).toBe("waiting"));
     const pastes = h.launches()[0]?.pastes.length;
     const sent = await sendMessage(sessionId, { text: "would answer the dialog" });
     expect(sent.status).toBe(409);
-    expect(sent.body.error).toMatch(/answer .* in the terminal/i);
+    expect(sent.body.error).toMatch(/answer .* in the TUI/i);
     await pause(200);
     expect(h.launches()[0]?.pastes.length).toBe(pastes);
 
@@ -146,7 +146,7 @@ describe("sending a message from the Compose field", () => {
   });
 });
 
-describe("carrying a draft into the Terminal view", () => {
+describe("carrying a draft into the TUI view", () => {
   test("pastes the draft into Claude Code's input and sends nothing", async () => {
     const sessionId = await openSession();
     const carried = await carryDraft(sessionId, { text: "half a\nthought" });
@@ -171,7 +171,7 @@ describe("carrying a draft into the Terminal view", () => {
     const pastes = h.launches()[0]?.pastes.length;
     const carried = await carryDraft(sessionId, { text: "kept" });
     expect(carried.status).toBe(409);
-    expect(carried.body.error).toMatch(/answer .* in the terminal/i);
+    expect(carried.body.error).toMatch(/answer .* in the TUI/i);
     await pause(200);
     expect(h.launches()[0]?.pastes.length).toBe(pastes);
   });

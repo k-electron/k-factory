@@ -11,7 +11,7 @@ import { eventually, type Harness, startHarness } from "./harness.ts";
 
 /**
  * #141: a Session's Transcript, read through the path its Claude Code's `SessionStart` hook
- * reported, as the Reading view asks for it.
+ * reported, as the Chat view asks for it.
  */
 let h: Harness;
 beforeEach(async () => {

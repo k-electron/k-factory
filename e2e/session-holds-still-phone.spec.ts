@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
 import { recordMotion, shiftDuring } from "./motion.ts";
 import { networkSwitch } from "./network.ts";
-import { openGrillSession, showTerminal } from "./session.ts";
+import { openGrillSession, showTui } from "./session.ts";
 
 /**
  * Ticket 190 (Storyboards 2, 3, 4 and 11): the Session page holds still. A notice that arrives
@@ -22,7 +22,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const view = (page: Page, name: "Reading" | "Terminal") =>
+const view = (page: Page, name: "Chat" | "TUI") =>
   page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
 /** The Session's tmux size, once its terminal has sized it. */
@@ -35,14 +35,14 @@ async function sized(sessionId: string) {
   return size;
 }
 
-for (const where of ["Terminal", "Reading"] as const) {
+for (const where of ["TUI", "Chat"] as const) {
   test(`in the ${where} view, the Exited notice arrives without moving the page or resizing the Session`, async ({
     page,
   }) => {
     const sessionId = await openGrillSession(h, page);
     await h.send(sessionId, "first");
-    if (where === "Terminal") await showTerminal(page);
-    else await view(page, "Reading").click();
+    if (where === "TUI") await showTui(page);
+    else await view(page, "Chat").click();
     await pause(800);
     const before = await sized(sessionId);
     const shift = await shiftDuring(
@@ -63,10 +63,10 @@ test("a view switch, either way, moves nothing on the page and never resizes the
 }) => {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
-  await showTerminal(page);
+  await showTui(page);
   await pause(800);
   const before = await sized(sessionId);
-  for (const to of ["Reading", "Terminal", "Reading"] as const) {
+  for (const to of ["Chat", "TUI", "Chat"] as const) {
     const shift = await shiftDuring(page, async () => {
       await view(page, to).click();
       await expect(view(page, to)).toBeChecked();
@@ -79,7 +79,7 @@ test("a view switch, either way, moves nothing on the page and never resizes the
 test("a 300 ms drop in the connection shows no Reconnecting badge", async ({ page }) => {
   const network = await networkSwitch(page);
   await openGrillSession(h, page);
-  await showTerminal(page);
+  await showTui(page);
   const badge = page.getByRole("status").filter({ hasText: "Reconnecting…" });
   await expect(badge).toBeHidden();
   let seen = false;
@@ -102,7 +102,7 @@ test("the Exited notice is a flat band the page's full width, so the terminal ne
 }) => {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
-  await showTerminal(page);
+  await showTui(page);
   await h.send(sessionId, "/exit");
   const notice = page.getByRole("status").filter({ hasText: "Claude Code has exited" });
   await expect(notice).toBeVisible();

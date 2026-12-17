@@ -204,7 +204,7 @@ test("a stop on the rate limit shows Limited until its reset, which then goes", 
   await expect(page.getByRole("banner")).toContainText("Week 85%");
 });
 
-test("while Waiting, the Reading view's Waiting notice outranks Limited, which comes back once it is answered", async ({
+test("while Waiting, the Chat view's Waiting notice outranks Limited, which comes back once it is answered", async ({
   page,
 }) => {
   rateLimits(100, 85, { fiveHour: Math.floor(Date.now() / 1000) + 600 });
@@ -215,10 +215,10 @@ test("while Waiting, the Reading view's Waiting notice outranks Limited, which c
   const waiting = page
     .getByRole("status")
     .filter({ hasText: "Claude Code is asking something" });
-  const view = (name: "Reading" | "Terminal") =>
+  const view = (name: "Chat" | "TUI") =>
     page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name });
 
-  await view("Reading").click();
+  await view("Chat").click();
   await expect(limited).toBeVisible();
 
   // One page notice at a time, the most urgent (design language 3.2): Waiting needs the
@@ -227,8 +227,8 @@ test("while Waiting, the Reading view's Waiting notice outranks Limited, which c
   await expect(waiting).toBeVisible();
   await expect(limited).toHaveCount(0);
 
-  // The Terminal view shows the question itself, so Limited is the page's notice there.
-  await view("Terminal").click();
+  // The TUI view shows the question itself, so Limited is the page's notice there.
+  await view("TUI").click();
   await expect(limited).toBeVisible();
   await page.locator(".xterm-helper-textarea").press("n");
   await expect
@@ -236,7 +236,7 @@ test("while Waiting, the Reading view's Waiting notice outranks Limited, which c
       async () => (await h.state()).sessions.find((s) => s.id === sessionId)?.attention,
     )
     .toBeNull();
-  await view("Reading").click();
+  await view("Chat").click();
   await expect(waiting).toHaveCount(0);
   await expect(limited).toBeVisible();
 });

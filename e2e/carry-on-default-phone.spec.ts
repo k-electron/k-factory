@@ -19,15 +19,15 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** The Session's page in the Reading view, where the Compose field is. */
-async function openReading(page: Page): Promise<string> {
+/** The Session's page in the Chat view, where the Compose field is. */
+async function openChat(page: Page): Promise<string> {
   const sessionId = await openGrillSession(h, page);
   await h.send(sessionId, "first");
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
-  await expect(page.getByRole("region", { name: "Reading view" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat view" })).toBeVisible();
   return sessionId;
 }
 
@@ -40,7 +40,7 @@ const defaults = (page: Page) =>
 test("an Exited Session's page has Carry on as its one default Button", async ({
   page,
 }) => {
-  const sessionId = await openReading(page);
+  const sessionId = await openChat(page);
   await h.send(sessionId, "/exit");
   await expect(page.getByText("Claude Code has exited")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
@@ -50,7 +50,7 @@ test("an Exited Session's page has Carry on as its one default Button", async ({
 test("a Stopped Session's page has Carry on as its one default Button", async ({
   page,
 }) => {
-  await openReading(page);
+  await openChat(page);
   await h.tmux.killServer();
   await expect(page.getByText("This Session stopped")).toBeVisible();
   await expect.poll(() => defaults(page)).toEqual(["Carry on"]);

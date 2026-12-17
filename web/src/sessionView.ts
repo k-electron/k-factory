@@ -1,18 +1,18 @@
 import { deviceValue } from "./deviceStorage.ts";
 import {
-  isSessionView,
   navigate,
   replaceEntryState,
   replacePlace,
   type SessionView,
+  sessionViewFrom,
   stepWithin,
 } from "./route.ts";
 
 /**
  * Which view of a Session opens (ticket 146): the one the Owner last chose on this Device, kept
  * in browser storage, so it outlives a reload and never reaches the Host. With no choice yet, a
- * phone opens the Reading view and a wider screen the Terminal view. A Session just opened with
- * its Prompt typed in and unsent opens in the Terminal view, where the Prompt is (ADR 0006).
+ * phone opens the Chat view and a wider screen the TUI view. A Session just opened with
+ * its Prompt typed in and unsent opens in the TUI view, where the Prompt is (ADR 0006).
  * An address that names a view opens that one over all of these (ticket 401).
  */
 
@@ -21,9 +21,10 @@ const chosenView = deviceValue<SessionView | null>({
   name: "session-view",
   version: 1,
   empty: null,
-  read: (value) => (isSessionView(value) ? value : undefined),
+  // Choices kept before ticket 814 name the views reading and terminal.
+  read: sessionViewFrom,
   // Before versions the view was stored bare.
-  readUnversioned: (stored) => (isSessionView(stored) ? stored : undefined),
+  readUnversioned: sessionViewFrom,
   write: (value) => value ?? undefined,
 });
 
@@ -81,13 +82,13 @@ export const ideaOpenedHere = (): string | undefined => entry().ideaId;
 
 /** The view a Session's page opens in, on a phone-sized page or a wider one. */
 export function openingView(phone: boolean): SessionView {
-  if (promptTypedHere()) return "terminal";
-  return chosenView.get() ?? (phone ? "reading" : "terminal");
+  if (promptTypedHere()) return "tui";
+  return chosenView.get() ?? (phone ? "chat" : "tui");
 }
 
 /**
  * Keeps the Owner's choice of view on this Device. The page's entry no longer opens the
- * terminal for its Prompt: the Owner has chosen since.
+ * TUI view for its Prompt: the Owner has chosen since.
  */
 export function chooseView(view: SessionView): void {
   chosenView.set(view);

@@ -125,7 +125,7 @@ async function walk(page: Page, ids: Seed, device: Device) {
   if (device === "phone") await showFlow(page, "Grill");
   await step(page, "Share sheet waits for you: Answer opens its question");
   await tap(page, page.getByRole("button", { name: "Answer Share sheet" }));
-  // The question shows in the terminal, and on a phone in the Reading view too once it has drawn.
+  // The question shows in the terminal, and on a phone in the Chat view too once it has drawn.
   await expect(page.getByText("Where should Share sheet live?").first()).toBeVisible();
   await pause(page);
 

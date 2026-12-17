@@ -65,11 +65,11 @@ walkStoryboard({
     },
     {
       name: "The conversation",
-      shows: { role: "region", name: "Reading view" },
+      shows: { role: "region", name: "Chat view" },
       primary: { role: "button", name: "Carry on" },
     },
     {
-      // In the Terminal view, where the Prompt is typed: sending it is one more tap, uncounted.
+      // In the TUI view, where the Prompt is typed: sending it is one more tap, uncounted.
       name: "Carried on, its Prompt typed",
       shows: { role: "group", name: "Extra keys" },
       primary: null,

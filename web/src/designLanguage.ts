@@ -125,7 +125,7 @@ export const COLOUR_ROLES: ColourRole[] = [
   },
   {
     name: "Terminal",
-    means: "The Terminal view's palette only",
+    means: "The TUI view's palette only",
     tokens: TERMINAL.map((name) => `terminal-${name}`),
   },
 ];
@@ -180,7 +180,7 @@ export const ICON_ROWS = [
     icons: ["GitPullRequest", "GitMerge", "GitPullRequestClosed"],
   },
   { thing: "Opens GitHub in a new tab", icons: ["ExternalLink"] },
-  { thing: "Terminal view / Reading view", icons: ["SquareTerminal", "BookOpen"] },
+  { thing: "Chat view / TUI view", icons: ["MessagesSquare", "SquareTerminal"] },
   { thing: "Start Session / Close Session", icons: ["Play", "Square"] },
   { thing: "Settings / Workspace settings", icons: ["Settings", "SlidersHorizontal"] },
   { thing: "Context fill / Plan usage", icons: ["Gauge", "ChartNoAxesColumn"] },

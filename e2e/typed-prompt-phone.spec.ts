@@ -5,7 +5,7 @@ import { lines, NARROW_PHONE } from "./lines.ts";
 import { openGrillSession } from "./session.ts";
 
 /**
- * Ticket 668 on the phone: while the Stage's Prompt waits typed and unsent, the Reading view says
+ * Ticket 668 on the phone: while the Stage's Prompt waits typed and unsent, the Chat view says
  * so over the Compose field, and Send puts the Owner's words under the Prompt; once sent, the
  * line goes.
  */
@@ -23,13 +23,13 @@ test.afterEach(async () => {
 const compose = (page: Page) => page.getByRole("form", { name: "Compose field" });
 const NOTE = "A Prompt waits; Send adds your words under it.";
 
-test("the Reading view says a Prompt waits unsent, and Send adds the words under it", async ({
+test("the Chat view says a Prompt waits unsent, and Send adds the words under it", async ({
   page,
 }) => {
   await openGrillSession(h, page);
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(compose(page).getByText(NOTE)).toBeVisible();
 
@@ -50,7 +50,7 @@ test("on a 360 px phone the line that a Prompt waits keeps to one line (ticket 6
   await openGrillSession(h, page);
   await page
     .getByRole("radiogroup", { name: "View" })
-    .getByRole("radio", { name: "Reading" })
+    .getByRole("radio", { name: "Chat" })
     .click();
   await expect(compose(page).getByText(NOTE)).toBeVisible();
   expect(await lines(compose(page).getByText(NOTE))).toBe(1);

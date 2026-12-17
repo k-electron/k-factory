@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { eventually, type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { showTerminal } from "./session.ts";
+import { showTui } from "./session.ts";
 
 let h: Harness;
 
@@ -37,7 +37,7 @@ test("Skills setup's Session has its terminal page at its own address, and Back 
   await expect(
     page.locator("[data-slot=topbar]").getByText("alpha", { exact: true }),
   ).toBeVisible();
-  await showTerminal(page);
+  await showTui(page);
   await expect(page.locator(".xterm-rows")).toContainText("/setup-matt-pocock-skills");
 
   await page.getByRole("button", { name: "Up", exact: true }).click();
@@ -50,7 +50,7 @@ test("an Exited setup Session closes like any Session, back to its Workspace (ti
 }) => {
   const { workspaceId, sessionId } = await setupOpen();
   await page.goto(`${h.base}/s/${sessionId}`);
-  await showTerminal(page);
+  await showTui(page);
   await expect(page.locator(".xterm-rows")).toContainText("/setup-matt-pocock-skills");
   await h.send(sessionId, "/exit");
 

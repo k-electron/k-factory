@@ -19,7 +19,7 @@ import type { Duplex } from "node:stream";
 import { type AccessGuard, FORBIDDEN_BODY, LOGIN_HEADER } from "./access-guard.ts";
 
 const NOTHING_OPEN =
-  "Nothing is open in the Preview yet. Open a running app's address from a Session's Reading view.\n";
+  "Nothing is open in the Preview yet. Open a running app's address from a Session's Chat view.\n";
 
 const nothingAnswers = (port: number) =>
   `Nothing answers on port ${port} on the Host. Start the app's dev server, then reload.\n`;

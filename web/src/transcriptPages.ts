@@ -3,7 +3,7 @@ import type { TranscriptPage, TranscriptTurn } from "../../src/shared/transcript
 import { api, onTranscriptChange } from "./api";
 
 /**
- * Where a Reading view's turns come from: a page of them, the latest or the one `before` a
+ * Where a Chat view's turns come from: a page of them, the latest or the one `before` a
  * cursor, and, for a Session's conversation, which grows, the turns `since` a cursor and word
  * that it changed (ticket 143). A past conversation, read from Recover, doesn't grow (ticket 267).
  */
@@ -28,7 +28,7 @@ export function sessionTranscript(sessionId: string): TranscriptSource {
 }
 
 /**
- * The turns a Reading view has fetched (ticket 142): the latest page as it opens,
+ * The turns a Chat view has fetched (ticket 142): the latest page as it opens,
  * then each page before it as the Owner scrolls up, back to the conversation's first turn.
  * Ported from k-bench's Transcript, which learned it first. It follows the conversation live
  * (ticket 143): each time the server says the Transcript changed, the turns since the latest
