@@ -72,18 +72,18 @@ describe("the try a stop is answered with", () => {
   const minutes = (n: number) => n * 60_000;
 
   test("the first, for a Session the Owner or a Move opened", () => {
-    expect(nextTry({ recoveredFrom: null, recoveryTry: 0, createdAt: AT }, AT + 1)).toBe(
+    expect(nextTry({ carriedOnFrom: null, carryOnTry: 0, createdAt: AT }, AT + 1)).toBe(
       1,
     );
   });
 
   test("the next, for one that carried on by itself and stopped within ten minutes", () => {
-    const carried = { recoveredFrom: "s", recoveryTry: 2, createdAt: AT };
+    const carried = { carriedOnFrom: "s", carryOnTry: 2, createdAt: AT };
     expect(nextTry(carried, AT + minutes(9))).toBe(3);
   });
 
   test("the first again, for one that ran ten minutes or more", () => {
-    const carried = { recoveredFrom: "s", recoveryTry: 3, createdAt: AT };
+    const carried = { carriedOnFrom: "s", carryOnTry: 3, createdAt: AT };
     expect(nextTry(carried, AT + minutes(10))).toBe(1);
   });
 
@@ -251,6 +251,29 @@ describe("a real Session that stops by itself (ADR 0068)", () => {
     await pause(1500);
     expect(h.launches()).toHaveLength(4);
     expect((await sessionOf(id)).ending?.kind).toBe("exited");
+  });
+
+  test("one that crashes as soon as it starts is still tried three times", async () => {
+    await start();
+    const { sessionId } = await talking();
+    process.kill(h.launches()[0]?.pid as number, "SIGKILL");
+    for (let launch = 1; launch < 4; launch++) {
+      // Killed the moment it starts, before any read of the Sessions sees it running.
+      const started = await eventually(() => {
+        const at = h.launches()[launch];
+        expect(at?.pid).toBeDefined();
+        return at as NonNullable<typeof at>;
+      });
+      process.kill(started.pid as number, "SIGKILL");
+    }
+    await eventually(async () => {
+      const sessions = (await h.state()).sessions;
+      const newest = sessions.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+      expect(newest.id).not.toBe(sessionId);
+      expect(newest.gaveUpCarryingOn).toBe(true);
+    });
+    await pause(1500);
+    expect(h.launches()).toHaveLength(4);
   });
 
   test("not when a Session the Owner opened since runs for the same Idea", async () => {

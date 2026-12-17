@@ -1233,11 +1233,14 @@ export class Store {
       .run(at, id);
   }
 
-  /** Records that Session `id` carried Session `from` on by itself at `at`, as try `attempt`. */
+  /**
+   * Records that Session `id` carried Session `from` on by itself at `at`, as try `attempt`. k-factory
+   * started it, so it counts as seen running: a crash before the next read is still carried on.
+   */
   noteCarriedOnByItself(id: string, from: string, attempt: number, at: number): void {
     this.db
       .prepare(
-        "UPDATE sessions SET carried_on_from = ?, carry_on_try = ?, carried_on_by_itself_at = ? WHERE id = ?",
+        "UPDATE sessions SET carried_on_from = ?, carry_on_try = ?, carried_on_by_itself_at = ?, seen_running = 1 WHERE id = ?",
       )
       .run(from, attempt, at, id);
   }

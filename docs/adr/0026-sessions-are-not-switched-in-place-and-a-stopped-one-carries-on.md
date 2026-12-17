@@ -27,4 +27,4 @@ The Owner said Sessions may be reused across Stages, with `/clear` and model swi
 - A Prompt waiting for Claude Code to be ready is stored until it is typed, or dropped because its Session stopped first. After a restart, the new Instance types each one once its Session has reported a conversation, reading tmux rather than the ready signal, which the Instance before it may have taken. It waits the same way before typing into any Session it didn't start (#151). A stop lets a paste under way finish and be forgotten. A crash between typing and forgetting can type one Prompt twice; nothing is ever sent, so the Owner sees it in the input.
 - A rescue branch is only ever added, never moved or deleted, so saving needs no confirmation.
 
-**Later**: ADR 0068 carries on by itself a Session k-factory saw running that stopped by itself, behind a Switch; "nothing relaunches by itself" no longer holds.
+**Later**: ADR 0068 carries on by itself a Session k-factory saw running that stopped by itself, behind a Switch; "nothing relaunches by itself" no longer holds, and the Carry on Prompt is sent when Claude Code was working on a turn.

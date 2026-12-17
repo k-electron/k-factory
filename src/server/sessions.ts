@@ -339,8 +339,8 @@ export class Sessions {
       }
       const attempt = nextTry(
         {
-          recoveredFrom: watch.carriedOnFrom,
-          recoveryTry: watch.carryOnTry,
+          carriedOnFrom: watch.carriedOnFrom,
+          carryOnTry: watch.carryOnTry,
           createdAt: row.createdAt,
         },
         watch.stopSeenAt,
@@ -357,7 +357,8 @@ export class Sessions {
       try {
         const sessionId = await this.carryOn(row.id, "");
         this.store.noteCarriedOnByItself(sessionId, row.id, attempt, now);
-        void this.sendCarryOn(sessionId, watch.seenTurn === "working");
+        // Its own failure leaves the new Session with the Prompt untyped, never the server down.
+        this.sendCarryOn(sessionId, watch.seenTurn === "working").catch(() => {});
         changed = true;
       } catch {
         // Carry on refused it, as for a removed Stage or a missing folder: it stays stopped.
