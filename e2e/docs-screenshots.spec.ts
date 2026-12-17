@@ -657,6 +657,8 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page) {
       await fixedVersion(page);
+      // As an Installed Host has it: the harness turns it off for every other test.
+      await h.api("PUT", "/api/settings", { carryOnAfterStop: true });
       await page.goto(`${h.base}/settings?tab=k-factory`);
       await expect(page.getByText(/^1a2b3c4/)).toBeVisible();
       await expect(
@@ -670,6 +672,8 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page) {
       await fixedVersion(page);
+      // As an Installed Host has it: the harness turns it off for every other test.
+      await h.api("PUT", "/api/settings", { carryOnAfterStop: true });
       await page.goto(`${h.base}/settings?tab=k-factory`);
       await expect(page.getByText(/^1a2b3c4/)).toBeVisible();
     },
