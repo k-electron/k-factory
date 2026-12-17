@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import type { TranscriptPage } from "../../../src/shared/transcript.ts";
 import { useSpinnerDue } from "../hooks";
 import { type TranscriptSource, useTranscriptPages } from "../transcriptPages";
@@ -96,7 +97,14 @@ export function ChatView({
         onScroll={place.onScroll}
         className="absolute inset-0 overflow-y-auto overscroll-contain bg-background [overflow-anchor:none]"
       >
-        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-3 py-4 text-sm">
+        <div
+          // A live Session's view switch floats over the top right (ADR 0069): its room is kept
+          // at the top, so the first turn and a Try again are never under it.
+          className={cn(
+            "mx-auto flex max-w-3xl flex-col gap-5 px-3 pb-4 text-sm",
+            past ? "pt-4" : "pt-15 pointer-coarse:pt-17",
+          )}
+        >
           {page.status === "ok" && page.turns.length > 0 && !page.atStart ? (
             <OlderTurns
               root={scroller}

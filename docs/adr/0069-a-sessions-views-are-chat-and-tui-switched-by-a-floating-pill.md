@@ -32,4 +32,6 @@ Owner said the views are closer to a chat interface versus a TUI and that the ba
 - On a phone the switch is a reach for the thumb; the choice is remembered per Device, and V
   switches on a keyboard.
 - The pill covers the top right of the oldest lines in view, in either view.
+- So a live Session's Chat view keeps room at its top for the pill: the first turn and a
+  Try again are never under it. The TUI view's top lines stay covered at their right end.
 - Ticket 262's foot band is replaced; its rule that a switch never resizes the Session holds.
