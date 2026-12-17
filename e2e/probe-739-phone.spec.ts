@@ -24,41 +24,70 @@ test.afterEach(async () => {
   await h?.close();
 });
 
-/** Times a fresh layout of each part of the Design page, then of the slowest one's children, four levels down. */
-function bisect() {
-  const describe = (el: Element) =>
-    `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).slice(0, 50)} "${(el.textContent ?? "").slice(0, 30)}" n=${el.querySelectorAll("*").length}`;
-  const relayout = (el: HTMLElement) => {
-    el.style.display = "none";
-    void document.body.offsetHeight;
-    el.style.display = "";
-    const t = performance.now();
-    void document.body.offsetHeight;
-    return Math.round(performance.now() - t);
-  };
-  const levels: { ms: number; el: string }[][] = [];
-  let set = [...document.querySelectorAll<HTMLElement>('[data-glide^="part:"]')];
-  for (let depth = 0; depth < 5 && set.length > 0; depth++) {
-    const timed = set.map((el) => ({ el, ms: relayout(el) })).sort((a, b) => b.ms - a.ms);
-    levels.push(timed.slice(0, 4).map(({ el, ms }) => ({ ms, el: describe(el) })));
-    set = [...(timed[0]?.el.children ?? [])].filter(
-      (c): c is HTMLElement => c instanceof HTMLElement,
-    );
-  }
-  return levels;
+/** Marks every part of the Design page (or a marked element's children) and returns how many. */
+function mark(of: string | null) {
+  const root = of ? document.querySelector(`[data-probe="${of}"]`) : null;
+  const set = of
+    ? [...(root?.children ?? [])]
+    : [...document.querySelectorAll('[data-glide^="part:"]')];
+  for (const [at, el] of set.entries())
+    el.setAttribute("data-probe", `${of ?? "p"}.${at}`);
+  return set.length;
+}
+
+/** Times a fresh layout of one marked element. */
+function time(id: string) {
+  const el = document.querySelector<HTMLElement>(`[data-probe="${id}"]`);
+  if (!el) return { ms: -1, el: "gone" };
+  const describe = `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} "${(el.textContent ?? "").slice(0, 30)}" n=${el.querySelectorAll("*").length}`;
+  el.style.display = "none";
+  void document.body.offsetHeight;
+  el.style.display = "";
+  const t = performance.now();
+  void document.body.offsetHeight;
+  return { ms: Math.round(performance.now() - t), el: describe };
 }
 
 test("probe 739: which part of the Design page lays out slowly", async ({
   page,
   browserName,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(170_000);
   await page.goto(`${h.base}/settings/design`);
-  await page.waitForTimeout(20_000);
-  const seen = await Promise.race([
-    page.evaluate(bisect),
-    new Promise((done) => setTimeout(() => done("no answer in 90 s"), 90_000)),
-  ]);
+  await page.waitForTimeout(15_000);
+  const seen: string[] = [];
+  const started = Date.now();
+  const within = <T>(work: Promise<T>, ms: number) =>
+    Promise.race([
+      work,
+      new Promise<"stuck">((done) => setTimeout(() => done("stuck"), ms)),
+    ]);
+  let of: string | null = null;
+  outer: for (let depth = 0; depth < 6; depth++) {
+    const count = await within(page.evaluate(mark, of), 20_000);
+    if (count === "stuck") {
+      seen.push(`mark ${of} stuck`);
+      break;
+    }
+    let slowest: { id: string; ms: number } | null = null;
+    for (let at = 0; at < count; at++) {
+      if (Date.now() - started > 130_000) {
+        seen.push("out of time");
+        break outer;
+      }
+      const id: string = `${of ?? "p"}.${at}`;
+      const took = await within(page.evaluate(time, id), 20_000);
+      if (took === "stuck") {
+        seen.push(`${id} stuck over 20 s`);
+        break outer;
+      }
+      if (took.ms > 50) seen.push(`${id} ${took.ms}ms ${took.el}`);
+      if (!slowest || took.ms > slowest.ms) slowest = { id, ms: took.ms };
+    }
+    seen.push(`depth ${depth}: ${count} timed, slowest ${slowest?.id} ${slowest?.ms}ms`);
+    if (!slowest || slowest.ms < 50) break;
+    of = slowest.id;
+  }
   const message = `PROBE 739 bisect ${browserName} ${JSON.stringify(seen)}`;
   if (browserName === "webkit") throw new Error(message);
   console.log(message);
