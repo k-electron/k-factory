@@ -69,8 +69,8 @@ merge gate (ADR 0051), and review is left with whether the words are true:
 
 - `test/docs-screenshots.test.ts`: every picture in `docs/screenshots/` is shown by a page and
   under 200 KB.
-- `e2e/docs-screenshots-phone.spec.ts`, in `pnpm test:e2e`: each picture is a visual baseline of
-  its scene, made from seeded placeholder data and taken at rest, once every animation that ends
+- `e2e/docs-screenshots.spec.ts`, in `pnpm test:e2e`: each picture is a visual baseline of
+  its scene on a phone or a desktop, a guide picture with its feature in a spotlight, made from seeded placeholder data and taken at rest, once every animation that ends
   has ended by itself (ticket 664), so a change that alters a pictured screen fails
   with a diff image until `pnpm docs:screenshots` makes the picture again in the same PR. It
   compares on Linux only.

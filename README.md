@@ -9,16 +9,16 @@ phone, reachable only on your tailnet.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png">
-    <img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Stages with an Idea at Grill waiting for you, one at Spec and one at Build" src="docs/screenshots/board-light.png" width="250">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-phone-dark.png">
+    <img alt="A Workspace's board on a phone: the Idea queue, then the Grill Flow's Stages with an Idea at Grill waiting for you, one at Spec and one at Build" src="docs/screenshots/board-phone-light.png" width="250">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-waiting-dark.png">
-    <img alt="A Session in the Reading view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-light.png" width="250">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-waiting-phone-dark.png">
+    <img alt="A Session in the Reading view on a phone: a Grill asks where Share sheet should live, with its recommendation, under a notice that Claude Code is waiting for you" src="docs/screenshots/reading-waiting-phone-light.png" width="250">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-dark.png">
-    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then Move to Review, its three Tickets, one done, and Move to" src="docs/screenshots/idea-sheet-light.png" width="250">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-phone-dark.png">
+    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then Move to Review, its three Tickets, one done, and Move to" src="docs/screenshots/idea-sheet-phone-light.png" width="250">
   </picture>
 </p>
 

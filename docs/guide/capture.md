@@ -5,7 +5,10 @@ title and one tap. The words in bold are defined in the [glossary](../../GLOSSAR
 
 ## Add an Idea
 
-<img alt="A Workspace's board on a phone with Price alerts typed into the Drop an Idea field, under the Idea queue's chips" src="../screenshots/add-idea-light.png" width="300">
+<p>
+  <img alt="A Workspace's board on a phone with Price alerts typed into the Drop an Idea field; the Idea queue is in the spotlight" src="../screenshots/add-idea-phone-light.png" width="250">
+  <img alt="A Workspace's board on a desktop with Price alerts typed into the Drop an Idea field; the Idea queue is in the spotlight" src="../screenshots/add-idea-desktop-light.png" width="500">
+</p>
 
 1. Open the Workspace from [Home](check.md#see-every-workspace-at-a-glance).
 2. Type a title in **Drop an Idea…**, under the Idea queue's chips.
@@ -24,9 +27,12 @@ reached, the Idea says **Not synced yet** and the next sync opens it.
 
 ## Add an Idea from Home
 
-You don't have to open the Workspace first.
+<p>
+  <img alt="Home on a phone with the Add an Idea dialog open: Price alerts added to alpha's Idea queue, and Stream the export being typed; the dialog is in the spotlight" src="../screenshots/capture-phone-light.png" width="250">
+  <img alt="Home on a desktop with the Add an Idea dialog open: Price alerts added to alpha's Idea queue, and Stream the export being typed; the dialog is in the spotlight" src="../screenshots/capture-desktop-light.png" width="500">
+</p>
 
-<img alt="Home on a phone with the Add an Idea dialog open: Price alerts added to alpha's Idea queue, its chip under the field, and Stream the export being typed" src="../screenshots/capture-light.png" width="300">
+You don't have to open the Workspace first.
 
 1. On [Home](check.md#see-every-workspace-at-a-glance), tap **+** (Add Idea) at the top right.
    **Add an Idea** opens with the keyboard up.
@@ -50,11 +56,21 @@ add it to your phone's home screen. Opening it shows Home with **Add an Idea** a
 
 ## Add its notes
 
+<p>
+  <img alt="The Keyboard shortcuts sheet on a phone in the Idea queue, its Notes field in the spotlight with a line of notes typed in" src="../screenshots/idea-notes-phone-light.png" width="250">
+  <img alt="The Keyboard shortcuts sheet on a desktop in the Idea queue, its Notes field in the spotlight with a line of notes typed in" src="../screenshots/idea-notes-desktop-light.png" width="500">
+</p>
+
 1. Tap the Idea in the Idea queue. Its sheet opens.
 2. Write what Claude should know in **Notes**. They become the body of its Issue on GitHub, and
    most Flows' first Prompt types them in for Claude when its Session opens.
 
 ## Pick its Flow and start it
+
+<p>
+  <img alt="An Idea's sheet on a phone with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with what it is for" src="../screenshots/flow-picker-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with what it is for" src="../screenshots/flow-picker-desktop-light.png" width="500">
+</p>
 
 The Idea waits in the queue until you start it.
 

@@ -5,12 +5,15 @@ saves as you make it. The words in bold are defined in the [glossary](../../GLOS
 
 ## Open Settings
 
+<p>
+  <img alt="Settings on a phone on the Pipeline tab, the list of Stages in the spotlight, each with its Session policy and model" src="../screenshots/settings-phone-light.png" width="250">
+  <img alt="Settings on a desktop on the Pipeline tab, the list of Stages in the spotlight, each with its Session policy and model" src="../screenshots/settings-desktop-light.png" width="500">
+</p>
+
 On Home, tap the settings button at the top. Settings has two tabs, and opens on the one you
 picked last on this Device, **Pipeline** the first time. Each tab has its own address,
 `/settings?tab=pipeline` and `/settings?tab=k-factory`, so a link opens it, and the phone's Back
 returns to the tab before.
-
-<img alt="Settings on a phone: the Pipeline and k-factory tabs, Pipeline picked, then the Stages section, saying changes apply to Sessions opened from now on, and each Stage as a row with its drag handle, its Session policy and model" src="../screenshots/settings-light.png" width="300">
 
 **Pipeline**:
 
@@ -37,14 +40,20 @@ returns to the tab before.
    plan's limit stopped is sent "The plan's limit has reset. Carry on where you stopped." once
    the limit resets (see [Check](check.md)).
 
-<img alt="Settings on a phone, k-factory picked: Appearance with Follow the phone, Light and Dark, then the Version, how its last Update went and Update now, Show the design language, then Plan usage with the Carry on after the plan's limit Switch on" src="../screenshots/settings-k-factory-light.png" width="300">
+<p>
+  <img alt="Settings on a phone on the k-factory tab, Appearance in the spotlight: Follow the phone, Light and Dark" src="../screenshots/settings-k-factory-phone-light.png" width="250">
+  <img alt="Settings on a desktop on the k-factory tab, Appearance in the spotlight: Follow the phone, Light and Dark" src="../screenshots/settings-k-factory-desktop-light.png" width="500">
+</p>
 
 ## Edit a Stage
 
+<p>
+  <img alt="The Spec Stage's editor on a phone, its Prompt in the spotlight, starting with /to-spec, then Session policy set to Continue" src="../screenshots/stage-editor-phone-light.png" width="250">
+  <img alt="The Spec Stage's editor on a desktop, its Prompt in the spotlight, starting with /to-spec, then Session policy set to Continue" src="../screenshots/stage-editor-desktop-light.png" width="500">
+</p>
+
 Tap a Stage's row. Its editor opens, and every field saves on its own when you leave it or make
 a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
-
-<img alt="The Spec Stage's editor on a phone: its Prompt first, starting with /to-spec, then Session policy set to Continue and an empty Return Prompt" src="../screenshots/stage-editor-light.png" width="300">
 
 - **Prompt:** what a Move here types into the Session, not sent
   ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)). It can use
@@ -70,6 +79,11 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 
 ## Override a Workspace's Launch options
 
+<p>
+  <img alt="Workspace settings on a phone for alpha, its Launch options in the spotlight: Every Stage follows the Pipeline, and Override a Stage" src="../screenshots/workspace-settings-phone-light.png" width="250">
+  <img alt="Workspace settings on a desktop for alpha, its Launch options in the spotlight: Every Stage follows the Pipeline, and Override a Stage" src="../screenshots/workspace-settings-desktop-light.png" width="500">
+</p>
+
 1. On a Workspace's board, tap the **Workspace settings** button at the top. The sheet, titled
    with the Workspace's name, has its own address, `/w/<workspace>/settings`, so a link opens it,
    and the phone's Back closes it.
@@ -85,6 +99,11 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
    place, so the phone's Back from Home never opens it again.
 
 ## Updates
+
+<p>
+  <img alt="Settings on a phone on the k-factory tab: the Version, saying it is up to date, and Update now in the spotlight" src="../screenshots/update-now-phone-light.png" width="250">
+  <img alt="Settings on a desktop on the k-factory tab: the Version, saying it is up to date, and Update now in the spotlight" src="../screenshots/update-now-desktop-light.png" width="500">
+</p>
 
 The Host updates itself every hour, and Settings' **Version** shows how the last Update went,
 with the reason if it failed. To update now, tap **Update now** under it: the same update runs
