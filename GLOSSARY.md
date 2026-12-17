@@ -210,7 +210,7 @@ A **Session** whose Claude Code has ended. Its page gives the exit code, or the 
 _Avoid_: dead, crashed (and not Finished, which is about the **Idea**)
 
 **Stopped**:
-A **Session** that tmux no longer holds because tmux or the **Host** went away, with nobody closing it. It can **Carry on**.
+A **Session** that tmux no longer holds because tmux or the **Host** went away, with nobody closing it. It can **Carry on**, and does by itself when k-factory saw it running (**Carry on by itself**).
 _Avoid_: killed, lost
 
 **Closed**:
@@ -218,9 +218,13 @@ A **Session** that was ended on purpose: the **Owner** stopped or closed it, or 
 _Avoid_: archived (and not **Done**, which is about the **Idea**)
 
 **Carry on**:
-Opening a new **Session** where an **Exited** or **Stopped** one left off: the same **Stage**, Launch options and folder, resuming the conversation it reported last, whatever the **Stage**'s policy says now, with `Carry on where you stopped. Check the working tree first.` typed in and not sent. The old **Session** is **Closed**, so it carries on once (ADR 0026).
+Opening a new **Session** where an **Exited** or **Stopped** one left off: the same **Stage**, Launch options and folder, resuming the conversation it reported last, whatever the **Stage**'s policy says now, with `Carry on where you stopped. Check the working tree first.` typed in and not sent. The old **Session** is **Closed**, so it carries on once (ADR 0026). k-factory also does it by itself: **Carry on by itself**.
 If Claude Code can't find that conversation, a new one starts and the **Session** says so, on its page and in the History.
 _Avoid_: relaunch, restart, retry
+
+**Carry on by itself**:
+**Carry on**, done by k-factory for a **Session** it saw running that then **Exited** or **Stopped** with nobody closing it and no clean exit (code 0, as after `/exit`), as after Claude Code crashed or the **Host** restarted. The Carry on Prompt is sent when Claude Code was working on a turn, and typed otherwise. At most three tries in a row for a **Session** that keeps stopping soon after it starts, behind a Settings Switch, "Carry on after a Session stops", that is on by default (ADR 0068).
+_Avoid_: auto-recovery, auto-restart, relaunch
 
 **Worktree**:
 An **Idea**'s own git working tree and branch, which Claude Code makes at its first **Session** in a git Workspace: `.claude/worktrees/idea-<issue>-<slug>` in the Workspace's repo, on the branch `worktree-idea-<issue>-<slug>`. Every **Session** of the Idea runs there, so Ideas build side by side. **Finish** removes it once nothing in it is unsaved (#655, ADR 0061).
