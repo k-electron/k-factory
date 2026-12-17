@@ -56,3 +56,10 @@ Detach with `Ctrl-b d`; the Session keeps running. Leave it running unless you m
 
 tmux doesn't survive a restart of the Host, so every Session stops. k-factory doesn't relaunch them by itself:
 each one shows as Stopped, with **Carry on** (ADR 0026).
+
+## An Idea has no Issue
+
+An Idea added while GitHub couldn't be reached shows "No Issue was opened". You don't need to do
+anything: once GitHub answers, the next sync (every minute while the board is open) opens its
+Issue. If GitHub had opened one but the answer never came back, or the Host went down in between,
+the sync finds that Issue by a hidden marker in its body and links it, so no second Issue opens.

@@ -4,9 +4,17 @@
  */
 
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import { isRead } from "../src/server/access-guard.ts";
 import { type RunningServer, startServer } from "../src/server/server.ts";
@@ -78,6 +86,12 @@ export interface Harness {
    * `reboot`, the tmux server goes too, as when the Host restarts.
    */
   restart(options?: { reboot?: boolean }): Promise<void>;
+  /**
+   * Kills k-factory now, as when the Host dies (#787): the database keeps only what was
+   * written so far, and work still running is lost, though gh calls already sent go on to
+   * GitHub. `release` frees what holds those calls; it starts again over the same tmux socket.
+   */
+  crash(release?: () => void): Promise<void>;
   /**
    * Stops k-factory, as when the Host goes away, and returns how to start it again on the same
    * port, so a page left open can find it again (ticket 171).
@@ -405,6 +419,21 @@ export async function startHarness(
     async restart({ reboot = false } = {}) {
       await server.stop();
       if (reboot) await tmux.killServer();
+      server = await boot();
+      base = `http://127.0.0.1:${server.port}`;
+    },
+    async crash(release = () => {}) {
+      const db = join(dataDir, "k-factory.db");
+      const kept = join(root, "crashed.db");
+      rmSync(kept, { force: true });
+      const copy = new DatabaseSync(db);
+      copy.exec(`VACUUM INTO '${kept}'`);
+      copy.close();
+      // The old server finishes in the background, as GitHub does; what it writes is thrown away.
+      release();
+      await server.stop();
+      for (const file of [db, `${db}-wal`, `${db}-shm`]) rmSync(file, { force: true });
+      renameSync(kept, db);
       server = await boot();
       base = `http://127.0.0.1:${server.port}`;
     },
