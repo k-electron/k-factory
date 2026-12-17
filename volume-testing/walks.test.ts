@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { stageLabel } from "../src/server/stage-label.ts";
@@ -53,12 +60,12 @@ test(`walks seed ${SEED}`, async () => {
   for (let w = Number(process.env.WALK_FROM ?? 0); w < WALKS; w++) {
     const seed = SEED * 1000 + w;
     steps += await walk(seed);
+    // Written after every walk, so a long run that stops early still leaves what it found.
+    writeFileSync(
+      join(OUT, `seed-${SEED}.json`),
+      JSON.stringify({ seed: SEED, walks: w + 1, steps, faults, findings }, null, 1),
+    );
   }
-  const { writeFileSync } = await import("node:fs");
-  writeFileSync(
-    join(OUT, `seed-${SEED}.json`),
-    JSON.stringify({ seed: SEED, walks: WALKS, steps, faults, findings }, null, 1),
-  );
   console.log(
     `seed ${SEED}: ${WALKS} walks, ${steps} steps, ${findings.length} findings`,
   );
@@ -69,6 +76,7 @@ async function walk(seed: number): Promise<number> {
   const pick = <T>(list: readonly T[]): T | undefined =>
     list.length ? list[Math.floor(r() * list.length)] : undefined;
   const h = await startHarness();
+  if (process.env.TRACE) writeFileSync(join(OUT, `root-${seed}`), h.root);
   const log: string[] = [];
   const originalError = console.error;
   console.error = (...args: unknown[]) => {
@@ -79,7 +87,14 @@ async function walk(seed: number): Promise<number> {
         .slice(0, 600)}`,
     );
   };
-  const say = (line: string) => log.push(line);
+  const say = (line: string) => {
+    log.push(line);
+    if (process.env.PROGRESS)
+      appendFileSync(
+        join(OUT, `progress-${SEED}.log`),
+        `${new Date().toISOString().slice(11, 19)} w${seed} ${line}\n`,
+      );
+  };
   const fail = (step: number, kind: string, detail: string) => {
     const gh = kind.startsWith("gh")
       ? h
@@ -184,6 +199,8 @@ async function walk(seed: number): Promise<number> {
     fail(step, "crash", String((error as Error).stack ?? error));
   } finally {
     console.error = originalError;
+    if (process.env.TRACE)
+      cpSync(h.root, join(OUT, `root-${seed}.d`), { recursive: true });
     await h.close();
   }
   return step;
@@ -226,12 +243,15 @@ async function walk(seed: number): Promise<number> {
       await pause(r() * 200);
       say("crash");
       await h.crash(off);
+      silentBefore.set(h, h.ghCalls().length);
       await Promise.all(running);
       return;
     }
     await Promise.all(running);
     await settle(h);
     off();
+    // Calls GitHub never answered while it was silent stay open for good: settle stops waiting on them.
+    if (fault === "down") silentBefore.set(h, h.ghCalls().length);
   }
 
   /** The board's minute sync, twice: the first links and opens, the second sees it through. */
@@ -550,18 +570,27 @@ async function walk(seed: number): Promise<number> {
 }
 
 /** Waits until every gh call has answered and the state holds still. */
+/** Per harness, how many of its GitHub calls came before GitHub last went silent. */
+const silentBefore = new WeakMap<Harness, number>();
+
 async function settle(h: Harness) {
   let last = "";
   let still = 0;
   for (let i = 0; i < 200; i++) {
-    const open = h.ghCalls().some((call) => call.status === undefined);
+    const calls = h.ghCalls();
+    const open = calls
+      .slice(silentBefore.get(h) ?? 0)
+      .some((call) => call.status === undefined);
     const s = await h.state();
+    // The call count too: a gh call shows only once its process has started, so a write queued
+    // behind the last one can leave a short gap with no call open.
     const now = JSON.stringify({
+      n: calls.length,
       i: s.ideas.map(({ updatedAt, ...x }) => x),
       s: s.sessions.map((x) => [x.id, x.state]),
     });
     if (!open && now === last) {
-      if (++still >= 3) return;
+      if (++still >= 8) return;
     } else still = 0;
     last = now;
     await pause(100);
