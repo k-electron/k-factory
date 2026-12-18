@@ -72,7 +72,7 @@ describe("one section heading style in sheets and pages", () => {
  */
 describe("one status set", () => {
   it("no Badge outside StatusBadge.tsx says a state's label", () => {
-    const labels = Object.values(STATUS).map(({ label }) => label);
+    const labels: string[] = Object.values(STATUS).map(({ label }) => label);
     const opening = /<Badge\b[^>]*>([^<{]*)/g;
     const off = ownSources()
       .filter((file) => file.endsWith(".tsx") && basename(file) !== "StatusBadge.tsx")
