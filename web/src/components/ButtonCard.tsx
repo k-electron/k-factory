@@ -33,8 +33,8 @@ export function ButtonCardTrigger({
       type="button"
       data-slot="button-card-trigger"
       className={cn(
-        // The hit area takes the Card's corners (Card is rounded-lg).
-        "cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']",
+        // The hit area takes the Card's corners (Card is rounded-xl).
+        "cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']",
         className,
       )}
       {...props}
