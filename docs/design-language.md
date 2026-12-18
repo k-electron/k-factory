@@ -78,14 +78,16 @@ header, a Pipeline miniature).
 | Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
 | Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
 | Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
-| Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
+| Code      | Monaspace Neon 13 px, `text-code`                    | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere     |
 | Data      | Monaspace Neon, the size of the words around it      | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px        |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
 shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
-The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
-(`test/theme.test.ts`). Weights are 400, 500 and 600 only.
+Code has one size: anything in `--font-mono` takes `text-code`, inline code, a key chip and a
+dense line under a card included; only a field keeps 16 px on touch (ticket 834,
+`test/code-and-overlay.test.ts`). The terminal reads `--font-mono` itself. Nothing is set under
+Caption's 12 px (`test/theme.test.ts`). Weights are 400, 500 and 600 only.
 
 Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
 (`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
@@ -303,8 +305,9 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 ### 1.7 Icons
 
-lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10). A
-state's mark, on its badge, chip or TopBar, is the one 2.2's Status table gives it:
+lucide, 16 px, or 14 px in a chip, never smaller (`test/one-of-each.test.ts`). One icon means one
+thing, and one thing has one icon (10). A state's mark, on its badge, chip or TopBar, is the one
+2.2's Status table gives it:
 
 | Thing                             | Icon                                                   |
 | --------------------------------- | ------------------------------------------------------ |
@@ -527,7 +530,7 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 | Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                  |                                                           |
 | Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
 | Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
+| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                     | A page's scroll, which `PageMain` does, at any width      |
 | Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
 | Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |

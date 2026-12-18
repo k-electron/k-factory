@@ -210,7 +210,7 @@ export function Stop({
       <span className="truncate">{stop.name}</span>
       <StopCount count={count} />
       {fold ? (
-        <ChevronRight className="size-3 transition-transform group-data-[state=open]:rotate-90" />
+        <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
       ) : null}
     </>
   );

@@ -211,7 +211,7 @@ function ChildRow({
             {waiting ? (
               <>
                 {" · "}
-                <Lock aria-hidden className="inline size-3 align-[-1px]" /> Waits on{" "}
+                <Lock aria-hidden className="inline size-3.5 align-[-2px]" /> Waits on{" "}
                 {waitingOnWords(child)}
               </>
             ) : null}

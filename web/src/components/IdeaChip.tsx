@@ -410,7 +410,7 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
           aria-hidden
           className="flex items-center gap-1 text-muted-foreground text-xs"
         >
-          <CornerDownRight className="size-3 shrink-0" />
+          <CornerDownRight className="size-3.5 shrink-0" />
           {parentTitle}
         </span>
       ) : null}
@@ -439,7 +439,7 @@ function ContextLine({ context }: { context: number | null }) {
         LEVEL_TEXT[levelOf(context, CONTEXT_LINES)],
       )}
     >
-      <Gauge className="size-3 shrink-0" />
+      <Gauge className="size-3.5 shrink-0" />
       {context}% · {words}
     </span>
   );

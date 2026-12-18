@@ -1,7 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { startTransition, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { AppState, Workspace } from "../api";
 import { useIsPhone } from "../hooks";
 import { addressedIdeaSheet, FROM_BOARD } from "../ideaSheetPlace";
@@ -107,31 +106,16 @@ export function WorkspacePage({
         ideas={state.ideas.filter((idea) => idea.workspaceId === workspace.id)}
         board={board}
       />
-      {phone ? (
-        <PageMain>
-          <Pipeline
-            state={state}
-            workspace={workspace}
-            vertical
-            sheet={sheet}
-            tab={tab}
-            quietAdd={quietAdd}
-          />
-        </PageMain>
-      ) : (
-        <ScrollArea className="min-h-0 flex-1">
-          <main className="h-full p-3">
-            <Pipeline
-              state={state}
-              workspace={workspace}
-              vertical={false}
-              sheet={sheet}
-              quietAdd={quietAdd}
-            />
-          </main>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-      )}
+      <PageMain>
+        <Pipeline
+          state={state}
+          workspace={workspace}
+          vertical={phone}
+          sheet={sheet}
+          tab={phone ? tab : undefined}
+          quietAdd={quietAdd}
+        />
+      </PageMain>
       <WorkspaceSettingsSheet
         state={state}
         workspace={workspace}

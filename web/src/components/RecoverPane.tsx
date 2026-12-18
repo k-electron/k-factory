@@ -273,7 +273,9 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
       >
         {files.map((file) => (
           <li key={file.path} className="flex h-8 items-center gap-2 px-3">
-            <span className="min-w-0 flex-1 truncate font-mono text-sm">{file.path}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-code">
+              {file.path}
+            </span>
             <Badge variant="outline">{STATUS_WORDS[file.status]}</Badge>
           </li>
         ))}
@@ -286,8 +288,8 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
         >
           <GitBranch className="size-4 shrink-0" aria-hidden />
           <span>
-            Saved to <span className="break-all font-mono">{branch}</span>. The folder is
-            as it was.
+            Saved to <span className="break-all font-mono text-code">{branch}</span>. The
+            folder is as it was.
           </span>
         </p>
       ) : (

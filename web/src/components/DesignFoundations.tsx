@@ -246,7 +246,7 @@ function Swatch({ token }: { token: string }) {
         style={{ backgroundColor: `var(--${token})` }}
       />
       <span className="min-w-0">
-        <span className="block truncate font-mono text-xs">{token}</span>
+        <span className="block truncate font-mono text-code">{token}</span>
         <span className="block truncate text-muted-foreground text-xs">{value}</span>
       </span>
     </li>
@@ -310,7 +310,7 @@ const TYPE = [
   {
     name: "Code",
     use: "Paths, Prompts, the TUI view",
-    className: "font-mono text-xs",
+    className: "font-mono text-code",
   },
 ];
 
@@ -536,7 +536,7 @@ function Motion({ token }: { token: MotionToken }) {
     <li className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 text-sm">
-          <p className="font-medium font-mono">{token}</p>
+          <p className="font-medium font-mono text-code">{token}</p>
           <p className="text-muted-foreground">{MOTION_USES[token]}</p>
           <p className="text-muted-foreground text-xs">{timing}</p>
         </div>
