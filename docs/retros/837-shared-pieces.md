@@ -18,7 +18,7 @@ notice's title wraps instead of clipping to one line. FoldTrigger takes Collapsi
 props, and the Empty Flows fold and a transcript's folded block use it. `@utility sheet-group`
 is the Session rows' and On GitHub's box. `test/one-of-each.test.ts` fails on a pasted copy of
 each, and `test/design-specimen.test.ts` on a specimen that leaves one out. Part B, the row
-recipe on `ui/item`, follows in its own PR, which closes the ticket.
+recipe on `ui/item`, lands in the same PR and closes the ticket.
 
 ## Notes
 
