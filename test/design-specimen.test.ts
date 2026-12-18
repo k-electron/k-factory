@@ -144,6 +144,11 @@ describe("the Design page shows each shared piece (ticket 837)", () => {
   it("draws a group inside a sheet with sheet-group", () => {
     expect(source).toMatch(/\bsheet-group\b/);
   });
+
+  it("draws a list's row as a ListRow, a whole-row link with an action beside it", () => {
+    expect(source).toMatch(/<ListRow\b[^>]*\basChild\b/);
+    expect(source).toMatch(/<ListRow\b[^>]*\baction=/);
+  });
 });
 
 describe("the design language's Status table (ticket 836)", () => {

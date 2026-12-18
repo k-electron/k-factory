@@ -198,3 +198,50 @@ describe("one status set", () => {
     expect(naming("text-foreground/\\d+")).toEqual([]);
   });
 });
+
+/**
+ * Ticket 837, part B (design language 2.4): one row recipe. `Item`'s `size="row"` holds a row's
+ * geometry, its title and meta line read it, and `ListRow` is the list item, the whole row one
+ * link or button with `asChild`; no list builds a row of its own.
+ */
+describe("one row recipe", () => {
+  const item = readFileSync(join(VENDORED, "item.tsx"), "utf8");
+  const outsideListRow = () =>
+    ownSources().filter((file) => basename(file) !== "ListRow.tsx");
+
+  it("a row's geometry is Item's row size: its bleed, its height and its touch height", () => {
+    const row = /\brow: "([^"]*)"/.exec(item)?.[1]?.split(/\s+/) ?? [];
+    expect(row).toEqual(
+      expect.arrayContaining(["-mx-2", "px-2", "min-h-9", "pointer-coarse:min-h-11"]),
+    );
+  });
+
+  it("a row's title and meta line take the row's look from it", () => {
+    expect(item).toMatch(/group-data-\[size=row\]\/item:font-normal/);
+    expect(item).toMatch(/group-data-\[size=row\]\/item:text-xs/);
+  });
+
+  it("no list hand-rolls a whole-row target or keeps ListRowTitle", () => {
+    expect(
+      matching(/-mx-2\b|w-\[calc\(100%\+1rem\)\]|\bListRowTitle\b/, outsideListRow()),
+    ).toEqual([]);
+  });
+
+  it("no row sets its own title weight or meta size", () => {
+    expect(
+      matching(
+        /<ItemDescription\b[^>]*\btext-xs\b|<ItemTitle\b[^>]*\bfont-normal\b/,
+        ownSources(),
+      ),
+    ).toEqual([]);
+  });
+
+  it("only ListRow, the Design page and Settings' Stage rows render a bare Item", () => {
+    const bare = outsideListRow().filter(
+      (file) =>
+        !/^(Design.*|SettingsPage)\.tsx$/.test(basename(file)) &&
+        /<Item\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(bare.map((file) => basename(file))).toEqual([]);
+  });
+});
