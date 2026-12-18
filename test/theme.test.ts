@@ -150,6 +150,51 @@ describe("depth comes from the elevation tokens", () => {
 });
 
 /**
+ * Issue 830: corners come from three steps, `sm` 6 px, `md` 8 px and `lg` 10 px, all from
+ * `--radius`, and `full` for dots, pills and counts (design language 1.5). `rounded-[inherit]`
+ * names no size: it takes its parent's step.
+ */
+const OWN_RADIUS =
+  /(?<![\w-])rounded(?:-(?:[tblrse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(?:xs|xl|[2-4]xl|\[(?!inherit\])[^\]]*\])|(?=["'`\s]))/;
+const OWN_RADIUS_RULE = /border-radius\s*:\s*(?!9999px)[\d.]+(?:px|rem|em)/;
+
+describe("corners come from the three radius steps (issue 830)", () => {
+  it("no web source, components/ui included, names a radius of its own", () => {
+    const outsideComments = (pattern: RegExp) =>
+      new RegExp(`^(?!\\s*(?://|\\*|/\\*)).*${pattern.source}`);
+    expect([
+      ...matching(outsideComments(OWN_RADIUS), sourceFiles(WEB, /\.tsx?$/)),
+      ...matching(OWN_RADIUS_RULE, sourceFiles(WEB, /\.css$/)),
+    ]).toEqual([]);
+  });
+
+  it("the scan catches Tailwind's other sizes and bracketed radii, and lets the steps be", () => {
+    const caught = (classes: string) => OWN_RADIUS.test(`"${classes}"`);
+    for (const own of [
+      "rounded",
+      "rounded-xs",
+      "rounded-xl",
+      "rounded-2xl",
+      "rounded-t-xl",
+      "rounded-[10px]",
+      "rounded-[4px]",
+    ])
+      expect(caught(`p-2 ${own}`), own).toBe(true);
+    for (const step of [
+      "rounded-sm",
+      "rounded-md",
+      "rounded-lg",
+      "rounded-t-lg",
+      "rounded-full",
+      "rounded-[inherit]",
+    ])
+      expect(caught(`p-2 ${step}`), step).toBe(false);
+    expect(OWN_RADIUS_RULE.test("border-radius: 0.375rem;")).toBe(true);
+    expect(OWN_RADIUS_RULE.test("border-radius: var(--radius-sm);")).toBe(false);
+  });
+});
+
+/**
  * Ticket 474 (#182, design language 1.1): danger means work failed or stopped. Its words are
  * `status-danger` (Primer's fgColor-danger); `destructive` is a fill, too weak as text in light.
  * A notice drawn in danger is failing work, the one thing announced as an alert (3.2), so a
