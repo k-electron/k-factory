@@ -383,8 +383,7 @@ function ChoosingAndActing() {
           <Button disabled className="pointer-coarse:h-11">
             Saved
           </Button>
-          {/* Busy buttons a second on (3.4): off, their words kept, a Spinner just before them
-              or in their leading icon's place. */}
+          {/* Busy a second on (3.4): words kept, a Spinner before them or for their icon. */}
           <HostButton busy className="pointer-coarse:h-11">
             Save
           </HostButton>
@@ -542,7 +541,6 @@ function CollectionsAndInput() {
                   </HostButton>
                 </RowProblem>
               </ItemTitle>
-              <ItemDescription>Build stage · my-app</ItemDescription>
             </ItemContent>
           </ListRow>
         </ItemGroup>

@@ -1,12 +1,5 @@
 import { ServerOff } from "lucide-react";
-import {
-  Children,
-  type ComponentProps,
-  isValidElement,
-  type ReactNode,
-  useContext,
-  useId,
-} from "react";
+import { Children, type ComponentProps, type ReactNode, useContext, useId } from "react";
 import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ComboboxTrigger } from "@/components/ui/combobox";
@@ -65,37 +58,6 @@ function BusyMark({ className }: { className?: string }) {
 }
 
 /**
- * A busy control's words (design language 3.4, ticket 840): once its action has taken a second,
- * the Spinner takes the place of a leading icon, stacked over it as the icon fades, or with none
- * stands just before the words, outside their flow. Either way nothing moves.
- */
-function BusyWords({
-  spinning,
-  className,
-  children,
-}: {
-  spinning: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  const leading = isValidElement(Children.toArray(children)[0]);
-  return (
-    <span
-      className={cn(
-        "relative inline-flex min-w-0 items-center gap-2 [&>svg:first-child]:transition-opacity",
-        spinning && leading && "[&>svg:first-child]:opacity-0",
-        className,
-      )}
-    >
-      {children}
-      {spinning ? (
-        <BusyMark className={leading ? "absolute left-0" : "absolute right-full mr-2"} />
-      ) : null}
-    </span>
-  );
-}
-
-/**
  * The words "Waits for the Host", there only while they're needed: they fade in at `open` and
  * fade out at `close` before they go, so a control's text is its own once the Host is back.
  */
@@ -144,21 +106,27 @@ export function WaitingWords({
   lineId: string;
   /** The line starts where the words do, as a picker's value does, rather than centred. */
   start?: boolean;
-  /** Its action has taken a second: a Spinner shows, as `BusyWords` places it (3.4). */
+  /** Its action has taken a second: a Spinner over a leading icon, or before the words (3.4). */
   spinning?: boolean;
   children: ReactNode;
 }) {
+  const leading = typeof Children.toArray(children)[0] === "object"; // an icon, not words
   return (
     <>
-      <BusyWords
-        spinning={spinning}
+      <span
         className={cn(
-          "transition-transform motion-reduce:duration-(--motion-hover-duration)",
+          "relative inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration) [&>svg:first-child]:transition-opacity",
           waits ? cn("-translate-y-2", arriving) : leaving,
+          spinning && leading && "[&>svg:first-child]:opacity-0",
         )}
       >
         {children}
-      </BusyWords>
+        {spinning ? (
+          <BusyMark
+            className={leading ? "absolute left-0" : "absolute right-full mr-2"}
+          />
+        ) : null}
+      </span>
       <WaitLine
         waits={waits}
         id={lineId}
@@ -216,8 +184,7 @@ export function WaitingIcon({
  * A Button whose action needs the Host (ticket 215, design language 3.3): while the Host can't be
  * reached it is off and says so in its own box, and it comes back once the Host answers. While
  * its action is on its way (`busy`) it is off at once and says so to a screen reader, and after a
- * second a Spinner shows in its leading icon's place, or beside its words, which stay (3.4,
- * tickets 480 and 840).
+ * second a Spinner shows in its leading icon's place or beside its words, which stay (3.4).
  */
 export function HostButton({
   disabled,
@@ -248,10 +215,8 @@ export function HostButton({
     >
       {children}
     </WaitingIcon>
-  ) : lineBeside ? (
-    <BusyWords spinning={spinning}>{children}</BusyWords>
   ) : (
-    <WaitingWords waits={waits} lineId={own.lineId} spinning={spinning}>
+    <WaitingWords waits={waits && !lineBeside} lineId={own.lineId} spinning={spinning}>
       {children}
     </WaitingWords>
   );
@@ -388,9 +353,7 @@ export function HostDialogAction({
 
 /**
  * A Combobox's trigger whose pick needs the Host (ticket 254): off while it can't be reached,
- * saying "Waits for the Host" under its value in its own box. While its pick is on its way
- * (`busy`) it is off at once, and after a second its chevron fades into a Spinner (3.4, ticket
- * 840).
+ * saying "Waits for the Host" under its value in its own box; `busy`, its chevron spins (3.4).
  */
 export function HostComboboxTrigger({
   disabled,
@@ -398,10 +361,7 @@ export function HostComboboxTrigger({
   className,
   children,
   ...props
-}: ComponentProps<typeof ComboboxTrigger> & {
-  /** Its pick is on its way to the Host. */
-  busy?: boolean;
-}) {
+}: ComponentProps<typeof ComboboxTrigger> & { busy?: boolean }) {
   const { waits, lineId, describedBy } = useHostWait();
   const spinning = useSpinnerDue(busy);
   return (

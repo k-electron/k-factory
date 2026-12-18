@@ -20,8 +20,8 @@ and a text button's Spinner stood before its leading icon, not in its place.
   link and button rows, Needs you's rows, the Meter's trigger and ButtonCard take it; the `/50`
   and `/40` values go, and Needs you's rows drop `decor-press` for the colour.
   `test/hover.test.ts` fails on another hover colour or a row's own `hover:bg-accent`.
-- Busy: `BusyWords`, shared by both text faces of HostButton and by WaitingWords, puts the
-  Spinner in a leading icon's place, or before the words where there is none.
+- Busy: WaitingWords, now both text faces of HostButton, puts the Spinner in a leading icon's
+  place, or before the words where there is none.
   `HostComboboxTrigger` takes `busy` and fades its chevron into the Spinner. Close Session's busy
   turns the Session's More into the Spinner (`WaitingIcon`, now exported). Skills setup's buttons
   are HostButtons. The Design page draws its busy buttons with HostButton, not by hand, and an
@@ -29,12 +29,13 @@ and a text button's Spinner stood before its leading icon, not in its place.
 
 ## Notes
 
-- Net lines in `web/src`: +146 (214 added, 68 removed), not the grill's −5. Nothing large was
-  there to delete: the hover values and the hand-made busy faces were a line each. The new
-  pieces are what the ticket asked for: `RowProblem` (about 40 with its doc), the ended row's
-  fix (about 25), `BusyWords` (about 30, against the two copies it replaces), the picker's busy
-  (about 15), More's busy (about 8), `pressable` (9) and the Design page's ended row (about 18).
-  Biome lays the new React imports over more lines. The repo's doc comments are about a third.
+- Net lines in `web/src`: +81 (148 added, 67 removed), not the grill's −5; it was +146 before
+  a tightening pass cut doc comments to a line where one would do, folded the busy words into
+  WaitingWords (HostButton's line-beside face had its own copy) and let RowProblem take the
+  Popover's own props. What stays is what the ticket asked for: `RowProblem` (about 25), the
+  ended row's fix (about 22), the picker's busy (about 10), More's busy (about 7), `pressable`
+  (4) and the Design page's ended row (about 15). The hover values and the hand-made busy faces
+  were a line each, so little was there to delete.
 - The grill asked for NeedsYou and HostWait unit tests. The repo renders no component under
   Vitest (the root typecheck has no JSX and the tests have no `@` alias), so those checks are
   browser tests: the Popover in `home-needs-you-phone`, the leading icon and the picker in

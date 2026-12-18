@@ -1042,11 +1042,7 @@ html[data-page-fade]::view-transition-new(root) {
   @apply rounded-lg bg-shade-band p-3;
 }
 
-/*
- * The one hover (design language 1.5, ticket 840): a row or card whose whole area is one control
- * takes `accent` under a mouse, and the same colour under a finger as it presses, since a phone
- * has no hover, both at the `hover` timing.
- */
+/* The one hover (design language 1.5): a whole-area control's, on a press too, as a phone has none. */
 @utility pressable {
   @apply transition-colors hover:bg-accent active:bg-accent;
 }

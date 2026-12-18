@@ -30,24 +30,14 @@ export function ListRow({
 }
 
 /**
- * A row's problem with its one fix (design language 2.1 and 2.4, ticket 840): the row's state, a
- * Dense ghost Button lifted over the row's own target, opens a Popover by tap that says why in
- * one line and holds the fix, one Button. Never a form or a second action.
+ * A row's problem with its one fix (design language 2.1, 2.4): its state, a Dense ghost Button
+ * over the row's target, opens a Popover with why in one line and the fix, its children.
  */
 export function RowProblem({
   state,
   why,
-  className,
-  children,
-}: {
-  /** The state the row shows, such as `Exited`. */
-  state: string;
-  why: string;
-  /** The Popover's. */
-  className?: string;
-  /** The fix. */
-  children: React.ReactNode;
-}) {
+  ...props
+}: React.ComponentProps<typeof PopoverContent> & { state: string; why: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -59,9 +49,9 @@ export function RowProblem({
           {state}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn("grid w-64 gap-3", className)}>
+      <PopoverContent {...props} className={cn("grid w-64 gap-3", props.className)}>
         <p className="text-sm">{why}</p>
-        {children}
+        {props.children}
       </PopoverContent>
     </Popover>
   );

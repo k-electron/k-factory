@@ -25,10 +25,9 @@ import { useHostWait, WaitingIcon, WaitingWords } from "./HostWait";
  * and Back returns here (Storyboard 12); and under a separator, in danger text, Close Session
  * (ticket 263), which asks nothing, since Carry on undoes it, and lands where Up goes. A failed
  * Close Session says why at More, and the page stays (design language 3.10); while it is on its
- * way, More is off and, after a second, its icon is the Spinner, since the menu closes on select
- * (3.4, ticket 840); while the Host can't be reached it is off and says so (ADR 0041). A Workspace Session has no Idea, so no
- * Recover…. The menu floats at `shadow-floating`, on `shade-raised` in dark, as every
- * DropdownMenu does.
+ * way, More is busy, as the menu has closed (3.4); while the Host can't be reached it is off and
+ * says so (ADR 0041). A Workspace Session has no Idea, so no Recover…. The menu floats at
+ * `shadow-floating`, on `shade-raised` in dark, as every DropdownMenu does.
  */
 export function SessionMore({
   workspaces,
