@@ -110,11 +110,18 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 ### 1.5 Shape and elevation
 
-- **Radius:** three steps, all from `--radius` (10 px): `rounded-sm` 6 px inside controls (a
-  checkbox, a code block, inline code), `rounded-md` 8 px for controls and chips, `rounded-lg`
-  10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
-  else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
-  takes its parent's step. A test fails on any other (issue 830).
+- **Radius:** four steps, all from `--radius` (10 px), and a surface is one step larger than
+  what it holds, so a nested corner never matches the one around it: `rounded-xl` 14 px
+  (`--radius` + 4 px) for cards, dialogs, alert dialogs, popovers and the phone's sheet, on its
+  open edge only; `rounded-lg` 10 px for what sits inside them, notices, group boxes (an Idea
+  sheet's Session and On GitHub rows), stat tiles, wells, and the menus and lists that float over
+  a surface (a DropdownMenu, a Select's or Combobox's list); `rounded-md` 8 px for controls,
+  chips, rows and hover blocks; `rounded-sm` 6 px inside controls (a checkbox, a menu's item, a
+  code block, inline code); and `rounded-full` for dots, pills and counts. A side sheet stands
+  flush on the screen's edge, with no corner. Nothing else, `components/ui/` included: no
+  `rounded-xs`, no `rounded-2xl` or larger and no bracketed radius; `rounded-[inherit]` takes its
+  parent's step. A test fails on any other, and on a surface or menu off its step (issues 830
+  and 848).
 - **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
   a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
   Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to

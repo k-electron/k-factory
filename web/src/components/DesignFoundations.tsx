@@ -124,7 +124,7 @@ export function DesignFoundations() {
           name="Glow"
           note="Coloured light on a surface, not elevation: a blurred layer that only fades."
         >
-          <div className="rounded-lg border bg-card p-3 text-sm">
+          <div className="rounded-xl border bg-card p-3 text-sm">
             <span aria-hidden data-on className="decor-glow" />A glow in Decor blue
           </div>
         </Example>
@@ -331,10 +331,17 @@ const SIZE = [
 /** Design language 1.5's radii, as the app's radius token sets them. */
 const RADIUS = [
   { name: "Inside controls", className: "size-10 rounded-sm border-2 border-primary" },
-  { name: "Controls and chips", className: "size-10 rounded-md border-2 border-primary" },
   {
-    name: "Cards, notices, sheets",
+    name: "Controls, chips, rows",
+    className: "size-10 rounded-md border-2 border-primary",
+  },
+  {
+    name: "Notices, groups, menus",
     className: "size-10 rounded-lg border-2 border-primary",
+  },
+  {
+    name: "Cards, dialogs, sheets",
+    className: "size-10 rounded-xl border-2 border-primary",
   },
   {
     name: "Dots, pills, counts",
@@ -372,7 +379,7 @@ function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
       aria-label={SCHEME_NAMES[scheme]}
       className={cn(
         scheme,
-        "grid min-w-0 content-start gap-3 overflow-hidden rounded-lg border bg-background p-3 text-foreground",
+        "grid min-w-0 content-start gap-3 overflow-hidden rounded-xl border bg-background p-3 text-foreground",
       )}
     >
       <p className="font-medium text-sm">{SCHEME_NAMES[scheme]}</p>
