@@ -28,10 +28,10 @@ import { FirstSessionRow, OpenSession } from "./IdeaSessionStart";
 import { MoveTo } from "./MoveTo";
 import { NotAppliedNote } from "./NotAppliedNote";
 import { issueRowSpeaks, OnGitHub } from "./OnGitHub";
-import { Progress } from "./Progress";
 import { RecoverPane } from "./RecoverPane";
 import { SavedTextField } from "./SavedTextField";
 import { SessionRow } from "./SessionRow";
+import { TicketsAndChildren } from "./TicketsAndChildren";
 
 /**
  * An Idea, opened: its details, where it is in the Pipeline, the Session to open at its Stage
@@ -427,7 +427,7 @@ function IdeaDetails({
         </SheetSection>
         {present.progress ? (
           <SheetSection {...section("progress")}>
-            <Progress
+            <TicketsAndChildren
               idea={idea}
               childIdeas={childIdeas}
               flows={state.flows}

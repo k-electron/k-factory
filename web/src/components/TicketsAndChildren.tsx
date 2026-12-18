@@ -17,14 +17,14 @@ import { ListRow, ListRowTitle } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
 /**
- * An Idea's progress, under its Moves (ticket 455, Storyboards 5 and 8): its Tickets and its
+ * An Idea's Tickets and Child Ideas, its progress, under its Moves (ticket 455, Storyboards 5 and 8): its Tickets and its
  * Child Ideas, each one fold the Device remembers for every Idea sheet (design language 2.3,
  * 3.9), its count on the fold's row. Flat on the sheet, grouped by space (principle 25). Add
  * decision sits under the Children (§3.8: a create action sits under its list; ticket 255); the
  * child it adds fades in at the list's end, the Children opened onto it, by the sheet's glides
  * (§1.6 rule 4), which is why its parts are marked.
  */
-export function Progress({
+export function TicketsAndChildren({
   idea,
   childIdeas,
   flows,
