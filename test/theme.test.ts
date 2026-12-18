@@ -146,12 +146,6 @@ describe("depth comes from the elevation tokens", () => {
 });
 
 /**
- * Ticket 474 (#182, design language 1.1): danger means work failed or stopped. Its words are
- * `status-danger` (Primer's fgColor-danger); `destructive` is a fill, too weak as text in light.
- * A notice drawn in danger is failing work, the one thing announced as an alert (3.2), so a
- * warning drawn in danger, which would be announced politely, can't pass.
- */
-/**
  * Issue 830: corners come from three steps, `sm` 6 px, `md` 8 px and `lg` 10 px, all from
  * `--radius`, and `full` for dots, pills and counts (design language 1.5). `rounded-[inherit]`
  * names no size: it takes its parent's step.
@@ -162,10 +156,10 @@ const OWN_RADIUS_RULE = /border-radius\s*:\s*(?!9999px)[\d.]+(?:px|rem|em)/;
 
 describe("corners come from the three radius steps (issue 830)", () => {
   it("no web source, components/ui included, names a radius of its own", () => {
-    const code = (pattern: RegExp) =>
+    const outsideComments = (pattern: RegExp) =>
       new RegExp(`^(?!\\s*(?://|\\*|/\\*)).*${pattern.source}`);
     expect([
-      ...matching(code(OWN_RADIUS), sourceFiles(WEB, /\.tsx?$/)),
+      ...matching(outsideComments(OWN_RADIUS), sourceFiles(WEB, /\.tsx?$/)),
       ...matching(OWN_RADIUS_RULE, sourceFiles(WEB, /\.css$/)),
     ]).toEqual([]);
   });
@@ -188,7 +182,6 @@ describe("corners come from the three radius steps (issue 830)", () => {
       "rounded-lg",
       "rounded-t-lg",
       "rounded-full",
-      "rounded-none",
       "rounded-[inherit]",
     ])
       expect(caught(`p-2 ${step}`), step).toBe(false);
@@ -197,6 +190,12 @@ describe("corners come from the three radius steps (issue 830)", () => {
   });
 });
 
+/**
+ * Ticket 474 (#182, design language 1.1): danger means work failed or stopped. Its words are
+ * `status-danger` (Primer's fgColor-danger); `destructive` is a fill, too weak as text in light.
+ * A notice drawn in danger is failing work, the one thing announced as an alert (3.2), so a
+ * warning drawn in danger, which would be announced politely, can't pass.
+ */
 describe("danger is for work that failed or stopped", () => {
   const everywhere = (pattern: RegExp) => matching(pattern, sourceFiles(WEB, /\.tsx?$/));
 
