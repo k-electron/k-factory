@@ -69,8 +69,8 @@ header, a Pipeline miniature).
 | Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title   |
 | Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                    |
 | Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
-| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles, row details                                                              |
-| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges; the smallest size anywhere                                                 |
+| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                           |
+| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                              |
 | Code      | Monaspace Neon 13 px                            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                                |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
@@ -518,13 +518,25 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 | Component              | Use when                                                                         | Not when                                                  |
 | ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                  |                                                           |
+| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes     | A top-level thing in a grid (Card)                        |
 | Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
 | Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
 | ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
 | Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
 | Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
+
+**One row recipe** (ticket 837): a row of a list is a `ListRow`, Item at its `row` size, in an
+`ItemGroup`. The size holds the row's geometry: 36 px tall, 44 px on a coarse pointer, its words
+in line with the list's heading and its own 8 px inset bled past them, so a target's hover
+reaches beyond the words. Its title reads at the row's regular weight, free to truncate, and its
+one meta line is Caption, wrapping (a long branch name adds `truncate`). With `asChild` the whole
+row is its one link or button, opening the thing (Child Ideas, On GitHub, Recover, the folder
+picker); `action` puts a control beside that target (On GitHub's Change). A leading icon or dot
+is `ItemMedia`; a control inside a plain row is `ItemActions`; a state is `StatusBadge`, trailing
+the title's words (2.2). No list builds a row of its own (`test/one-of-each.test.ts`). Home's
+Workspaces stay Cards, and Settings' Stage and Route rows, a list reordered by a handle, keep
+their own.
 
 An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
 title truncating on its own line; in a row with buttons, its time is a caption under the title, so

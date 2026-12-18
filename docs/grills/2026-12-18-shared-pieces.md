@@ -134,7 +134,13 @@ Radix piece already in `ui/` before writing anything, prefer a variant or class 
   Storyboards name none of the changed sizes, so none changes.
 - **Net lines in `src/`:** A about +5, the theme tokens costing what the pasted triggers save
   (_(as built)_ +8: the specimen's sheet group and FoldTrigger's props take the rest);
-  B about −30 (four hand-rolled targets, `ListRowTitle`, five meta overrides). About −25 in all.
+  B about −30 (four hand-rolled targets, `ListRowTitle`, five meta overrides) (_(as built)_ −14:
+  the Design page's row grew by 10 to show its action and state). About −25 in all.
+- _(as built, B)_ A plain row is the Item itself with the listitem role; only a row with
+  `asChild` or `action` gets a wrapping list item, which also carries its glide name. The meta
+  line unclamps with `block`, so a caller's `truncate` still cuts it; Recover's last reply, an
+  excerpt, keeps its own 14 px two-line clamp. Needs you's and the folder picker's lists pad by
+  the row's bleed so their words keep their place. Retro: `docs/retros/837-row-recipe.md`.
 
 ## Overlaps
 
