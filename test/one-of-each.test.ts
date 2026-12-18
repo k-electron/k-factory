@@ -84,17 +84,34 @@ describe("one status set", () => {
     expect(off).toEqual([]);
   });
 
-  it("no Badge outside StatusBadge.tsx takes the attention variant", () => {
+  it("no Badge outside StatusBadge.tsx takes a status's quiet pair", () => {
     const off = ownSources()
       .filter((file) => basename(file) !== "StatusBadge.tsx")
       .flatMap((file) =>
         [...readFileSync(file, "utf8").matchAll(/<Badge\b[^>]*>/g)]
           .filter(
-            ([tag]) => /variant=\{?["'`]?attention/.test(tag) || /variant=\{/.test(tag),
+            ([tag]) =>
+              /variant=\{?["'`]?(attention|live|done)\b/.test(tag) ||
+              /variant=\{/.test(tag),
           )
           .map(([tag]) => `${relative(WEB, file)} ${tag}`),
       );
     expect(off).toEqual([]);
+  });
+
+  // Amended after a check of the reference's real styles: a count that labels a heading is
+  // muted as a whole; only a count that is content mutes its denominator alone (a Figure).
+  it("a count beside a heading is muted as a whole, never a Figure", () => {
+    const stopCount = /function StopCount[\s\S]*?<Badge\b([^>]*)>/.exec(
+      readFileSync(join(WEB, "components", "MetroLine.tsx"), "utf8"),
+    )?.[1];
+    expect(stopCount).toMatch(/\btext-muted-foreground\b/);
+    const fold = /function Fold\([\s\S]*?<\/FoldTrigger>/.exec(
+      readFileSync(join(WEB, "components", "TicketsAndChildren.tsx"), "utf8"),
+    )?.[0];
+    expect(fold).toBeDefined();
+    expect(fold).not.toMatch(/<Figure\b/);
+    expect(fold).toMatch(/\btext-muted-foreground\b/);
   });
 
   it("no web source outside components/ui fades the foreground for muted words", () => {
