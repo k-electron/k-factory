@@ -12,15 +12,14 @@
 #836  005  grill  now  One number style and one status set
 #838  006  grill  now  A segmented tick variant of the Meter
 #839  007  grill  now  Numbers say what they mean, with stat tiles on Home
-#840  008  grill  now  Rows fix problems in place and always show hover and busy
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  009  chore  next  Check the first install on the Mac mini
-#1  010  prd  next  PRD: k-factory, the software factory interface
-#649  011  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  008  chore  next  Check the first install on the Mac mini
+#1  009  prd  next  PRD: k-factory, the software factory interface
+#649  010  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  012  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  011  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  013  grill  parked  Per-Workspace Stages and prompts
+#10  012  grill  parked  Per-Workspace Stages and prompts
