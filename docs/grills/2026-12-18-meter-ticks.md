@@ -127,3 +127,50 @@ filling on the `reveal` token, with the same `meter` role and text value as the 
 - **Order:** builds on 831 (optional `lines`) and ADR 0070 from 832; rebase after both.
 - **Noticed, not in scope:** the bar's fill still scales under reduced motion (at `close`),
   where rule 8 asks for a cross-fade; for the retro to judge.
+
+## Amended: checked against the reference's real styles (18 Dec)
+
+A check of the reference's real styles, rather than its look in pictures, changed the ticket.
+The answers below are again the agent's, standing in for the Owner; nothing here is monumental.
+They replace answers 4, 6 and 8 above where they differ.
+
+1. **How wide is a tick?** 3 px (`w-0.75`), 12 px tall as before (`h-3`), with rounded ends
+   (`rounded-full`) and a 3 px gap (`gap-0.75`). At 3 px a tick still covers whole device
+   pixels at 1x, 2x and 3x, which ticket 510 asked of the 2 px marks.
+2. **What does an unlit position show?** A 3 px dot (`h-0.75`) in the track's colour
+   (`muted-foreground/20`), centred on the tick's line (`items-center`), not a faint full-height
+   tick. Lit ticks then stand above a row of dots, so the lit part reads as a quantity rather
+   than as a lighter stretch of the same marks.
+3. **Does a meter animate its fill?** **(call)** No, neither draw. The ticks lose their colour
+   transition at `reveal`, and the bar's fill loses its scale and colour transition at `open`.
+   The reference doesn't animate meters, and a meter's number beside it already changes at once
+   (ADR 0039), so a fill that slides after it shows two values for a moment. Stopping the bar
+   too keeps one meter with one behaviour, and it settles the retro's open note that the bar's
+   fill still scaled under reduced motion, where rule 8 asks for a fade: nothing moves now. The
+   TopBar's glow as a reading rises past a line stays. It is the Owner's chosen decoration, it
+   marks the one moment a meter asks something of the Owner, and it is a fade of a glow layer,
+   not motion of the fill. The reading specs that set the bar's fill aside as motion no longer
+   need to.
+4. **How many ticks?** **(call)** A fixed count derived from the slot's width, not measured at
+   run time: k-factory's inline slots are fixed, so a ResizeObserver would be code for nothing.
+   The slot is the 40 px the bar had where `ContextFill` sits. At one tick per 6 px (3 px tick,
+   3 px gap) that is seven, 39 px across, so no row grows and nothing beside the ticks moves on a
+   phone (design language 2.2 and 3.12). Ten at the new pitch would be 57 px, 17 px more than
+   today, in a note that also holds "Compact first" on a phone. Seven are not tenths:
+   a tick lights once its seventh has begun, so 16% lights 2, 25% lights 2 and 50% lights 4.
+   The exact number still shows beside them, and the colour carries the level, so the ticks only
+   need to read as a quantity.
+
+### Plan, as amended
+
+- `meters.ts`: `METER_TICKS = 7`, with the slot and pitch it comes from in its comment.
+- `Meter.tsx`: ticks `w-0.75 rounded-full`, lit `h-3` in the level's colour, unlit
+  `h-0.75 bg-muted-foreground/20`; the element `items-center gap-0.75`; no transition on the
+  ticks or the bar's fill.
+- Red first: `litTicks` at 7 (null 0, 0 0, 1 1, 14 1, 16 2, 25 2, 50 4, 100 7, 120 7); in
+  `e2e/context-meter-phone.spec.ts`, the rows' meters are at most 40 px with seven ticks, two
+  lit at 3 by 12 px in the attention colour, five dots at 3 by 3 px in the track's colour, and
+  no transition on any tick or on the TopBar's fill.
+- Docs: design language 2.2 and 3.12 (3.2 says only "ticks", which stays true), ADR 0070's
+  line, Storyboards 02, 05 and 06, the guide's Watch the meters, the Design page's note, and the
+  Idea sheet's phone pictures.

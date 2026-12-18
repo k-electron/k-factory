@@ -278,7 +278,7 @@ function StatusAndFeedback() {
       </Example>
       <Example
         name="Meter"
-        note="A level against a limit: here plan usage, by its lines. Inline in a row, as ticks."
+        note="A level against a limit: here plan usage, by its lines. Inline in a row, as ticks, the unlit ones dots."
       >
         <ul className="flex flex-col gap-2">
           {[null, 40, 80, 95].map((value) => (
