@@ -37,9 +37,6 @@ describe("one icon for each thing", () => {
   });
 });
 
-/** The Heading style (design language 1.2): 16 px, medium, the title's tracking. */
-const HEADING = ["text-base", "font-medium", "tracking-title"];
-
 /**
  * The Design page shows the type scale itself, its chapters at Title size and its specimens'
  * names as the specimens they label, so its files keep their own headings.
@@ -47,42 +44,76 @@ const HEADING = ["text-base", "font-medium", "tracking-title"];
 const isDesignPage = (file: string) => basename(file).startsWith("Design");
 
 describe("one section heading style in sheets and pages", () => {
-  it("every section heading takes the Heading style", () => {
+  // Ticket 837: the Heading tier is one class, `text-heading`, not a component, since each
+  // heading keeps its own level, id and layout.
+  it("every section heading takes the Heading tier's class", () => {
     const opening = /<(h2|h3)\b[^>]*>/g;
     const off = ownSources()
       .filter((file) => file.endsWith(".tsx") && !isDesignPage(file))
       .flatMap((file) =>
         [...readFileSync(file, "utf8").matchAll(opening)].flatMap(([tag]) => {
           const classes = /className="([^"]*)"/.exec(tag)?.[1]?.split(/\s+/) ?? [];
-          const missing = HEADING.filter((name) => !classes.includes(name));
-          return missing.length > 0
-            ? [`${relative(WEB, file)} ${tag} lacks ${missing}`]
-            : [];
+          return classes.includes("text-heading")
+            ? []
+            : [`${relative(WEB, file)} ${tag}`];
         }),
       );
     expect(off).toEqual([]);
   });
 });
 
-/** The Title style (design language 1.2, issue 832): 16 px, semibold, the title's tracking. */
-const TITLE = ["text-base", "font-semibold", "tracking-title"];
-
-describe("one Title style: the TopBar's place name at 16 px", () => {
+/**
+ * Ticket 837 (#828, design language 1.2): three title tiers, each one font-size token that
+ * carries its size, weight, tracking and line height, so a title is one class and no
+ * component sets a size or tracking of its own.
+ */
+describe("three title tiers, each one class", () => {
   const read = (name: string) => readFileSync(join(WEB, "components", name), "utf8");
   const classesOf = (source: string, pattern: RegExp) =>
     pattern.exec(source)?.[1]?.split(/\s+/) ?? [];
 
-  it("the TopBar's place name sets its size, not inheriting it", () => {
-    const classes = classesOf(read("TopBar.tsx"), /<h1 className="([^"]*)"/);
-    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  it("no web source, components/ui included, sets tracking or a size above the tiers", () => {
+    const sources = sourceFiles(WEB, /\.(tsx?|css)$/);
+    expect(matching(/\btracking-|\btext-(?:lg|x+l|[2-9]xl)\b/, sources)).toEqual([]);
   });
 
-  it("the Design page shows the Title at the size the TopBar draws", () => {
-    const classes = classesOf(
-      read("DesignFoundations.tsx"),
-      /name: "Title",[^}]*className: "([^"]*)"/,
+  it("each registry title takes its tier", () => {
+    const tiers: Record<string, [string, string]> = {
+      "ui/empty.tsx": ["EmptyTitle", "text-display"],
+      "ui/dialog.tsx": ["DialogTitle", "text-title"],
+      "ui/alert-dialog.tsx": ["AlertDialogTitle", "text-title"],
+      "ui/sheet.tsx": ["SheetTitle", "text-title"],
+      "ui/drawer.tsx": ["DrawerTitle", "text-title"],
+      "ui/card.tsx": ["CardTitle", "text-title"],
+    };
+    const off = Object.entries(tiers).flatMap(([file, [title, tier]]) => {
+      const body = new RegExp(`function ${title}\\b[\\s\\S]*?\\n}`).exec(read(file))?.[0];
+      return body?.includes(tier) ? [] : [`${title} ${tier}`];
+    });
+    expect(off).toEqual([]);
+  });
+
+  it("a notice's title wraps on a phone rather than clipping, so no caller undoes a clamp", () => {
+    expect(read("ui/alert.tsx")).not.toMatch(/line-clamp/);
+    expect(matching(/line-clamp-none/, ownSources())).toEqual([]);
+  });
+
+  it("the TopBar's place name is the Title", () => {
+    expect(classesOf(read("TopBar.tsx"), /<h1 className="([^"]*)"/)).toContain(
+      "text-title",
     );
-    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  });
+
+  it("the Design page shows each tier by its class", () => {
+    const source = read("DesignFoundations.tsx");
+    const off = ["Display", "Title", "Heading"].filter(
+      (name) =>
+        !classesOf(
+          source,
+          new RegExp(`name: "${name}",[^}]*className: "([^"]*)"`),
+        ).includes(`text-${name.toLowerCase()}`),
+    );
+    expect(off).toEqual([]);
   });
 
   it("the design language gives the Title as 16 px", () => {
