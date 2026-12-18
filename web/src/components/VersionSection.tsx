@@ -102,6 +102,7 @@ export function VersionSection({ step }: { step: number }) {
                   </p>
                   <Meter
                     aria-labelledby="update-progress"
+                    aria-valuetext={`Step ${progress.place} of ${UPDATE_STEPS}`}
                     value={(progress.place / UPDATE_STEPS) * 100}
                   />
                 </div>

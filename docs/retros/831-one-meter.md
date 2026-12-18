@@ -21,6 +21,7 @@ screen, which is what the Owner reads.
 - The design specimen showed Progress as "not in the app yet", which was stale; it now shows the
   Meter as a progress bar.
 - Biome can't read a role chosen at run time, so the Meter carries one suppression, with why.
-- UX drift: none. Way through: unchanged. Docs drift: the component table and the specimen were
-  updated here; no guide picture moved.
+- UX drift: none. Way through: unchanged. Docs drift: the component table, the specimen and
+  Storyboard 17 (which the review caught still naming Progress) were updated here; no guide
+  picture moved. The bar now says its step as its value too ("Step 2 of 3").
 - The branch and its worktree are removed with the merge.

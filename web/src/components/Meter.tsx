@@ -60,8 +60,8 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
 
 /**
  * A level against a limit (ticket 167): context fill, plan usage. shadcn has no component with a
- * meter's meaning, so this is shadcn's Progress, drawn the same way, as a `role="meter"` whose
- * lines are passed in: its fill takes colour only once the value passes them. The lines show as
+ * meter's meaning, so this draws as shadcn's Progress does, as a `role="meter"` whose lines are
+ * passed in: its fill takes colour only once the value passes them. The lines show as
  * ticks on the track (ticket 245), under the fill, so the next one ahead is the one in view and
  * the fill covers each as it passes. A tick is 2 px wide, so its middle covers whole device pixels
  * at any scale and reads at 3:1 in WebKit too, where a 1 px line half a pixel off drew faint
@@ -84,12 +84,13 @@ export function Meter({
   const level = lines ? levelOf(value, lines) : "neutral";
   const shown = Math.min(100, Math.max(0, value ?? 0));
   return (
-    // A div, not a native <meter> or <progress>: neither takes shadcn's look on iOS Safari, and a meter's colours follow the browser's own optimum rules, not the lines passed in.
+    // A div, not a native <meter> or <progress>: neither takes shadcn's look on iOS Safari,
+    // and a meter's colours follow the browser's own optimum rules, not the lines passed in.
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is meter or progressbar, and both take the value attributes.
     <div
       role={lines ? "meter" : "progressbar"}
       data-slot="meter"
-      data-level={level}
+      data-level={lines ? level : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value ?? undefined}

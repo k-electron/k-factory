@@ -239,7 +239,7 @@ describe("one bar: the Meter (issue 831)", () => {
     expect(offenders(/ui\/progress["']/, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
   });
 
-  test("no component but the Meter is called a progress bar", () => {
+  test("the Idea sheet's Tickets and Children are not called Progress in the code", () => {
     expect(existsSync(join(WEB, "components/Progress.tsx"))).toBe(false);
   });
 });
