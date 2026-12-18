@@ -210,8 +210,13 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 1. **Only `transform` and `opacity` move.** Colour may change on hover and state. No other
    property animates, and no `transition-all`. A Collapsible's height is the one exception, at
    `close` or less, once checked on an iPhone.
-2. **The tokens above, and nothing else.** Library defaults are mapped onto them. An exit is
-   shorter than its entrance.
+2. **The four tokens above are the whole set.** Only `index.css` writes a duration or a curve;
+   a class or a script names a token (`duration-(--motion-open-duration)`, `motionToken("close")`),
+   and a test fails on a raw curve, a numbered duration class or a timing written into a
+   script (issue 829). Library defaults are mapped onto the tokens in `index.css`, or a registry
+   class names one; none keeps its own timing. An exit is shorter than its entrance. The
+   Skeleton's pulse is the one motion for loading and keeps Tailwind's `animate-pulse`, a loop
+   rather than a transition; a Spinner marks a control that is busy, not a page loading.
 3. **Nothing shifts.** Space is kept for what will arrive: a skeleton the size of the content, a
    notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
    causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.

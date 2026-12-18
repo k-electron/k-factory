@@ -254,3 +254,53 @@ describe("a motion token's curve, for motion a script steps through (ticket 227)
     expect(easingCurve("")(0.7)).toBeCloseTo(0.7, 6);
   });
 });
+
+/**
+ * Issue 829: the four motion tokens time every transition (design language 1.6, rule 2). Only
+ * index.css writes a duration or a curve; a script or a class names a token instead. A comment
+ * may still mention one.
+ */
+const RAW_MOTION =
+  /cubic-bezier\(|\bduration-(?:\[|\d)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|\bduration:\s*\d|\beasing:\s*["'`]/;
+
+/** Each line of a script in `files` that times motion itself, comments left out. */
+function rawMotion(files: string[]): string[] {
+  const code = new RegExp(`^(?!\\s*(?://|\\*|/\\*)).*(?:${RAW_MOTION.source})`);
+  return offenders(code, scripts(files));
+}
+
+describe("only the four motion tokens time motion (issue 829)", () => {
+  it("no script or class in the web's source writes its own duration or curve", () => {
+    expect(rawMotion(sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
+  });
+
+  it("the check catches each way of writing one, and lets a token or a comment by", () => {
+    const dir = mkdtempSync(join(tmpdir(), "motion-raw-"));
+    const file = join(dir, "a.tsx");
+    writeFileSync(
+      file,
+      [
+        `const a = "transition-opacity duration-450";`,
+        `const b = "duration-[calc(var(--x)*400ms)]";`,
+        `const c = "ease-[cubic-bezier(0.32,0.72,0,1)]";`,
+        `const d = "ease-in-out";`,
+        `const e = { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };`,
+        `el.animate(frames, { duration: 300 });`,
+        `el.animate(frames, { easing: "ease" });`,
+        `const f = "duration-(--motion-open-duration) ease-(--motion-open-easing)";`,
+        `el.animate(frames, motionToken("close"));`,
+        ` * a \`cubic-bezier(…)\` as CSS draws it`,
+        `// duration-200 was the registry's`,
+      ].join("\n"),
+    );
+    expect(rawMotion([file]).map((line) => line.split(":").at(-1))).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+    ]);
+  });
+});

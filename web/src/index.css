@@ -321,7 +321,8 @@
 :is([data-slot="drawer-popup"], [data-slot="drawer-overlay"]) {
   transition-duration: var(--motion-open-duration);
   transition-timing-function: var(--motion-open-easing);
-  &[data-swiping] {
+  &[data-swiping],
+  &[data-nested-drawer-swiping] {
     transition-duration: 0s;
   }
   &[data-ending-style] {
