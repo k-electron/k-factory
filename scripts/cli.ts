@@ -204,6 +204,12 @@ async function install(argv: string[]): Promise<void> {
       const status = parseTailscaleStatus(
         execFileSync(tailscale, ["status", "--json"], { encoding: "utf8" }),
       );
+      if (!status.httpsCertificates) {
+        throw new Error(
+          "HTTPS certificates are off for your tailnet, and the app is served over HTTPS. " +
+            "Turn them on in the Tailscale admin console (DNS, HTTPS Certificates), then install again.",
+        );
+      }
       return { login: flags.login ?? status.login, dnsName: status.dnsName };
     } catch (error) {
       fail((error as Error).message);

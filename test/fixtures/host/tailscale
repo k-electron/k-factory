@@ -34,6 +34,7 @@ if args == ["status", "--json"]:
     print(json.dumps({
         "Self": {"UserID": 1, "DNSName": DNS + "."},
         "User": {"1": {"LoginName": "owner@example.com"}},
+        "CertDomains": [DNS],
     }))
 elif args == ["serve", "status", "--json"]:
     print(json.dumps(load()))
