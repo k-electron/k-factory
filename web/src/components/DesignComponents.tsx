@@ -304,10 +304,16 @@ function StatusAndFeedback() {
           ))}
         </ul>
       </Example>
-      <NotInTheApp
-        name="Progress"
-        why="a task with a known end that takes a while, such as an Update. Not in the app yet."
-      />
+      <Example
+        name="Meter, as a progress bar"
+        note="With no lines, a task with a known end that takes a while: an Update's steps."
+      >
+        <Meter
+          value={67}
+          aria-label="Building and testing, step 2 of 3"
+          className="w-32"
+        />
+      </Example>
       <Example
         name="Spinner"
         note="An unknown wait of a few seconds, in place of the result."

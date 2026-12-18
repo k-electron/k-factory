@@ -61,14 +61,17 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
 
 /**
  * A level against a limit (ticket 167): context fill, plan usage. shadcn has no component with a
- * meter's meaning, so this is shadcn's Progress, drawn the same way, as a `role="meter"` whose
- * lines are passed in: its fill takes colour only once the value passes them. The lines show as
+ * meter's meaning, so this draws as shadcn's Progress does, as a `role="meter"` whose lines are
+ * passed in: its fill takes colour only once the value passes them. The lines show as
  * ticks on the track (ticket 245), under the fill, so the next one ahead is the one in view and
  * the fill covers each as it passes. A tick is 2 px wide, so its middle covers whole device pixels
  * at any scale and reads at 3:1 in WebKit too, where a 1 px line half a pixel off drew faint
  * (ticket 510). Give it a name
  * (`aria-label`) and words (`aria-valuetext`) that say the number and what it means. `value` is
  * a whole percent, or null before the first reading, when the meter is empty.
+ *
+ * Without `lines` it is the one progress bar (issue 831): a task with a known end, such as an
+ * Update's steps, as a `role="progressbar"` with no ticks, filled in the primary colour.
  */
 export function Meter({
   value,
@@ -77,16 +80,18 @@ export function Meter({
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
   value: number | null;
-  lines: MeterLines;
+  lines?: MeterLines;
 }) {
-  const level = levelOf(value, lines);
+  const level = lines ? levelOf(value, lines) : "neutral";
   const shown = Math.min(100, Math.max(0, value ?? 0));
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a native <meter> can't take shadcn's look on iOS Safari, and its colours follow the browser's own optimum rules, not the lines passed in.
+    // A div, not a native <meter> or <progress>: neither takes shadcn's look on iOS Safari,
+    // and a meter's colours follow the browser's own optimum rules, not the lines passed in.
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is meter or progressbar, and both take the value attributes.
     <div
-      role="meter"
+      role={lines ? "meter" : "progressbar"}
       data-slot="meter"
-      data-level={level}
+      data-level={lines ? level : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value ?? undefined}
@@ -96,7 +101,7 @@ export function Meter({
       )}
       {...props}
     >
-      {[lines.attention, lines.danger].map((line) => (
+      {(lines ? [lines.attention, lines.danger] : []).map((line) => (
         <span
           key={line}
           aria-hidden
@@ -110,10 +115,9 @@ export function Meter({
         className={cn(
           // Scaled from its start rather than slid in, so its finish spans the fill it shows.
           "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
-          LEVEL_FILL[level],
           // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
           // a change of level transitions `color`, so the brightening changes with it.
-          LEVEL_TEXT[level],
+          lines ? [LEVEL_FILL[level], LEVEL_TEXT[level]] : "bg-primary text-primary",
         )}
         style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
       />

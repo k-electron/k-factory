@@ -135,7 +135,8 @@ test("the new child's row shows wholly though nothing else scrolls the sheet to 
     const glides: Animation[] = [];
     for (let at: Element | null = element; at; at = at.parentElement)
       glides.push(...at.getAnimations());
-    await Promise.all(glides.map((glide) => glide.finished));
+    // A glide cut short by the next render rejects its finished: it is no longer running.
+    await Promise.all(glides.map((glide) => glide.finished.catch(() => undefined)));
   });
   await expect(row).toBeInViewport({ ratio: 1 });
 });
