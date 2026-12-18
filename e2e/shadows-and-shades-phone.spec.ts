@@ -7,7 +7,7 @@ import { untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 351 (Storyboards 1 to 4, each step's "Elevation and shade" row; design language 1.5):
- * Home's Workspace cards and the board's chips rest at `shadow-resting`, the Idea sheet floats
+ * Home's Workspace cards and the board's chips sit flat (issue 835), the Idea sheet floats
  * at `shadow-overlay` with its header on `shade-band`, and a Session's foot stands on
  * `shade-band`, with its view switch floating at `shadow-floating` (ticket 814). Nothing else in
  * these steps casts a shadow. Light and dark.

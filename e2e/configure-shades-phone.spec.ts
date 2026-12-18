@@ -11,8 +11,8 @@ import { untilSheetRests } from "./sheet.ts";
  * Workspace settings sheet and a Stage's editor float at `shadow-overlay`, their headers on
  * `shade-band`, and their lists at `shadow-floating`; a Stage's Prompt and Return Prompt are
  * `shade-inset` wells with their borders. Nothing inside what floats stands higher than it, and
- * the picked Settings tab is never raised. The Design page's Sections index rests at
- * `shadow-resting` on `card`, under its sticky bar on `shade-band` (Storyboard 18). Light and
+ * the picked Settings tab is never raised. The Design page's Sections index sits flat on
+ * `card` (issue 835), under its sticky bar on `shade-band` (Storyboard 18). Light and
  * dark.
  */
 let h: Harness;

@@ -112,22 +112,21 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 - **Radius:** 6 px inside controls, 8 px for controls and chips, 10 px for cards, notices and
   sheets, full for dots, pills and counts. Nothing else.
-- **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
-  a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
-  Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
-  `shadow-2xl` and no arbitrary shadow. A control (a Button, a field, a Select's trigger, a
-  switch or toggle) is no surface above the page, so it stands flat, its edge its border, and a
-  selected one keeps its face, not a shadow. A shadow barely shows on a dark page, so in dark a
-  surface at `raised` or above also takes `shade-raised` as its face, and its height reads by
-  tone as well.
+- **Elevation:** only a layer that floats above the page casts a shadow (ticket 835, the
+  Owner's call). The page's own surfaces (cards, chips, rows, fields, Buttons) sit flat on it,
+  each edged by its border or its shade. What floats takes one of three levels, each a shadow
+  token with a light and a dark value from Primer's own shadows (ADR 0048). Nothing names a
+  shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to `shadow-2xl` and no
+  arbitrary shadow. A control (a Button, a field, a Select's trigger, a switch or toggle) stands
+  flat, its edge its border, and a selected one keeps its face, not a shadow. A shadow barely
+  shows on a dark page, so in dark what floats also takes `shade-raised` as its face, and its
+  height reads by tone as well.
 
-  | Token             | From Primer's            | For                                               |
-  | ----------------- | ------------------------ | ------------------------------------------------- |
-  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page                |
-  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse               |
-  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list, the view switch |
-  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                                |
-  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                  |
+  | Token             | From Primer's            | For                                                                 |
+  | ----------------- | ------------------------ | ------------------------------------------------------------------- |
+  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, tooltips, a Select's list, the view switch, toasts |
+  | `shadow-overlay`  | `shadow-floating-large`  | Sheets, drawers and dialogs                                         |
+  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                                    |
 
 - **Shades:** tonal steps of the neutral surfaces, each a token per Appearance from Primer's own
   neutral backgrounds. A surface may also shade from its own colour towards a step, lit from the
@@ -161,20 +160,20 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
     every shade and over the worst point of every shading, in both Appearances, tested as the
     Decor blends are (`test/contrast.test.ts`).
   - **Never as meaning:** elevation and shade never mark status, selection or focus. Selected
-    stays `accent` with its border (1.1), focus stays `ring`. A raised card is never the selected
-    or the Waiting one by its height.
+    stays `accent` with its border (1.1), focus stays `ring`. A card never marks the selected or
+    the Waiting one by a shadow or a shade.
   - **Page notices stay flat:** a notice under the TopBar is a flat band (3.10, ADR 0040), with no
     shadow and no shade.
   - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
-    `shadow-overlay`, so nothing in it takes a resting or raised shadow or a card of its own. A
+    `shadow-overlay`, so nothing in it takes a shadow or a card of its own. A
     group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
     `shade-band`; only what floats over it again (a Select's list, a Popover, an AlertDialog)
     takes its own level. Cards and chips rest on pages, never in sheets.
-  - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
-    shadow layer at the next level in by opacity while the surface moves by transform (1.6,
-    rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
-    under a mouse, and under reduced motion only its face changes, at `hover`.
-  - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
+  - **Smooth:** box-shadow never animates (1.6, rule 12). A level changes only when something
+    floats or a drag picks a chip up. Then a pre-drawn shadow layer fades in by opacity while the
+    surface moves by transform (1.6, rule 1). A card or chip under a mouse takes no shadow: it
+    lifts 1 px with its glow (Lift and press, below).
+  - **Step by step:** a screen takes its borders and shades as its Storyboard designs it,
     and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
   element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
@@ -724,7 +723,7 @@ Every list, page and panel specifies:
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
   full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
-  (ticket 176), its chips at full width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
+  (ticket 176), its chips at full width, flat on their borders, and the add form under them. Past five Ideas it shows the last five
   in its order and folds the older ones above them; a ghost `Show all N` under the chips opens
   them in place and `Show fewer` folds them, a Collapsible remembered per Workspace. A new Idea
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
@@ -749,7 +748,8 @@ Every list, page and panel specifies:
   above the line over the field, pushing nothing (rule 3; principle 19): an outline Button, a
   pill at target size, with `ArrowDown` and its words (1.7). It shows once the end is more than
   half a screen away, or once something new lands below while the Owner is away from the end,
-  and then carries an accent dot and glow (3.2). It rises a few pixels as it fades in at `open`
+  and then carries an accent dot and a glow, a `decor-glow` layer in `primary`, not a shadow
+  (3.2, ticket 835). It rises a few pixels as it fades in at `open`
   and fades out at `close`. A tap glides to the latest turn when it is within two screens and
   cross-fades past that (out at `close`, in at `open`), and the view follows again. A Send that
   works does the same, so the Owner's message lands in view. A message that wrapped grew the

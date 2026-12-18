@@ -1,5 +1,9 @@
 # 48. Every Intent has a Storyboard before its screens
 
+Amended by ticket 835: only layers that float above the page cast a shadow. The resting and raised
+levels, and the lift between them, are gone; the page's own surfaces sit flat on their border or
+shade. Floating, overlay and dragged stay.
+
 From the grill of 12 Dec 2026 (`docs/grills/2026-12-12-intent-storyboards.md`). Five calls
 there are the Owner's. The Owner answered one ("shades", call 2: that shades meant shadows as well as shading); the other
 four were not put to the Owner, and their defaults stand until the Owner says otherwise: the

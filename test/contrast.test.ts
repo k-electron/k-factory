@@ -375,23 +375,19 @@ describe("a link in the Chat view", () => {
 });
 
 /**
- * Ticket 283 (spec 280, ADR 0048, design language 1.5): the Owner's ask for shadows as well as shading. Five
- * elevation levels and three shades, each a token with a light and a dark value from Primer's
+ * Ticket 283 (spec 280, ADR 0048, design language 1.5): the Owner's ask for shadows as well as shading. Three
+ * elevation levels, only on what floats (issue 835), and three shades, each a token with a light and a dark value from Primer's
  * own (primitives 10, the version the theme's colours come from), so depth plays nicely with
  * the theme.
  */
 const PRIMER_SHADOWS = {
   light: {
-    resting: "0px 1px 1px 0px #1f23280f, 0px 1px 3px 0px #1f23280f",
-    raised: "0px 1px 1px 0px #25292e1a, 0px 3px 6px 0px #25292e1f",
     floating:
       "0px 0px 0px 1px #d1d9e080, 0px 6px 12px -3px #25292e0a, 0px 6px 18px 0px #25292e1f",
     overlay: "0px 0px 0px 1px #d1d9e0, 0px 40px 80px 0px #25292e3d",
     dragged: "0px 0px 0px 1px #d1d9e0, 0px 56px 112px 0px #25292e52",
   },
   dark: {
-    resting: "0px 1px 1px 0px #01040999, 0px 1px 3px 0px #01040999",
-    raised: "0px 1px 1px 0px #01040966, 0px 3px 6px 0px #010409cc",
     floating:
       "0px 0px 0px 1px #3d444d, 0px 6px 12px -3px #01040966, 0px 6px 18px 0px #01040966",
     overlay: "0px 0px 0px 1px #3d444d, 0px 24px 48px 0px #010409",

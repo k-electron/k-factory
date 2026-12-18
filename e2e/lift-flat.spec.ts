@@ -29,7 +29,9 @@ const shadows = (locator: Locator) =>
 
 async function liftsFlat(page: Page, surface: Locator) {
   await expect(surface).toBeVisible();
+  // Away from it, and past the page's first draw and its rise.
   await page.mouse.move(0, 0);
+  await page.waitForTimeout(900);
   expect(await shadows(surface)).toEqual(["none", "none", "none"]);
   const before = (await recorded(page)).length;
   const shift = await shiftDuring(page, async () => {
@@ -58,4 +60,29 @@ test("a chip on the board lifts flat under a mouse, by transform", async ({ page
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
   await page.goto(`${h.base}/w/${ws.body.id}`);
   await liftsFlat(page, page.getByRole("button", { name: "Share sheet", exact: true }));
+});
+
+test("under reduced motion the lift is a colour change at hover, and nothing is 0 ms", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await h.api("POST", "/api/workspaces", { folder: h.project });
+  await page.goto(h.base);
+  const card = page.locator('[data-slot="card"]').first();
+  await expect(card).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(900);
+  const face = () =>
+    card.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const before = await face();
+  const since = (await recorded(page)).length;
+  await card.hover();
+  await expect.poll(face).not.toBe(before);
+  expect(await card.evaluate((element) => getComputedStyle(element).translate)).toBe(
+    "none",
+  );
+  expect(await shadows(card)).toEqual(["none", "none", "none"]);
+  const moved = (await recorded(page)).slice(since);
+  expect(moved.filter((each) => each.durationMs === 0)).toEqual([]);
+  expect(outsideTheRule(moved)).toEqual([]);
 });

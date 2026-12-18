@@ -37,7 +37,7 @@ const ALLOWED_SHADOWS: string[] = [];
 
 describe("depth comes from the elevation tokens", () => {
   // Issue 399: shadcn's own files keep the rule too, so a control stands flat on its surface,
-  // its edge its border, and a vendored card rests at `shadow-resting`.
+  // its edge its border, and a vendored card sits flat (issue 835).
   it("no web source, components/ui included, names a shadow of its own", () => {
     const own = new RegExp(OWN_SHADOW.source, "g");
     const found = sourceFiles(WEB, /\.tsx?$/).flatMap((file) =>
