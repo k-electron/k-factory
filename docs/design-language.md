@@ -110,8 +110,11 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 ### 1.5 Shape and elevation
 
-- **Radius:** 6 px inside controls, 8 px for controls and chips, 10 px for cards, notices and
-  sheets, full for dots, pills and counts. Nothing else.
+- **Radius:** three steps, all from `--radius` (10 px): `rounded-sm` 6 px inside controls (a
+  checkbox, a code block, inline code), `rounded-md` 8 px for controls and chips, `rounded-lg`
+  10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
+  else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
+  takes its parent's step. A test fails on any other (issue 830).
 - **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
   a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
   Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
@@ -207,8 +210,13 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 1. **Only `transform` and `opacity` move.** Colour may change on hover and state. No other
    property animates, and no `transition-all`. A Collapsible's height is the one exception, at
    `close` or less, once checked on an iPhone.
-2. **The tokens above, and nothing else.** Library defaults are mapped onto them. An exit is
-   shorter than its entrance.
+2. **The four tokens above are the whole set.** Only `index.css` writes a duration or a curve;
+   a class or a script names a token (`duration-(--motion-open-duration)`, `motionToken("close")`),
+   and a test fails on a raw curve, a numbered duration class or a timing written into a
+   script (issue 829). Library defaults are mapped onto the tokens in `index.css`, or a registry
+   class names one; none keeps its own timing. An exit is shorter than its entrance. The
+   Skeleton's pulse is the one motion for loading and keeps Tailwind's `animate-pulse`, a loop
+   rather than a transition; a Spinner marks a control that is busy, not a page loading.
 3. **Nothing shifts.** Space is kept for what will arrive: a skeleton the size of the content, a
    notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
    causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.

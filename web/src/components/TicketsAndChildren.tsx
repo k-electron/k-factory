@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import { buildStage } from "../../../src/shared/pipeline.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { AppState, Idea } from "../api";
 import { useDeviceValue } from "../deviceStorage";
+import { drawnBelow, reducedMotion } from "../motion";
 import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
 import { ticketCount } from "../tickets";
@@ -47,8 +48,20 @@ export function TicketsAndChildren({
 }) {
   const count = ticketCount(idea.tickets);
   const hasChildren = idea.children.total > 0 || childIdeas.length > 0;
+  // The child just added, until its row is in the sheet's first screen (Storyboard 8, step 3).
+  const [landing, setLanding] = useState<string | null>(null);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!landing || !childIdeas.some((child) => child.id === landing)) return;
+    const row = section.current?.querySelector(
+      `[data-glide="child:${CSS.escape(landing)}"]`,
+    );
+    if (!row) return;
+    setLanding(null);
+    revealWhereItLands(row);
+  }, [landing, childIdeas]);
   return (
-    <section aria-label="Progress" className="grid gap-1">
+    <section ref={section} aria-label="Progress" className="grid gap-1">
       {count ? (
         <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
           <TicketRows
@@ -89,14 +102,35 @@ export function TicketsAndChildren({
             idea={idea}
             flows={flows}
             // The Children open onto the child just added (Storyboard 8, step 3).
-            onAdded={() =>
-              progressFolds.set(progressFolds.get().filter((fold) => fold !== "children"))
-            }
+            onAdded={(childId) => {
+              progressFolds.set(
+                progressFolds.get().filter((fold) => fold !== "children"),
+              );
+              setLanding(childId);
+            }}
           />
         </div>
       ) : null}
     </section>
   );
+}
+
+/**
+ * Scrolls `element`'s scroller just far enough that it shows wholly, with a line of room under
+ * it, where it lands: the sections around it are part way through their glides, so its box now
+ * is higher than where it settles and `scrollIntoView` would find it already in view.
+ */
+function revealWhereItLands(element: Element) {
+  let scroller = element.parentElement;
+  while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
+    scroller = scroller.parentElement;
+  if (!scroller) return;
+  let bottom = element.getBoundingClientRect().bottom;
+  for (let at: Element | null = element; at && at !== scroller; at = at.parentElement)
+    bottom -= drawnBelow(at);
+  const short = bottom + 16 - scroller.getBoundingClientRect().bottom;
+  if (short > 0)
+    scroller.scrollBy({ top: short, behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
 /** One of Progress's folds: a row with its name and count, folding open onto its list. */
