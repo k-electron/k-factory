@@ -63,21 +63,29 @@ header, a Pipeline miniature).
 
 ### 1.2 Type
 
-| Style     | Font and size                                        | For                                                                                  |
-| --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Display   | Geist 24 px, semibold, `tracking-display` (−0.02 em) | An empty state's title; its lead words at 600, the rest at 400 in `muted-foreground` |
-| Title     | Geist 16 px, semibold, `tracking-title` (−0.01 em)   | The TopBar's place name                                                              |
-| Heading   | Geist 16 px, medium, `tracking-title` (−0.01 em)     | A section in a page or sheet                                                         |
-| Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
-| Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
-| Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
-| Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
+| Style     | Font and size                                   | For                                                                                               |
+| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground` |
+| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title   |
+| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                    |
+| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
+| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles, row details                                                              |
+| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges; the smallest size anywhere                                                 |
+| Code      | Monaspace Neon 13 px                            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                                |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
 shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
 The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
 (`test/theme.test.ts`). Weights are 400, 500 and 600 only.
+
+**The three title tiers are classes** (ticket 837): `text-display`, `text-title` and
+`text-heading` are font-size tokens in `index.css` that carry their weight, tracking and line
+height, so a title is one class. The registry's titles take their tier, and nothing else sets a
+tracking or a size above Body: no `tracking-*`, `text-lg` or larger anywhere in `web/src`,
+`components/ui/` included. A row's or a notice's title is Body or Secondary, not a tier, and an
+AlertTitle wraps rather than clipping. A section heading is an `h2` or `h3` with `text-heading`,
+not a component, since each keeps its own level, `id` and layout (`test/one-of-each.test.ts`).
 
 Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
 (`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
@@ -171,8 +179,9 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
     `shadow-overlay`, so nothing in it takes a resting or raised shadow or a card of its own. A
     group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
-    `shade-band`; only what floats over it again (a Select's list, a Popover, an AlertDialog)
-    takes its own level. Cards and chips rest on pages, never in sheets.
+    `shade-band`, at the cards' corner: one class, `sheet-group` (`rounded-lg bg-shade-band
+    p-3`), whose layout stays with each caller (ticket 837); only what floats over it again (a
+    Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages, never in sheets.
   - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
     shadow layer at the next level in by opacity while the surface moves by transform (1.6,
     rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
@@ -447,20 +456,20 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.3 Choosing and acting
 
-| Component                    | Use when                                                                                                                                                                                                      | Not when                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                                          | A second action in the same view                             |
-| Button, outline or secondary | Other actions (Go to latest over the Chat view)                                                                                                                                                               |                                                              |
-| Button, ghost                | Icon or dense actions inside a row                                                                                                                                                                            | The only way to do something important                       |
-| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                                          | The button that opens that dialog (outline with danger text) |
-| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Chat or TUI, Appearance                                                                                       | Switching between different content                          |
-| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                                                                                                       | A setting                                                    |
-| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                                                                                                    | Many options                                                 |
-| Select                       | One of four or more, or of a set that can grow; where space is short: an Override, a Route's Stage                                                                                                            | Two or three fixed options, which show (22); past about ten  |
-| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types: Move to, the Flow picker; for a pick that acts, an outline Button naming the verb opens it (Override a Stage) | About ten or fewer, which a Select shows                     |
-| Switch                       | An on/off setting that applies at once                                                                                                                                                                        | Inside a form with a Save                                    |
-| Checkbox                     | Marking items in a list, or an option that applies together with an action, as a Move's Compact first                                                                                                         | A setting that applies at once                               |
-| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children                                                                                                 | More than two levels (13)                                    |
+| Component                    | Use when                                                                                                                                                                                                                                                                     | Not when                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                                                                                                         | A second action in the same view                             |
+| Button, outline or secondary | Other actions (Go to latest over the Chat view)                                                                                                                                                                                                                              |                                                              |
+| Button, ghost                | Icon or dense actions inside a row                                                                                                                                                                                                                                           | The only way to do something important                       |
+| Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                                                                                                         | The button that opens that dialog (outline with danger text) |
+| ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Chat or TUI, Appearance                                                                                                                                                      | Switching between different content                          |
+| Tabs                         | Sibling sections of different content in one place, in the URL: the Flows of a Pipeline                                                                                                                                                                                      | A setting                                                    |
+| RadioGroup                   | Two to five options that each need a line of explanation: a Session policy                                                                                                                                                                                                   | Many options                                                 |
+| Select                       | One of four or more, or of a set that can grow; where space is short: an Override, a Route's Stage                                                                                                                                                                           | Two or three fixed options, which show (22); past about ten  |
+| Combobox (Base UI's)         | One of a set that can pass about ten: a Select's trigger, its list filtered as the Owner types: Move to, the Flow picker; for a pick that acts, an outline Button naming the verb opens it (Override a Stage)                                                                | About ten or fewer, which a Select shows                     |
+| Switch                       | An on/off setting that applies at once                                                                                                                                                                                                                                       | Inside a form with a Save                                    |
+| Checkbox                     | Marking items in a list, or an option that applies together with an action, as a Move's Compact first                                                                                                                                                                        | A setting that applies at once                               |
+| Collapsible                  | A section the Owner folds away and the device remembers: Done, a turn's tools, an Idea's Tickets and Children. Its row is `FoldTrigger`, a muted chevron that turns, then the words; the Metro line's Done Stop folds from its pill and "Show all N" is a ghost Button (3.8) | More than two levels (13)                                    |
 
 ### 2.4 Collections and input
 
@@ -895,7 +904,7 @@ only where it can't be read as meaning.
   compact plan meter doesn't glow.
 - **Every TopBar ends in a gradient hairline** (`decor-hairline`, ticket 244): its 1 px border is
   the border colour at both ends and a Decor tint, blue into cyan, through its middle, drawn as
-  a border image so the bar keeps its size; its place name takes the Title tracking. On a
+  a border image so the bar keeps its size; its place name is the Title (`text-title`). On a
   Session's page, while the Session is Working (the Live dot's rule, #354), a short Live
   highlight with a soft glow at the wash alpha travels along it (`decor-light`). It fades out at
   `close` as Claude Code hands the turn back, or the Session waits, rings, is Finished, exits or
@@ -937,7 +946,6 @@ them rather than writing its own:
 | `decor-blue`, `decor-cyan`, `decor-pink` | The Decor hues (1.1); `bg-decor-*` and friends in Tailwind                                                                       |
 | `decor-wash-alpha`                       | The most a Decor hue may show over a surface (1.1)                                                                               |
 | `motion-reveal-duration`, `-easing`      | The `reveal` token (1.6)                                                                                                         |
-| `tracking-display`, `tracking-title`     | The Display style's and the Title's and Heading's tracking (1.2)                                                                 |
 | `decor-wash`                             | A wash fading down from the top in `--decor-wash-colour` (Decor blue by default) at the wash alpha                               |
 | `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion       |
 | `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                          |
