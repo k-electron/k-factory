@@ -257,7 +257,7 @@ const TYPE = [
   {
     name: "Title",
     use: "The TopBar's place name",
-    className: "text-lg font-semibold tracking-title",
+    className: "text-base font-semibold tracking-title",
   },
   {
     name: "Heading",

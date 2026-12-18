@@ -6,23 +6,22 @@
 
 # --- Now: the dashboard design study (#828), direct fixes then grills ---
 #828  001  research  now  Research: what a polished agent dashboard teaches k-factory's UI
-#832  002  direct  now  The TopBar title is 16px in the design language too
-#833  003  direct  now  Touch targets, icon sizes and page scrolling follow the design language
-#834  004  direct  now  Code text shows at one size
-#835  005  direct  now  Shadows only on floating layers
-#836  006  grill  now  One number style and one status set
-#837  007  grill  now  Shared pieces replace pasted patterns
-#838  008  grill  now  A segmented tick variant of the Meter
-#839  009  grill  now  Numbers say what they mean, with stat tiles on Home
-#840  010  grill  now  Rows fix problems in place and always show hover and busy
+#833  002  direct  now  Touch targets, icon sizes and page scrolling follow the design language
+#834  003  direct  now  Code text shows at one size
+#835  004  direct  now  Shadows only on floating layers
+#836  005  grill  now  One number style and one status set
+#837  006  grill  now  Shared pieces replace pasted patterns
+#838  007  grill  now  A segmented tick variant of the Meter
+#839  008  grill  now  Numbers say what they mean, with stat tiles on Home
+#840  009  grill  now  Rows fix problems in place and always show hover and busy
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  011  chore  next  Check the first install on the Mac mini
-#1  012  prd  next  PRD: k-factory, the software factory interface
-#649  013  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  010  chore  next  Check the first install on the Mac mini
+#1  011  prd  next  PRD: k-factory, the software factory interface
+#649  012  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  014  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  013  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  015  grill  parked  Per-Workspace Stages and prompts
+#10  014  grill  parked  Per-Workspace Stages and prompts
