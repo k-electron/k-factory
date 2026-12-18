@@ -45,6 +45,33 @@ describe("one code-block style (design language 1.2, the Code style)", () => {
   });
 });
 
+describe("code shows at one size, the Code style's 13 px (design language 1.2, issue 834)", () => {
+  it("inline code is 13 px, as the code block is", () => {
+    const inline = /\.markdown\s*\{[\s\S]*?& code\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? "";
+    expect(inline).toMatch(/font-size:\s*var\(--text-code\)/);
+  });
+
+  // A field the Owner types into keeps 16 px on touch (1.2), so it takes 13 px on a fine
+  // pointer only; everything else in the code font is 13 px everywhere.
+  it("every element in the code font takes the Code style's size", () => {
+    const found = sourceFiles(WEB, /\.tsx$/)
+      .filter((file) => !file.includes("/components/ui/"))
+      .flatMap((file) =>
+        [
+          ...readFileSync(file, "utf8").matchAll(
+            /className(?:=|:\s*)"([^"]*\bfont-mono\b[^"]*)"/g,
+          ),
+        ]
+          .map(([, classes]) => classes)
+          .filter(
+            (classes) => !/(?:^|\s)(?:pointer-fine:)?text-code(?:\s|$)/.test(classes),
+          )
+          .map((classes) => `${relative(WEB, file)}: ${classes}`),
+      );
+    expect(found).toEqual([]);
+  });
+});
+
 describe("the terminal's font comes from --font-mono (design language 1.2, ADR 0021)", () => {
   const source = read("terminalConnection.ts");
 
