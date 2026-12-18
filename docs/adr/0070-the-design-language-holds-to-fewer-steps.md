@@ -26,6 +26,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   holds the row's geometry and gives its title the regular weight and its meta line the Caption
   size. With `asChild` the whole row is one link or button, with `action` beside it. No list
   builds a row or a whole-row target of its own; a test fails on one.
+- **Rows fix problems in place (ticket 840).** A row's problem the app can fix in one request
+  opens from the row's state in a Popover with its one fix (`RowProblem`); 2.1's Popover allows
+  it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
+  control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
+  picker's chevron included. Tests fail on another hover colour.
 
 ## Consequences
 

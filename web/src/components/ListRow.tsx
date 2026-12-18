@@ -37,11 +37,14 @@ export function ListRow({
 export function RowProblem({
   state,
   why,
+  className,
   children,
 }: {
   /** The state the row shows, such as `Exited`. */
   state: string;
   why: string;
+  /** The Popover's. */
+  className?: string;
   /** The fix. */
   children: React.ReactNode;
 }) {
@@ -56,7 +59,7 @@ export function RowProblem({
           {state}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="grid w-64 gap-3">
+      <PopoverContent className={cn("grid w-64 gap-3", className)}>
         <p className="text-sm">{why}</p>
         {children}
       </PopoverContent>

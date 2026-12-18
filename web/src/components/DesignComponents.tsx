@@ -1,4 +1,4 @@
-import { CircleAlert, CircleDot, Ellipsis, Plus } from "lucide-react";
+import { CircleAlert, CircleDot, Ellipsis, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -88,7 +88,8 @@ import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
 import { Figure } from "./Figure";
 import { FoldTrigger } from "./FoldTrigger";
-import { ListRow } from "./ListRow";
+import { HostButton } from "./HostWait";
+import { ListRow, RowProblem } from "./ListRow";
 import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { StatusBadge } from "./StatusBadge";
@@ -382,18 +383,14 @@ function ChoosingAndActing() {
           <Button disabled className="pointer-coarse:h-11">
             Saved
           </Button>
-          {/* A busy button a second on (3.4): off, its words kept, a Spinner just before them. */}
-          <Button disabled aria-busy className="relative min-w-36 pointer-coarse:h-11">
-            <span className="relative inline-flex items-center gap-2">
-              <Spinner
-                role="presentation"
-                aria-label={undefined}
-                aria-hidden
-                className="absolute right-full mr-2"
-              />
-              Save
-            </span>
-          </Button>
+          {/* Busy buttons a second on (3.4): off, their words kept, a Spinner just before them
+              or in their leading icon's place. */}
+          <HostButton busy className="pointer-coarse:h-11">
+            Save
+          </HostButton>
+          <HostButton busy variant="outline" className="pointer-coarse:h-11">
+            <RotateCcw /> Carry on
+          </HostButton>
         </div>
       </Example>
       <Example
@@ -488,6 +485,7 @@ function ChoosingAndActing() {
 }
 
 function CollectionsAndInput() {
+  const scheme = useSpecimenScheme();
   return (
     <>
       <Example name="Card" note="A top-level thing the Owner goes into, in a grid.">
@@ -500,7 +498,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="Item"
-        note="A row of a short list, as ListRow: the whole row one link or button, an action beside it, a state trailing its words."
+        note="A row of a short list, as ListRow: the whole row one link or button, pressable, an action beside it, a state trailing its words, and a problem with its one fix a tap away."
       >
         <ItemGroup aria-label="Sample rows">
           <ListRow
@@ -528,6 +526,23 @@ function CollectionsAndInput() {
                 <StatusBadge state="waiting" />
               </ItemTitle>
               <ItemDescription>2 min ago</ItemDescription>
+            </ItemContent>
+          </ListRow>
+          <ListRow>
+            <ItemContent className="min-w-0">
+              <ItemTitle>
+                <span className="min-w-0 truncate">Session at Build · Opus</span>
+                <RowProblem
+                  state={STATUS.exited.label}
+                  why={endingWords({ kind: "exited", code: 1, signal: null })}
+                  className={scheme}
+                >
+                  <HostButton variant="outline">
+                    <RotateCcw /> Carry on
+                  </HostButton>
+                </RowProblem>
+              </ItemTitle>
+              <ItemDescription>Build stage · my-app</ItemDescription>
             </ItemContent>
           </ListRow>
         </ItemGroup>
