@@ -3,13 +3,7 @@ import { type CSSProperties, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-} from "@/components/ui/item";
+import { ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
@@ -32,7 +26,7 @@ import {
 } from "./AppSheet";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { StatusBadge } from "./StatusBadge";
 
 /**
@@ -204,45 +198,38 @@ function ConversationRow({
   to: Route;
 }) {
   return (
-    // A list item holding a link, so the row reads as one and opens as one: an Item drawn as the
-    // link, inset by the hover's own padding so its words line up with the heading.
-    <ListRow className="py-0">
-      <Item
-        asChild
-        size="sm"
-        className="-mx-2 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1"
-      >
-        <a href={routePath(to)} onClick={followLink(to, FROM_RECOVER)}>
-          <ItemContent className="min-w-0">
-            <ListRowTitle className="block truncate">
-              {conversation.stage || "A removed Stage"} · {conversation.model}
-            </ListRowTitle>
-            <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-              <time
-                dateTime={new Date(conversation.seenAt).toISOString()}
-                title={new Date(conversation.seenAt).toLocaleString()}
-              >
-                {timeWords(conversation.seenAt, Date.now())}
-              </time>
-              <StatusBadge state={conversation.ended?.kind ?? "running"}>
-                {conversationEndLabel(conversation.ended)}
-              </StatusBadge>
-              {conversation.transcript === "on-disk" ? null : (
-                <StatusBadge state={`transcript-${conversation.transcript}`} />
-              )}
-            </span>
-            {conversation.lastReply ? (
-              <ItemDescription className="text-pretty">
-                {conversation.lastReply}
-              </ItemDescription>
-            ) : null}
-          </ItemContent>
-          <ItemActions>
-            {/* It opens in the Chat view's layout (design language 1.7). */}
-            <BookOpen className="size-4 text-muted-foreground" aria-hidden />
-          </ItemActions>
-        </a>
-      </Item>
+    // The whole row is the link, so it reads as one and opens as one.
+    <ListRow asChild>
+      <a href={routePath(to)} onClick={followLink(to, FROM_RECOVER)}>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="block truncate">
+            {conversation.stage || "A removed Stage"} · {conversation.model}
+          </ItemTitle>
+          <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+            <time
+              dateTime={new Date(conversation.seenAt).toISOString()}
+              title={new Date(conversation.seenAt).toLocaleString()}
+            >
+              {timeWords(conversation.seenAt, Date.now())}
+            </time>
+            <StatusBadge state={conversation.ended?.kind ?? "running"}>
+              {conversationEndLabel(conversation.ended)}
+            </StatusBadge>
+            {conversation.transcript === "on-disk" ? null : (
+              <StatusBadge state={`transcript-${conversation.transcript}`} />
+            )}
+          </span>
+          {conversation.lastReply ? (
+            <p className="line-clamp-2 text-pretty text-muted-foreground text-sm leading-normal">
+              {conversation.lastReply}
+            </p>
+          ) : null}
+        </ItemContent>
+        <ItemActions>
+          {/* It opens in the Chat view's layout (design language 1.7). */}
+          <BookOpen className="size-4 text-muted-foreground" aria-hidden />
+        </ItemActions>
+      </a>
     </ListRow>
   );
 }

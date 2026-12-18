@@ -130,12 +130,18 @@ test("the new child's row shows wholly though nothing else scrolls the sheet to 
   const row = sheet
     .getByRole("list", { name: "Children" })
     .getByRole("button", { name: /How do others rank\?/ });
-  // Where it lands: the glides that make room for it drew it higher on the way.
+  // Where it lands: the glides that make room for it drew it higher on the way. A glide the
+  // next render cuts short is replaced by another, so wait until none is running.
   await row.evaluate(async (element) => {
-    const glides: Animation[] = [];
-    for (let at: Element | null = element; at; at = at.parentElement)
-      glides.push(...at.getAnimations());
-    await Promise.all(glides.map((glide) => glide.finished));
+    for (;;) {
+      const glides: Animation[] = [];
+      for (let at: Element | null = element; at; at = at.parentElement)
+        glides.push(
+          ...at.getAnimations().filter((glide) => glide.playState === "running"),
+        );
+      if (glides.length === 0) return;
+      await Promise.allSettled(glides.map((glide) => glide.finished));
+    }
   });
   await expect(row).toBeInViewport({ ratio: 1 });
 });

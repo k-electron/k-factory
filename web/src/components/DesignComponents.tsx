@@ -1,4 +1,4 @@
-import { CircleAlert, Ellipsis, Plus } from "lucide-react";
+import { CircleAlert, CircleDot, Ellipsis, Plus } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -49,10 +49,10 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  Item,
-  ItemActions,
   ItemContent,
   ItemDescription,
+  ItemGroup,
+  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
@@ -88,6 +88,7 @@ import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
 import { Figure } from "./Figure";
 import { FoldTrigger } from "./FoldTrigger";
+import { ListRow } from "./ListRow";
 import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { StatusBadge } from "./StatusBadge";
@@ -497,30 +498,39 @@ function CollectionsAndInput() {
           </CardHeader>
         </Card>
       </Example>
-      <Example name="Item" note="A member of a list.">
-        <ul aria-label="Sample rows" className="flex flex-col gap-2">
-          <li>
-            <Item variant="outline">
-              <ItemContent>
-                <ItemTitle>Grill</ItemTitle>
-                <ItemDescription>Fresh · Claude Code's own model</ItemDescription>
+      <Example
+        name="Item"
+        note="A row of a short list, as ListRow: the whole row one link or button, an action beside it, a state trailing its words."
+      >
+        <ItemGroup aria-label="Sample rows">
+          <ListRow
+            asChild
+            action={
+              <Button variant="ghost" size="sm" className="pointer-coarse:h-11">
+                Change
+              </Button>
+            }
+          >
+            <button type="button">
+              <ItemMedia>
+                <CircleDot aria-hidden className="size-4 text-muted-foreground" />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="block truncate">Issue #12</ItemTitle>
+                <ItemDescription className="truncate">Add a theme switch</ItemDescription>
               </ItemContent>
-              <ItemActions>
-                <Button variant="outline" size="sm" className="pointer-coarse:h-11">
-                  Open
-                </Button>
-              </ItemActions>
-            </Item>
-          </li>
-          <li>
-            <Item variant="outline">
-              <ItemContent>
-                <ItemTitle>Spec</ItemTitle>
-                <ItemDescription>Continue</ItemDescription>
-              </ItemContent>
-            </Item>
-          </li>
-        </ul>
+            </button>
+          </ListRow>
+          <ListRow>
+            <ItemContent className="min-w-0">
+              <ItemTitle>
+                <span className="min-w-0 truncate">Session at Grill · Opus</span>
+                <StatusBadge state="waiting" />
+              </ItemTitle>
+              <ItemDescription>2 min ago</ItemDescription>
+            </ItemContent>
+          </ListRow>
+        </ItemGroup>
       </Example>
       <Example name="Separator" note="Between sections where space alone isn't enough.">
         <Separator />
