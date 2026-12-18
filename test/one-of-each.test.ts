@@ -148,3 +148,15 @@ describe("one fold trigger", () => {
     ]);
   });
 });
+
+/**
+ * Ticket 837: a group inside a sheet (a Session row, On GitHub) is one class, `sheet-group`,
+ * the band's ground with the cards' corner and a sheet group's padding.
+ */
+describe("one sheet group", () => {
+  it("is defined once and pasted nowhere", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(css.match(/@utility sheet-group\b/g)).toHaveLength(1);
+    expect(matching(/bg-shade-band p-3\b|rounded-\[10px\]/, ownSources())).toEqual([]);
+  });
+});

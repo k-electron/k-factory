@@ -139,4 +139,8 @@ describe("the Design page shows each shared piece (ticket 837)", () => {
   it("folds its Collapsible with the app's one fold trigger", () => {
     expect(source).toMatch(/<FoldTrigger\b/);
   });
+
+  it("draws a group inside a sheet with sheet-group", () => {
+    expect(source).toMatch(/\bsheet-group\b/);
+  });
 });
