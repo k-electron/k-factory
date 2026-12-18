@@ -26,8 +26,9 @@ says what ScrollArea is for: a panel's own scroll, such as the Pipeline panel.
 - UX drift: a wide board's sideways scrollbar is the browser's own, not ScrollArea's.
 - Way through: unchanged.
 - Docs drift: design language 1.7, its ScrollArea row, the Design page's ScrollArea note and
-  Storyboard 18. One guide picture changed: the meters picture, whose chip draws its context
-  line's gauge at 14 px.
+  Storyboard 18. The meters picture changed, whose chip draws its context line's gauge at
+  14 px. The board, add-idea, children and metro pictures moved by less than the local
+  tolerance but past it on CI, so they were retaken too.
 - The registry's Badge still sizes its icons at 12 px (the TUI view's Reconnecting spinner). It
   is a status, not a control, and stays as shadcn ships it.
 - The branch and its worktree are removed with the merge.
