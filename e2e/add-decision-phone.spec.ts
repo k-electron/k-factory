@@ -105,6 +105,42 @@ test("the sheet has one Add decision Button, not an open form; its Dialog adds t
   );
 });
 
+test("the new child's row shows wholly though nothing else scrolls the sheet to it", async ({
+  page,
+}) => {
+  // As on WebKit, where the focus going back to Add decision doesn't scroll the sheet: the sheet
+  // itself brings the child it opened onto into view (Storyboard 8, step 3).
+  await page.addInitScript(() => {
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      focus.call(this, { ...options, preventScroll: true });
+    };
+  });
+  // A short phone, so the sheet scrolls and its first screen ends near Add decision.
+  await page.setViewportSize({ width: 412, height: 420 });
+  const { sheet } = await openSearch(page);
+  const open = sheet.getByRole("button", { name: "Add decision" });
+  // Add decision at the foot of the first screen, where the new rows land under it.
+  await open.evaluate((button) => button.scrollIntoView({ block: "end" }));
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "New decision" });
+  await dialog.getByRole("textbox", { name: "Decision" }).fill("How do others rank?");
+  await dialog.getByRole("button", { name: "Add decision" }).click();
+  await expect(dialog).toBeHidden();
+  const row = sheet
+    .getByRole("list", { name: "Children" })
+    .getByRole("button", { name: /How do others rank\?/ });
+  // Where it lands: the glides that make room for it drew it higher on the way.
+  await row.evaluate(async (element) => {
+    const glides: Animation[] = [];
+    for (let at: Element | null = element; at; at = at.parentElement)
+      glides.push(...at.getAnimations());
+    // A glide cut short by the next render rejects its finished: it is no longer running.
+    await Promise.all(glides.map((glide) => glide.finished.catch(() => undefined)));
+  });
+  await expect(row).toBeInViewport({ ratio: 1 });
+});
+
 test("a failed add keeps the Dialog open with what was typed, and says why at the field", async ({
   page,
 }) => {

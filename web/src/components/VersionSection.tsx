@@ -1,7 +1,6 @@
 import { CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
 import type { UpdateProgress } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { api, type VersionInfo } from "../api";
@@ -9,6 +8,7 @@ import { reducedMotion } from "../motion";
 import { lastUpdateWords, progressOf, runningWords, UPDATE_STEPS } from "../version";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
+import { Meter } from "./Meter";
 import { SettingsSection } from "./SettingsSection";
 import { TO_VERSION } from "./UpdateFailedNotice";
 
@@ -17,9 +17,9 @@ const FOLLOW_MS = 2000;
 
 /**
  * The commit the Host runs and how its last update went (#8), with Update now where the Host
- * has an update to start (ticket 390). While a run lasts, hourly or pressed, its Progress takes
+ * has an update to start (ticket 390). While a run lasts, hourly or pressed, its bar takes
  * the Button's place and the Version reads again every 2 s. While the server restarts it can't
- * be read: the Progress stays at the step last read, and the result shows once it answers.
+ * be read: the bar stays at the step last read, and the result shows once it answers.
  */
 export function VersionSection({ step }: { step: number }) {
   const [version, setVersion] = useState<VersionInfo>();
@@ -93,15 +93,16 @@ export function VersionSection({ step }: { step: number }) {
             {lastUpdateWords(version.lastUpdate, Date.now())}
           </p>
           {version.canUpdate && (
-            // One height for the Button and the Progress, so neither shifts the page (1.6).
+            // One height for the Button and the bar, so neither shifts the page (1.6).
             <div className="mt-2 flex min-h-11 flex-col justify-center">
               {progress ? (
                 <div className="grid gap-1.5">
                   <p id="update-progress" className="text-sm">
                     {progress.words}
                   </p>
-                  <Progress
+                  <Meter
                     aria-labelledby="update-progress"
+                    aria-valuetext={`Step ${progress.place} of ${UPDATE_STEPS}`}
                     value={(progress.place / UPDATE_STEPS) * 100}
                   />
                 </div>

@@ -24,14 +24,14 @@ describe("one code-block style (design language 1.2, the Code style)", () => {
     expect(rule).toMatch(/font-family:\s*var\(--font-mono\)/);
     expect(rule).toMatch(/font-size:\s*var\(--text-code\)/);
     expect(rule).toMatch(/background:\s*var\(--muted\)/);
-    expect(rule).toMatch(/border-radius:\s*0\.375rem/);
+    expect(rule).toMatch(/@apply rounded-sm;/);
     expect(rule).toMatch(/padding:\s*0\.5rem 0\.75rem/);
     expect(rule).toMatch(/white-space:\s*pre-wrap/);
   });
 
   it("inline code takes the code block's 6 px radius (design language 1.5)", () => {
     const inline = /\.markdown\s*\{[\s\S]*?& code\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? "";
-    expect(inline).toMatch(/border-radius:\s*0\.375rem/);
+    expect(inline).toMatch(/@apply rounded-sm;/);
   });
 
   it("every pre the web builds is a code block", () => {
