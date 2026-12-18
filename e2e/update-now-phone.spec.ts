@@ -40,6 +40,8 @@ test("Update now with a newer main shows each step, then the new version", async
   await version.getByRole("button", { name: "Update now" }).click();
   const progress = version.getByRole("progressbar");
   await expect(progress).toHaveAccessibleName("Building and testing, step 2 of 3");
+  // One bar for everything (issue 831): the Update's steps are drawn by the Meter.
+  await expect(progress).toHaveAttribute("data-slot", "meter");
   await expect(version.getByRole("button", { name: "Update now" })).toHaveCount(0);
   release();
 
