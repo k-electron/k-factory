@@ -32,13 +32,8 @@ describe("colours come from the theme's tokens", () => {
 const OWN_SHADOW =
   /(?<![\w-])(?:inset-)?shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl|\[[^\]]*\]|\([^)]*\)))?(?=["'`\s]|$)/;
 
-/**
- * The one shadow allowed by name: Go to latest's soft accent halo with something new below
- * (ADR 0045), a static shadow on its own layer that fades by opacity.
- */
-const ALLOWED_SHADOWS = [
-  "shadow-[0_0_14px_3px_color-mix(in_oklab,var(--primary)_45%,transparent)]",
-];
+/** No shadow is allowed by name: Go to latest's halo is the decor glow (issue 835). */
+const ALLOWED_SHADOWS: string[] = [];
 
 describe("depth comes from the elevation tokens", () => {
   // Issue 399: shadcn's own files keep the rule too, so a control stands flat on its surface,
@@ -59,6 +54,17 @@ describe("depth comes from the elevation tokens", () => {
     expect(found).toEqual([]);
   });
 
+  // Issue 835: only layers that float above the page cast a shadow. Cards, chips, rows and
+  // controls sit flat, so the resting and raised levels, and the lift between them, are gone.
+  it("only floating layers cast shadows: no resting or raised level", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(css).not.toMatch(/--(?:elevation|shadow)-(?:resting|raised)\b/);
+    expect(css).not.toMatch(/\.elevation-lift\b/);
+    // components/ui/ included: the registry's card rested on a shadow.
+    const named = /\b(?:shadow-resting|shadow-raised|elevation-lift)\b/;
+    expect(matching(named, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
+  });
+
   it("the scan catches Tailwind's own sizes and arbitrary shadows, and lets the tokens be", () => {
     const caught = (classes: string) => OWN_SHADOW.test(`"${classes}"`);
     for (const own of [
@@ -74,8 +80,6 @@ describe("depth comes from the elevation tokens", () => {
     ])
       expect(caught(`p-2 ${own}`), own).toBe(true);
     for (const token of [
-      "shadow-resting",
-      "shadow-raised",
       "shadow-floating",
       "shadow-overlay",
       "shadow-dragged",

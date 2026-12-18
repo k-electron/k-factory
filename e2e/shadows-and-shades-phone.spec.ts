@@ -34,25 +34,23 @@ for (const scheme of ["light", "dark"] as const) {
       folder: h.project,
     });
     await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
-    const resting = () => token(page, "box-shadow", "var(--elevation-resting)");
-
-    // Home: the Workspace card rests on `card`; nothing else stands off the page.
+    // Home: the Workspace card sits flat on `card` (issue 835); nothing casts a shadow.
     await page.goto(h.base);
     const card = page.locator('[data-slot="card"]').first();
     await expect(card).toBeVisible();
-    expect(await shadowOf(card)).toBe(await resting());
+    expect(await shadowOf(card)).toBe("none");
     expect(await groundOf(card)).toBe(
       await token(page, "background-color", "var(--card)"),
     );
-    expect(new Set(await shadowed(page))).toEqual(new Set(["card"]));
+    expect(await shadowed(page)).toEqual([]);
 
-    // The board: the chip rests; the Stops and the queue's well cast none.
+    // The board: the chip, the Stops and the queue's well sit flat.
     await page.goto(`${h.base}/w/${ws.body.id}`);
     const chip = page.getByRole("button", { name: "Share sheet", exact: true });
     await expect(chip).toBeVisible();
     await page.waitForTimeout(900);
-    expect(await shadowOf(chip)).toBe(await resting());
-    expect(new Set(await shadowed(page))).toEqual(new Set(["chip"]));
+    expect(await shadowOf(chip)).toBe("none");
+    expect(await shadowed(page)).toEqual([]);
 
     // The Idea sheet floats at overlay; its header stands on a band.
     await chip.click();

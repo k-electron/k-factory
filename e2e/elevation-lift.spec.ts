@@ -4,9 +4,9 @@ import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { outsideTheRule, recorded, recordMotion, shiftDuring } from "./motion.ts";
 
 /**
- * Ticket 351 (design language 1.5, "Smooth"; 1.6 rules 1, 3 and 12): under a mouse, Home's
- * Workspace card and the board's chip lift from `shadow-resting` to `shadow-raised` by fading in
- * a pre-drawn layer while they move by transform. No box-shadow animates and nothing shifts.
+ * Issue 835 (design language 1.5): only what floats casts a shadow. Under a mouse, Home's
+ * Workspace card and the board's chip lift 1 px by transform and light their glow, but cast no
+ * shadow at rest or lifted. Nothing shifts, and nothing moves outside the motion rule.
  */
 let h: Harness;
 
@@ -21,45 +21,41 @@ test.afterEach(async () => {
   await h?.close();
 });
 
-/** How far the raised layer behind `locator` has faded in, 0 to 1. */
-const raisedLayer = (locator: Locator) =>
-  locator.evaluate((element) => Number(getComputedStyle(element, "::before").opacity));
-const raisedShadow = (locator: Locator) =>
-  locator.evaluate((element) => getComputedStyle(element, "::before").boxShadow);
+/** Every shadow on `locator` and the layers before and after it. */
+const shadows = (locator: Locator) =>
+  locator.evaluate((element) =>
+    [null, "::before", "::after"].map((at) => getComputedStyle(element, at).boxShadow),
+  );
 
-async function liftsUnderTheMouse(page: Page, surface: Locator) {
+async function liftsFlat(page: Page, surface: Locator) {
   await expect(surface).toBeVisible();
-  await page.waitForTimeout(900);
-  // The raised shadow is drawn already, behind the surface, and shows only under the mouse.
-  expect(await raisedShadow(surface)).not.toBe("none");
-  expect(await raisedLayer(surface)).toBe(0);
+  await page.mouse.move(0, 0);
+  expect(await shadows(surface)).toEqual(["none", "none", "none"]);
   const before = (await recorded(page)).length;
   const shift = await shiftDuring(page, async () => {
     await surface.hover();
-    await expect.poll(() => raisedLayer(surface)).toBe(1);
+    await expect
+      .poll(() => surface.evaluate((element) => getComputedStyle(element).translate))
+      .toBe("0px -1px");
   });
+  expect(await shadows(surface)).toEqual(["none", "none", "none"]);
   expect(shift).toBeLessThan(0.001);
   expect(outsideTheRule((await recorded(page)).slice(before))).toEqual([]);
 }
 
-test("a Workspace card on Home lifts to raised under a mouse, by opacity and transform", async ({
+test("a Workspace card on Home lifts flat under a mouse, by transform", async ({
   page,
 }) => {
   await h.api("POST", "/api/workspaces", { folder: h.project });
   await page.goto(h.base);
-  await liftsUnderTheMouse(page, page.locator('[data-slot="card"]').first());
+  await liftsFlat(page, page.locator('[data-slot="card"]').first());
 });
 
-test("a chip on the board lifts to raised under a mouse, by opacity and transform", async ({
-  page,
-}) => {
+test("a chip on the board lifts flat under a mouse, by transform", async ({ page }) => {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
   await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
   await page.goto(`${h.base}/w/${ws.body.id}`);
-  await liftsUnderTheMouse(
-    page,
-    page.getByRole("button", { name: "Share sheet", exact: true }),
-  );
+  await liftsFlat(page, page.getByRole("button", { name: "Share sheet", exact: true }));
 });

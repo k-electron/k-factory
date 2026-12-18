@@ -117,7 +117,7 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await shadowed(page)).toEqual(["drawer-popup"]);
   });
 
-  test(`in ${scheme}, the Design page's index rests under its bar's band`, async ({
+  test(`in ${scheme}, the Design page's index sits flat under its bar's band`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -126,9 +126,7 @@ for (const scheme of ["light", "dark"] as const) {
       .getByRole("navigation", { name: "Sections" })
       .locator('[data-glide="index"]');
     await expect(index).toBeVisible();
-    expect(await shadowOf(index)).toBe(
-      await token(page, "box-shadow", "var(--elevation-resting)"),
-    );
+    expect(await shadowOf(index)).toBe("none");
     expect(await groundOf(index)).toBe(
       await token(page, "background-color", "var(--card)"),
     );
