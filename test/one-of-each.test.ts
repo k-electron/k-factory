@@ -63,3 +63,43 @@ describe("one section heading style in sheets and pages", () => {
     expect(off).toEqual([]);
   });
 });
+
+describe("icons and pages follow the design language (issue 833)", () => {
+  // Design language 1.7: a lucide icon is 16 px, or 14 px in a chip; nothing smaller.
+  it("no icon is drawn at 12 px", () => {
+    expect(matching(/\bsize-3(?![.\d])/, ownSources())).toEqual([]);
+  });
+
+  // Every page scrolls in PageMain, which keeps room under the TopBar's notices (ticket 227).
+  it("the board scrolls through PageMain on every width, as the other pages do", () => {
+    const page = readFileSync(join(WEB, "components", "WorkspacePage.tsx"), "utf8");
+    expect(page).not.toMatch(/\bScrollArea\b/);
+  });
+});
+
+/** The Title style (design language 1.2, issue 832): 16 px, semibold, the title's tracking. */
+const TITLE = ["text-base", "font-semibold", "tracking-title"];
+
+describe("one Title style: the TopBar's place name at 16 px", () => {
+  const read = (name: string) => readFileSync(join(WEB, "components", name), "utf8");
+  const classesOf = (source: string, pattern: RegExp) =>
+    pattern.exec(source)?.[1]?.split(/\s+/) ?? [];
+
+  it("the TopBar's place name sets its size, not inheriting it", () => {
+    const classes = classesOf(read("TopBar.tsx"), /<h1 className="([^"]*)"/);
+    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  });
+
+  it("the Design page shows the Title at the size the TopBar draws", () => {
+    const classes = classesOf(
+      read("DesignFoundations.tsx"),
+      /name: "Title",[^}]*className: "([^"]*)"/,
+    );
+    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  });
+
+  it("the design language gives the Title as 16 px", () => {
+    const doc = readFileSync(join(WEB, "..", "..", "docs", "design-language.md"), "utf8");
+    expect(/^\| Title +\| Geist 16 px, semibold/m.test(doc)).toBe(true);
+  });
+});

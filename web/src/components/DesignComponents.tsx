@@ -528,7 +528,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="ScrollArea"
-        note="Sideways overflow, such as Metro lines on a wide screen."
+        note="A panel's own scroll, such as the Pipeline panel beside the Session."
       >
         <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
           <div className="flex w-max gap-2 p-3">
