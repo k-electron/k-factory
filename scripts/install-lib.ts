@@ -98,6 +98,8 @@ export interface TailscaleIdentity {
   login: string;
   /** This node's tailnet name, e.g. `<host>.<tailnet>.ts.net` (no trailing dot). */
   dnsName: string;
+  /** Whether the tailnet will get an HTTPS certificate for `dnsName`, which `tailscale serve` needs. */
+  httpsCertificates: boolean;
 }
 
 /** Reads the output of `tailscale status --json`. */
@@ -105,6 +107,7 @@ export function parseTailscaleStatus(json: string): TailscaleIdentity {
   const status = JSON.parse(json) as {
     Self?: { UserID?: number; DNSName?: string };
     User?: Record<string, { LoginName?: string }>;
+    CertDomains?: string[] | null;
   };
   const userId = status.Self?.UserID;
   const login =
@@ -114,7 +117,9 @@ export function parseTailscaleStatus(json: string): TailscaleIdentity {
       "Could not read your tailnet login from `tailscale status --json`. Is Tailscale running and logged in?",
     );
   }
-  return { login, dnsName: (status.Self?.DNSName ?? "").replace(/\.$/, "") };
+  const dnsName = (status.Self?.DNSName ?? "").replace(/\.$/, "");
+  const httpsCertificates = (status.CertDomains ?? []).includes(dnsName);
+  return { login, dnsName, httpsCertificates };
 }
 
 function xml(text: string): string {
