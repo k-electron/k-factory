@@ -49,8 +49,25 @@ describe("install", () => {
     expect(parseTailscaleStatus(json)).toEqual({
       login: "you@example.com",
       dnsName: "mini.example.ts.net",
+      httpsCertificates: false,
     });
     expect(() => parseTailscaleStatus("{}")).toThrow(/tailnet login/);
+  });
+
+  test("HTTPS certificates are on when the tailnet will get one for this machine's name", () => {
+    const status = (CertDomains: unknown) =>
+      JSON.stringify({
+        Self: { UserID: 7, DNSName: "mini.example.ts.net." },
+        User: { "7": { LoginName: "you@example.com" } },
+        CertDomains,
+      });
+    expect(parseTailscaleStatus(status(["mini.example.ts.net"])).httpsCertificates).toBe(
+      true,
+    );
+    expect(parseTailscaleStatus(status(["other.example.ts.net"])).httpsCertificates).toBe(
+      false,
+    );
+    expect(parseTailscaleStatus(status(null)).httpsCertificates).toBe(false);
   });
 
   test("the server agent stays up and the update agent runs on an interval", () => {
