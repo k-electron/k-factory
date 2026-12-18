@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../hooks";
+import { motionToken, reducedMotion } from "../motion";
 
 /** Whether the sheet around a part is a phone's Drawer rather than a wider screen's Sheet. */
 const IsDrawer = React.createContext(false);
@@ -60,14 +61,12 @@ function whenArrived(popup: HTMLElement | null, arrived: () => void): () => void
   return stop;
 }
 
-/** How long the phone's sheet takes to slide away when closed with no swipe, as drawer.tsx sets. */
-const SLIDE_AWAY = { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
-
 /**
  * Makes sure the phone's sheet slides away when it closes from rest (issue 735). Base UI removes
  * the sheet a frame into its close if the popup lists no running animation then, and WebKit
  * sometimes listed none, so the sheet vanished at once. If no slide shows when the close starts,
- * this runs the same slide itself, which Base UI then waits for. Returns a way to stop watching.
+ * this runs the same slide itself, at `close` as the sheet's own slide is, which Base UI then
+ * waits for. Returns a way to stop watching.
  */
 function slideAwayFromRest(popup: HTMLElement): () => void {
   let leftRest = false;
@@ -78,11 +77,11 @@ function slideAwayFromRest(popup: HTMLElement): () => void {
     }
     if (!leftRest || !popup.hasAttribute("data-ending-style")) return;
     leftRest = false;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion()) return;
     // Reading the style brings it up to date, so a slide the browser hadn't started yet starts.
     const closed = getComputedStyle(popup).transform;
     if (popup.getAnimations().length > 0) return;
-    popup.animate([{ transform: "none" }, { transform: closed }], SLIDE_AWAY);
+    popup.animate([{ transform: "none" }, { transform: closed }], motionToken("close"));
   });
   observer.observe(popup, {
     attributes: true,
