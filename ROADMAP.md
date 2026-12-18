@@ -15,18 +15,18 @@ Updated 2026-12-16.
 
 | Rank | Issue | Type  | Phase | Title                                                                  |
 | ---: | ----- | ----- | ----- | ---------------------------------------------------------------------- |
-|   14 | #2    | chore | next  | Check the first install on the Mac mini                                |
-|   15 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
-|   16 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
+|   13 | #2    | chore | next  | Check the first install on the Mac mini                                |
+|   14 | #1    | prd   | next  | PRD: k-factory, the software factory interface                         |
+|   15 | #649  | map   | next  | Map: k-factory as a great AI-DLC orchestrator for the Owner's projects |
 
 ## Later: macOS Hosts
 
 | Rank | Issue | Type   | Phase | Title                                                                              |
 | ---: | ----- | ------ | ----- | ---------------------------------------------------------------------------------- |
-|   17 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
+|   16 | #623  | ticket | later | The browser tests pass on a macOS Host, so check:all passes from a Workspace there |
 
 ## Parked
 
 | Rank | Issue | Type  | Phase  | Title                            |
 | ---: | ----- | ----- | ------ | -------------------------------- |
-|   18 | #10   | grill | parked | Per-Workspace Stages and prompts |
+|   17 | #10   | grill | parked | Per-Workspace Stages and prompts |
