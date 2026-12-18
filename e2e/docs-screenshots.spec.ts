@@ -83,6 +83,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await expect(
         page
@@ -251,6 +252,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(page.getByRole("banner")).toContainText("Your turn");
       await blur(page);
     },
@@ -307,6 +309,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
@@ -318,6 +321,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(
         page
           .getByRole("region", { name: "Chat view" })
@@ -333,6 +337,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(page.getByRole("button", { name: "Answer in TUI" })).toBeVisible();
       await blur(page);
     },
@@ -344,6 +349,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await page
         .getByRole("textbox", { name: "Message", exact: true })
         .fill("Follow the system's setting, with a switch in Settings.");
@@ -529,6 +535,7 @@ const SCENES: Scene[] = [
     async open(page, seed) {
       await page.goto(`${h.base}/s/${await sessionOf(seed.ideas["Dark mode"])}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await page.getByRole("banner").getByRole("button", { name: "More" }).click();
       await expect(page.getByRole("menu")).toBeVisible();
     },
@@ -542,6 +549,7 @@ const SCENES: Scene[] = [
       await h.tmux.killServer();
       await page.goto(`${h.base}/s/${seed.waiting}`);
       await view(page, "Chat").click();
+      await chatRead(page);
       await expect(page.getByText("This Session stopped")).toBeVisible();
       await blur(page);
     },
@@ -1010,6 +1018,16 @@ async function spotlight(feature: Locator): Promise<void> {
     });
     document.body.append(ring);
   });
+}
+
+/**
+ * Waits for the Chat view to have read its turns (issue 826): a notice in the page can show
+ * before they arrive, and on a busy machine they would fade in after the page came to rest.
+ */
+async function chatRead(page: Page): Promise<void> {
+  const chat = page.getByRole("region", { name: "Chat view" });
+  await expect(chat).toBeVisible();
+  await expect(chat).not.toHaveAttribute("aria-busy", "true");
 }
 
 /** How many animations that will end are still running on the page. */
