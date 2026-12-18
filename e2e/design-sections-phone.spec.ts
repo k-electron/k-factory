@@ -209,6 +209,11 @@ test("Back after going to sections leaves the Design page in one step, as Up doe
   expect(await page.locator("html[data-page-move]").count()).toBe(0);
   const entries = () => page.evaluate<number>("history.length");
   const opened = await entries();
+  // The parts draw just after the page crosses over, a long frame in CI's WebKit; a tap in it
+  // was lost twice (issue 820). A tap before they draw has its own test (issue 407).
+  await expect(
+    heading(page, "3.10 Situational feedback and page notices"),
+  ).toBeAttached();
   await index(page).getByRole("link", { name: "3.10 Situational feedback" }).click();
   await expect(page).toHaveURL(/#3\.10$/);
   await stickyBar(page).getByRole("link", { name: "Sections" }).click();
