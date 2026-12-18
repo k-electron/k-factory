@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import type { Idea, Workspace } from "../src/shared/api.ts";
+import type { Idea, Ticket, Workspace } from "../src/shared/api.ts";
+import { ticketCount } from "../web/src/tickets.ts";
 import { addIssue, editIssue } from "./fixtures/fake-repo.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
@@ -174,4 +175,14 @@ test("a sync with nothing changed reads the tickets again at no cost to the rate
   expect(ticketReads.length).toBeGreaterThan(0);
   expect(ticketReads.every((call) => call.status === 304)).toBe(true);
   expect((await ideaOf(id))?.tickets).toHaveLength(1);
+});
+
+test("the count reads as a figure: how many are done strong, out of how many muted (ticket 836)", () => {
+  const ticket = (done: boolean) => ({ done }) as Ticket;
+  expect(ticketCount([ticket(true), ticket(false), ticket(false)])).toEqual({
+    value: "1",
+    rest: "of 3 done",
+    long: "1 of 3 tickets done",
+  });
+  expect(ticketCount([])).toBeUndefined();
 });

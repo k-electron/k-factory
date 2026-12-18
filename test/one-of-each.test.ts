@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { STATUS } from "../web/src/status.ts";
 import { offenders as matching, sourceFiles, WEB } from "./sources.ts";
 
 /**
@@ -61,5 +62,42 @@ describe("one section heading style in sheets and pages", () => {
         }),
       );
     expect(off).toEqual([]);
+  });
+});
+
+/**
+ * Ticket 836 (design language 2.2): a state looks the same everywhere, so every state's badge is
+ * drawn by `StatusBadge` from the one set, and a muted word is `muted-foreground` in both
+ * Appearances, never the foreground faded by hand.
+ */
+describe("one status set", () => {
+  it("no Badge outside StatusBadge.tsx says a state's label", () => {
+    const labels = Object.values(STATUS).map(({ label }) => label);
+    const opening = /<Badge\b[^>]*>([^<{]*)/g;
+    const off = ownSources()
+      .filter((file) => file.endsWith(".tsx") && basename(file) !== "StatusBadge.tsx")
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(opening)]
+          .filter(([, words = ""]) => labels.includes(words.trim()))
+          .map(([, words = ""]) => `${relative(WEB, file)} ${words.trim()}`),
+      );
+    expect(off).toEqual([]);
+  });
+
+  it("no Badge outside StatusBadge.tsx takes the attention variant", () => {
+    const off = ownSources()
+      .filter((file) => basename(file) !== "StatusBadge.tsx")
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(/<Badge\b[^>]*>/g)]
+          .filter(
+            ([tag]) => /variant=\{?["'`]?attention/.test(tag) || /variant=\{/.test(tag),
+          )
+          .map(([tag]) => `${relative(WEB, file)} ${tag}`),
+      );
+    expect(off).toEqual([]);
+  });
+
+  it("no web source outside components/ui fades the foreground for muted words", () => {
+    expect(naming("text-foreground/\\d+")).toEqual([]);
   });
 });
