@@ -240,7 +240,7 @@ function StatusAndFeedback() {
     <>
       <Example
         name="Badge"
-        note="A state from the one set, filled, with its mark: the Status table. An outline Badge is a label, never a state."
+        note="A state from the one set, in its colour role's quiet pair, with its mark: the Status table. An outline Badge is a label, never a state."
       >
         <div className="flex flex-wrap gap-2">
           {(Object.keys(STATUS) as StatusName[]).map((state) => (

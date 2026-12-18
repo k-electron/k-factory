@@ -38,7 +38,14 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                                                    | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
-both Appearances (`test/contrast.test.ts`). An attention notice or badge is Primer's warning: it
+both Appearances (`test/contrast.test.ts`). A status has three forms (ticket 836): its **mark
+colour**, the token itself, for a dot, a meter's tick or a line; its **quiet pair**, a pale fill
+with deeper words, for a Badge or a status icon on its own ground; and, for Danger, the
+`destructive` fill of an action that destroys. Live's and Done's quiet pairs are derived in
+Tailwind's theme, never written as a value: the fill is the hue at 14% over whatever the Badge sits
+on (`status-live-muted`), the words the hue a fifth of the way to the foreground, deeper in light
+and lighter in dark (`status-live-muted-foreground`), each reading at 4.5:1 on every text surface.
+Attention's pair is its wash below; Danger has none, since no state is Danger (2.2). An attention notice or badge is Primer's warning: it
 stands on the `status-attention-muted` wash, its icon and title in `status-attention`, its words in
 `muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
@@ -72,6 +79,7 @@ header, a Pipeline miniature).
 | Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
 | Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
 | Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
+| Data      | Monaspace Neon, the size of the words around it      | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px        |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
@@ -338,12 +346,19 @@ percentage or a time keeps its width as it changes and a column of them lines up
 prose in the Chat view (`.markdown`) sets proportional figures back. No component sets figures
 of its own (`test/theme.test.ts`).
 
-A reading with a denominator or a unit is a `Figure`: its value strong (`font-medium`, in the
+Figures take two faces by their role (amended for ticket 836). **Data**, a reading's value such as
+a meter's percentage, a context reading or a chip's progress, is a `Figure`, in Monaspace Neon at
+the size of the words around it (1.2's Data). **A count in words**, inside a sentence or a label,
+keeps the text face.
+
+A `Figure` is a reading with a denominator or a unit: its value strong (`font-medium`, in the
 foreground, or its meter level's colour past a line), its unit before it and the rest after it
 muted. "**3** of 5 done", "**84K** of 200K tokens", "5h **62%**". The percent sign belongs to
 the value. Tokens read in short, from `Intl.NumberFormat`'s compact notation, since a thousand
-tokens means little and the short form fits a phone's popover. A count inside a sentence ("3 in
-the Idea queue", "2 Waiting") is words and takes its sentence's colour (4).
+tokens means little and the short form fits a phone's popover. A count that labels a heading or a
+name (a stop's count, a Flow tab's, a Progress fold's "3 of 5 done") is muted as a whole and is no
+`Figure`, since the name leads. A count inside a sentence ("3 in the Idea queue", "2 Waiting") is
+words and takes its sentence's colour (4).
 
 ## 2. Components: which one for which job
 
@@ -452,7 +467,7 @@ that answer a question (three, nine at three times), so as a Select.
 
 | Component          | Use when                                                                                                                                                                                                                                                                                                                          | Not when                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A state from the Status table below, as `StatusBadge` draws it: filled, `secondary` or `attention`, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                                     | Anything interactive; long text; a state written by hand                              |
+| Badge              | A state from the Status table below, as `StatusBadge` draws it: its role's quiet pair (1.1), grey for a neutral state, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                  | Anything interactive; long text; a state written by hand                              |
 | Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                                                                                                                                         | The result of a single action; ambient status. `role="status"` unless work is failing |
 | Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                                                                                                                                 | A lasting state; anything the Owner didn't just do                                    |
 | Meter (hand-built) | A level against a limit: context fill, plan usage, as `role="meter"` with its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away. With no lines it is the one progress bar (issue 831): a task with a known end, longer than 10 s, such as an Update, as `role="progressbar"` | A task's steps drawn with lines; an unknown wait                                      |

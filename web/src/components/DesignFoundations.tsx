@@ -64,6 +64,7 @@ import { STATUS_ICONS } from "../status";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { Example, Specimen, useComputed } from "./DesignSpecimen";
 import { Figure } from "./Figure";
+import { StopCount } from "./MetroLine";
 
 /** Design language 1: the foundations, each drawn with the token or class the app uses. */
 export function DesignFoundations() {
@@ -184,7 +185,7 @@ export function DesignFoundations() {
       <Specimen number="1.8">
         <Example
           name="Figure"
-          note="A reading with a denominator or a unit: its value strong, the rest muted. Every figure is tabular, so a number keeps its width as it changes."
+          note="A reading with a denominator or a unit: data, in the code font, its value strong and the rest muted. Every figure is tabular, so a number keeps its width as it changes."
         >
           <ul className="grid gap-1 text-sm">
             <li>
@@ -196,6 +197,18 @@ export function DesignFoundations() {
             <li>
               <Figure unit="5h" value="62%" />
             </li>
+          </ul>
+        </Example>
+        <Example
+          name="A count in words"
+          note="Beside a heading or a name it is muted whole; inside a sentence it takes the sentence's colour, in the text face."
+        >
+          <ul className="grid gap-1 text-sm">
+            <li className="flex items-center gap-2">
+              <span className="font-medium">Grill</span>
+              <StopCount count={3} />
+            </li>
+            <li>3 in the Idea queue</li>
           </ul>
         </Example>
       </Specimen>

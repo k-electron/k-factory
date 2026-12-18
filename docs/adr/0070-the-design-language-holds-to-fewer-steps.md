@@ -17,9 +17,10 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The Title (ticket 832).** The Title, the TopBar's place name, is 16 px semibold, the size
   the app already drew. The docs said 18 px; the Owner chose 16 px. The Title and the Heading
   are now the same size and differ by weight alone.
-- **States and figures (ticket 836).** A state is a filled Badge from one set, the same on every
-  page, and a Session row shows one. Every figure is tabular, a reading's denominator and unit
-  muted.
+- **States and figures (ticket 836).** A state is a Badge from one set, the same on every page,
+  drawn in its role's quiet pair (a pale tint of the hue with deeper words, derived from the
+  status token), and a Session row shows one. Every figure is tabular; a reading's value is data,
+  in the code font, its denominator and unit muted, and a count beside a heading is muted whole.
 
 ## Consequences
 
