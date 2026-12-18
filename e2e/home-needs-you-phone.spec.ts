@@ -38,6 +38,20 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
     1,
   );
   await expect(page.getByText("Nothing needs you.")).toHaveCount(0);
+  // Under Needs you, the Working tile, the next glance (ticket 839): its Waiting Session is the
+  // Owner's turn, and the tiles sit above the cards.
+  const working = page.locator("[data-slot=stat-tile]").filter({ hasText: "Working" });
+  await expect(working).toContainText("0 of 2");
+  await expect(working).toContainText("Your turn on 2");
+  const under = async (upper: typeof needs, lower: typeof needs) => {
+    const a = await upper.boundingBox();
+    const b = await lower.boundingBox();
+    return (b?.y ?? 0) >= (a?.y ?? 0) + (a?.height ?? 0);
+  };
+  expect(await under(needs, working)).toBe(true);
+  expect(await under(working, page.locator("[data-slot=workspace-card]").first())).toBe(
+    true,
+  );
 
   // On a phone it opens at the question, in the Chat view (ticket 178).
   await answer.click();
