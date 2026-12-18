@@ -48,3 +48,20 @@ export function statusOf(session: Session | undefined): StatusName {
   if (session.finished) return "finished";
   return isWorking(session) ? "working" : "your-turn";
 }
+
+/**
+ * Home's Working tile (ticket 839): the running Sessions at work, of those not Finished, and what
+ * that means now. The rest are the Owner's turn, Waiting and the Bell included (GLOSSARY).
+ */
+export function workingTally(sessions: readonly Session[]) {
+  const open = sessions.filter(({ state, finished }) => state === "running" && !finished);
+  const of = open.length;
+  const working = open.filter(isWorking).length;
+  const words =
+    of === 0
+      ? "Nothing at work"
+      : working === of
+        ? "All at work"
+        : `Your turn on ${of - working}`;
+  return { working, of, words };
+}

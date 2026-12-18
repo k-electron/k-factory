@@ -201,6 +201,8 @@ test("on Home the plan tile keeps its slot before a reading, so its arrival move
   await expect(working).toContainText("Your turn on 1");
   const card = page.locator("[data-slot=workspace-card]");
   await expect(card).toBeVisible();
+  // Once Home has risen in.
+  await expect(page.locator(".decor-rise")).toHaveCount(0);
   const before = await card.boundingBox();
 
   rateLimits(62, 40);
