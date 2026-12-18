@@ -32,3 +32,6 @@ Storyboards' Elevation and shade rows say the page's surfaces sit flat.
 - Way through: unchanged.
 - Docs drift: design language 1.5 and 14 Storyboards. No guide picture moved: their tolerance takes a soft shadow.
 - The branch and its worktree are removed with the merge.
+- A later check of the reference's real styles confirmed the rule: a shadow means a layer
+  floats and grows with how far it floats, in three sizes (menus, sheets, toasts and
+  tooltips); cards get none. The floating, overlay and dragged tokens already follow it.
