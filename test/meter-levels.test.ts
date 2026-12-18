@@ -11,6 +11,8 @@ import {
   contextValueText,
   fullerWindow,
   limitedWords,
+  litTicks,
+  METER_TICKS,
   meterLevel,
   nextPlanChange,
   PLAN_LINES,
@@ -241,5 +243,26 @@ describe("one bar: the Meter (issue 831)", () => {
 
   test("the Idea sheet's Tickets and Children are not called Progress in the code", () => {
     expect(existsSync(join(WEB, "components/Progress.tsx"))).toBe(false);
+  });
+});
+
+/**
+ * Ticket 838: inline in a row, a meter draws as ten ticks, each a tenth. A tick lights once its
+ * tenth has begun, so any reading shows and an empty row means no reading; the number beside
+ * the ticks stays exact.
+ */
+describe("a tick meter (ticket 838)", () => {
+  test("has ten ticks", () => {
+    expect(METER_TICKS).toBe(10);
+  });
+
+  test("lights a tick once its tenth has begun, none before a reading", () => {
+    expect(litTicks(null)).toBe(0);
+    expect(litTicks(0)).toBe(0);
+    expect(litTicks(1)).toBe(1);
+    expect(litTicks(16)).toBe(2);
+    expect(litTicks(25)).toBe(3);
+    expect(litTicks(100)).toBe(10);
+    expect(litTicks(120)).toBe(10);
   });
 });

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { cssTimeInMs } from "../web/src/motion.ts";
 import { computedColour } from "./colour.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -196,4 +197,58 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
   await expect(
     sheet.getByRole("button", { name: /Needs a prototype/ }),
   ).not.toHaveAccessibleDescription(/Continues/);
+});
+
+/**
+ * Ticket 838: inline in a row, context fill draws as ten ticks, each a tenth, rather than a bar
+ * too thin to read on a phone. It is the same meter to a screen reader: its exact value, not a
+ * count of ticks. Lit ticks take the level's colour, carry no line marks, and change colour at
+ * `reveal`.
+ */
+test("in a row, context fill is ten ticks, the lit ones in its level's colour, the same meter to a screen reader", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await reply(page, sessionId, "one");
+  await reply(page, sessionId, "two");
+  // The words the TopBar's meter says at 16%.
+  const valueText = "16% of the context window, filling up";
+  await expect(contextMeter(page.getByRole("banner"))).toHaveAttribute(
+    "aria-valuetext",
+    valueText,
+  );
+  const workspaceId = (await h.state()).workspaces[0]?.id;
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Dark mode" });
+  const attention = await computedColour(page, "var(--status-attention)");
+  const reveal = cssTimeInMs(
+    await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--motion-reveal-duration",
+      ),
+    ),
+  );
+
+  for (const meter of [
+    contextMeter(sheet.getByRole("region", { name: "History" })),
+    contextMeter(sheet.locator("p", { hasText: "Continues the running Session" })),
+  ]) {
+    await expect(meter).toHaveAttribute("aria-valuenow", "16");
+    await expect(meter).toHaveAttribute("aria-valuetext", valueText);
+    const ticks = meter.locator("[data-slot=meter-tick]");
+    await expect(ticks).toHaveCount(10);
+    const lit = meter.locator("[data-slot=meter-tick][data-lit]");
+    await expect(lit).toHaveCount(2);
+    for (const tick of await lit.all()) {
+      await expect
+        .poll(() => tick.evaluate((element) => getComputedStyle(element).backgroundColor))
+        .toBe(attention);
+    }
+    await expect(meter.locator("[data-slot=meter-line]")).toHaveCount(0);
+    const duration = await ticks
+      .first()
+      .evaluate((element) => getComputedStyle(element).transitionDuration);
+    expect(cssTimeInMs(duration)).toBe(reveal);
+  }
 });
