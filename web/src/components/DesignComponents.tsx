@@ -521,7 +521,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="ScrollArea"
-        note="A panel's own scroll, such as the Pipeline panel beside the terminal."
+        note="A panel's own scroll, such as the Pipeline panel beside the Session."
       >
         <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
           <div className="flex w-max gap-2 p-3">
