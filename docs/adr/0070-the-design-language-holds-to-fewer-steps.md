@@ -20,6 +20,9 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **Icons and page scroll (ticket 833).** An icon is 16 px, or 14 px in a chip; none is
   12 px. Every page, the board included, scrolls in PageMain at every width; a test fails on
   either.
+- **Meter ticks (ticket 838).** A meter inline in a row at text size draws as ten ticks, each a
+  tenth, lit in its level's colour, with the same value and words; a meter with room of its own
+  keeps the bar.
 
 ## Consequences
 
