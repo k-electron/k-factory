@@ -27,6 +27,9 @@ brew install tmux gh
 claude plugin install mattpocock-skills@claude-plugins-official
 ```
 
+If it says the marketplace isn't found, add it and run the install again:
+`claude plugin marketplace add anthropics/claude-plugins-official`.
+
 See [Matt Pocock's skills](#matt-pococks-skills) for the one step each Workspace needs.
 
 ### 3. Clone and install
@@ -41,8 +44,16 @@ scripts/k-factory install --dry-run
 scripts/k-factory install
 ```
 
-Install loads two LaunchAgents in `~/Library/LaunchAgents`: the server, which launchd starts at
-login, and the hourly update. Logs go to `~/Library/Logs/k-factory/`. Then see
+Run install signed in on the Mac's own desktop (Screen Sharing is fine), not only over SSH:
+it loads two LaunchAgents in `~/Library/LaunchAgents`, the server and the hourly update, and
+macOS runs those only while you are logged in to the desktop. After a restart k-factory starts
+when you log in, so turn on automatic login in System Settings, Users & Groups, if the Mac
+should come back by itself (FileVault doesn't allow automatic login). Logs go to
+`~/Library/Logs/k-factory/`.
+
+Keep your Workspaces outside `~/Documents`, `~/Desktop` and `~/Downloads`: macOS asks on the
+Mac's own screen before k-factory may read those folders, and until someone answers there, the
+folder picker and those Workspaces' Sessions can't reach them. Then see
 [After install](#after-install).
 
 ## Install on Linux
@@ -68,6 +79,9 @@ sudo apt install tmux gh
 ```sh
 claude plugin install mattpocock-skills@claude-plugins-official
 ```
+
+If it says the marketplace isn't found, add it and run the install again:
+`claude plugin marketplace add anthropics/claude-plugins-official`.
 
 See [Matt Pocock's skills](#matt-pococks-skills) for the one step each Workspace needs.
 
@@ -99,9 +113,10 @@ Logs go to `~/.local/state/k-factory/`. Then see [After install](#after-install)
 
 ## After install
 
-The dry run changes nothing and prints what install would do. Install downloads its own Node
-into the clone's `.runtime/` folder, builds, runs the tests, starts the server and publishes it
-on your tailnet. It ends by printing the address, like
+The dry run prints what install would do and changes nothing outside the clone; it fetches
+only the clone's own Node and pnpm into its `.runtime/` folder. Install builds, runs the tests,
+starts the server and publishes it on your tailnet. The tests run before anything is set up, so
+if install stops in them, nothing outside the clone has changed: send the failing test's name. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
 
 To check it, run `scripts/k-factory status` in the clone: the server loaded and answering, the
