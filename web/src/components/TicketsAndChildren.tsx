@@ -25,7 +25,7 @@ import { TicketRows } from "./TicketList";
  * child it adds fades in at the list's end, the Children opened onto it, by the sheet's glides
  * (§1.6 rule 4), which is why its parts are marked.
  */
-export function Progress({
+export function TicketsAndChildren({
   idea,
   childIdeas,
   flows,
