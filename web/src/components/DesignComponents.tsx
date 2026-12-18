@@ -16,11 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogClose,
@@ -89,6 +85,7 @@ import {
 } from "./AppSheet";
 import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
+import { FoldTrigger } from "./FoldTrigger";
 import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { ViewSwitch } from "./ViewSwitch";
@@ -461,15 +458,17 @@ function ChoosingAndActing() {
           <Label htmlFor="design-compact">Compact first</Label>
         </div>
       </Example>
-      <Example name="Collapsible" note="A section the Owner folds away.">
+      <Example
+        name="Collapsible"
+        note="A section the Owner folds away, from the one fold row: FoldTrigger."
+      >
         <Collapsible>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="w-fit pointer-coarse:h-11">
-              Done (2)
-            </Button>
-          </CollapsibleTrigger>
+          <FoldTrigger>
+            <span className="font-medium">Done</span>
+            <span className="ml-auto text-muted-foreground text-xs">2</span>
+          </FoldTrigger>
           <CollapsibleContent>
-            <ul className="flex flex-col gap-1 px-3 text-sm">
+            <ul className="flex flex-col gap-1 pl-6 text-sm">
               <li>Faster sync</li>
               <li>Dark mode</li>
             </ul>

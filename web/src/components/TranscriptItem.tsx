@@ -1,10 +1,5 @@
-import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import type {
   TranscriptItem,
   TranscriptToolInput,
@@ -13,6 +8,7 @@ import type {
 import { tellFoldToggled } from "../useReadersPlace";
 import { CodeBlock } from "./CodeBlock";
 import { CopyButton } from "./CopyButton";
+import { FoldTrigger } from "./FoldTrigger";
 import { Markdown } from "./Markdown";
 
 /**
@@ -23,13 +19,12 @@ import { Markdown } from "./Markdown";
 function Folded({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
     <Collapsible className="rounded-md border text-xs">
-      <CollapsibleTrigger
+      <FoldTrigger
         onClick={(event) => tellFoldToggled(event.currentTarget)}
-        className="flex min-h-9 w-full items-center gap-1 px-2 text-left text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90"
+        className="px-2 text-muted-foreground text-xs hover:text-foreground"
       >
-        <ChevronRight className="size-3.5 shrink-0 transition-transform" aria-hidden />
         <span className="truncate">{summary}</span>
-      </CollapsibleTrigger>
+      </FoldTrigger>
       <CollapsibleContent className="px-2 pb-2">
         {/* What opens fades in at `open`, by opacity alone, as the fold grows downwards (ticket
             192). It mounts as the fold opens, so the fade runs each time. */}

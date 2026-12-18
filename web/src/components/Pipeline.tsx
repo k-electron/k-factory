@@ -1,11 +1,6 @@
-import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { AppState, Idea, Workspace } from "../api";
@@ -40,6 +35,7 @@ import { BoardDrag } from "./BoardDrag";
 import { FinishConfirmation } from "./FinishConfirmation";
 import { FlowDot } from "./FlowDot";
 import { FlowTabs } from "./FlowTabs";
+import { FoldTrigger } from "./FoldTrigger";
 import { IdeaChip } from "./IdeaChip";
 import { IdeaQueue } from "./IdeaQueue";
 import { IdeaSheet } from "./IdeaSheet";
@@ -329,14 +325,10 @@ export function Pipeline({
                     data-glide="empty-flows"
                     className="grid gap-4"
                   >
-                    <CollapsibleTrigger className="flex min-h-9 w-fit items-center gap-2 rounded-md px-2 text-left text-muted-foreground text-sm pointer-coarse:min-h-11 [&[data-state=open]>svg]:rotate-90">
-                      <ChevronRight
-                        aria-hidden
-                        className="size-4 shrink-0 transition-transform"
-                      />
+                    <FoldTrigger className="w-fit px-2 text-muted-foreground">
                       <span className="font-medium">Empty Flows</span>
                       <StopCount count={emptyLines.length} />
-                    </CollapsibleTrigger>
+                    </FoldTrigger>
                     <CollapsibleContent className="grid gap-4">
                       {emptyLines.map((line) => lineSection(line, reach))}
                     </CollapsibleContent>
