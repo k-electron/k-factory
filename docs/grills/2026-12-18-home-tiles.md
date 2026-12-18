@@ -45,14 +45,15 @@ line says what it means now; Home gets a short row of tiles for the few numbers 
      one that reaches it first, named even when it isn't the window shown ("Week limit by Fri
      16:40 at this pace"), clock times as `resetWords` writes them (§4);
    - otherwise: "Lasts until it resets at 14:20", the shown window's reset.
-   The line takes the place of the level words in the tile (they say less); the accessible name
-   keeps both, through `planValueText`. **(call)** The Popover and the Workspace TopBar's meter
-   are unchanged: their level words and reset lines already say what they mean there.
+     The line takes the place of the level words in the tile (they say less); the accessible name
+     keeps both, through `planValueText`. **(call)** The Popover and the Workspace TopBar's meter
+     are unchanged: their level words and reset lines already say what they mean there.
 4. **Does it need anything new from the server?** No. One reading already holds the window's
    start (its reset less 5 hours or 7 days). `usePlanNow` already redraws at each reset; a
    projected time passing between readings is caught at the next turn's reading.
 5. **What does the Working tile show?** **(call)** Working Sessions as the value and running ones
-   as the denominator: "3" strong, "of 4" muted, counted with `isWorking` and `turnWords`. Line:
+   as the denominator: "3" strong, "of 4" muted, counted with `isWorking` (#836 moved the turn's
+   words into `status.ts`). Line:
    "Nothing is running" with none; "All at work" when every running one is Working; else "Your
    turn on 1" (GLOSSARY's Your turn, which covers Waiting and the Bell too). Not tappable: Needs
    you and the cards are where to go.
@@ -102,6 +103,32 @@ line says what it means now; Home gets a short row of tiles for the few numbers 
 - **Net lines:** about +60 product (+25 meters, +12 turn, +35 Home, -10 TopBar meter and its
   Home spec lines) and +60 tests. The ticket adds a feature, so its own net is up; this is the
   smallest form found.
+
+**As built (deviations from this Plan):**
+
+- The Working tile counts running Sessions that aren't Finished: a Finished Session's Idea is
+  Done, so it is neither at work nor the Owner's turn. With none, its line is "Nothing at work"
+  rather than "Nothing is running", which a Finished Session still running would make untrue.
+- `workingTally` lives in `status.ts` beside `statusOf`, as one function returning the count,
+  its denominator and its words, and its tests are in `test/status.test.ts`: `test/turn.test.ts`
+  drives the server, and the words now live in `status.ts`.
+- The plan tile's slot before a reading is the tile itself, unseen (`invisible`, `inert`,
+  `aria-hidden`), so the row keeps the plan tile's height and its arrival moves nothing; the
+  Working tile's line sits at the tile's foot to line up with the plan's.
+- The plan tile is a `ButtonCard` whose trigger is its label, "Plan usage", wrapped in the
+  Popover's trigger; its Meter's accessible words are `planValueText` and the line.
+- The layout and arrival checks are in `e2e/plan-meter-phone.spec.ts` (the reading's arrival
+  leaves the cards where they were; both tiles in one row on the first screen) and
+  `e2e/home-needs-you-phone.spec.ts` (under Needs you, over the cards), not in Storyboard 1's
+  walk, whose helper takes steps rather than layout checks. `e2e/meter-flair-phone.spec.ts`'s
+  plan meter crossing now runs on a Workspace's TopBar, as Home has none.
+- No ADR 0070 on this branch: the retro carries its line. ADR 0039 gets its "Amended by" line.
+- The Design page gains no tile: its 1.8 specimen already shows the `Figure`, and a tile is a
+  plain `Card` (3.8).
+- Home's guide picture has no plan reading in its seed, so it shows the Working tile beside the
+  plan tile's unseen slot.
+- Net lines in `web/src`: +148, not +60. `planMeaning` is 44 lines with its comments, the tiles
+  94 with their imports, Biome's layout and the Popover's parts.
 
 ## Flags
 

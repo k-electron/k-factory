@@ -258,7 +258,7 @@ A Move onto a **Continue** Stage, when the **Session**'s **Context fill** is at 
 _Avoid_: summarise, clear, reset
 
 **Plan usage**:
-How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows, from the newest reading of any **Session**, kept after that **Session** ends (#166).
+How much of the **Owner**'s Claude plan limits is used, account-wide: the fuller of its five-hour and weekly windows, from the newest reading of any **Session**, kept after that **Session** ends (#166). Home says what it means at the pace so far: when a window would reach its limit, or that it lasts until it resets (#839).
 _Avoid_: quota, credits, cost, spend
 
 **Limited**:

@@ -507,16 +507,16 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                         | Not when                                                  |
-| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                  |                                                           |
-| Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
-| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
-| Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                                                                | Not when                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home; a number the Owner checks first, as a tile (3.8) | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Stages, Routes, a Session                                                         |                                                           |
+| Separator              | Between sections where space alone isn't enough                                                                         | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11)                                        | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                                                         | Vertical page scroll, which the page does                 |
+| Table                  | Not used: it doesn't fit a phone                                                                                        |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field                                         | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line                                            | Other text entry: only here does the place stand as label |
 
 An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
 title truncating on its own line; in a row with buttons, its time is a caption under the title, so
@@ -597,7 +597,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                                                        |
 | An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                                                              |
 | Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh                                         |
-| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                                        |
+| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Home's Plan usage tile (3.8); Meter on the Workspace TopBar; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                    |
 | A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                                                                |
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                                                         |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                                                                |
@@ -766,6 +766,20 @@ Every list, page and panel specifies:
   (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
+- Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket
+  839): **Plan usage** and **Working**. Each is a `Card` holding its label as a caption, its
+  number as a `Figure` in `text-2xl` (1.8) and one muted line, kept two lines tall, that says what
+  the number means now (4). Plan usage shows the fuller window and its Meter; its line reads the
+  pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
+  its limit before it resets (the one that reaches it first, shown or not), else "Lasts until it
+  resets at 14:20", or only "Resets at 14:20" while Limited or under a tenth of a window in. The
+  whole tile opens the plan's detail in a Popover (2.1), as the Workspace TopBar's meter does;
+  Home's TopBar has no plan meter. Before a reading, or on a plan with no limits, its slot stays
+  unseen, so its arrival moves nothing (1.6, rule 3). Working counts the running Sessions at work
+  of those not Finished ("**2** of 3"), its line "All at work", "Your turn on 1" or "Nothing at
+  work"; it opens nothing, as Needs you and the cards are where to go. Two columns at every
+  width, so on a wide screen the tiles line up with the cards; they rise one stagger step after
+  Needs you.
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
   full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
@@ -1021,6 +1035,8 @@ Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts
 - **Time:** relative within a day ("3 min ago"), then the date and time; reset times as clock
   times ("until 14:20").
 - **Numbers:** percentages as whole numbers; counts as digits; tokens in short ("84K"); a
-  reading's denominator and unit muted (1.8).
+  reading's denominator and unit muted (1.8). A number the Owner checks first carries one muted
+  line that says what it means now, not what it is ("Lasts until it resets at 14:20", "Your turn
+  on 1"; 3.8).
 - **Tone:** calm and direct when all is well, plainer still when something fails. No humour in an
   error.
