@@ -20,6 +20,7 @@ import { ContextFill } from "./ContextMeter";
 import { FoldTrigger } from "./FoldTrigger";
 import { HostButton } from "./HostWait";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { StatusBadge } from "./StatusBadge";
 
 /**
  * The Session row of an Idea at a Stage with no Session yet (ticket 367, Storyboard 8 step 4):
@@ -47,11 +48,11 @@ export function FirstSessionRow({
     });
   return (
     <section aria-label="Session" className="sheet-group grid gap-2">
-      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <Badge variant="outline">No Session yet</Badge>
-        <span className="min-w-0 max-w-full truncate">
+      <p className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="min-w-0 truncate">
           Session at {stage.name} · {launch.model}
         </span>
+        <StatusBadge state="no-session" />
       </p>
       <Callout error={opening.error} className="justify-self-end">
         <HostButton

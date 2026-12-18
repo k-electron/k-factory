@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import type { SessionAttention } from "../../../src/shared/api.ts";
 import { isLocked, waitingOnWords } from "../../../src/shared/waiting.ts";
 import type { Idea } from "../api";
-import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { childCountWords } from "../children";
 import { pressHandlers } from "../decoration";
 import { NOT_APPLIED_CHIP, NOT_SYNCED_CHIP, unknownStageWords } from "../githubStatus";
@@ -23,13 +22,15 @@ import { CONTEXT_LINES, contextWords } from "../meters";
 import type { BoardLine } from "../metro";
 import { motionToken, reducedMotion } from "../motion";
 import type { RouteWords } from "../place";
+import { STATUS } from "../status";
 import { ticketCount } from "../tickets";
-import { WORKING_WORDS } from "../turn";
+import { Figure } from "./Figure";
 import { FlowDot } from "./FlowDot";
 import { useHostWait, WAITS_FOR_HOST } from "./HostWait";
 import { LiveDot } from "./LiveDot";
 import { LEVEL_TEXT, levelOf } from "./Meter";
 import { RouteLabel } from "./RouteLabel";
+import { StatusMark } from "./StatusBadge";
 
 /** The chip's line: the Idea's Flow, or null in the Idea queue and at Done, which stay uncoloured. */
 type ChipFlow = Pick<BoardLine, "name" | "color"> | null;
@@ -98,21 +99,22 @@ export function IdeaChip({
     disabled: locked || waitsForHost,
   });
   const parked = useContext(ParkedIdea) === idea.id;
+  const childCount = childCountWords(idea.children);
   const description = [
     flow?.name,
     parentTitle && `Child of ${parentTitle}`,
     locked && `Waits on ${waitingOnWords(idea)}`,
     !locked && waitsForHost && WAITS_FOR_HOST,
-    attention && ATTENTION_WORDS[attention],
+    attention && STATUS[attention].label,
     contextChipWords(context),
-    running && "Running",
-    running && working && !finished && !attention && WORKING_WORDS,
-    finished && "Finished",
+    running && STATUS.running.label,
+    running && working && !finished && !attention && STATUS.working.label,
+    finished && STATUS.finished.label,
     idea.unknownStage && unknownStageWords(idea.unknownStage),
     idea.unsynced && NOT_SYNCED_CHIP,
     idea.notApplied.length > 0 && NOT_APPLIED_CHIP,
     ticketCount(idea.tickets)?.long,
-    childCountWords(idea.children),
+    childCount && `${childCount.value} ${childCount.rest}`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -363,7 +365,12 @@ function ChipFace({
         <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-status-attention" />
       ) : null}
       {children}
-      {attention ? <AttentionIcon attention={attention} /> : null}
+      {attention ? (
+        <StatusMark
+          state={attention}
+          className="size-3.5 shrink-0 text-status-attention"
+        />
+      ) : null}
       {running || finished ? (
         // Filled while a Session runs, rippling while it is Working; a ring once the Idea is
         // Done and its Session is kept (#84, tickets 242 and 354).
@@ -378,9 +385,7 @@ function TicketCount({ idea }: { idea: Idea }) {
   const count = ticketCount(idea.tickets);
   if (!count) return null;
   return (
-    <span aria-hidden className="block text-muted-foreground text-xs">
-      {count.short}
-    </span>
+    <Figure aria-hidden value={count.value} rest={count.rest} className="block text-xs" />
   );
 }
 
@@ -393,9 +398,12 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
   return (
     <>
       {count ? (
-        <span aria-hidden className="block text-muted-foreground text-xs">
-          {count}
-        </span>
+        <Figure
+          aria-hidden
+          value={count.value}
+          rest={count.rest}
+          className="block text-xs"
+        />
       ) : null}
       {parentTitle ? (
         <span
@@ -435,10 +443,4 @@ function ContextLine({ context }: { context: number | null }) {
       {context}% · {words}
     </span>
   );
-}
-
-/** What the Idea's Session needs from the Owner, as an icon its description words (#5). */
-function AttentionIcon({ attention }: { attention: SessionAttention }) {
-  const Icon = ATTENTION_ICONS[attention];
-  return <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />;
 }

@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -49,6 +48,7 @@ import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
 import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { StatusBadge } from "./StatusBadge";
 import { TopBar } from "./TopBar";
 import { UpdateFailedNotice, useFailedUpdate } from "./UpdateFailedNotice";
 
@@ -360,7 +360,7 @@ function WorkspaceCard({
         <CardHeader className="px-4">
           <CardTitle className="flex items-center gap-2">
             <ButtonCardTrigger onClick={onOpen}>{workspace.name}</ButtonCardTrigger>
-            {workspace.missing ? <Badge variant="attention">Missing</Badge> : null}
+            {workspace.missing ? <StatusBadge state="missing" /> : null}
           </CardTitle>
           <NeedsYouWords
             needs={

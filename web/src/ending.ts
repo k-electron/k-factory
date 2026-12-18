@@ -1,8 +1,9 @@
-import type { ConversationEnding, Session, SessionEnding } from "../../src/shared/api.ts";
+import type { ConversationEnding, SessionEnding } from "../../src/shared/api.ts";
 import { useAction } from "./action";
 import { timeWords } from "./ago";
 import { api } from "./api";
 import { openWithPromptTyped } from "./sessionView";
+import { STATUS } from "./status";
 
 /** Why a Session stopped, in a sentence for its page or its row (ticket 149). */
 export function endingWords(ending: SessionEnding): string {
@@ -42,38 +43,17 @@ export function carriedOnByItselfWords(at: number, now = Date.now()): string {
 export const GAVE_UP_WORDS =
   "It kept stopping soon after starting, so it wasn't carried on again.";
 
-const STATE_LABELS: Record<Session["state"], string> = {
-  running: "Running",
-  exited: "Exited",
-  stopped: "Stopped",
-};
-
-/** A Session's label in the History: a stopped one that was closed reads Closed (ticket 149). */
-export const sessionLabel = (session: Session | undefined): string =>
-  session?.ending?.kind === "closed"
-    ? "Closed"
-    : STATE_LABELS[session?.state ?? "stopped"];
-
 /**
  * How a past conversation came to an end, in a word or a few, as Recover shows it on its row
  * (ticket 267): the Session words of the History, a non-zero exit with its code, and Cleared for
  * one its Session went on from.
  */
 export function conversationEndLabel(ended: ConversationEnding | null): string {
-  if (ended === null) return STATE_LABELS.running;
-  switch (ended.kind) {
-    case "cleared":
-      return "Cleared";
-    case "closed":
-      return "Closed";
-    case "stopped":
-      return STATE_LABELS.stopped;
-    case "exited":
-      if (ended.code !== null && ended.code !== 0)
-        return `Exited with code ${ended.code}`;
-      if (ended.signal !== null) return `Exited on signal ${ended.signal}`;
-      return STATE_LABELS.exited;
+  if (ended?.kind === "exited") {
+    if (ended.code !== null && ended.code !== 0) return `Exited with code ${ended.code}`;
+    if (ended.signal !== null) return `Exited on signal ${ended.signal}`;
   }
+  return STATUS[ended?.kind ?? "running"].label;
 }
 
 /**

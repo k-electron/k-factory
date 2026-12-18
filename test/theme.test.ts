@@ -230,3 +230,29 @@ describe("no text under 12 px", () => {
     expect(found).toEqual([]);
   });
 });
+
+/**
+ * Ticket 836 (design language 1.8): every changing number takes tabular figures, so a count or a
+ * percentage keeps its width as it changes. The body sets them once and Claude's prose sets its
+ * own back to proportional, so no component names them.
+ */
+describe("figures are tabular everywhere but in prose", () => {
+  const CSS = readFileSync(join(WEB, "index.css"), "utf8");
+  /** The declarations of the first rule whose selector is `selector`, in the base layer on. */
+  const rule = (selector: RegExp) => {
+    const start = CSS.search(selector);
+    return start < 0 ? "" : CSS.slice(start, CSS.indexOf("}", start));
+  };
+
+  it("the body sets tabular figures", () => {
+    expect(rule(/\n\s*body \{\n\s*@apply bg-background/)).toMatch(/\btabular-nums\b/);
+  });
+
+  it("Claude's prose sets proportional figures back", () => {
+    expect(rule(/\n\s*\.markdown \{/)).toMatch(/\bproportional-nums\b/);
+  });
+
+  it("no web source, components/ui included, names tabular figures of its own", () => {
+    expect(matching(/\btabular-nums\b/, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
+  });
+});

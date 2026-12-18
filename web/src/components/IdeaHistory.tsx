@@ -16,11 +16,12 @@ import {
 } from "../ending";
 import { moveLabel, placeLabel } from "../place";
 import { navigate } from "../route";
+import { statusOf } from "../status";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
-import { SessionBadges } from "./SessionRow";
+import { StatusBadge } from "./StatusBadge";
 
 /** Where the Idea has been: its Moves and Session opens, newest last. */
 export function History({
@@ -122,7 +123,7 @@ function SessionItem({
 }: {
   open: SessionOpen;
   session: Session | undefined;
-  /** Whether this is the Session's newest open, the one row that carries its state. */
+  /** Whether this is the Session's newest open, the one row that carries its notes and meter. */
   newest: boolean;
   /** Whether its controls show here: not for the latest Session, whose row has them (ticket 454). */
   controls: boolean;
@@ -140,14 +141,15 @@ function SessionItem({
   return (
     <ListRow>
       <ItemContent className="min-w-0">
-        {/* On a phone the badges and the title wrap, rather than push the sheet wider (ticket 341). */}
-        <ListRowTitle className="flex-wrap">
-          <SessionBadges session={session} marks={newest} />
-          <span className="min-w-0 max-w-full truncate">
+        {/* The Session's state trails its words, which are cut rather than push the sheet wider
+            on a phone (tickets 341 and 836). */}
+        <ListRowTitle>
+          <span className="min-w-0 truncate">
             Session at {placeLabel(stages, open.stageId)}
             {open.carriedOn ? ", carried on" : ""}
             {session ? ` · ${session.launch.model}` : ""}
           </span>
+          <StatusBadge state={statusOf(session)} />
         </ListRowTitle>
         {/* The time under the title, so the row's buttons keep their place at any hour. */}
         <When at={open.createdAt} />

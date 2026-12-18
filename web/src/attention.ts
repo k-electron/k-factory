@@ -1,5 +1,4 @@
 /** What a Session needs from the Owner, in words and per Idea (#5, ADR 0020). */
-import { BellRing, type LucideIcon, MessageCircleQuestion } from "lucide-react";
 import type {
   AppState,
   Idea,
@@ -11,16 +10,6 @@ import { canCarryOn } from "./carryOn.ts";
 import { useIsWide } from "./hooks.ts";
 import { isQueued } from "./place.ts";
 import { navigate, type Route } from "./route.ts";
-
-export const ATTENTION_WORDS: Record<SessionAttention, string> = {
-  waiting: "Waiting for you",
-  bell: "Rang the bell",
-};
-
-export const ATTENTION_ICONS: Record<SessionAttention, LucideIcon> = {
-  waiting: MessageCircleQuestion,
-  bell: BellRing,
-};
 
 /**
  * What the Ideas' Sessions need, by Idea: Waiting where any of its Sessions waits, else a Bell.

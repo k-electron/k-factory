@@ -51,5 +51,6 @@ test("a Stopped Session's row in the Idea's sheet carries on too, and the old ro
   await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
   await page.getByRole("button", { name: "Up", exact: true }).click();
   await expect(history.getByRole("listitem").nth(-2)).toContainText("Closed");
-  await expect(history.getByRole("listitem").last()).toContainText("Running");
+  // The new Session's one state: its Prompt typed in, so the Owner's turn (ticket 836).
+  await expect(history.getByRole("listitem").last()).toContainText("Your turn");
 });

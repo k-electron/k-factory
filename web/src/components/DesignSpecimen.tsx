@@ -106,7 +106,7 @@ export function Specimen({ number, children }: { number: string; children: React
           to={number}
           className="rounded-sm underline-offset-4 hover:underline"
         >
-          <span className="text-muted-foreground tabular-nums">{number}</span> {name}
+          <span className="text-muted-foreground">{number}</span> {name}
         </SectionLink>
       </h3>
       {children}

@@ -251,3 +251,30 @@ test("the Design page draws the RadioGroup the app now uses for a Session policy
   await policy.getByRole("radio", { name: "Fresh" }).click();
   await expect(policy.getByRole("radio", { name: "Fresh" })).toBeChecked();
 });
+
+test("the Design page's numbers are tabular, each value strong and its rest muted (ticket 836)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const numbers = page.getByRole("region", { name: "1.8 Numbers", exact: true });
+  const figure = numbers.locator("[data-slot=figure]").first();
+  await expect(figure).toBeVisible();
+  const look = (selector: string) =>
+    numbers
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          colour: style.color,
+          weight: Number(style.fontWeight),
+          numeric: style.fontVariantNumeric,
+        };
+      });
+  const whole = await look("[data-slot=figure]");
+  const value = await look("[data-slot=figure-value]");
+  expect(whole.numeric).toBe("tabular-nums");
+  expect(value.numeric).toBe("tabular-nums");
+  expect(value.colour).not.toBe(whole.colour);
+  expect(value.weight).toBeGreaterThan(whole.weight);
+});
