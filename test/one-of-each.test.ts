@@ -63,3 +63,30 @@ describe("one section heading style in sheets and pages", () => {
     expect(off).toEqual([]);
   });
 });
+
+/** The Title style (design language 1.2, issue 832): 16 px, semibold, the title's tracking. */
+const TITLE = ["text-base", "font-semibold", "tracking-title"];
+
+describe("one Title style: the TopBar's place name at 16 px", () => {
+  const read = (name: string) => readFileSync(join(WEB, "components", name), "utf8");
+  const classesOf = (source: string, pattern: RegExp) =>
+    pattern.exec(source)?.[1]?.split(/\s+/) ?? [];
+
+  it("the TopBar's place name sets its size, not inheriting it", () => {
+    const classes = classesOf(read("TopBar.tsx"), /<h1 className="([^"]*)"/);
+    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  });
+
+  it("the Design page shows the Title at the size the TopBar draws", () => {
+    const classes = classesOf(
+      read("DesignFoundations.tsx"),
+      /name: "Title",[^}]*className: "([^"]*)"/,
+    );
+    expect(TITLE.filter((name) => !classes.includes(name))).toEqual([]);
+  });
+
+  it("the design language gives the Title as 16 px", () => {
+    const doc = readFileSync(join(WEB, "..", "..", "docs", "design-language.md"), "utf8");
+    expect(/^\| Title +\| Geist 16 px, semibold/m.test(doc)).toBe(true);
+  });
+});
