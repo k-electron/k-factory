@@ -16,9 +16,10 @@ chapter headings, which it shows at Title size, take the same classes. Three che
 ## Notes
 
 - The Title and the Heading are now the same size; weight alone tells them apart (600 and
-  500). That is the Owner's choice, and the doc says so in its table.
+  500). That is the Owner's choice; ADR 70 records it.
 - UX drift: none in the app; the Design page's chapter headings are 2 px smaller.
 - Way through: unchanged.
-- Docs drift: design language 1.2 now matches the app. No guide picture changed, since the
+- Docs drift: design language 1.2 now matches the app, and ADR 70 collects this and the other
+  foundation changes from the design study's tickets. No guide picture changed, since the
   app already drew 16 px.
 - The branch and its worktree are removed with the merge.
