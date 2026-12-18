@@ -23,6 +23,9 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **Code size (ticket 834).** Everything in the code font takes the Code style, 13 px, inline
   code included. A field the Owner types code into keeps 16 px on touch and takes 13 px under a
   fine pointer; a test fails on any other size.
+- **Shadows (ticket 835).** Only a layer that floats above the page casts a shadow: floating,
+  overlay and dragged. Cards, chips and rows sit flat, edged by their border or shade; the
+  resting and raised tokens go. The Owner chose this.
 
 ## Consequences
 

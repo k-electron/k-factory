@@ -77,7 +77,7 @@ and its first field, in the first screen, is where the Owner acts.
 | Actions beside it   | As Storyboard 14's step 1 as built                                                                                                                         | As Storyboard 14's step 1 as designed                                                                                                              |
 | Way back            | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                          | None: Home took the Workspace's place in history, so Back never reaches what is gone (§3.1, #436)                                                  |
 | Decoration          | Home's wash; the leaving card's fade and its neighbours' glide, by opacity and transform; no rise, since the page lands drawn                              | Home's wash; the leaving card's fade and its neighbours' glide are rule 4's, by transform and opacity                                              |
-| Elevation and shade | Cards at `shadow-resting` (#399)                                                                                                                           | Cards at `shadow-resting`, the leaving one too until it is gone                                                                                    |
+| Elevation and shade | Cards flat on their borders (#399)                                                                                                                         | Cards flat on their borders, the leaving one too until it is gone                                                                                  |
 
 ## The moves
 
