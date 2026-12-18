@@ -103,6 +103,7 @@ pragmatic, design on the phone first, build everything from shadcn components.
 `ending.ts`, `tickets.ts`, `children.ts`; `index.css`.
 
 **Red tests first:**
+
 - `test/status.test.ts` (new): `statusOf`'s ranking over state, ending, attention, finished and
   turn; each label starts with its glossary term; an Attention entry always has an icon.
 - `test/design-specimen.test.ts`: the design language's Status table matches `STATUS` (label,
@@ -133,3 +134,25 @@ Home, an Idea sheet and a Session page, retaken by `docs-screenshots.spec.ts`.
 **Net lines:** about −40 in `web/src` (−90: `SessionBadges`, `TurnWords`, four Badge variants, the
 words in three files, six local classes, the specimen's hand-written badges; +50: the two new
 files), with the docs about even.
+
+**As built (deviations from this Plan):**
+
+- `STATUS` and `statusOf` live in `web/src/status.ts`, not `StatusBadge.tsx`, so the unit tests
+  and the non-component modules (`ending.ts`) read them; `StatusBadge.tsx` also exports
+  `StatusMark`, the mark alone, which the chip, the TopBar, Home's Needs you and Waiting's notice
+  use.
+- The set has three more states, all neutral: Cleared (a Recover conversation its Session went
+  on from) and Recover's Transcript missing and Transcript not known. Transcript missing was an
+  attention badge; it asks nothing of the Owner soon (1.1). The glossary gains **Cleared**.
+- A badge's dot rests, never ripples: Working moves on the chip and the TopBar, and the Design
+  page keeps its one ambient loop (`decoration-phone`).
+- `test/status.test.ts` checks that each label names its glossary term rather than starts with
+  it ("Rang the bell", "No Session yet").
+- The Missing comparison is in `warnings-attention-phone`, which already makes a Missing
+  Workspace; the one-badge check is in `working-phone`. `one-of-each` also bars the attention
+  variant outside `StatusBadge`.
+- The Session row's context fill and the chip's context words stay level-coloured words: they
+  have no denominator. The folder picker's Workspace name, a label, becomes an outline Badge.
+- No ADR: ADR 0070 is not on `main` yet; the retro carries its line.
+- Net lines in `web/src`: +76, not −40. The three new files are 127 lines, and a Figure at a call
+  site is a few lines longer than the text it replaces.
