@@ -36,6 +36,10 @@ polling, no server change.
   and 4. Way through: Storyboards 1, 14 and 18 describe the tiles; no step or tap added.
 - Docs drift: design language 2.4, 3.2, 3.8 and 4, Storyboards 1, 14 and 18, the guide's Check
   page and the glossary's Plan usage; ADR 0039 carries an "Amended by ticket 839" line.
+- The tiles are Cards, so three specs that took Home's first Card for the Workspace card
+  (shadows and shades, the mouse's lift) now name it, and Home's rise checks the cards one step
+  later. The tiles are found by `data-tile`, keeping Card's slot, so the shadow checks count them
+  as resting Cards.
 - WebKit isn't on the build box, so the iPhone project didn't run locally.
 - The branch and its worktree are removed with the merge.
 

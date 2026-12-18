@@ -36,9 +36,10 @@ for (const scheme of ["light", "dark"] as const) {
     await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
     const resting = () => token(page, "box-shadow", "var(--elevation-resting)");
 
-    // Home: the Workspace card rests on `card`; nothing else stands off the page.
+    // Home: the Workspace card rests on `card`, as the tiles do (ticket 839); nothing else
+    // stands off the page.
     await page.goto(h.base);
-    const card = page.locator('[data-slot="card"]').first();
+    const card = page.locator('[data-slot="workspace-card"] [data-slot="card"]');
     await expect(card).toBeVisible();
     expect(await shadowOf(card)).toBe(await resting());
     expect(await groundOf(card)).toBe(

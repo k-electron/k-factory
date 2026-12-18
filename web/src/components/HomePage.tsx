@@ -326,7 +326,7 @@ function HomeTiles({
     <div className={cn("grid grid-cols-2 gap-2", className)} style={style}>
       <Popover>
         <ButtonCard
-          data-slot="stat-tile"
+          data-tile
           className={cn(TILE, "decor-press", !shown && "invisible")}
           aria-hidden={!shown || undefined}
           inert={!shown}
@@ -357,7 +357,7 @@ function HomeTiles({
           <PlanUsageDetail plan={plan} />
         </PopoverContent>
       </Popover>
-      <Card data-slot="stat-tile" className={TILE}>
+      <Card data-tile className={TILE}>
         <CardDescription className="text-xs">Working</CardDescription>
         <Figure value={`${tally.working}`} rest={`of ${tally.of}`} className="text-2xl" />
         <TileWords>{tally.words}</TileWords>

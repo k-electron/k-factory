@@ -60,7 +60,7 @@ const fillColour = (meter: Locator) =>
 
 /** Home's plan tile: the Card the plan's Meter sits in. */
 const planTile = (page: Page) =>
-  page.locator("[data-slot=stat-tile]").filter({ has: planMeter(page) });
+  page.locator("[data-tile]").filter({ has: planMeter(page) });
 
 const workspaceId = async () => (await h.state()).workspaces[0]?.id ?? "";
 
@@ -195,7 +195,7 @@ test("on Home the plan tile keeps its slot before a reading, so its arrival move
 }) => {
   const sessionId = await openGrillSession(h, page);
   await page.goto(h.base);
-  const tiles = page.locator("[data-slot=stat-tile]");
+  const tiles = page.locator("[data-tile]");
   const working = tiles.filter({ hasText: "Working" });
   await expect(working).toContainText("0 of 1");
   await expect(working).toContainText("Your turn on 1");

@@ -47,7 +47,10 @@ test("a Workspace card on Home lifts to raised under a mouse, by opacity and tra
 }) => {
   await h.api("POST", "/api/workspaces", { folder: h.project });
   await page.goto(h.base);
-  await liftsUnderTheMouse(page, page.locator('[data-slot="card"]').first());
+  await liftsUnderTheMouse(
+    page,
+    page.locator('[data-slot="workspace-card"] [data-slot="card"]'),
+  );
 });
 
 test("a chip on the board lifts to raised under a mouse, by opacity and transform", async ({
