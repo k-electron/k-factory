@@ -27,7 +27,7 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-  "group/item flex flex-wrap items-center rounded-md border border-transparent text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-accent/50",
+  "group/item flex flex-wrap items-center rounded-md border border-transparent text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:pressable [button]:pressable",
   {
     variants: {
       variant: {
@@ -39,8 +39,8 @@ const itemVariants = cva(
         default: "gap-4 p-4",
         sm: "gap-2.5 px-4 py-3",
         // A row of a short list (design language 2.4): its words line up with the list's
-        // heading, and a whole-row target's hover bleeds 8 px past them.
-        row: "-mx-2 min-h-9 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1 text-left pointer-coarse:min-h-11 [a]:hover:bg-accent [button]:hover:bg-accent",
+        // heading, and a whole-row target's hover and press bleed 8 px past them.
+        row: "-mx-2 min-h-9 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1 text-left pointer-coarse:min-h-11",
       },
     },
     defaultVariants: {

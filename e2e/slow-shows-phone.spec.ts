@@ -152,7 +152,13 @@ test("a busy button with a leading icon spins in that icon's place, its width ke
   await expect(spinner).toHaveCount(0);
   await expect(spinner).toBeVisible({ timeout: 3000 });
   await expect(icon).toHaveCSS("opacity", "0");
-  expect(await spinner.boundingBox()).toEqual(iconBefore);
+  // It turns, so its box grows as it does: its centre is the icon's.
+  const centre = (box: { x: number; y: number; width: number; height: number } | null) =>
+    box && {
+      x: Math.round(box.x + box.width / 2),
+      y: Math.round(box.y + box.height / 2),
+    };
+  expect(centre(await spinner.boundingBox())).toEqual(centre(iconBefore));
   expect(await carryOn.boundingBox()).toEqual(before);
 
   release();

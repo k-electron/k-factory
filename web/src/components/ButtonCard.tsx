@@ -14,7 +14,7 @@ export function ButtonCard({ className, ...props }: React.ComponentProps<typeof 
     <Card
       {...pressHandlers}
       className={cn(
-        "relative cursor-pointer transition-[color,background-color] hover:bg-accent/40",
+        "pressable relative cursor-pointer",
         "has-[[data-slot=button-card-trigger]:focus-visible]:border-ring has-[[data-slot=button-card-trigger]:focus-visible]:ring-[3px] has-[[data-slot=button-card-trigger]:focus-visible]:ring-ring/50",
         className,
       )}

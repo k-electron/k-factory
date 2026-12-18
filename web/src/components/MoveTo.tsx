@@ -100,6 +100,7 @@ export function MoveTo({
           <HostComboboxTrigger
             id={id}
             className="w-full"
+            busy={picking.busy}
             aria-label="Move to: moves the Idea"
             aria-describedby={descriptionId}
           >

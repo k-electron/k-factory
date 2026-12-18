@@ -10,12 +10,13 @@ import {
 import { useAction } from "../action";
 import type { Workspace } from "../api";
 import { pressHandlers } from "../decoration";
+import { useSpinnerDue } from "../hooks";
 import { swallowNextClick } from "../menuClick";
 import { navigate } from "../route";
 import { useShortcut } from "../useShortcut";
 import { Callout } from "./Callout";
 import { CaptureDialog, useCaptureStep } from "./CaptureDialog";
-import { useHostWait, WaitingWords } from "./HostWait";
+import { useHostWait, WaitingIcon, WaitingWords } from "./HostWait";
 
 /**
  * The Session page's More (Storyboard 2's TopBar, Storyboards 11, 12 and 20): the Session's other
@@ -23,8 +24,9 @@ import { useHostWait, WaitingWords } from "./HostWait";
  * capture on the Session's own Workspace (ticket 434); Recover… goes to its Idea's Recover pane,
  * and Back returns here (Storyboard 12); and under a separator, in danger text, Close Session
  * (ticket 263), which asks nothing, since Carry on undoes it, and lands where Up goes. A failed
- * Close Session says why at More, and the page stays (design language 3.10); while the Host
- * can't be reached it is off and says so (ADR 0041). A Workspace Session has no Idea, so no
+ * Close Session says why at More, and the page stays (design language 3.10); while it is on its
+ * way, More is off and, after a second, its icon is the Spinner, since the menu closes on select
+ * (3.4, ticket 840); while the Host can't be reached it is off and says so (ADR 0041). A Workspace Session has no Idea, so no
  * Recover…. The menu floats at `shadow-floating`, on `shade-raised` in dark, as every
  * DropdownMenu does.
  */
@@ -48,6 +50,7 @@ export function SessionMore({
   const captureKey = useShortcut("capture", capturing.show);
   const closing = useAction();
   const host = useHostWait();
+  const spinning = useSpinnerDue(closing.busy);
   const close = async () => {
     if (await closing.run(stop)) onClosed();
   };
@@ -63,9 +66,13 @@ export function SessionMore({
               size="icon"
               aria-label="More"
               className="decor-press pointer-coarse:size-11"
+              disabled={closing.busy}
+              aria-busy={closing.busy || undefined}
               {...pressHandlers}
             >
-              <Ellipsis />
+              <WaitingIcon waits={false} spinning={spinning}>
+                <Ellipsis />
+              </WaitingIcon>
             </Button>
           </DropdownMenuTrigger>
         </Callout>

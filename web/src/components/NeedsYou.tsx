@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { type CSSProperties, Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
+import type { Session } from "../../../src/shared/api.ts";
 import type { AppState } from "../api";
 import {
   answerWords,
@@ -18,11 +19,13 @@ import {
   needsYouCounts,
   useAnswer,
 } from "../attention";
-import { pressHandlers } from "../decoration";
+import { endingWords, GAVE_UP_WORDS, useCarryOn } from "../ending";
 import { notAppliedCountWords } from "../githubStatus";
 import { STATUS, STATUS_ICONS, statusOf } from "../status";
+import { Callout } from "./Callout";
 import { FlowDot } from "./FlowDot";
-import { ListRow } from "./ListRow";
+import { HostButton } from "./HostWait";
+import { ListRow, RowProblem } from "./ListRow";
 import { StatusMark } from "./StatusBadge";
 
 /**
@@ -86,8 +89,10 @@ export function NeedsYouWords({
  * Home's Needs you list (ticket 471, Storyboards 1 and 3): one row per Session that needs the
  * Owner across every Workspace, most urgent first. Each row is the Idea's chip face (its Flow's
  * dot, title and attention icon) over its Stage and Workspace, and its action's word at its end,
- * whose hit area is the whole row (2.4, going into one of many things that grow with data). The
- * top row's action is Home's one default Button (3.4); the rest are outline. With no rows, one
+ * whose hit area is the whole row (2.4, going into one of many things that grow with data). A
+ * Session that ended by itself is fixed from its row: its state opens a Popover with why and
+ * Carry on (2.1, ticket 840). The top row's action is Home's one default Button (3.4); the rest
+ * are outline. With no rows, one
  * calm line says nothing needs the Owner (principles 12, 24). Resting with the cards, never above
  * them (1.5); its icons are marks and take no motion of their own (3.12).
  */
@@ -158,10 +163,7 @@ function NeedsYouItem({
     .filter(Boolean)
     .join(" · ");
   return (
-    <ListRow
-      className="decor-press relative cursor-pointer gap-3 hover:bg-accent/40"
-      {...pressHandlers}
-    >
+    <ListRow className="pressable relative cursor-pointer gap-3">
       <ItemContent className="min-w-0">
         <ItemTitle>
           {idea ? <FlowDot color={flow?.color ?? null} /> : null}
@@ -189,20 +191,42 @@ function NeedsYouItem({
 
 /**
  * What a row's Session needs, beside its title: Waiting's or the Bell's icon in the Attention
- * colour, with its words for a screen reader (1.7), or, for one that ended by itself, `Exited` or
- * `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
+ * colour, with its words for a screen reader (1.7), or, for one that ended by itself, its
+ * problem, `Exited` or `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
  */
 function RowMark({ row }: { row: NeedsYouRow }) {
-  if (row.kind === "ended")
-    return (
-      <span className="shrink-0 text-muted-foreground">
-        {STATUS[statusOf(row.session)].label}
-      </span>
-    );
+  if (row.kind === "ended") return <Ended session={row.session} />;
   return (
     <>
       <StatusMark state={row.kind} className="size-3.5 shrink-0 text-status-attention" />
       <span className="sr-only">{STATUS[row.kind].label}</span>
     </>
+  );
+}
+
+/**
+ * A Session that ended by itself, fixed from its row (ticket 840): why it ended, the words its
+ * Session row shows, and Carry on, which opens the new Session with its Prompt typed (ADR 0068).
+ * It asks nothing first, as nowhere does, since Close Session undoes it, and it is outline, as
+ * the row's own action stays Home's one default (3.4).
+ */
+function Ended({ session }: { session: Session }) {
+  const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
+  const state = STATUS[statusOf(session)].label;
+  const why = session.gaveUpCarryingOn
+    ? GAVE_UP_WORDS
+    : (session.ending && endingWords(session.ending)) || `${state} by itself.`;
+  return (
+    <RowProblem state={state} why={why}>
+      <Callout error={carrying.error}>
+        <HostButton
+          variant="outline"
+          busy={carrying.busy}
+          onClick={() => void carrying.carryOn()}
+        >
+          <RotateCcw /> Carry on
+        </HostButton>
+      </Callout>
+    </RowProblem>
   );
 }

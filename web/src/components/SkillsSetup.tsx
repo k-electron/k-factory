@@ -10,6 +10,7 @@ import { api, type Workspace } from "../api";
 import { answerWords, useAnswer } from "../attention";
 import { openWorkspaceSessionTyped } from "../sessionView";
 import { Callout } from "./Callout";
+import { HostButton } from "./HostWait";
 import { PageNotice } from "./PageNotice";
 
 /** A thumb's target on a phone, a mouse's elsewhere (design language 1.4). */
@@ -137,27 +138,27 @@ export function SkillsSetupNotice({
                   </p>
                   <div className="mt-1 flex gap-2">
                     <Callout error={opening.error}>
-                      <Button
+                      <HostButton
                         size="sm"
                         className={TARGET}
-                        disabled={opening.busy}
+                        busy={opening.busy}
                         onClick={setUp}
                       >
                         Set up
-                      </Button>
+                      </HostButton>
                     </Callout>
                     <Callout error={declining.error}>
-                      <Button
+                      <HostButton
                         size="sm"
                         variant="ghost"
                         className={TARGET}
-                        disabled={declining.busy}
+                        busy={declining.busy}
                         onClick={() =>
                           void declining.run(() => api.skillsSetupNotNow(workspace.id))
                         }
                       >
                         Not now
-                      </Button>
+                      </HostButton>
                     </Callout>
                   </div>
                 </AlertDescription>
@@ -215,15 +216,15 @@ export function SkillsSetupRow({
   return (
     <Row title="Matt's skills: not set up">
       <Callout error={opening.error}>
-        <Button
+        <HostButton
           size="sm"
           variant="outline"
           className={TARGET}
-          disabled={opening.busy}
+          busy={opening.busy}
           onClick={setUp}
         >
           Set up
-        </Button>
+        </HostButton>
       </Callout>
     </Row>
   );

@@ -171,7 +171,7 @@ export function MeterPopover({
     <Popover>
       <div
         className={cn(
-          "relative flex min-h-9 shrink-0 items-center rounded-md hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11",
+          "pressable relative flex min-h-9 shrink-0 items-center rounded-md has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11",
           // Short, it gives a crowded TopBar's title what it can (ticket 262).
           compact ? "min-w-11 gap-1 px-1.5" : "gap-1.5 px-2",
         )}
