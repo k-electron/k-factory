@@ -2,7 +2,6 @@ import { Plus, Settings } from "lucide-react";
 import {
   type ComponentProps,
   type CSSProperties,
-  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -225,7 +224,7 @@ export function HomePage({ state }: { state: AppState }) {
             className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
           >
             {/* What needs the Owner first, full width over the cards at any size; it rises in
-                first, then the cards, one stagger (Storyboard 1, design language 1.6). */}
+                first, then the tiles and the cards, one stagger (Storyboard 1, design 1.6). */}
             <NeedsYouList
               state={state}
               rows={needs}
@@ -233,7 +232,6 @@ export function HomePage({ state }: { state: AppState }) {
               className={cn(rising && "decor-rise")}
               style={stagger(0)}
             />
-            {/* The numbers checked first, the next glance (ticket 839, Storyboard 1). */}
             <HomeTiles
               state={state}
               className={cn(rising && "decor-rise")}
@@ -299,38 +297,29 @@ export function HomePage({ state }: { state: AppState }) {
   );
 }
 
-/** A tile's look: a Card the width of a column, its label a caption (ticket 839, 3.8). */
+// A tile is a Card a column wide, its line of meaning keeping room for two (ticket 839, 3.8).
 const TILE = "gap-1 px-3 py-3";
+const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
 
 /**
- * Home's tiles (ticket 839, design language 3.8): plan usage and Working, each a number with one
- * muted line that says what it means now. The plan's tile opens both windows, as a Workspace's
- * TopBar meter does (2.1); before a reading it keeps its slot unseen, so its arrival moves
- * nothing (1.6, rule 3).
+ * Home's tiles (ticket 839, design language 3.8): plan usage and Working, each a number and what
+ * it means now. The plan's opens both windows (2.1); before a reading it keeps its slot unseen,
+ * so its arrival moves nothing (1.6, rule 3).
  */
 function HomeTiles({
   state,
   className,
-  style,
-}: {
-  state: AppState;
-  className?: string;
-  style?: CSSProperties;
-}) {
+  ...props
+}: { state: AppState } & ComponentProps<"div">) {
   const plan = usePlanNow(state.plan);
   const shown = fullerWindow(plan);
-  const value = shown ? Math.round(shown.window.usedPercentage) : null;
+  const value = shown && Math.round(shown.window.usedPercentage);
   const meaning = planMeaning(plan);
   const tally = workingTally(state.sessions);
   return (
-    <div className={cn("grid grid-cols-2 gap-2", className)} style={style}>
+    <div className={cn("grid grid-cols-2 gap-2", className)} {...props}>
       <Popover>
-        <ButtonCard
-          data-tile
-          className={cn(TILE, "decor-press", !shown && "invisible")}
-          aria-hidden={!shown || undefined}
-          inert={!shown}
-        >
+        <ButtonCard data-tile className={cn(TILE, "decor-press", !shown && "invisible")}>
           <PopoverTrigger asChild>
             <ButtonCardTrigger className="text-muted-foreground text-xs">
               Plan usage
@@ -348,7 +337,7 @@ function HomeTiles({
             aria-label="Plan usage"
             aria-valuetext={shown ? `${planValueText(shown)}. ${meaning}` : undefined}
           />
-          <TileWords>{meaning}</TileWords>
+          <CardDescription className={TILE_WORDS}>{meaning}</CardDescription>
         </ButtonCard>
         <PopoverContent aria-label="Plan usage" className="grid gap-3 text-sm">
           <PopoverHeader>
@@ -360,16 +349,11 @@ function HomeTiles({
       <Card data-tile className={TILE}>
         <CardDescription className="text-xs">Working</CardDescription>
         <Figure value={`${tally.working}`} rest={`of ${tally.of}`} className="text-2xl" />
-        <TileWords>{tally.words}</TileWords>
+        <CardDescription className={TILE_WORDS}>{tally.words}</CardDescription>
       </Card>
     </div>
   );
 }
-
-/** What a tile's number means now, with room for two lines kept so a longer one moves nothing. */
-const TileWords = ({ children }: { children: ReactNode }) => (
-  <CardDescription className="mt-auto min-h-[2lh] text-xs">{children}</CardDescription>
-);
 
 /** What moved since the last look, under a card's counts, in the Caption style (ticket 350, 1.2, 3.8). */
 function SinceLastLooked({ words }: { words: string | null }) {

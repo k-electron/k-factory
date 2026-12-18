@@ -20,9 +20,10 @@ polling, no server change.
 
 ## Notes
 
-- Net lines in `web/src`: +148 (155 added, 7 removed), against the grill's +60. `planMeaning`
-  and its helper are 44 lines with comments, `workingTally` 17, the tiles 94 with their imports,
-  Biome's layout and the Popover's parts. The deviations are listed under the grill's Plan.
+- Net lines in `web/src`: +122 (130 added, 8 removed), against the grill's +60; +148 before a
+  tightening pass. `planMeaning` and its helper are 37 lines with comments, `workingTally` 12,
+  the tiles 73 with their imports, Biome's layout and the Popover's parts. The deviations are
+  listed under the grill's Plan.
 - The Owner will see Home's TopBar lose its plan meter and gain the two tiles; on a phone they
   sit in the first screen. Before any plan reading, the left tile's slot is empty space.
 - Home's crossing glow (the MeterPopover's) doesn't come to the tile, since the grill added no

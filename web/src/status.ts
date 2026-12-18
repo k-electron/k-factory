@@ -55,13 +55,8 @@ export function statusOf(session: Session | undefined): StatusName {
  */
 export function workingTally(sessions: readonly Session[]) {
   const open = sessions.filter(({ state, finished }) => state === "running" && !finished);
-  const of = open.length;
   const working = open.filter(isWorking).length;
-  const words =
-    of === 0
-      ? "Nothing at work"
-      : working === of
-        ? "All at work"
-        : `Your turn on ${of - working}`;
-  return { working, of, words };
+  const rest = open.length - working;
+  const words = working ? "All at work" : "Nothing at work";
+  return { working, of: open.length, words: rest ? `Your turn on ${rest}` : words };
 }
