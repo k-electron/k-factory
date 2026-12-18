@@ -17,6 +17,9 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The Title (ticket 832).** The Title, the TopBar's place name, is 16 px semibold, the size
   the app already drew. The docs said 18 px; the Owner chose 16 px. The Title and the Heading
   are now the same size and differ by weight alone.
+- **Icons and page scroll (ticket 833).** An icon is 16 px, or 14 px in a chip; none is
+  12 px. Every page, the board included, scrolls in PageMain at every width; a test fails on
+  either.
 - **Shadows (ticket 835).** Only a layer that floats above the page casts a shadow: floating,
   overlay and dragged. Cards, chips and rows sit flat, edged by their border or shade; the
   resting and raised tokens go. The Owner chose this.
