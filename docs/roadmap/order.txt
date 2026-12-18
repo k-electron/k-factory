@@ -11,19 +11,18 @@
 #833  004  direct  now  Touch targets, icon sizes and page scrolling follow the design language
 #834  005  direct  now  Code text shows at one size
 #835  006  direct  now  Shadows only on floating layers
-#836  007  grill  now  One number style and one status set
-#837  008  grill  now  Shared pieces replace pasted patterns
-#838  009  grill  now  A segmented tick variant of the Meter
-#839  010  grill  now  Numbers say what they mean, with stat tiles on Home
-#840  011  grill  now  Rows fix problems in place and always show hover and busy
+#837  007  grill  now  Shared pieces replace pasted patterns
+#838  008  grill  now  A segmented tick variant of the Meter
+#839  009  grill  now  Numbers say what they mean, with stat tiles on Home
+#840  010  grill  now  Rows fix problems in place and always show hover and busy
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  012  chore  next  Check the first install on the Mac mini
-#1  013  prd  next  PRD: k-factory, the software factory interface
-#649  014  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  011  chore  next  Check the first install on the Mac mini
+#1  012  prd  next  PRD: k-factory, the software factory interface
+#649  013  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  015  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  014  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  016  grill  parked  Per-Workspace Stages and prompts
+#10  015  grill  parked  Per-Workspace Stages and prompts
