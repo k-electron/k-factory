@@ -193,9 +193,7 @@ export function HomePage({ state }: { state: AppState }) {
               <EmptyMedia className="max-w-full">
                 <FirstRunPicture />
               </EmptyMedia>
-              <EmptyTitle className="font-semibold text-2xl tracking-display">
-                No Workspaces yet
-              </EmptyTitle>
+              <EmptyTitle>No Workspaces yet</EmptyTitle>
               <EmptyDescription>
                 Point a Workspace at a project folder, then drop Ideas into its Idea
                 queue.

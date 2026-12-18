@@ -50,7 +50,7 @@ export function History({
   );
   return (
     <section className="grid gap-2" aria-label="History">
-      <h2 className="font-medium text-base tracking-title">History</h2>
+      <h2 className="text-heading">History</h2>
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (

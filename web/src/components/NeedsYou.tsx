@@ -123,7 +123,7 @@ export function NeedsYouList({
       className={cn("grid gap-1.5", className)}
       style={style}
     >
-      <h2 id={heading} className="px-1 font-medium text-base tracking-title">
+      <h2 id={heading} className="px-1 text-heading">
         Needs you
       </h2>
       <Card className="gap-0 py-1">

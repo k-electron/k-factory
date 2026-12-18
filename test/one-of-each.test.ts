@@ -87,7 +87,9 @@ describe("three title tiers, each one class", () => {
       "ui/card.tsx": ["CardTitle", "text-title"],
     };
     const off = Object.entries(tiers).flatMap(([file, [title, tier]]) => {
-      const body = new RegExp(`function ${title}\\b[\\s\\S]*?\\n}`).exec(read(file))?.[0];
+      const body = new RegExp(`function ${title}\\b[\\s\\S]*?\\n}\\n`).exec(
+        read(file),
+      )?.[0];
       return body?.includes(tier) ? [] : [`${title} ${tier}`];
     });
     expect(off).toEqual([]);
@@ -95,7 +97,7 @@ describe("three title tiers, each one class", () => {
 
   it("a notice's title wraps on a phone rather than clipping, so no caller undoes a clamp", () => {
     expect(read("ui/alert.tsx")).not.toMatch(/line-clamp/);
-    expect(matching(/line-clamp-none/, ownSources())).toEqual([]);
+    expect(matching(/<AlertTitle className=/, ownSources())).toEqual([]);
   });
 
   it("the TopBar's place name is the Title", () => {

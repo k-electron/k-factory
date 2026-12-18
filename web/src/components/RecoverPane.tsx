@@ -170,7 +170,7 @@ function Conversations({
 }) {
   return (
     <section className="grid gap-2" aria-label="Conversations">
-      <h2 className="font-medium text-base tracking-title">Conversations</h2>
+      <h2 className="text-heading">Conversations</h2>
       {conversations.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           None yet: the Idea hasn't had a Session.
@@ -275,7 +275,7 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
   const [branch, setBranch] = useState<string>();
   return (
     <section className="grid gap-2" aria-label="Unsaved work">
-      <h2 className="font-medium text-base tracking-title">Unsaved work</h2>
+      <h2 className="text-heading">Unsaved work</h2>
       <p className="text-muted-foreground text-sm">
         What the Workspace folder hasn't committed. Save to a branch keeps all of it on a
         new rescue branch and leaves the folder as it is.

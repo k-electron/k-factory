@@ -252,17 +252,17 @@ const TYPE = [
   {
     name: "Display",
     use: "An empty state's title",
-    className: "text-2xl font-semibold tracking-display",
+    className: "text-display",
   },
   {
     name: "Title",
     use: "The TopBar's place name",
-    className: "text-base font-semibold tracking-title",
+    className: "text-title",
   },
   {
     name: "Heading",
     use: "A section in a page or sheet",
-    className: "font-medium tracking-title",
+    className: "text-heading",
   },
   { name: "Body", use: "Text and inputs", className: "" },
   {
