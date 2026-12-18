@@ -247,22 +247,25 @@ describe("one bar: the Meter (issue 831)", () => {
 });
 
 /**
- * Ticket 838: inline in a row, a meter draws as ten ticks, each a tenth. A tick lights once its
- * tenth has begun, so any reading shows and an empty row means no reading; the number beside
+ * Ticket 838: inline in a row, a meter draws as ticks. The count comes from the slot the bar had
+ * there, 40 px, at one tick per 6 px (a 3 px tick and a 3 px gap): seven. A tick lights once its
+ * share has begun, so any reading shows and an empty row means no reading; the number beside
  * the ticks stays exact.
  */
 describe("a tick meter (ticket 838)", () => {
-  test("has ten ticks", () => {
-    expect(METER_TICKS).toBe(10);
+  test("has seven ticks: the bar's 40 px slot at one per 6 px", () => {
+    expect(METER_TICKS).toBe(7);
   });
 
-  test("lights a tick once its tenth has begun, none before a reading", () => {
+  test("lights a tick once its share has begun, none before a reading", () => {
     expect(litTicks(null)).toBe(0);
     expect(litTicks(0)).toBe(0);
     expect(litTicks(1)).toBe(1);
+    expect(litTicks(14)).toBe(1);
     expect(litTicks(16)).toBe(2);
-    expect(litTicks(25)).toBe(3);
-    expect(litTicks(100)).toBe(10);
-    expect(litTicks(120)).toBe(10);
+    expect(litTicks(25)).toBe(2);
+    expect(litTicks(50)).toBe(4);
+    expect(litTicks(100)).toBe(7);
+    expect(litTicks(120)).toBe(7);
   });
 });
