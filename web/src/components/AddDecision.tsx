@@ -35,8 +35,8 @@ export function AddDecision({
 }: {
   idea: Idea;
   flows: AppState["flows"];
-  /** Runs once the child exists and the Dialog has closed. */
-  onAdded?: () => void;
+  /** Runs with the child's id once it exists and the Dialog has closed. */
+  onAdded?: (childId: string) => void;
 }) {
   const step = useStepHere(`add-decision:${idea.id}`);
   const adding = useAction();
@@ -62,7 +62,7 @@ export function AddDecision({
             flows={flows}
             adding={adding}
             onCancel={step.close}
-            onAdded={() => step.leave(onAdded)}
+            onAdded={(childId) => step.leave(() => onAdded?.(childId))}
           />
         ) : null}
       </DialogContent>
@@ -81,7 +81,7 @@ function NewDecision({
   flows: AppState["flows"];
   adding: ReturnType<typeof useAction>;
   onCancel: () => void;
-  onAdded: () => void;
+  onAdded: (childId: string) => void;
 }) {
   const decisionFlows = DECISION_FLOW_NAMES.flatMap((name) =>
     flows.filter((flow) => flow.name === name),
@@ -92,9 +92,14 @@ function NewDecision({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (title.trim() === "" || flowId === "") return;
-    if (await adding.run(() => api.addChild(idea.id, title.trim(), flowId))) {
+    let child: Idea | undefined;
+    if (
+      await adding.run(
+        async () => (child = await api.addChild(idea.id, title.trim(), flowId)),
+      )
+    ) {
       setDecisionDraft(idea.id, "");
-      onAdded();
+      if (child) onAdded(child.id);
     }
   };
 

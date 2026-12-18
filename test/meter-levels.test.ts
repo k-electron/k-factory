@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { ContextReading, PlanUsage, Session } from "../src/shared/api.ts";
 import { planAt } from "../src/shared/plan.ts";
@@ -16,6 +18,7 @@ import {
   planWords,
   resetWords,
 } from "../web/src/meters.ts";
+import { offenders, sourceFiles, WEB } from "./sources.ts";
 
 /**
  * Ticket 167: a meter's level comes from the lines it is given, so context fill and plan usage
@@ -227,5 +230,16 @@ describe("reset times read as 24-hour clock times (design language 4)", () => {
   test("on another day, with its weekday", () => {
     expect(resetWords(at(11, 2, 5), thursday)).toBe("Resets Fri 02:05");
     expect(limitedWords(at(14, 0, 30), thursday)).toBe("Limited until Mon 00:30");
+  });
+});
+
+describe("one bar: the Meter (issue 831)", () => {
+  test("shadcn's Progress is gone and nothing imports it", () => {
+    expect(existsSync(join(WEB, "components/ui/progress.tsx"))).toBe(false);
+    expect(offenders(/ui\/progress["']/, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
+  });
+
+  test("the Idea sheet's Tickets and Children are not called Progress in the code", () => {
+    expect(existsSync(join(WEB, "components/Progress.tsx"))).toBe(false);
   });
 });
