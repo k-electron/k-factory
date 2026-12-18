@@ -6,30 +6,29 @@
 
 # --- Now: the dashboard design study (#828), direct fixes then grills ---
 #828  001  research  now  Research: what a polished agent dashboard teaches k-factory's UI
-#835  002  direct  now  Shadows only on floating layers
-#837  003  grill  now  Shared pieces replace pasted patterns
-#838  004  grill  now  A segmented tick variant of the Meter
-#839  005  grill  now  Numbers say what they mean, with stat tiles on Home
-#840  006  grill  now  Rows fix problems in place and always show hover and busy
-#848  007  direct  now  A large radius step, so a surface is one step larger than what it holds
-#849  008  grill  now  Small overlays open on a quicker step, and a press moves 1 px
-#850  009  grill  now  Groups inside a sheet get one label with a count, one step below their container
-#851  010  grill  now  Home stat tiles are quiet blocks, and headline figures say what they mean
-#852  011  direct  now  A next step lands on its row
-#853  012  grill  now  A row fix opens a small dialog, and a row button is filled only when its row needs fixing
-#854  013  direct  now  The Skeleton pulses on the app pulse
-#855  014  direct  now  The desktop Sheet arrives with a short travel
-#856  015  direct  now  A link that goes somewhere nudges its chevron
-#857  016  grill  now  Spacing by role, stepping up with the screen
-#858  017  grill  now  Long scrolling areas fade at their edge
+#837  002  grill  now  Shared pieces replace pasted patterns
+#838  003  grill  now  A segmented tick variant of the Meter
+#839  004  grill  now  Numbers say what they mean, with stat tiles on Home
+#840  005  grill  now  Rows fix problems in place and always show hover and busy
+#848  006  direct  now  A large radius step, so a surface is one step larger than what it holds
+#849  007  grill  now  Small overlays open on a quicker step, and a press moves 1 px
+#850  008  grill  now  Groups inside a sheet get one label with a count, one step below their container
+#851  009  grill  now  Home stat tiles are quiet blocks, and headline figures say what they mean
+#852  010  direct  now  A next step lands on its row
+#853  011  grill  now  A row fix opens a small dialog, and a row button is filled only when its row needs fixing
+#854  012  direct  now  The Skeleton pulses on the app pulse
+#855  013  direct  now  The desktop Sheet arrives with a short travel
+#856  014  direct  now  A link that goes somewhere nudges its chevron
+#857  015  grill  now  Spacing by role, stepping up with the screen
+#858  016  grill  now  Long scrolling areas fade at their edge
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  018  chore  next  Check the first install on the Mac mini
-#1  019  prd  next  PRD: k-factory, the software factory interface
-#649  020  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  017  chore  next  Check the first install on the Mac mini
+#1  018  prd  next  PRD: k-factory, the software factory interface
+#649  019  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  021  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  020  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  022  grill  parked  Per-Workspace Stages and prompts
+#10  021  grill  parked  Per-Workspace Stages and prompts

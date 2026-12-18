@@ -374,10 +374,8 @@ const RADIUS = [
   },
 ];
 
-/** Design language 1.5's levels, each on the face it stands on: at raised and above, the raised face. */
+/** Design language 1.5's levels, each on the raised face a floating layer stands on. */
 const LEVEL_CLASSES: Record<ElevationLevel, string> = {
-  resting: "bg-card shadow-resting",
-  raised: "bg-shade-raised shadow-raised",
   floating: "bg-shade-raised shadow-floating",
   overlay: "bg-shade-raised shadow-overlay",
   dragged: "bg-shade-raised shadow-dragged",
@@ -394,7 +392,7 @@ const SCHEME_NAMES = { light: "Light", dark: "Dark" } as const;
 
 /**
  * Ticket 283: every level and shade in one Appearance, with words and a status marker on each
- * so they can be seen to read, and a card that lifts from resting to raised.
+ * so they can be seen to read. Only floating layers cast a shadow (issue 835).
  */
 function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
   return (
@@ -432,14 +430,6 @@ function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
           ];
         })}
       </ul>
-      <ButtonCard className="elevation-lift gap-1 py-3 shadow-resting">
-        <div className="px-3">
-          <ButtonCardTrigger className="font-medium text-sm">
-            A card that lifts
-          </ButtonCardTrigger>
-          <p className="text-muted-foreground text-xs">Hover it with a mouse</p>
-        </div>
-      </ButtonCard>
     </div>
   );
 }
