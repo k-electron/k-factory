@@ -46,7 +46,7 @@ export function OnGitHub({
   const state = pull ? PULL_STATES[pull.state] : undefined;
   const checks = pull?.checks ? pullChecksWords(pull.checks) : undefined;
   return (
-    <section aria-label="On GitHub" className="grid gap-1 rounded-lg bg-shade-band p-3">
+    <section aria-label="On GitHub" className="sheet-group grid gap-1">
       <h2 className="text-heading">On GitHub</h2>
       <IssueRow
         idea={idea}

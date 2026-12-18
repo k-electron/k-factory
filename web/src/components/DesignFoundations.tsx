@@ -121,6 +121,12 @@ export function DesignFoundations() {
           </div>
         </Example>
         <Example
+          name="Group in a sheet"
+          note="A Session row or On GitHub stands flat on the band, at the cards' corner: sheet-group."
+        >
+          <p className="sheet-group text-sm">A group stands flat on its sheet's ground</p>
+        </Example>
+        <Example
           name="Glow"
           note="Coloured light on a surface, not elevation: a blurred layer that only fades."
         >

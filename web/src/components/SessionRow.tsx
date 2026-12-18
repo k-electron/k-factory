@@ -54,7 +54,7 @@ export function SessionRow({
   const inChat = { page: "terminal", sessionId: session.id, view: "chat" } as const;
   const idea = session.ideaId ?? undefined;
   return (
-    <section aria-label="Session" className="grid gap-2 rounded-lg bg-shade-band p-3">
+    <section aria-label="Session" className="sheet-group grid gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <SessionBadges session={session} marks />
         <TurnWords session={session} />

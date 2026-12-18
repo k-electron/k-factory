@@ -1034,6 +1034,14 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
+ * A group inside a sheet (design language 1.5, ticket 837): a Session row or On GitHub stands
+ * flat on the band's ground with the cards' corner. Its layout stays with each caller.
+ */
+@utility sheet-group {
+  @apply rounded-lg bg-shade-band p-3;
+}
+
+/*
  * The Code style's block (design language 1.2, ticket 476): Claude's Markdown code and a tool's
  * shown text read one way, in the code font at 13 px on muted with the 6 px inner radius,
  * wrapping its lines, since a sideways scroll inside a turn is a second scroll to find.

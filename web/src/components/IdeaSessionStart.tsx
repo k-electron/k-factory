@@ -46,7 +46,7 @@ export function FirstSessionRow({
       openWithPromptTyped(sessionId, idea.id);
     });
   return (
-    <section aria-label="Session" className="grid gap-2 rounded-lg bg-shade-band p-3">
+    <section aria-label="Session" className="sheet-group grid gap-2">
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <Badge variant="outline">No Session yet</Badge>
         <span className="min-w-0 max-w-full truncate">
