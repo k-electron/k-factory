@@ -278,7 +278,7 @@ function StatusAndFeedback() {
       </Example>
       <Example
         name="Meter"
-        note="A level against a limit: here plan usage, by its lines."
+        note="A level against a limit: here plan usage, by its lines. Inline in a row, as ticks."
       >
         <ul className="flex flex-col gap-2">
           {[null, 40, 80, 95].map((value) => (
@@ -289,6 +289,13 @@ function StatusAndFeedback() {
                 aria-label="Plan usage"
                 aria-valuetext={meterNumber(value)}
                 className="w-32"
+              />
+              <Meter
+                value={value}
+                lines={PLAN_LINES}
+                variant="ticks"
+                aria-label="Plan usage, as ticks"
+                aria-valuetext={meterNumber(value)}
               />
               <span className={LEVEL_TEXT[levelOf(value, PLAN_LINES)]}>
                 {meterNumber(value)}

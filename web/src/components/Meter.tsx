@@ -3,7 +3,13 @@ import type * as React from "react";
 import { type CSSProperties, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { type MeterLevel, type MeterLines, meterLevel } from "../meters";
+import {
+  litTicks,
+  METER_TICKS,
+  type MeterLevel,
+  type MeterLines,
+  meterLevel,
+} from "../meters";
 
 /** A level's fill: neutral until a line is passed, then attention, then danger (design 1.1). */
 const LEVEL_FILL: Record<MeterLevel, string> = {
@@ -71,18 +77,28 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
  *
  * Without `lines` it is the one progress bar (issue 831): a task with a known end, such as an
  * Update's steps, as a `role="progressbar"` with no ticks, filled in the primary colour.
+ *
+ * As `variant="ticks"` (ticket 838) it is the same element drawn as ten 2 px ticks, each a
+ * tenth, for a meter inline in a row at text size, where a bar is too thin to read on a phone.
+ * Lit ticks take the level's colour; they carry no line marks, brightening or glow, and change
+ * colour at `reveal`, so a rise fills left to right.
  */
 export function Meter({
   value,
   lines,
+  variant = "bar",
   className,
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
   value: number | null;
   lines?: MeterLines;
+  variant?: "bar" | "ticks";
 }) {
   const level = lines ? levelOf(value, lines) : "neutral";
+  const fill = lines ? LEVEL_FILL[level] : "bg-primary";
   const shown = Math.min(100, Math.max(0, value ?? 0));
+  const ticks = variant === "ticks";
+  const lit = litTicks(value);
   return (
     // A div, not a native <meter> or <progress>: neither takes shadcn's look on iOS Safari,
     // and a meter's colours follow the browser's own optimum rules, not the lines passed in.
@@ -95,31 +111,51 @@ export function Meter({
       aria-valuemax={100}
       aria-valuenow={value ?? undefined}
       className={cn(
-        "relative h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20",
+        ticks
+          ? "flex h-3 w-fit gap-0.5"
+          : "relative h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20",
         className,
       )}
       {...props}
     >
-      {(lines ? [lines.attention, lines.danger] : []).map((line) => (
-        <span
-          key={line}
-          aria-hidden
-          data-slot="meter-line"
-          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-muted-foreground"
-          style={{ left: `${line}%` }}
-        />
-      ))}
-      <div
-        data-slot="meter-indicator"
-        className={cn(
-          // Scaled from its start rather than slid in, so its finish spans the fill it shows.
-          "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
-          // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
-          // a change of level transitions `color`, so the brightening changes with it.
-          lines ? [LEVEL_FILL[level], LEVEL_TEXT[level]] : "bg-primary text-primary",
-        )}
-        style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
-      />
+      {ticks ? (
+        Array.from({ length: METER_TICKS }, (_, tick) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the ticks are fixed places.
+            key={tick}
+            aria-hidden
+            data-slot="meter-tick"
+            data-lit={tick < lit || undefined}
+            className={cn(
+              "w-0.5 transition-colors duration-(--motion-reveal-duration) ease-(--motion-reveal-easing)",
+              tick < lit ? fill : "bg-muted-foreground/20",
+            )}
+          />
+        ))
+      ) : (
+        <>
+          {(lines ? [lines.attention, lines.danger] : []).map((line) => (
+            <span
+              key={line}
+              aria-hidden
+              data-slot="meter-line"
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-muted-foreground"
+              style={{ left: `${line}%` }}
+            />
+          ))}
+          <div
+            data-slot="meter-indicator"
+            className={cn(
+              // Scaled from its start rather than slid in, so its finish spans the fill it shows.
+              "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
+              // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
+              // a change of level transitions `color`, so the brightening changes with it.
+              lines ? [fill, LEVEL_TEXT[level]] : "bg-primary text-primary",
+            )}
+            style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
+          />
+        </>
+      )}
     </div>
   );
 }
