@@ -57,10 +57,7 @@ const pill = (line: Locator, stop: string) =>
  * then carries the stop out from under a pointer that waits there (issue 344).
  */
 async function inScrollingBand(page: Page, stop: Locator): Promise<boolean> {
-  const board = await page
-    .locator('[data-slot="scroll-area-viewport"]')
-    .filter({ has: stop })
-    .boundingBox();
+  const board = await page.locator("main").filter({ has: stop }).boundingBox();
   if (!board) throw new Error("no board");
   return (await centre(stop)).y > board.y + board.height - board.height / 5;
 }

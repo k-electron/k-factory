@@ -100,13 +100,17 @@ test("Home's controls are touch targets", async ({ page }) => {
   expect(await undersized(whole(page))).toEqual([]);
 });
 
-test("the board's controls are touch targets: the add form, the chips and the Flow tabs", async ({
+test("the board's controls are touch targets: the add form, the chips, the folds and the Flow tabs", async ({
   page,
 }) => {
   const { workspaceId: ws } = await seedIdea(h);
   await page.goto(`${h.base}/w/${ws}`);
   await expect(
     page.getByRole("button", { name: "Dark mode", exact: true }),
+  ).toBeVisible();
+  // A folded stop's trigger is measured too (issue 833): the line's Done always folds.
+  await expect(
+    page.getByRole("region", { name: "Done", exact: true }).getByRole("button").first(),
   ).toBeVisible();
   await untilBoardRests(page);
   expect(await undersized(whole(page))).toEqual([]);
