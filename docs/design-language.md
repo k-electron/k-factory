@@ -66,7 +66,7 @@ header, a Pipeline miniature).
 | Style     | Font and size                                        | For                                                                                  |
 | --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Display   | Geist 24 px, semibold, `tracking-display` (−0.02 em) | An empty state's title; its lead words at 600, the rest at 400 in `muted-foreground` |
-| Title     | Geist 18 px, semibold, `tracking-title` (−0.01 em)   | The TopBar's place name                                                              |
+| Title     | Geist 16 px, semibold, `tracking-title` (−0.01 em)   | The TopBar's place name                                                              |
 | Heading   | Geist 16 px, medium, `tracking-title` (−0.01 em)     | A section in a page or sheet                                                         |
 | Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
 | Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |

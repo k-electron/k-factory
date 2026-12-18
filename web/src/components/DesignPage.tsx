@@ -151,7 +151,7 @@ function Part({
   return (
     // Glides up or down as a filter changes the Sections index above it (issue 398).
     <div data-glide={`part:${number}`} className="flex flex-col gap-5">
-      <h2 className="border-b pb-2 font-semibold text-lg">
+      <h2 className="border-b pb-2 font-semibold text-base tracking-title">
         {number}. {name}
       </h2>
       {children}
