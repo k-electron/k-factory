@@ -987,8 +987,9 @@ html[data-page-fade]::view-transition-new(root) {
   #root {
     @apply h-full;
   }
+  /* Tabular figures, so every changing number keeps its width (ticket 836, design language 1.8). */
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased tabular-nums;
     overflow: hidden;
     /* So the phone sheet's overlay covers the screen in iOS Safari (shadcn's Drawer, ticket 404). */
     position: relative;
@@ -1048,6 +1049,8 @@ html[data-page-fade]::view-transition-new(root) {
  */
 @layer components {
   .markdown {
+    /* Claude's prose reads in proportional figures, as prose does. */
+    @apply proportional-nums;
     & > * + * {
       margin-top: 0.75em;
     }

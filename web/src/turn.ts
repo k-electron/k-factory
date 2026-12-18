@@ -1,4 +1,4 @@
-/** Whose turn a running Session is on, in motion and in words (ticket 354, ADR 0059). */
+/** Whose turn a running Session is on, in motion (ticket 354, ADR 0059); its words are in `status.ts`. */
 import type { Session } from "../../src/shared/api.ts";
 
 /**
@@ -12,15 +12,6 @@ export function isWorking(session: Session | undefined): boolean {
     session.attention === null &&
     session.turn === "working"
   );
-}
-
-export const WORKING_WORDS = "Working";
-const YOUR_TURN_WORDS = "Your turn";
-
-/** "Working" or "Your turn" for a running Session that isn't Finished; null for any other. */
-export function turnWords(session: Session | undefined): string | null {
-  if (session?.state !== "running" || session.finished) return null;
-  return isWorking(session) ? WORKING_WORDS : YOUR_TURN_WORDS;
 }
 
 /**

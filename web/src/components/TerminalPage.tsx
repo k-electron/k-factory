@@ -1,9 +1,7 @@
 import { CircleAlert, LifeBuoy, RotateCcw, Square, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
@@ -39,9 +37,10 @@ import {
   useSmartTypingChoice,
   useSmartTypingOffered,
 } from "../smartTyping";
+import { STATUS, statusOf } from "../status";
 import { connectTerminal, type TerminalConnection } from "../terminalConnection";
 import { sessionTranscript } from "../transcriptPages";
-import { isWorking, turnWords } from "../turn";
+import { isWorking } from "../turn";
 import { lineStartedAfter } from "../typedLine";
 import { useKeyboardUp } from "../useKeyboardUp";
 import { Callout } from "./Callout";
@@ -54,6 +53,7 @@ import { WithPipelinePanel } from "./PipelinePanel";
 import { LimitedNotice } from "./PlanMeter";
 import { usePresence, useSteadyFlag } from "./presence";
 import { SessionMore } from "./SessionMore";
+import { StatusBadge } from "./StatusBadge";
 import { ExtraKeys, TypingKeys } from "./TerminalKeys";
 import { TopBar } from "./TopBar";
 import { ViewSwitch } from "./ViewSwitch";
@@ -291,13 +291,16 @@ export function TerminalPage({
             idea && workspace
               ? [
                   ideaWhere(state.stages, idea, workspace.name),
-                  session?.finished && "Finished",
+                  // A running Session says it is Finished as its state, at the end.
+                  session?.finished &&
+                    session.state !== "running" &&
+                    STATUS.finished.label,
                 ]
                   .filter(Boolean)
                   .join(" · ")
               : ownWorkspace?.name
           }
-          turn={turnWords(session)}
+          status={running ? STATUS[statusOf(session)].label : null}
           onBack={back}
           idea={idea?.id}
           // The Idea's chip face, as it lands from the chip (Storyboard 2): its Flow's dot,
@@ -536,15 +539,12 @@ export function TerminalPage({
         {reconnectingBadge.shown ? (
           // Top-left, clear of the typing keys; what is typed meanwhile is kept (#51). It fades
           // in once the drop has lasted 400 ms and stays at least 600 ms (ticket 190).
-          <Badge
+          <StatusBadge
+            state="reconnecting"
             role="status"
-            variant="secondary"
             data-state={reconnectingBadge.leaving ? "closed" : "open"}
             className="absolute top-2 left-2 data-[state=closed]:animate-[motion-fade-out_var(--motion-close-duration)_var(--motion-close-easing)_forwards] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--motion-open-duration) data-[state=open]:ease-(--motion-open-easing)"
-          >
-            <Spinner />
-            Reconnecting…
-          </Badge>
+          />
         ) : null}
       </div>
       {aboveKeyboard ? null : (

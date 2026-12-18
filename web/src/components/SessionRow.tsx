@@ -1,11 +1,10 @@
 import { RotateCcw, Square, SquareTerminal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Session } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { type AppState, api } from "../api";
-import { ATTENTION_WORDS, answerWords, useAnswer } from "../attention";
+import { answerWords, useAnswer } from "../attention";
 import { canCarryOn } from "../carryOn";
 import {
   carriedOnAfterLimitWords,
@@ -13,17 +12,18 @@ import {
   endingWords,
   GAVE_UP_WORDS,
   NOT_FOUND_WORDS,
-  sessionLabel,
   useCarryOn,
   useCarryOnClosed,
 } from "../ending";
 import { useLatestReply } from "../latestReply";
 import { placeLabel } from "../place";
 import { followLink, routePath } from "../route";
-import { sessionLeads, turnWords } from "../turn";
+import { statusOf } from "../status";
+import { sessionLeads } from "../turn";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { HostButton } from "./HostWait";
+import { StatusBadge } from "./StatusBadge";
 
 /**
  * The Idea's latest Session, first in its sheet (ticket 454, Storyboards 2, 5 and 11): its state,
@@ -55,14 +55,14 @@ export function SessionRow({
   const idea = session.ideaId ?? undefined;
   return (
     <section aria-label="Session" className="grid gap-2 rounded-lg bg-shade-band p-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <SessionBadges session={session} marks />
-        <TurnWords session={session} />
-        <span className="min-w-0 max-w-full truncate">
+      {/* Its one state trails the words, so as it changes only where they are cut moves. */}
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="min-w-0 truncate">
           Session at {placeLabel(stages, session.stageId)}
           {session.ticket !== null ? ` for Ticket #${session.ticket}` : ""} ·{" "}
           {session.launch.model}
         </span>
+        <StatusBadge state={statusOf(session)} />
       </div>
       {state === "running" ? <ContextFill reading={session.context} /> : null}
       {session.conversationNotFound ? (
@@ -151,51 +151,4 @@ function plainOf(text: string): string {
     )
     .filter((line) => line.trim() !== "")
     .join("\n");
-}
-
-/**
- * "Working" or "Your turn" beside a running Session's badges (ticket 354). Both words' room is kept
- * whichever shows, so the row never moves as they change.
- */
-function TurnWords({ session }: { session: Session }) {
-  const words = turnWords(session);
-  if (words === null) return null;
-  return (
-    <span
-      data-slot="session-turn"
-      className={cn(
-        "inline-grid shrink-0 text-muted-foreground",
-        "before:invisible before:col-start-1 before:row-start-1 before:content-['Working']",
-        "after:invisible after:col-start-1 after:row-start-1 after:content-['Your_turn']",
-      )}
-    >
-      <span className="col-start-1 row-start-1">{words}</span>
-    </span>
-  );
-}
-
-/**
- * A Session's state in a badge, and with `marks` what it needs and whether it finished: on the
- * sheet's Session row, and on a History row for the Session's newest open.
- */
-export function SessionBadges({
-  session,
-  marks,
-}: {
-  session: Session | undefined;
-  marks: boolean;
-}) {
-  return (
-    <>
-      <Badge
-        variant={(session?.state ?? "stopped") === "stopped" ? "outline" : "secondary"}
-      >
-        {sessionLabel(session)}
-      </Badge>
-      {marks && session?.attention ? (
-        <Badge variant="attention">{ATTENTION_WORDS[session.attention]}</Badge>
-      ) : null}
-      {marks && session?.finished ? <Badge variant="outline">Finished</Badge> : null}
-    </>
-  );
 }

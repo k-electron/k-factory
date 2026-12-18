@@ -15,7 +15,8 @@ import {
   resetWords,
   type ShownWindow,
 } from "../meters";
-import { LEVEL_TEXT, levelOf, Meter, MeterPopover } from "./Meter";
+import { Figure } from "./Figure";
+import { levelOf, levelTone, Meter, MeterPopover } from "./Meter";
 import { PageNotice } from "./PageNotice";
 import { SETTLE_MS } from "./presence";
 
@@ -108,9 +109,12 @@ function WindowRow({ shown }: { shown: ShownWindow }) {
         aria-label="Plan usage"
         aria-valuetext={planValueText(shown)}
       />
-      <p className={LEVEL_TEXT[levelOf(value, PLAN_LINES)]}>
-        {shown.name} {value}%{words ? ` · ${words}` : ""}
-      </p>
+      <Figure
+        unit={shown.name}
+        value={`${value}%`}
+        tone={levelTone(levelOf(value, PLAN_LINES))}
+        rest={words ? `· ${words}` : undefined}
+      />
       <p className="text-muted-foreground">{resetWords(shown.window.resetsAt)}</p>
     </div>
   );

@@ -103,7 +103,7 @@ test("the Chat view shows the context meter too, following each reply, its detai
 
   await page.getByRole("button", { name: "Context fill details" }).click();
   const detail = page.getByRole("dialog", { name: "Context fill" });
-  await expect(detail).toContainText("32,000 of 200,000 tokens");
+  await expect(detail).toContainText("32K of 200K tokens");
 });
 
 test("a tap on the meter opens its detail: tokens, the window, the reading's age and the plan's usage", async ({
@@ -133,7 +133,7 @@ test("a tap on the meter opens its detail: tokens, the window, the reading's age
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("16% of the window");
   await expect(detail).toContainText("Filling up");
-  await expect(detail).toContainText("32,000 of 200,000 tokens");
+  await expect(detail).toContainText("32K of 200K tokens");
   await expect(detail).toContainText("Read just now");
   await expect(detail).toContainText("Plan usage");
   await expect(detail).toContainText("5h 62%");

@@ -111,7 +111,7 @@ An **Idea** the **Owner** has finished, from any **Stage**. It has left the **Pi
 _Avoid_: archived, closed
 
 **Finished**:
-The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Finish and close Sessions closes them, so they are **Closed** (#84, #366).
+The mark on a **Session** still open for a **Done** **Idea**. Finishing an **Idea** whose **Sessions** run asks first: Finish leaves them running, marked Finished; Finish and close Sessions closes them, so they are **Closed** (#84, #366). A running **Session** that is Finished shows Finished in place of **Working** or **Your turn**.
 _Avoid_: Done, for a **Session**
 
 **History**:
@@ -185,6 +185,10 @@ _Avoid_: history, buffer
 A **Session** whose Claude Code has stopped partway through a turn for the **Owner**: a permission prompt, a question it asked, or a plan to approve. Viewing the **Session** doesn't end it; Claude Code carrying on, or the **Owner** typing into it, does (#5). Not a child **Idea** that can't be Moved until a blocking issue closes.
 _Avoid_: blocked, needs input
 
+**Running**:
+A **Session** alive in tmux: **Working** or **Your turn**. Where the turn isn't known, as for a past conversation in **Recover**, it says Running.
+_Avoid_: active, alive, open
+
 **Working**:
 A running **Session** whose Claude Code is at work on a turn and needs nothing from the **Owner**: from the message the **Owner** sends until Claude Code answers it, stops for them (**Waiting**), or is interrupted. Live moves only while a **Session** is Working (#354).
 _Avoid_: busy, active, thinking
@@ -236,6 +240,10 @@ A running k-factory: the _Installed_ one on the **Host**, or a _Dev_ one for bui
 **Recover**:
 Rescuing an **Idea**'s work when **Carry on** can't, from its sheet: carrying on in any of its past conversations, in a new **Session** at its **Stage**, and saving the uncommitted work of the Idea's **Worktree**, or of the Workspace folder when it has none, to a `rescue/` branch without touching it. Either can come first (#147, #152). Each conversation says how it ended and how its last reply began, and opens read only in the **Chat view**'s layout, with Carry on at its foot (ticket 267).
 _Avoid_: restore, repair
+
+**Cleared**:
+How a past conversation in **Recover** ended when its **Session** went on in a new one after `/clear`.
+_Avoid_: reset, wiped
 
 **Host unreachable**:
 The **Device** can't reach k-factory on the **Host**. The page keeps showing what it last had, with its age.

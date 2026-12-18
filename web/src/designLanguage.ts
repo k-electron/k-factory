@@ -99,13 +99,12 @@ export const COLOUR_ROLES: ColourRole[] = [
   {
     name: "Attention",
     means:
-      "Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied",
+      "Needs the Owner soon: Waiting, a Missing Workspace, a meter past its first line, GitHub trouble, Not applied",
     tokens: ["status-attention", "status-attention-muted"],
   },
   {
     name: "Danger",
-    means:
-      "Work has failed or stopped, a meter past its last line, an action that destroys",
+    means: "Work has failed, a meter past its last line, an action that destroys",
     tokens: ["status-danger", "destructive"],
   },
   {
@@ -165,6 +164,7 @@ export interface SpecimenSection {
 export const ICON_ROWS = [
   { thing: "Waiting / Bell", icons: ["MessageCircleQuestion", "BellRing"] },
   { thing: "Running / Finished", icons: ["filled dot", "ringed dot"] },
+  { thing: "Missing Workspace", icons: ["FolderX"] },
   { thing: "Waits on an Issue", icons: ["Lock"] },
   { thing: "Not synced yet / Not applied", icons: ["CloudUpload", "TriangleAlert"] },
   {
@@ -208,6 +208,7 @@ export const SPECIMEN_SECTIONS: SpecimenSection[] = [
   { number: "1.5", name: "Shape and elevation" },
   { number: "1.6", name: "Motion" },
   { number: "1.7", name: "Icons" },
+  { number: "1.8", name: "Numbers" },
   { number: "2.1", name: "Places: where content opens" },
   { number: "2.2", name: "Status and feedback" },
   { number: "2.3", name: "Choosing and acting" },

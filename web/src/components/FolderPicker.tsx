@@ -276,11 +276,7 @@ function Folders({
                       </span>
                     )}
                     {workspace !== undefined && (
-                      <Badge
-                        id={mark}
-                        variant="secondary"
-                        className="max-w-[50%] truncate"
-                      >
+                      <Badge id={mark} variant="outline" className="max-w-[50%] truncate">
                         <span className="sr-only">Workspace </span>
                         {workspace}
                       </Badge>

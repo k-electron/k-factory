@@ -13,8 +13,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import {
-  ATTENTION_ICONS,
-  ATTENTION_WORDS,
   answerWords,
   type NeedsYou,
   type NeedsYouRow,
@@ -22,9 +20,10 @@ import {
   useAnswer,
 } from "../attention";
 import { pressHandlers } from "../decoration";
-import { sessionLabel } from "../ending";
 import { notAppliedCountWords } from "../githubStatus";
+import { STATUS, STATUS_ICONS, statusOf } from "../status";
 import { FlowDot } from "./FlowDot";
+import { StatusMark } from "./StatusBadge";
 
 /**
  * What needs the Owner somewhere, rolled up from its Sessions (ticket 452, principle 17): each
@@ -47,7 +46,7 @@ export function NeedsYouWords({
     ...(needs ? needsYouCounts(needs) : []).map(({ kind, words }) => ({
       kind,
       words,
-      Icon: ATTENTION_ICONS[kind],
+      Icon: STATUS_ICONS[STATUS[kind].mark],
     })),
     ...(notApplied > 0
       ? [
@@ -198,13 +197,14 @@ function NeedsYouItem({
 function RowMark({ row }: { row: NeedsYouRow }) {
   if (row.kind === "ended")
     return (
-      <span className="shrink-0 text-muted-foreground">{sessionLabel(row.session)}</span>
+      <span className="shrink-0 text-muted-foreground">
+        {STATUS[statusOf(row.session)].label}
+      </span>
     );
-  const Icon = ATTENTION_ICONS[row.kind];
   return (
     <>
-      <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />
-      <span className="sr-only">{ATTENTION_WORDS[row.kind]}</span>
+      <StatusMark state={row.kind} className="size-3.5 shrink-0 text-status-attention" />
+      <span className="sr-only">{STATUS[row.kind].label}</span>
     </>
   );
 }

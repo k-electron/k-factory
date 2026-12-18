@@ -24,18 +24,18 @@ Colours are named by their job, never their hue, and each job has one colour (24
 Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing outside
 `components/ui/` names a hex or palette colour (`test/theme.test.ts`).
 
-| Role      | Tokens                                                                                        | Means                                                                                   | Never                         |
-| --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
-| Neutral   | `background`, `foreground`, `card`, `popover`, `muted`, `muted-foreground`, `border`, `input` | Surfaces, text, lines                                                                   | Status                        |
-| Accent    | `primary`, `ring`, `link` (Primer `fgColor-accent`, links in words)                           | The one primary action in a view, links, keyboard focus                                 | The current or selected thing |
-| Selected  | `accent` with a `foreground` border                                                           | The current Idea, the open tab, a pressed toggle                                        | Focus                         |
-| Live      | `status-live` (Primer success)                                                                | A Session that is running; moving, one that is Working (3.12)                           | Done or finished              |
-| Attention | `status-attention`, `status-attention-muted`                                                  | Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied | Failure                       |
-| Danger    | `status-danger` (text), `destructive` (fill)                                                  | Work has failed or stopped, a meter past its last line, an action that destroys         | A warning                     |
-| Done      | `status-done` (Primer done)                                                                   | A finished Ticket, a merged PR, a Finished Session                                      | Running                       |
-| Flow      | `flow-*` (8)                                                                                  | Which Flow an Idea is on                                                                | Status                        |
-| Decor     | `decor-blue`, `decor-cyan`, `decor-pink` (Primer accent, ANSI cyan, sponsors)                 | Decoration on a surface: washes, gradients, glows, hairlines (3.12)                     | A mark; status                |
-| Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                               | The rest of the UI            |
+| Role      | Tokens                                                                                        | Means                                                                                                        | Never                         |
+| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Neutral   | `background`, `foreground`, `card`, `popover`, `muted`, `muted-foreground`, `border`, `input` | Surfaces, text, lines                                                                                        | Status                        |
+| Accent    | `primary`, `ring`, `link` (Primer `fgColor-accent`, links in words)                           | The one primary action in a view, links, keyboard focus                                                      | The current or selected thing |
+| Selected  | `accent` with a `foreground` border                                                           | The current Idea, the open tab, a pressed toggle                                                             | Focus                         |
+| Live      | `status-live` (Primer success)                                                                | A Session that is running; moving, one that is Working (3.12)                                                | Done or finished              |
+| Attention | `status-attention`, `status-attention-muted`                                                  | Needs the Owner soon: Waiting, a Missing Workspace, a meter past its first line, GitHub trouble, Not applied | Failure                       |
+| Danger    | `status-danger` (text), `destructive` (fill)                                                  | Work has failed, a meter past its last line, an action that destroys                                         | A warning                     |
+| Done      | `status-done` (Primer done)                                                                   | A finished Ticket, a merged PR, a Finished Session                                                           | Running                       |
+| Flow      | `flow-*` (8)                                                                                  | Which Flow an Idea is on                                                                                     | Status                        |
+| Decor     | `decor-blue`, `decor-cyan`, `decor-pink` (Primer accent, ANSI cyan, sponsors)                 | Decoration on a surface: washes, gradients, glows, hairlines (3.12)                                          | A mark; status                |
+| Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                                                    | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
 both Appearances (`test/contrast.test.ts`). An attention notice or badge is Primer's warning: it
@@ -295,12 +295,14 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 ### 1.7 Icons
 
-lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10):
+lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10). A
+state's mark, on its badge, chip or TopBar, is the one 2.2's Status table gives it:
 
 | Thing                             | Icon                                                   |
 | --------------------------------- | ------------------------------------------------------ |
 | Waiting / Bell                    | `MessageCircleQuestion` / `BellRing`                   |
 | Running / Finished                | filled dot / ringed dot                                |
+| Missing Workspace                 | `FolderX`                                              |
 | Waits on an Issue                 | `Lock`                                                 |
 | Not synced yet / Not applied      | `CloudUpload` / `TriangleAlert`                        |
 | GitHub read / trouble / local     | `CloudCheck` / `CloudAlert` / `HardDrive`              |
@@ -328,6 +330,20 @@ Review`), and the keys of the TUI view's key rows that a keyboard draws as a sym
 arrows, Enter, Paste, Close keyboard), each named for its key (ADR 0066); every other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
 its icon and number beside context fill, with its words in its accessible name and a tap away
 (3.2, ADR 0039).
+
+### 1.8 Numbers
+
+Every figure is tabular: the body sets `tabular-nums` once in `index.css`, so a count, a
+percentage or a time keeps its width as it changes and a column of them lines up; only Claude's
+prose in the Chat view (`.markdown`) sets proportional figures back. No component sets figures
+of its own (`test/theme.test.ts`).
+
+A reading with a denominator or a unit is a `Figure`: its value strong (`font-medium`, in the
+foreground, or its meter level's colour past a line), its unit before it and the rest after it
+muted. "**3** of 5 done", "**84K** of 200K tokens", "5h **62%**". The percent sign belongs to
+the value. Tokens read in short, from `Intl.NumberFormat`'s compact notation, since a thousand
+tokens means little and the short form fits a phone's popover. A count inside a sentence ("3 in
+the Idea queue", "2 Waiting") is words and takes its sentence's colour (4).
 
 ## 2. Components: which one for which job
 
@@ -436,7 +452,7 @@ that answer a question (three, nine at three times), so as a Select.
 
 | Component          | Use when                                                                                                                                                                                                              | Not when                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A short label or count on a thing: Missing, a Waiting count, a Session state                                                                                                                                          | Anything interactive; long text                                                       |
+| Badge              | A state from the Status table below, as `StatusBadge` draws it: filled, `secondary` or `attention`, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count         | Anything interactive; long text; a state written by hand                              |
 | Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                             | The result of a single action; ambient status. `role="status"` unless work is failing |
 | Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                     | A lasting state; anything the Owner didn't just do                                    |
 | Meter (hand-built) | A level against a limit: context fill, plan usage. `Meter` draws as Progress does, with `role="meter"` and its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away | Progress of a task                                                                    |
@@ -445,6 +461,32 @@ that answer a question (three, nine at three times), so as a Select.
 | Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Chat view                                                                                                                                 | A single control                                                                      |
 | Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                   | An error or an outage (6)                                                             |
 | Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                          |                                                                                       |
+
+**Status.** One set of states, `STATUS` in `web/src/status.ts`, each with one label, one colour
+role from 1.1 and one mark from 1.7; `StatusBadge` draws one, and the chip's and TopBar's marks
+read theirs from it. A Session shows one state, `statusOf`: its ending once it no longer runs;
+while it runs, Waiting, then the Bell, then Finished, then Working, then Your turn. A badge's
+dot rests: Working moves on the chip and the TopBar (3.12). Danger is no state: failing work is a
+notice, a Callout or a meter's level. A state needs a colour only when it needs the Owner, and
+then an icon with it; a neutral state is its words alone (`test/design-specimen.test.ts`).
+
+| State                | Colour role | Mark                    |
+| -------------------- | ----------- | ----------------------- |
+| Working              | Live        | filled dot              |
+| Your turn            | Live        | filled dot              |
+| Running              | Live        | filled dot              |
+| Waiting for you      | Attention   | `MessageCircleQuestion` |
+| Rang the bell        | Attention   | `BellRing`              |
+| Finished             | Done        | ringed dot              |
+| Exited               | Neutral     | —                       |
+| Stopped              | Neutral     | —                       |
+| Closed               | Neutral     | —                       |
+| Cleared              | Neutral     | —                       |
+| No Session yet       | Neutral     | —                       |
+| Reconnecting…        | Neutral     | `Spinner`               |
+| Missing              | Attention   | `FolderX`               |
+| Transcript missing   | Neutral     | —                       |
+| Transcript not known | Neutral     | —                       |
 
 ### 2.3 Choosing and acting
 
@@ -541,24 +583,24 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 
 ### 3.2 Status and notices (17, 18, 24)
 
-| Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                              |
-| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Chat view                  |
-| Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                        |
-| Session Working or Your turn | While it runs                                                          | Ambient                                                                          | The Live dot's ripple and the Live light along its TopBar while Working, resting on Your turn; the words in its TopBar's subtitle and on the sheet's Session row (#354) |
-| Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                       |
-| Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Badge with a Spinner                                                                                                                                                    |
-| New turns while reading back | Until the Owner reaches the end                                        | Glanceable                                                                       | Go to latest's accent dot, soft glow and name ("Go to latest, new turns below"); one polite status, "New turns below" (3.8)                                             |
-| Host unreachable             | While it lasts, after a second's grace                                 | Notice, not dismissible; outranks every other notice                             | Alert (attention) under the TopBar, with the data's age, announced by one status region; with nothing loaded, Retry (ADR 0040)                                          |
-| GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                                |
-| A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                                     |
-| An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                       |
-| An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                             |
-| Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh        |
-| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                       |
-| A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                               |
-| An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                        |
-| Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                               |
+| Information                  | Lifetime                                                               | Attention                                                                        | Carried by                                                                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session Waiting or Bell      | Until answered or seen                                                 | Glanceable, rolled up                                                            | Icon on the chip and its Session's TopBar; a count in words on the Flow tab, card and Home (3.8); page title (3.1); Waiting's Alert over the Chat view                                                   |
+| Session running              | While it runs                                                          | Ambient                                                                          | Live dot beside the chip's title                                                                                                                                                                         |
+| Session Working or Your turn | While it runs                                                          | Ambient                                                                          | The Live dot's ripple and the Live light along its TopBar while Working, resting on Your turn; the words in its TopBar's subtitle, and the one badge trailing the sheet's Session row (#354, ticket 836) |
+| Session Exited or Stopped    | Until carried on or closed                                             | Ambient on the chip; a notice on its page                                        | One Alert with Carry on and Close                                                                                                                                                                        |
+| Terminal reconnecting        | Seconds                                                                | Ambient                                                                          | Reconnecting's badge, with its Spinner (2.2)                                                                                                                                                             |
+| New turns while reading back | Until the Owner reaches the end                                        | Glanceable                                                                       | Go to latest's accent dot, soft glow and name ("Go to latest, new turns below"); one polite status, "New turns below" (3.8)                                                                              |
+| Host unreachable             | While it lasts, after a second's grace                                 | Notice, not dismissible; outranks every other notice                             | Alert (attention) under the TopBar, with the data's age, announced by one status region; with nothing loaded, Retry (ADR 0040)                                                                           |
+| GitHub read status           | While it lasts                                                         | Ambient; attention on trouble                                                    | Status line (a muted row with an icon, `role="status"`) under the TopBar                                                                                                                                 |
+| A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                                                                      |
+| An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                                                        |
+| An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                                                              |
+| Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh                                         |
+| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                                        |
+| A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                                                                |
+| An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                                                         |
+| Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                                                                |
 
 One page notice shows at a time; the most urgent wins and the rest wait. Host unreachable
 outranks them all, on every page. On the Session page, its own end (Stopped, Exited, or Closed from elsewhere) outranks a lost
@@ -978,6 +1020,7 @@ Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts
 - **Empty states:** what goes here and how to add it.
 - **Time:** relative within a day ("3 min ago"), then the date and time; reset times as clock
   times ("until 14:20").
-- **Numbers:** percentages as whole numbers; counts as digits.
+- **Numbers:** percentages as whole numbers; counts as digits; tokens in short ("84K"); a
+  reading's denominator and unit muted (1.8).
 - **Tone:** calm and direct when all is well, plainer still when something fails. No humour in an
   error.
