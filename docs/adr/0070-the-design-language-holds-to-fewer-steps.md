@@ -17,6 +17,9 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The Title (ticket 832).** The Title, the TopBar's place name, is 16 px semibold, the size
   the app already drew. The docs said 18 px; the Owner chose 16 px. The Title and the Heading
   are now the same size and differ by weight alone.
+- **States and figures (ticket 836).** A state is a filled Badge from one set, the same on every
+  page, and a Session row shows one. Every figure is tabular, a reading's denominator and unit
+  muted.
 - **Shared pieces (ticket 837).** Three title tiers, Display, Title and Heading, are font-size
   tokens (`text-display`, `text-title`, `text-heading`) that carry their weight and tracking;
   no component sets a tracking or a size above Body, and a dialog's title is the Title, 16 px.
