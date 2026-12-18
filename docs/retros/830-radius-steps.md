@@ -20,5 +20,10 @@ blocks 6 px, from `--radius`. Design language 1.5 names each step and its use.
 - The guide pictures didn't change: their tolerance takes a 2 px corner, so they can't prove
   "no visible change". A per-corner check isn't worth it here; the scan holds the rule.
 - The review caught the new test sitting between another test's comment and its code. Moved.
+- CI's iPhone walk of Storyboard 8 failed twice on this branch: the new child's row ended a
+  quarter pixel past the first screen. The layout had no room to spare there, and on WebKit the
+  focus going back to Add decision doesn't scroll the sheet, as it does on Chromium. The sheet
+  now scrolls the row it opens onto into view where it lands, with a line of room under it, and
+  a phone test stands in for WebKit by focusing without scrolling.
 - UX drift: none. Way through: unchanged. Docs drift: 1.5 updated in this PR; no picture moved.
 - The branch and its worktree are removed with the merge.
