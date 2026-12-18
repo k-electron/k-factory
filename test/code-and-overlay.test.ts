@@ -58,7 +58,7 @@ describe("code shows at one size, the Code style's 13 px (design language 1.2, i
       .filter((file) => !file.includes("/components/ui/"))
       .flatMap((file) =>
         [...readFileSync(file, "utf8").matchAll(/"([^"\n]*\bfont-mono\b[^"\n]*)"/g)]
-          .map(([, classes]) => classes)
+          .map(([, classes = ""]) => classes)
           .filter(
             (classes) => !/(?:^|\s)(?:pointer-fine:)?text-code(?:\s|$)/.test(classes),
           )
