@@ -71,13 +71,15 @@ header, a Pipeline miniature).
 | Body      | Geist 16 px                                          | Text, inputs (16 px stops a phone zooming in)                                        |
 | Secondary | Geist 14 px, `muted-foreground`                      | Descriptions, subtitles, row details                                                 |
 | Caption   | Geist 12 px, `muted-foreground`                      | Counts, times, badges; the smallest size anywhere                                    |
-| Code      | Monaspace Neon 13 px                                 | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                   |
+| Code      | Monaspace Neon 13 px, `text-code`                    | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere     |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
 shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
-The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
-(`test/theme.test.ts`). Weights are 400, 500 and 600 only.
+Code has one size: anything in `--font-mono` takes `text-code`, inline code, a key chip and a
+dense line under a card included; only a field keeps 16 px on touch (ticket 834,
+`test/code-and-overlay.test.ts`). The terminal reads `--font-mono` itself. Nothing is set under
+Caption's 12 px (`test/theme.test.ts`). Weights are 400, 500 and 600 only.
 
 Both fonts are preloaded, and each has a local fallback scaled to its width, ascent and descent
 (`Geist Fallback`, `Monaspace Fallback`), so text drawn before a font arrives doesn't reflow when
