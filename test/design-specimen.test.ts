@@ -132,3 +132,11 @@ describe("the Design page's icon table (ticket 439)", () => {
     );
   });
 });
+
+describe("the Design page shows each shared piece (ticket 837)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("folds its Collapsible with the app's one fold trigger", () => {
+    expect(source).toMatch(/<FoldTrigger\b/);
+  });
+});

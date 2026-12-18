@@ -123,3 +123,28 @@ describe("three title tiers, each one class", () => {
     expect(/^\| Title +\| Geist 16 px, semibold/m.test(doc)).toBe(true);
   });
 });
+
+/**
+ * Ticket 837: one fold row. Progress's folds, the Idea sheet's "Open a Session at…", the
+ * Pipeline's Empty Flows and a transcript's folded block all use `FoldTrigger`; only the
+ * Metro line's Done Stop, a Stop that happens to fold, keeps its own chevron.
+ */
+describe("one fold trigger", () => {
+  it("the chevron turns as a fold opens in one place", () => {
+    const turning = matching(/\[data-state=open\]>svg\]:rotate-90/, ownSources());
+    expect(turning.map((line) => line.split(":")[0])).toEqual([
+      "components/FoldTrigger.tsx",
+    ]);
+  });
+
+  it("only FoldTrigger and the Metro line draw a chevron on a CollapsibleTrigger", () => {
+    const both = ownSources().filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return /\bChevronRight\b/.test(source) && /\bCollapsibleTrigger\b/.test(source);
+    });
+    expect(both.map((file) => basename(file)).sort()).toEqual([
+      "FoldTrigger.tsx",
+      "MetroLine.tsx",
+    ]);
+  });
+});
