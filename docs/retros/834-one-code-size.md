@@ -23,5 +23,6 @@ Design language 1.2 names the sizes' one rule.
   as a subtitle and a row title; they read as names there, not as code to copy.
 - UX drift: the dense lines gain 1 px; inline code in a turn loses half a pixel.
 - Way through: unchanged.
-- Docs drift: design language 1.2, and 11 guide pictures whose code text moved to 13 px.
+- Docs drift: design language 1.2, and 21 guide pictures whose code text moved to 13 px (11 phone, then 10 desktop once
+  main was merged in).
 - The branch and its worktree are removed with the merge.
