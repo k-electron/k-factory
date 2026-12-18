@@ -12,7 +12,6 @@ import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
 import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
-import { Figure } from "./Figure";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
 import { ListRow, ListRowTitle } from "./ListRow";
@@ -161,7 +160,9 @@ function Fold({
     >
       <FoldTrigger>
         <span className="font-medium">{name}</span>
-        <Figure value={count.value} rest={count.rest} className="ml-auto text-xs" />
+        <span className="ml-auto text-muted-foreground text-xs">
+          {count.value} {count.rest}
+        </span>
       </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>

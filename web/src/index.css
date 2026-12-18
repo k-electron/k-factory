@@ -953,6 +953,22 @@ html[data-page-fade]::view-transition-new(root) {
   --color-status-attention-muted: var(--status-attention-muted);
   --color-status-danger: var(--status-danger);
   --color-status-done: var(--status-done);
+  /* A Live or Done Badge's quiet pair (ticket 836, design language 1.1): its hue at 14% over
+     whatever it sits on, and words a fifth of the way from the hue to the foreground, deeper in
+     light and lighter in dark, so they read at 4.5:1 (test/contrast.test.ts). Attention's pair
+     is its wash and its own colour. */
+  --color-status-live-muted: color-mix(in srgb, var(--status-live) 14%, transparent);
+  --color-status-live-muted-foreground: color-mix(
+    in srgb,
+    var(--status-live) 80%,
+    var(--foreground)
+  );
+  --color-status-done-muted: color-mix(in srgb, var(--status-done) 14%, transparent);
+  --color-status-done-muted-foreground: color-mix(
+    in srgb,
+    var(--status-done) 80%,
+    var(--foreground)
+  );
   --color-overlay: var(--overlay);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);

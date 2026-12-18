@@ -526,6 +526,7 @@ describe("a status's quiet pair", () => {
       new RegExp(`\\n\\s*${name}:\\s*([^;]+);`)
         .exec(CSS)?.[1]
         ?.replace(/\s+/g, " ")
+        .replace(/\( | (?=\))/g, (gap) => gap.trim())
         .trim() ?? "";
     const fill = /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/.exec(
       of(`--color-status-${hue}-muted`),

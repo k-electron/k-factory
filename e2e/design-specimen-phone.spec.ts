@@ -299,9 +299,9 @@ test("the Design page's status badges stand in their quiet pairs (ticket 836)", 
         const style = getComputedStyle(el);
         return { fill: style.backgroundColor, words: style.color };
       });
-  const [working, finished, exited] = await Promise.all(
-    ["working", "finished", "exited"].map(look),
-  );
+  const working = await look("working");
+  const finished = await look("finished");
+  const exited = await look("exited");
   // A Live and a Done badge each take a tint of their hue and words of their own; a neutral
   // state keeps the plain grey pair.
   for (const pair of [working, finished]) {
