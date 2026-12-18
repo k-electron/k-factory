@@ -373,7 +373,7 @@ function WorkspaceCard({
             notApplied={notApplied}
             className="text-sm"
           />
-          <CardDescription className="truncate font-mono text-xs">
+          <CardDescription className="truncate font-mono text-code">
             {workspace.folder}
           </CardDescription>
           <CardDescription>

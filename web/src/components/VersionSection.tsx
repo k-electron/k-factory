@@ -85,7 +85,7 @@ export function VersionSection({ step }: { step: number }) {
       )}
       {version && (
         <>
-          <p className="break-words font-mono text-xs">
+          <p className="break-words font-mono text-code">
             {runningWords(version.running, Date.now())}
           </p>
           {/* A status region, so the result of Update now is heard where it shows. */}
