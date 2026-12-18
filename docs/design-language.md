@@ -110,8 +110,11 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 ### 1.5 Shape and elevation
 
-- **Radius:** 6 px inside controls, 8 px for controls and chips, 10 px for cards, notices and
-  sheets, full for dots, pills and counts. Nothing else.
+- **Radius:** three steps, all from `--radius` (10 px): `rounded-sm` 6 px inside controls (a
+  checkbox, a code block, inline code), `rounded-md` 8 px for controls and chips, `rounded-lg`
+  10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
+  else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
+  takes its parent's step. A test fails on any other (issue 830).
 - **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
   a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
   Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
