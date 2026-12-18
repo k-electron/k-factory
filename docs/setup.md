@@ -114,7 +114,9 @@ Logs go to `~/.local/state/k-factory/`. Then see [After install](#after-install)
 ## After install
 
 The dry run prints what install would do and changes nothing outside the clone; it fetches
-only the clone's own Node and pnpm into its `.runtime/` folder. Install builds, runs the tests,
+only the clone's own Node and pnpm into its `.runtime/` folder. Both first check the
+prerequisites, Tailscale's login and that HTTPS certificates are on for the tailnet, and stop
+right away if one is missing (ticket 822). Install builds, runs the tests,
 starts the server and publishes it on your tailnet. The tests run before anything is set up, so
 if install stops in them, nothing outside the clone has changed: send the failing test's name. It ends by printing the address, like
 `https://<your-host>.<tailnet>.ts.net:8443/`. Open that on your phone.
