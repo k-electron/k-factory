@@ -6,7 +6,8 @@ import { alphaAndBeta, worldOf } from "./storyboard-world.ts";
 /**
  * Ticket 471 (#177, Storyboards 1 and 3): Home opens on what needs the Owner across every
  * Workspace, one row per Session, the top one's Answer Home's one default Button; with nothing
- * needing the Owner, one calm line says so.
+ * needing the Owner, one calm line says so. Ticket 840: a row's problem with one fix, a Session
+ * that ended by itself, opens from its state in a Popover holding Carry on.
  */
 let h: Harness;
 
@@ -31,6 +32,8 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   await expect(row).toBeVisible();
   await expect(row).toContainText("Grill stage · alpha");
   await expect(row.getByText("Waiting for you")).toBeAttached();
+  // A Waiting row has nothing to fix in place: its Answer is its one control.
+  await expect(row.getByRole("button")).toHaveCount(1);
   // The top row's Answer is Home's one default Button (§3.4).
   const answer = row.getByRole("button", { name: "Answer" });
   await expect(answer).toHaveAttribute("data-variant", "default");
@@ -63,7 +66,7 @@ test("with nothing waiting, Home says nothing needs you", async ({ page }) => {
   );
 });
 
-test("an Exited Session shows on Home, and its row opens its page, where Carry on is", async ({
+test("an Exited Session's row says why and carries it on in place, Open Session at its end", async ({
   page,
 }) => {
   const world = worldOf(h);
@@ -81,11 +84,26 @@ test("an Exited Session shows on Home, and its row opens its page, where Carry o
     .getByRole("list", { name: "Needs you" })
     .getByRole("listitem")
     .filter({ hasText: "Export to CSV" });
-  await expect(row).toContainText("Exited");
   await expect(row).toContainText("Build stage · alpha");
   // Exited isn't rolled up: the card's line counts what a Session asks (design language 3.2).
   await expect(page.locator("[data-slot=workspace-card]")).not.toContainText("Exited");
-  await row.getByRole("button", { name: "Open Session" }).click();
-  await expect(page).toHaveURL(new RegExp(`/s/${session}`));
-  await expect(page.getByRole("button", { name: "Carry on" })).toBeVisible();
+  // The row's one action stays at its end (design language 2.4).
+  await expect(row.getByRole("button", { name: "Open Session" })).toBeVisible();
+
+  // Its state is the trigger of a Popover with why it ended and its one fix (2.1, ticket 840).
+  await row.getByRole("button", { name: "Exited" }).click();
+  const why = page.getByRole("dialog");
+  await expect(why).toContainText("exit code");
+  await expect(why.getByRole("button")).toHaveCount(1);
+  await why.getByRole("button", { name: "Carry on" }).click();
+
+  // Carry on lands on the new Session with its Prompt typed, as everywhere (ADR 0068).
+  await expect(page).toHaveURL(/\/s\//);
+  await expect(page).not.toHaveURL(new RegExp(session));
+  await expect(page.locator(".xterm-rows")).toContainText("Carry on where you stopped.");
+  await page.goto(h.base);
+  await expect(page.locator("[data-slot=workspace-card]")).toHaveCount(1);
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Export to CSV" }),
+  ).toHaveCount(0);
 });
