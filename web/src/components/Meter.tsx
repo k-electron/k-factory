@@ -78,10 +78,13 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
  * Without `lines` it is the one progress bar (issue 831): a task with a known end, such as an
  * Update's steps, as a `role="progressbar"` with no ticks, filled in the primary colour.
  *
- * As `variant="ticks"` (ticket 838) it is the same element drawn as ten 2 px ticks, each a
- * tenth, for a meter inline in a row at text size, where a bar is too thin to read on a phone.
- * Lit ticks take the level's colour; they carry no line marks, brightening or glow, and change
- * colour at `reveal`, so a rise fills left to right.
+ * As `variant="ticks"` (ticket 838) it is the same element drawn as seven ticks in the bar's
+ * 40 px, for a meter inline in a row at text size, where a bar is too thin to read on a phone.
+ * Lit ticks are 3 px by 12 px in the level's colour; unlit ones are 3 px dots in the track's, so
+ * the lit part reads as a quantity. Ticks carry no line marks, brightening or glow.
+ *
+ * Neither draw animates its fill: it changes with the number beside it (ADR 0039). The one
+ * motion a meter has is the TopBar's glow as a reading rises past a line.
  */
 export function Meter({
   value,
@@ -112,7 +115,7 @@ export function Meter({
       aria-valuenow={value ?? undefined}
       className={cn(
         ticks
-          ? "flex h-3 w-fit gap-0.5"
+          ? "flex h-3 w-fit items-center gap-0.75"
           : "relative h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20",
         className,
       )}
@@ -127,8 +130,8 @@ export function Meter({
             data-slot="meter-tick"
             data-lit={tick < lit || undefined}
             className={cn(
-              "w-0.5 transition-colors duration-(--motion-reveal-duration) ease-(--motion-reveal-easing)",
-              tick < lit ? fill : "bg-muted-foreground/20",
+              "w-0.75 rounded-full",
+              tick < lit ? ["h-3", fill] : "h-0.75 bg-muted-foreground/20",
             )}
           />
         ))
@@ -146,10 +149,9 @@ export function Meter({
           <div
             data-slot="meter-indicator"
             className={cn(
-              // Scaled from its start rather than slid in, so its finish spans the fill it shows.
-              "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
-              // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
-              // a change of level transitions `color`, so the brightening changes with it.
+              // Scaled from its start, so its finish spans the fill it shows.
+              "relative h-full w-full origin-left",
+              // Its level's colour as `color` too, which the tip's brightening follows (ticket 245).
               lines ? [fill, LEVEL_TEXT[level]] : "bg-primary text-primary",
             )}
             style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}

@@ -126,7 +126,7 @@ function PlanSection({ plan }: { plan: PlanUsage }) {
 
 /**
  * Context fill where it sits in a row (ticket 167): the Idea sheet's Session row and beside a
- * Route that continues the Session, as ten ticks (ticket 838). Its words show once it passes its
+ * Route that continues the Session, as ticks (ticket 838). Its words show once it passes its
  * first line.
  */
 export function ContextFill({

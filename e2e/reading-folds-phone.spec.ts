@@ -246,15 +246,10 @@ test("with reduced motion, closing a fold at the end only fades", async ({ page 
   await framesAfterTap(trigger);
 
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  // What changes in place keeps its motion (rule 8): the context meter's fill, in the bar
-  // above, and the fold's chevron turning.
+  // What changes in place keeps its motion (rule 8): the fold's chevron turning.
   const motion = (await recorded(page))
     .slice(motionBefore)
-    .filter(
-      (each) =>
-        each.on !== "meter-indicator" &&
-        !(each.properties.length === 1 && each.properties[0] === "rotate"),
-    );
+    .filter((each) => !(each.properties.length === 1 && each.properties[0] === "rotate"));
   expect(motion.filter((each) => each.kind === "script").length).toBeGreaterThan(0);
   for (const each of motion) {
     expect(each.properties).toEqual(["opacity"]);

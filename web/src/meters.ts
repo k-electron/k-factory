@@ -21,10 +21,13 @@ export type MeterLevel = "neutral" | "attention" | "danger";
 export const CONTEXT_LINES: MeterLines = { attention: 15, danger: 25 };
 export const PLAN_LINES: MeterLines = { attention: 75, danger: 90 };
 
-/** A tick meter's ticks, each a tenth (ticket 838). */
-export const METER_TICKS = 10;
+/**
+ * A tick meter's ticks (ticket 838): the bar's 40 px slot in a row, at one per 6 px (a 3 px tick
+ * and a 3 px gap), so a row is no wider for them.
+ */
+export const METER_TICKS = 7;
 
-/** How many ticks `value` lights: each once its tenth has begun, none before a reading. */
+/** How many ticks `value` lights: each once its share has begun, none before a reading. */
 export const litTicks = (value: number | null): number =>
   Math.min(METER_TICKS, Math.max(0, Math.ceil(((value ?? 0) * METER_TICKS) / 100)));
 

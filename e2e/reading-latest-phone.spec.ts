@@ -294,9 +294,7 @@ test("with reduced motion, near and far both cross-fade, by opacity longer than 
     await expect(reply(page, "near")).toBeInViewport();
     await pause(600);
 
-    const motion = (await recorded(page))
-      .slice(before)
-      .filter((each) => each.on !== "meter-indicator");
+    const motion = (await recorded(page)).slice(before);
     expect(scripted(motion).length).toBeGreaterThan(0);
     for (const each of motion) {
       expect(each.properties).toEqual(["opacity"]);
