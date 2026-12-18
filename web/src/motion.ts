@@ -12,13 +12,16 @@ export function cssTimeInMs(time: string): number {
 
 /**
  * A motion token's duration in milliseconds and its easing, as the page has them now
- * (index.css, design language 1.6): shorter under reduced motion.
+ * (index.css, design language 1.6): shorter under reduced motion. `hover` has no curve of its
+ * own and takes Tailwind's, as CSS does at that token.
  */
 export function motionToken(name: MotionToken): { duration: number; easing: string } {
   const style = getComputedStyle(document.documentElement);
   return {
     duration: cssTimeInMs(style.getPropertyValue(`--motion-${name}-duration`)),
-    easing: style.getPropertyValue(`--motion-${name}-easing`).trim() || "ease-out",
+    easing:
+      style.getPropertyValue(`--motion-${name}-easing`).trim() ||
+      style.getPropertyValue("--default-transition-timing-function").trim(),
   };
 }
 
@@ -63,7 +66,7 @@ export function crossFade(content: Element, land: () => void): Animation | undef
 
 /**
  * A CSS easing as a function of time from 0 to 1, for motion a script steps through itself, such
- * as a scroll (ticket 227): a `cubic-bezier(…)` as CSS draws it, anything else a straight line.
+ * as a scroll (ticket 227): a cubic Bézier curve as CSS draws it, anything else a straight line.
  */
 export function easingCurve(easing: string): (t: number) => number {
   const match = /cubic-bezier\(([^)]+)\)/.exec(easing);
