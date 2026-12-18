@@ -1053,7 +1053,7 @@ html[data-page-fade]::view-transition-new(root) {
     }
     & code {
       font-family: var(--font-mono);
-      font-size: 0.85em;
+      font-size: var(--text-code);
       background: var(--muted);
       @apply rounded-sm;
       padding: 0.1em 0.3em;
