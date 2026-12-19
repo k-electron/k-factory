@@ -70,16 +70,16 @@ header, a Pipeline miniature).
 
 ### 1.2 Type
 
-| Style     | Font and size                                   | For                                                                                               |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground` |
-| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title   |
-| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                    |
-| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
-| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                           |
-| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                              |
-| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                  |
-| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                     |
+| Style     | Font and size                                   | For                                                                                                                                                                              |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground`. Its size also carries a Home tile's number, a `Figure` in the Data face (3.8) |
+| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title                                                                                  |
+| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                                                                                                   |
+| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                                                                                                    |
+| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                                                                                                          |
+| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                                                                                                             |
+| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                                                                                                 |
+| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                                                                                                    |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
@@ -806,8 +806,8 @@ Every list, page and panel specifies:
   the first draw only (tickets 471, 472).
 - Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket
   839): **Plan usage** and **Working**. Each is a `Card` holding its label as a caption, its
-  number as a `Figure` in `text-2xl` (1.8) and one muted line, kept two lines tall, that says what
-  the number means now (4). Plan usage shows the fuller window and its Meter; its line reads the
+  number as a `Figure` at the Display size, `text-display`, in the Data face (1.2, 1.8), and one
+  muted line, kept two lines tall, that says what the number means now (4). Plan usage shows the fuller window and its Meter; its line reads the
   pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
   its limit before it resets (the one that reaches it first, shown or not), else "Lasts until it
   resets at 14:20", or only "Resets at 14:20" while Limited or under a tenth of a window in. The

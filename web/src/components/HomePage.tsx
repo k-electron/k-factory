@@ -327,7 +327,7 @@ function HomeTiles({
             unit={shown?.name}
             value={meterNumber(value)}
             tone={levelTone(levelOf(value, PLAN_LINES))}
-            className="text-2xl"
+            className="text-display"
           />
           <Meter
             value={value}
@@ -346,7 +346,11 @@ function HomeTiles({
       </Popover>
       <Card data-tile className={TILE}>
         <CardDescription className="text-xs">Working</CardDescription>
-        <Figure value={`${tally.working}`} rest={`of ${tally.of}`} className="text-2xl" />
+        <Figure
+          value={`${tally.working}`}
+          rest={`of ${tally.of}`}
+          className="text-display"
+        />
         <CardDescription className={TILE_WORDS}>{tally.words}</CardDescription>
       </Card>
     </div>
