@@ -47,6 +47,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
   control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
   picker's chevron included. Tests fail on another hover colour.
+- **The large step (ticket 848).** A fourth radius step, `xl`, is `--radius` + 4 px, 14 px, in
+  place of Tailwind's own 12 px. A surface is one step larger than what it holds: cards,
+  dialogs, popovers and the phone's sheet at `xl`, the notices, groups and menus inside or over
+  them at `lg`. This supersedes ticket 830's "no `rounded-xl`"; a test holds each surface and
+  menu to its step.
 - **A row's fix opens a small dialog (ticket 853).** A row's problem with one fix opens from the
   row's own Button, filled, in a small centred Dialog, a Drawer on a phone (`RowFix`, with
   `AppSheetContent small`), not a Popover, which goes back to a glanceable value's detail. A row's
