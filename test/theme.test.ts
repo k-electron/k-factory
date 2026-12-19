@@ -248,15 +248,13 @@ describe("corners come from the four radius steps (issues 830 and 848)", () => {
     expect(item).toMatch(/"group\/item flex [^"]*\brounded-md\b/);
   });
 
-  it("Home's tiles and a row's problem Popover keep their surface's own corner", () => {
-    for (const [file, pattern] of [
-      ["components/HomePage.tsx", /const TILE = "([^"]*)"/],
-      ["components/ListRow.tsx", /<PopoverContent [^>]*className=\{cn\("([^"]*)"/],
-    ] as const) {
-      const classes = pattern.exec(readFileSync(join(WEB, file), "utf8"))?.[1];
-      expect(classes, file).toBeDefined();
-      expect(classes, file).not.toMatch(/\brounded/);
-    }
+  // A row's fix opens AppSheet's own small Dialog or Drawer since #853, so only the tiles remain.
+  it("Home's tiles keep their surface's own corner", () => {
+    const classes = /const TILE = "([^"]*)"/.exec(
+      readFileSync(join(WEB, "components/HomePage.tsx"), "utf8"),
+    )?.[1];
+    expect(classes).toBeDefined();
+    expect(classes).not.toMatch(/\brounded/);
   });
 });
 
