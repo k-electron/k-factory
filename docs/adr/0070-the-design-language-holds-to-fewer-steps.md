@@ -52,6 +52,10 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   dialogs, popovers and the phone's sheet at `xl`, the notices, groups and menus inside or over
   them at `lg`. This supersedes ticket 830's "no `rounded-xl`"; a test holds each surface and
   menu to its step.
+- **Quiet tiles (ticket 851).** A stat tile is a quiet block: the muted fill, no border, no
+  shadow, one radius step inside the cards beside it. Its number carries a status word from its
+  bands (the plan's from its Meter's lines), and in a change or meaning line only the number or
+  time is in ink.
 
 ## Consequences
 

@@ -19,11 +19,14 @@ TUI** opens it in the TUI view), or **Open Session** on any other to open its pa
 needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
 Workspace's card says.
 
-Under it, two tiles show the numbers you check first, each with a line that says what it means
-now. **Plan usage** shows your plan's fuller window and says, at the pace so far, when a window
-would reach its limit before it resets, such as **5h limit by 16:40 at this pace**, or that it
-**Lasts until it resets at 14:20**. Tap it for both windows. **Working** counts the Sessions at
-work out of those running, such as **2 of 3**, and says **All at work**, **Your turn on 1** or
+Under it, two tiles show the numbers you check first. Each has a dot and a label, the number,
+a word that says where the number stands, and a line that says what it means now, with the time
+or count in it picked out. **Plan usage** shows your plan's fuller window and its word: **Room
+left** under 75%, then **Nearing the limit**, **Limit soon** from 90%, or **Limited**. Its line
+says, at the pace so far, when a window would reach its limit before it resets, such as **5h
+limit by 16:40 at this pace**, or that it **Lasts until it resets at 14:20**. Tap it for both
+windows. **Working** counts the Sessions at work out of those running, such as **2 of 3**, with
+**Working**, **Your turn** or **None running**, and says **All at work**, **Your turn on 1** or
 **Nothing at work**. The Plan usage tile shows once a Session has reported it.
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
