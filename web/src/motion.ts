@@ -125,3 +125,33 @@ export function glideThrough(elements: Element[], change: () => void): void {
     );
   });
 }
+
+/**
+ * Lands on a row of the page by its id (ticket 852, design language 3.1): its scroller glides,
+ * at once under reduced motion, only as far as shows the row whole, its top at its
+ * `scroll-margin-top` under the TopBar; then the row's `land` highlight plays once and its first
+ * control takes the focus. The scroller is moved itself: on an iPhone `scrollIntoView` can move
+ * the page's own viewport too. The row must be positioned, as a row or card already is.
+ */
+export function landOn(id: string): void {
+  const row = document.getElementById(id);
+  if (!row) return;
+  // Taken off and put back, so a second landing plays it again; it holds the scroll margin.
+  row.classList.remove("land");
+  void row.offsetWidth;
+  row.classList.add("land");
+  let scroller = row.parentElement;
+  while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
+    scroller = scroller.parentElement;
+  if (scroller) {
+    const margin = Number.parseFloat(getComputedStyle(row).scrollMarginTop) || 0;
+    const box = row.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    if (box.top < view.top + margin || box.bottom > view.bottom)
+      scroller.scrollTo({
+        top: scroller.scrollTop + box.top - view.top - margin,
+        behavior: reducedMotion() ? "auto" : "smooth",
+      });
+  }
+  row.querySelector<HTMLElement>("button, a[href]")?.focus({ preventScroll: true });
+}

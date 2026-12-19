@@ -143,6 +143,9 @@ export function NeedsYouList({
   );
 }
 
+/** A Needs you row's id, which a line can land on (ticket 852). */
+export const needsYouRowId = (sessionId: string) => `needs-you-${sessionId}`;
+
 function NeedsYouItem({
   row,
   state,
@@ -160,7 +163,10 @@ function NeedsYouItem({
     .filter(Boolean)
     .join(" · ");
   return (
-    <ListRow className="pressable relative cursor-pointer gap-3">
+    <ListRow
+      id={needsYouRowId(session.id)}
+      className="pressable relative cursor-pointer gap-3"
+    >
       <ItemContent className="min-w-0">
         <ItemTitle>
           {idea ? <FlowDot color={flow?.color ?? null} /> : null}

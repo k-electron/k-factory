@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { AppState, Workspace } from "../api";
-import { needsYouByWorkspace, needsYouRows } from "../attention";
+import { type NeedsYouRow, needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import {
   pressHandlers,
@@ -46,13 +46,14 @@ import {
   planStatus,
   planValueText,
 } from "../meters";
-import { motionToken, reducedMotion } from "../motion";
+import { landOn, motionToken, reducedMotion } from "../motion";
 import { afterPageChange } from "../pageTransition";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
 import { sinceLook, sinceWords, thenState } from "../sinceLook";
 import { workingTally } from "../status";
+import { isWorking } from "../turn";
 import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
@@ -60,7 +61,7 @@ import { FirstRunPicture } from "./EmptyPicture";
 import { Figure, Ink, TILE, TileLabel, TileStatus } from "./Figure";
 import { HomeWash } from "./HomeWash";
 import { LEVEL_FILL, levelOf, levelTone, Meter, meterNumber } from "./Meter";
-import { NeedsYouList, NeedsYouWords } from "./NeedsYou";
+import { NeedsYouList, NeedsYouWords, needsYouRowId } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
@@ -238,6 +239,7 @@ export function HomePage({ state }: { state: AppState }) {
             />
             <HomeTiles
               state={state}
+              rows={needs}
               className={cn(rising && "decor-rise")}
               style={stagger(1)}
             />
@@ -311,9 +313,10 @@ const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
  */
 function HomeTiles({
   state,
+  rows,
   className,
   ...props
-}: { state: AppState } & ComponentProps<"div">) {
+}: { state: AppState; rows: readonly NeedsYouRow[] } & ComponentProps<"div">) {
   const plan = usePlanNow(state.plan);
   const shown = fullerWindow(plan);
   const value = shown && Math.round(shown.window.usedPercentage);
@@ -321,6 +324,8 @@ function HomeTiles({
   const level = levelOf(value, PLAN_LINES);
   const status = value === null ? "" : planStatus(value, plan.limited !== null);
   const tally = workingTally(state.sessions);
+  const turn = turnRow(state, rows);
+  const WorkingTile = turn ? ButtonCard : Card;
   return (
     <div className={cn("grid grid-cols-2 gap-2", className)} {...props}>
       <Popover>
@@ -358,7 +363,8 @@ function HomeTiles({
           <PlanUsageDetail plan={plan} />
         </PopoverContent>
       </Popover>
-      <Card data-tile className={TILE}>
+      {/* Its line lands on the row whose turn it is, when one is (ticket 852). */}
+      <WorkingTile className={cn(TILE, turn && "decor-press")} data-tile>
         <TileLabel dot={tally.of ? "bg-status-live" : "bg-muted-foreground"}>
           Working
         </TileLabel>
@@ -369,12 +375,39 @@ function HomeTiles({
         />
         <TileStatus>{tally.status}</TileStatus>
         <CardDescription data-slot="tile-line" className={TILE_WORDS}>
-          <Ink words={tally.words} />
+          {turn ? (
+            <ButtonCardTrigger className="after:rounded-lg" onClick={() => landOn(turn)}>
+              <Ink words={tally.words} />
+            </ButtonCardTrigger>
+          ) : (
+            <Ink words={tally.words} />
+          )}
         </CardDescription>
-      </Card>
+      </WorkingTile>
     </div>
   );
 }
+
+/**
+ * Where the Owner's next turn is on Home (ticket 852): the id of the first Needs you row whose
+ * Session is the Owner's turn, else of the card of the first Workspace with such a Session.
+ */
+function turnRow(state: AppState, rows: readonly NeedsYouRow[]): string | undefined {
+  const turns = state.sessions.filter(
+    (session) => session.state === "running" && !session.finished && !isWorking(session),
+  );
+  const row = rows.find(({ session }) => turns.includes(session));
+  if (row) return needsYouRowId(row.session.id);
+  const ideas = new Map(state.ideas.map((idea) => [idea.id, idea.workspaceId]));
+  const at = new Set(
+    turns.map(({ ideaId, workspaceId }) => (ideaId ? ideas.get(ideaId) : workspaceId)),
+  );
+  const workspace = state.workspaces.find(({ id }) => at.has(id));
+  return workspace && workspaceCardId(workspace.id);
+}
+
+/** A Workspace card's id on Home, which a line can land on (ticket 852). */
+const workspaceCardId = (workspaceId: string) => `workspace-${workspaceId}`;
 
 /** What moved since the last look, under a card's counts, in the Caption style (ticket 350, 1.2, 3.8). */
 function SinceLastLooked({ words }: { words: string | null }) {
@@ -451,7 +484,10 @@ function WorkspaceCard({
     >
       {/* With a mouse it lifts 1 px and a Decor glow fades in behind it; under a finger it
           presses in (tickets 240 and 835, design language 1.5). It casts no shadow. */}
-      <ButtonCard className="decor-lift decor-press gap-1 py-4">
+      <ButtonCard
+        id={leaving ? undefined : workspaceCardId(workspace.id)}
+        className="decor-lift decor-press gap-1 py-4"
+      >
         <span aria-hidden className="decor-glow" />
         <CardHeader className="px-4">
           <CardTitle className="flex items-center gap-2">

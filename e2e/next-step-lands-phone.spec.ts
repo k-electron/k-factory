@@ -106,8 +106,7 @@ test("with no Needs you row, it lands on the Workspace's card, clear of the TopB
 
   // Under reduced motion the scroll is at once and the highlight only fades, in place.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(h.base);
-  await expect(page.getByText("Nothing needs you.")).toBeVisible();
+  await page.getByRole("main").evaluate((main) => main.scrollTo({ top: 0 }));
   expect(await inView(page, card)).toBe(false);
   await workingTile(page).getByRole("button", { name: "Your turn on 1" }).click();
   expect(await inView(page, card)).toBe(true);
