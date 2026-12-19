@@ -57,7 +57,7 @@ describe("spacing by role (ticket 857)", () => {
 
   it("a Card carries the card padding itself", () => {
     const card = read("ui/card.tsx");
-    expect(card.match(/function Card\(.*?\n\}/s)?.[0]).toMatch(/\bp-card\b/);
+    expect(card.match(/function Card\([\s\S]*?\n\}\n/)?.[0]).toMatch(/\bp-card\b/);
     expect(card).not.toMatch(/\bpx-6\b|\bpy-6\b/);
   });
 

@@ -140,9 +140,9 @@ export function DesignFoundations() {
           name="Lift and press"
           note="With a mouse it lifts and its glow fades in; under a finger it presses in."
         >
-          <ButtonCard className="decor-lift decor-press gap-1 py-4">
+          <ButtonCard className="decor-lift decor-press gap-1">
             <span aria-hidden className="decor-glow" />
-            <div className="px-4">
+            <div>
               <ButtonCardTrigger className="font-medium">
                 A card to open
               </ButtonCardTrigger>
@@ -351,6 +351,11 @@ const SPACE = [
   { name: "The page's edge on a phone", className: "h-4 w-3 bg-primary" },
   { name: "The edge of a sheet", className: "h-4 w-4 bg-primary" },
   { name: "Between sections", className: "h-4 w-5 bg-primary" },
+  { name: "Inside a card, at this screen's step", className: "h-4 w-card bg-primary" },
+  {
+    name: "Between cards in a grid, at this screen's step",
+    className: "h-4 w-grid bg-primary",
+  },
 ];
 
 /** Design language 1.4's sizes, by pointer: what this Device gets. */

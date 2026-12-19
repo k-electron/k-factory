@@ -495,8 +495,8 @@ function CollectionsAndInput() {
   return (
     <>
       <Example name="Card" note="A top-level thing the Owner goes into, in a grid.">
-        <Card className="gap-1 py-4">
-          <CardHeader className="px-4">
+        <Card className="gap-1">
+          <CardHeader>
             <CardTitle>my-app</CardTitle>
             <CardDescription>1 Waiting · 4 Ideas</CardDescription>
           </CardHeader>
