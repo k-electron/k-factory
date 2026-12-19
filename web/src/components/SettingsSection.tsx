@@ -46,7 +46,7 @@ export function SettingsSection({
       aria-labelledby={id}
     >
       <div className="grid gap-1">
-        <h2 id={id} className="font-medium text-base tracking-title">
+        <h2 id={id} className="text-heading">
           {title}
         </h2>
         {description && <p className="text-muted-foreground text-sm">{description}</p>}

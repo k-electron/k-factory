@@ -10,13 +10,19 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
-import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
+import {
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { PullChecks, PullRequest } from "../../../src/shared/api.ts";
 import { issueLink } from "../../../src/shared/issue-link.ts";
 import type { Idea } from "../api";
 import { NOT_SYNCED_SHEET, unknownStageWords } from "../githubStatus";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { SavedTextField } from "./SavedTextField";
 
 /** The PR's state in words, and the icon GitHub draws for it. */
@@ -46,8 +52,8 @@ export function OnGitHub({
   const state = pull ? PULL_STATES[pull.state] : undefined;
   const checks = pull?.checks ? pullChecksWords(pull.checks) : undefined;
   return (
-    <section aria-label="On GitHub" className="grid gap-1 rounded-lg bg-shade-band p-3">
-      <h2 className="font-medium text-base tracking-title">On GitHub</h2>
+    <section aria-label="On GitHub" className="sheet-group grid gap-1">
+      <h2 className="text-heading">On GitHub</h2>
       <IssueRow
         idea={idea}
         issuesUrl={issuesUrl}
@@ -94,15 +100,13 @@ function pullChecksWords(checks: PullChecks): string {
  */
 function BranchRow({ branch }: { branch: string }) {
   return (
-    <ListRow className="flex min-h-9 items-center gap-2 py-1 pointer-coarse:min-h-11">
+    <ListRow>
       <ItemMedia>
         <GitBranch aria-hidden className="size-4 text-muted-foreground" />
       </ItemMedia>
       <ItemContent className="min-w-0">
-        <ListRowTitle className="block truncate">Branch {branch}</ListRowTitle>
-        <ItemDescription className="block truncate text-xs">
-          In the Idea's own worktree
-        </ItemDescription>
+        <ItemTitle className="block truncate">Branch {branch}</ItemTitle>
+        <ItemDescription className="truncate">In the Idea's own worktree</ItemDescription>
       </ItemContent>
     </ListRow>
   );
@@ -263,39 +267,24 @@ function LinkRow({
   action?: ReactNode;
 }) {
   return (
-    <ListRow className="p-0">
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${label}, on GitHub`}
-        className={cn(
-          "-ml-2 flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-accent pointer-coarse:min-h-11",
-          action ? "flex-1" : "-mr-2 w-[calc(100%+1rem)]",
-        )}
-      >
+    <ListRow asChild action={action}>
+      <a href={href} target="_blank" rel="noreferrer" aria-label={`${label}, on GitHub`}>
         <ItemMedia>
           <Icon aria-hidden className="size-4 text-muted-foreground" />
         </ItemMedia>
         <ItemContent className="min-w-0">
-          <ListRowTitle className="block truncate">{title}</ListRowTitle>
+          <ItemTitle className="block truncate">{title}</ItemTitle>
           {detail ? (
             <ItemDescription
-              className={cn(
-                "block truncate text-xs",
-                detailDanger && "text-status-danger",
-              )}
+              className={cn("truncate", detailDanger && "text-status-danger")}
             >
               {detail}
             </ItemDescription>
           ) : null}
         </ItemContent>
-        {words ? (
-          <ItemDescription className="shrink-0 text-xs">{words}</ItemDescription>
-        ) : null}
+        {words ? <ItemDescription className="shrink-0">{words}</ItemDescription> : null}
         <ExternalLink aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       </a>
-      {action}
     </ListRow>
   );
 }

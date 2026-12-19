@@ -38,6 +38,9 @@ const itemVariants = cva(
       size: {
         default: "gap-4 p-4",
         sm: "gap-2.5 px-4 py-3",
+        // A row of a short list (design language 2.4): its words line up with the list's
+        // heading, and a whole-row target's hover bleeds 8 px past them.
+        row: "-mx-2 min-h-9 min-w-0 flex-1 flex-nowrap gap-2 px-2 py-1 text-left pointer-coarse:min-h-11 [a]:hover:bg-accent [button]:hover:bg-accent",
       },
     },
     defaultVariants: {
@@ -118,6 +121,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="item-title"
       className={cn(
         "flex w-fit items-center gap-2 text-sm leading-snug font-medium",
+        "group-data-[size=row]/item:w-auto group-data-[size=row]/item:min-w-0 group-data-[size=row]/item:font-normal",
         className,
       )}
       {...props}
@@ -131,6 +135,8 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="item-description"
       className={cn(
         "line-clamp-2 text-sm leading-normal font-normal text-balance text-muted-foreground",
+        // A row's one meta line, at Caption size, wraps rather than hide what it says.
+        "group-data-[size=row]/item:block group-data-[size=row]/item:text-xs",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
       )}

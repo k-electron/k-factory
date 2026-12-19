@@ -10,6 +10,7 @@ import {
   type MeterLines,
   meterLevel,
 } from "../meters";
+import { Figure } from "./Figure";
 
 /** A level's fill: neutral until a line is passed, then attention, then danger (design 1.1). */
 const LEVEL_FILL: Record<MeterLevel, string> = {
@@ -18,7 +19,7 @@ const LEVEL_FILL: Record<MeterLevel, string> = {
   danger: "bg-destructive",
 };
 
-/** A level's number, in the same colour as its fill. */
+/** A level's words and marks, in the same colour as its fill. */
 export const LEVEL_TEXT: Record<MeterLevel, string> = {
   neutral: "text-muted-foreground",
   attention: "text-status-attention",
@@ -162,6 +163,10 @@ export function Meter({
   );
 }
 
+/** A reading's value as a Figure draws it: the foreground, or its level's colour past a line. */
+export const levelTone = (level: MeterLevel): string | undefined =>
+  level === "neutral" ? undefined : LEVEL_TEXT[level];
+
 /** A meter's number as it reads: "16%", or "—" before the first reading (never 0%). */
 export const meterNumber = (value: number | null): string =>
   value === null ? "—" : `${value}%`;
@@ -230,17 +235,13 @@ export function MeterPopover({
             className="w-8"
           />
         </span>
-        <span
+        <Figure
           aria-hidden
-          className={cn(
-            "whitespace-nowrap text-right text-xs tabular-nums",
-            !compact && "min-w-7",
-            LEVEL_TEXT[level],
-          )}
-        >
-          {unit && !compact ? `${unit} ` : ""}
-          {meterNumber(value)}
-        </span>
+          unit={compact ? undefined : unit}
+          value={meterNumber(value)}
+          tone={levelTone(level)}
+          className={cn("whitespace-nowrap text-right text-xs", !compact && "min-w-7")}
+        />
         <PopoverTrigger asChild>
           <button
             type="button"

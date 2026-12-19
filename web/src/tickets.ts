@@ -2,14 +2,20 @@
 import type { Ticket } from "../../src/shared/api.ts";
 import { waitingOnWords } from "../../src/shared/waiting.ts";
 
-/** How many of the tickets are done: short for the card, long for a screen reader. */
+/** How many of `total` are done, as a Figure's parts (design language 1.8): "3", "of 5 done". */
+export const doneOf = (done: number, total: number) => ({
+  value: `${done}`,
+  rest: `of ${total} done`,
+});
+
+/** How many of the tickets are done: a Figure's parts for the card, long for a screen reader. */
 export function ticketCount(
   tickets: Ticket[],
-): { short: string; long: string } | undefined {
+): { value: string; rest: string; long: string } | undefined {
   if (tickets.length === 0) return undefined;
   const done = tickets.filter((ticket) => ticket.done).length;
   return {
-    short: `${done} of ${tickets.length} done`,
+    ...doneOf(done, tickets.length),
     long: `${done} of ${tickets.length} tickets done`,
   };
 }

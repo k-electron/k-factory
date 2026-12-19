@@ -9,6 +9,7 @@ import {
   motionProperties,
   SPECIMEN_SECTIONS,
 } from "../web/src/designLanguage.ts";
+import { STATUS } from "../web/src/status.ts";
 import { offenders, sourceFiles, WEB } from "./sources.ts";
 
 /**
@@ -130,5 +131,61 @@ describe("the Design page's icon table (ticket 439)", () => {
     expect(ICON_ROWS.map(({ thing, icons }) => ({ thing, icons: [...icons] }))).toEqual(
       docIconRows(),
     );
+  });
+});
+
+describe("the Design page shows each shared piece (ticket 837)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("folds its Collapsible with the app's one fold trigger", () => {
+    expect(source).toMatch(/<FoldTrigger\b/);
+  });
+
+  it("draws a group inside a sheet with sheet-group", () => {
+    expect(source).toMatch(/\bsheet-group\b/);
+  });
+
+  it("draws a list's row as a ListRow, a whole-row link with an action beside it", () => {
+    expect(source).toMatch(/<ListRow\b[^>]*\basChild\b/);
+    expect(source).toMatch(/<ListRow\b[^>]*\baction=/);
+  });
+});
+
+describe("the design language's Status table (ticket 836)", () => {
+  /** Design language 2.2's Status table, row by row: the label, its colour role and its mark. */
+  function docStatusRows(): { label: string; role: string; mark: string | null }[] {
+    const start = DOC.indexOf("| State ");
+    const table = DOC.slice(start, DOC.indexOf("\n\n", start));
+    return table
+      .split("\n")
+      .filter((line) => line.startsWith("| ") && !/^\| (State|-)/.test(line))
+      .map((line) => {
+        const [label = "", role = "", mark = ""] = line
+          .split("|")
+          .slice(1, 4)
+          .map((cell) => cell.trim().replaceAll("`", ""));
+        return { label, role, mark: mark === "—" ? null : mark };
+      });
+  }
+
+  it("lists every state of the set, in its order, with its label, colour role and mark", () => {
+    expect(docStatusRows()).toEqual(
+      Object.values(STATUS).map(({ label, role, mark }) => ({ label, role, mark })),
+    );
+  });
+
+  it("colours each state with one of 1.1's roles", () => {
+    const roles = COLOUR_ROLES.map((role) => role.name);
+    for (const { label, role } of Object.values(STATUS))
+      expect(roles, label).toContain(role);
+  });
+
+  it("is what the Design page's badges are drawn from", () => {
+    const components = readFileSync(
+      join(WEB, "components", "DesignComponents.tsx"),
+      "utf8",
+    );
+    expect(components).toMatch(/<StatusBadge\b/);
+    expect(components).toMatch(/\bSTATUS\b/);
   });
 });

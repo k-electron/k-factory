@@ -69,7 +69,7 @@ export function WorkspaceSettingsSheet({
           <AppSheetTitle>{workspace.name}</AppSheetTitle>
           <AppSheetDescription>
             Workspace settings ·{" "}
-            <span className="font-mono text-xs">{workspace.folder}</span>
+            <span className="font-mono text-code">{workspace.folder}</span>
           </AppSheetDescription>
         </AppSheetHeader>
         <AppSheetBody>

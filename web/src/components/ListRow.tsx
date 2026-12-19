@@ -1,28 +1,28 @@
 import type * as React from "react";
-import { Item, ItemTitle } from "@/components/ui/item";
+import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 
 /**
- * One row of a short list inside a Sheet's section, such as an Idea's Tickets or History: shadcn's
- * Item, read as a list item. It has no inset of its own, because the Sheet already pads its
- * sections and the rows line up with the section's heading; and its rows sit close, so a phone
- * shows more of them.
+ * One row of a short list, such as an Idea's Tickets or History (design language 2.4): shadcn's
+ * Item at its row size, read as a list item. With `asChild` the whole row is its one link or
+ * button, its target bleeding past the words, and `action` sits beside it, such as the Issue's
+ * Change. Its glide name marks the list item, which is what moves.
  */
-export function ListRow({ className, ...props }: React.ComponentProps<typeof Item>) {
-  return (
-    <Item
-      role="listitem"
-      size="sm"
-      className={cn("flex-nowrap gap-2 px-0 py-1", className)}
-      {...props}
-    />
-  );
-}
-
-/** A ListRow's text, in the list's regular weight and free to shrink, wrap or truncate. */
-export function ListRowTitle({
-  className,
+export function ListRow({
+  action,
+  "data-glide": glide,
   ...props
-}: React.ComponentProps<typeof ItemTitle>) {
-  return <ItemTitle className={cn("w-auto min-w-0 font-normal", className)} {...props} />;
+}: React.ComponentProps<typeof Item> & {
+  action?: React.ReactNode;
+  "data-glide"?: string;
+}) {
+  if (!props.asChild && !action)
+    return <Item role="listitem" size="row" data-glide={glide} {...props} />;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: its list is ItemGroup, a div with the list role
+    <div role="listitem" data-glide={glide} className="flex min-w-0 items-center gap-2">
+      <Item size="row" {...props} className={cn(action && "mr-0", props.className)} />
+      {action}
+    </div>
+  );
 }

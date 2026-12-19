@@ -2,6 +2,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { AppState, Idea, Workspace } from "../src/shared/api.ts";
+import { childCountWords } from "../web/src/children.ts";
 import { addIssue, editIssue, readRepo } from "./fixtures/fake-repo.ts";
 import { eventually, type Harness, startHarness } from "./harness.ts";
 
@@ -272,4 +273,12 @@ test("a child that can't be labelled idea says so on the Workspace", async () =>
   await sync();
   const workspace = (await h.state()).workspaces.find((each) => each.id === ws.id);
   expect(workspace?.syncError).toContain(`#${decide}`);
+});
+
+test("the parent's count reads as a figure: how many are done strong, the rest muted (ticket 836)", () => {
+  expect(childCountWords({ done: 1, total: 3 })).toEqual({
+    value: "1",
+    rest: "of 3 children done",
+  });
+  expect(childCountWords({ done: 0, total: 0 })).toBeUndefined();
 });

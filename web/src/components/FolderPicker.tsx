@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Item } from "@/components/ui/item";
+import { ItemGroup } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import type { FolderListing } from "../../../src/shared/api.ts";
@@ -21,6 +21,7 @@ import { failureMessage } from "../action";
 import { api } from "../api";
 import { crumbs, filtered, type WorkspaceFolder, workspaceAt } from "../folders";
 import { useRead, useSpinnerDue } from "../hooks";
+import { ListRow } from "./ListRow";
 
 /** What the picker has shown: a listing, or why the folder couldn't be read. */
 type Read = { listing: FolderListing } | { error: string };
@@ -242,7 +243,7 @@ function Folders({
             : `No folders here match “${filter.trim()}”.`}
         </p>
       ) : (
-        <ul aria-label="Folders" className="flex flex-col">
+        <ItemGroup aria-label="Folders" className="px-2">
           {folders.map((folder, index) => {
             const workspace = workspaceAt(workspaces, folder.path);
             const mark = `${id}-${index}`;
@@ -255,42 +256,32 @@ function Folders({
               .join(" ");
             const Icon = folder.repo ? FolderGit2 : Folder;
             return (
-              <li key={folder.path}>
-                <Item
-                  asChild
-                  size="sm"
-                  className="h-11 w-full flex-nowrap gap-2 px-2 py-0 text-left hover:bg-accent/50 pointer-fine:h-9"
+              <ListRow key={folder.path} asChild>
+                <button
+                  type="button"
+                  aria-label={folder.name}
+                  aria-describedby={described || undefined}
+                  onClick={() => onGo(folder.path)}
                 >
-                  <button
-                    type="button"
-                    aria-label={folder.name}
-                    aria-describedby={described || undefined}
-                    onClick={() => onGo(folder.path)}
-                  >
-                    {/* A repo's own icon, so the project folders stand out (ticket 261). */}
-                    <Icon className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-                    {folder.repo && (
-                      <span id={repoMark} className="sr-only">
-                        git repo
-                      </span>
-                    )}
-                    {workspace !== undefined && (
-                      <Badge
-                        id={mark}
-                        variant="secondary"
-                        className="max-w-[50%] truncate"
-                      >
-                        <span className="sr-only">Workspace </span>
-                        {workspace}
-                      </Badge>
-                    )}
-                  </button>
-                </Item>
-              </li>
+                  {/* A repo's own icon, so the project folders stand out (ticket 261). */}
+                  <Icon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+                  {folder.repo && (
+                    <span id={repoMark} className="sr-only">
+                      git repo
+                    </span>
+                  )}
+                  {workspace !== undefined && (
+                    <Badge id={mark} variant="outline" className="max-w-[50%] truncate">
+                      <span className="sr-only">Workspace </span>
+                      {workspace}
+                    </Badge>
+                  )}
+                </button>
+              </ListRow>
             );
           })}
-        </ul>
+        </ItemGroup>
       )}
     </div>
   );

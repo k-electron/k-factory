@@ -22,9 +22,7 @@ export function NoIdeasYet() {
         <EmptyMedia className="max-w-full">
           <NoIdeasPicture />
         </EmptyMedia>
-        <EmptyTitle className="font-semibold text-2xl tracking-display">
-          No Ideas yet
-        </EmptyTitle>
+        <EmptyTitle>No Ideas yet</EmptyTitle>
         <EmptyDescription>Drop an Idea in the queue to start its Flow.</EmptyDescription>
       </EmptyHeader>
     </Empty>
