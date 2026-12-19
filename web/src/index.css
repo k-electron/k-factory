@@ -280,6 +280,14 @@
   }
 }
 
+/*
+ * A Skeleton pulses on the same keyframe (ticket 854), a 2 s loop. Only its opacity changes, so
+ * it keeps pulsing under reduced motion, as a Spinner does there: the one sign that a page loads.
+ */
+[data-slot="skeleton"] {
+  animation: motion-pulse 2s ease-in-out infinite;
+}
+
 @keyframes motion-fade-out {
   to {
     opacity: 0;

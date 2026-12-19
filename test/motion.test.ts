@@ -110,6 +110,7 @@ function rules(css: string): { selectors: string[]; body: string }[] {
 /**
  * Each selector in `css` that loops for ever and that no reduced-motion block stops (design
  * language 1.6, rule 14): a loop doesn't run under reduced motion, it shows its resting frame.
+ * The pulse is reduced motion's own sign of loading, so a loop on it may run (ticket 854).
  */
 function unstoppedLoops(css: string): string[] {
   const { inside, outside } = underReducedMotion(css);
@@ -119,8 +120,10 @@ function unstoppedLoops(css: string): string[] {
       .flatMap(({ selectors }) => selectors),
   );
   return rules(outside)
-    .filter(({ body }) =>
-      /\banimation(?:-iteration-count)?\s*:[^;]*\binfinite\b/.test(body),
+    .filter(
+      ({ body }) =>
+        /\banimation(?:-iteration-count)?\s*:[^;]*\binfinite\b/.test(body) &&
+        !/\bmotion-pulse\b/.test(body),
     )
     .flatMap(({ selectors }) => selectors)
     .filter((selector) => !stopped.has(selector));
@@ -206,6 +209,9 @@ describe("reduced motion fades", () => {
 }
 .once {
   animation: turn 1s;
+}
+.loading {
+  animation: motion-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   @layer components {
