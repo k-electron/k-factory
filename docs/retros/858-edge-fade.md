@@ -40,8 +40,12 @@ it under 2.4.
   workaround.
 - UX drift: none; the fade says "more below" where nothing did. Way through: unchanged. Docs
   drift: design language 1.6 (rules 1 and 8) and 3.8, ADR 0070, Storyboards 12 and 14, and the
-  guide's sheet (Steer) and Recover (Intervene) paragraphs were updated here, with the pictures
-  of sheets and the folder picker that changed.
+  guide's sheet (Steer) and Recover (Intervene) paragraphs were updated here. No guide picture
+  changed: the pictures are taken with animations run to their end, so a scroll area's fade
+  shows cleared. The sheet and folder scenes were retaken with `--update-snapshots=all` and came
+  out pixel for pixel the same, so none was committed.
+- Locally on the iPhone project, `design-sections-phone`'s first test failed once in the run of
+  ten specs and passed three of three alone: a flake under load, not this change.
 - The branch and its worktree are removed with the merge.
 
 ## For ADR 0070
