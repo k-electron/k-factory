@@ -24,7 +24,7 @@ import { STATUS, STATUS_ICONS, statusOf } from "../status";
 import { Callout } from "./Callout";
 import { FlowDot } from "./FlowDot";
 import { HostButton } from "./HostWait";
-import { ListRow, RowProblem } from "./ListRow";
+import { ListRow, RowFix } from "./ListRow";
 import { StatusMark } from "./StatusBadge";
 
 /**
@@ -88,8 +88,9 @@ export function NeedsYouWords({
  * Home's Needs you list (ticket 471, Storyboards 1 and 3): one row per Session that needs the
  * Owner across every Workspace, most urgent first. Each row is the Idea's chip face (its Flow's
  * dot, title and attention icon) over its Stage and Workspace, and its action's word at its end,
- * whose hit area is the whole row (2.4, going into one of many things that grow with data). The
- * top row's action is Home's one default Button (3.4); the rest are outline. With no rows, one
+ * whose hit area is the whole row (2.4, going into one of many things that grow with data). A
+ * row's Button is filled when its row has a problem to fix, the first such Home's one default
+ * (3.4, ticket 853), and outline when it only goes elsewhere. With no rows, one
  * calm line says nothing needs the Owner (principles 12, 24). Resting with the cards, never above
  * them (1.5); its icons are marks and take no motion of their own (3.12).
  */
@@ -129,12 +130,12 @@ export function NeedsYouList({
       </h2>
       <Card size="rows" className="gap-0">
         <ItemGroup aria-labelledby={heading}>
-          {rows.map((row, index) => (
+          {rows.map((row) => (
             <NeedsYouItem
               key={row.session.id}
               row={row}
               state={state}
-              primary={index === 0}
+              primary={row === rows.find((each) => each.kind === "ended")}
             />
           ))}
         </ItemGroup>
@@ -174,13 +175,17 @@ function NeedsYouItem({
       </ItemContent>
       <ItemActions className="shrink-0">
         {/* The whole row is this Button's target, so the row has one control (2.4). */}
-        <Button
-          variant={primary ? "default" : "outline"}
-          className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
-          onClick={() => answer(session, idea?.id)}
-        >
-          {answerWords(session)}
-        </Button>
+        {row.kind === "ended" ? (
+          <Ended row={row} primary={primary} />
+        ) : (
+          <Button
+            variant="outline"
+            className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
+            onClick={() => answer(session, idea?.id)}
+          >
+            {answerWords(session)}
+          </Button>
+        )}
       </ItemActions>
     </ListRow>
   );
@@ -189,10 +194,15 @@ function NeedsYouItem({
 /**
  * What a row's Session needs, beside its title: Waiting's or the Bell's icon in the Attention
  * colour, with its words for a screen reader (1.7), or, for one that ended by itself, `Exited` or
- * `Stopped` in words as a RowProblem, since 1.7 names no icon for an end (ticket 472).
+ * `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
  */
 function RowMark({ row }: { row: NeedsYouRow }) {
-  if (row.kind === "ended") return <Ended session={row.session} />;
+  if (row.kind === "ended")
+    return (
+      <span className="shrink-0 text-muted-foreground">
+        {STATUS[statusOf(row.session)].label}
+      </span>
+    );
   return (
     <>
       <StatusMark state={row.kind} className="size-3.5 shrink-0 text-status-attention" />
@@ -201,24 +211,30 @@ function RowMark({ row }: { row: NeedsYouRow }) {
   );
 }
 
-/** Why the Session ended and Carry on, outline as the row's action stays the default (3.4). */
-function Ended({ session }: Pick<NeedsYouRow, "session">) {
+/** A Session that ended by itself, fixed from its row: why, Carry on, and Open Session to look first. */
+function Ended({ row, primary }: { row: NeedsYouRow; primary: boolean }) {
+  const { session, idea } = row;
+  const answer = useAnswer();
   const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
-  const state = STATUS[statusOf(session)].label;
   const why = session.gaveUpCarryingOn
     ? GAVE_UP_WORDS
-    : (session.ending && endingWords(session.ending)) || `${state} by itself.`;
+    : (session.ending && endingWords(session.ending)) ||
+      `${STATUS[statusOf(session)].label} by itself.`;
   return (
-    <RowProblem state={state} why={why}>
+    <RowFix
+      label="Carry on…"
+      title={idea ? idea.title : "Skills setup"}
+      why={why}
+      variant={primary ? "default" : "secondary"}
+    >
+      <Button variant="outline" onClick={() => answer(session, idea?.id)}>
+        Open Session
+      </Button>
       <Callout error={carrying.error}>
-        <HostButton
-          variant="outline"
-          busy={carrying.busy}
-          onClick={() => void carrying.carryOn()}
-        >
+        <HostButton busy={carrying.busy} onClick={() => void carrying.carryOn()}>
           <RotateCcw /> Carry on
         </HostButton>
       </Callout>
-    </RowProblem>
+    </RowFix>
   );
 }

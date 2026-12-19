@@ -135,10 +135,6 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 | Dense   | 32 px          | 28 px        | Secondary controls inside a row that is itself a target; never the only way |
 | Minimum | 24 px          | 24 px        | The floor, with spacing to the next target (WCAG 2.5.8)                     |
 
-A Dense control inside a row is lifted over the row's own target (`relative z-10`) and marked
-`data-dense`, as a row's problem trigger is (2.4, ticket 840); the place it opens still has the
-same action at full size.
-
 ### 1.5 Shape and elevation
 
 - **Radius:** four steps, all from `--radius` (10 px), and a surface is one step larger than
@@ -493,16 +489,16 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.1 Places: where content opens
 
-| Component                       | Use when                                                                                                    | Not when                                         | Phone                                                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                           | A detail of something on the current page        | Full screen, TopBar with Up                                                                                                   |
-| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor       | A short question, or something new being created | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
-| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                       | Detail of an existing thing; anything long       | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11)                                  |
-| AlertDialog                     | A choice that can't be undone, or must be made before going on                                              | Anything undoable (9)                            | Names the item and the consequence                                                                                            |
-| Popover                         | The detail behind a glanceable value (a meter, a count), or a row's problem with its one fix (2.4)          | Actions beyond one link or one fix; a form       | Opens by tap, never by hover                                                                                                  |
-| Tooltip                         | The name of an icon button on a fine pointer                                                                | Anything the Owner needs to know                 | Absent: it never carries meaning                                                                                              |
-| DropdownMenu                    | Three or more secondary actions on one thing; the sections a row of Tabs has no room for (More, 2)          | One or two actions; the primary action           | A list of 44 px rows                                                                                                          |
-| HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; a Combobox filters its own list (2.3) |                                                  |                                                                                                                               |
+| Component                       | Use when                                                                                                      | Not when                                                | Phone                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                             | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                           |
+| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor         | A short question, or something new being created        | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked         |
+| Dialog                          | Creating something small (one to three fields) that doesn't exist yet; a row's problem with its one fix (2.4) | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11); a row's fix is a Drawer from the bottom |
+| AlertDialog                     | A choice that can't be undone, or must be made before going on                                                | Anything undoable (9)                                   | Names the item and the consequence                                                                                                    |
+| Popover                         | The detail behind a glanceable value (a meter, a count)                                                       | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                          |
+| Tooltip                         | The name of an icon button on a fine pointer                                                                  | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                                      |
+| DropdownMenu                    | Three or more secondary actions on one thing; the sections a row of Tabs has no room for (More, 2)            | One or two actions; the primary action                  | A list of 44 px rows                                                                                                                  |
+| HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; a Combobox filters its own list (2.3)   |                                                         |                                                                                                                                       |
 
 ### 2.2 Status and feedback
 
@@ -548,7 +544,7 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 | Component                    | Use when                                                                                                                                                                                                                                                                     | Not when                                                     |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Button, default              | The one primary action in a view (Add Idea, Start Session, Carry on)                                                                                                                                                                                                         | A second action in the same view                             |
-| Button, outline or secondary | Other actions (Go to latest over the Chat view)                                                                                                                                                                                                                              |                                                              |
+| Button, outline or secondary | Other actions (Go to latest over the Chat view); secondary, filled, for a row's fix after the view's first (2.4)                                                                                                                                                             |                                                              |
 | Button, ghost                | Icon or dense actions inside a row                                                                                                                                                                                                                                           | The only way to do something important                       |
 | Button, destructive          | Only the confirm inside an AlertDialog that destroys                                                                                                                                                                                                                         | The button that opens that dialog (outline with danger text) |
 | ToggleGroup                  | Two to four options that show the same thing differently, or a setting whose labels say enough: Chat or TUI, Appearance                                                                                                                                                      | Switching between different content                          |
@@ -585,18 +581,21 @@ the title's words (2.2). No list builds a row of its own (`test/one-of-each.test
 Workspaces stay Cards, and Settings' Stage and Route rows, a list reordered by a handle, keep
 their own.
 
-**A row's trailing slot** holds one action, a Button: outline, or default where it is the
-view's primary, or ghost for a dense icon action. Two or more secondary actions go under More, a
-DropdownMenu behind `Ellipsis`, since a phone's row has room for one; never two Buttons at a
-row's end, and never the primary in the menu.
+**A row's trailing slot** holds one action, a Button, and its fill says whether the row needs
+fixing (ticket 853): filled when its row has a problem to fix, outline when it only goes
+elsewhere, ghost for a dense icon action. The first row to fix is the view's one default (3.4),
+a later one secondary. Two or more secondary actions go under More, a DropdownMenu behind
+`Ellipsis`, since a phone's row has room for one; never two Buttons at a row's end, and never the
+primary in the menu.
 
-**A row's problem with one fix** (ticket 840): where a row shows a problem the app can fix in one
-request, its state is the trigger, `RowProblem`, a Dense ghost Button lifted over the row's
-target. It opens a Popover by tap that says why in one line and holds the fix, one Button, never
-a form or a second action; the row's own action stays at its end. Home's Needs you row for a
-Session that Exited or Stopped by itself is the one today: Carry on, which opens the new Session
-with its Prompt typed (3.6). A problem whose fix is elsewhere or larger stays a card, notice or
-pane.
+**A row's problem with one fix** (tickets 840, 853): where a row shows a problem the app can fix
+in one request, its trailing Button is the fix, `RowFix`, filled, its target the whole row. It
+names the fix with an ellipsis (`Carry on…`) and opens a small centred Dialog, a Drawer from the
+bottom on a phone (`AppSheetContent small`): the item as its title, why in one line, the fix as
+its default Button and any way elsewhere outline beside it, never a form. Home's Needs you row for
+a Session that Exited or Stopped by itself is the one today: Carry on, which opens the new Session
+with its Prompt typed (3.6), and Open Session to look first; its state stays words beside the
+title. A problem whose fix is elsewhere or larger stays a card, notice or pane.
 
 An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
 title truncating on its own line; in a row with buttons, its time is a caption under the title, so

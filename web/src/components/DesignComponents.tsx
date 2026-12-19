@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
@@ -89,7 +90,7 @@ import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpeci
 import { Figure } from "./Figure";
 import { FoldTrigger } from "./FoldTrigger";
 import { HostButton } from "./HostWait";
-import { ListRow, RowProblem } from "./ListRow";
+import { ListRow, RowFix } from "./ListRow";
 import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
 import { StatusBadge } from "./StatusBadge";
@@ -504,7 +505,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="Item"
-        note="A row of a short list, as ListRow: the whole row one link or button, pressable, an action beside it, a state trailing its words, and a problem with its one fix a tap away."
+        note="A row of a short list, as ListRow: the whole row one link or button, pressable, an action beside it, a state trailing its words, and a problem's fix behind its filled button."
       >
         <ItemGroup aria-label="Sample rows">
           <ListRow
@@ -534,21 +535,28 @@ function CollectionsAndInput() {
               <ItemDescription>2 min ago</ItemDescription>
             </ItemContent>
           </ListRow>
-          <ListRow>
+          <ListRow className="relative">
             <ItemContent className="min-w-0">
               <ItemTitle>
                 <span className="min-w-0 truncate">Session at Build · Opus</span>
-                <RowProblem
-                  state={STATUS.exited.label}
-                  why={endingWords({ kind: "exited", code: 1, signal: null })}
-                  className={scheme}
-                >
-                  <HostButton variant="outline">
-                    <RotateCcw /> Carry on
-                  </HostButton>
-                </RowProblem>
+                <span className="shrink-0 text-muted-foreground">
+                  {STATUS.exited.label}
+                </span>
               </ItemTitle>
             </ItemContent>
+            <ItemActions className="shrink-0">
+              <RowFix
+                label="Carry on…"
+                title="Export to CSV"
+                why={endingWords({ kind: "exited", code: 1, signal: null })}
+                className={scheme}
+              >
+                <Button variant="outline">Open Session</Button>
+                <HostButton>
+                  <RotateCcw /> Carry on
+                </HostButton>
+              </RowFix>
+            </ItemActions>
           </ListRow>
         </ItemGroup>
       </Example>
