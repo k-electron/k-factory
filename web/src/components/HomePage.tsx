@@ -28,7 +28,6 @@ import type { AppState, Workspace } from "../api";
 import { type NeedsYouRow, needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import {
-  pressHandlers,
   STAGGER_STEP_MS,
   STAGGER_STEPS,
   stagger,
@@ -176,18 +175,15 @@ export function HomePage({ state }: { state: AppState }) {
             </Button>
             {/* Home's TopBar Add, at its trailing edge: capture comes up several times a day
                 (ticket 369's grill, question 4). With no Workspace there is nowhere to add, so it
-                keeps its place unseen: the first Workspace brings it without moving the others. */}
+                keeps its place unseen: the first Workspace brings it without moving the others. A
+                Button stands flat under a finger (design language 1.5, ticket 873). */}
             <Button
               variant="ghost"
               size="icon"
               aria-label="Add Idea"
-              className={cn(
-                "decor-press pointer-coarse:size-11",
-                likely ? null : "invisible",
-              )}
+              className={cn("pointer-coarse:size-11", likely ? null : "invisible")}
               disabled={!likely}
               aria-hidden={!likely || undefined}
-              {...pressHandlers}
               aria-keyshortcuts={captureKey}
               onClick={capturing.show}
             >

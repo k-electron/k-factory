@@ -307,3 +307,34 @@ test(
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   },
 );
+
+test(
+  "under a finger Home's TopBar Add Idea stands flat, as a Button does (ticket 873)",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    await workspaces(1);
+    await page.goto(h.base);
+    const add = page.getByRole("banner").getByRole("button", { name: "Add Idea" });
+    await add.waitFor();
+    await page.waitForTimeout(800);
+    const box = await add.boundingBox();
+    if (!box) throw new Error("no Add Idea");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchEnd") =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: at.x, y: at.y }],
+      });
+    await touch("touchStart");
+    // Past the `hover` timing a press would have drawn by now.
+    await page.waitForTimeout(300);
+    const held = await add.evaluate((el) => ({
+      translate: getComputedStyle(el).translate,
+      pressed: el.hasAttribute("data-decor-pressed"),
+    }));
+    await touch("touchEnd");
+    expect(held).toEqual({ translate: "none", pressed: false });
+    await expect(page.getByRole("dialog", { name: /Idea/ })).toBeVisible();
+  },
+);
