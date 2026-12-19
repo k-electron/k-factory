@@ -91,5 +91,8 @@ the values. Finish the roadmap first, then clean up in one pass, through the usu
   whose Answer is outline now.
 - **Net lines:** about +35 / −30 in `web/src`: `small` (about 8), `RowFix` against `RowProblem`
   (about the same), the ended row's dialog body (about +8), the primary pick (2).
+- _(as built)_ As planned. Net lines in `web/src`: +60, the dialog body and its imports against
+  the Popover's few lines (retro: `docs/retros/853-row-fix-dialog.md`). New Workspace's desktop
+  picture was retaken too, as Home's Answer shows behind its Dialog.
 
 Flagged: nothing monumental. One reversal: 840's Popover for a row's fix (1).

@@ -47,6 +47,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
   control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
   picker's chevron included. Tests fail on another hover colour.
+- **A row's fix opens a small dialog (ticket 853).** A row's problem with one fix opens from the
+  row's own Button, filled, in a small centred Dialog, a Drawer on a phone (`RowFix`, with
+  `AppSheetContent small`), not a Popover, which goes back to a glanceable value's detail. A row's
+  Button is filled when its row has a problem to fix and outline when it only goes elsewhere; the
+  first row to fix is the view's one default, a later one secondary.
 
 ## Consequences
 
