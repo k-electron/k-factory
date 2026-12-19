@@ -74,7 +74,7 @@ function Part({ part }: { part: PartSections }) {
             <Item
               asChild
               size="sm"
-              className="h-11 w-full flex-nowrap gap-2 px-2 py-0 hover:bg-accent/50 pointer-fine:h-9"
+              className="h-11 w-full flex-nowrap gap-2 px-2 py-0 pointer-fine:h-9"
             >
               <SectionLink to={section.number}>
                 <span className="w-8 flex-none text-muted-foreground">

@@ -1,14 +1,15 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, pause, startHarness } from "../test/harness.ts";
-import { openGrillSession } from "./session.ts";
-import { untilSheetRests } from "./sheet.ts";
+import { openGrillSession, pickInMoveTo, untilGrillPromptShows } from "./session.ts";
+import { openIdeaSheet, seedIdea, untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 480 (#183, design language 2.2 and 3.4; Storyboard 2's Loading row): what is slow shows
  * it after a second and not before. The Chat view's first page is a Skeleton of turns, as its
  * layout is known; a busy Host action's button is off at once and shows a Spinner beside its
- * words, which stay so nothing moves.
+ * words, which stay so nothing moves. Ticket 840: a button with a leading icon spins in that
+ * icon's place, and a picker that acts spins in its chevron's.
  */
 
 let h: Harness;
@@ -115,4 +116,73 @@ test("a busy button shows a Spinner after a second and not before, its words kep
 
   release();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("a busy button with a leading icon spins in that icon's place, its width kept", async ({
+  page,
+}) => {
+  const { workspaceId, ideaId } = await seedIdea(h, { at: "Grill" });
+  let session = "";
+  await expect
+    .poll(async () => {
+      session = (await h.state()).sessions.find((s) => s.ideaId === ideaId)?.id ?? "";
+      return session;
+    })
+    .not.toBe("");
+  await untilGrillPromptShows(h, session);
+  await h.send(session, "/exit");
+  await expect
+    .poll(async () => (await h.state()).sessions.find((s) => s.id === session)?.state)
+    .toBe("exited");
+  const sheet = await openIdeaSheet(page, h, workspaceId, "Dark mode");
+  const carryOn = sheet.getByRole("button", { name: "Carry on" });
+  const icon = carryOn.locator("svg.lucide-rotate-ccw");
+  const before = await carryOn.boundingBox();
+  const iconBefore = await icon.boundingBox();
+  const release = await hold(
+    page,
+    (url, method) => method === "POST" && url.pathname.endsWith("/carry-on"),
+  );
+
+  await carryOn.click();
+  await expect(carryOn).toBeDisabled();
+  await expect(carryOn).toHaveAttribute("aria-busy", "true");
+  const spinner = carryOn.locator('[data-slot="spinner"]');
+  await pause(300);
+  await expect(spinner).toHaveCount(0);
+  await expect(spinner).toBeVisible({ timeout: 3000 });
+  await expect(icon).toHaveCSS("opacity", "0");
+  // It turns, so its box grows as it does: its centre is the icon's.
+  const centre = (box: { x: number; y: number; width: number; height: number } | null) =>
+    box && {
+      x: Math.round(box.x + box.width / 2),
+      y: Math.round(box.y + box.height / 2),
+    };
+  expect(centre(await spinner.boundingBox())).toEqual(centre(iconBefore));
+  expect(await carryOn.boundingBox()).toEqual(before);
+
+  release();
+  await expect(page).toHaveURL(/\/s\//);
+});
+
+test("a picker whose pick acts spins in its chevron's place while the pick is on its way", async ({
+  page,
+}) => {
+  const { workspaceId } = await seedIdea(h);
+  await openIdeaSheet(page, h, workspaceId, "Dark mode");
+  const release = await hold(
+    page,
+    (url, method) => method === "POST" && url.pathname.endsWith("/moves"),
+  );
+  await pickInMoveTo(page, "Grill");
+  const trigger = page.getByRole("combobox", { name: "Move to: moves the Idea" });
+  await expect(trigger).toBeDisabled();
+  await expect(trigger).toHaveAttribute("aria-busy", "true");
+  const spinner = trigger.locator('[data-slot="spinner"]');
+  await pause(300);
+  await expect(spinner).toHaveCount(0);
+  await expect(spinner).toBeVisible({ timeout: 3000 });
+
+  release();
+  await expect(page).toHaveURL(/\/s\//);
 });

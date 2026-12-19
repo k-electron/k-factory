@@ -1,5 +1,5 @@
 import { ServerOff } from "lucide-react";
-import { type ComponentProps, type ReactNode, useContext, useId } from "react";
+import { Children, type ComponentProps, type ReactNode, useContext, useId } from "react";
 import { AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ComboboxTrigger } from "@/components/ui/combobox";
@@ -106,20 +106,26 @@ export function WaitingWords({
   lineId: string;
   /** The line starts where the words do, as a picker's value does, rather than centred. */
   start?: boolean;
-  /** Its action has taken a second: a Spinner stands just before the words (3.4). */
+  /** Its action has taken a second: a Spinner over a leading icon, or before the words (3.4). */
   spinning?: boolean;
   children: ReactNode;
 }) {
+  const leading = typeof Children.toArray(children)[0] === "object"; // an icon, not words
   return (
     <>
       <span
         className={cn(
-          "relative inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration)",
+          "relative inline-flex min-w-0 items-center gap-2 transition-transform motion-reduce:duration-(--motion-hover-duration) [&>svg:first-child]:transition-opacity",
           waits ? cn("-translate-y-2", arriving) : leaving,
+          spinning && leading && "[&>svg:first-child]:opacity-0",
         )}
       >
-        {spinning ? <BusyMark className="absolute right-full mr-2" /> : null}
         {children}
+        {spinning ? (
+          <BusyMark
+            className={leading ? "absolute left-0" : "absolute right-full mr-2"}
+          />
+        ) : null}
       </span>
       <WaitLine
         waits={waits}
@@ -138,7 +144,7 @@ export function WaitingWords({
  * the Host notice's, in the same place. The words are its description, and where it sits beside
  * a field, that field's placeholder.
  */
-function WaitingIcon({
+export function WaitingIcon({
   waits,
   lineId,
   spinning = false,
@@ -178,7 +184,7 @@ function WaitingIcon({
  * A Button whose action needs the Host (ticket 215, design language 3.3): while the Host can't be
  * reached it is off and says so in its own box, and it comes back once the Host answers. While
  * its action is on its way (`busy`) it is off at once and says so to a screen reader, and after a
- * second a Spinner shows beside its words, which stay (3.4, ticket 480).
+ * second a Spinner shows in its leading icon's place or beside its words, which stay (3.4).
  */
 export function HostButton({
   disabled,
@@ -209,13 +215,8 @@ export function HostButton({
     >
       {children}
     </WaitingIcon>
-  ) : lineBeside ? (
-    <span className="relative inline-flex items-center gap-2">
-      {spinning ? <BusyMark className="absolute right-full mr-2" /> : null}
-      {children}
-    </span>
   ) : (
-    <WaitingWords waits={waits} lineId={own.lineId} spinning={spinning}>
+    <WaitingWords waits={waits && !lineBeside} lineId={own.lineId} spinning={spinning}>
       {children}
     </WaitingWords>
   );
@@ -352,25 +353,33 @@ export function HostDialogAction({
 
 /**
  * A Combobox's trigger whose pick needs the Host (ticket 254): off while it can't be reached,
- * saying "Waits for the Host" under its value in its own box.
+ * saying "Waits for the Host" under its value in its own box; `busy`, its chevron spins (3.4).
  */
 export function HostComboboxTrigger({
   disabled,
+  busy = false,
   className,
   children,
   ...props
-}: ComponentProps<typeof ComboboxTrigger>) {
+}: ComponentProps<typeof ComboboxTrigger> & { busy?: boolean }) {
   const { waits, lineId, describedBy } = useHostWait();
+  const spinning = useSpinnerDue(busy);
   return (
     <ComboboxTrigger
       {...props}
-      disabled={disabled || waits}
+      disabled={disabled || busy || waits}
+      aria-busy={busy || undefined}
       aria-describedby={cn(props["aria-describedby"], describedBy) || undefined}
-      className={cn("relative", className)}
+      className={cn(
+        "relative [&>svg:last-child]:transition-opacity",
+        spinning && "[&>svg:last-child]:opacity-0!",
+        className,
+      )}
     >
       <WaitingWords waits={waits} lineId={lineId} start>
         {children}
       </WaitingWords>
+      {spinning ? <BusyMark className="absolute right-3" /> : null}
     </ComboboxTrigger>
   );
 }

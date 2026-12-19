@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { type CSSProperties, Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,11 +18,13 @@ import {
   needsYouCounts,
   useAnswer,
 } from "../attention";
-import { pressHandlers } from "../decoration";
+import { endingWords, GAVE_UP_WORDS, useCarryOn } from "../ending";
 import { notAppliedCountWords } from "../githubStatus";
 import { STATUS, STATUS_ICONS, statusOf } from "../status";
+import { Callout } from "./Callout";
 import { FlowDot } from "./FlowDot";
-import { ListRow } from "./ListRow";
+import { HostButton } from "./HostWait";
+import { ListRow, RowProblem } from "./ListRow";
 import { StatusMark } from "./StatusBadge";
 
 /**
@@ -158,10 +160,7 @@ function NeedsYouItem({
     .filter(Boolean)
     .join(" · ");
   return (
-    <ListRow
-      className="decor-press relative cursor-pointer gap-3 hover:bg-accent/40"
-      {...pressHandlers}
-    >
+    <ListRow className="pressable relative cursor-pointer gap-3">
       <ItemContent className="min-w-0">
         <ItemTitle>
           {idea ? <FlowDot color={flow?.color ?? null} /> : null}
@@ -190,19 +189,36 @@ function NeedsYouItem({
 /**
  * What a row's Session needs, beside its title: Waiting's or the Bell's icon in the Attention
  * colour, with its words for a screen reader (1.7), or, for one that ended by itself, `Exited` or
- * `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
+ * `Stopped` in words as a RowProblem, since 1.7 names no icon for an end (ticket 472).
  */
 function RowMark({ row }: { row: NeedsYouRow }) {
-  if (row.kind === "ended")
-    return (
-      <span className="shrink-0 text-muted-foreground">
-        {STATUS[statusOf(row.session)].label}
-      </span>
-    );
+  if (row.kind === "ended") return <Ended session={row.session} />;
   return (
     <>
       <StatusMark state={row.kind} className="size-3.5 shrink-0 text-status-attention" />
       <span className="sr-only">{STATUS[row.kind].label}</span>
     </>
+  );
+}
+
+/** Why the Session ended and Carry on, outline as the row's action stays the default (3.4). */
+function Ended({ session }: Pick<NeedsYouRow, "session">) {
+  const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
+  const state = STATUS[statusOf(session)].label;
+  const why = session.gaveUpCarryingOn
+    ? GAVE_UP_WORDS
+    : (session.ending && endingWords(session.ending)) || `${state} by itself.`;
+  return (
+    <RowProblem state={state} why={why}>
+      <Callout error={carrying.error}>
+        <HostButton
+          variant="outline"
+          busy={carrying.busy}
+          onClick={() => void carrying.carryOn()}
+        >
+          <RotateCcw /> Carry on
+        </HostButton>
+      </Callout>
+    </RowProblem>
   );
 }

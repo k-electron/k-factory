@@ -279,7 +279,7 @@ function StagePlace({
         disabled={index < 0 || placing.busy}
       >
         <Callout error={placing.error}>
-          <HostComboboxTrigger id={id} className="w-full">
+          <HostComboboxTrigger id={id} className="w-full" busy={placing.busy}>
             <ComboboxValue>{(place: Place | null) => place?.label ?? ""}</ComboboxValue>
           </HostComboboxTrigger>
         </Callout>

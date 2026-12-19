@@ -42,6 +42,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **Meter ticks (ticket 838).** A meter inline in a row at text size draws as seven 3 px ticks
   in the bar's 40 px, lit in its level's colour, the unlit ones 3 px dots in the track's, with the
   same value and words; a meter with room of its own keeps the bar. No meter animates its fill.
+- **Rows fix problems in place (ticket 840).** A row's problem the app can fix in one request
+  opens from the row's state in a Popover with its one fix (`RowProblem`); 2.1's Popover allows
+  it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
+  control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
+  picker's chevron included. Tests fail on another hover colour.
 
 ## Consequences
 

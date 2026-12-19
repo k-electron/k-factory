@@ -120,11 +120,15 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 ### 1.4 Size
 
-| Name    | Coarse pointer | Fine pointer | For                                                                         |
-| ------- | -------------- | ------------ | --------------------------------------------------------------------------- |
-| Target  | 44 px          | 36 px        | Every control the Owner taps: buttons, chips, rows, inputs, tabs            |
-| Dense   | 32 px          | 28 px        | Secondary controls inside a row that is itself a target; never the only way |
-| Minimum | 24 px          | 24 px        | The floor, with spacing to the next target (WCAG 2.5.8)                     |
+| Name   | Coarse pointer | Fine pointer | For                                                                         |
+| ------ | -------------- | ------------ | --------------------------------------------------------------------------- |
+| Target | 44 px          | 36 px        | Every control the Owner taps: buttons, chips, rows, inputs, tabs            |
+| Dense  | 32 px          | 28 px        | Secondary controls inside a row that is itself a target; never the only way |
+
+A Dense control inside a row is lifted over the row's own target (`relative z-10`) and marked
+`data-dense`, as a row's problem trigger is (2.4, ticket 840); the place it opens still has the
+same action at full size.
+| Minimum | 24 px | 24 px | The floor, with spacing to the next target (WCAG 2.5.8) |
 
 ### 1.5 Shape and elevation
 
@@ -207,6 +211,15 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses in to
   98% at `hover` (`decor-press`), which is also its under-0.1 s answer (21). Both move by
   transform, so neither shifts the layout.
+- **One hover** (ticket 840): `accent`, Primer's own control hover, at the `hover` timing. A row
+  or card whose whole area is one control takes it from one utility, `pressable`: `accent` under
+  a mouse, and the same colour under a finger as it presses, since a phone has no hover and the
+  press is its answer within 0.1 s (21). Item's link and button rows, Needs you's rows, the
+  Meter's trigger and ButtonCard use it; no component sets a hover colour of its own or a
+  fraction of `accent` (`test/hover.test.ts`), only shadcn's own controls keep theirs. A row takes
+  the colour, never the scale: a full-width row shrinking reads as a jump. Cards and chips keep
+  `decor-press` as well, and their lift stays their extra mouse answer. Selected keeps its border
+  (1.1), so it still differs from a hover.
 
 ### 1.6 Motion
 
@@ -464,16 +477,16 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.1 Places: where content opens
 
-| Component                       | Use when                                                                                                    | Not when                                                | Phone                                                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                           | A detail of something on the current page               | Full screen, TopBar with Up                                                                                                   |
-| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor       | A short question, or something new being created        | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
-| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                       | Detail of an existing thing; anything long              | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11)                                  |
-| AlertDialog                     | A choice that can't be undone, or must be made before going on                                              | Anything undoable (9)                                   | Names the item and the consequence                                                                                            |
-| Popover                         | The detail behind a glanceable value (a meter, a count)                                                     | Actions beyond one link; anything the Owner must act on | Opens by tap, never by hover                                                                                                  |
-| Tooltip                         | The name of an icon button on a fine pointer                                                                | Anything the Owner needs to know                        | Absent: it never carries meaning                                                                                              |
-| DropdownMenu                    | Three or more secondary actions on one thing; the sections a row of Tabs has no room for (More, 2)          | One or two actions; the primary action                  | A list of 44 px rows                                                                                                          |
-| HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; a Combobox filters its own list (2.3) |                                                         |                                                                                                                               |
+| Component                       | Use when                                                                                                    | Not when                                         | Phone                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                           | A detail of something on the current page        | Full screen, TopBar with Up                                                                                                   |
+| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor       | A short question, or something new being created | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
+| Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                       | Detail of an existing thing; anything long       | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11)                                  |
+| AlertDialog                     | A choice that can't be undone, or must be made before going on                                              | Anything undoable (9)                            | Names the item and the consequence                                                                                            |
+| Popover                         | The detail behind a glanceable value (a meter, a count), or a row's problem with its one fix (2.4)          | Actions beyond one link or one fix; a form       | Opens by tap, never by hover                                                                                                  |
+| Tooltip                         | The name of an icon button on a fine pointer                                                                | Anything the Owner needs to know                 | Absent: it never carries meaning                                                                                              |
+| DropdownMenu                    | Three or more secondary actions on one thing; the sections a row of Tabs has no room for (More, 2)          | One or two actions; the primary action           | A list of 44 px rows                                                                                                          |
+| HoverCard, ContextMenu, Command | Not used: no hover or right-click on a phone, a long-press is a drag; a Combobox filters its own list (2.3) |                                                  |                                                                                                                               |
 
 ### 2.2 Status and feedback
 
@@ -555,6 +568,19 @@ is `ItemMedia`; a control inside a plain row is `ItemActions`; a state is `Statu
 the title's words (2.2). No list builds a row of its own (`test/one-of-each.test.ts`). Home's
 Workspaces stay Cards, and Settings' Stage and Route rows, a list reordered by a handle, keep
 their own.
+
+**A row's trailing slot** holds one action, a Button: outline, or default where it is the
+view's primary, or ghost for a dense icon action. Two or more secondary actions go under More, a
+DropdownMenu behind `Ellipsis`, since a phone's row has room for one; never two Buttons at a
+row's end, and never the primary in the menu.
+
+**A row's problem with one fix** (ticket 840): where a row shows a problem the app can fix in one
+request, its state is the trigger, `RowProblem`, a Dense ghost Button lifted over the row's
+target. It opens a Popover by tap that says why in one line and holds the fix, one Button, never
+a form or a second action; the row's own action stays at its end. Home's Needs you row for a
+Session that Exited or Stopped by itself is the one today: Carry on, which opens the new Session
+with its Prompt typed (3.6). A problem whose fix is elsewhere or larger stays a card, notice or
+pane.
 
 An Item row gives way on a phone; it never makes its sheet wider. Its badges and title wrap, the
 title truncating on its own line; in a row with buttons, its time is a caption under the title, so
@@ -705,8 +731,12 @@ Every list, page and panel specifies:
   labels its buttons with what they do (`Delete Idea`, `Keep it`). It stays open until the
   request lands and shows a failure inside it.
 - A busy control is off at once and tells a screen reader it is on its way (`aria-busy`). After
-  1 s a Spinner shows just before its words, which stay, so nothing moves; an icon button's icon
-  turns into the Spinner. Of a group that shares one request, such as an Idea's Routes, only the
+  1 s a Spinner shows, and nothing moves: a text button's leading icon gives its place to the
+  Spinner (Carry on's `RotateCcw`), a text button with none shows it just before its words, which
+  stay, an icon button's icon turns into it, and a picker whose pick acts turns its chevron into
+  it (Move to, a Stage's place). A menu item's request shows on the menu's trigger, since the menu
+  closes on select: Close Session turns the Session's More into the Spinner (ticket 840). Busy is
+  never tied to hover, so it shows the same under a finger. Of a group that shares one request, such as an Idea's Routes, only the
   one pressed spins; the others are off. What the Owner typed stays. A wait whose layout is known
   shows a Skeleton of it after 1 s instead (2.2).
 - A control whose action needs the Host is off while the Host can't be reached, and says it

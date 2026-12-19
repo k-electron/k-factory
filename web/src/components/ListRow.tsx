@@ -1,5 +1,7 @@
 import type * as React from "react";
+import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,5 +26,33 @@ export function ListRow({
       <Item size="row" {...props} className={cn(action && "mr-0", props.className)} />
       {action}
     </div>
+  );
+}
+
+/**
+ * A row's problem with its one fix (design language 2.1, 2.4): its state, a Dense ghost Button
+ * over the row's target, opens a Popover with why in one line and the fix, its children.
+ */
+export function RowProblem({
+  state,
+  why,
+  ...props
+}: React.ComponentProps<typeof PopoverContent> & { state: string; why: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          data-dense
+          className="relative z-10 -my-1.5 h-7 shrink-0 px-2 font-normal text-muted-foreground pointer-coarse:h-8"
+        >
+          {state}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent {...props} className={cn("grid w-64 gap-3", props.className)}>
+        <p className="text-sm">{why}</p>
+        {props.children}
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -1020,6 +1020,11 @@ html[data-page-fade]::view-transition-new(root) {
   @apply rounded-lg bg-shade-band p-3;
 }
 
+/* The one hover (design language 1.5): a whole-area control's, on a press too, as a phone has none. */
+@utility pressable {
+  @apply transition-colors hover:bg-accent active:bg-accent;
+}
+
 /*
  * The Code style's block (design language 1.2, ticket 476): Claude's Markdown code and a tool's
  * shown text read one way, in the code font at 13 px on muted with the 6 px inner radius,
