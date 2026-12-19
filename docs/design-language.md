@@ -123,6 +123,15 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 - **Scale:** 4 px steps. Inside a control 4 px; between related items 8 px; the page's edge on a
   phone 12 px, in a sheet 16 px; between sections 20 px (25).
+- **Space by role, stepping up with the screen** (ticket 857): two spacing tokens grow at the
+  layout's own widths, 768 px and 1024 px. A card's padding, `p-card`, is 16, 18 and 20 px; the
+  gap in a grid of cards, `gap-grid`, is 8 (between related items), 12 and 16 px. `Card` carries
+  the padding itself and no card sets its own; a card that is a list of rows (`size="rows"`,
+  Needs you) keeps it at its sides and 4 px above and below, since its rows bring their own room
+  (`test/spacing.test.ts`). Home's tiles and Workspace cards stand `gap-grid` apart, so their
+  columns line up, and Home's groups (Needs you, the tiles, the cards) a card's padding apart, so
+  the space between groups is always more than the space inside one. A Settings section's heading
+  stands `gap-grid` over its content.
 - **Density:** Primer's: compact rows, no decorative padding. A row is at least the target size.
 - **Layout:** one column on a phone; from 768 px, Home's cards go to two columns and the
   Pipeline's lines run side by side; from 1024 px, the Pipeline panel sits beside a Session.
@@ -574,16 +583,16 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                                                                | Not when                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home; a number the Owner checks first, as a tile (3.8) | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes                                            | A top-level thing in a grid (Card)                        |
-| Separator              | Between sections where space alone isn't enough                                                                         | Decoration                                                |
-| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11)                                        | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                                                            | A page's scroll, which `PageMain` does, at any width      |
-| Table                  | Not used: it doesn't fit a phone                                                                                        |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field                                         | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line                                            | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                                                                                          | Not when                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home; a number the Owner checks first, as a tile (3.8); padded by `p-card` (1.3) | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes                                                                      | A top-level thing in a grid (Card)                        |
+| Separator              | Between sections where space alone isn't enough                                                                                                   | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11)                                                                  | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                                                                                      | A page's scroll, which `PageMain` does, at any width      |
+| Table                  | Not used: it doesn't fit a phone                                                                                                                  |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field                                                                   | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line                                                                      | Other text entry: only here does the place stand as label |
 
 **One row recipe** (ticket 837): a row of a list is a `ListRow`, Item at its `row` size, in an
 `ItemGroup`. The size holds the row's geometry: 36 px tall, 44 px on a coarse pointer, its words

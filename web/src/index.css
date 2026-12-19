@@ -1005,6 +1005,27 @@ html[data-page-fade]::view-transition-new(root) {
   --shadow-dragged: var(--elevation-dragged);
 }
 
+/*
+ * Space by role (design language 1.3, ticket 857): a card's padding (`p-card`) and the gap in a
+ * grid of cards (`gap-grid`) step up at the tablet and desktop widths, the layout's own.
+ */
+@theme {
+  --spacing-card: calc(var(--spacing) * 4);
+  --spacing-grid: calc(var(--spacing) * 2);
+}
+@media (width >= 48rem) {
+  :root {
+    --spacing-card: calc(var(--spacing) * 4.5);
+    --spacing-grid: calc(var(--spacing) * 3);
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --spacing-card: calc(var(--spacing) * 5);
+    --spacing-grid: calc(var(--spacing) * 4);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -85,6 +85,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   capitals drawn by the style, its count muted on the right. The Heading tier is for a page's
   sections; a form keeps its legends. `sheet-group` already sits one step inside its sheet's
   corner. A test fails on capitals or the Label anywhere else.
+- **Spacing by role (ticket 857).** A card's padding and a grid's gap are two tokens,
+  `p-card` (16, 18, 20 px) and `gap-grid` (8, 12, 16 px), that step up at 768 px and 1024 px.
+  `Card` carries the padding and no card sets its own, a list of rows only trimming its top and
+  bottom; Home's grids and a Settings section's heading take the gap. A test fails on a card's
+  own padding.
 
 ## Consequences
 

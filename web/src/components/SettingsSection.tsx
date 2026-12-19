@@ -39,7 +39,7 @@ export function SettingsSection({
       data-slot="settings-section"
       data-glide={glide}
       className={cn(
-        "mx-auto mt-5 grid w-full max-w-2xl gap-3 first:mt-0",
+        "mx-auto mt-5 grid w-full max-w-2xl gap-grid first:mt-0",
         rising && "decor-rise",
       )}
       style={stagger(step)}
