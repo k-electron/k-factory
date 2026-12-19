@@ -3,8 +3,6 @@
 # Keep it in step with ROADMAP.md (same items, same order).
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
-# --- Now: issues that other people open (#879) ---
-
 # --- Next: the first install on the Mac mini, and the PRD ---
 #2  001  chore  next  Check the first install on the Mac mini
 #1  002  prd  next  PRD: k-factory, the software factory interface
