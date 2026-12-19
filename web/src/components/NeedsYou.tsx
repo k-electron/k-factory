@@ -112,6 +112,8 @@ export function NeedsYouList({
   style?: CSSProperties;
 }) {
   const heading = useId();
+  // The first row's Button is Home's one default Button (3.4, ticket 874).
+  const first = rows[0];
   if (rows.length === 0 && !nothingElseNeedsYou) return null;
   if (rows.length === 0)
     return (
@@ -135,7 +137,7 @@ export function NeedsYouList({
               key={row.session.id}
               row={row}
               state={state}
-              primary={row === rows.find((each) => each.kind === "ended")}
+              primary={row === first}
             />
           ))}
         </ItemGroup>
@@ -185,7 +187,7 @@ function NeedsYouItem({
           <Ended row={row} primary={primary} />
         ) : (
           <Button
-            variant="outline"
+            variant={primary ? "default" : "outline"}
             className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
             onClick={() => answer(session, idea?.id)}
           >

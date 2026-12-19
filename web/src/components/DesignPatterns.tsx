@@ -145,7 +145,7 @@ export function DesignPatterns() {
           note="A quiet block for a number checked first: its status word under it, and only the figure in its line in ink."
         >
           <Card className={TILE}>
-            <TileLabel dot="bg-status-live">Working</TileLabel>
+            <TileLabel dot="bg-status-live">Sessions</TileLabel>
             <Figure value="2" rest="of 3" className="text-display" />
             <TileStatus>Working</TileStatus>
             <CardDescription className="text-xs">

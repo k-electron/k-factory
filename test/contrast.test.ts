@@ -107,7 +107,8 @@ const SURFACES = [
 ];
 /**
  * Where words sit: pages, cards, Sheets and Dialogs, since ticket 351 a band's ground (a sheet's
- * header, a Session's foot), and since ticket 624 the raised face of what floats (a sheet, a
+ * header, a Session's foot, and since ticket 851 Home's tiles, whose status word takes the
+ * attention or danger colour at 12 px), and since ticket 624 the raised face of what floats (a sheet, a
  * Dialog, a menu), where a failed action's words are drawn in danger red.
  */
 const TEXT_SURFACES = [

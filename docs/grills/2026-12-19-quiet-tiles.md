@@ -106,3 +106,10 @@ the Owner decide what to do now.
 Nothing monumental. One reversal: 839's grill put the tiles at the card's corner; this puts them
 one step below. One rule widened: 1.8's "a count in a sentence takes its sentence's colour"
 keeps for every sentence but a change or meaning line, where the figure is in ink.
+
+## As built
+
+Code review renamed the Working tile's label to **Sessions**: with the label "Working" the tile
+read "Working / 2 of 3 / Working" while any was at work. The label now names what is counted and
+the status word ("Working", "Your turn", "None running") its state, so the tile reads "Sessions
+/ 2 of 3 / Working" at a glance.

@@ -24,9 +24,8 @@ walkStoryboard({
       name: "Home",
       // The Needs-you row of the Waiting Session, over the cards (ticket 471).
       shows: { role: "heading", name: "Needs you", level: 2 },
-      // Answer only goes elsewhere, so it is outline; Home has no default with nothing to fix (#853).
-      primary: null,
-      next: { role: "button", name: "Answer" },
+      // The first Needs-you row's Answer, Home's one default Button (ticket 874).
+      primary: { role: "button", name: "Answer" },
     },
   ],
 });

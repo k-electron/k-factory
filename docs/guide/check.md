@@ -6,8 +6,8 @@ and it takes no taps: each page answers it as it opens.
 ## See every Workspace at a glance
 
 <p>
-  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile at 0 of 6, saying Your turn, with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
-  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile at 0 of 6, saying Your turn, with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
 </p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
@@ -15,7 +15,8 @@ that needs you has a row: its Idea, with a question mark while it waits or a bel
 over its Stage and Workspace, such as "Grill stage · alpha". Waiting Sessions come first, then
 an Idea's Session that **Exited** or **Stopped** by itself, then the bells. Tap **Answer** on a
 Waiting row to go straight to its question (on a phone, in the Chat view, where **Answer in
-TUI** opens it in the TUI view), or **Open Session** on a bell to open its page. A Session that ended by itself is something to fix, so its button is filled: **Carry on…** says why it ended and offers **Carry on**, which starts it again with its conversation, or **Open Session** to look first. When nothing
+TUI** opens it in the TUI view), or **Open Session** on a bell to open its page. A Session that ended by itself is something to fix, so its button is filled: **Carry on…** says why it ended and offers **Carry on**, which starts it again with its conversation, or **Open Session** to look first. The top row's button is filled too, as the one thing Home
+is for. When nothing
 needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
 Workspace's card says.
 
@@ -25,9 +26,9 @@ or count in it picked out. **Plan usage** shows your plan's fuller window and it
 left** under 75%, then **Nearing the limit**, **Limit soon** from 90%, or **Limited**. Its line
 says, at the pace so far, when a window would reach its limit before it resets, such as **5h
 limit by 16:40 at this pace**, or that it **Lasts until it resets at 14:20**. Tap it for both
-windows. **Working** counts the Sessions at work out of those running, such as **2 of 3**, with
+windows. **Sessions** counts the Sessions at work out of those running, such as **2 of 3**, with
 **Working**, **Your turn** or **None running**, and says **All at work**, **Your turn on 1** or
-**Nothing at work**. When it's your turn on any, tap the Working tile: Home scrolls to that
+**Nothing at work**. When it's your turn on any, tap the Sessions tile: Home scrolls to that
 Session's row in Needs you, or to its Workspace's card if it has no row there, and the row lights
 up for a moment. The Plan usage tile shows once a Session has reported it.
 

@@ -237,7 +237,8 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses 1 px
   down at `hover` (`decor-press`), never shrinking, which is also its under-0.1 s answer (21)
   (ticket 849). Both move by transform, so neither shifts the layout. A menu's trigger doesn't
-  press: the menu it opens is its answer.
+  press: the menu it opens is its answer. A Button doesn't either: a control stands flat (above),
+  and its own colour is its answer, Home's TopBar Add Idea included (ticket 873).
 - **Nudge** (ticket 856): a link to somewhere else (GitHub) nudges its trailing arrow 2 px the way
   it points, up and to the right, under a mouse at `hover` (`link-nudge`). Nothing moves under a
   finger or with reduced motion. The On GitHub rows take it.
@@ -613,8 +614,9 @@ their own.
 
 **A row's trailing slot** holds one action, a Button, and its fill says whether the row needs
 fixing (ticket 853): filled when its row has a problem to fix, outline when it only goes
-elsewhere, ghost for a dense icon action. The first row to fix is the view's one default (3.4),
-a later one secondary. Two or more secondary actions go under More, a DropdownMenu behind
+elsewhere, ghost for a dense icon action. A later row to fix is secondary. Where the list is
+what the view is for, its first row's Button is the view's one default (3.4) whatever its fill,
+as on Home's Needs you (ticket 874); else the first row to fix is. Two or more secondary actions go under More, a DropdownMenu behind
 `Ellipsis`, since a phone's row has room for one; never two Buttons at a row's end, and never the
 primary in the menu.
 
@@ -690,14 +692,16 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
   sits one level down, never off the phone (4).
 - **A next step lands on its row** (ticket 852). A line that says what to do next, and where
-  (Home's Working tile: "Your turn on 1"), is a tap that lands on that row in the same page: no
-  address and no history entry, since nothing opens. `landOn` moves the row's own scroller, only
-  as far as shows the row whole, its top 12 px under the TopBar (its `scroll-margin-top`); it
-  glides, at once under reduced motion (1.6, rule 8). It never uses `scrollIntoView`, which on an
+  (Home's Sessions tile: "Your turn on 1"), is a tap that lands on that row in the same page: no
+  address and no history entry, since nothing opens. Unless the row already shows whole below
+  its `scroll-margin-top`, `landOn` moves the row's own scroller to put the row's top there: 12
+  px under the TopBar, and under the TopBar's notice while one shows (PageMain's room,
+  `--notice-room`); it glides, at once under reduced motion (1.6, rule 8). It never uses `scrollIntoView`, which on an
   iPhone can move the page's own viewport and the TopBar with it. The row then shows one
   highlight, the `land` class: a layer behind its content in the Attention tint
-  (`status-attention-muted`) fades in at `reveal`, holds, and fades out, by opacity alone, so
-  under reduced motion it is the same fade, in place. The row's first control takes the focus.
+  (`status-attention-muted`) runs for three `reveal`s on its curve: it fades in over the first
+  fifth, holds to three fifths, and fades out, by opacity alone, so under reduced motion it is
+  the same fade, in place. The row's first control takes the focus.
 
 ### 3.2 Status and notices (17, 18, 24)
 
@@ -892,12 +896,12 @@ Every list, page and panel specifies:
   is the Idea's chip face (Flow dot, title, the attention icon with its words for a screen
   reader, or `Exited` or `Stopped` in words) over "Grill stage · alpha", and its action's word at
   its end, the whole row its target and pressing in as a whole: Answer for a Waiting Session (the
-  TUI view, ADR 0035), else Open Session. The top row's word is Home's one default Button
-  (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
+  TUI view, ADR 0035), `Carry on…` for one that ended by itself, else Open Session. The top
+  row's Button is Home's one default Button (3.4, ticket 874), the rest outline or secondary, and a create control on Home steps back to outline while a row shows.
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
 - Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket
-  839): **Plan usage** and **Working**. Each is a quiet block (ticket 851): a `Card` on the
+  839): **Plan usage** and **Sessions**. Each is a quiet block (ticket 851): a `Card` on the
   muted fill, `shade-band`, with no border and no shadow, at `rounded-lg`, one step inside the
   cards beside it (1.5), all from one class string, `TILE`. It holds a dot and its label as a
   caption, the dot in the colour the number speaks (the plan's Meter level; Live while any
@@ -906,13 +910,14 @@ Every list, page and panel specifies:
   foreground or its level's colour; and one muted line, kept two lines tall, that says what the
   number means now (4), its figure in ink (1.8). The plan's word comes from its Meter's lines:
   "Room left" under 75%, "Nearing the limit", "Limit soon", or "Limited" while it is.
-  Working's is the state it counts: "Working", "Your turn" or "None running". Plan usage shows the fuller window and its Meter; its line reads the
-  pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
+  Sessions' is the state it counts: "Working", "Your turn" or "None running", so the label
+  names what is counted and the word its state. Plan usage shows the fuller window and its
+  Meter; its line reads the pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
   its limit before it resets (the one that reaches it first, shown or not), else "Lasts until it
   resets at 14:20", or only "Resets at 14:20" while Limited or under a tenth of a window in. The
   whole tile opens the plan's detail in a Popover (2.1), as the Workspace TopBar's meter does;
   Home's TopBar has no plan meter. Before a reading, or on a plan with no limits, its slot stays
-  unseen, so its arrival moves nothing (1.6, rule 3). Working counts the running Sessions at work
+  unseen, so its arrival moves nothing (1.6, rule 3). Sessions counts the running Sessions at work
   of those not Finished ("**2** of 3"), its line "All at work", "Your turn on 1" or "Nothing at
   work". While any is the Owner's turn, its line is its target and lands on that row
   (ticket 852, 3.1): the first Needs you row whose Session it is, else the card of the first

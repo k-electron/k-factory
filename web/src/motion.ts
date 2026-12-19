@@ -127,11 +127,12 @@ export function glideThrough(elements: Element[], change: () => void): void {
 }
 
 /**
- * Lands on a row of the page by its id (ticket 852, design language 3.1): its scroller glides,
- * at once under reduced motion, only as far as shows the row whole, its top at its
- * `scroll-margin-top` under the TopBar; then the row's `land` highlight plays once and its first
- * control takes the focus. The scroller is moved itself: on an iPhone `scrollIntoView` can move
- * the page's own viewport too. The row must be positioned, as a row or card already is.
+ * Lands on a row of the page by its id (ticket 852, design language 3.1): unless the row already
+ * shows whole below its `scroll-margin-top` (12 px under the TopBar and any notice), its scroller
+ * glides, at once under reduced motion, to put the row's top at that margin; then the row's
+ * `land` highlight plays once and its first control takes the focus. The scroller is moved
+ * itself: on an iPhone `scrollIntoView` can move the page's own viewport too. The row must be
+ * positioned, as a row or card already is.
  */
 export function landOn(id: string): void {
   const row = document.getElementById(id);

@@ -8,7 +8,7 @@ import { alphaAndBeta, worldOf } from "./storyboard-world.ts";
  * Workspace, one row per Session; with nothing needing the Owner, one calm line says so. Ticket
  * 853: a row's button is filled when its row has a problem to fix, outline when it only goes
  * elsewhere, and a Session that ended by itself opens its fix, Carry on, in a Drawer on a phone
- * and a small centred Dialog when wide.
+ * and a small centred Dialog when wide. Ticket 874: the first row's button is Home's one default.
  */
 let h: Harness;
 
@@ -35,17 +35,16 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   await expect(row.getByText("Waiting for you")).toBeAttached();
   // A Waiting row has nothing to fix in place: its Answer is its one control.
   await expect(row.getByRole("button")).toHaveCount(1);
-  // Answer only goes elsewhere, so it is outline, and with no row to fix Home has no default
-  // Button (§2.4, §3.4, ticket 853).
+  // The first row's Button is Home's one default Button, here its Answer (§3.4, ticket 874).
   const answer = row.getByRole("button", { name: "Answer" });
-  await expect(answer).toHaveAttribute("data-variant", "outline");
+  await expect(answer).toHaveAttribute("data-variant", "default");
   await expect(page.locator('[data-slot="button"][data-variant="default"]')).toHaveCount(
-    0,
+    1,
   );
   await expect(page.getByText("Nothing needs you.")).toHaveCount(0);
-  // Under Needs you, the Working tile, the next glance (ticket 839): none of the six running
+  // Under Needs you, the Sessions tile, the next glance (ticket 839): none of the six running
   // Sessions is at work, the Waiting one included, and the tiles sit above the cards.
-  const working = page.locator("[data-tile]").filter({ hasText: "Working" });
+  const working = page.locator("[data-tile]").filter({ hasText: "Sessions" });
   await expect(working).toContainText("0 of 6");
   await expect(working).toContainText("Your turn on 6");
   // Its status word, the state it counts, and only the line's count in ink (ticket 851).

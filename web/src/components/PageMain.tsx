@@ -40,7 +40,8 @@ export function PageMain({
  * the Owner interrupts leaves the room until they scroll past it.
  *
  * The room is padding, set on the element itself: added at the top, and at the bottom as much as
- * the content needs to be scrolled that far when it is shorter than the screen.
+ * the content needs to be scrolled that far when it is shorter than the screen. Its height is
+ * also `--notice-room` on the element, which a landing row's scroll margin adds (`land`).
  */
 function useNoticeRoom(scroller: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -99,6 +100,8 @@ function useNoticeRoom(scroller: RefObject<HTMLElement | null>): void {
       // browser never clamps it, which would count as the content moving (rule 3). Then the
       // room below is what content shorter than the screen needs to reach the room's end.
       box.style.paddingTop = next > 0 ? `${base.top + next}px` : "";
+      // A landing (`landOn`, the `land` class) clears the notice too.
+      box.style.setProperty("--notice-room", next > 0 ? `${next}px` : "");
       box.style.paddingBottom = `${roomBelow(Math.max(scrolled, target))}px`;
       box.scrollTop = target;
       room = next;
