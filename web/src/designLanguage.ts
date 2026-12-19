@@ -125,23 +125,27 @@ export const COLOUR_ROLES: ColourRole[] = [
 ];
 
 /** Design language 1.6: the motion tokens, each `--motion-<name>-duration` and `-easing`. */
-export const MOTION_TOKENS = ["open", "close", "hover", "reveal"] as const;
+export const MOTION_TOKENS = ["open", "close", "hover", "snap", "reveal"] as const;
 export type MotionToken = (typeof MOTION_TOKENS)[number];
 
 /**
  * The custom properties a motion token is made of. `hover` is a duration alone: Tailwind's
- * transitions take it as their default, on their own easing.
+ * transitions take it as their default, on their own easing. `snap` also has its way out, on
+ * `close`'s curve (ticket 849).
  */
 export function motionProperties(token: MotionToken): string[] {
   const duration = `motion-${token}-duration`;
-  return token === "hover" ? [duration] : [duration, `motion-${token}-easing`];
+  if (token === "hover") return [duration];
+  const both = [duration, `motion-${token}-easing`];
+  return token === "snap" ? [...both, "motion-snap-out-duration"] : both;
 }
 
 /** What each motion token is for. */
 export const MOTION_USES: Record<MotionToken, string> = {
-  open: "Anything appearing: sheets, dialogs, popovers, menus",
+  open: "Sheets, drawers and dialogs appearing",
   close: "Anything leaving",
-  hover: "Hover and press feedback",
+  hover: "A control's own state: hover and press",
+  snap: "Small overlays on their control: menus, selects, comboboxes, popovers",
   reveal: "Decoration rising into place: an entrance, a line drawing in",
 };
 

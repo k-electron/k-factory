@@ -217,11 +217,10 @@ export function DraggedChip({
     const { duration, easing } = motionToken("hover");
     const dx = from.left - to.left;
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-    // A finger held it pressed in until now: it lifts from that pose (ticket 242).
-    const pressed = Number.parseFloat(getComputedStyle(home).scale) || 1;
+    // A finger held it pressed 1 px down until now, which its box already holds (ticket 242).
     chip.animate(
       [
-        { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: `${pressed}` },
+        { translate: `${dx}px ${dy}px`, rotate: "0deg", scale: "1" },
         { translate: "0px 0px", rotate: "2deg", scale: "1.05" },
       ],
       { duration, easing },

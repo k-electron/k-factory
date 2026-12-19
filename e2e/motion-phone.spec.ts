@@ -24,6 +24,12 @@ const PRIMER = {
   hover: "0.1s",
 };
 
+/** Ticket 849: a small anchored overlay snaps in on Primer's enter curve and out on its exit. */
+const SNAP = {
+  open: { duration: "0.15s", easing: PRIMER.open.easing },
+  close: { duration: "0.1s", easing: PRIMER.close.easing },
+};
+
 interface Seen {
   slot: string;
   state: string;
@@ -43,7 +49,13 @@ test.beforeEach(async ({ context }) => {
   // with Radix's open or closed state; the phone's sheet, a Base UI Drawer, transitions as it
   // starts or ends (ticket 404).
   await context.addInitScript(`
-    const PANELS = ["drawer-popup", "dialog-content"];
+    const PANELS = [
+      "drawer-popup",
+      "dialog-content",
+      "dropdown-menu-content",
+      "select-content",
+      "popover-content",
+    ];
     window.__panels = [];
     const stateOf = (el) =>
       el.getAttribute("data-state") ??
@@ -185,6 +197,44 @@ test("a Dialog opens and closes with Primer's timings", async ({ page }) => {
   const seen = await panels(page, "dialog-content");
   expect(seen.find((each) => each.state === "open")).toMatchObject(PRIMER.open);
   expect(seen.find((each) => each.state === "closed")).toMatchObject(PRIMER.close);
+});
+
+test("a menu, a Select's list and a Popover snap open and closed, quicker than a sheet", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings?tab=k-factory`);
+  await page.getByRole("button", { name: "Show the design language" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Design" })).toBeVisible();
+  const overlays = [
+    {
+      slot: "dropdown-menu-content",
+      trigger: page.getByRole("button", { name: "More" }),
+    },
+    {
+      slot: "select-content",
+      trigger: page.locator('[data-slot="select-trigger"][aria-label="Stage"]'),
+    },
+    {
+      slot: "popover-content",
+      trigger: page.getByRole("button", { name: "Open a Popover" }),
+    },
+  ];
+  for (const { slot, trigger } of overlays) {
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const shown = page.locator(`[data-slot="${slot}"]`);
+    await expect(shown).toBeVisible();
+    // Read as it shows: Radix first draws a list out of view, before its animation applies.
+    const opening = await shown.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { duration: style.animationDuration, easing: style.animationTimingFunction };
+    });
+    expect({ slot, ...opening }).toEqual({ slot, ...SNAP.open });
+    await page.keyboard.press("Escape");
+    await expect(shown).toBeHidden();
+    const closing = (await panels(page, slot)).find((each) => each.state === "closed");
+    expect(closing).toMatchObject(SNAP.close);
+  }
 });
 
 test("a Move carries the chip down from Grill to Spec, moving only its transform", async ({

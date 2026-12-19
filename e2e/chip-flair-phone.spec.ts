@@ -292,10 +292,17 @@ async function finger(page: Page, target: Locator) {
   return { at, touch };
 }
 
-const scale = (target: Locator) => target.evaluate((el) => getComputedStyle(el).scale);
+/** How far down a press draws `target` (ticket 849): a 1 px shift, never a scale. */
+const pressed = (target: Locator) =>
+  target.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { translate: style.translate, scale: style.scale };
+  });
+const DOWN = { translate: "0px 1px", scale: "none" };
+const REST = { translate: "none", scale: "none" };
 
 test(
-  "a quick tap presses a chip in, then opens its Idea sheet, shifting nothing",
+  "a quick tap presses a chip 1 px down, then opens its Idea sheet, shifting nothing",
   chromiumOnly(THROUGH_CDP),
   async ({ page }) => {
     const board = await workspace();
@@ -311,15 +318,15 @@ test(
       await touch("touchStart");
       // The press answers within the hover timing, well before a hold would lift it.
       await page.waitForTimeout(150);
-      expect(await scale(alpha)).toBe("0.98");
+      expect(await pressed(alpha)).toEqual(DOWN);
       await touch("touchEnd");
       await expect(page.getByRole("dialog")).toBeVisible();
     });
     expect(shift).toBeLessThan(0.001);
-    const pressed = (await recorded(page)).filter(
+    const press = (await recorded(page)).filter(
       (each) => each.kind === "transition" && each.on === "Alpha",
     );
-    expect(pressed.flatMap((each) => each.properties)).toContain("scale");
+    expect(press.flatMap((each) => each.properties)).toContain("translate");
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   },
 );
@@ -336,14 +343,14 @@ test(
     await page.waitForTimeout(900);
     const { at, touch } = await finger(page, alpha);
     await touch("touchStart");
-    // Under the 300 ms hold no drag has started yet: the chip is pressed in.
+    // Under the 300 ms hold no drag has started yet: the chip is pressed down.
     await page.waitForTimeout(200);
     await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
-    expect(await scale(alpha)).toBe("0.98");
+    expect(await pressed(alpha)).toEqual(DOWN);
     // Past it the chip lifts, as it does today: it stays in its slot, faded, at full size.
     await expect(page.locator("[data-dragged-chip]")).toBeVisible();
     await touch("touchMove", at.x, at.y + 20);
-    await expect.poll(() => scale(alpha)).toBe("none");
+    await expect.poll(() => pressed(alpha)).toEqual(REST);
     await expect(alpha).toHaveCSS("opacity", "0.4");
     await testInfo.attach("dragged", {
       body: await page.screenshot(),
@@ -353,7 +360,7 @@ test(
     await touch("touchEnd", at.x, at.y);
     await expect(page.locator("[data-dragged-chip]")).toHaveCount(0);
     await expect(alpha).toHaveCSS("opacity", "1");
-    await expect.poll(() => scale(alpha)).toBe("none");
+    await expect.poll(() => pressed(alpha)).toEqual(REST);
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   },
 );

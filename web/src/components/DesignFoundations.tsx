@@ -142,7 +142,7 @@ export function DesignFoundations() {
         </Example>
         <Example
           name="Lift and press"
-          note="With a mouse it lifts and its glow fades in; under a finger it presses in."
+          note="With a mouse it lifts and its glow fades in; under a finger it presses a pixel down."
         >
           <ButtonCard className="decor-lift decor-press gap-1 py-4">
             <span aria-hidden className="decor-glow" />
@@ -163,7 +163,7 @@ export function DesignFoundations() {
         </ul>
         <p className="text-muted-foreground text-sm">
           Each plays only when its Button is pressed. With reduced motion, open, close and
-          reveal fade at the close timing, and hover keeps its own.
+          reveal fade at the close timing, and hover and snap keep their own.
         </p>
         <Example
           name="Stagger"
@@ -501,7 +501,7 @@ function Measure({
 
 /**
  * A motion token, its timing as the browser has it now, and a sample that its Button plays
- * with that token and nothing else. Open and close move the sample within its own slot, so
+ * with that token and nothing else. Open, close and snap move the sample within its own slot, so
  * nothing around it shifts; hover changes its colour in place.
  */
 function Motion({ token }: { token: MotionToken }) {
@@ -533,11 +533,12 @@ function Motion({ token }: { token: MotionToken }) {
     // Reduced motion fades in place (design language 1.6, rule 8).
     const still = reducedMotion();
     const shown: Keyframe = still ? { opacity: 1 } : { opacity: 1, transform: "none" };
+    // A small overlay zooms from 95% (ticket 849); what opens or closes slides.
     const gone: Keyframe = still
       ? { opacity: 0 }
-      : { opacity: 0, transform: "translateY(100%)" };
+      : { opacity: 0, transform: token === "snap" ? "scale(0.95)" : "translateY(100%)" };
     played.current?.cancel();
-    played.current = element.animate(token === "open" ? [gone, shown] : [shown, gone], {
+    played.current = element.animate(token === "close" ? [shown, gone] : [gone, shown], {
       duration: cssTimeInMs(duration),
       easing,
       // What closed stays gone until it plays again.

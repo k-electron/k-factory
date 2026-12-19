@@ -1,4 +1,4 @@
-import { type RefObject, useId, useState } from "react";
+import { type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Item } from "@/components/ui/item";
@@ -22,7 +22,14 @@ export const INDEX_ID = "sections";
  */
 export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
   const [filter, setFilter] = useState("");
-  useGlide(page);
+  // Only a new filter moves what is below. The page renders the index again for other reasons,
+  // and in the same commit a part can grow as its values fill in: a glide then would slide the
+  // parts below it, and a section the page goes to meanwhile would land short of where it stops.
+  const glidedFor = useRef(filter);
+  useGlide(page, { off: filter === glidedFor.current });
+  useLayoutEffect(() => {
+    glidedFor.current = filter;
+  });
   const filterId = useId();
   const parts = sectionsByPart(sectionsMatching(SPECIMEN_SECTIONS, filter));
   return (
