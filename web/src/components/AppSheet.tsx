@@ -2,6 +2,7 @@ import { XIcon } from "lucide-react";
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { ComboboxContainer } from "@/components/ui/combobox";
+import { DialogContent } from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerClose,
@@ -210,16 +211,19 @@ function aLayerIsOpen(): boolean {
 /**
  * The sheet itself, scrolling when its content is taller than the screen. With `focusSheet`,
  * opening focuses the sheet rather than its first field, so a phone's keyboard stays down until
- * the Owner taps a field.
+ * the Owner taps a field. `small`, for a row's fix (2.1): a small centred Dialog when wide, and
+ * on a phone the same Drawer, only as tall as what it holds, since nothing in it changes.
  */
 export function AppSheetContent({
   className,
   children,
   focusSheet = false,
+  small = false,
 }: {
   className?: string;
   children?: React.ReactNode;
   focusSheet?: boolean;
+  small?: boolean;
 }) {
   const drawer = React.useContext(IsDrawer);
   const rested = React.useContext(Rested);
@@ -247,7 +251,7 @@ export function AppSheetContent({
         ref={watched}
         // One fixed height, scrolling inside, so the top edge never moves as the content
         // changes, an error or another pane included (ticket 191, design language 1.6).
-        className={cn("h-[92dvh]", className)}
+        className={cn(small ? "h-auto" : "h-[92dvh]", className)}
         initialFocus={focusSheet ? popup : true}
         data-rested={rested ? "" : undefined}
       >
@@ -264,6 +268,13 @@ export function AppSheetContent({
       </DrawerContent>
     );
   }
+  // Sheet and Dialog are both Radix's Dialog, so the Sheet's root, title and description serve it.
+  if (small)
+    return (
+      <DialogContent className={cn("gap-0 p-0 sm:max-w-sm", className)}>
+        {children}
+      </DialogContent>
+    );
   return (
     <SheetContent
       ref={setSheet}

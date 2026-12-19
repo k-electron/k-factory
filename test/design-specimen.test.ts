@@ -169,9 +169,32 @@ describe("the Design page shows a row's hover, busy and problem (ticket 840)", (
     expect(source).toMatch(/<HostButton\b[^>]*\bbusy\b[^>]*>\s*<RotateCcw \/>/);
     expect(source).not.toMatch(/aria-busy/);
   });
+});
 
-  it("draws a row's problem with RowProblem, its one fix inside", () => {
-    expect(source).toMatch(/<RowProblem\b[\s\S]*?<HostButton\b[\s\S]*?<\/RowProblem>/);
+describe("a row's fix opens a small dialog, and fill says a row needs fixing (ticket 853)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+  const listRow = readFileSync(join(WEB, "components", "ListRow.tsx"), "utf8");
+  const row = (name: string) =>
+    DOC.split("\n").find((line) => line.startsWith(`| ${name} `));
+
+  it("draws a row's problem with RowFix, its one fix inside", () => {
+    expect(source).toMatch(/<RowFix\b[\s\S]*?<HostButton\b[\s\S]*?<\/RowFix>/);
+    expect(source).not.toMatch(/RowProblem/);
+  });
+
+  it("opens the fix in the app's sheet at its small size, never a Popover", () => {
+    expect(listRow).toMatch(/<AppSheetContent small\b/);
+    expect(listRow).not.toMatch(/Popover/);
+  });
+
+  it("keeps the Popover for a glanceable value's detail, and gives a row's fix to the Dialog", () => {
+    expect(row("Popover")).toMatch(/anything the Owner must act on/);
+    expect(row("Popover")).not.toMatch(/fix/);
+    expect(row("Dialog")).toMatch(/a row's problem with its one fix/);
+  });
+
+  it("says a row's button is filled when its row has a problem, outline when it only goes elsewhere", () => {
+    expect(DOC).toMatch(/filled when its row has a problem to fix/);
   });
 });
 
