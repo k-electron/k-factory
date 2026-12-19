@@ -341,6 +341,18 @@ Open the tickets as sub-issues of {{issue}}.'
   ALTER TABLE sessions ADD COLUMN gave_up_carrying_on_at INTEGER;
   ALTER TABLE host_settings ADD COLUMN carry_on_after_stop INTEGER NOT NULL DEFAULT 1;
   `,
+  `
+  -- Triage's default no longer types the Issue's body, someone else's words on the Triage Flow
+  -- (#881); a Prompt the Owner edited stays.
+  UPDATE stages SET prompt = '/triage {{issue}}
+
+Idea: {{title}}'
+    WHERE name = 'Triage' AND prompt = '/triage {{issue}}
+
+Idea: {{title}}
+
+{{notes}}';
+  `,
 ];
 
 /**

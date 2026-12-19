@@ -75,6 +75,13 @@ const UNDO_MIGRATION: Record<number, string> = {
       ALTER TABLE sessions DROP COLUMN stop_seen_at;
       ALTER TABLE sessions DROP COLUMN seen_turn;
       ALTER TABLE sessions DROP COLUMN seen_running;`,
+  32: `UPDATE stages SET prompt = '/triage {{issue}}
+
+Idea: {{title}}
+
+{{notes}}' WHERE name = 'Triage' AND prompt = '/triage {{issue}}
+
+Idea: {{title}}';`,
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */

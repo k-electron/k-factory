@@ -654,6 +654,16 @@ describe("Sessions", () => {
     ]);
   });
 
+  test("a Session opened at Triage types /triage, the Issue and the title, without the Issue's body, unsent (#881)", async () => {
+    const { idea: created, sessionId } = await ideaAt("Triage");
+    const issue = (await h.state()).ideas.find((i) => i.id === created.id)?.issue;
+    expect(issue).toMatch(/^#\d+$/);
+    await eventually(async () => expect(await h.screen(sessionId)).toContain("/triage"));
+    await pause(300);
+    expect(h.launches()[0]?.input).toBe("");
+    expect(h.launches()[0]?.pastes).toEqual([`/triage ${issue}\n\nIdea: Dark mode`]);
+  });
+
   test("a Move to a Continue Stage types its Prompt into the Idea's running Session, unsent", async () => {
     const { idea: created, sessionId } = await ideaAt("Grill");
     await ready(sessionId);
