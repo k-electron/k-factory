@@ -47,6 +47,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
   control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
   picker's chevron included. Tests fail on another hover colour.
+- **Spacing by role (ticket 857).** A card's padding and a grid's gap are two tokens,
+  `p-card` (16, 18, 20 px) and `gap-grid` (8, 12, 16 px), that step up at 768 px and 1024 px.
+  `Card` carries the padding and no card sets its own, a list of rows only trimming its top and
+  bottom; Home's grids and a Settings section's heading take the gap. A test fails on a card's
+  own padding.
 
 ## Consequences
 
