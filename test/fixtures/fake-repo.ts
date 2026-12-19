@@ -24,6 +24,8 @@ export interface FakeIssue {
   subIssues: number[];
   /** The numbers of the issues it is blocked by. */
   blockedBy: number[];
+  /** How its author is related to the repo, as GitHub says; OWNER when missing (#880). */
+  authorAssociation?: string;
 }
 
 /** A pull request in the fake repo (ticket 456); its body says which issues it closes. */

@@ -149,6 +149,7 @@ const asJson = (issue) => ({
   state: issue.state,
   state_reason: issue.stateReason,
   labels: issue.labels.map((name) => ({ name })),
+  author_association: issue.authorAssociation ?? "OWNER",
   html_url: `https://github.com/example/project/issues/${issue.number}`,
 });
 const issueNumbered = (n) => repo.issues.find((issue) => issue.number === Number(n));
