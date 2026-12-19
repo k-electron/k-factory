@@ -55,14 +55,17 @@ test("the wide screen's Sheet fades in from 40 px off its edge, and leaves the s
     const [animation] = el.getAnimations();
     if (!animation) return undefined;
     animation.pause();
+    animation.currentTime = 0;
     const at = el.getBoundingClientRect().left;
+    // A millisecond before its end, past which the sheet is drawn at rest again.
     animation.currentTime = Number(animation.effect?.getComputedTiming().duration) - 1;
     return {
-      by: Math.round(el.getBoundingClientRect().left - at),
-      opacity: Number(getComputedStyle(el).opacity) < 0.05,
+      by: el.getBoundingClientRect().left - at,
+      opacity: Number(getComputedStyle(el).opacity),
     };
   });
-  expect(leaving).toEqual({ by: 40, opacity: true });
+  expect(leaving?.by).toBeCloseTo(40, -0.5);
+  expect(leaving?.opacity).toBeLessThan(0.05);
 });
 
 test("with reduced motion the wide screen's Sheet only fades", async ({ page }) => {

@@ -422,14 +422,16 @@ describe("small overlays snap, and a press moves (ticket 849)", () => {
 });
 
 describe("the wide screen's Sheet travels a short way (ticket 855)", () => {
+  // tw-animate reads a bare step such as `-10` as a share of the sheet's size, so the 40 px is a
+  // length.
   it("slides 40 px from its edge with a fade, never its whole size", () => {
     const sheet = join(WEB, "components/ui/sheet.tsx");
     expect(
       offenders(/slide-(?:in-from|out-to)-(?:right|left|top|bottom)(?![\w-])/, [sheet]),
     ).toEqual([]);
     const text = readFileSync(sheet, "utf8");
-    expect(text).toMatch(/data-\[state=open\]:slide-in-from-right-10\b/);
-    expect(text).toMatch(/data-\[state=closed\]:slide-out-to-right-10\b/);
+    expect(text).toMatch(/data-\[state=open\]:slide-in-from-right-\[2\.5rem\]/);
+    expect(text).toMatch(/data-\[state=closed\]:slide-out-to-right-\[2\.5rem\]/);
     expect(text).toMatch(/data-\[state=open\]:fade-in-0\b/);
     expect(text).toMatch(/data-\[state=closed\]:fade-out-0\b/);
   });
