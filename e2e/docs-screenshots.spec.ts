@@ -13,10 +13,6 @@ import { hostNotice } from "./host.ts";
 import { pickInMoveTo } from "./session.ts";
 import { untilListOpens, untilSheetRests } from "./sheet.ts";
 
-// The design study's cleanup pass (#848 to #858) changes most screens one PR at a time, so CI
-// skips the pictures until ticket 865 retakes them all in one pass and removes this line.
-test.skip(!!process.env.CI, "guide pictures are retaken in one pass by ticket 865");
-
 /**
  * Ticket 296 (ADR 0049): the docs' screenshots, made from seeded placeholder data and checked
  * as visual baselines, so a UI change that alters a pictured screen fails here until

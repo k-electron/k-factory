@@ -25,9 +25,9 @@ under their cards.
 A Workspace is a project folder in your home folder on the Host, with its Ideas.
 
 1. The **New Workspace** sheet opens at your home folder. Tap a folder to go into it; the one
-   shown at the end of the path is the one picked. **Filter** narrows a long list, a folder
-   that is a git repo has the branching folder icon, and a folder that is already a Workspace
-   says so.
+   shown at the end of the path is the one picked. A long list fades at its foot while more
+   folders are below. **Filter** narrows a long list, a folder that is a git repo has the
+   branching folder icon, and a folder that is already a Workspace says so.
 2. **Name** fills in with the folder's name. Change it if you like.
 3. Tap **Create**, which names the Workspace it makes, such as **Create “gamma”**. A folder
    that isn't a git repo can still be one, and a line under Create says so: Issues need a repo.
@@ -44,7 +44,8 @@ The Stages' Prompts use Matt Pocock's skills, and each repo needs their config o
 ([Skills setup](../../GLOSSARY.md)).
 
 1. Under the board's top bar, a notice offers **Set up Matt's skills for this repo**. Tap
-   **Set up**.
+   **Set up**. While it starts, a spinner shows on it; while the Host can't be reached, Set up
+   and **Not now** say they wait for it.
 2. A Session opens in the Workspace's folder with `/setup-matt-pocock-skills` typed in. Send it
    (the Enter key, ↵, under the terminal) and answer its few questions there. Before it opens,
    k-factory writes an `AGENTS.md` if the repo has no agent file and makes the triage labels

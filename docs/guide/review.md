@@ -97,7 +97,8 @@ Prototype or Research
 </p>
 
 - **History**, near the bottom of the sheet, lists the Idea's Moves and each time a Session was
-  opened for it, in order, with the Route's name where one was taken. Each row's time reads as
+  opened for it, in order, with the Route's name where one was taken. A Session's row ends in
+  its one state badge, as at the top of the sheet. Each row's time reads as
   minutes or hours ago within a day, then as its date and time ("12 Dec, 09:30").
 - The latest Session's controls are on its row at the top of the sheet; History keeps the
   record, with controls only for an older Session.
