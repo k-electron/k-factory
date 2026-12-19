@@ -26,9 +26,8 @@ A Workspace is a project folder in your home folder on the Host, with its Ideas.
 
 1. The **New Workspace** sheet opens at your home folder. Tap a folder to go into it; the one
    shown at the end of the path is the one picked. A long list fades at its foot while more
-   folders are below. **Filter** narrows a long list, a folder
-   that is a git repo has the branching folder icon, and a folder that is already a Workspace
-   says so.
+   folders are below. **Filter** narrows a long list, a folder that is a git repo has the
+   branching folder icon, and a folder that is already a Workspace says so.
 2. **Name** fills in with the folder's name. Change it if you like.
 3. Tap **Create**, which names the Workspace it makes, such as **Create “gamma”**. A folder
    that isn't a git repo can still be one, and a line under Create says so: Issues need a repo.
