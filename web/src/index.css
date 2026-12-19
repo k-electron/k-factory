@@ -1058,6 +1058,22 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
+ * A link to somewhere else (GitHub) nudges its trailing arrow 2 px the way it points, up and to
+ * the right, under a mouse at `hover` (ticket 856). Nothing moves under a finger or with reduced
+ * motion.
+ */
+@utility link-nudge {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    & > svg:last-child {
+      transition: translate var(--motion-hover-duration) ease-out;
+    }
+    &:hover > svg:last-child {
+      translate: 2px -2px;
+    }
+  }
+}
+
+/*
  * The Code style's block (design language 1.2, ticket 476): Claude's Markdown code and a tool's
  * shown text read one way, in the code font at 13 px on muted with the 6 px inner radius,
  * wrapping its lines, since a sideways scroll inside a turn is a second scroll to find.
