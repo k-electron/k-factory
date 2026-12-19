@@ -38,13 +38,17 @@ async function openIdea(
 
 /**
  * The sheet's height and whether its title shows on every frame until it has gone, and how long
- * it stayed after the close began. A frame count would hang on the browser's frame rate, which
- * drops on a loaded WebKit runner, so the close is judged by its time (ticket 829 made it 200 ms).
+ * it stayed from the start of its close until it left the page. A frame count would hang on the
+ * browser's frame rate, which drops on a loaded WebKit runner, so the close is judged by its time
+ * (ticket 829 made it 200 ms). That time is read from the page itself, not from the last frame
+ * drawn: WebKit can draw no frame for the whole slide while it carries on, and the sheet then
+ * read as gone at once though it left on time.
  */
 async function framesUntilGone(page: Page, act: () => Promise<void>) {
   await popup(page).evaluate((sheet) => {
     const frames: { height: number; titled: boolean; at: number }[] = [];
-    Object.assign(window, { sheetFrames: frames });
+    const close = { began: 0, gone: 0 };
+    Object.assign(window, { sheetFrames: frames, sheetClose: close });
     const note = () => {
       if (!sheet.isConnected) return;
       frames.push({
@@ -55,19 +59,28 @@ async function framesUntilGone(page: Page, act: () => Promise<void>) {
       requestAnimationFrame(note);
     };
     note();
+    new MutationObserver((_, observer) => {
+      if (!sheet.hasAttribute("data-ending-style")) return;
+      close.began = performance.now();
+      observer.disconnect();
+    }).observe(sheet, { attributes: true, attributeFilter: ["data-ending-style"] });
+    new MutationObserver((_, observer) => {
+      if (sheet.isConnected) return;
+      close.gone = performance.now();
+      observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
   });
-  const closedAt = await page.evaluate(() => performance.now());
   await act();
   await expect(popup(page)).toHaveCount(0);
-  const frames = await page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          sheetFrames: { height: number; titled: boolean; at: number }[];
-        }
-      ).sheetFrames,
-  );
-  return { frames, stayed: (frames.at(-1)?.at ?? 0) - closedAt };
+  const { frames, close } = await page.evaluate(() => {
+    const seen = window as unknown as {
+      sheetFrames: { height: number; titled: boolean; at: number }[];
+      sheetClose: { began: number; gone: number };
+    };
+    return { frames: seen.sheetFrames, close: seen.sheetClose };
+  });
+  expect(close.began).toBeGreaterThan(0);
+  return { frames, stayed: close.gone - close.began };
 }
 
 test("the Idea sheet keeps its height and its content on every frame of its close", async ({
