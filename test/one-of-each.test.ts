@@ -109,7 +109,7 @@ describe("three title tiers, each one class", () => {
 
   it("the Design page shows each tier by its class", () => {
     const source = read("DesignFoundations.tsx");
-    const off = ["Display", "Title", "Heading"].filter(
+    const off = ["Display", "Title", "Heading", "Label"].filter(
       (name) =>
         !classesOf(
           source,
@@ -159,6 +159,41 @@ describe("one sheet group", () => {
     const css = readFileSync(join(WEB, "index.css"), "utf8");
     expect(css.match(/@utility sheet-group\b/g)).toHaveLength(1);
     expect(matching(/bg-shade-band p-3\b|rounded-\[10px\]/, ownSources())).toEqual([]);
+  });
+});
+
+/**
+ * Ticket 850 (design language 1.2): a group inside a sheet or card, a set of rows or the box that
+ * holds them, is labelled by `GroupLabel`: the Label tier in muted capitals, its count on the
+ * right. A page's section keeps the Heading tier.
+ */
+describe("one group label", () => {
+  /** The Idea sheet's groups: Progress's folds, History, On GitHub and Recover's two. */
+  const GROUPS = ["TicketsAndChildren", "IdeaHistory", "OnGitHub", "RecoverPane"];
+
+  it("only GroupLabel draws capitals or the Label tier, and the Design page shows them", () => {
+    const sources = sourceFiles(WEB, /\.(tsx?|css)$/).filter(
+      (file) => basename(file) !== "GroupLabel.tsx" && !isDesignPage(file),
+    );
+    expect(matching(/\buppercase\b|\btext-label\b/, sources)).toEqual([]);
+  });
+
+  it("each of the Idea sheet's groups is labelled by GroupLabel, not a heading of its own", () => {
+    const off = GROUPS.flatMap((name) => {
+      const source = readFileSync(join(WEB, "components", `${name}.tsx`), "utf8");
+      return [
+        ...(/<GroupLabel\b/.test(source) ? [] : [`${name} has no GroupLabel`]),
+        ...(/<h[23]\b/.test(source) ? [`${name} draws its own heading`] : []),
+      ];
+    });
+    expect(off).toEqual([]);
+  });
+
+  it("is one token in index.css, at Caption's size and medium", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(css).toMatch(/--text-label: 0\.75rem;/);
+    expect(css).toMatch(/--text-label--font-weight: 500;/);
+    expect(css).toMatch(/--text-label--letter-spacing: 0\.05em;/);
   });
 });
 
