@@ -237,7 +237,8 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses 1 px
   down at `hover` (`decor-press`), never shrinking, which is also its under-0.1 s answer (21)
   (ticket 849). Both move by transform, so neither shifts the layout. A menu's trigger doesn't
-  press: the menu it opens is its answer.
+  press: the menu it opens is its answer. A Button doesn't either: a control stands flat (above),
+  and its own colour is its answer, Home's TopBar Add Idea included (ticket 873).
 - **Nudge** (ticket 856): a link to somewhere else (GitHub) nudges its trailing arrow 2 px the way
   it points, up and to the right, under a mouse at `hover` (`link-nudge`). Nothing moves under a
   finger or with reduced motion. The On GitHub rows take it.
