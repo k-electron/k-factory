@@ -1,8 +1,15 @@
-import type * as React from "react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Item } from "@/components/ui/item";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import {
+  AppSheet,
+  AppSheetBody,
+  AppSheetContent,
+  AppSheetDescription,
+  AppSheetHeader,
+  AppSheetTitle,
+} from "./AppSheet";
 
 /**
  * One row of a short list, such as an Idea's Tickets or History (design language 2.4): shadcn's
@@ -30,29 +37,47 @@ export function ListRow({
 }
 
 /**
- * A row's problem with its one fix (design language 2.1, 2.4): its state, a Dense ghost Button
- * over the row's target, opens a Popover with why in one line and the fix, its children.
+ * A row's problem with its one fix (design language 2.1, 2.4): the row's Button, filled, its target
+ * the whole row (the row is `relative`), opens a small Dialog, a Drawer on a phone, naming `title`
+ * with `why` and holding the fix and any way elsewhere, its children, the fix last.
  */
-export function RowProblem({
-  state,
+export function RowFix({
+  label,
+  title,
   why,
-  ...props
-}: React.ComponentProps<typeof PopoverContent> & { state: string; why: string }) {
+  variant = "default",
+  className,
+  children,
+}: {
+  label: string;
+  title: string;
+  why: string;
+  /** `default` for the view's one primary (3.4), else `secondary`, filled too. */
+  variant?: "default" | "secondary";
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          data-dense
-          className="relative z-10 -my-1.5 h-7 shrink-0 px-2 font-normal text-muted-foreground pointer-coarse:h-8"
-        >
-          {state}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent {...props} className={cn("grid w-64 gap-3", props.className)}>
-        <p className="text-sm">{why}</p>
-        {props.children}
-      </PopoverContent>
-    </Popover>
+    <>
+      <Button
+        variant={variant}
+        className="pointer-coarse:h-11 after:absolute after:inset-0 after:content-['']"
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </Button>
+      <AppSheet open={open} onOpenChange={setOpen}>
+        <AppSheetContent small className={className}>
+          <AppSheetHeader className="pr-12">
+            <AppSheetTitle>{title}</AppSheetTitle>
+            <AppSheetDescription>{why}</AppSheetDescription>
+          </AppSheetHeader>
+          <AppSheetBody className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {children}
+          </AppSheetBody>
+        </AppSheetContent>
+      </AppSheet>
+    </>
   );
 }

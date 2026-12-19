@@ -52,6 +52,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   dialogs, popovers and the phone's sheet at `xl`, the notices, groups and menus inside or over
   them at `lg`. This supersedes ticket 830's "no `rounded-xl`"; a test holds each surface and
   menu to its step.
+- **A row's fix opens a small dialog (ticket 853).** A row's problem with one fix opens from the
+  row's own Button, filled, in a small centred Dialog, a Drawer on a phone (`RowFix`, with
+  `AppSheetContent small`), not a Popover, which goes back to a glanceable value's detail. A row's
+  Button is filled when its row has a problem to fix and outline when it only goes elsewhere; the
+  first row to fix is the view's one default, a later one secondary.
 - **Snap and press (ticket 849).** A fifth token, `snap`, 150 ms in and 100 ms out on Primer's
   curves, times the small overlays anchored to a control: menus, a Select's or Combobox's list,
   a Popover. Sheets, drawers and dialogs keep `open` and `close`. A press under a finger is a
