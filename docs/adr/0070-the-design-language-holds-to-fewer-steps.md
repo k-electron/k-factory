@@ -70,6 +70,16 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The nudge (ticket 856).** A link to somewhere else nudges its trailing arrow 2 px the way it
   points under a mouse, at `hover` (`link-nudge`); nothing moves under a finger or with reduced
   motion.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
 - **Quiet tiles (ticket 851).** A stat tile is a quiet block: the muted fill, no border, no
   shadow, one radius step inside the cards beside it. Its number carries a status word from its
   bands (the plan's from its Meter's lines), and in a change or meaning line only the number or

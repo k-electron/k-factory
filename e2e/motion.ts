@@ -104,8 +104,11 @@ export async function recordMotion(context: BrowserContext) {
           withVars(el, frame.style.getPropertyValue(key)),
         ])));
     };
+    // One driven by a scroll follows the Owner's finger, not a clock, so it is no motion here: a
+    // scroll area's foot fade (ticket 858).
     window.__cssAnimationOf = (el, wanted) => {
       const live = el.getAnimations().find((each) => each.animationName === wanted);
+      if (live && live.timeline && !(live.timeline instanceof DocumentTimeline)) return undefined;
       if (live) {
         const timing = live.effect.getComputedTiming();
         return { delay: Number(timing.delay), duration: durationOf(live), endTime: Number(timing.endTime),
@@ -115,6 +118,7 @@ export async function recordMotion(context: BrowserContext) {
       const at = style.animationName.split(", ").indexOf(wanted);
       if (at < 0) return undefined;
       const pick = (list) => { const all = list.split(", "); return all[at % all.length]; };
+      if ((pick(style.animationTimeline ?? "auto") ?? "auto") !== "auto") return undefined;
       const delay = ms(pick(style.animationDelay));
       const duration = ms(pick(style.animationDuration));
       const count = pick(style.animationIterationCount);
@@ -281,6 +285,7 @@ async function untilAtRest(page: Page) {
           .getAnimations()
           .every(
             (animation) =>
+              animation.timeline !== document.timeline ||
               animation.playState !== "running" ||
               animation.effect?.getComputedTiming().iterations ===
                 Number.POSITIVE_INFINITY,
