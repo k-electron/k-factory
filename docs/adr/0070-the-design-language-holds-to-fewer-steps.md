@@ -30,6 +30,15 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   drawn in its role's quiet pair (a pale tint of the hue with deeper words, derived from the
   status token), and a Session row shows one. Every figure is tabular; a reading's value is data,
   in the code font, its denominator and unit muted, and a count beside a heading is muted whole.
+- **Shared pieces (ticket 837).** Three title tiers, Display, Title and Heading, are font-size
+  tokens (`text-display`, `text-title`, `text-heading`) that carry their weight and tracking;
+  no component sets a tracking or a size above Body, and a dialog's title is the Title, 16 px.
+  A section heading is `text-heading` on its own `h2` or `h3`, every fold row is
+  `FoldTrigger`, and a group inside a sheet is `sheet-group`.
+- **The row recipe (ticket 837).** A row of a list is `ListRow`: Item at its `row` size, which
+  holds the row's geometry and gives its title the regular weight and its meta line the Caption
+  size. With `asChild` the whole row is one link or button, with `action` beside it. No list
+  builds a row or a whole-row target of its own; a test fails on one.
 
 ## Consequences
 

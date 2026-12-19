@@ -54,7 +54,7 @@ export function SessionRow({
   const inChat = { page: "terminal", sessionId: session.id, view: "chat" } as const;
   const idea = session.ideaId ?? undefined;
   return (
-    <section aria-label="Session" className="grid gap-2 rounded-lg bg-shade-band p-3">
+    <section aria-label="Session" className="sheet-group grid gap-2">
       {/* Its one state trails the words, so as it changes only where they are cut moves. */}
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <span className="min-w-0 truncate">

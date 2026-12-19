@@ -6,6 +6,7 @@ import {
   ItemDescription,
   ItemGroup,
   ItemMedia,
+  ItemTitle,
 } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import type { Ticket } from "../../../src/shared/api.ts";
@@ -16,7 +17,7 @@ import { openWithPromptTyped } from "../sessionView";
 import { ticketWords } from "../tickets";
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 
 /**
  * An Idea's Tickets as a checklist (#90), in GitHub's order: ticked once closed, locked while an
@@ -64,13 +65,11 @@ function TicketRow({ ticket, buildFor }: { ticket: Ticket; buildFor?: string }) 
         />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
-        <ListRowTitle className={cn(ticket.done && "text-muted-foreground line-through")}>
+        <ItemTitle className={cn(ticket.done && "text-muted-foreground line-through")}>
           {ticket.title}
-        </ListRowTitle>
+        </ItemTitle>
         {waiting ? (
-          <ItemDescription className="line-clamp-none text-xs">
-            Waits on {waitingOnWords(ticket)}
-          </ItemDescription>
+          <ItemDescription>Waits on {waitingOnWords(ticket)}</ItemDescription>
         ) : null}
       </ItemContent>
       <ItemActions className="self-start">

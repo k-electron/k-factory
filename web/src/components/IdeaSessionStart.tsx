@@ -47,7 +47,7 @@ export function FirstSessionRow({
       openWithPromptTyped(sessionId, idea.id);
     });
   return (
-    <section aria-label="Session" className="grid gap-2 rounded-lg bg-shade-band p-3">
+    <section aria-label="Session" className="sheet-group grid gap-2">
       <p className="flex min-w-0 items-center gap-2 text-sm">
         <span className="min-w-0 truncate">
           Session at {stage.name} · {launch.model}

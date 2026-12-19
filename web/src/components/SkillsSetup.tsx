@@ -129,9 +129,7 @@ export function SkillsSetupNotice({
             showing={setupSession ? 1 : 0}
             faces={[
               <>
-                <AlertTitle className="line-clamp-none">
-                  Set up Matt's skills for this repo
-                </AlertTitle>
+                <AlertTitle>Set up Matt's skills for this repo</AlertTitle>
                 <AlertDescription>
                   <p>
                     The Stages' Prompts use them. Setup asks a few questions in its
@@ -165,9 +163,7 @@ export function SkillsSetupNotice({
                 </AlertDescription>
               </>,
               <>
-                <AlertTitle className="line-clamp-none">
-                  Skills setup is running
-                </AlertTitle>
+                <AlertTitle>Skills setup is running</AlertTitle>
                 <AlertDescription>
                   <p>
                     Answer its questions in its Session. Once it has written the skills'

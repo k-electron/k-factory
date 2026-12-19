@@ -1,7 +1,13 @@
 import { Lock } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
+import {
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { buildStage } from "../../../src/shared/pipeline.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
@@ -14,7 +20,7 @@ import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
 /**
@@ -189,24 +195,20 @@ function ChildRow({
 }) {
   const waiting = child.doneAt === null && child.waitingOn.length > 0;
   return (
-    <ListRow className="p-0" data-glide={glide}>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] min-w-0 items-start gap-2 rounded-md px-2 py-1 text-left hover:bg-accent pointer-coarse:min-h-11"
-      >
+    <ListRow asChild className="items-start" data-glide={glide}>
+      <button type="button" onClick={onOpen}>
         <ItemMedia className="translate-y-1.5 self-start">
           <FlowDot
             color={flows.find((flow) => flow.id === child.flowId)?.color ?? null}
           />
         </ItemMedia>
         <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
-          <ListRowTitle
+          <ItemTitle
             className={cn(child.doneAt !== null && "text-muted-foreground line-through")}
           >
             {child.title}
-          </ListRowTitle>
-          <ItemDescription className="line-clamp-none text-xs">
+          </ItemTitle>
+          <ItemDescription>
             {placeLabel(stages, child.stageId, child.doneAt !== null)}
             {waiting ? (
               <>

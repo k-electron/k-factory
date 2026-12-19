@@ -1,6 +1,6 @@
 import { RotateCcw, Square, SquareTerminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
+import { ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import type { Move, Session, SessionOpen } from "../../../src/shared/api.ts";
 import { useAction } from "../action";
 import { timeWords } from "../ago";
@@ -20,7 +20,7 @@ import { statusOf } from "../status";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import { HostButton } from "./HostWait";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { StatusBadge } from "./StatusBadge";
 
 /** Where the Idea has been: its Moves and Session opens, newest last. */
@@ -51,15 +51,15 @@ export function History({
   );
   return (
     <section className="grid gap-2" aria-label="History">
-      <h2 className="font-medium text-base tracking-title">History</h2>
+      <h2 className="text-heading">History</h2>
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (
             <ListRow key={event.move.id}>
               <ItemContent className="min-w-0">
-                <ListRowTitle className="block truncate">
+                <ItemTitle className="block truncate">
                   {moveLabel(stages, event.move)}
-                </ListRowTitle>
+                </ItemTitle>
               </ItemContent>
               <ItemActions>
                 <When at={event.at} />
@@ -143,14 +143,14 @@ function SessionItem({
       <ItemContent className="min-w-0">
         {/* The Session's state trails its words, which are cut rather than push the sheet wider
             on a phone (tickets 341 and 836). */}
-        <ListRowTitle>
+        <ItemTitle>
           <span className="min-w-0 truncate">
             Session at {placeLabel(stages, open.stageId)}
             {open.carriedOn ? ", carried on" : ""}
             {session ? ` · ${session.launch.model}` : ""}
           </span>
           <StatusBadge state={statusOf(session)} />
-        </ListRowTitle>
+        </ItemTitle>
         {/* The time under the title, so the row's buttons keep their place at any hour. */}
         <When at={open.createdAt} />
         {first && session?.conversationNotFound ? (

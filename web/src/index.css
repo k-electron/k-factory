@@ -882,6 +882,19 @@ html[data-page-fade]::view-transition-new(root) {
     "Monaspace Neon", "Monaspace Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* The Code style's size (design language 1.2), for a code field on a fine pointer. */
   --text-code: 0.8125rem;
+  /* The three title tiers (design language 1.2, ticket 837): each class is the whole style. */
+  --text-display: 1.5rem;
+  --text-display--line-height: calc(2 / 1.5);
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 600;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-heading: 1rem;
+  --text-heading--line-height: 1.5;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 500;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -952,8 +965,6 @@ html[data-page-fade]::view-transition-new(root) {
   --shadow-floating: var(--elevation-floating);
   --shadow-overlay: var(--elevation-overlay);
   --shadow-dragged: var(--elevation-dragged);
-  --tracking-display: -0.02em;
-  --tracking-title: -0.01em;
 }
 
 @layer base {
@@ -999,6 +1010,14 @@ html[data-page-fade]::view-transition-new(root) {
     --shade-lit-from: var(--shade-inset);
     --shade-lit-to: var(--shade-band);
   }
+}
+
+/*
+ * A group inside a sheet (design language 1.5, ticket 837): a Session row or On GitHub stands
+ * flat on the band's ground with the cards' corner. Its layout stays with each caller.
+ */
+@utility sheet-group {
+  @apply rounded-lg bg-shade-band p-3;
 }
 
 /*

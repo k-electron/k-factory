@@ -123,6 +123,12 @@ export function DesignFoundations() {
           </div>
         </Example>
         <Example
+          name="Group in a sheet"
+          note="A Session row or On GitHub stands flat on the band, at the cards' corner: sheet-group."
+        >
+          <p className="sheet-group text-sm">A group stands flat on its sheet's ground</p>
+        </Example>
+        <Example
           name="Glow"
           note="Coloured light on a surface, not elevation: a blurred layer that only fades."
         >
@@ -284,17 +290,17 @@ const TYPE = [
   {
     name: "Display",
     use: "An empty state's title",
-    className: "text-2xl font-semibold tracking-display",
+    className: "text-display",
   },
   {
     name: "Title",
     use: "The TopBar's place name",
-    className: "text-base font-semibold tracking-title",
+    className: "text-title",
   },
   {
     name: "Heading",
     use: "A section in a page or sheet",
-    className: "font-medium tracking-title",
+    className: "text-heading",
   },
   { name: "Body", use: "Text and inputs", className: "" },
   {
