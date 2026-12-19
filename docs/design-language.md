@@ -211,16 +211,20 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   marks a moment that already means something (a reachable Stop during a drag, a meter crossing a
   line) and then rests (`decor-glow-once`).
 - **Lift and press:** with a mouse (`(hover: hover)`), a tappable card or chip lifts 1 px at
-  `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses in to
-  98% at `hover` (`decor-press`), which is also its under-0.1 s answer (21). Both move by
-  transform, so neither shifts the layout.
+  `close` and its glow fades in (`decor-lift`); under a finger (a coarse pointer) it presses 1 px
+  down at `hover` (`decor-press`), never shrinking, which is also its under-0.1 s answer (21)
+  (ticket 849). Both move by transform, so neither shifts the layout. A menu's trigger doesn't
+  press: the menu it opens is its answer.
+- **Nudge** (ticket 856): a link to somewhere else (GitHub) nudges its trailing arrow 2 px the way
+  it points, up and to the right, under a mouse at `hover` (`link-nudge`). Nothing moves under a
+  finger or with reduced motion. The On GitHub rows take it.
 - **One hover** (ticket 840): `accent`, Primer's own control hover, at the `hover` timing. A row
   or card whose whole area is one control takes it from one utility, `pressable`: `accent` under
   a mouse, and the same colour under a finger as it presses, since a phone has no hover and the
   press is its answer within 0.1 s (21). Item's link and button rows, Needs you's rows, the
   Meter's trigger and ButtonCard use it; no component sets a hover colour of its own or a
   fraction of `accent` (`test/hover.test.ts`), only shadcn's own controls keep theirs. A row takes
-  the colour, never the scale: a full-width row shrinking reads as a jump. Cards and chips keep
+  the colour, never the press: a full-width row moving reads as a jump. Cards and chips keep
   `decor-press` as well, and their lift stays their extra mouse answer. Selected keeps its border
   (1.1), so it still differs from a hover.
 
@@ -228,16 +232,19 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
 
 | Token    | Duration and easing                                       | For                                                                                                            |
 | -------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `open`   | 300 ms, Primer's enter curve                              | Anything appearing: sheets, dialogs, popovers, menus, a Select's list, the Move slide                          |
-| `close`  | 200 ms, Primer's exit curve                               | Anything leaving                                                                                               |
-| `hover`  | 100 ms                                                    | Hover and press feedback                                                                                       |
+| `open`   | 300 ms, Primer's enter curve                              | Anything else appearing: sheets, drawers, dialogs, the Move slide                                              |
+| `close`  | 200 ms, Primer's exit curve                               | Anything else leaving                                                                                          |
+| `hover`  | 100 ms                                                    | A control's own state: hover and press feedback                                                                |
+| `snap`   | 150 ms in on Primer's enter curve, 100 ms out on its exit | A small overlay on its control: a menu, a Select's or Combobox's list, a Popover, fading and zooming from 95%  |
 | `reveal` | 450 ms, Stripe's out-curve `cubic-bezier(0.2, 1, 0.2, 1)` | Decoration rising into place: an 8 px rise with a fade, a line drawing in, a page's content as it crosses over |
 
 Behaviour timings (the 300 ms hold before a drag) are named constants, not motion tokens. So is
 the **stagger**: 40 ms a step and six steps at most (`STAGGER_STEP_MS`, `STAGGER_STEPS` in
 `web/src/decoration.ts`), so a staggered list is in place within 700 ms of its first draw; the
 seventh item on arrives with the sixth. `open`, `close` and `hover` stay Primer's and keep their
-jobs; `reveal` is for decoration only.
+jobs; `snap` is the small overlays' quicker step on Primer's curves (ticket 849); `reveal` is for
+decoration only. A wide screen's Sheet fades in from 40 px off its edge at `open` and leaves the
+same way at `close`, rather than travelling its whole width (ticket 855).
 
 **The Owner's rule: every transition and movement has to be smooth, without exception** (principle 27, ADR 0029).
 It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 frames a second.
@@ -247,13 +254,14 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    `close` or less, once checked on an iPhone. A long scroll area's foot fade (3.8) changes its
    mask's alpha, opacity at the foot, by the Owner's scroll rather than a clock, so it has no
    duration and can't jump.
-2. **The four tokens above are the whole set.** Only `index.css` writes a duration or a curve;
+2. **The five tokens above are the whole set.** Only `index.css` writes a duration or a curve;
    a class or a script names a token (`duration-(--motion-open-duration)`, `motionToken("close")`),
    and a test fails on a raw curve, a numbered duration class or a timing written into a
    script (issue 829). Library defaults are mapped onto the tokens in `index.css`, or a registry
    class names one; none keeps its own timing. An exit is shorter than its entrance. The
-   Skeleton's pulse is the one motion for loading and keeps Tailwind's `animate-pulse`, a loop
-   rather than a transition; a Spinner marks a control that is busy, not a page loading.
+   Skeleton's pulse is the one motion for loading: the app's own `motion-pulse`, a 2 s loop
+   rather than a transition, never Tailwind's `animate-pulse` (ticket 854). A Spinner marks a
+   control that is busy, not a page loading.
 3. **Nothing shifts.** Space is kept for what will arrive: a skeleton the size of the content, a
    notice that overlays rather than pushes, a key row that keeps its height when hidden. An action
    causes no layout shift at all, a stricter bar than the web's 0.1 for a whole page.
@@ -288,8 +296,10 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    cross-fade at `close`, on Primer's curves. Nothing goes to zero, because a cut is a jump,
    save the browser's own scroll to a section of a long page (3.1). What
    changes in place keeps the `hover` timing: a control's colour, a Switch's thumb, a chevron
-   turning. Nothing crosses the screen. A Spinner pulses instead of spinning. A long scroll
-   area's foot stays faded, still (3.8). Motion is never the only sign that something changed.
+   turning. Nothing crosses the screen. A small overlay fades at `snap`, already short. A Spinner
+   pulses instead of spinning, and a Skeleton keeps its pulse, an opacity change alone. A long
+   scroll area's foot stays faded, still (3.8). Motion is never the only sign that something
+   changed.
 9. **Loading leads into content.** Its space is kept from the start. A Skeleton the size of the
    content shows after 1 s (3.3), and the content fades in at `open`.
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
@@ -1006,7 +1016,7 @@ only where it can't be read as meaning.
   and press, a sheet's header, the TopBar's hairline, an empty state's illustration, and the
   first draw of a page or sheet. On the Pipeline, a Metro line draws in on its first draw, the
   Flow tabs' underline slides to the picked tab in its Flow's colour, and reachable Stops glow
-  during a drag (ticket 241). An Idea chip lifts under a mouse and presses in from the first
+  during a drag (ticket 241). An Idea chip lifts under a mouse and presses down from the first
   touch; once a hold lifts it into a drag it lets go of both, and the lifted chip starts from the
   pressed pose (3.6, ticket 242). The Idea sheet opens in its Flow's colour, a wash across its
   header (Decor blue in the Idea queue, Done or on no Flow), and the sections there when it
@@ -1088,7 +1098,7 @@ them rather than writing its own:
 | `decor-rise`                             | Rises 8 px and fades in at `reveal`, after `stagger(index)`'s delay; a fade at `close`, all together, under reduced motion       |
 | `decor-grow-x`, `decor-grow-y`           | A line draws in along its axis at `reveal`, after `stagger(index)`'s delay; a fade under reduced motion                          |
 | `decor-lift`                             | Lifts 1 px at `close` under `(hover: hover)` and fades its `decor-glow` in; a colour change under reduced motion                 |
-| `decor-press`                            | Presses in to 98% at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion  |
+| `decor-press`                            | Presses 1 px down at `hover` on a coarse pointer, while `:active` or `data-decor-pressed`; a colour change under reduced motion  |
 | `decor-glow`                             | The glow layer: an `aria-hidden` child, in `--decor-glow-colour` (Decor blue by default); shown by a lift, or by `data-on`       |
 | `decor-glow-once`                        | Glows once, in and out by opacity, in `--decor-glow-colour`                                                                      |
 | `decor-ripple`                           | A ring in `--decor-ripple-colour` (Live by default) that scales out and fades, a 2 s loop                                        |
@@ -1106,7 +1116,8 @@ them rather than writing its own:
 | `pressHandlers`                          | Hold `data-decor-pressed` while a finger or pen is down, since a phone shows `:active` late; `ButtonCard` has them               |
 | `usePresence(shown)`                     | Keeps what goes on the page for `close` as it leaves (`leaving`), then `gone`; draw it with `decor-leave` while it leaves        |
 
-Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts`).
+Every loop also stops under reduced motion, wherever it is, save the Skeleton's pulse (1.6, rule
+2) (`test/motion.test.ts`).
 
 ## 4. Voice and tone (28)
 
