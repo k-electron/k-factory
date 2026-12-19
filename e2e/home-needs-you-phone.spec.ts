@@ -1,13 +1,14 @@
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { alphaAndBeta, worldOf } from "./storyboard-world.ts";
 
 /**
  * Ticket 471 (#177, Storyboards 1 and 3): Home opens on what needs the Owner across every
- * Workspace, one row per Session, the top one's Answer Home's one default Button; with nothing
- * needing the Owner, one calm line says so. Ticket 840: a row's problem with one fix, a Session
- * that ended by itself, opens from its state in a Popover holding Carry on.
+ * Workspace, one row per Session; with nothing needing the Owner, one calm line says so. Ticket
+ * 853: a row's button is filled when its row has a problem to fix, outline when it only goes
+ * elsewhere, and a Session that ended by itself opens its fix, Carry on, in a Drawer on a phone
+ * and a small centred Dialog when wide.
  */
 let h: Harness;
 
@@ -34,11 +35,12 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   await expect(row.getByText("Waiting for you")).toBeAttached();
   // A Waiting row has nothing to fix in place: its Answer is its one control.
   await expect(row.getByRole("button")).toHaveCount(1);
-  // The top row's Answer is Home's one default Button (§3.4).
+  // Answer only goes elsewhere, so it is outline, and with no row to fix Home has no default
+  // Button (§2.4, §3.4, ticket 853).
   const answer = row.getByRole("button", { name: "Answer" });
-  await expect(answer).toHaveAttribute("data-variant", "default");
+  await expect(answer).toHaveAttribute("data-variant", "outline");
   await expect(page.locator('[data-slot="button"][data-variant="default"]')).toHaveCount(
-    1,
+    0,
   );
   await expect(page.getByText("Nothing needs you.")).toHaveCount(0);
   // Under Needs you, the Working tile, the next glance (ticket 839): none of the six running
@@ -83,9 +85,8 @@ test("with nothing waiting, Home says nothing needs you", async ({ page }) => {
   );
 });
 
-test("an Exited Session's row says why and carries it on in place, Open Session at its end", async ({
-  page,
-}) => {
+/** An Exited Session in alpha, its row on Home. */
+async function exitedRow(page: Page) {
   const world = worldOf(h);
   const alpha = await world.workspace("alpha");
   const exporting = await world.idea(alpha, "Export to CSV");
@@ -102,17 +103,36 @@ test("an Exited Session's row says why and carries it on in place, Open Session 
     .getByRole("listitem")
     .filter({ hasText: "Export to CSV" });
   await expect(row).toContainText("Build stage · alpha");
+  return { session, row };
+}
+
+test("an Exited Session's row ends in its filled fix, which opens in a Drawer and carries it on", async ({
+  page,
+}) => {
+  const { session, row } = await exitedRow(page);
   // Exited isn't rolled up: the card's line counts what a Session asks (design language 3.2).
   await expect(page.locator("[data-slot=workspace-card]")).not.toContainText("Exited");
-  // The row's one action stays at its end (design language 2.4).
-  await expect(row.getByRole("button", { name: "Open Session" })).toBeVisible();
+  await expect(row).toContainText("Exited");
+  // The row's one button is its fix, filled, and the first row to fix is Home's one default.
+  await expect(row.getByRole("button")).toHaveCount(1);
+  const fix = row.getByRole("button", { name: "Carry on…" });
+  await expect(fix).toHaveAttribute("data-variant", "default");
+  await expect(page.locator('[data-slot="button"][data-variant="default"]')).toHaveCount(
+    1,
+  );
 
-  // Its state is the trigger of a Popover with why it ended and its one fix (2.1, ticket 840).
-  await row.getByRole("button", { name: "Exited" }).click();
+  // On a phone the fix opens in a Drawer from the bottom, not a Popover (2.1, ticket 853).
+  await fix.click();
   const why = page.getByRole("dialog");
+  await expect(why).toContainText("Export to CSV");
   await expect(why).toContainText("exit code");
-  await expect(why.getByRole("button")).toHaveCount(1);
-  await why.getByRole("button", { name: "Carry on" }).click();
+  await expect(page.locator("[data-slot=drawer-popup]")).toBeVisible();
+  await expect(page.locator("[data-slot=popover-content]")).toHaveCount(0);
+  await expect(why.getByRole("button", { name: "Open Session" })).toHaveAttribute(
+    "data-variant",
+    "outline",
+  );
+  await why.getByRole("button", { name: "Carry on", exact: true }).click();
 
   // Carry on lands on the new Session with its Prompt typed, as everywhere (ADR 0068).
   await expect(page).toHaveURL(/\/s\//);
@@ -123,4 +143,21 @@ test("an Exited Session's row says why and carries it on in place, Open Session 
   await expect(
     page.getByRole("listitem").filter({ hasText: "Export to CSV" }),
   ).toHaveCount(0);
+});
+
+test("on a wide screen the Exited row's fix opens in a small centred Dialog, and Open Session goes in", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { session, row } = await exitedRow(page);
+  await row.getByRole("button", { name: "Carry on…" }).click();
+  const dialog = page.locator("[data-slot=dialog-content]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("exit code");
+  const box = await dialog.boundingBox();
+  // Centred, and small: no wider than a phone.
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - 640)).toBeLessThan(2);
+  expect(box?.width ?? 0).toBeLessThanOrEqual(400);
+  await dialog.getByRole("button", { name: "Open Session" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${session}`));
 });

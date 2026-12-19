@@ -258,14 +258,6 @@ describe("corners come from the four radius steps (issues 830 and 848)", () => {
     expect(tile).toMatch(/\bborder-0\b/);
     expect(tile).toMatch(/\bbg-shade-band\b/);
   });
-
-  it("a row's problem Popover keeps the Popover's own corner", () => {
-    const classes = /<PopoverContent [^>]*className=\{cn\("([^"]*)"/.exec(
-      readFileSync(join(WEB, "components/ListRow.tsx"), "utf8"),
-    )?.[1];
-    expect(classes).toBeDefined();
-    expect(classes).not.toMatch(/\brounded/);
-  });
 });
 
 /**
