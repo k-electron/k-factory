@@ -547,7 +547,7 @@ function CollectionsAndInput() {
             <ItemActions className="shrink-0">
               <RowFix
                 label="Carry on…"
-                title="Export to CSV"
+                title="Session at Build · Opus"
                 why={endingWords({ kind: "exited", code: 1, signal: null })}
                 className={scheme}
               >

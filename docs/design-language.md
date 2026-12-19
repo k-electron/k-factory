@@ -614,8 +614,9 @@ their own.
 
 **A row's trailing slot** holds one action, a Button, and its fill says whether the row needs
 fixing (ticket 853): filled when its row has a problem to fix, outline when it only goes
-elsewhere, ghost for a dense icon action. The first row to fix is the view's one default (3.4),
-a later one secondary. Two or more secondary actions go under More, a DropdownMenu behind
+elsewhere, ghost for a dense icon action. A later row to fix is secondary. Where the list is
+what the view is for, its first row's Button is the view's one default (3.4) whatever its fill,
+as on Home's Needs you (ticket 874); else the first row to fix is. Two or more secondary actions go under More, a DropdownMenu behind
 `Ellipsis`, since a phone's row has room for one; never two Buttons at a row's end, and never the
 primary in the menu.
 
@@ -895,8 +896,8 @@ Every list, page and panel specifies:
   is the Idea's chip face (Flow dot, title, the attention icon with its words for a screen
   reader, or `Exited` or `Stopped` in words) over "Grill stage · alpha", and its action's word at
   its end, the whole row its target and pressing in as a whole: Answer for a Waiting Session (the
-  TUI view, ADR 0035), else Open Session. The top row's word is Home's one default Button
-  (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
+  TUI view, ADR 0035), `Carry on…` for one that ended by itself, else Open Session. The top
+  row's Button is Home's one default Button (3.4, ticket 874), the rest outline or secondary, and a create control on Home steps back to outline while a row shows.
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
 - Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket

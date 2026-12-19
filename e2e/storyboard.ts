@@ -210,14 +210,22 @@ async function holdStep(page: Page, step: StoryboardStep, timeout: number) {
     ).toBeInViewport({ ratio: WHOLLY, timeout });
   }
   await settled(page);
-  const defaults = await defaultActionsInFirstScreen(page);
+  // Polled: on a slow WebKit run the last step's default can still be leaving.
+  const defaults = () => defaultActionsInFirstScreen(page);
   if (step.primary) {
-    expect(
-      defaults,
-      `${at}: ${step.primary.name} is the one default action in the first screen`,
-    ).toEqual([step.primary.name]);
+    await expect
+      .poll(defaults, {
+        message: `${at}: ${step.primary.name} is the one default action in the first screen`,
+        timeout,
+      })
+      .toEqual([step.primary.name]);
   } else {
-    expect(defaults, `${at}: no default action shows in the first screen`).toEqual([]);
+    await expect
+      .poll(defaults, {
+        message: `${at}: no default action shows in the first screen`,
+        timeout,
+      })
+      .toEqual([]);
   }
   const next = moveOnOf(step);
   if (!next) return;
