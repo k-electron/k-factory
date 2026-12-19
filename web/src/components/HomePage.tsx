@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
-import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -16,6 +16,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Popover,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { AppState, Workspace } from "../api";
 import { needsYouByWorkspace, needsYouRows } from "../attention";
@@ -32,22 +39,26 @@ import { type Departure, departureToDraw, forgetDeparture } from "../departure";
 import { notAppliedByWorkspace } from "../githubStatus";
 import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
+import { fullerWindow, PLAN_LINES, planMeaning, planValueText } from "../meters";
 import { motionToken, reducedMotion } from "../motion";
 import { afterPageChange } from "../pageTransition";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
 import { sinceLook, sinceWords, thenState } from "../sinceLook";
+import { workingTally } from "../status";
 import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
+import { Figure } from "./Figure";
 import { HomeWash } from "./HomeWash";
+import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { NeedsYouList, NeedsYouWords } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
-import { LimitedNotice, PlanMeter } from "./PlanMeter";
+import { LimitedNotice, PlanUsageDetail, usePlanNow } from "./PlanMeter";
 import { StatusBadge } from "./StatusBadge";
 import { TopBar } from "./TopBar";
 import { UpdateFailedNotice, useFailedUpdate } from "./UpdateFailedNotice";
@@ -114,7 +125,7 @@ export function HomePage({ state }: { state: AppState }) {
   const glideAfter = (index: number) =>
     rising && !reducedMotion()
       ? motionToken("reveal").duration +
-        Math.min(index + 1, STAGGER_STEPS - 1) * STAGGER_STEP_MS
+        Math.min(index + 2, STAGGER_STEPS - 1) * STAGGER_STEP_MS
       : 0;
   // A failed Update shows here until a good one, and outranks Limited, which goes by itself
   // (ticket 176, design language 3.2).
@@ -149,7 +160,6 @@ export function HomePage({ state }: { state: AppState }) {
         }
         actions={
           <>
-            <PlanMeter plan={state.plan} />
             <Button
               variant="ghost"
               size="icon"
@@ -212,13 +222,18 @@ export function HomePage({ state }: { state: AppState }) {
             className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
           >
             {/* What needs the Owner first, full width over the cards at any size; it rises in
-                first, then the cards, one stagger (Storyboard 1, design language 1.6). */}
+                first, then the tiles and the cards, one stagger (Storyboard 1, design 1.6). */}
             <NeedsYouList
               state={state}
               rows={needs}
               nothingElseNeedsYou={notApplied.size === 0}
               className={cn(rising && "decor-rise")}
               style={stagger(0)}
+            />
+            <HomeTiles
+              state={state}
+              className={cn(rising && "decor-rise")}
+              style={stagger(1)}
             />
             <ul className="grid gap-2 md:grid-cols-2">
               {withDeparting(shownWorkspaces, departing).map((workspace, index) =>
@@ -243,7 +258,7 @@ export function HomePage({ state }: { state: AppState }) {
                       glideAfter: glideAfter(index),
                     }}
                     rises={rising}
-                    style={stagger(index + 1)}
+                    style={stagger(index + 2)}
                     onOpen={() => openWorkspace(workspace.id)}
                   />
                 ),
@@ -259,7 +274,7 @@ export function HomePage({ state }: { state: AppState }) {
                 "justify-self-start pointer-coarse:h-11",
                 rising && "decor-rise",
               )}
-              style={stagger(shownWorkspaces.length + 1)}
+              style={stagger(shownWorkspaces.length + 2)}
             >
               <Plus /> New Workspace
             </Button>
@@ -276,6 +291,68 @@ export function HomePage({ state }: { state: AppState }) {
         // The Dialog stays until the Workspace exists, then the board takes its place.
         onCreated={setCreated}
       />
+    </div>
+  );
+}
+
+// A tile is a Card a column wide, its line of meaning keeping room for two (ticket 839, 3.8).
+const TILE = "gap-1 px-3 py-3";
+const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
+
+/**
+ * Home's tiles (ticket 839, design language 3.8): plan usage and Working, each a number and what
+ * it means now. The plan's opens both windows (2.1); before a reading it keeps its slot unseen,
+ * so its arrival moves nothing (1.6, rule 3).
+ */
+function HomeTiles({
+  state,
+  className,
+  ...props
+}: { state: AppState } & ComponentProps<"div">) {
+  const plan = usePlanNow(state.plan);
+  const shown = fullerWindow(plan);
+  const value = shown && Math.round(shown.window.usedPercentage);
+  const meaning = planMeaning(plan);
+  const tally = workingTally(state.sessions);
+  return (
+    <div className={cn("grid grid-cols-2 gap-2", className)} {...props}>
+      <Popover>
+        <ButtonCard data-tile className={cn(TILE, "decor-press", !shown && "invisible")}>
+          <PopoverTrigger asChild>
+            <ButtonCardTrigger className="text-muted-foreground text-xs">
+              Plan usage
+            </ButtonCardTrigger>
+          </PopoverTrigger>
+          <Figure
+            unit={shown?.name}
+            value={meterNumber(value)}
+            tone={levelTone(levelOf(value, PLAN_LINES))}
+            className="text-display"
+          />
+          <Meter
+            value={value}
+            lines={PLAN_LINES}
+            aria-label="Plan usage"
+            aria-valuetext={shown ? `${planValueText(shown)}. ${meaning}` : undefined}
+          />
+          <CardDescription className={TILE_WORDS}>{meaning}</CardDescription>
+        </ButtonCard>
+        <PopoverContent aria-label="Plan usage" className="grid gap-3 text-sm">
+          <PopoverHeader>
+            <PopoverTitle>Plan usage</PopoverTitle>
+          </PopoverHeader>
+          <PlanUsageDetail plan={plan} />
+        </PopoverContent>
+      </Popover>
+      <Card data-tile className={TILE}>
+        <CardDescription className="text-xs">Working</CardDescription>
+        <Figure
+          value={`${tally.working}`}
+          rest={`of ${tally.of}`}
+          className="text-display"
+        />
+        <CardDescription className={TILE_WORDS}>{tally.words}</CardDescription>
+      </Card>
     </div>
   );
 }

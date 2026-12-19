@@ -50,7 +50,7 @@ test("a Workspace card on Home lifts flat under a mouse, by transform", async ({
 }) => {
   await h.api("POST", "/api/workspaces", { folder: h.project });
   await page.goto(h.base);
-  await liftsFlat(page, page.locator('[data-slot="card"]').first());
+  await liftsFlat(page, page.locator('[data-slot="workspace-card"] [data-slot="card"]'));
 });
 
 test("a chip on the board lifts flat under a mouse, by transform", async ({ page }) => {
@@ -68,7 +68,7 @@ test("under reduced motion the lift is a colour change at hover, and nothing is 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await h.api("POST", "/api/workspaces", { folder: h.project });
   await page.goto(h.base);
-  const card = page.locator('[data-slot="card"]').first();
+  const card = page.locator('[data-slot="workspace-card"] [data-slot="card"]');
   await expect(card).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(900);

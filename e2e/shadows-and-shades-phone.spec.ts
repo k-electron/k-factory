@@ -34,9 +34,10 @@ for (const scheme of ["light", "dark"] as const) {
       folder: h.project,
     });
     await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
-    // Home: the Workspace card sits flat on `card` (issue 835); nothing casts a shadow.
+    // Home: the Workspace card sits flat on `card`, as the tiles do (issue 835, ticket 839);
+    // nothing casts a shadow.
     await page.goto(h.base);
-    const card = page.locator('[data-slot="card"]').first();
+    const card = page.locator('[data-slot="workspace-card"] [data-slot="card"]');
     await expect(card).toBeVisible();
     expect(await shadowOf(card)).toBe("none");
     expect(await groundOf(card)).toBe(

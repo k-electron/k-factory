@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Session } from "../src/shared/api.ts";
-import { STATUS, STATUS_ICONS, type StatusName, statusOf } from "../web/src/status.ts";
+import {
+  STATUS,
+  STATUS_ICONS,
+  type StatusName,
+  statusOf,
+  workingTally,
+} from "../web/src/status.ts";
 
 /**
  * Ticket 836 (design language 2.2): one set of states, each with one label, one colour role and
@@ -97,5 +103,41 @@ describe("the set", () => {
       if (role === "Live") expect(mark, label).toBe("filled dot");
       if (role === "Done") expect(mark, label).toBe("ringed dot");
     }
+  });
+});
+
+/**
+ * Ticket 839: Home's Working tile counts the running Sessions at work, of those not Finished,
+ * and says what that means now.
+ */
+describe("Home's Working tile", () => {
+  const working = session({ turn: "working" });
+  const yours = session({ turn: "yours" });
+  const waiting = session({ turn: "working", attention: "waiting" });
+  const finished = session({ finished: true });
+  const exited = session({ state: "exited", turn: null });
+
+  it("says nothing is at work with no running Session", () => {
+    expect(workingTally([exited, finished])).toEqual({
+      working: 0,
+      of: 0,
+      words: "Nothing at work",
+    });
+  });
+
+  it("says all are at work when every one is Working", () => {
+    expect(workingTally([working, working, finished])).toEqual({
+      working: 2,
+      of: 2,
+      words: "All at work",
+    });
+  });
+
+  it("counts the rest as the Owner's turn, Waiting included", () => {
+    expect(workingTally([working, yours, waiting, exited])).toEqual({
+      working: 1,
+      of: 3,
+      words: "Your turn on 2",
+    });
   });
 });

@@ -70,16 +70,16 @@ header, a Pipeline miniature).
 
 ### 1.2 Type
 
-| Style     | Font and size                                   | For                                                                                               |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground` |
-| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title   |
-| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                    |
-| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
-| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                           |
-| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                              |
-| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                  |
-| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                     |
+| Style     | Font and size                                   | For                                                                                                                                                                              |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground`. Its size also carries a Home tile's number, a `Figure` in the Data face (3.8) |
+| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title                                                                                  |
+| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                                                                                                   |
+| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                                                                                                    |
+| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                                                                                                          |
+| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                                                                                                             |
+| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                                                                                                 |
+| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                                                                                                    |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
@@ -533,16 +533,16 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                         | Not when                                                  |
-| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes     | A top-level thing in a grid (Card)                        |
-| Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
-| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                     | A page's scroll, which `PageMain` does, at any width      |
-| Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                                                                | Not when                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home; a number the Owner checks first, as a tile (3.8) | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes                                            | A top-level thing in a grid (Card)                        |
+| Separator              | Between sections where space alone isn't enough                                                                         | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11)                                        | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                                                            | A page's scroll, which `PageMain` does, at any width      |
+| Table                  | Not used: it doesn't fit a phone                                                                                        |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field                                         | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line                                            | Other text entry: only here does the place stand as label |
 
 **One row recipe** (ticket 837): a row of a list is a `ListRow`, Item at its `row` size, in an
 `ItemGroup`. The size holds the row's geometry: 36 px tall, 44 px on a coarse pointer, its words
@@ -635,7 +635,7 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                                                        |
 | An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                                                              |
 | Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar; ticks in its row in the Idea sheet (ticket 838); on the chip from 15%; ticks beside a Route that continues the Session, where it decides Continue or Fresh                |
-| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                                        |
+| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Home's Plan usage tile (3.8); Meter on the Workspace TopBar; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                    |
 | A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                                                                |
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                                                         |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                                                                |
@@ -804,6 +804,20 @@ Every list, page and panel specifies:
   (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
+- Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket
+  839): **Plan usage** and **Working**. Each is a `Card` holding its label as a caption, its
+  number as a `Figure` at the Display size, `text-display`, in the Data face (1.2, 1.8), and one
+  muted line, kept two lines tall, that says what the number means now (4). Plan usage shows the fuller window and its Meter; its line reads the
+  pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
+  its limit before it resets (the one that reaches it first, shown or not), else "Lasts until it
+  resets at 14:20", or only "Resets at 14:20" while Limited or under a tenth of a window in. The
+  whole tile opens the plan's detail in a Popover (2.1), as the Workspace TopBar's meter does;
+  Home's TopBar has no plan meter. Before a reading, or on a plan with no limits, its slot stays
+  unseen, so its arrival moves nothing (1.6, rule 3). Working counts the running Sessions at work
+  of those not Finished ("**2** of 3"), its line "All at work", "Your turn on 1" or "Nothing at
+  work"; it opens nothing, as Needs you and the cards are where to go. Two columns at every
+  width, so on a wide screen the tiles line up with the cards; they rise one stagger step after
+  Needs you.
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
   full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
@@ -1064,6 +1078,8 @@ Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts
 - **Time:** relative within a day ("3 min ago"), then the date and time; reset times as clock
   times ("until 14:20").
 - **Numbers:** percentages as whole numbers; counts as digits; tokens in short ("84K"); a
-  reading's denominator and unit muted (1.8).
+  reading's denominator and unit muted (1.8). A number the Owner checks first carries one muted
+  line that says what it means now, not what it is ("Lasts until it resets at 14:20", "Your turn
+  on 1"; 3.8).
 - **Tone:** calm and direct when all is well, plainer still when something fails. No humour in an
   error.

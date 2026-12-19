@@ -1,5 +1,7 @@
 # 39. How the meters look, what plan usage says, and the Limited notice
 
+Amended by ticket 839: on Home, plan usage is a tile under Needs you, whose whole Card opens the same detail and whose line says what the reading means at the pace so far; Home's TopBar has no plan meter. The Workspace TopBar keeps its MeterPopover.
+
 The Owner, Dec 10: context meters and usage meters should be plainly visible everywhere they are relevant to the context, and for the lines, context turns amber at 15% and red at 25% and usage steps up at 75% and again at 90% (spec 165). ADR 0037 decided where the numbers come from; this decides how they show. Tickets 167 and 168 added a component, words, an exception to the icon rule and a notice, which the design language now carries.
 
 ## Decision
