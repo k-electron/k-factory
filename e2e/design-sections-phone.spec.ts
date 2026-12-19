@@ -435,3 +435,33 @@ test(
     ).toEqual([]);
   },
 );
+
+test("the page lands at a section's address as it will stay: nothing above it grows afterwards", async ({
+  page,
+}) => {
+  // Opened at an address, the page lands in the render that draws its parts. Foundations' values
+  // fill in the render after, so a line that grew then pushed the section down past where it
+  // landed, by the 290 px an iPhone, which doesn't hold the section in place, was left short.
+  await page.addInitScript(() => {
+    const landedOver: number[] = [];
+    Object.assign(window, { __landedOver: landedOver });
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (...args) {
+      const above = document.querySelector('[data-glide="part:1"]');
+      landedOver.push(above?.getBoundingClientRect().height ?? Number.NaN);
+      return scrollIntoView.apply(this, args);
+    };
+  });
+  await page.goto(`${h.base}/settings/design#3.10`);
+  await expect(
+    heading(page, "3.10 Situational feedback and page notices"),
+  ).toBeInViewport();
+  const landedOver = await page.evaluate(
+    () => (window as unknown as { __landedOver: number[] }).__landedOver,
+  );
+  const settled = await page
+    .getByRole("heading", { level: 2, name: "1. Foundations" })
+    .locator("..")
+    .evaluate((part) => part.getBoundingClientRect().height);
+  expect(landedOver).toEqual([settled]);
+});
