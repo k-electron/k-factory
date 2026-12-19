@@ -110,6 +110,7 @@ function rules(css: string): { selectors: string[]; body: string }[] {
 /**
  * Each selector in `css` that loops for ever and that no reduced-motion block stops (design
  * language 1.6, rule 14): a loop doesn't run under reduced motion, it shows its resting frame.
+ * The pulse is reduced motion's own sign of loading, so a loop on it may run (ticket 854).
  */
 function unstoppedLoops(css: string): string[] {
   const { inside, outside } = underReducedMotion(css);
@@ -119,8 +120,10 @@ function unstoppedLoops(css: string): string[] {
       .flatMap(({ selectors }) => selectors),
   );
   return rules(outside)
-    .filter(({ body }) =>
-      /\banimation(?:-iteration-count)?\s*:[^;]*\binfinite\b/.test(body),
+    .filter(
+      ({ body }) =>
+        /\banimation(?:-iteration-count)?\s*:[^;]*\binfinite\b/.test(body) &&
+        !/\bmotion-pulse\b/.test(body),
     )
     .flatMap(({ selectors }) => selectors)
     .filter((selector) => !stopped.has(selector));
@@ -207,6 +210,9 @@ describe("reduced motion fades", () => {
 .once {
   animation: turn 1s;
 }
+.loading {
+  animation: motion-pulse 2s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   @layer components {
     .wave::after {
@@ -256,12 +262,12 @@ describe("a motion token's curve, for motion a script steps through (ticket 227)
 });
 
 /**
- * Issue 829: the four motion tokens time every transition (design language 1.6, rule 2). Only
+ * Issue 829: the motion tokens time every transition (design language 1.6, rule 2). Only
  * index.css writes a duration or a curve; a script or a class names a token instead. A comment
- * may still mention one.
+ * may still mention one. Tailwind's stock pulse is a timing of its own too (ticket 854).
  */
 const RAW_MOTION =
-  /cubic-bezier\(|\bduration-(?:\[|\d)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|\bduration:\s*\d|\beasing:\s*["'`]/;
+  /cubic-bezier\(|\bduration-(?:\[|\d)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|\bduration:\s*\d|\beasing:\s*["'`]|\banimate-pulse\b/;
 
 /** Each line of a script in `files` that times motion itself, comments left out. */
 function rawMotion(files: string[]): string[] {
@@ -269,7 +275,7 @@ function rawMotion(files: string[]): string[] {
   return offenders(code, scripts(files));
 }
 
-describe("only the four motion tokens time motion (issue 829)", () => {
+describe("only the motion tokens time motion (issue 829)", () => {
   it("no script or class in the web's source writes its own duration or curve", () => {
     expect(rawMotion(sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
   });
@@ -287,6 +293,7 @@ describe("only the four motion tokens time motion (issue 829)", () => {
         `const e = { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };`,
         `el.animate(frames, { duration: 300 });`,
         `el.animate(frames, { easing: "ease" });`,
+        `const g = "animate-pulse rounded-md";`,
         `const f = "duration-(--motion-open-duration) ease-(--motion-open-easing)";`,
         `el.animate(frames, motionToken("close"));`,
         ` * a \`cubic-bezier(…)\` as CSS draws it`,
@@ -301,6 +308,131 @@ describe("only the four motion tokens time motion (issue 829)", () => {
       "5",
       "6",
       "7",
+      "8",
     ]);
+  });
+});
+
+/** `css`'s top-level blocks, each with its selector and everything inside its braces. */
+function topLevelBlocks(css: string): { selector: string; body: string }[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const blocks: { selector: string; body: string }[] = [];
+  let depth = 0;
+  let start = 0;
+  let open = 0;
+  for (let at = 0; at < text.length; at++) {
+    if (text[at] === "{" && depth++ === 0) open = at;
+    if (text[at] === "}" && --depth === 0) {
+      blocks.push({
+        selector: text.slice(start, open).trim(),
+        body: text.slice(open + 1, at),
+      });
+      start = at + 1;
+    }
+  }
+  return blocks;
+}
+
+/** The motion tokens whose durations time `slot`'s animation in `css`, in order. */
+function timingOf(css: string, slot: string): string[] {
+  const block = topLevelBlocks(css).find(
+    ({ selector, body }) =>
+      selector.includes(`[data-slot="${slot}"]`) && body.includes("animation-duration"),
+  );
+  return [
+    ...(block?.body ?? "").matchAll(
+      /animation-duration:\s*var\(--motion-([\w-]+)-duration\)/g,
+    ),
+  ].map(([, token]) => token ?? "");
+}
+
+/** Each line of a script in `files` where a menu's, popover's or picker's trigger presses. */
+function pressingTriggers(files: string[]): string[] {
+  return scripts(files).flatMap((file) =>
+    [
+      ...readFileSync(file, "utf8").matchAll(
+        /<(DropdownMenu|Popover|Select|Combobox)Trigger\b[\s\S]*?<\/\1Trigger>/g,
+      ),
+    ]
+      .filter(([trigger]) => trigger.includes("decor-press"))
+      .map(([, kind]) => `${file}: ${kind}Trigger`),
+  );
+}
+
+describe("the Skeleton pulses on the app's own pulse (ticket 854)", () => {
+  it("pulses on motion-pulse, the Spinner's pulse under reduced motion", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    const skeleton = topLevelBlocks(css).find(
+      ({ selector }) => selector === '[data-slot="skeleton"]',
+    );
+    expect(skeleton?.body).toMatch(/animation:\s*motion-pulse\b[^;]*\binfinite\b/);
+  });
+});
+
+describe("small overlays snap, and a press moves (ticket 849)", () => {
+  const css = readFileSync(join(WEB, "index.css"), "utf8");
+
+  it("snap is 150 ms in and 100 ms out", () => {
+    const root =
+      topLevelBlocks(css).find(({ selector }) => selector === ":root")?.body ?? "";
+    expect(root).toMatch(/--motion-snap-duration:\s*150ms;/);
+    expect(root).toMatch(/--motion-snap-out-duration:\s*100ms;/);
+  });
+
+  it("menus, selects, comboboxes and popovers take snap; sheets and dialogs keep open and close", () => {
+    for (const slot of [
+      "select-content",
+      "dropdown-menu-content",
+      "dropdown-menu-sub-content",
+      "popover-content",
+      "combobox-content",
+    ])
+      expect({ slot, timing: timingOf(css, slot) }).toEqual({
+        slot,
+        timing: ["snap", "snap-out"],
+      });
+    for (const slot of ["sheet-content", "dialog-content", "alert-dialog-content"])
+      expect({ slot, timing: timingOf(css, slot) }).toEqual({
+        slot,
+        timing: ["open", "close"],
+      });
+  });
+
+  it("a press shifts 1 px down and never scales", () => {
+    const pressing = rules(css).filter(({ selectors }) =>
+      selectors.some((selector) => selector.includes("decor-press")),
+    );
+    expect(pressing.some(({ body }) => /translate:\s*0 1px;/.test(body))).toBe(true);
+    expect(pressing.filter(({ body }) => /\bscale\b/.test(body))).toEqual([]);
+  });
+
+  it("no menu's or picker's trigger presses", () => {
+    expect(pressingTriggers(sourceFiles(WEB, /\.tsx$/))).toEqual([]);
+  });
+
+  it("the trigger check catches a trigger that presses", () => {
+    const dir = mkdtempSync(join(tmpdir(), "motion-press-"));
+    const file = join(dir, "a.tsx");
+    writeFileSync(
+      file,
+      `<DropdownMenuTrigger asChild>\n  <Button className="decor-press" />\n</DropdownMenuTrigger>\n<PopoverTrigger asChild>\n  <Button />\n</PopoverTrigger>\n<ButtonCard className="decor-press" />`,
+    );
+    expect(pressingTriggers([file])).toEqual([`${file}: DropdownMenuTrigger`]);
+  });
+});
+
+describe("the wide screen's Sheet travels a short way (ticket 855)", () => {
+  // tw-animate reads a bare step such as `-10` as a share of the sheet's size, so the 40 px is a
+  // length.
+  it("slides 40 px from its edge with a fade, never its whole size", () => {
+    const sheet = join(WEB, "components/ui/sheet.tsx");
+    expect(
+      offenders(/slide-(?:in-from|out-to)-(?:right|left|top|bottom)(?![\w-])/, [sheet]),
+    ).toEqual([]);
+    const text = readFileSync(sheet, "utf8");
+    expect(text).toMatch(/data-\[state=open\]:slide-in-from-right-\[2\.5rem\]/);
+    expect(text).toMatch(/data-\[state=closed\]:slide-out-to-right-\[2\.5rem\]/);
+    expect(text).toMatch(/data-\[state=open\]:fade-in-0\b/);
+    expect(text).toMatch(/data-\[state=closed\]:fade-out-0\b/);
   });
 });

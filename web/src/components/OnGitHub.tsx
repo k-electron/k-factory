@@ -268,7 +268,13 @@ function LinkRow({
 }) {
   return (
     <ListRow asChild action={action}>
-      <a href={href} target="_blank" rel="noreferrer" aria-label={`${label}, on GitHub`}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`${label}, on GitHub`}
+        className="link-nudge"
+      >
         <ItemMedia>
           <Icon aria-hidden className="size-4 text-muted-foreground" />
         </ItemMedia>
