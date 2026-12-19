@@ -546,7 +546,8 @@ html[data-page-fade]::view-transition-new(root) {
  */
 .land {
   isolation: isolate;
-  scroll-margin-top: --spacing(3);
+  /* 12 px under the TopBar, or under its notice while one shows (PageMain's room). */
+  scroll-margin-top: calc(--spacing(3) + var(--notice-room, 0px));
 }
 .land::before {
   content: "";

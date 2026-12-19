@@ -5,7 +5,7 @@ import { openGrillSession } from "./session.ts";
 import { alphaAndBeta } from "./storyboard-world.ts";
 
 /**
- * Ticket 852: a line that points to the next thing to do lands on its row. Home's Working tile
+ * Ticket 852: a line that points to the next thing to do lands on its row. Home's Sessions tile
  * says whose turn it is ("Your turn on 1"); a tap scrolls that Session's row, its Needs you row
  * or else its Workspace's card, clear of the TopBar, and the row shows a short highlight there,
  * faded in place under reduced motion.
@@ -23,8 +23,8 @@ test.afterEach(async () => {
   await h.close();
 });
 
-const workingTile = (page: Page) =>
-  page.locator("[data-tile]").filter({ hasText: "Working" });
+const sessionsTile = (page: Page) =>
+  page.locator("[data-tile]").filter({ hasText: "Sessions" });
 
 /** The highlights playing on the page: each one's name, pseudo-element and what it moves. */
 const highlights = (page: Page) =>
@@ -61,7 +61,7 @@ async function inView(page: Page, row: Locator): Promise<boolean> {
   return box.y >= bar.y + bar.height && box.y + box.height <= height;
 }
 
-test("Working's line lands on the Needs you row of the Session whose turn it is", async ({
+test("Sessions' line lands on the Needs you row of the Session whose turn it is", async ({
   page,
 }) => {
   await alphaAndBeta(h);
@@ -73,7 +73,7 @@ test("Working's line lands on the Needs you row of the Session whose turn it is"
   await expect(row).toBeVisible();
   await expect(page.locator(".decor-rise")).toHaveCount(0);
 
-  await workingTile(page).getByRole("button", { name: "Your turn on 6" }).click();
+  await sessionsTile(page).getByRole("button", { name: "Your turn on 6" }).click();
   await expect(row).toHaveClass(/\bland\b/);
   expect(await highlights(page)).toEqual([
     expect.objectContaining({ pseudo: "::before", moves: ["opacity"] }),
@@ -101,7 +101,7 @@ test("with no Needs you row, it lands on the Workspace's card, clear of the TopB
   });
   expect(await inView(page, card)).toBe(false);
 
-  await workingTile(page).getByRole("button", { name: "Your turn on 1" }).click();
+  await sessionsTile(page).getByRole("button", { name: "Your turn on 1" }).click();
   await expect(card).toHaveClass(/\bland\b/);
   await expect.poll(() => inView(page, card)).toBe(true);
   // It stops at the card's scroll margin, not flush under the TopBar.
@@ -113,7 +113,7 @@ test("with no Needs you row, it lands on the Workspace's card, clear of the TopB
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("main").evaluate((main) => main.scrollTo({ top: 0 }));
   expect(await inView(page, card)).toBe(false);
-  await workingTile(page).getByRole("button", { name: "Your turn on 1" }).click();
+  await sessionsTile(page).getByRole("button", { name: "Your turn on 1" }).click();
   expect(await inView(page, card)).toBe(true);
   const fades = await highlights(page);
   expect(fades).toEqual([

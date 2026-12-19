@@ -52,8 +52,7 @@ import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
 import { sinceLook, sinceWords, thenState } from "../sinceLook";
-import { workingTally } from "../status";
-import { isWorking } from "../turn";
+import { openSessions, workingTally } from "../status";
 import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
@@ -310,7 +309,7 @@ export function HomePage({ state }: { state: AppState }) {
 const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
 
 /**
- * Home's tiles (tickets 839 and 851, design language 3.8): plan usage and Working, each a quiet
+ * Home's tiles (tickets 839 and 851, design language 3.8): plan usage and Sessions, each a quiet
  * block with its number, a status word and what it means now. The plan's opens both windows
  * (2.1); before a reading it keeps its slot unseen, so its arrival moves nothing (1.6, rule 3).
  */
@@ -328,7 +327,7 @@ function HomeTiles({
   const status = value === null ? "" : planStatus(value, plan.limited !== null);
   const tally = workingTally(state.sessions);
   const turn = turnRow(state, rows);
-  const WorkingTile = turn ? ButtonCard : Card;
+  const SessionsTile = turn ? ButtonCard : Card;
   return (
     <div className={cn("grid grid-cols-2 gap-grid", className)} {...props}>
       <Popover>
@@ -367,9 +366,9 @@ function HomeTiles({
         </PopoverContent>
       </Popover>
       {/* Its line lands on the row whose turn it is, when one is (ticket 852). */}
-      <WorkingTile className={cn(TILE, turn && "decor-press")} data-tile>
-        <TileLabel dot={tally.of ? "bg-status-live" : "bg-muted-foreground"}>
-          Working
+      <SessionsTile className={cn(TILE, turn && "decor-press")} data-tile>
+        <TileLabel dot={tally.of ? "bg-status-live" : LEVEL_FILL.neutral}>
+          Sessions
         </TileLabel>
         <Figure
           value={`${tally.working}`}
@@ -386,7 +385,7 @@ function HomeTiles({
             <Ink words={tally.words} />
           )}
         </CardDescription>
-      </WorkingTile>
+      </SessionsTile>
     </div>
   );
 }
@@ -396,9 +395,7 @@ function HomeTiles({
  * Session is the Owner's turn, else of the card of the first Workspace with such a Session.
  */
 function turnRow(state: AppState, rows: readonly NeedsYouRow[]): string | undefined {
-  const turns = state.sessions.filter(
-    (session) => session.state === "running" && !session.finished && !isWorking(session),
-  );
+  const { turns } = openSessions(state.sessions);
   const row = rows.find(({ session }) => turns.includes(session));
   if (row) return needsYouRowId(row.session.id);
   const ideas = new Map(state.ideas.map((idea) => [idea.id, idea.workspaceId]));

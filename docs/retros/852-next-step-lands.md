@@ -2,19 +2,21 @@
 
 ## What happened
 
-Home's Working tile said "Your turn on 1" and opened nothing: the Owner had to find which row
+Home's Working tile (now Sessions) said "Your turn on 1" and opened nothing: the Owner had to find which row
 that was. A direct ticket, built in ticket 851's PR after its grill settled the tiles.
 
 ## Change
 
-While any running Session is the Owner's turn, the Working tile is a `ButtonCard` whose line is
+While any running Session is the Owner's turn, the Sessions tile is a `ButtonCard` whose line is
 its trigger. A tap calls `landOn` (`motion.ts`) with the first Needs you row whose Session is
 the Owner's turn, else the card of the first Workspace holding one (`turnRow` in
-`HomePage.tsx`; the rows and cards carry ids). `landOn` moves the row's own scroller only as
-far as shows the row whole, its top at the `land` class's 12 px scroll margin under the TopBar,
+`HomePage.tsx`; the rows and cards carry ids). Unless the row already shows whole below the
+`land` class's scroll margin, `landOn` moves the row's own scroller to put the row's top at it,
+12 px under the TopBar and under its notice while one shows (PageMain's `--notice-room`),
 gliding, or at once under reduced motion; then the row plays the one highlight, `land`, a layer
-behind its content in the Attention tint fading in at `reveal`, holding and fading out, by
-opacity only; its first control takes the focus. No address, no history entry, no scroll
+behind its content in the Attention tint that runs for three `reveal`s, fading in over the
+first fifth, holding to three fifths and fading out, by opacity only; its first control takes
+the focus. No address, no history entry, no scroll
 library.
 
 ## Notes
@@ -40,6 +42,10 @@ library.
 - Pictures (left for ticket 865's one pass): none change from this ticket beyond 851's; the
   highlight shows only after a tap.
 - The branch and its worktree are removed with the merge.
+
+- Code review: the landing first cleared only the TopBar, so under a notice the row landed
+  beneath it; PageMain now sets its room as `--notice-room`, which the `land` margin adds. The
+  tile and `turnRow` share one rule for the Owner's turns, `openSessions` in `status.ts`.
 
 ## For ADR 0070
 

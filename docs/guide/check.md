@@ -6,8 +6,8 @@ and it takes no taps: each page answers it as it opens.
 ## See every Workspace at a glance
 
 <p>
-  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
-  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
 </p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
@@ -25,9 +25,9 @@ or count in it picked out. **Plan usage** shows your plan's fuller window and it
 left** under 75%, then **Nearing the limit**, **Limit soon** from 90%, or **Limited**. Its line
 says, at the pace so far, when a window would reach its limit before it resets, such as **5h
 limit by 16:40 at this pace**, or that it **Lasts until it resets at 14:20**. Tap it for both
-windows. **Working** counts the Sessions at work out of those running, such as **2 of 3**, with
+windows. **Sessions** counts the Sessions at work out of those running, such as **2 of 3**, with
 **Working**, **Your turn** or **None running**, and says **All at work**, **Your turn on 1** or
-**Nothing at work**. When it's your turn on any, tap the Working tile: Home scrolls to that
+**Nothing at work**. When it's your turn on any, tap the Sessions tile: Home scrolls to that
 Session's row in Needs you, or to its Workspace's card if it has no row there, and the row lights
 up for a moment. The Plan usage tile shows once a Session has reported it.
 
