@@ -54,6 +54,18 @@ To get there in one tap, keep k-factory's address with `/capture` at the end as 
 add it to your phone's home screen. Opening it shows Home with **Add an Idea** already open; tap
 **Done** and you're on Home.
 
+## Bring on an issue someone else opened
+
+An issue opened in the Workspace's repo by someone outside it, an **Outside Issue**, stays off
+the board until you say so.
+
+1. On GitHub, label the issue `idea`.
+2. After the next sync it shows at **Triage** on the Triage Flow, ready for `/triage`. No
+   Session opens until you open one.
+
+A `stage:` label on it places it at that Stage instead. Move it if Triage isn't right. With no
+Triage Flow, it waits in the Idea queue like an issue you opened yourself.
+
 ## Add its notes
 
 <p>
