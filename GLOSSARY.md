@@ -58,6 +58,10 @@ _Avoid_: backlog, inbox, Queue
 The issue in the **Workspace**'s repo that belongs to an **Idea**, labelled `idea` and opened when the **Idea** is added. It shows where the **Idea** is: a `stage:` label named after its **Stage** (none in the **Idea queue**), and closed as completed once the **Idea** is **Done**. Changes made to it on GitHub reach the **Idea** too: its title, body, `stage:` label and closing. A change made on the board while GitHub can't be reached leaves the **Idea** **Not synced yet** until a sync writes it; where GitHub changed the same field meanwhile, GitHub's value is kept and the **Idea** says the board's edit wasn't applied. It later holds the **Idea**'s spec, with the work split into its sub-issues. The **Idea**'s sheet opens it on GitHub from its row under On GitHub.
 _Avoid_: ticket, spec issue
 
+**Outside Issue**:
+An issue in a **Workspace**'s repo opened by someone outside it: GitHub's author association isn't owner, member or collaborator, the test Matt Pocock's skills use. It reaches the board only when the **Owner** labels it `idea` on GitHub, and becomes that **Idea**'s **Issue**. With no `stage:` label it starts at Triage on the Triage **Flow**, with no **Session** until one is opened (ticket 879).
+_Avoid_: external issue, incoming issue, bug report
+
 **Not synced yet**:
 An **Idea** with a change on the board that its **Issue** hasn't got, such as one made while GitHub couldn't be reached. The next sync writes it.
 _Avoid_: pending, dirty, offline changes
