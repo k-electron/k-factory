@@ -134,7 +134,7 @@ export function FolderView({
       {/* The rows are a well in the Dialog, keeping their border (Storyboard 14, ticket 356). */}
       <div
         data-slot="folder-rows"
-        className="min-h-0 flex-1 overflow-y-auto rounded-md border bg-shade-inset md:h-72 md:flex-none"
+        className="scroll-fade min-h-0 flex-1 overflow-y-auto rounded-md border bg-shade-inset md:h-72 md:flex-none"
       >
         {read && "error" in read ? (
           <Alert variant="destructive" role="alert" className="m-2 w-auto">

@@ -253,7 +253,7 @@ export function AppSheetContent({
       >
         <div
           data-slot="sheet-scroll"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           {children}
         </div>
@@ -295,7 +295,7 @@ export function AppSheetContent({
       <ComboboxContainer.Provider value={sheet}>
         <div
           data-slot="sheet-scroll"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+          className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
         >
           {children}
         </div>

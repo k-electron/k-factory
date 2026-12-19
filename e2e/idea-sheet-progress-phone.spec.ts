@@ -135,6 +135,7 @@ function movingInSheet(page: Page): Promise<string[]> {
       .getAnimations({ subtree: true })
       .filter(
         (each) =>
+          each.timeline === document.timeline &&
           each.playState === "running" &&
           each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
       )
