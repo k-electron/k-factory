@@ -34,9 +34,15 @@ async function newWorkspace(page: Page): Promise<Locator> {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  // Measured once it has finished opening, since it grows into place.
+  // Measured once it has finished opening, since it grows into place; the rows' foot fade runs on
+  // their scroll, not a clock (ticket 858).
   await dialog.evaluate((el) =>
-    Promise.all(el.getAnimations({ subtree: true }).map((each) => each.finished)),
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        .filter((each) => each.timeline === document.timeline)
+        .map((each) => each.finished),
+    ),
   );
   return dialog;
 }

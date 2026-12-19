@@ -49,7 +49,10 @@ test("on an iPhone's 390 x 664 screen the k-factory tab's first screen holds Sho
   // Measured once the sections have risen into place.
   await page.evaluate(() =>
     Promise.all(
-      document.getAnimations().map((each) => each.finished.catch(() => undefined)),
+      document
+        .getAnimations()
+        .filter((each) => each.timeline === document.timeline)
+        .map((each) => each.finished.catch(() => undefined)),
     ),
   );
   await expect(show).toBeInViewport({ ratio: 1 });

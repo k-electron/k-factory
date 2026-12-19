@@ -137,7 +137,13 @@ test("the new child's row shows wholly though nothing else scrolls the sheet to 
       const glides: Animation[] = [];
       for (let at: Element | null = element; at; at = at.parentElement)
         glides.push(
-          ...at.getAnimations().filter((glide) => glide.playState === "running"),
+          ...at
+            .getAnimations()
+            // A foot fade runs on the scroll, not the clock, and never finishes (#858).
+            .filter(
+              (glide) =>
+                glide.playState === "running" && glide.timeline === document.timeline,
+            ),
         );
       if (glides.length === 0) return;
       await Promise.allSettled(glides.map((glide) => glide.finished));

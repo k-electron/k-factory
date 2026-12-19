@@ -87,7 +87,11 @@ test("opening a section's address moves only the page's content: the TopBar and 
     Promise.all(
       document
         .getAnimations()
-        .filter((each) => each.effect?.getComputedTiming().endTime !== Infinity)
+        .filter(
+          (each) =>
+            each.timeline === document.timeline &&
+            each.effect?.getComputedTiming().endTime !== Infinity,
+        )
         .map((each) => each.finished),
     ),
   );

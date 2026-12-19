@@ -1060,6 +1060,44 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
+ * A long scroll area's foot fades (design language 3.8, ticket 858): by the smaller of 12% and
+ * 40 px, so more below shows. The fade is the alpha of the mask's last stop, a registered number
+ * so it changes smoothly. Where the browser drives an animation by scroll, and motion isn't
+ * reduced, it clears over the last 40 px of scroll, and an area that doesn't scroll has none (its
+ * timeline is inactive, so the base, 1, shows). Elsewhere, and under reduced motion, it is still.
+ */
+@property --scroll-fade-alpha {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes scroll-fade-clear {
+  from {
+    --scroll-fade-alpha: 0;
+  }
+  to {
+    --scroll-fade-alpha: 1;
+  }
+}
+
+@utility scroll-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - min(12%, 40px)),
+    rgb(0 0 0 / var(--scroll-fade-alpha, 0))
+  );
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      --scroll-fade-alpha: 1;
+      animation: scroll-fade-clear linear both;
+      animation-timeline: scroll(self block);
+      animation-range: calc(100% - 40px) 100%;
+    }
+  }
+}
+
+/*
  * A link to somewhere else (GitHub) nudges its trailing arrow 2 px the way it points, up and to
  * the right, under a mouse at `hover` (ticket 856). Nothing moves under a finger or with reduced
  * motion.
