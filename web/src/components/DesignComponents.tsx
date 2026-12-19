@@ -581,6 +581,23 @@ function CollectionsAndInput() {
         </ScrollArea>
       </Example>
       <Example
+        name="A long list's foot"
+        note="A list or sheet that scrolls in its own box fades at its foot while more is below: scroll-fade."
+      >
+        <ul
+          aria-label="Sample files"
+          className="max-h-40 overflow-y-auto scroll-fade rounded-lg bg-shade-inset py-1"
+        >
+          {["App.tsx", "api.ts", "index.css", "main.tsx", "route.ts", "status.ts"].map(
+            (file) => (
+              <li key={file} className="flex h-8 items-center px-3 font-mono text-code">
+                {file}
+              </li>
+            ),
+          )}
+        </ul>
+      </Example>
+      <Example
         name="Field, Input, Textarea"
         note="A label above, a description or error below."
       >

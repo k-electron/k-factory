@@ -175,7 +175,12 @@ async function settled(page: Page) {
     Promise.all(
       document
         .getAnimations()
-        .filter((each) => each.effect?.getComputedTiming().endTime !== Infinity)
+        // A scroll area's foot fade runs on its scroll, not a clock (ticket 858).
+        .filter(
+          (each) =>
+            each.timeline === document.timeline &&
+            each.effect?.getComputedTiming().endTime !== Infinity,
+        )
         .map((each) => each.finished.catch(() => undefined)),
     ),
   );

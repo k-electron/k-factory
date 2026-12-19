@@ -59,6 +59,7 @@ Continue picked yourself, open **Open a Session at {Stage}…** further down the
 device keeps it open once you have.
 
 On a phone the sheet rises from the bottom; swipe it down, or tap Close, to put it away. A
+long sheet fades at its foot while more is below, and the fade clears as you reach its end. A
 swipe that starts in the sheet's content scrolls it until it is back at the top
 ([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
 

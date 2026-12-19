@@ -36,12 +36,12 @@ async function lateFrameAtOpen(page: Page) {
       const sheet = document.querySelector('[role="dialog"]');
       if (!sheet) return;
       observer.disconnect();
-      const entrance = sheet
-        .getAnimations({ subtree: true })
-        .filter(
-          (each) =>
-            each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
-        );
+      const entrance = sheet.getAnimations({ subtree: true }).filter(
+        (each) =>
+          // A foot fade runs on the scroll, not the clock (#858), so it is no entrance.
+          each.timeline === document.timeline &&
+          each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+      );
       const slide = entrance.find(
         (each) => (each.effect as KeyframeEffect | null)?.target === sheet,
       );

@@ -80,7 +80,7 @@ tap **Recover** at its foot
 ([ADR 0033](../adr/0033-recover-is-a-pane-in-the-idea-sheet.md)).
 
 - **Unsaved work** comes first when the Idea's worktree, or the Workspace folder for an Idea
-  with none, has anything uncommitted, since that is what can be lost for good. Its files sit in a well that scrolls after eight, so **Save to a
+  with none, has anything uncommitted, since that is what can be lost for good. Its files sit in a well that scrolls after eight, its foot fading while more files are below, so **Save to a
   branch** stays in reach: it commits all of it, new files included, to a new `rescue/` branch,
   and says its name. Your working tree, staged changes and current branch stay as they were.
   With nothing uncommitted, one line under the conversations says `Nothing unsaved in the
