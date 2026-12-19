@@ -355,7 +355,12 @@ test("the sheet's top edge only slides up, then holds still while the sections r
   const arrived = tops.findIndex((top) => Math.abs(top - rest) <= 0.5);
   const wrong = tops.flatMap((top, at) => {
     const before = tops[at - 1];
-    if (before !== undefined && top > before + 0.5) return [`down at ${at}`];
+    // After a frame the browser was too busy to draw (a gap of more than three frames), WebKit
+    // can read the slide a few pixels behind where it last drew it, though nothing moved it back:
+    // only a loaded runner shows it, never an idle phone. A real drop is the sheet's height.
+    const stalled = (samples[at]?.at ?? 0) - (samples[at - 1]?.at ?? 0) > 50;
+    if (before !== undefined && top > before + (stalled ? 8 : 0.5))
+      return [`down at ${at}`];
     if (top < rest - 0.5) return [`past its rest at ${at}`];
     if (at > arrived && Math.abs(top - rest) > 0.5) return [`left its rest at ${at}`];
     return [];

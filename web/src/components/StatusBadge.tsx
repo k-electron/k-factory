@@ -4,9 +4,18 @@ import { Spinner } from "@/components/ui/spinner";
 import { STATUS, STATUS_ICONS, type StatusName } from "../status";
 import { LiveDot } from "./LiveDot";
 
+/** Each colour role's quiet pair (design language 1.1): a neutral state is the grey one. */
+const VARIANT = {
+  Neutral: "secondary",
+  Live: "live",
+  Attention: "attention",
+  Done: "done",
+} as const;
+
 /**
- * A state from the one set as a filled Badge (ticket 836, design language 2.2): its mark, then
- * its label, or `children`, longer words for the same state ("Exited with code 1").
+ * A state from the one set as a Badge in its role's quiet pair (ticket 836, design language
+ * 2.2): its mark, then its label, or `children`, longer words for the same state ("Exited with
+ * code 1").
  */
 export function StatusBadge({
   state,
@@ -14,11 +23,7 @@ export function StatusBadge({
   ...props
 }: Omit<React.ComponentProps<typeof Badge>, "variant"> & { state: StatusName }) {
   return (
-    <Badge
-      variant={STATUS[state].role === "Attention" ? "attention" : "secondary"}
-      data-status={state}
-      {...props}
-    >
+    <Badge variant={VARIANT[STATUS[state].role]} data-status={state} {...props}>
       <StatusMark state={state} />
       {children ?? STATUS[state].label}
     </Badge>

@@ -6,9 +6,10 @@ import { computedColour } from "./colour.ts";
 import { openGrillSession, sendAndWait } from "./session.ts";
 
 /**
- * Ticket 168: the plan's usage, the fuller of its two windows, on the Home and Workspace
- * TopBars, on the Session page's from 75%, and in Settings; a notice while a Session is
- * Limited. The Owner's lines, Dec 10: usage marks at 75% and 90% are the sensible ones.
+ * Ticket 168: the plan's usage, the fuller of its two windows, on the Workspace TopBar, on the
+ * Session page's from 75%, and in Settings; a notice while a Session is Limited. The Owner's
+ * lines, Dec 10: usage marks at 75% and 90% are the sensible ones. Ticket 839: on Home it is a
+ * tile under Needs you, with a line that says what it means now, and the TopBar has none.
  */
 let h: Harness;
 
@@ -57,6 +58,10 @@ const fillColour = (meter: Locator) =>
     .locator("[data-slot=meter-indicator]")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
 
+/** Home's plan tile: the Card the plan's Meter sits in. */
+const planTile = (page: Page) =>
+  page.locator("[data-tile]").filter({ has: planMeter(page) });
+
 const workspaceId = async () => (await h.state()).workspaces[0]?.id ?? "";
 
 test("nothing shows before any reading, or when the plan reports no limits", async ({
@@ -86,7 +91,7 @@ test("nothing shows before any reading, or when the plan reports no limits", asy
   await expect(planMeter(section)).toHaveCount(0);
 });
 
-test("Home and a Workspace show the fuller window; a tap opens both, their resets and the reading's age", async ({
+test("Home's tile and a Workspace's TopBar show the fuller window; a tap opens both, their resets and the reading's age", async ({
   page,
 }) => {
   rateLimits(62, 40);
@@ -94,18 +99,23 @@ test("Home and a Workspace show the fuller window; a tap opens both, their reset
   await replyWithPlan(sessionId, "one", 62);
 
   await page.goto(h.base);
-  const home = page.getByRole("banner");
-  await expect(planMeter(home)).toHaveAttribute("aria-valuenow", "62");
-  await expect(planMeter(home)).toHaveAttribute(
+  // Home's TopBar has no plan meter: the tile is the one number (ticket 839).
+  await expect(page.getByRole("heading", { name: "k-factory" })).toBeVisible();
+  await expect(planMeter(page.getByRole("banner"))).toHaveCount(0);
+  const tile = planTile(page);
+  await expect(planMeter(tile)).toHaveAttribute("aria-valuenow", "62");
+  await expect(planMeter(tile)).toHaveAttribute(
     "aria-valuetext",
-    "5-hour window 62% used",
+    /^5-hour window 62% used\. Lasts until it resets at \d\d:\d\d$/,
   );
-  await expect(home).toContainText("5h 62%");
-  expect(await fillColour(planMeter(home))).not.toBe(
+  await expect(tile).toContainText("5h 62%");
+  // Four hours into the window at 62%, it lasts until it resets.
+  await expect(tile).toContainText(/Lasts until it resets at \d\d:\d\d/);
+  expect(await fillColour(planMeter(tile))).not.toBe(
     await computedColour(page, "var(--status-attention)"),
   );
 
-  await page.getByRole("button", { name: "Plan usage details" }).click();
+  await tile.click();
   const detail = page.getByRole("dialog", { name: "Plan usage" });
   await expect(detail).toBeVisible();
   await expect(detail.getByRole("meter")).toHaveCount(2);
@@ -146,20 +156,20 @@ test("attention from 75% and danger from 90%, each with words, and on the Sessio
     .poll(() => fillColour(planMeter(banner)))
     .toBe(await computedColour(page, "var(--status-attention)"));
   await page.goto(h.base);
-  await expect(page.getByRole("banner")).toContainText("Week 80%");
+  await expect(planTile(page)).toContainText("Week 80%");
 
   rateLimits(93, 80);
   await replyWithPlan(sessionId, "two", 93);
   await page.goto(h.base);
-  const home = page.getByRole("banner");
+  const home = planTile(page);
   await expect(planMeter(home)).toHaveAttribute(
     "aria-valuetext",
-    "5-hour window 93% used, limit soon",
+    /^5-hour window 93% used, limit soon\. /,
   );
   await expect
     .poll(() => fillColour(planMeter(home)))
     .toBe(await computedColour(page, "var(--destructive)"));
-  await page.getByRole("button", { name: "Plan usage details" }).click();
+  await home.click();
   const detail = page.getByRole("dialog", { name: "Plan usage" });
   await expect(detail).toContainText("5h 93% · Limit soon");
   await expect(detail).toContainText("Week 80% · Nearing the limit");
@@ -178,6 +188,34 @@ test("Settings shows both windows with their reset times", async ({ page }) => {
   await expect(section).toContainText("Week 40%");
   await expect(section.getByText(/^Resets /)).toHaveCount(2);
   await expect(section).toContainText("Read just now");
+});
+
+test("on Home the plan tile keeps its slot before a reading, so its arrival moves nothing", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await page.goto(h.base);
+  const tiles = page.locator("[data-tile]");
+  const working = tiles.filter({ hasText: "Working" });
+  await expect(working).toContainText("0 of 1");
+  await expect(working).toContainText("Your turn on 1");
+  const card = page.locator("[data-slot=workspace-card]");
+  await expect(card).toBeVisible();
+  // Once Home has risen in.
+  await expect(page.locator(".decor-rise")).toHaveCount(0);
+  const before = await card.boundingBox();
+
+  rateLimits(62, 40);
+  await replyWithPlan(sessionId, "one", 62);
+  await expect(planTile(page)).toBeVisible();
+  // Both tiles in one row, inside a phone's first screen.
+  const plan = await planTile(page).boundingBox();
+  const beside = await working.boundingBox();
+  expect(plan?.y).toBe(beside?.y);
+  expect((beside?.y ?? 0) + (beside?.height ?? 0)).toBeLessThan(
+    page.viewportSize()?.height ?? 0,
+  );
+  expect(await card.boundingBox()).toEqual(before);
 });
 
 test("a stop on the rate limit shows Limited until its reset, which then goes", async ({
@@ -201,7 +239,7 @@ test("a stop on the rate limit shows Limited until its reset, which then goes", 
 
   await expect(notice).toHaveCount(0, { timeout: 20_000 });
   // The 5-hour window has reset with it, so the week shows.
-  await expect(page.getByRole("banner")).toContainText("Week 85%");
+  await expect(planTile(page)).toContainText("Week 85%");
 });
 
 test("while Waiting, the Chat view's Waiting notice outranks Limited, which comes back once it is answered", async ({

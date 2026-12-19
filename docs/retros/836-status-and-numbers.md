@@ -11,7 +11,7 @@ denominator or unit was muted.
 ## Change
 
 `STATUS` in `web/src/status.ts` gives each state one label, one colour role and one mark, and
-`statusOf` picks a Session's one state. `StatusBadge` draws it as a filled Badge with its mark;
+`statusOf` picks a Session's one state. `StatusBadge` draws it as a Badge with its mark (in its quiet pair since the amendment below);
 `StatusMark` gives the chip, the TopBar, Needs you and Waiting's notice the same mark. The Badge
 keeps `secondary`, `attention` and `outline` (a label, never a state). The body sets tabular
 figures, `.markdown` proportional ones, and `Figure` draws a reading's value strong with its unit
@@ -37,7 +37,27 @@ Status table, 3.2 and 4 say so, and the Design page draws every state from the s
   badge; the glossary gains Running and Cleared.
 - WebKit isn't available on the build box, so the iPhone project didn't run locally.
 
+## Amended after a check of the reference's real styles
+
+- A `Figure` is data and draws in the code face at the size of the words around it (1.2's new
+  Data style, 1.8); a count in words keeps the text face.
+- A count beside a heading is muted whole: `StopCount` and a Progress fold's count, which is no
+  longer a `Figure`.
+- `StatusBadge` draws its role's quiet pair: new `live` and `done` Badge variants, a 14% tint of
+  the hue with words a fifth of the way to the foreground, both `color-mix` of the status token in
+  Tailwind's theme; Attention keeps its wash, Danger gets none (no state is Danger).
+- UX drift the Owner will see: every Live badge (Working, Your turn, Running) is a pale green
+  pill and Finished a pale purple one, where both were grey; readings in the meters' popovers and
+  a chip's "3 of 5 done" are in Monaspace Neon; stop and tab counts are grey.
+- Net lines in `web/src`: the amendment adds 41 (28 in the app, 13 for the Design page's new
+  example), so the ticket ends at +117. The two variants and four theme lines are the cost of the
+  pair; nothing could be deleted for it.
+- The code-size scan from ticket 834 isn't on `main` yet. Once it is, it flags `Figure`'s
+  `font-mono` without `text-code`; the merge exempts `Figure.tsx` there, since a Figure is data,
+  not code.
+
 ## For ADR 0070
 
-A state is a filled Badge from one set (`STATUS`, design language 2.2), the same on every page,
-and every figure is tabular, a reading's denominator and unit muted (1.8).
+A state is a Badge from one set (`STATUS`, design language 2.2), the same on every page, drawn in
+its role's quiet pair (1.1); every figure is tabular, a reading's value is data in the code face
+with its denominator and unit muted, and a count beside a heading is muted whole (1.8).

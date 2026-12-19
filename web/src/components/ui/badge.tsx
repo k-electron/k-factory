@@ -10,6 +10,8 @@ const badgeVariants = cva(
       variant: {
         secondary: "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         attention: "bg-status-attention-muted text-status-attention",
+        live: "bg-status-live-muted text-status-live-muted-foreground",
+        done: "bg-status-done-muted text-status-done-muted-foreground",
         outline:
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },

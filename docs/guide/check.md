@@ -6,8 +6,8 @@ and it takes no taps: each page answers it as it opens.
 ## See every Workspace at a glance
 
 <p>
-  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
-  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
 </p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
@@ -18,6 +18,13 @@ Waiting row to go straight to its question (on a phone, in the Chat view, where 
 TUI** opens it in the TUI view), or **Open Session** on any other to open its page, where an ended Session offers **Carry on** and **Close Session**. When nothing
 needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
 Workspace's card says.
+
+Under it, two tiles show the numbers you check first, each with a line that says what it means
+now. **Plan usage** shows your plan's fuller window and says, at the pace so far, when a window
+would reach its limit before it resets, such as **5h limit by 16:40 at this pace**, or that it
+**Lasts until it resets at 14:20**. Tap it for both windows. **Working** counts the Sessions at
+work out of those running, such as **2 of 3**, and says **All at work**, **Your turn on 1** or
+**Nothing at work**. The Plan usage tile shows once a Session has reported it.
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**, and with **A change wasn't applied** where GitHub kept its own value
@@ -62,8 +69,8 @@ waiting on you.
 - A Working Session's chip dot ripples, and a light travels along the bottom of its page's top
   bar. Both rest once the turn is yours; the dot stays, still.
 - A Session's page says it in words at the end of the line under its title, as **Grill stage ·
-  alpha · Your turn**, and so does the one badge at the end of its row at the top of the
-  Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
+  alpha · Your turn**, and so does the one badge, tinted green while it runs, at the end of its
+  row at the top of the Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
   over **Finished**, over Working or Your turn.
 - While Claude Code works, **Open Session** on that row is filled and the Routes are outlined.
   Once the turn is yours, the first Route is filled instead, to move the Idea on.
@@ -97,13 +104,14 @@ prompt, a question, or a plan to approve. That is **Waiting**.
   <img alt="A Workspace's board on a desktop, the plan meter in its header in the spotlight at 62%" src="../screenshots/meters-desktop-light.png" width="500">
 </p>
 
-- **Plan usage** shows in the top bar of Home and of a board once a Session has reported it:
-  the fuller of your plan's five-hour and weekly windows, as "5h 62%" or "Week 80%". It turns to
+- **Plan usage** shows in its tile on Home and in the top bar of a board once a Session has
+  reported it: the fuller of your plan's five-hour and weekly windows, as "5h 62%" or "Week 80%". It turns to
   attention from 75% and to danger from 90%, in words as well as colour. Tap it for both
   windows and when each resets.
 - **Context fill** shows on a Session's page: how much of the model's window its conversation
   takes. A chip shows it too from 15%. Tap it for the tokens, the window, the reading's age and
-  the Session's model. Once plan usage passes 75% it shows beside it on a Session's page, and on
+  the Session's model. In the Idea sheet, on the Session's row and beside a Route that carries
+  it on, it shows as a short row of ticks beside its number, lit as the window fills. Once plan usage passes 75% it shows beside it on a Session's page, and on
   a phone both show short, as their icon and number, so the Idea's name keeps its room.
 - A Session stopped by the plan's rate limit says **Limited**, with when it resets. Once the
   limit resets, k-factory sends it "The plan's limit has reset. Carry on where you stopped.", and

@@ -157,10 +157,10 @@ export function IdeaChip({
       className={cn(
         CHIP,
         "touch-manipulation select-none [-webkit-touch-callout:none] aria-[current=true]:border-foreground aria-[current=true]:bg-accent",
-        // It rests on the board; with a mouse it lifts to raised and a Decor glow fades in
-        // behind it, until a drag picks it up (tickets 240 and 351, design language 1.5).
-        "decor-press shadow-resting",
-        !isDragging && "elevation-lift decor-lift",
+        // It sits flat on the board; with a mouse it lifts 1 px and a Decor glow fades in
+        // behind it, until a drag picks it up (tickets 240 and 835, design language 1.5).
+        "decor-press",
+        !isDragging && "decor-lift",
         isDragging && "opacity-40",
         parked && "invisible",
       )}
@@ -307,7 +307,7 @@ export function ParkedChip({
 
 /**
  * An Idea just added from the capture (ticket 432, Storyboard 20, step 3): its chip as it sits in
- * the Idea queue, uncoloured and not dragged, at rest (`shadow-resting`), that opens its sheet.
+ * the Idea queue, uncoloured and not dragged, sitting flat, that opens its sheet.
  */
 export function AddedChip({ idea, onOpen }: { idea: Idea; onOpen: () => void }) {
   return (
@@ -317,7 +317,7 @@ export function AddedChip({ idea, onOpen }: { idea: Idea; onOpen: () => void }) 
       aria-label={idea.title}
       onClick={onOpen}
       {...pressHandlers}
-      className={cn(CHIP, "decor-press decor-lift min-w-0 flex-1 shadow-resting")}
+      className={cn(CHIP, "decor-press decor-lift min-w-0 flex-1")}
     >
       <span aria-hidden className="decor-glow" />
       <ChipFace idea={idea} flow={null} running={false} finished={false} />
@@ -410,7 +410,7 @@ function ChildLines({ idea, parentTitle }: { idea: Idea; parentTitle?: string })
           aria-hidden
           className="flex items-center gap-1 text-muted-foreground text-xs"
         >
-          <CornerDownRight className="size-3 shrink-0" />
+          <CornerDownRight className="size-3.5 shrink-0" />
           {parentTitle}
         </span>
       ) : null}
@@ -439,7 +439,7 @@ function ContextLine({ context }: { context: number | null }) {
         LEVEL_TEXT[levelOf(context, CONTEXT_LINES)],
       )}
     >
-      <Gauge className="size-3 shrink-0" />
+      <Gauge className="size-3.5 shrink-0" />
       {context}% · {words}
     </span>
   );

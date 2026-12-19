@@ -234,7 +234,7 @@ test("the fill brightens towards its tip and stays its level's hue", async ({ pa
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`Home's plan meter marks 75% and 90% at 3:1 and glows once crossing 75% (${scheme})`, async ({
+  test(`A Workspace's plan meter marks 75% and 90% at 3:1 and glows once crossing 75% (${scheme})`, async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -245,7 +245,7 @@ for (const scheme of ["light", "dark"] as const) {
       .poll(async () => (await h.state()).plan.fiveHour?.usedPercentage ?? null)
       .toBe(70);
 
-    await page.goto(h.base);
+    await page.goto(`${h.base}/w/${(await h.state()).workspaces[0]?.id}`);
     const meter = planMeter(page.getByRole("banner"));
     await reads(meter, 70);
     await expect(meter.locator("[data-slot=meter-line]")).toHaveCount(2);

@@ -38,7 +38,14 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                                                    | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
-both Appearances (`test/contrast.test.ts`). An attention notice or badge is Primer's warning: it
+both Appearances (`test/contrast.test.ts`). A status has three forms (ticket 836): its **mark
+colour**, the token itself, for a dot, a meter's tick or a line; its **quiet pair**, a pale fill
+with deeper words, for a Badge or a status icon on its own ground; and, for Danger, the
+`destructive` fill of an action that destroys. Live's and Done's quiet pairs are derived in
+Tailwind's theme, never written as a value: the fill is the hue at 14% over whatever the Badge sits
+on (`status-live-muted`), the words the hue a fifth of the way to the foreground, deeper in light
+and lighter in dark (`status-live-muted-foreground`), each reading at 4.5:1 on every text surface.
+Attention's pair is its wash below; Danger has none, since no state is Danger (2.2). An attention notice or badge is Primer's warning: it
 stands on the `status-attention-muted` wash, its icon and title in `status-attention`, its words in
 `muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
@@ -63,21 +70,24 @@ header, a Pipeline miniature).
 
 ### 1.2 Type
 
-| Style     | Font and size                                   | For                                                                                               |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground` |
-| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title   |
-| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                    |
-| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
-| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                           |
-| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                              |
-| Code      | Monaspace Neon 13 px                            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                                |
+| Style     | Font and size                                   | For                                                                                                                                                                              |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display   | Geist 24 px, semibold, −0.02 em: `text-display` | An empty state's title (EmptyTitle); its lead words at 600, the rest at 400 in `muted-foreground`. Its size also carries a Home tile's number, a `Figure` in the Data face (3.8) |
+| Title     | Geist 16 px, semibold, −0.01 em: `text-title`   | The TopBar's place name; a sheet's, a Drawer's, a Dialog's, an AlertDialog's and a Card's title                                                                                  |
+| Heading   | Geist 16 px, medium, −0.01 em: `text-heading`   | A section in a page or sheet: its `h2` or `h3`                                                                                                                                   |
+| Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                                                                                                    |
+| Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                                                                                                          |
+| Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                                                                                                             |
+| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                                                                                                 |
+| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                                                                                                    |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
 shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
-The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
-(`test/theme.test.ts`). Weights are 400, 500 and 600 only.
+Code has one size: anything in `--font-mono` takes `text-code`, inline code, a key chip and a
+dense line under a card included; only a field keeps 16 px on touch (ticket 834,
+`test/code-and-overlay.test.ts`). The terminal reads `--font-mono` itself. Nothing is set under
+Caption's 12 px (`test/theme.test.ts`). Weights are 400, 500 and 600 only.
 
 **The three title tiers are classes** (ticket 837): `text-display`, `text-title` and
 `text-heading` are font-size tokens in `index.css` that carry their weight, tracking and line
@@ -127,22 +137,21 @@ same action at full size.
   10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
   else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
   takes its parent's step. A test fails on any other (issue 830).
-- **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
-  a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
-  Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
-  `shadow-2xl` and no arbitrary shadow. A control (a Button, a field, a Select's trigger, a
-  switch or toggle) is no surface above the page, so it stands flat, its edge its border, and a
-  selected one keeps its face, not a shadow. A shadow barely shows on a dark page, so in dark a
-  surface at `raised` or above also takes `shade-raised` as its face, and its height reads by
-  tone as well.
+- **Elevation:** only a layer that floats above the page casts a shadow (ticket 835, the
+  Owner's call). The page's own surfaces (cards, chips, rows, fields, Buttons) sit flat on it,
+  each edged by its border or its shade. What floats takes one of three levels, each a shadow
+  token with a light and a dark value from Primer's own shadows (ADR 0048). Nothing names a
+  shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to `shadow-2xl` and no
+  arbitrary shadow. A control (a Button, a field, a Select's trigger, a switch or toggle) stands
+  flat, its edge its border, and a selected one keeps its face, not a shadow. A shadow barely
+  shows on a dark page, so in dark what floats also takes `shade-raised` as its face, and its
+  height reads by tone as well.
 
-  | Token             | From Primer's            | For                                               |
-  | ----------------- | ------------------------ | ------------------------------------------------- |
-  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page                |
-  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse               |
-  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list, the view switch |
-  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                                |
-  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                  |
+  | Token             | From Primer's            | For                                                                 |
+  | ----------------- | ------------------------ | ------------------------------------------------------------------- |
+  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, tooltips, a Select's list, the view switch, toasts |
+  | `shadow-overlay`  | `shadow-floating-large`  | Sheets, drawers and dialogs                                         |
+  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                                    |
 
 - **Shades:** tonal steps of the neutral surfaces, each a token per Appearance from Primer's own
   neutral backgrounds. A surface may also shade from its own colour towards a step, lit from the
@@ -176,21 +185,22 @@ same action at full size.
     every shade and over the worst point of every shading, in both Appearances, tested as the
     Decor blends are (`test/contrast.test.ts`).
   - **Never as meaning:** elevation and shade never mark status, selection or focus. Selected
-    stays `accent` with its border (1.1), focus stays `ring`. A raised card is never the selected
-    or the Waiting one by its height.
+    stays `accent` with its border (1.1), focus stays `ring`. A card never marks the selected or
+    the Waiting one by a shadow or a shade.
   - **Page notices stay flat:** a notice under the TopBar is a flat band (3.10, ADR 0040), with no
     shadow and no shade.
   - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
-    `shadow-overlay`, so nothing in it takes a resting or raised shadow or a card of its own. A
+    `shadow-overlay`, so nothing in it takes a shadow or a card of its own. A
     group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
     `shade-band`, at the cards' corner: one class, `sheet-group` (`rounded-lg bg-shade-band
     p-3`), whose layout stays with each caller (ticket 837); only what floats over it again (a
-    Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages, never in sheets.
-  - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
-    shadow layer at the next level in by opacity while the surface moves by transform (1.6,
-    rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
-    under a mouse, and under reduced motion only its face changes, at `hover`.
-  - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
+    Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages,
+    never in sheets.
+  - **Smooth:** box-shadow never animates (1.6, rule 12). A level changes only when something
+    floats or a drag picks a chip up. Then a pre-drawn shadow layer fades in by opacity while the
+    surface moves by transform (1.6, rule 1). A card or chip under a mouse takes no shadow: it
+    lifts 1 px with its glow (Lift and press, below).
+  - **Step by step:** a screen takes its borders and shades as its Storyboard designs it,
     and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
   element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
@@ -317,8 +327,9 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 ### 1.7 Icons
 
-lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10). A
-state's mark, on its badge, chip or TopBar, is the one 2.2's Status table gives it:
+lucide, 16 px, or 14 px in a chip, never smaller (`test/one-of-each.test.ts`). One icon means one
+thing, and one thing has one icon (10). A state's mark, on its badge, chip or TopBar, is the one
+2.2's Status table gives it:
 
 | Thing                             | Icon                                                   |
 | --------------------------------- | ------------------------------------------------------ |
@@ -360,12 +371,19 @@ percentage or a time keeps its width as it changes and a column of them lines up
 prose in the Chat view (`.markdown`) sets proportional figures back. No component sets figures
 of its own (`test/theme.test.ts`).
 
-A reading with a denominator or a unit is a `Figure`: its value strong (`font-medium`, in the
+Figures take two faces by their role (amended for ticket 836). **Data**, a reading's value such as
+a meter's percentage, a context reading or a chip's progress, is a `Figure`, in Monaspace Neon at
+the size of the words around it (1.2's Data). **A count in words**, inside a sentence or a label,
+keeps the text face.
+
+A `Figure` is a reading with a denominator or a unit: its value strong (`font-medium`, in the
 foreground, or its meter level's colour past a line), its unit before it and the rest after it
 muted. "**3** of 5 done", "**84K** of 200K tokens", "5h **62%**". The percent sign belongs to
 the value. Tokens read in short, from `Intl.NumberFormat`'s compact notation, since a thousand
-tokens means little and the short form fits a phone's popover. A count inside a sentence ("3 in
-the Idea queue", "2 Waiting") is words and takes its sentence's colour (4).
+tokens means little and the short form fits a phone's popover. A count that labels a heading or a
+name (a stop's count, a Flow tab's, a Progress fold's "3 of 5 done") is muted as a whole and is no
+`Figure`, since the name leads. A count inside a sentence ("3 in the Idea queue", "2 Waiting") is
+words and takes its sentence's colour (4).
 
 ## 2. Components: which one for which job
 
@@ -472,16 +490,16 @@ that answer a question (three, nine at three times), so as a Select.
 
 ### 2.2 Status and feedback
 
-| Component          | Use when                                                                                                                                                                                                                                                                                                                          | Not when                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A state from the Status table below, as `StatusBadge` draws it: filled, `secondary` or `attention`, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                                     | Anything interactive; long text; a state written by hand                              |
-| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                                                                                                                                         | The result of a single action; ambient status. `role="status"` unless work is failing |
-| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                                                                                                                                 | A lasting state; anything the Owner didn't just do                                    |
-| Meter (hand-built) | A level against a limit: context fill, plan usage, as `role="meter"` with its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away. With no lines it is the one progress bar (issue 831): a task with a known end, longer than 10 s, such as an Update, as `role="progressbar"` | A task's steps drawn with lines; an unknown wait                                      |
-| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                                                                                                                                                    | Under 1 s; a whole page whose layout is known                                         |
-| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Chat view                                                                                                                                                                                                                                             | A single control                                                                      |
-| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                                                                                                                               | An error or an outage (6)                                                             |
-| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                                                                                                                                      |                                                                                       |
+| Component          | Use when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Not when                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Badge              | A state from the Status table below, as `StatusBadge` draws it: its role's quiet pair (1.1), grey for a neutral state, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                                                                                                                                                                                                                                         | Anything interactive; long text; a state written by hand                              |
+| Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                                                                                                                                                                                                                                                                                                                                                                | The result of a single action; ambient status. `role="status"` unless work is failing |
+| Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                                                                                                                                                                                                                                                                                                                                                        | A lasting state; anything the Owner didn't just do                                    |
+| Meter (hand-built) | A level against a limit: context fill, plan usage, as `role="meter"` with its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away. Inline in a row at text size, `variant="ticks"` draws it as seven ticks in the bar's 40 px, the unlit ones as dots, wherever a bar would be too thin to read (ticket 838); a meter with room of its own keeps the bar. With no lines it is the one progress bar (issue 831): a task with a known end, longer than 10 s, such as an Update, as `role="progressbar"` | A task's steps drawn with lines; an unknown wait                                      |
+| Spinner            | An unknown wait of 1 to 10 s, in place of the result or inside the busy button                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Under 1 s; a whole page whose layout is known                                         |
+| Skeleton           | A page or list whose layout is known, loading for 1 to 10 s: the board, the Chat view                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | A single control                                                                      |
+| Empty              | A list or page with nothing in it yet: says why and offers the action that fills it                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | An error or an outage (6)                                                             |
+| Toast (Sonner)     | Not used. Results show beside their control, lasting states in the page (18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |                                                                                       |
 
 **Status.** One set of states, `STATUS` in `web/src/status.ts`, each with one label, one colour
 role from 1.1 and one mark from 1.7; `StatusBadge` draws one, and the chip's and TopBar's marks
@@ -528,16 +546,16 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 
 ### 2.4 Collections and input
 
-| Component              | Use when                                                                         | Not when                                                  |
-| ---------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home            | Grouping a settings section (use space and a heading, 25) |
-| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes     | A top-level thing in a grid (Card)                        |
-| Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
-| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
-| Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
-| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
-| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
+| Component              | Use when                                                                                                                | Not when                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Card                   | A top-level thing the Owner goes into, in a grid: a Workspace on Home; a number the Owner checks first, as a tile (3.8) | Grouping a settings section (use space and a heading, 25) |
+| Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes                                            | A top-level thing in a grid (Card)                        |
+| Separator              | Between sections where space alone isn't enough                                                                         | Decoration                                                |
+| Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11)                                        | Places in the app, which the TopBar's Up reaches (3.1)    |
+| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                                                            | A page's scroll, which `PageMain` does, at any width      |
+| Table                  | Not used: it doesn't fit a phone                                                                                        |                                                           |
+| Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field                                         | Placeholder as the only label                             |
+| Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line                                            | Other text entry: only here does the place stand as label |
 
 **One row recipe** (ticket 837): a row of a list is a `ListRow`, Item at its `row` size, in an
 `ItemGroup`. The size holds the row's geometry: 36 px tall, 44 px on a coarse pointer, its words
@@ -642,8 +660,8 @@ the buttons keep their place at the row's end at any hour (ticket 341).
 | A failed action              | Until fixed or dismissed                                               | Situational, at the control (3.10)                                               | Callout, input kept                                                                                                                                                                                      |
 | An action that worked        | None                                                                   | None                                                                             | The result itself                                                                                                                                                                                        |
 | An irreversible choice       | A moment                                                               | Blocking                                                                         | AlertDialog naming the item                                                                                                                                                                              |
-| Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar and its row in the Idea sheet; on the chip from 15%; beside a Route that continues the Session, where it decides Continue or Fresh                                         |
-| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Meter on the Home and Workspace TopBars; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                                        |
+| Context fill, per Session    | Each turn                                                              | Ambient; attention ("Filling up") from 15%, danger ("Start fresh soon") from 25% | Meter in the Session's TopBar; ticks in its row in the Idea sheet (ticket 838); on the chip from 15%; ticks beside a Route that continues the Session, where it decides Continue or Fresh                |
+| Plan usage, account-wide     | Each turn                                                              | Ambient; attention from 75%, danger from 90%; a notice when a Session is limited | Home's Plan usage tile (3.8); Meter on the Workspace TopBar; on the Session page in the context meter's popover, and in its TopBar from 75%; Settings                                                    |
 | A failed Update              | Until the next good one                                                | Notice on Home                                                                   | Alert in the danger colour, `role="alert"`: an Update is work that failed                                                                                                                                |
 | An offer to set something up | Until done or dismissed; a dismissal is kept per Workspace on the Host | Notice at the lowest urgency: any other notice outranks it, and it never blocks  | Alert (`role="status"`) with one primary action and Not now; the same action stays in the place's settings sheet                                                                                         |
 | Moves, Sessions, endings     | For good                                                               | On request                                                                       | History in the Idea sheet                                                                                                                                                                                |
@@ -816,10 +834,24 @@ Every list, page and panel specifies:
   (3.4), the rest outline, and a create control on Home steps back to outline while a row shows.
   With no rows, one calm line: "Nothing needs you." The rows rise in with the cards, first, on
   the first draw only (tickets 471, 472).
+- Under Needs you, Home has two tiles in one row, the numbers the Owner checks first (ticket
+  839): **Plan usage** and **Working**. Each is a `Card` holding its label as a caption, its
+  number as a `Figure` at the Display size, `text-display`, in the Data face (1.2, 1.8), and one
+  muted line, kept two lines tall, that says what the number means now (4). Plan usage shows the fuller window and its Meter; its line reads the
+  pace so far from the one reading: "5h limit by 16:40 at this pace" when a window would reach
+  its limit before it resets (the one that reaches it first, shown or not), else "Lasts until it
+  resets at 14:20", or only "Resets at 14:20" while Limited or under a tenth of a window in. The
+  whole tile opens the plan's detail in a Popover (2.1), as the Workspace TopBar's meter does;
+  Home's TopBar has no plan meter. Before a reading, or on a plan with no limits, its slot stays
+  unseen, so its arrival moves nothing (1.6, rule 3). Working counts the running Sessions at work
+  of those not Finished ("**2** of 3"), its line "All at work", "Your turn on 1" or "Nothing at
+  work"; it opens nothing, as Needs you and the cards are where to go. Two columns at every
+  width, so on a wide screen the tiles line up with the cards; they rise one stagger step after
+  Needs you.
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
   full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
-  (ticket 176), its chips at full width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
+  (ticket 176), its chips at full width, flat on their borders, and the add form under them. Past five Ideas it shows the last five
   in its order and folds the older ones above them; a ghost `Show all N` under the chips opens
   them in place and `Show fewer` folds them, a Collapsible remembered per Workspace. A new Idea
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
@@ -844,7 +876,8 @@ Every list, page and panel specifies:
   above the line over the field, pushing nothing (rule 3; principle 19): an outline Button, a
   pill at target size, with `ArrowDown` and its words (1.7). It shows once the end is more than
   half a screen away, or once something new lands below while the Owner is away from the end,
-  and then carries an accent dot and glow (3.2). It rises a few pixels as it fades in at `open`
+  and then carries an accent dot and a glow, a `decor-glow` layer in `primary`, not a shadow
+  (3.2, ticket 835). It rises a few pixels as it fades in at `open`
   and fades out at `close`. A tap glides to the latest turn when it is within two screens and
   cross-fades past that (out at `close`, in at `open`), and the view follows again. A Send that
   works does the same, so the Owner's message lands in view. A message that wrapped grew the
@@ -985,7 +1018,12 @@ only where it can't be read as meaning.
   is still the one it shows. In a TopBar, a reading that rises past a line glows once
   (`decor-glow-once`) in the new level's colour; a first reading, a page that opens past a line,
   a reading within its level and a fall don't. The number changes as it did (ADR 0039), and the
-  compact plan meter doesn't glow.
+  compact plan meter doesn't glow. Inline in a row, a meter draws as ticks (ticket 838): seven,
+  the bar's 40 px slot at one per 6 px, so a row is no wider for them. A lit tick is 3 px by
+  12 px with rounded ends in its level's colour; an unlit one shrinks to a 3 px dot in the
+  track's colour, so the lit part reads as a quantity. Ticks carry no line marks, no brightening
+  and no glow. No meter animates its fill, ticks or bar: it changes with the number beside it,
+  which stays exact, and the glow on a rising crossing is a meter's one motion.
 - **Every TopBar ends in a gradient hairline** (`decor-hairline`, ticket 244): its 1 px border is
   the border colour at both ends and a Decor tint, blue into cyan, through its middle, drawn as
   a border image so the bar keeps its size; its place name is the Title (`text-title`). On a
@@ -1070,6 +1108,8 @@ Every loop also stops under reduced motion, wherever it is (`test/motion.test.ts
 - **Time:** relative within a day ("3 min ago"), then the date and time; reset times as clock
   times ("until 14:20").
 - **Numbers:** percentages as whole numbers; counts as digits; tokens in short ("84K"); a
-  reading's denominator and unit muted (1.8).
+  reading's denominator and unit muted (1.8). A number the Owner checks first carries one muted
+  line that says what it means now, not what it is ("Lasts until it resets at 14:20", "Your turn
+  on 1"; 3.8).
 - **Tone:** calm and direct when all is well, plainer still when something fails. No humour in an
   error.

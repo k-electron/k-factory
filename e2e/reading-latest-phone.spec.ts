@@ -294,9 +294,7 @@ test("with reduced motion, near and far both cross-fade, by opacity longer than 
     await expect(reply(page, "near")).toBeInViewport();
     await pause(600);
 
-    const motion = (await recorded(page))
-      .slice(before)
-      .filter((each) => each.on !== "meter-indicator");
+    const motion = (await recorded(page)).slice(before);
     expect(scripted(motion).length).toBeGreaterThan(0);
     for (const each of motion) {
       expect(each.properties).toEqual(["opacity"]);
@@ -341,6 +339,7 @@ test("in the dark Appearance, the dot and glow show and the words read at 4.5:1"
       dot: dot ? Number(getComputedStyle(dot).opacity) : 0,
       glow: glow ? Number(getComputedStyle(glow).opacity) : 0,
       glowShadow: glow ? getComputedStyle(glow).boxShadow : "none",
+      glowBlur: glow ? getComputedStyle(glow).filter : "none",
       dotColour: dot ? rgb(getComputedStyle(dot).backgroundColor) : [],
       primary: rgb(
         getComputedStyle(document.documentElement).getPropertyValue("--primary"),
@@ -351,7 +350,9 @@ test("in the dark Appearance, the dot and glow show and the words read at 4.5:1"
   expect(shown.dot).toBe(1);
   expect(shown.dotColour).toEqual(shown.primary);
   expect(shown.glow).toBe(1);
-  expect(shown.glowShadow).not.toBe("none");
+  // The decor glow, a blurred layer, not a shadow (issue 835).
+  expect(shown.glowShadow).toBe("none");
+  expect(shown.glowBlur).toMatch(/blur/);
 });
 
 test("Waiting's notice at the top and Go to latest at the bottom both show, apart", async ({

@@ -21,6 +21,16 @@ export type MeterLevel = "neutral" | "attention" | "danger";
 export const CONTEXT_LINES: MeterLines = { attention: 15, danger: 25 };
 export const PLAN_LINES: MeterLines = { attention: 75, danger: 90 };
 
+/**
+ * A tick meter's ticks (ticket 838): the bar's 40 px slot in a row, at one per 6 px (a 3 px tick
+ * and a 3 px gap), so a row is no wider for them.
+ */
+export const METER_TICKS = 7;
+
+/** How many ticks `value` lights: each once its share has begun, none before a reading. */
+export const litTicks = (value: number | null): number =>
+  Math.min(METER_TICKS, Math.max(0, Math.ceil(((value ?? 0) * METER_TICKS) / 100)));
+
 /** How a whole-number `percent` stands against `lines`. */
 export function meterLevel(percent: number, lines: MeterLines): MeterLevel {
   if (percent >= lines.danger) return "danger";
@@ -148,7 +158,44 @@ export function limitedWords(until: number | null, now = Date.now()): string {
   return until === null ? "Limited" : `Limited until ${clockTime(until, now)}`;
 }
 
+/** When: "at 14:20", or "Fri 14:20" on another day. */
+const when = (at: number, now: number) =>
+  `${sameDay(at, now) ? "at " : ""}${clockTime(at, now)}`;
+
 /** When a window resets, in words: "Resets at 14:20", or "Resets Fri 14:20" on another day. */
 export function resetWords(at: number, now = Date.now()): string {
-  return `Resets ${sameDay(at, now) ? "at " : ""}${clockTime(at, now)}`;
+  return `Resets ${when(at, now)}`;
+}
+
+const HOUR = 3_600_000;
+
+/**
+ * What the plan means at the pace so far in its one reading (ticket 839): the window that reaches
+ * its limit first, before it resets, or that the shown one lasts; only its reset while Limited,
+ * too early in it to judge, or past that limit's time. Null with no window to show.
+ */
+export function planMeaning(plan: PlanUsage, now = Date.now()): string | null {
+  const shown = fullerWindow(plan);
+  if (!shown) return null;
+  const at = shown.window.resetsAt;
+  const reset = resetWords(at, now);
+  const { readAt } = plan;
+  if (plan.limited || readAt === null) return reset;
+  let judged = false;
+  let first: { name: string; full: number } | null = null;
+  for (const [name, window, span] of [
+    ["5h", plan.fiveHour, 5 * HOUR],
+    ["Week", plan.sevenDay, 168 * HOUR],
+  ] as const) {
+    if (!window) continue;
+    const start = window.resetsAt - span;
+    if (readAt - start < span / 10) continue;
+    judged ||= name === shown.name;
+    // When it reaches 100% at this pace; never, at 0%.
+    const full = start + ((readAt - start) * 100) / window.usedPercentage;
+    if (full < window.resetsAt && (!first || full < first.full)) first = { name, full };
+  }
+  if (first && first.full > now)
+    return `${first.name} limit by ${clockTime(first.full, now)} at this pace`;
+  return judged && !first ? `Lasts until it resets ${when(at, now)}` : reset;
 }
