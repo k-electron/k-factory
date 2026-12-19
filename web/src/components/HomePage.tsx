@@ -353,9 +353,9 @@ function WorkspaceCard({
       className={cn(rises && "decor-rise")}
       style={style}
     >
-      {/* With a mouse it lifts to raised and a Decor glow fades in behind it; under a finger
-          it presses in (tickets 240 and 351, design language 1.5). */}
-      <ButtonCard className="elevation-lift decor-lift decor-press gap-1 py-4">
+      {/* With a mouse it lifts 1 px and a Decor glow fades in behind it; under a finger it
+          presses in (tickets 240 and 835, design language 1.5). It casts no shadow. */}
+      <ButtonCard className="decor-lift decor-press gap-1 py-4">
         <span aria-hidden className="decor-glow" />
         <CardHeader className="px-4">
           <CardTitle className="flex items-center gap-2">
@@ -371,7 +371,7 @@ function WorkspaceCard({
             notApplied={notApplied}
             className="text-sm"
           />
-          <CardDescription className="truncate font-mono text-xs">
+          <CardDescription className="truncate font-mono text-code">
             {workspace.folder}
           </CardDescription>
           <CardDescription>

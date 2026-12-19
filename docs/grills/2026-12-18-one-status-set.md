@@ -156,3 +156,35 @@ files), with the docs about even.
 - No ADR: ADR 0070 is not on `main` yet; the retro carries its line.
 - Net lines in `web/src`: +76, not −40. The three new files are 127 lines, and a Figure at a call
   site is a few lines longer than the text it replaces.
+
+## Amended: checked against the reference's real styles (18 Dec)
+
+A read of the reference's own stylesheet, after the ticket was built, showed three patterns its
+screenshots had hidden. The agent, standing in for the Owner as above, took the patterns and kept
+k-factory's own values (Primer's hues, its 16 px on touch, its sizes):
+
+1. **Two number treatments by role. (call)** A reading's value is data and takes the code face,
+   with tabular figures: what `Figure` draws, a meter's percentage, a context reading, a chip's
+   progress. A count in running text or a label keeps the text face. A Figure takes the size of
+   the words around it, not the Code style's 13 px, since it is data, not code, and sits in 12 or
+   14 px lines where 13 px would stand out; design language 1.2 gains a Data style. Why: a data
+   value read in the code face is told apart from the words around it at a glance, and lines up
+   down a column.
+2. **A count that labels a heading is muted as a whole. (call)** A stop's count, a Flow tab's,
+   Empty Flows' and a Progress fold's "3 of 5 done" are muted whole, and the fold's count is no
+   longer a `Figure`; only a count that is content mutes its denominator alone. Why: beside a
+   heading the name leads and the count is its caption; a strong value there competes with it.
+3. **Each status has three forms. (call)** Its mark colour (the token, for dots, ticks and
+   lines), a quiet pair for Badges and status icons, and for Danger the `destructive` fill of an
+   action that destroys. `StatusBadge` draws the quiet pair: Live and Done take new `live` and
+   `done` Badge variants whose fill is the hue at 14% over whatever the Badge sits on and whose
+   words are the hue a fifth of the way to the foreground, deeper in light and lighter in dark,
+   both a `color-mix` of the status token in Tailwind's theme, so no value is written by hand
+   and a part in the other Appearance resolves its own. Attention keeps Primer's own wash and
+   colour, already the theme's and shared with its notice (ticket 474). Neutral stays grey. Danger
+   gets no pair, since no state is Danger (question 4) and a token with no caller is dead weight.
+   Why: a filled grey badge with a coloured dot read as the same weight for every state; a tint
+   says the state's role before its words are read. Each pair's words read at 4.5:1 on its tint
+   over every text surface in both Appearances (`test/contrast.test.ts`).
+
+Not monumental: each is reversible in one PR and none changes what a state means.

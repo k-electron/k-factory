@@ -78,11 +78,10 @@ test("each level and shade shows in light and dark, side by side", async ({ page
       expect(token).not.toBe("none");
       expect(shadow, level).toContain(token);
       shadows[scheme].push(token);
-      // At raised and above a surface stands on the raised face: in dark a step lighter.
-      if (level !== "resting")
-        expect(face, level).toBe(
-          await computedIn(column, "backgroundColor", "var(--shade-raised)"),
-        );
+      // A floating layer stands on the raised face: in dark a step lighter.
+      expect(face, level).toBe(
+        await computedIn(column, "backgroundColor", "var(--shade-raised)"),
+      );
     }
     expect(new Set(shadows[scheme]).size).toBe(ELEVATION_LEVELS.length);
 
@@ -125,13 +124,9 @@ test("text over each shade and shading reads at 4.5:1, light and dark", async ({
   }
 });
 
-test("a card doesn't lift on a phone, which has no hover, and switching Appearance shifts nothing", async ({
-  page,
-}) => {
+test("switching Appearance on the Design page shifts nothing", async ({ page }) => {
   await page.goto(`${h.base}/settings/design`);
-  const card = depth(page).locator(".elevation-lift").first();
-  await card.scrollIntoViewIfNeeded();
-  expect(await card.evaluate((el) => getComputedStyle(el).translate)).toBe("none");
+  await depth(page).scrollIntoViewIfNeeded();
 
   const toggle = page.getByRole("radiogroup", { name: "Shown in" });
   const shown = (await page

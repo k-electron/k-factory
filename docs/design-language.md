@@ -38,7 +38,14 @@ Primer's (ADR 0024), defined in `web/src/index.css` for light and dark. Nothing 
 | Terminal  | `terminal-*` (19)                                                                             | The xterm.js palette only                                                                                    | The rest of the UI            |
 
 Each status colour pairs with an icon or words, and meets 3:1 for icons and 4.5:1 for text in
-both Appearances (`test/contrast.test.ts`). An attention notice or badge is Primer's warning: it
+both Appearances (`test/contrast.test.ts`). A status has three forms (ticket 836): its **mark
+colour**, the token itself, for a dot, a meter's tick or a line; its **quiet pair**, a pale fill
+with deeper words, for a Badge or a status icon on its own ground; and, for Danger, the
+`destructive` fill of an action that destroys. Live's and Done's quiet pairs are derived in
+Tailwind's theme, never written as a value: the fill is the hue at 14% over whatever the Badge sits
+on (`status-live-muted`), the words the hue a fifth of the way to the foreground, deeper in light
+and lighter in dark (`status-live-muted-foreground`), each reading at 4.5:1 on every text surface.
+Attention's pair is its wash below; Danger has none, since no state is Danger (2.2). An attention notice or badge is Primer's warning: it
 stands on the `status-attention-muted` wash, its icon and title in `status-attention`, its words in
 `muted-foreground`, each 4.5:1 on the wash; one `attention` variant of the Alert and the Badge draws it
 (ticket 474). Danger's words and marks are `status-danger`; `destructive` is only a fill, the
@@ -71,13 +78,16 @@ header, a Pipeline miniature).
 | Body      | Geist 16 px                                     | Text, inputs (16 px stops a phone zooming in)                                                     |
 | Secondary | Geist 14 px, `muted-foreground`                 | Descriptions, subtitles                                                                           |
 | Caption   | Geist 12 px, `muted-foreground`                 | Counts, times, badges, a row's meta line; the smallest size anywhere                              |
-| Code      | Monaspace Neon 13 px                            | Paths, Prompts, code blocks, the terminal; from `--font-mono` only                                |
+| Code      | Monaspace Neon 13 px, `text-code`               | Paths, branches, commands, ids, Prompts, code, the terminal; one size everywhere                  |
+| Data      | Monaspace Neon, the size of the words around it | A reading's value, as a `Figure` draws it (1.8); data, not code, so not 13 px                     |
 
 One code-block style everywhere: `.code-block`, the Code style on `muted` with the 6 px inner
 radius (1.5) and 8 by 12 px padding, wrapping its lines, for Claude's Markdown code and a tool's
 shown text alike; inline code takes the same radius (ticket 476, `test/code-and-overlay.test.ts`).
-The terminal reads `--font-mono` itself. Nothing is set under Caption's 12 px
-(`test/theme.test.ts`). Weights are 400, 500 and 600 only.
+Code has one size: anything in `--font-mono` takes `text-code`, inline code, a key chip and a
+dense line under a card included; only a field keeps 16 px on touch (ticket 834,
+`test/code-and-overlay.test.ts`). The terminal reads `--font-mono` itself. Nothing is set under
+Caption's 12 px (`test/theme.test.ts`). Weights are 400, 500 and 600 only.
 
 **The three title tiers are classes** (ticket 837): `text-display`, `text-title` and
 `text-heading` are font-size tokens in `index.css` that carry their weight, tracking and line
@@ -123,22 +133,21 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
   10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
   else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
   takes its parent's step. A test fails on any other (issue 830).
-- **Elevation:** how far a surface stands above the page, in five levels, each a shadow token with
-  a light and a dark value from Primer's own shadows (the Owner's ask for shadows as well as shading, ADR 0048).
-  Nothing names a shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to
-  `shadow-2xl` and no arbitrary shadow. A control (a Button, a field, a Select's trigger, a
-  switch or toggle) is no surface above the page, so it stands flat, its edge its border, and a
-  selected one keeps its face, not a shadow. A shadow barely shows on a dark page, so in dark a
-  surface at `raised` or above also takes `shade-raised` as its face, and its height reads by
-  tone as well.
+- **Elevation:** only a layer that floats above the page casts a shadow (ticket 835, the
+  Owner's call). The page's own surfaces (cards, chips, rows, fields, Buttons) sit flat on it,
+  each edged by its border or its shade. What floats takes one of three levels, each a shadow
+  token with a light and a dark value from Primer's own shadows (ADR 0048). Nothing names a
+  shadow of its own, `components/ui/` included: no Tailwind `shadow-xs` to `shadow-2xl` and no
+  arbitrary shadow. A control (a Button, a field, a Select's trigger, a switch or toggle) stands
+  flat, its edge its border, and a selected one keeps its face, not a shadow. A shadow barely
+  shows on a dark page, so in dark what floats also takes `shade-raised` as its face, and its
+  height reads by tone as well.
 
-  | Token             | From Primer's            | For                                               |
-  | ----------------- | ------------------------ | ------------------------------------------------- |
-  | `shadow-resting`  | `shadow-resting-small`   | A card or chip resting on the page                |
-  | `shadow-raised`   | `shadow-resting-medium`  | A card or chip lifted under a mouse               |
-  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, a Select's list, the view switch |
-  | `shadow-overlay`  | `shadow-floating-large`  | Sheets and dialogs                                |
-  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                  |
+  | Token             | From Primer's            | For                                                                 |
+  | ----------------- | ------------------------ | ------------------------------------------------------------------- |
+  | `shadow-floating` | `shadow-floating-small`  | Popovers, menus, tooltips, a Select's list, the view switch, toasts |
+  | `shadow-overlay`  | `shadow-floating-large`  | Sheets, drawers and dialogs                                         |
+  | `shadow-dragged`  | `shadow-floating-xlarge` | A chip in a drag                                                    |
 
 - **Shades:** tonal steps of the neutral surfaces, each a token per Appearance from Primer's own
   neutral backgrounds. A surface may also shade from its own colour towards a step, lit from the
@@ -172,21 +181,22 @@ Input and Textarea are Body at every width, and no field sets a smaller size of 
     every shade and over the worst point of every shading, in both Appearances, tested as the
     Decor blends are (`test/contrast.test.ts`).
   - **Never as meaning:** elevation and shade never mark status, selection or focus. Selected
-    stays `accent` with its border (1.1), focus stays `ring`. A raised card is never the selected
-    or the Waiting one by its height.
+    stays `accent` with its border (1.1), focus stays `ring`. A card never marks the selected or
+    the Waiting one by a shadow or a shade.
   - **Page notices stay flat:** a notice under the TopBar is a flat band (3.10, ADR 0040), with no
     shadow and no shade.
   - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
-    `shadow-overlay`, so nothing in it takes a resting or raised shadow or a card of its own. A
+    `shadow-overlay`, so nothing in it takes a shadow or a card of its own. A
     group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
     `shade-band`, at the cards' corner: one class, `sheet-group` (`rounded-lg bg-shade-band
     p-3`), whose layout stays with each caller (ticket 837); only what floats over it again (a
-    Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages, never in sheets.
-  - **Smooth:** box-shadow never animates (1.6, rule 12). A change of level fades a pre-drawn
-    shadow layer at the next level in by opacity while the surface moves by transform (1.6,
-    rule 1), as Lift fades its glow: `elevation-lift` takes a card from `resting` to `raised`
-    under a mouse, and under reduced motion only its face changes, at `hover`.
-  - **Step by step:** a screen takes resting elevation and shades as its Storyboard designs it,
+    Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages,
+    never in sheets.
+  - **Smooth:** box-shadow never animates (1.6, rule 12). A level changes only when something
+    floats or a drag picks a chip up. Then a pre-drawn shadow layer fades in by opacity while the
+    surface moves by transform (1.6, rule 1). A card or chip under a mouse takes no shadow: it
+    lifts 1 px with its glow (Lift and press, below).
+  - **Step by step:** a screen takes its borders and shades as its Storyboard designs it,
     and each step of a Storyboard names its elevation and shade as it names its 3.12 block.
 - **Glow:** coloured light on a surface, not elevation. A blurred layer (`decor-glow`) behind its
   element, in Decor by default, at most at the wash alpha, so text over it still reads. It is
@@ -304,8 +314,9 @@ and that text over a wash reads (`backdropContrast` in `e2e/colour.ts`). These r
 
 ### 1.7 Icons
 
-lucide, 16 px, or 14 px in a chip. One icon means one thing, and one thing has one icon (10). A
-state's mark, on its badge, chip or TopBar, is the one 2.2's Status table gives it:
+lucide, 16 px, or 14 px in a chip, never smaller (`test/one-of-each.test.ts`). One icon means one
+thing, and one thing has one icon (10). A state's mark, on its badge, chip or TopBar, is the one
+2.2's Status table gives it:
 
 | Thing                             | Icon                                                   |
 | --------------------------------- | ------------------------------------------------------ |
@@ -347,12 +358,19 @@ percentage or a time keeps its width as it changes and a column of them lines up
 prose in the Chat view (`.markdown`) sets proportional figures back. No component sets figures
 of its own (`test/theme.test.ts`).
 
-A reading with a denominator or a unit is a `Figure`: its value strong (`font-medium`, in the
+Figures take two faces by their role (amended for ticket 836). **Data**, a reading's value such as
+a meter's percentage, a context reading or a chip's progress, is a `Figure`, in Monaspace Neon at
+the size of the words around it (1.2's Data). **A count in words**, inside a sentence or a label,
+keeps the text face.
+
+A `Figure` is a reading with a denominator or a unit: its value strong (`font-medium`, in the
 foreground, or its meter level's colour past a line), its unit before it and the rest after it
 muted. "**3** of 5 done", "**84K** of 200K tokens", "5h **62%**". The percent sign belongs to
 the value. Tokens read in short, from `Intl.NumberFormat`'s compact notation, since a thousand
-tokens means little and the short form fits a phone's popover. A count inside a sentence ("3 in
-the Idea queue", "2 Waiting") is words and takes its sentence's colour (4).
+tokens means little and the short form fits a phone's popover. A count that labels a heading or a
+name (a stop's count, a Flow tab's, a Progress fold's "3 of 5 done") is muted as a whole and is no
+`Figure`, since the name leads. A count inside a sentence ("3 in the Idea queue", "2 Waiting") is
+words and takes its sentence's colour (4).
 
 ## 2. Components: which one for which job
 
@@ -461,7 +479,7 @@ that answer a question (three, nine at three times), so as a Select.
 
 | Component          | Use when                                                                                                                                                                                                                                                                                                                          | Not when                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Badge              | A state from the Status table below, as `StatusBadge` draws it: filled, `secondary` or `attention`, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                                     | Anything interactive; long text; a state written by hand                              |
+| Badge              | A state from the Status table below, as `StatusBadge` draws it: its role's quiet pair (1.1), grey for a neutral state, with its mark. `outline` for a label (a Launch option, a file's change, a Stage); `secondary` for a count                                                                                                  | Anything interactive; long text; a state written by hand                              |
 | Alert (notice)     | A state that lasts and that the Owner should act on: Exited, Host lost, Waits on, Limited                                                                                                                                                                                                                                         | The result of a single action; ambient status. `role="status"` unless work is failing |
 | Callout            | A failed action: attached to its control, floating over the page, until fixed or dismissed (3.10)                                                                                                                                                                                                                                 | A lasting state; anything the Owner didn't just do                                    |
 | Meter (hand-built) | A level against a limit: context fill, plan usage, as `role="meter"` with its lines passed in and marked on its track; `MeterPopover` puts it in a TopBar with its detail a tap away. With no lines it is the one progress bar (issue 831): a task with a known end, longer than 10 s, such as an Update, as `role="progressbar"` | A task's steps drawn with lines; an unknown wait                                      |
@@ -521,7 +539,7 @@ then an icon with it; a neutral state is its words alone (`test/design-specimen.
 | Item (row)             | A member of a list: History, Tickets, Child Ideas, Needs you, Stages, Routes     | A top-level thing in a grid (Card)                        |
 | Separator              | Between sections where space alone isn't enough                                  | Decoration                                                |
 | Breadcrumb             | The folder shown in the folder picker, each folder above it a tap back up (3.11) | Places in the app, which the TopBar's Up reaches (3.1)    |
-| ScrollArea             | Sideways overflow: Metro lines on a wide screen                                  | Vertical page scroll, which the page does                 |
+| ScrollArea             | A panel's own scroll: the Pipeline panel beside the terminal                     | A page's scroll, which `PageMain` does, at any width      |
 | Table                  | Not used: it doesn't fit a phone                                                 |                                                           |
 | Field, Input, Textarea | Every text entry: a label above, a description below, the error under the field  | Placeholder as the only label                             |
 | Compose field          | A message to a Session under the Chat view; Send beside it, Enter a new line     | Other text entry: only here does the place stand as label |
@@ -789,7 +807,7 @@ Every list, page and panel specifies:
 - A create action sits under its list, in the thumb's reach (19).
 - On a one-column board (a phone, or the panel beside a terminal) the Idea queue is one
   full-width well, `shade-inset` at radius 10 px: its pill and count on top, its one drag line
-  (ticket 176), its chips at full width at `shadow-resting`, and the add form under them. Past five Ideas it shows the last five
+  (ticket 176), its chips at full width, flat on their borders, and the add form under them. Past five Ideas it shows the last five
   in its order and folds the older ones above them; a ghost `Show all N` under the chips opens
   them in place and `Show fewer` folds them, a Collapsible remembered per Workspace. A new Idea
   fades in just above the form as the oldest shown one fades into the fold, so the form stays
@@ -814,7 +832,8 @@ Every list, page and panel specifies:
   above the line over the field, pushing nothing (rule 3; principle 19): an outline Button, a
   pill at target size, with `ArrowDown` and its words (1.7). It shows once the end is more than
   half a screen away, or once something new lands below while the Owner is away from the end,
-  and then carries an accent dot and glow (3.2). It rises a few pixels as it fades in at `open`
+  and then carries an accent dot and a glow, a `decor-glow` layer in `primary`, not a shadow
+  (3.2, ticket 835). It rises a few pixels as it fades in at `open`
   and fades out at `close`. A tap glides to the latest turn when it is within two screens and
   cross-fades past that (out at `close`, in at `open`), and the view follows again. A Send that
   works does the same, so the Owner's message lands in view. A message that wrapped grew the

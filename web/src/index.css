@@ -79,12 +79,9 @@
   --decor-cyan: #1b7c83; /* color-ansi-cyan */
   --decor-pink: #bf3989; /* fgColor-sponsors */
   --decor-wash-alpha: 0.16;
-  /* Elevation (ticket 283, ADR 0048, design language 1.5): how far a surface stands above the
-     page, each Primer's own shadow (primitives 10). `shadow-resting` and friends in Tailwind. */
-  --elevation-resting:
-    0px 1px 1px 0px #1f23280f, 0px 1px 3px 0px #1f23280f; /* shadow-resting-small */
-  --elevation-raised:
-    0px 1px 1px 0px #25292e1a, 0px 3px 6px 0px #25292e1f; /* shadow-resting-medium */
+  /* Elevation (ticket 283, ADR 0048, design language 1.5): how far a layer floats above the
+     page, each Primer's own shadow (primitives 10); only floating layers cast one (issue 835).
+     `shadow-floating` and friends in Tailwind. */
   --elevation-floating:
     0px 0px 0px 1px #d1d9e080, 0px 6px 12px -3px #25292e0a, 0px 6px 18px 0px #25292e1f; /* shadow-floating-small */
   --elevation-overlay:
@@ -163,10 +160,6 @@
   --decor-pink: #db61a2; /* fgColor-sponsors */
   --decor-wash-alpha: 0.14;
   /* Elevation, Primer's dark shadows. */
-  --elevation-resting:
-    0px 1px 1px 0px #01040999, 0px 1px 3px 0px #01040999; /* shadow-resting-small */
-  --elevation-raised:
-    0px 1px 1px 0px #01040966, 0px 3px 6px 0px #010409cc; /* shadow-resting-medium */
   --elevation-floating:
     0px 0px 0px 1px #3d444d, 0px 6px 12px -3px #01040966, 0px 6px 18px 0px #01040966; /* shadow-floating-small */
   --elevation-overlay:
@@ -540,7 +533,7 @@ html[data-page-fade]::view-transition-new(root) {
  * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
  * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
  */
-:is(.decor-lift, .decor-press, .elevation-lift) {
+:is(.decor-lift, .decor-press) {
   transition-property: translate, scale, color, background-color, border-color, opacity;
   transition-duration:
     var(--motion-close-duration), var(--motion-hover-duration),
@@ -561,33 +554,6 @@ html[data-page-fade]::view-transition-new(root) {
   .decor-press:active,
   .decor-press[data-decor-pressed] {
     scale: 0.98;
-  }
-}
-
-/*
- * A card that lifts from resting to raised under a mouse (ticket 283, design language 1.5): a
- * shadow at the raised level, drawn beforehand on a layer of its own, fades in by opacity while
- * the card moves 1 px by transform, so no shadow animates. Its face takes the raised face, which
- * in dark is a step lighter.
- */
-.elevation-lift::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  box-shadow: var(--elevation-raised);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--motion-close-duration) var(--motion-open-easing);
-}
-@media (hover: hover) {
-  .elevation-lift:hover {
-    translate: 0 -1px;
-    background-color: var(--shade-raised);
-  }
-  .elevation-lift:hover::before {
-    opacity: 1;
   }
 }
 
@@ -751,8 +717,7 @@ html[data-page-fade]::view-transition-new(root) {
   }
   /* What holds a glow keeps it behind its own content. */
   :where(:has(> .decor-glow)),
-  .decor-ripple,
-  .elevation-lift {
+  .decor-ripple {
     position: relative;
     isolation: isolate;
   }
@@ -882,8 +847,7 @@ html[data-page-fade]::view-transition-new(root) {
     animation-delay: 0ms;
   }
   @media (hover: hover) {
-    .decor-lift:hover,
-    .elevation-lift:hover {
+    .decor-lift:hover {
       translate: none;
       background-color: var(--accent);
     }
@@ -966,6 +930,22 @@ html[data-page-fade]::view-transition-new(root) {
   --color-status-attention-muted: var(--status-attention-muted);
   --color-status-danger: var(--status-danger);
   --color-status-done: var(--status-done);
+  /* A Live or Done Badge's quiet pair (ticket 836, design language 1.1): its hue at 14% over
+     whatever it sits on, and words a fifth of the way from the hue to the foreground, deeper in
+     light and lighter in dark, so they read at 4.5:1 (test/contrast.test.ts). Attention's pair
+     is its wash and its own colour. */
+  --color-status-live-muted: color-mix(in srgb, var(--status-live) 14%, transparent);
+  --color-status-live-muted-foreground: color-mix(
+    in srgb,
+    var(--status-live) 80%,
+    var(--foreground)
+  );
+  --color-status-done-muted: color-mix(in srgb, var(--status-done) 14%, transparent);
+  --color-status-done-muted-foreground: color-mix(
+    in srgb,
+    var(--status-done) 80%,
+    var(--foreground)
+  );
   --color-overlay: var(--overlay);
   --color-flow-blue: var(--flow-blue);
   --color-flow-sky: var(--flow-sky);
@@ -982,8 +962,6 @@ html[data-page-fade]::view-transition-new(root) {
   --color-shade-inset: var(--shade-inset);
   --color-shade-band: var(--shade-band);
   --color-shade-raised: var(--shade-raised);
-  --shadow-resting: var(--elevation-resting);
-  --shadow-raised: var(--elevation-raised);
   --shadow-floating: var(--elevation-floating);
   --shadow-overlay: var(--elevation-overlay);
   --shadow-dragged: var(--elevation-dragged);
@@ -1113,7 +1091,7 @@ html[data-page-fade]::view-transition-new(root) {
     }
     & code {
       font-family: var(--font-mono);
-      font-size: 0.85em;
+      font-size: var(--text-code);
       background: var(--muted);
       @apply rounded-sm;
       padding: 0.1em 0.3em;

@@ -61,7 +61,7 @@ function ToolInput({ input }: { input: TranscriptToolInput }) {
     case "edit":
       return (
         <>
-          <p className="font-mono">{input.path}</p>
+          <p className="font-mono text-code">{input.path}</p>
           {input.before ? <Code>{input.before}</Code> : null}
           <Code>{input.after}</Code>
         </>
@@ -130,7 +130,7 @@ export function TranscriptItemView({ item }: { item: TranscriptItem }) {
           summary={
             <>
               <span className="font-medium text-foreground">{item.name}</span>{" "}
-              <span className="font-mono">{item.summary}</span>
+              <span className="font-mono text-code">{item.summary}</span>
             </>
           }
         >

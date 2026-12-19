@@ -62,8 +62,8 @@ waiting on you.
 - A Working Session's chip dot ripples, and a light travels along the bottom of its page's top
   bar. Both rest once the turn is yours; the dot stays, still.
 - A Session's page says it in words at the end of the line under its title, as **Grill stage ·
-  alpha · Your turn**, and so does the one badge at the end of its row at the top of the
-  Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
+  alpha · Your turn**, and so does the one badge, tinted green while it runs, at the end of its
+  row at the top of the Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
   over **Finished**, over Working or Your turn.
 - While Claude Code works, **Open Session** on that row is filled and the Routes are outlined.
   Once the turn is yours, the first Route is filled instead, to move the Idea on.

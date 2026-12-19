@@ -36,38 +36,49 @@ async function openIdea(
   return openIdeaSheet(page, h, workspaceId, title);
 }
 
-/** The sheet's height and whether its title shows, on every frame until it has gone. */
+/**
+ * The sheet's height and whether its title shows on every frame until it has gone, and how long
+ * it stayed after the close began. A frame count would hang on the browser's frame rate, which
+ * drops on a loaded WebKit runner, so the close is judged by its time (ticket 829 made it 200 ms).
+ */
 async function framesUntilGone(page: Page, act: () => Promise<void>) {
   await popup(page).evaluate((sheet) => {
-    const frames: { height: number; titled: boolean }[] = [];
+    const frames: { height: number; titled: boolean; at: number }[] = [];
     Object.assign(window, { sheetFrames: frames });
     const note = () => {
       if (!sheet.isConnected) return;
       frames.push({
         height: sheet.getBoundingClientRect().height,
         titled: (sheet.textContent ?? "").includes("Dark mode"),
+        at: performance.now(),
       });
       requestAnimationFrame(note);
     };
     note();
   });
+  const closedAt = await page.evaluate(() => performance.now());
   await act();
   await expect(popup(page)).toHaveCount(0);
-  return page.evaluate(
+  const frames = await page.evaluate(
     () =>
-      (window as unknown as { sheetFrames: { height: number; titled: boolean }[] })
-        .sheetFrames,
+      (
+        window as unknown as {
+          sheetFrames: { height: number; titled: boolean; at: number }[];
+        }
+      ).sheetFrames,
   );
+  return { frames, stayed: (frames.at(-1)?.at ?? 0) - closedAt };
 }
 
 test("the Idea sheet keeps its height and its content on every frame of its close", async ({
   page,
 }) => {
   await openIdea(page);
-  const frames = await framesUntilGone(page, () =>
+  const { frames, stayed } = await framesUntilGone(page, () =>
     page.getByRole("button", { name: "Close", exact: true }).click(),
   );
-  expect(frames.length).toBeGreaterThan(5);
+  // It slides for the close's 200 ms, not gone at once.
+  expect(stayed).toBeGreaterThan(120);
   const first = frames[0]?.height ?? 0;
   expect(frames.filter((frame) => Math.abs(frame.height - first) > 0.5)).toEqual([]);
   expect(frames.filter((frame) => !frame.titled)).toEqual([]);
@@ -84,10 +95,11 @@ test("the Idea sheet slides away even when the browser lists no slide as its clo
     sheet.getAnimations = (options) =>
       list(options).filter((each) => !(each instanceof CSSTransition));
   });
-  const frames = await framesUntilGone(page, () =>
+  const { frames, stayed } = await framesUntilGone(page, () =>
     page.getByRole("button", { name: "Close", exact: true }).click(),
   );
-  expect(frames.length).toBeGreaterThan(5);
+  // It slides for the close's 200 ms, not gone at once.
+  expect(stayed).toBeGreaterThan(120);
   const first = frames[0]?.height ?? 0;
   expect(frames.filter((frame) => Math.abs(frame.height - first) > 0.5)).toEqual([]);
   expect(frames.filter((frame) => !frame.titled)).toEqual([]);

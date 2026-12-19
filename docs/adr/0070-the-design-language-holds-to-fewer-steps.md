@@ -17,9 +17,19 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The Title (ticket 832).** The Title, the TopBar's place name, is 16 px semibold, the size
   the app already drew. The docs said 18 px; the Owner chose 16 px. The Title and the Heading
   are now the same size and differ by weight alone.
-- **States and figures (ticket 836).** A state is a filled Badge from one set, the same on every
-  page, and a Session row shows one. Every figure is tabular, a reading's denominator and unit
-  muted.
+- **Icons and page scroll (ticket 833).** An icon is 16 px, or 14 px in a chip; none is
+  12 px. Every page, the board included, scrolls in PageMain at every width; a test fails on
+  either.
+- **Code size (ticket 834).** Everything in the code font takes the Code style, 13 px, inline
+  code included. A field the Owner types code into keeps 16 px on touch and takes 13 px under a
+  fine pointer; a test fails on any other size.
+- **Shadows (ticket 835).** Only a layer that floats above the page casts a shadow: floating,
+  overlay and dragged. Cards, chips and rows sit flat, edged by their border or shade; the
+  resting and raised tokens go. The Owner chose this.
+- **States and figures (ticket 836).** A state is a Badge from one set, the same on every page,
+  drawn in its role's quiet pair (a pale tint of the hue with deeper words, derived from the
+  status token), and a Session row shows one. Every figure is tabular; a reading's value is data,
+  in the code font, its denominator and unit muted, and a count beside a heading is muted whole.
 - **Shared pieces (ticket 837).** Three title tiers, Display, Title and Heading, are font-size
   tokens (`text-display`, `text-title`, `text-heading`) that carry their weight and tracking;
   no component sets a tracking or a size above Body, and a dialog's title is the Title, 16 px.

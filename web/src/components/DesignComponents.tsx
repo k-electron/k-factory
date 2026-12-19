@@ -238,7 +238,7 @@ function StatusAndFeedback() {
     <>
       <Example
         name="Badge"
-        note="A state from the one set, filled, with its mark: the Status table. An outline Badge is a label, never a state."
+        note="A state from the one set, in its colour role's quiet pair, with its mark: the Status table. An outline Badge is a label, never a state."
       >
         <div className="flex flex-wrap gap-2">
           {(Object.keys(STATUS) as StatusName[]).map((state) => (
@@ -537,7 +537,7 @@ function CollectionsAndInput() {
       </Example>
       <Example
         name="ScrollArea"
-        note="Sideways overflow, such as Metro lines on a wide screen."
+        note="A panel's own scroll, such as the Pipeline panel beside the Session."
       >
         <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
           <div className="flex w-max gap-2 p-3">
