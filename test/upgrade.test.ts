@@ -178,6 +178,25 @@ test("the Owner's edited Prompt and the Prompts left as shipped come through as 
   store.close();
 });
 
+test("an install's Triage Prompt left as shipped no longer types the Issue's body; one the Owner edited stays (#881)", () => {
+  const db = new DatabaseSync(join(fresh, "k-factory.db"));
+  db.exec(
+    readFileSync(join(import.meta.dirname, "fixtures", "install-schema-15.sql"), "utf8"),
+  );
+  db.exec(
+    "UPDATE stages SET prompt = '/triage {{issue}}\n\n{{notes}}\n\nBe brief.' WHERE name = 'Triage'",
+  );
+  db.close();
+  const prompt = (folder: string) => {
+    const store = new Store(folder);
+    const found = store.stages().find((s) => s.name === "Triage")?.prompt;
+    store.close();
+    return found;
+  };
+  expect(prompt(dir)).toBe("/triage {{issue}}\n\nIdea: {{title}}");
+  expect(prompt(fresh)).toBe("/triage {{issue}}\n\n{{notes}}\n\nBe brief.");
+});
+
 test("the upgraded database is whole, at today's schema, with a Snapshot of the one before (ticket 333)", () => {
   new Store(dir).close();
   new Store(fresh).close();

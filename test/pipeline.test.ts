@@ -123,6 +123,11 @@ test("the Flows' new Stages run Matt Pocock's skills for them (#99)", () => {
   expect(defaultStage("Research").prompt).toMatch(/^\/research\n/);
 });
 
+test("Triage's default Prompt leaves out the Issue's body: someone else wrote it, and /triage reads it (#881)", () => {
+  expect(defaultStage("Triage").prompt).toBe("/triage {{issue}}\n\nIdea: {{title}}");
+  expect(defaultStage("Triage").prompt).not.toContain("{{notes}}");
+});
+
 /** Each Stage's routes in words: "name → target", the name left out when it has none. */
 function shapeOf(routes: ReadonlyMap<string, readonly RouteDefinition[]>) {
   return Object.fromEntries(
