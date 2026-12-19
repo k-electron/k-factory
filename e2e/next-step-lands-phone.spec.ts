@@ -88,12 +88,17 @@ test("with no Needs you row, it lands on the Workspace's card, clear of the TopB
   page,
 }) => {
   await openGrillSession(h, page);
-  // A short screen, so the card starts under its foot.
-  await page.setViewportSize({ width: 390, height: 420 });
   await page.goto(h.base);
   await expect(page.getByText("Nothing needs you.")).toBeVisible();
   await expect(page.locator(".decor-rise")).toHaveCount(0);
+  // A screen cut through the card's middle, so it starts under the foot (an iPhone and a Pixel
+  // differ in width, so in where the card falls).
   const card = page.locator("[data-slot=workspace-card] [data-slot=card]");
+  const start = await card.boundingBox();
+  await page.setViewportSize({
+    width: page.viewportSize()?.width ?? 390,
+    height: Math.floor((start?.y ?? 0) + (start?.height ?? 0) / 2),
+  });
   expect(await inView(page, card)).toBe(false);
 
   await workingTile(page).getByRole("button", { name: "Your turn on 1" }).click();
