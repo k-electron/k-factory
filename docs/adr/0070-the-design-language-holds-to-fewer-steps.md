@@ -39,6 +39,9 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   holds the row's geometry and gives its title the regular weight and its meta line the Caption
   size. With `asChild` the whole row is one link or button, with `action` beside it. No list
   builds a row or a whole-row target of its own; a test fails on one.
+- **Meter ticks (ticket 838).** A meter inline in a row at text size draws as seven 3 px ticks
+  in the bar's 40 px, lit in its level's colour, the unlit ones 3 px dots in the track's, with the
+  same value and words; a meter with room of its own keeps the bar. No meter animates its fill.
 
 ## Consequences
 

@@ -11,6 +11,8 @@ import {
   contextValueText,
   fullerWindow,
   limitedWords,
+  litTicks,
+  METER_TICKS,
   meterLevel,
   nextPlanChange,
   PLAN_LINES,
@@ -241,5 +243,29 @@ describe("one bar: the Meter (issue 831)", () => {
 
   test("the Idea sheet's Tickets and Children are not called Progress in the code", () => {
     expect(existsSync(join(WEB, "components/Progress.tsx"))).toBe(false);
+  });
+});
+
+/**
+ * Ticket 838: inline in a row, a meter draws as ticks. The count comes from the slot the bar had
+ * there, 40 px, at one tick per 6 px (a 3 px tick and a 3 px gap): seven. A tick lights once its
+ * share has begun, so any reading shows and an empty row means no reading; the number beside
+ * the ticks stays exact.
+ */
+describe("a tick meter (ticket 838)", () => {
+  test("has seven ticks: the bar's 40 px slot at one per 6 px", () => {
+    expect(METER_TICKS).toBe(7);
+  });
+
+  test("lights a tick once its share has begun, none before a reading", () => {
+    expect(litTicks(null)).toBe(0);
+    expect(litTicks(0)).toBe(0);
+    expect(litTicks(1)).toBe(1);
+    expect(litTicks(14)).toBe(1);
+    expect(litTicks(16)).toBe(2);
+    expect(litTicks(25)).toBe(2);
+    expect(litTicks(50)).toBe(4);
+    expect(litTicks(100)).toBe(7);
+    expect(litTicks(120)).toBe(7);
   });
 });

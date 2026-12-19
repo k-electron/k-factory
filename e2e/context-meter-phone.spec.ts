@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
+import { cssTimeInMs } from "../web/src/motion.ts";
 import { computedColour } from "./colour.ts";
 import { openGrillSession } from "./session.ts";
 
@@ -50,6 +51,12 @@ test("the Session page's meter reads — at first, then the context fill after e
   const meter = contextMeter(page.getByRole("banner"));
   await expect(meter).toHaveAttribute("aria-valuetext", "No reading yet");
   await expect(page.getByRole("banner")).toContainText("—");
+
+  // A meter doesn't animate its fill (ticket 838): it changes with its number.
+  const motion = await meter
+    .locator("[data-slot=meter-indicator]")
+    .evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(cssTimeInMs(motion)).toBe(0);
 
   await reply(page, sessionId, "one");
   await expect(meter).toHaveAttribute("aria-valuetext", "8% of the context window");
@@ -196,4 +203,70 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
   await expect(
     sheet.getByRole("button", { name: /Needs a prototype/ }),
   ).not.toHaveAccessibleDescription(/Continues/);
+});
+
+/**
+ * Ticket 838: inline in a row, context fill draws as ticks rather than a bar too thin to read on
+ * a phone: seven, the bar's 40 px slot at one per 6 px, so the row is no wider. Lit ticks are
+ * 3 px wide and 12 px tall in the level's colour; unlit ones shrink to 3 px dots in the track's
+ * colour, so the lit part reads as a quantity. Nothing animates. It is the same meter to a screen
+ * reader: its exact value, not a count of ticks.
+ */
+test("in a row, context fill is seven ticks, the lit ones in its level's colour, the rest dots, the same meter to a screen reader", async ({
+  page,
+}) => {
+  const sessionId = await openGrillSession(h, page);
+  await reply(page, sessionId, "one");
+  await reply(page, sessionId, "two");
+  // The words the TopBar's meter says at 16%.
+  const valueText = "16% of the context window, filling up";
+  await expect(contextMeter(page.getByRole("banner"))).toHaveAttribute(
+    "aria-valuetext",
+    valueText,
+  );
+  const workspaceId = (await h.state()).workspaces[0]?.id;
+  await page.goto(`${h.base}/w/${workspaceId}`);
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Dark mode" });
+  const attention = await computedColour(page, "var(--status-attention)");
+  const track = await computedColour(
+    page,
+    "color-mix(in oklab, var(--muted-foreground) 20%, transparent)",
+  );
+  const look = (tick: Locator) =>
+    tick.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const { width, height } = element.getBoundingClientRect();
+      return {
+        width,
+        height,
+        colour: style.backgroundColor,
+        motion: style.transitionDuration,
+      };
+    });
+
+  for (const meter of [
+    contextMeter(sheet.getByRole("region", { name: "History" })),
+    contextMeter(sheet.locator("p", { hasText: "Continues the running Session" })),
+  ]) {
+    await expect(meter).toHaveAttribute("aria-valuenow", "16");
+    await expect(meter).toHaveAttribute("aria-valuetext", valueText);
+    await expect(meter.locator("[data-slot=meter-tick]")).toHaveCount(7);
+    expect((await meter.boundingBox())?.width).toBeLessThanOrEqual(40);
+    const lit = meter.locator("[data-slot=meter-tick][data-lit]");
+    await expect(lit).toHaveCount(2);
+    for (const tick of await lit.all()) {
+      const { motion, ...rest } = await look(tick);
+      expect(rest).toEqual({ width: 3, height: 12, colour: attention });
+      expect(cssTimeInMs(motion)).toBe(0);
+    }
+    for (const tick of await meter
+      .locator("[data-slot=meter-tick]:not([data-lit])")
+      .all()) {
+      const { motion, ...rest } = await look(tick);
+      expect(rest).toEqual({ width: 3, height: 3, colour: track });
+      expect(cssTimeInMs(motion)).toBe(0);
+    }
+    await expect(meter.locator("[data-slot=meter-line]")).toHaveCount(0);
+  }
 });
