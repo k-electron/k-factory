@@ -123,6 +123,7 @@ export async function untilBoardRests(page: Page): Promise<void> {
         .getAnimations()
         .filter(
           (each) =>
+            each.timeline === document.timeline &&
             each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
         )
         .map((each) => each.finished.catch(() => undefined)),

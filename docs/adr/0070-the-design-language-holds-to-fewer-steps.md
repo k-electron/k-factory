@@ -70,6 +70,16 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **The nudge (ticket 856).** A link to somewhere else nudges its trailing arrow 2 px the way it
   points under a mouse, at `hover` (`link-nudge`); nothing moves under a finger or with reduced
   motion.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
 - **Group labels (ticket 850).** A group inside a sheet or card, a set of rows or its box, is
   named by `GroupLabel`: a fourth tier token, `text-label` (12 px, medium, +0.05 em), in muted
   capitals drawn by the style, its count muted on the right. The Heading tier is for a page's

@@ -261,7 +261,7 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
       </p>
       <ul
         aria-label="Changed files"
-        className="max-h-64 overflow-y-auto rounded-lg bg-shade-inset py-1"
+        className="scroll-fade max-h-64 overflow-y-auto rounded-lg bg-shade-inset py-1"
       >
         {files.map((file) => (
           <li key={file.path} className="flex h-8 items-center gap-2 px-3">

@@ -264,7 +264,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
 
 1. **Only `transform` and `opacity` move.** Colour may change on hover and state. No other
    property animates, and no `transition-all`. A Collapsible's height is the one exception, at
-   `close` or less, once checked on an iPhone.
+   `close` or less, once checked on an iPhone. A long scroll area's foot fade (3.8) changes its
+   mask's alpha, opacity at the foot, by the Owner's scroll rather than a clock, so it has no
+   duration and can't jump.
 2. **The five tokens above are the whole set.** Only `index.css` writes a duration or a curve;
    a class or a script names a token (`duration-(--motion-open-duration)`, `motionToken("close")`),
    and a test fails on a raw curve, a numbered duration class or a timing written into a
@@ -308,8 +310,9 @@ It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 f
    save the browser's own scroll to a section of a long page (3.1). What
    changes in place keeps the `hover` timing: a control's colour, a Switch's thumb, a chevron
    turning. Nothing crosses the screen. A small overlay fades at `snap`, already short. A Spinner
-   pulses instead of spinning, and a Skeleton keeps its pulse, an opacity change alone. Motion is
-   never the only sign that something changed.
+   pulses instead of spinning, and a Skeleton keeps its pulse, an opacity change alone. A long
+   scroll area's foot stays faded, still (3.8). Motion is never the only sign that something
+   changed.
 9. **Loading leads into content.** Its space is kept from the start. A Skeleton the size of the
    content shows after 1 s (3.3), and the content fades in at `open`.
 10. **No jank.** Nothing blocks the main thread for more than 50 ms while something moves, and the
@@ -820,6 +823,14 @@ Every list, page and panel specifies:
 ### 3.8 Collections
 
 - Ideas show in their order; Stops count their Ideas; Done folds away and the device remembers.
+- **A long scroll area fades at its foot** (ticket 858), so more below shows: a sheet's body,
+  phone and wide, the folder picker's rows (3.11) and Recover's Changed files. The fade is the
+  smaller of 12% of the area and 40 px, one utility, `scroll-fade`, a mask and no script. Where
+  the browser drives an animation by scroll (an iPhone from Safari 26) it clears over the last
+  40 px of scroll, and an area that doesn't scroll has none; elsewhere, and under reduced
+  motion, it is a static fade. The Chat view's transcript has Go to latest instead, and a page,
+  a picker's list and the TUI view's terminal end without one: a page's foot holds its last
+  button, and a picked option sits at a list's foot.
 - A Workspace card shows what needs the Owner first, then its counts: one line under its name,
   "1 Waiting · 1 Bell", each count of Sessions with its icon (1.7) in the Attention colour, and
   no line when nothing needs the Owner (ticket 452). A Flow tab ends with the same words for its

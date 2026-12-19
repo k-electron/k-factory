@@ -8,7 +8,8 @@ import type { Harness } from "../test/harness.ts";
  * Playwright then reads a control as still while the sheet is about to slide on under it. Loops,
  * such as a running Session's ripple, never end, so they aren't waited for. A sheet that arrives
  * with its page, as by Up from a Session, shows its header alone while the page crosses over and
- * draws its sections once it has (ticket 600), so their rise is waited for too.
+ * draws its sections once it has (ticket 600), so their rise is waited for too. A scroll area's
+ * foot fade runs on its scroll, not a clock, and ends only at the area's end (ticket 858).
  */
 export async function untilSheetRests(page: Page): Promise<void> {
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -19,6 +20,7 @@ export async function untilSheetRests(page: Page): Promise<void> {
         .getAnimations({ subtree: true })
         .filter(
           (each) =>
+            each.timeline === document.timeline &&
             each.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
         )
         // A rise that a re-render takes off ends early, as cancelled: the sheet rests all the same.

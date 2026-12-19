@@ -130,7 +130,12 @@ const SCENES: Scene[] = [
       const dialog = page.getByRole("dialog");
       // Tapped once it has finished opening, since it grows into place.
       await dialog.evaluate((el) =>
-        Promise.all(el.getAnimations({ subtree: true }).map((each) => each.finished)),
+        Promise.all(
+          el
+            .getAnimations({ subtree: true })
+            .filter((each) => each.timeline === document.timeline)
+            .map((each) => each.finished),
+        ),
       );
       // It opens beside the newest Workspace, in projects.
       await expect(folderShown(dialog)).toHaveText("projects");
@@ -983,6 +988,7 @@ async function atRest(page: Page): Promise<void> {
         .getAnimations()
         .filter(
           (each) =>
+            each.timeline === document.timeline &&
             each.playState === "running" &&
             each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
         );
@@ -1042,6 +1048,7 @@ function runningAnimations(page: Page): Promise<number> {
         .getAnimations()
         .filter(
           (each) =>
+            each.timeline === document.timeline &&
             each.playState === "running" &&
             each.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
         ).length,
