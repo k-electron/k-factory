@@ -20,6 +20,7 @@ import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
+import { GroupLabel } from "./GroupLabel";
 import { ListRow } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
@@ -165,10 +166,7 @@ function Fold({
       }}
     >
       <FoldTrigger>
-        <span className="font-medium">{name}</span>
-        <span className="ml-auto text-muted-foreground text-xs">
-          {count.value} {count.rest}
-        </span>
+        <GroupLabel count={`${count.value} ${count.rest}`}>{name}</GroupLabel>
       </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>

@@ -44,7 +44,7 @@ describe("one icon for each thing", () => {
  */
 const isDesignPage = (file: string) => basename(file).startsWith("Design");
 
-describe("one section heading style in sheets and pages", () => {
+describe("one section heading style in pages", () => {
   // Ticket 837: the Heading tier is one class, `text-heading`, not a component, since each
   // heading keeps its own level, id and layout.
   it("every section heading takes the Heading tier's class", () => {
@@ -175,7 +175,7 @@ describe("one group label", () => {
     const sources = sourceFiles(WEB, /\.(tsx?|css)$/).filter(
       (file) => basename(file) !== "GroupLabel.tsx" && !isDesignPage(file),
     );
-    expect(matching(/\buppercase\b|\btext-label\b/, sources)).toEqual([]);
+    expect(matching(/\buppercase\b|(?<!-)\btext-label\b/, sources)).toEqual([]);
   });
 
   it("each of the Idea sheet's groups is labelled by GroupLabel, not a heading of its own", () => {
@@ -243,7 +243,11 @@ describe("one status set", () => {
     )?.[0];
     expect(fold).toBeDefined();
     expect(fold).not.toMatch(/<Figure\b/);
-    expect(fold).toMatch(/\btext-muted-foreground\b/);
+    // Since ticket 850 the fold's name and count are a GroupLabel, muted as a whole.
+    expect(fold).toMatch(/<GroupLabel count=/);
+    expect(readFileSync(join(WEB, "components", "GroupLabel.tsx"), "utf8")).toMatch(
+      /\btext-muted-foreground\b/,
+    );
   });
 
   it("no web source outside components/ui fades the foreground for muted words", () => {

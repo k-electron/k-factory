@@ -25,6 +25,7 @@ import {
   AppSheetTitle,
 } from "./AppSheet";
 import { Callout } from "./Callout";
+import { GroupLabel } from "./GroupLabel";
 import { HostButton } from "./HostWait";
 import { ListRow } from "./ListRow";
 import { StatusBadge } from "./StatusBadge";
@@ -159,7 +160,9 @@ function Conversations({
 }) {
   return (
     <section className="grid gap-2" aria-label="Conversations">
-      <h2 className="text-heading">Conversations</h2>
+      <GroupLabel heading count={conversations.length || undefined}>
+        Conversations
+      </GroupLabel>
       {conversations.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           None yet: the Idea hasn't had a Session.
@@ -249,7 +252,9 @@ function UnsavedWorkSection({ files, ideaId }: { files: ChangedFile[]; ideaId: s
   const [branch, setBranch] = useState<string>();
   return (
     <section className="grid gap-2" aria-label="Unsaved work">
-      <h2 className="text-heading">Unsaved work</h2>
+      <GroupLabel heading count={files.length}>
+        Unsaved work
+      </GroupLabel>
       <p className="text-muted-foreground text-sm">
         What the Workspace folder hasn't committed. Save to a branch keeps all of it on a
         new rescue branch and leaves the folder as it is.
