@@ -45,6 +45,8 @@ export interface GitHubIssue {
   /** Why it was closed, such as "completed" or "not_planned"; null while open. */
   stateReason: string | null;
   labels: string[];
+  /** How its author is related to the repo, as GitHub's `author_association` says (#880). */
+  authorAssociation: string;
   /** The Idea this Issue was opened for, from the hidden marker in its body (#787). */
   ideaId?: string;
 }
@@ -569,6 +571,7 @@ interface RestIssue {
   state: "open" | "closed";
   state_reason: string | null;
   labels: Array<{ name: string } | string>;
+  author_association: string;
   html_url: string;
   pull_request?: RestPullLink;
 }
@@ -653,6 +656,7 @@ function fromRest(issue: RestIssue): GitHubIssue {
     state: issue.state,
     stateReason: issue.state_reason,
     labels: issueLabels(issue),
+    authorAssociation: issue.author_association,
     ...(marked ? { ideaId: marked[1] } : {}),
   };
 }

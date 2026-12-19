@@ -13,7 +13,8 @@ import type { Store } from "./store.ts";
 
 /**
  * Reconciles the Workspace's `idea` Issues into the store, and says whether anything on the
- * board changed. An open Issue no Idea has becomes a new Idea; a closed one is left alone.
+ * board changed. An open Issue no Idea has becomes a new Idea; a closed one is left alone. A
+ * new Idea from an Outside Issue starts at the first Stage of the Triage Flow (#880).
  */
 export function reconcile(
   store: Store,
@@ -30,7 +31,8 @@ export function reconcile(
       byIssue.get(`#${issue.number}`) ?? linkOpened(store, workspaceId, issue);
     if (ideaId === undefined) {
       if (read.state === "open") {
-        arrive(store, workspaceId, issue, read, stageOf);
+        const id = arrive(store, workspaceId, issue, read, stageOf);
+        if (outside(issue)) startOnFlow(store, id, issue, "Triage");
         changed = true;
       }
       continue;
@@ -40,6 +42,14 @@ export function reconcile(
     store.setLastRead(ideaId, keep(read));
   }
   return changed;
+}
+
+/**
+ * Whether someone outside the repo opened `issue`, an Outside Issue: GitHub's author association
+ * isn't owner, member or collaborator, the test Matt Pocock's skills use (#880).
+ */
+function outside(issue: GitHubIssue): boolean {
+  return !["OWNER", "MEMBER", "COLLABORATOR"].includes(issue.authorAssociation);
 }
 
 /**
