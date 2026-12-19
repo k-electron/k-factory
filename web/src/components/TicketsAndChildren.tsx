@@ -1,7 +1,13 @@
 import { Lock } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
+import {
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { buildStage } from "../../../src/shared/pipeline.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
@@ -12,10 +18,9 @@ import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
 import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
-import { Figure } from "./Figure";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
 /**
@@ -26,7 +31,7 @@ import { TicketRows } from "./TicketList";
  * child it adds fades in at the list's end, the Children opened onto it, by the sheet's glides
  * (§1.6 rule 4), which is why its parts are marked.
  */
-export function Progress({
+export function TicketsAndChildren({
   idea,
   childIdeas,
   flows,
@@ -161,7 +166,9 @@ function Fold({
     >
       <FoldTrigger>
         <span className="font-medium">{name}</span>
-        <Figure value={count.value} rest={count.rest} className="ml-auto text-xs" />
+        <span className="ml-auto text-muted-foreground text-xs">
+          {count.value} {count.rest}
+        </span>
       </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>
@@ -188,29 +195,25 @@ function ChildRow({
 }) {
   const waiting = child.doneAt === null && child.waitingOn.length > 0;
   return (
-    <ListRow className="p-0" data-glide={glide}>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] min-w-0 items-start gap-2 rounded-md px-2 py-1 text-left hover:bg-accent pointer-coarse:min-h-11"
-      >
+    <ListRow asChild className="items-start" data-glide={glide}>
+      <button type="button" onClick={onOpen}>
         <ItemMedia className="translate-y-1.5 self-start">
           <FlowDot
             color={flows.find((flow) => flow.id === child.flowId)?.color ?? null}
           />
         </ItemMedia>
         <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
-          <ListRowTitle
+          <ItemTitle
             className={cn(child.doneAt !== null && "text-muted-foreground line-through")}
           >
             {child.title}
-          </ListRowTitle>
-          <ItemDescription className="line-clamp-none text-xs">
+          </ItemTitle>
+          <ItemDescription>
             {placeLabel(stages, child.stageId, child.doneAt !== null)}
             {waiting ? (
               <>
                 {" · "}
-                <Lock aria-hidden className="inline size-3 align-[-1px]" /> Waits on{" "}
+                <Lock aria-hidden className="inline size-3.5 align-[-2px]" /> Waits on{" "}
                 {waitingOnWords(child)}
               </>
             ) : null}

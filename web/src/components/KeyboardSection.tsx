@@ -18,7 +18,7 @@ export function KeyboardSection({ step }: { step: number }) {
         {SHORTCUTS.map(({ keys, does }) => (
           <div key={keys} className="contents">
             <dt>
-              <kbd className="inline-flex min-w-7 justify-center rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs">
+              <kbd className="inline-flex min-w-7 justify-center rounded-md border bg-muted px-1.5 py-0.5 font-mono text-code">
                 {keys}
               </kbd>
             </dt>

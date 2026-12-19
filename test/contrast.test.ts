@@ -375,23 +375,19 @@ describe("a link in the Chat view", () => {
 });
 
 /**
- * Ticket 283 (spec 280, ADR 0048, design language 1.5): the Owner's ask for shadows as well as shading. Five
- * elevation levels and three shades, each a token with a light and a dark value from Primer's
+ * Ticket 283 (spec 280, ADR 0048, design language 1.5): the Owner's ask for shadows as well as shading. Three
+ * elevation levels, only on what floats (issue 835), and three shades, each a token with a light and a dark value from Primer's
  * own (primitives 10, the version the theme's colours come from), so depth plays nicely with
  * the theme.
  */
 const PRIMER_SHADOWS = {
   light: {
-    resting: "0px 1px 1px 0px #1f23280f, 0px 1px 3px 0px #1f23280f",
-    raised: "0px 1px 1px 0px #25292e1a, 0px 3px 6px 0px #25292e1f",
     floating:
       "0px 0px 0px 1px #d1d9e080, 0px 6px 12px -3px #25292e0a, 0px 6px 18px 0px #25292e1f",
     overlay: "0px 0px 0px 1px #d1d9e0, 0px 40px 80px 0px #25292e3d",
     dragged: "0px 0px 0px 1px #d1d9e0, 0px 56px 112px 0px #25292e52",
   },
   dark: {
-    resting: "0px 1px 1px 0px #01040999, 0px 1px 3px 0px #01040999",
-    raised: "0px 1px 1px 0px #01040966, 0px 3px 6px 0px #010409cc",
     floating:
       "0px 0px 0px 1px #3d444d, 0px 6px 12px -3px #01040966, 0px 6px 18px 0px #01040966",
     overlay: "0px 0px 0px 1px #3d444d, 0px 24px 48px 0px #010409",
@@ -512,6 +508,58 @@ describe("the attention wash", () => {
     expect(LIGHT.has("--status-attention-muted")).toBe(true);
     expect(DARK.has("--status-attention-muted")).toBe(true);
   });
+});
+
+/**
+ * Ticket 836 (design language 1.1): a Live or Done Badge stands in its status's quiet pair, a
+ * tint of the hue over whatever it sits on, with words the hue drawn towards the foreground
+ * (deeper in light, lighter in dark), both derived from the status token, never a hex of their
+ * own; Attention's pair is its wash above.
+ */
+describe("a status's quiet pair", () => {
+  const recipe = (hue: string) => {
+    const of = (name: string) =>
+      new RegExp(`\\n\\s*${name}:\\s*([^;]+);`)
+        .exec(CSS)?.[1]
+        ?.replace(/\s+/g, " ")
+        .replace(/\( | (?=\))/g, (gap) => gap.trim())
+        .trim() ?? "";
+    const fill = /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/.exec(
+      of(`--color-status-${hue}-muted`),
+    );
+    const words = of(`--color-status-${hue}-muted-foreground`);
+    return { fill, words };
+  };
+
+  for (const hue of ["live", "done"]) {
+    it(`${hue}'s tint and words both come from --status-${hue}`, () => {
+      const { fill, words } = recipe(hue);
+      expect(fill?.[1]).toBe(`--status-${hue}`);
+      expect(Number(fill?.[2])).toBeLessThanOrEqual(16);
+      expect(words).toMatch(
+        new RegExp(
+          `^color-mix\\(in srgb, var\\(--status-${hue}\\) [\\d.]+%, var\\(--foreground\\)\\)$`,
+        ),
+      );
+    });
+
+    for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+      it(`in ${appearance}, ${hue}'s words read at 4.5:1 on its tint over every text surface`, () => {
+        const { fill, words } = recipe(hue);
+        const ink = mixed(scheme, words);
+        const belowBar = TEXT_SURFACES.flatMap((surface) => {
+          const tint = blend(
+            value(scheme, `--status-${hue}`),
+            value(scheme, surface),
+            Number(fill?.[2]) / 100,
+          );
+          const ratio = contrast(ink, tint);
+          return ratio < 4.5 ? [`on ${surface}: ${ratio.toFixed(2)}`] : [];
+        });
+        expect(belowBar).toEqual([]);
+      });
+    }
+  }
 });
 
 describe("a control's edge (ticket 373, design language 1.5)", () => {

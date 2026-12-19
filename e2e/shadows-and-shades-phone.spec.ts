@@ -7,7 +7,7 @@ import { untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 351 (Storyboards 1 to 4, each step's "Elevation and shade" row; design language 1.5):
- * Home's Workspace cards and the board's chips rest at `shadow-resting`, the Idea sheet floats
+ * Home's Workspace cards and the board's chips sit flat (issue 835), the Idea sheet floats
  * at `shadow-overlay` with its header on `shade-band`, and a Session's foot stands on
  * `shade-band`, with its view switch floating at `shadow-floating` (ticket 814). Nothing else in
  * these steps casts a shadow. Light and dark.
@@ -34,26 +34,24 @@ for (const scheme of ["light", "dark"] as const) {
       folder: h.project,
     });
     await h.api("POST", `/api/workspaces/${ws.body.id}/ideas`, { title: "Share sheet" });
-    const resting = () => token(page, "box-shadow", "var(--elevation-resting)");
-
-    // Home: the Workspace card rests on `card`, as the tiles do (ticket 839); nothing else
-    // stands off the page.
+    // Home: the Workspace card sits flat on `card`, as the tiles do (issue 835, ticket 839);
+    // nothing casts a shadow.
     await page.goto(h.base);
     const card = page.locator('[data-slot="workspace-card"] [data-slot="card"]');
     await expect(card).toBeVisible();
-    expect(await shadowOf(card)).toBe(await resting());
+    expect(await shadowOf(card)).toBe("none");
     expect(await groundOf(card)).toBe(
       await token(page, "background-color", "var(--card)"),
     );
-    expect(new Set(await shadowed(page))).toEqual(new Set(["card"]));
+    expect(await shadowed(page)).toEqual([]);
 
-    // The board: the chip rests; the Stops and the queue's well cast none.
+    // The board: the chip, the Stops and the queue's well sit flat.
     await page.goto(`${h.base}/w/${ws.body.id}`);
     const chip = page.getByRole("button", { name: "Share sheet", exact: true });
     await expect(chip).toBeVisible();
     await page.waitForTimeout(900);
-    expect(await shadowOf(chip)).toBe(await resting());
-    expect(new Set(await shadowed(page))).toEqual(new Set(["chip"]));
+    expect(await shadowOf(chip)).toBe("none");
+    expect(await shadowed(page)).toEqual([]);
 
     // The Idea sheet floats at overlay; its header stands on a band.
     await chip.click();

@@ -83,7 +83,7 @@ export function TopBar({
         <div className="flex min-w-0 items-center gap-1.5">
           {lead}
           {/* Up to two lines, then cut: a name is never cut to a word (ticket 262). */}
-          <h1 className="min-w-0 font-semibold leading-tight tracking-title">
+          <h1 className="min-w-0 text-title leading-tight">
             {/* Sized to its words, so an Idea's name landing here scales rather than stretches. */}
             <span data-lands-idea={idea} className="line-clamp-2 max-w-full break-words">
               {title}

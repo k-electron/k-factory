@@ -116,10 +116,13 @@ export function MetroLine({
   );
 }
 
-/** How many Ideas sit at a stop, or on a line. */
+/** How many Ideas sit at a stop, or on a line: it labels a name, so it is muted whole (1.8). */
 export function StopCount({ count }: { count: number }) {
   return (
-    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs leading-none">
+    <Badge
+      variant="secondary"
+      className="h-4 min-w-4 px-1 text-muted-foreground text-xs leading-none"
+    >
       {count}
     </Badge>
   );
@@ -207,7 +210,7 @@ export function Stop({
       <span className="truncate">{stop.name}</span>
       <StopCount count={count} />
       {fold ? (
-        <ChevronRight className="size-3 transition-transform group-data-[state=open]:rotate-90" />
+        <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
       ) : null}
     </>
   );

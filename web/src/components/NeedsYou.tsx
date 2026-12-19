@@ -3,7 +3,6 @@ import { type CSSProperties, Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  Item,
   ItemActions,
   ItemContent,
   ItemDescription,
@@ -23,6 +22,7 @@ import { pressHandlers } from "../decoration";
 import { notAppliedCountWords } from "../githubStatus";
 import { STATUS, STATUS_ICONS, statusOf } from "../status";
 import { FlowDot } from "./FlowDot";
+import { ListRow } from "./ListRow";
 import { StatusMark } from "./StatusBadge";
 
 /**
@@ -122,11 +122,11 @@ export function NeedsYouList({
       className={cn("grid gap-1.5", className)}
       style={style}
     >
-      <h2 id={heading} className="px-1 font-medium text-base tracking-title">
+      <h2 id={heading} className="px-1 text-heading">
         Needs you
       </h2>
       <Card className="gap-0 py-1">
-        <ItemGroup aria-labelledby={heading}>
+        <ItemGroup aria-labelledby={heading} className="px-3">
           {rows.map((row, index) => (
             <NeedsYouItem
               key={row.session.id}
@@ -158,14 +158,12 @@ function NeedsYouItem({
     .filter(Boolean)
     .join(" · ");
   return (
-    <Item
-      role="listitem"
-      size="sm"
-      className="decor-press relative cursor-pointer flex-nowrap gap-3 px-3 py-2 hover:bg-accent/40"
+    <ListRow
+      className="decor-press relative cursor-pointer gap-3 hover:bg-accent/40"
       {...pressHandlers}
     >
       <ItemContent className="min-w-0">
-        <ItemTitle className="w-auto min-w-0 font-normal">
+        <ItemTitle>
           {idea ? <FlowDot color={flow?.color ?? null} /> : null}
           {/* The Idea's name flies from the row to the Session's TopBar (Storyboard 1's thread). */}
           <span data-idea-title={idea?.id} className="min-w-0 truncate">
@@ -185,7 +183,7 @@ function NeedsYouItem({
           {answerWords(session)}
         </Button>
       </ItemActions>
-    </Item>
+    </ListRow>
   );
 }
 

@@ -138,7 +138,8 @@ function PlanSection({ plan }: { plan: PlanUsage }) {
 
 /**
  * Context fill where it sits in a row (ticket 167): the Idea sheet's Session row and beside a
- * Route that continues the Session. Its words show once it passes its first line.
+ * Route that continues the Session, as ticks (ticket 838). Its words show once it passes its
+ * first line.
  */
 export function ContextFill({
   reading,
@@ -158,7 +159,7 @@ export function ContextFill({
         lines={CONTEXT_LINES}
         aria-label="Context fill"
         aria-valuetext={contextValueText(fill)}
-        className="w-10"
+        variant="ticks"
       />
       <span aria-hidden className={LEVEL_TEXT[level]}>
         {meterNumber(fill)}

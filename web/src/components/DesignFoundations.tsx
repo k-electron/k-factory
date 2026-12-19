@@ -64,6 +64,7 @@ import { STATUS_ICONS } from "../status";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { Example, Specimen, useComputed } from "./DesignSpecimen";
 import { Figure } from "./Figure";
+import { StopCount } from "./MetroLine";
 
 /** Design language 1: the foundations, each drawn with the token or class the app uses. */
 export function DesignFoundations() {
@@ -120,6 +121,12 @@ export function DesignFoundations() {
             <Depth scheme="light" />
             <Depth scheme="dark" />
           </div>
+        </Example>
+        <Example
+          name="Group in a sheet"
+          note="A Session row or On GitHub stands flat on the band, at the cards' corner: sheet-group."
+        >
+          <p className="sheet-group text-sm">A group stands flat on its sheet's ground</p>
         </Example>
         <Example
           name="Glow"
@@ -184,7 +191,7 @@ export function DesignFoundations() {
       <Specimen number="1.8">
         <Example
           name="Figure"
-          note="A reading with a denominator or a unit: its value strong, the rest muted. Every figure is tabular, so a number keeps its width as it changes."
+          note="A reading with a denominator or a unit: data, in the code font, its value strong and the rest muted. Every figure is tabular, so a number keeps its width as it changes."
         >
           <ul className="grid gap-1 text-sm">
             <li>
@@ -196,6 +203,18 @@ export function DesignFoundations() {
             <li>
               <Figure unit="5h" value="62%" />
             </li>
+          </ul>
+        </Example>
+        <Example
+          name="A count in words"
+          note="Beside a heading or a name it is muted whole; inside a sentence it takes the sentence's colour, in the text face."
+        >
+          <ul className="grid gap-1 text-sm">
+            <li className="flex items-center gap-2">
+              <span className="font-medium">Grill</span>
+              <StopCount count={3} />
+            </li>
+            <li>3 in the Idea queue</li>
           </ul>
         </Example>
       </Specimen>
@@ -233,7 +252,7 @@ function Swatch({ token }: { token: string }) {
         style={{ backgroundColor: `var(--${token})` }}
       />
       <span className="min-w-0">
-        <span className="block truncate font-mono text-xs">{token}</span>
+        <span className="block truncate font-mono text-code">{token}</span>
         <span className="block truncate text-muted-foreground text-xs">{value}</span>
       </span>
     </li>
@@ -271,17 +290,17 @@ const TYPE = [
   {
     name: "Display",
     use: "An empty state's title",
-    className: "text-2xl font-semibold tracking-display",
+    className: "text-display",
   },
   {
     name: "Title",
     use: "The TopBar's place name",
-    className: "text-lg font-semibold tracking-title",
+    className: "text-title",
   },
   {
     name: "Heading",
     use: "A section in a page or sheet",
-    className: "font-medium tracking-title",
+    className: "text-heading",
   },
   { name: "Body", use: "Text and inputs", className: "" },
   {
@@ -297,7 +316,7 @@ const TYPE = [
   {
     name: "Code",
     use: "Paths, Prompts, the TUI view",
-    className: "font-mono text-xs",
+    className: "font-mono text-code",
   },
 ];
 
@@ -361,10 +380,8 @@ const RADIUS = [
   },
 ];
 
-/** Design language 1.5's levels, each on the face it stands on: at raised and above, the raised face. */
+/** Design language 1.5's levels, each on the raised face a floating layer stands on. */
 const LEVEL_CLASSES: Record<ElevationLevel, string> = {
-  resting: "bg-card shadow-resting",
-  raised: "bg-shade-raised shadow-raised",
   floating: "bg-shade-raised shadow-floating",
   overlay: "bg-shade-raised shadow-overlay",
   dragged: "bg-shade-raised shadow-dragged",
@@ -381,7 +398,7 @@ const SCHEME_NAMES = { light: "Light", dark: "Dark" } as const;
 
 /**
  * Ticket 283: every level and shade in one Appearance, with words and a status marker on each
- * so they can be seen to read, and a card that lifts from resting to raised.
+ * so they can be seen to read. Only floating layers cast a shadow (issue 835).
  */
 function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
   return (
@@ -419,14 +436,6 @@ function Depth({ scheme }: { scheme: keyof typeof SCHEME_NAMES }) {
           ];
         })}
       </ul>
-      <ButtonCard className="elevation-lift gap-1 py-3 shadow-resting">
-        <div className="px-3">
-          <ButtonCardTrigger className="font-medium text-sm">
-            A card that lifts
-          </ButtonCardTrigger>
-          <p className="text-muted-foreground text-xs">Hover it with a mouse</p>
-        </div>
-      </ButtonCard>
     </div>
   );
 }
@@ -523,7 +532,7 @@ function Motion({ token }: { token: MotionToken }) {
     <li className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 text-sm">
-          <p className="font-medium font-mono">{token}</p>
+          <p className="font-medium font-mono text-code">{token}</p>
           <p className="text-muted-foreground">{MOTION_USES[token]}</p>
           <p className="text-muted-foreground text-xs">{timing}</p>
         </div>

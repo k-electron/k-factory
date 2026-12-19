@@ -2,8 +2,9 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A reading with a denominator or a unit (ticket 836, design language 1.8): its value strong, in
- * the foreground or `tone`, a meter level's colour; its unit before it and the rest muted.
+ * A reading with a denominator or a unit (ticket 836, design language 1.8): data, so in the code
+ * font at the size of the words around it; its value strong, in the foreground or `tone`, a
+ * meter level's colour; its unit before it and the rest muted.
  */
 export function Figure({
   value,
@@ -21,7 +22,7 @@ export function Figure({
   return (
     <span
       data-slot="figure"
-      className={cn("text-muted-foreground", className)}
+      className={cn("font-mono text-muted-foreground", className)}
       {...props}
     >
       {unit ? `${unit} ` : ""}

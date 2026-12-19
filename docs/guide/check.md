@@ -69,8 +69,8 @@ waiting on you.
 - A Working Session's chip dot ripples, and a light travels along the bottom of its page's top
   bar. Both rest once the turn is yours; the dot stays, still.
 - A Session's page says it in words at the end of the line under its title, as **Grill stage ·
-  alpha · Your turn**, and so does the one badge at the end of its row at the top of the
-  Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
+  alpha · Your turn**, and so does the one badge, tinted green while it runs, at the end of its
+  row at the top of the Idea's sheet. A Session shows one state at a time: **Waiting for you** or **Rang the bell**
   over **Finished**, over Working or Your turn.
 - While Claude Code works, **Open Session** on that row is filled and the Routes are outlined.
   Once the turn is yours, the first Route is filled instead, to move the Idea on.
@@ -110,7 +110,8 @@ prompt, a question, or a plan to approve. That is **Waiting**.
   windows and when each resets.
 - **Context fill** shows on a Session's page: how much of the model's window its conversation
   takes. A chip shows it too from 15%. Tap it for the tokens, the window, the reading's age and
-  the Session's model. Once plan usage passes 75% it shows beside it on a Session's page, and on
+  the Session's model. In the Idea sheet, on the Session's row and beside a Route that carries
+  it on, it shows as a short row of ticks beside its number, lit as the window fills. Once plan usage passes 75% it shows beside it on a Session's page, and on
   a phone both show short, as their icon and number, so the Idea's name keeps its room.
 - A Session stopped by the plan's rate limit says **Limited**, with when it resets. Once the
   limit resets, k-factory sends it "The plan's limit has reset. Carry on where you stopped.", and

@@ -134,6 +134,23 @@ describe("the Design page's icon table (ticket 439)", () => {
   });
 });
 
+describe("the Design page shows each shared piece (ticket 837)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("folds its Collapsible with the app's one fold trigger", () => {
+    expect(source).toMatch(/<FoldTrigger\b/);
+  });
+
+  it("draws a group inside a sheet with sheet-group", () => {
+    expect(source).toMatch(/\bsheet-group\b/);
+  });
+
+  it("draws a list's row as a ListRow, a whole-row link with an action beside it", () => {
+    expect(source).toMatch(/<ListRow\b[^>]*\basChild\b/);
+    expect(source).toMatch(/<ListRow\b[^>]*\baction=/);
+  });
+});
+
 describe("the design language's Status table (ticket 836)", () => {
   /** Design language 2.2's Status table, row by row: the label, its colour role and its mark. */
   function docStatusRows(): { label: string; role: string; mark: string | null }[] {
