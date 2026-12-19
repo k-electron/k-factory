@@ -402,3 +402,66 @@ test(
     await expect(heading(page, "3.12 Decoration")).toBeInViewport();
   },
 );
+
+test(
+  "the parts stay put as the page finishes drawing on a slow phone: only the filter glides them",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // A slow phone (WebKit under load did the same): Foundations' values fill in the render
+    // after the parts draw, and the parts below it slid down from where they first drew. An
+    // address the page went to meanwhile landed as far short as the slide had left to go.
+    await page.addInitScript(() => {
+      const slid: string[] = [];
+      Object.assign(window, { __partsSlid: slid });
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const part = this.getAttribute("data-glide");
+        if (part?.startsWith("part:")) slid.push(part);
+        return animate.apply(this, args);
+      };
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    await page.goto(`${h.base}/settings/design`);
+    await expect(heading(page, "3.12 Decoration")).toBeAttached({ timeout: 20_000 });
+    // Long enough for a second render on a slow phone.
+    await page.waitForTimeout(1500);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __partsSlid: string[] }).__partsSlid,
+      ),
+    ).toEqual([]);
+  },
+);
+
+test("the page lands at a section's address as it will stay: nothing above it grows afterwards", async ({
+  page,
+}) => {
+  // Opened at an address, the page lands in the render that draws its parts. Foundations' values
+  // fill in the render after, so a line that grew then pushed the section down past where it
+  // landed, by the 290 px an iPhone, which doesn't hold the section in place, was left short.
+  await page.addInitScript(() => {
+    const landedOver: number[] = [];
+    Object.assign(window, { __landedOver: landedOver });
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (...args) {
+      const above = document.querySelector('[data-glide="part:1"]');
+      landedOver.push(above?.getBoundingClientRect().height ?? Number.NaN);
+      return scrollIntoView.apply(this, args);
+    };
+  });
+  await page.goto(`${h.base}/settings/design#3.10`);
+  await expect(
+    heading(page, "3.10 Situational feedback and page notices"),
+  ).toBeInViewport();
+  const landedOver = await page.evaluate(
+    () => (window as unknown as { __landedOver: number[] }).__landedOver,
+  );
+  const settled = await page
+    .getByRole("heading", { level: 2, name: "1. Foundations" })
+    .locator("..")
+    .evaluate((part) => part.getBoundingClientRect().height);
+  expect(landedOver).toEqual([settled]);
+});

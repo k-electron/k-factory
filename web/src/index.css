@@ -221,6 +221,9 @@
  * Decoration (ticket 239, ADR 0046) adds `reveal`: something rising into place, on Stripe's
  * out-curve, under half a second.
  *
+ * A small overlay anchored to its control (a menu, a Select's or Combobox's list, a Popover)
+ * takes `snap` (ticket 849): in at 150 ms on the enter curve, out at 100 ms on the exit curve.
+ *
  * Reduced motion fades (ticket 187, ADR 0029): nothing slides, scales or rotates, and what would
  * have moved cross-fades at the close timing instead of cutting, since a cut is a jump. A
  * control's colour still changes at the hover timing.
@@ -233,6 +236,9 @@
   --motion-hover-duration: 100ms;
   --motion-reveal-duration: 450ms;
   --motion-reveal-easing: cubic-bezier(0.2, 1, 0.2, 1);
+  --motion-snap-duration: 150ms;
+  --motion-snap-easing: var(--motion-open-easing);
+  --motion-snap-out-duration: 100ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -245,12 +251,13 @@
      them for its children, as *:animate-in (the Chat view's items, ticket 234), whatever
      state a child is in: a fold's closed state is no exit, and its items keep one fade as it
      opens and closes, rather than sliding in again (ticket 236). */
-  [class*="animate-in"]:not([data-state="closed"]),
+  /* Base UI's Combobox marks its closing list `data-closed`, not `data-state`. */
+  [class*="animate-in"]:not([data-state="closed"], [data-closed]),
   [class*="*:animate-in"] > * {
     /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
     animation-name: motion-fade-in !important;
   }
-  [class*="animate-out"][data-state="closed"] {
+  [class*="animate-out"]:is([data-state="closed"], [data-closed]) {
     /* biome-ignore lint/complexity/noImportantStyles: has to win over each state's animation class. */
     animation-name: motion-fade-out !important;
   }
@@ -273,6 +280,14 @@
   }
 }
 
+/*
+ * A Skeleton pulses on the same keyframe (ticket 854), a 2 s loop. Only its opacity changes, so
+ * it keeps pulsing under reduced motion, as a Spinner does there: the one sign that a page loads.
+ */
+[data-slot="skeleton"] {
+  animation: motion-pulse 2s ease-in-out infinite;
+}
+
 @keyframes motion-fade-out {
   to {
     opacity: 0;
@@ -280,8 +295,9 @@
 }
 
 /*
- * shadcn's Sheet, Dialog, Alert Dialog, Select, menus and Popover, and their overlays, take that
- * motion. Unlayered, so it wins over the registry's own duration classes without editing its files.
+ * shadcn's Sheet, Dialog and Alert Dialog, and their overlays, take that motion; its Select,
+ * menus, Popover and Combobox snap. Unlayered, so it wins over the registry's own duration
+ * classes without editing its files.
  */
 :is(
   [data-slot="sheet-content"],
@@ -289,11 +305,7 @@
   [data-slot="dialog-content"],
   [data-slot="dialog-overlay"],
   [data-slot="alert-dialog-content"],
-  [data-slot="alert-dialog-overlay"],
-  [data-slot="select-content"],
-  [data-slot="dropdown-menu-content"],
-  [data-slot="dropdown-menu-sub-content"],
-  [data-slot="popover-content"]
+  [data-slot="alert-dialog-overlay"]
 ) {
   &[data-state="open"] {
     animation-duration: var(--motion-open-duration);
@@ -301,6 +313,22 @@
   }
   &[data-state="closed"] {
     animation-duration: var(--motion-close-duration);
+    animation-timing-function: var(--motion-close-easing);
+  }
+}
+:is(
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="combobox-content"]
+) {
+  &:is([data-state="open"], [data-open]) {
+    animation-duration: var(--motion-snap-duration);
+    animation-timing-function: var(--motion-snap-easing);
+  }
+  &:is([data-state="closed"], [data-closed]) {
+    animation-duration: var(--motion-snap-out-duration);
     animation-timing-function: var(--motion-close-easing);
   }
 }
@@ -557,17 +585,18 @@ html[data-page-fade]::view-transition-new(root) {
 }
 
 /*
- * A tappable card or chip lifts 1 px under a mouse and presses in under a finger. Its opacity
- * keeps a fade too, as a chip's does when a drag picks it up (ticket 242).
+ * A tappable card or chip lifts 1 px under a mouse and presses 1 px down under a finger, at
+ * `hover`, never shrinking (ticket 849). Its opacity keeps a fade too, as a chip's does when a
+ * drag picks it up (ticket 242).
  */
 :is(.decor-lift, .decor-press) {
-  transition-property: translate, scale, color, background-color, border-color, opacity;
+  transition-property: translate, color, background-color, border-color, opacity;
   transition-duration:
     var(--motion-close-duration), var(--motion-hover-duration),
     var(--motion-hover-duration), var(--motion-hover-duration),
-    var(--motion-hover-duration), var(--motion-hover-duration);
+    var(--motion-hover-duration);
   transition-timing-function:
-    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out, ease-out;
+    var(--motion-open-easing), ease-out, ease-out, ease-out, ease-out;
 }
 @media (hover: hover) {
   .decor-lift:hover {
@@ -578,9 +607,12 @@ html[data-page-fade]::view-transition-new(root) {
   }
 }
 @media (pointer: coarse) {
+  .decor-press {
+    transition-duration: var(--motion-hover-duration);
+  }
   .decor-press:active,
   .decor-press[data-decor-pressed] {
-    scale: 0.98;
+    translate: 0 1px;
   }
 }
 
@@ -882,7 +914,7 @@ html[data-page-fade]::view-transition-new(root) {
   @media (pointer: coarse) {
     .decor-press:active,
     .decor-press[data-decor-pressed] {
-      scale: none;
+      translate: none;
       background-color: var(--accent);
     }
   }
@@ -1052,6 +1084,22 @@ html[data-page-fade]::view-transition-new(root) {
 /* The one hover (design language 1.5): a whole-area control's, on a press too, as a phone has none. */
 @utility pressable {
   @apply transition-colors hover:bg-accent active:bg-accent;
+}
+
+/*
+ * A link to somewhere else (GitHub) nudges its trailing arrow 2 px the way it points, up and to
+ * the right, under a mouse at `hover` (ticket 856). Nothing moves under a finger or with reduced
+ * motion.
+ */
+@utility link-nudge {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    & > svg:last-child {
+      transition: translate var(--motion-hover-duration) ease-out;
+    }
+    &:hover > svg:last-child {
+      translate: 2px -2px;
+    }
+  }
 }
 
 /*
