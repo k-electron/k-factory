@@ -30,16 +30,21 @@ export function useSpecimenScheme(): ColorScheme {
   return useContext(SpecimenScheme);
 }
 
+/** What a value shows until it is read: a space that holds its line, as a value will. */
+const UNREAD = "\u00a0";
+
 /**
  * What `read` finds on the element `ref` is put on, read again whenever the page switches
- * between Light and Dark.
+ * between Light and Dark. It is read in the render after the page draws, so until then it holds
+ * a line: a value on a line of its own growing in then would push what is below past where an
+ * address landed, and an iPhone keeps no section in place as the page grows above it.
  */
 export function useComputed<T extends HTMLElement>(
   read: (element: T) => string,
 ): [RefObject<T | null>, string] {
   const ref = useRef<T>(null);
   const scheme = useSpecimenScheme();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(UNREAD);
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again only when Light or Dark changes
   useLayoutEffect(() => {
     if (ref.current) setValue(read(ref.current));
