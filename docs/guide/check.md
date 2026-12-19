@@ -6,8 +6,8 @@ and it takes no taps: each page answers it as it opens.
 ## See every Workspace at a glance
 
 <p>
-  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
-  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile at 0 of 6, saying Your turn, with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile at 0 of 6, saying Your turn, with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
 </p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
