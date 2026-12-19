@@ -35,6 +35,22 @@ const OWN_SHADOW =
 /** No shadow is allowed by name: Go to latest's halo is the decor glow (issue 835). */
 const ALLOWED_SHADOWS: string[] = [];
 
+/** The classes written on the element that carries `slot`, up to its props. */
+function classesAt(file: string, slot: string): string {
+  const source = readFileSync(join(WEB, file), "utf8");
+  const at = source.search(new RegExp(`data-(?:slot="${slot}"|${slot}=)`));
+  if (at < 0) throw new Error(`${file} has no ${slot}`);
+  const element = source.slice(at, source.indexOf(">", source.indexOf("className", at)));
+  // A class list kept in a constant is read where it is defined.
+  const named = [...element.matchAll(/\b([A-Z][A-Z_]+)\b/g)].map(
+    ([, name]) => new RegExp(`const ${name} =\\s*"([^"]*)"`).exec(source)?.[1] ?? "",
+  );
+  return [...element.matchAll(/"([^"]*)"/g)]
+    .map(([, text]) => text)
+    .concat(named)
+    .join(" ");
+}
+
 describe("depth comes from the elevation tokens", () => {
   // Issue 399: shadcn's own files keep the rule too, so a control stands flat on its surface,
   // its edge its border, and a vendored card sits flat (issue 835).
@@ -116,25 +132,6 @@ describe("depth comes from the elevation tokens", () => {
     { file: "components/IdeaChip.tsx", slot: "drag-hint", level: "floating" },
   ];
 
-  /** The classes written on the element that carries `slot`, up to its props. */
-  function classesAt(file: string, slot: string): string {
-    const source = readFileSync(join(WEB, file), "utf8");
-    const at = source.search(new RegExp(`data-(?:slot="${slot}"|${slot}=)`));
-    if (at < 0) throw new Error(`${file} has no ${slot}`);
-    const element = source.slice(
-      at,
-      source.indexOf(">", source.indexOf("className", at)),
-    );
-    // A class list kept in a constant is read where it is defined.
-    const named = [...element.matchAll(/\b([A-Z][A-Z_]+)\b/g)].map(
-      ([, name]) => new RegExp(`const ${name} =\\s*"([^"]*)"`).exec(source)?.[1] ?? "",
-    );
-    return [...element.matchAll(/"([^"]*)"/g)]
-      .map(([, text]) => text)
-      .concat(named)
-      .join(" ");
-  }
-
   for (const { file, slot, level } of FLOATING) {
     it(`${slot} floats at ${level}, on the raised face, and names no other shadow`, () => {
       const classes = classesAt(file, slot).split(/\s+/);
@@ -150,15 +147,15 @@ describe("depth comes from the elevation tokens", () => {
 });
 
 /**
- * Issue 830: corners come from three steps, `sm` 6 px, `md` 8 px and `lg` 10 px, all from
- * `--radius`, and `full` for dots, pills and counts (design language 1.5). `rounded-[inherit]`
- * names no size: it takes its parent's step.
+ * Issues 830 and 848: corners come from four steps, `sm` 6 px, `md` 8 px, `lg` 10 px and `xl`
+ * 14 px, all from `--radius`, and `full` for dots, pills and counts (design language 1.5).
+ * `rounded-[inherit]` names no size: it takes its parent's step.
  */
 const OWN_RADIUS =
-  /(?<![\w-])rounded(?:-(?:[tblrse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(?:xs|xl|[2-4]xl|\[(?!inherit\])[^\]]*\])|(?=["'`\s]))/;
+  /(?<![\w-])rounded(?:-(?:[tblrse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(?:xs|[2-4]xl|\[(?!inherit\])[^\]]*\])|(?=["'`\s]))/;
 const OWN_RADIUS_RULE = /border-radius\s*:\s*(?!9999px)[\d.]+(?:px|rem|em)/;
 
-describe("corners come from the three radius steps (issue 830)", () => {
+describe("corners come from the four radius steps (issues 830 and 848)", () => {
   it("no web source, components/ui included, names a radius of its own", () => {
     const outsideComments = (pattern: RegExp) =>
       new RegExp(`^(?!\\s*(?://|\\*|/\\*)).*${pattern.source}`);
@@ -173,9 +170,9 @@ describe("corners come from the three radius steps (issue 830)", () => {
     for (const own of [
       "rounded",
       "rounded-xs",
-      "rounded-xl",
       "rounded-2xl",
-      "rounded-t-xl",
+      "rounded-t-2xl",
+      "rounded-3xl",
       "rounded-[10px]",
       "rounded-[4px]",
     ])
@@ -184,13 +181,82 @@ describe("corners come from the three radius steps (issue 830)", () => {
       "rounded-sm",
       "rounded-md",
       "rounded-lg",
-      "rounded-t-lg",
+      "rounded-xl",
+      "rounded-t-xl",
       "rounded-full",
       "rounded-[inherit]",
     ])
       expect(caught(`p-2 ${step}`), step).toBe(false);
     expect(OWN_RADIUS_RULE.test("border-radius: 0.375rem;")).toBe(true);
     expect(OWN_RADIUS_RULE.test("border-radius: var(--radius-sm);")).toBe(false);
+  });
+
+  it("each step derives from --radius, so Tailwind's own 12 px xl is not left in place", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    for (const [step, value] of [
+      ["sm", "calc(var(--radius) - 4px)"],
+      ["md", "calc(var(--radius) - 2px)"],
+      ["lg", "var(--radius)"],
+      ["xl", "calc(var(--radius) + 4px)"],
+    ])
+      expect(css, step).toContain(`--radius-${step}: ${value};`);
+  });
+
+  /** A surface is one step larger than what it holds: `xl` around a menu or a notice at `lg`. */
+  const STEPS = [
+    { file: "components/ui/card.tsx", slot: "card", step: "xl" },
+    { file: "components/ui/dialog.tsx", slot: "dialog-content", step: "xl" },
+    { file: "components/ui/alert-dialog.tsx", slot: "alert-dialog-content", step: "xl" },
+    { file: "components/ui/drawer.tsx", slot: "drawer-popup", step: "xl" },
+    { file: "components/ui/popover.tsx", slot: "popover-content", step: "xl" },
+    { file: "components/ui/select.tsx", slot: "select-content", step: "lg" },
+    { file: "components/ui/combobox.tsx", slot: "combobox-content", step: "lg" },
+    {
+      file: "components/ui/dropdown-menu.tsx",
+      slot: "dropdown-menu-content",
+      step: "lg",
+    },
+    {
+      file: "components/ui/dropdown-menu.tsx",
+      slot: "dropdown-menu-sub-content",
+      step: "lg",
+    },
+  ];
+
+  for (const { file, slot, step } of STEPS) {
+    it(`${slot} rounds at ${step} and at no other step`, () => {
+      const steps = classesAt(file, slot)
+        .split(/\s+/)
+        .flatMap(
+          (name) => /(?:^|:)rounded(?:-[tblr])?-(sm|md|lg|xl)$/.exec(name)?.[1] ?? [],
+        );
+      expect(steps.length, slot).toBeGreaterThan(0);
+      expect(new Set(steps), slot).toEqual(new Set([step]));
+    });
+  }
+
+  // Tickets 837, 839 and 840 added these after 848 was planned: a group inside a sheet sits one
+  // step in; Home's tiles are Cards on the page beside the workspace cards, so they take the
+  // card's step, as a row's problem Popover takes the Popover's; rows sit at the control's step.
+  it("a group inside a sheet rounds at lg, one step inside the sheet's xl", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(/@utility sheet-group \{\s*@apply rounded-lg /.test(css)).toBe(true);
+  });
+
+  it("a row rounds at md", () => {
+    const item = readFileSync(join(WEB, "components/ui/item.tsx"), "utf8");
+    expect(item).toMatch(/"group\/item flex [^"]*\brounded-md\b/);
+  });
+
+  it("Home's tiles and a row's problem Popover keep their surface's own corner", () => {
+    for (const [file, pattern] of [
+      ["components/HomePage.tsx", /const TILE = "([^"]*)"/],
+      ["components/ListRow.tsx", /<PopoverContent [^>]*className=\{cn\("([^"]*)"/],
+    ] as const) {
+      const classes = pattern.exec(readFileSync(join(WEB, file), "utf8"))?.[1];
+      expect(classes, file).toBeDefined();
+      expect(classes, file).not.toMatch(/\brounded/);
+    }
   });
 });
 
