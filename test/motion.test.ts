@@ -256,12 +256,12 @@ describe("a motion token's curve, for motion a script steps through (ticket 227)
 });
 
 /**
- * Issue 829: the four motion tokens time every transition (design language 1.6, rule 2). Only
+ * Issue 829: the motion tokens time every transition (design language 1.6, rule 2). Only
  * index.css writes a duration or a curve; a script or a class names a token instead. A comment
- * may still mention one.
+ * may still mention one. Tailwind's stock pulse is a timing of its own too (ticket 854).
  */
 const RAW_MOTION =
-  /cubic-bezier\(|\bduration-(?:\[|\d)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|\bduration:\s*\d|\beasing:\s*["'`]/;
+  /cubic-bezier\(|\bduration-(?:\[|\d)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|\bduration:\s*\d|\beasing:\s*["'`]|\banimate-pulse\b/;
 
 /** Each line of a script in `files` that times motion itself, comments left out. */
 function rawMotion(files: string[]): string[] {
@@ -269,7 +269,7 @@ function rawMotion(files: string[]): string[] {
   return offenders(code, scripts(files));
 }
 
-describe("only the four motion tokens time motion (issue 829)", () => {
+describe("only the motion tokens time motion (issue 829)", () => {
   it("no script or class in the web's source writes its own duration or curve", () => {
     expect(rawMotion(sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
   });
@@ -287,6 +287,7 @@ describe("only the four motion tokens time motion (issue 829)", () => {
         `const e = { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };`,
         `el.animate(frames, { duration: 300 });`,
         `el.animate(frames, { easing: "ease" });`,
+        `const g = "animate-pulse rounded-md";`,
         `const f = "duration-(--motion-open-duration) ease-(--motion-open-easing)";`,
         `el.animate(frames, motionToken("close"));`,
         ` * a \`cubic-bezier(…)\` as CSS draws it`,
@@ -301,6 +302,7 @@ describe("only the four motion tokens time motion (issue 829)", () => {
       "5",
       "6",
       "7",
+      "8",
     ]);
   });
 });
@@ -350,6 +352,16 @@ function pressingTriggers(files: string[]): string[] {
       .map(([, kind]) => `${file}: ${kind}Trigger`),
   );
 }
+
+describe("the Skeleton pulses on the app's own pulse (ticket 854)", () => {
+  it("pulses on motion-pulse, the Spinner's pulse under reduced motion", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    const skeleton = topLevelBlocks(css).find(
+      ({ selector }) => selector === '[data-slot="skeleton"]',
+    );
+    expect(skeleton?.body).toMatch(/animation:\s*motion-pulse\b[^;]*\binfinite\b/);
+  });
+});
 
 describe("small overlays snap, and a press moves (ticket 849)", () => {
   const css = readFileSync(join(WEB, "index.css"), "utf8");
