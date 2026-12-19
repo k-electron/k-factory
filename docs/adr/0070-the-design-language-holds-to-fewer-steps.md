@@ -52,6 +52,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   dialogs, popovers and the phone's sheet at `xl`, the notices, groups and menus inside or over
   them at `lg`. This supersedes ticket 830's "no `rounded-xl`"; a test holds each surface and
   menu to its step.
+- **Group labels (ticket 850).** A group inside a sheet or card, a set of rows or its box, is
+  named by `GroupLabel`: a fourth tier token, `text-label` (12 px, medium, +0.05 em), in muted
+  capitals drawn by the style, its count muted on the right. The Heading tier is for a page's
+  sections; a form keeps its legends. `sheet-group` already sits one step inside its sheet's
+  corner. A test fails on capitals or the Label anywhere else.
 
 ## Consequences
 
