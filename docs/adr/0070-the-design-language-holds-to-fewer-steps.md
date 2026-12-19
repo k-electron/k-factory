@@ -47,6 +47,19 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
   control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
   picker's chevron included. Tests fail on another hover colour.
+- **Snap and press (ticket 849).** A fifth token, `snap`, 150 ms in and 100 ms out on Primer's
+  curves, times the small overlays anchored to a control: menus, a Select's or Combobox's list,
+  a Popover. Sheets, drawers and dialogs keep `open` and `close`. A press under a finger is a
+  1 px shift down at `hover`, never a scale, and a menu's trigger doesn't press.
+- **The Skeleton's pulse (ticket 854).** The Skeleton pulses on the app's own `motion-pulse` in a
+  2 s loop, never Tailwind's `animate-pulse`; a test fails on that. It keeps pulsing under
+  reduced motion, as a Spinner does.
+- **A short sheet travel (ticket 855).** On a wide screen the Sheet fades in from 40 px off its
+  edge at `open` and leaves the same way at `close`, rather than sliding its whole width; the
+  phone's Drawer is unchanged, and under reduced motion it only fades.
+- **The nudge (ticket 856).** A link to somewhere else nudges its trailing arrow 2 px the way it
+  points under a mouse, at `hover` (`link-nudge`); nothing moves under a finger or with reduced
+  motion.
 
 ## Consequences
 
