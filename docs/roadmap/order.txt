@@ -3,17 +3,13 @@
 # Keep it in step with ROADMAP.md (same items, same order).
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
-
-# --- Now: the dashboard design study (#828), direct fixes then grills ---
-#828  001  research  now  Research: what a polished agent dashboard teaches k-factory's UI
-
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  002  chore  next  Check the first install on the Mac mini
-#1  003  prd  next  PRD: k-factory, the software factory interface
-#649  004  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  001  chore  next  Check the first install on the Mac mini
+#1  002  prd  next  PRD: k-factory, the software factory interface
+#649  003  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  005  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  004  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  006  grill  parked  Per-Workspace Stages and prompts
+#10  005  grill  parked  Per-Workspace Stages and prompts
