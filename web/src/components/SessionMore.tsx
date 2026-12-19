@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAction } from "../action";
 import type { Workspace } from "../api";
-import { pressHandlers } from "../decoration";
 import { useSpinnerDue } from "../hooks";
 import { swallowNextClick } from "../menuClick";
 import { navigate } from "../route";
@@ -64,10 +63,9 @@ export function SessionMore({
               variant="ghost"
               size="icon"
               aria-label="More"
-              className="decor-press pointer-coarse:size-11"
+              className="pointer-coarse:size-11"
               disabled={closing.busy}
               aria-busy={closing.busy || undefined}
-              {...pressHandlers}
             >
               <WaitingIcon waits={false} spinning={spinning}>
                 <Ellipsis />

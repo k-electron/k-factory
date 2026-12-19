@@ -262,7 +262,7 @@ test("under reduced motion the cards fade in together at close", async ({ page }
 });
 
 test(
-  "under a finger a card presses in, then opens its Workspace, shifting nothing",
+  "under a finger a card presses 1 px down, then opens its Workspace, shifting nothing",
   chromiumOnly(THROUGH_CDP),
   async ({ page }) => {
     const [id] = await workspaces(3);
@@ -287,9 +287,15 @@ test(
       });
     const shift = await shiftDuring(page, async () => {
       await touch("touchStart");
+      // A 1 px shift down, never a scale (ticket 849).
       await expect
-        .poll(() => card.evaluate((el) => getComputedStyle(el).scale))
-        .toBe("0.98");
+        .poll(() =>
+          card.evaluate((el) => [
+            getComputedStyle(el).translate,
+            getComputedStyle(el).scale,
+          ]),
+        )
+        .toEqual(["0px 1px", "none"]);
       await touch("touchEnd");
     });
     expect(shift).toBeLessThan(0.001);
@@ -297,7 +303,7 @@ test(
     const pressed = (await recorded(page)).filter(
       (each) => each.kind === "transition" && each.on === "card",
     );
-    expect(pressed.flatMap((each) => each.properties)).toContain("scale");
+    expect(pressed.flatMap((each) => each.properties)).toContain("translate");
     expect(outsideTheRule(await recorded(page))).toEqual([]);
   },
 );
