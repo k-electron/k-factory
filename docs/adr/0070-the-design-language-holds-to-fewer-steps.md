@@ -47,6 +47,16 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
   control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
   picker's chevron included. Tests fail on another hover colour.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
+- **A long scroll area's foot (ticket 858).** Sheets, the folder picker's rows and Recover's
+  Changed files fade their foot by the smaller of 12% and 40 px (`scroll-fade`), clearing over
+  the last 40 px of scroll where the browser drives an animation by scroll, a static fade
+  elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
+  plain edge.
 
 ## Consequences
 
