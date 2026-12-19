@@ -18,7 +18,7 @@ end of each animation, and the motion test bans a whole-size slide in the Sheet.
 - tw-animate reads a bare step such as `slide-in-from-right-10` as a share of the size (10%,
   51 px here), not as Tailwind's spacing, so the 40 px is written as a length. The Green commit
   changed the Red unit test's pattern to match; the e2e caught it.
-- UX drift: none. Way through: unchanged. Docs drift: design language 2.1's Sheet row and ADR
+- UX drift: none. Way through: unchanged. Docs drift: design language 1.6 and ADR
   0070. No picture changed, as nothing looks different at rest.
 - Done direct, with no grill.
 - The branch and its worktree are removed with the merge.

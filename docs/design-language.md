@@ -240,7 +240,8 @@ the **stagger**: 40 ms a step and six steps at most (`STAGGER_STEP_MS`, `STAGGER
 `web/src/decoration.ts`), so a staggered list is in place within 700 ms of its first draw; the
 seventh item on arrives with the sixth. `open`, `close` and `hover` stay Primer's and keep their
 jobs; `snap` is the small overlays' quicker step on Primer's curves (ticket 849); `reveal` is for
-decoration only.
+decoration only. A wide screen's Sheet fades in from 40 px off its edge at `open` and leaves the
+same way at `close`, rather than travelling its whole width (ticket 855).
 
 **The Owner's rule: every transition and movement has to be smooth, without exception** (principle 27, ADR 0029).
 It is a hard rule: a change that jumps is a bug. On an iPhone, smooth means 60 frames a second.
@@ -488,7 +489,7 @@ that answer a question (three, nine at three times), so as a Select.
 | Component                       | Use when                                                                                                    | Not when                                         | Phone                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | Page (a layout with the TopBar) | A place in the hierarchy (Home, a Workspace, a Session, Settings)                                           | A detail of something on the current page        | Full screen, TopBar with Up                                                                                                   |
-| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor       | A short question, or something new being created | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen, fading in from 40 px off its edge. In the URL. Never stacked |
+| Sheet                           | The detail of one thing and its actions, over its list: an Idea, Workspace settings, a Stage's editor       | A short question, or something new being created | A Drawer from the bottom (swipe down or Close to dismiss); a Sheet from the right on a wide screen. In the URL. Never stacked |
 | Dialog                          | Creating something small (one to three fields) that doesn't exist yet                                       | Detail of an existing thing; anything long       | Centred, the keyboard pushes it up; one that holds the folder picker fills the screen (3.11)                                  |
 | AlertDialog                     | A choice that can't be undone, or must be made before going on                                              | Anything undoable (9)                            | Names the item and the consequence                                                                                            |
 | Popover                         | The detail behind a glanceable value (a meter, a count), or a row's problem with its one fix (2.4)          | Actions beyond one link or one fix; a form       | Opens by tap, never by hover                                                                                                  |
