@@ -2,6 +2,7 @@ import { CircleAlert, Plus, Square } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardDescription } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ import { routePath } from "../route";
 import { Callout } from "./Callout";
 import { ConfirmDelete } from "./DesignComponents";
 import { Example, Specimen, useSpecimenScheme } from "./DesignSpecimen";
+import { Figure, Ink, TILE, TileLabel, TileStatus } from "./Figure";
 import { FolderView } from "./FolderPicker";
 import { HostNotice } from "./HostNotice";
 import { HostContext } from "./hostContext";
@@ -137,6 +139,19 @@ export function DesignPatterns() {
           <Button variant="outline" className="w-fit pointer-coarse:h-11">
             <Plus /> Add Idea
           </Button>
+        </Example>
+        <Example
+          name="A stat tile"
+          note="A quiet block for a number checked first: its status word under it, and only the figure in its line in ink."
+        >
+          <Card className={TILE}>
+            <TileLabel dot="bg-status-live">Sessions</TileLabel>
+            <Figure value="2" rest="of 3" className="text-display" />
+            <TileStatus>Working</TileStatus>
+            <CardDescription className="text-xs">
+              <Ink words="Your turn on 1" />
+            </CardDescription>
+          </Card>
         </Example>
       </Specimen>
       <Specimen number="3.9">

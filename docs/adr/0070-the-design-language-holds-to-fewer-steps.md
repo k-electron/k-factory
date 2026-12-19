@@ -90,6 +90,14 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   `Card` carries the padding and no card sets its own, a list of rows only trimming its top and
   bottom; Home's grids and a Settings section's heading take the gap. A test fails on a card's
   own padding.
+- **Quiet tiles (ticket 851).** A stat tile is a quiet block: the muted fill, no border, no
+  shadow, one radius step inside the cards beside it. Its number carries a status word from its
+  bands (the plan's from its Meter's lines), and in a change or meaning line only the number or
+  time is in ink.
+- **A next step lands on its row (ticket 852).** A line that points to the next thing to do
+  scrolls its row clear of the TopBar, by its scroller and scroll margin, with no address, and
+  plays one highlight, `land`, an opacity fade at `reveal`, the same in place under reduced
+  motion. No scroll library.
 
 ## Consequences
 

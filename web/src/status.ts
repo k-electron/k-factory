@@ -50,13 +50,29 @@ export function statusOf(session: Session | undefined): StatusName {
 }
 
 /**
- * Home's Working tile (ticket 839): the running Sessions at work, of those not Finished, and what
- * that means now. The rest are the Owner's turn, Waiting and the Bell included (GLOSSARY).
+ * The running Sessions not Finished, and those of them not at work, the Owner's turn, Waiting
+ * and the Bell included (GLOSSARY): the one rule Home's tile and its landing share.
+ */
+export function openSessions(sessions: readonly Session[]) {
+  const open = sessions.filter(({ state, finished }) => state === "running" && !finished);
+  return { open, turns: open.filter((session) => !isWorking(session)) };
+}
+
+/**
+ * Home's Sessions tile (ticket 839): the running Sessions at work, of those not Finished, what
+ * that means now and its status word (ticket 851).
  */
 export function workingTally(sessions: readonly Session[]) {
-  const open = sessions.filter(({ state, finished }) => state === "running" && !finished);
-  const working = open.filter(isWorking).length;
-  const rest = open.length - working;
+  const { open, turns } = openSessions(sessions);
+  const rest = turns.length;
+  const working = open.length - rest;
   const words = working ? "All at work" : "Nothing at work";
-  return { working, of: open.length, words: rest ? `Your turn on ${rest}` : words };
+  // Its status word (ticket 851): the state it counts, from 2.2's set.
+  const status = working ? "Working" : rest ? "Your turn" : "None running";
+  return {
+    working,
+    of: open.length,
+    words: rest ? `Your turn on ${rest}` : words,
+    status,
+  };
 }

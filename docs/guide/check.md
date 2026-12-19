@@ -6,8 +6,8 @@ and it takes no taps: each page answers it as it opens.
 ## See every Workspace at a glance
 
 <p>
-  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
-  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Working tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
+  <img alt="Home on a phone: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-phone-light.png" width="250">
+  <img alt="Home on a desktop: Needs you in the spotlight, with one row for Share sheet waiting at the Grill stage in alpha and its Answer button; under it the Sessions tile, 0 of 6 with your turn on 6, then the alpha and beta Workspace cards" src="../screenshots/home-desktop-light.png" width="500">
 </p>
 
 **Home** opens on what needs you, across every Workspace. Under **Needs you**, each Session
@@ -19,12 +19,17 @@ TUI** opens it in the TUI view), or **Open Session** on a bell to open its page.
 needs you, Home says **Nothing needs you.**, unless a change wasn't applied somewhere, which its
 Workspace's card says.
 
-Under it, two tiles show the numbers you check first, each with a line that says what it means
-now. **Plan usage** shows your plan's fuller window and says, at the pace so far, when a window
-would reach its limit before it resets, such as **5h limit by 16:40 at this pace**, or that it
-**Lasts until it resets at 14:20**. Tap it for both windows. **Working** counts the Sessions at
-work out of those running, such as **2 of 3**, and says **All at work**, **Your turn on 1** or
-**Nothing at work**. The Plan usage tile shows once a Session has reported it.
+Under it, two tiles show the numbers you check first. Each has a dot and a label, the number,
+a word that says where the number stands, and a line that says what it means now, with the time
+or count in it picked out. **Plan usage** shows your plan's fuller window and its word: **Room
+left** under 75%, then **Nearing the limit**, **Limit soon** from 90%, or **Limited**. Its line
+says, at the pace so far, when a window would reach its limit before it resets, such as **5h
+limit by 16:40 at this pace**, or that it **Lasts until it resets at 14:20**. Tap it for both
+windows. **Sessions** counts the Sessions at work out of those running, such as **2 of 3**, with
+**Working**, **Your turn** or **None running**, and says **All at work**, **Your turn on 1** or
+**Nothing at work**. When it's your turn on any, tap the Sessions tile: Home scrolls to that
+Session's row in Needs you, or to its Workspace's card if it has no row there, and the row lights
+up for a moment. The Plan usage tile shows once a Session has reported it.
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**, and with **A change wasn't applied** where GitHub kept its own value

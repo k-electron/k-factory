@@ -198,6 +198,16 @@ describe("a row's fix opens a small dialog, and fill says a row needs fixing (ti
   });
 });
 
+describe("the Design page shows a stat tile (ticket 851)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("draws it as Home does: a quiet block with its figure, status word and inked line", () => {
+    expect(source).toMatch(/className=\{TILE\}/);
+    expect(source).toMatch(/<Figure\b/);
+    expect(source).toMatch(/<Ink\b/);
+  });
+});
+
 describe("the Design page shows a long list's foot fading (ticket 858)", () => {
   const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
 

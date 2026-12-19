@@ -539,6 +539,34 @@ html[data-page-fade]::view-transition-new(root) {
  * component's own position wins.
  */
 
+/*
+ * A row landed on (ticket 852, `landOn`): a short highlight in the Attention tint, faded in at
+ * reveal, held, and faded out, behind the row's content. Opacity only, so under reduced motion
+ * it is the same fade, in place, at reduced motion's reveal.
+ */
+.land {
+  isolation: isolate;
+  /* 12 px under the TopBar, or under its notice while one shows (PageMain's room). */
+  scroll-margin-top: calc(--spacing(3) + var(--notice-room, 0px));
+}
+.land::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--status-attention-muted);
+  opacity: 0;
+  pointer-events: none;
+  animation: land calc(var(--motion-reveal-duration) * 3) var(--motion-reveal-easing);
+}
+@keyframes land {
+  20%,
+  60% {
+    opacity: 1;
+  }
+}
+
 /* Rises 8 px and fades in at reveal, after its place in a stagger (`stagger(index)`). */
 .decor-rise {
   animation: decor-rise var(--motion-reveal-duration) var(--motion-reveal-easing)

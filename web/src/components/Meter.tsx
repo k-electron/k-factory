@@ -13,7 +13,7 @@ import {
 import { Figure } from "./Figure";
 
 /** A level's fill: neutral until a line is passed, then attention, then danger (design 1.1). */
-const LEVEL_FILL: Record<MeterLevel, string> = {
+export const LEVEL_FILL: Record<MeterLevel, string> = {
   neutral: "bg-muted-foreground",
   attention: "bg-status-attention",
   danger: "bg-destructive",

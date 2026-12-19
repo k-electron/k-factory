@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { AppState, Workspace } from "../api";
-import { needsYouByWorkspace, needsYouRows } from "../attention";
+import { type NeedsYouRow, needsYouByWorkspace, needsYouRows } from "../attention";
 import { likelyWorkspace } from "../capture";
 import {
   pressHandlers,
@@ -39,22 +39,28 @@ import { type Departure, departureToDraw, forgetDeparture } from "../departure";
 import { notAppliedByWorkspace } from "../githubStatus";
 import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
-import { fullerWindow, PLAN_LINES, planMeaning, planValueText } from "../meters";
-import { motionToken, reducedMotion } from "../motion";
+import {
+  fullerWindow,
+  PLAN_LINES,
+  planMeaning,
+  planStatus,
+  planValueText,
+} from "../meters";
+import { landOn, motionToken, reducedMotion } from "../motion";
 import { afterPageChange } from "../pageTransition";
 import { isQueued } from "../place";
 import { navigate, replaceRoute, useStepHere } from "../route";
 import { settingsTabToOpen } from "../settingsTab";
 import { sinceLook, sinceWords, thenState } from "../sinceLook";
-import { workingTally } from "../status";
+import { openSessions, workingTally } from "../status";
 import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
-import { Figure } from "./Figure";
+import { Figure, Ink, TILE, TileLabel, TileStatus } from "./Figure";
 import { HomeWash } from "./HomeWash";
-import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
-import { NeedsYouList, NeedsYouWords } from "./NeedsYou";
+import { LEVEL_FILL, levelOf, levelTone, Meter, meterNumber } from "./Meter";
+import { NeedsYouList, NeedsYouWords, needsYouRowId } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
 import { PipelinePicture } from "./PipelinePicture";
@@ -235,6 +241,7 @@ export function HomePage({ state }: { state: AppState }) {
             />
             <HomeTiles
               state={state}
+              rows={needs}
               className={cn(rising && "decor-rise")}
               style={stagger(1)}
             />
@@ -298,47 +305,58 @@ export function HomePage({ state }: { state: AppState }) {
   );
 }
 
-// A tile is a Card a column wide, its line of meaning keeping room for two (ticket 839, 3.8).
-const TILE = "gap-1";
+// Its line of meaning keeps room for two, at the tile's foot (ticket 839, 3.8).
 const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
 
 /**
- * Home's tiles (ticket 839, design language 3.8): plan usage and Working, each a number and what
- * it means now. The plan's opens both windows (2.1); before a reading it keeps its slot unseen,
- * so its arrival moves nothing (1.6, rule 3).
+ * Home's tiles (tickets 839 and 851, design language 3.8): plan usage and Sessions, each a quiet
+ * block with its number, a status word and what it means now. The plan's opens both windows
+ * (2.1); before a reading it keeps its slot unseen, so its arrival moves nothing (1.6, rule 3).
  */
 function HomeTiles({
   state,
+  rows,
   className,
   ...props
-}: { state: AppState } & ComponentProps<"div">) {
+}: { state: AppState; rows: readonly NeedsYouRow[] } & ComponentProps<"div">) {
   const plan = usePlanNow(state.plan);
   const shown = fullerWindow(plan);
   const value = shown && Math.round(shown.window.usedPercentage);
   const meaning = planMeaning(plan);
+  const level = levelOf(value, PLAN_LINES);
+  const status = value === null ? "" : planStatus(value, plan.limited !== null);
   const tally = workingTally(state.sessions);
+  const turn = turnRow(state, rows);
+  const SessionsTile = turn ? ButtonCard : Card;
   return (
     <div className={cn("grid grid-cols-2 gap-grid", className)} {...props}>
       <Popover>
         <ButtonCard data-tile className={cn(TILE, "decor-press", !shown && "invisible")}>
-          <PopoverTrigger asChild>
-            <ButtonCardTrigger className="text-muted-foreground text-xs">
-              Plan usage
-            </ButtonCardTrigger>
-          </PopoverTrigger>
+          <TileLabel dot={LEVEL_FILL[level]}>
+            <PopoverTrigger asChild>
+              <ButtonCardTrigger className="after:rounded-lg">
+                Plan usage
+              </ButtonCardTrigger>
+            </PopoverTrigger>
+          </TileLabel>
           <Figure
             unit={shown?.name}
             value={meterNumber(value)}
-            tone={levelTone(levelOf(value, PLAN_LINES))}
+            tone={levelTone(level)}
             className="text-display"
           />
+          <TileStatus tone={levelTone(level)}>{status}</TileStatus>
           <Meter
             value={value}
             lines={PLAN_LINES}
             aria-label="Plan usage"
-            aria-valuetext={shown ? `${planValueText(shown)}. ${meaning}` : undefined}
+            aria-valuetext={
+              shown ? `${planValueText(shown)}. ${status}. ${meaning}` : undefined
+            }
           />
-          <CardDescription className={TILE_WORDS}>{meaning}</CardDescription>
+          <CardDescription data-slot="tile-line" className={TILE_WORDS}>
+            {meaning ? <Ink words={meaning} /> : null}
+          </CardDescription>
         </ButtonCard>
         <PopoverContent aria-label="Plan usage" className="grid gap-3 text-sm">
           <PopoverHeader>
@@ -347,25 +365,56 @@ function HomeTiles({
           <PlanUsageDetail plan={plan} />
         </PopoverContent>
       </Popover>
-      <Card data-tile className={TILE}>
-        <CardDescription className="text-xs">Working</CardDescription>
+      {/* Its line lands on the row whose turn it is, when one is (ticket 852). */}
+      <SessionsTile className={cn(TILE, turn && "decor-press")} data-tile>
+        <TileLabel dot={tally.of ? "bg-status-live" : LEVEL_FILL.neutral}>
+          Sessions
+        </TileLabel>
         <Figure
           value={`${tally.working}`}
           rest={`of ${tally.of}`}
           className="text-display"
         />
-        <CardDescription className={TILE_WORDS}>{tally.words}</CardDescription>
-      </Card>
+        <TileStatus>{tally.status}</TileStatus>
+        <CardDescription data-slot="tile-line" className={TILE_WORDS}>
+          {turn ? (
+            <ButtonCardTrigger className="after:rounded-lg" onClick={() => landOn(turn)}>
+              <Ink words={tally.words} />
+            </ButtonCardTrigger>
+          ) : (
+            <Ink words={tally.words} />
+          )}
+        </CardDescription>
+      </SessionsTile>
     </div>
   );
 }
+
+/**
+ * Where the Owner's next turn is on Home (ticket 852): the id of the first Needs you row whose
+ * Session is the Owner's turn, else of the card of the first Workspace with such a Session.
+ */
+function turnRow(state: AppState, rows: readonly NeedsYouRow[]): string | undefined {
+  const { turns } = openSessions(state.sessions);
+  const row = rows.find(({ session }) => turns.includes(session));
+  if (row) return needsYouRowId(row.session.id);
+  const ideas = new Map(state.ideas.map((idea) => [idea.id, idea.workspaceId]));
+  const at = new Set(
+    turns.map(({ ideaId, workspaceId }) => (ideaId ? ideas.get(ideaId) : workspaceId)),
+  );
+  const workspace = state.workspaces.find(({ id }) => at.has(id));
+  return workspace && workspaceCardId(workspace.id);
+}
+
+/** A Workspace card's id on Home, which a line can land on (ticket 852). */
+const workspaceCardId = (workspaceId: string) => `workspace-${workspaceId}`;
 
 /** What moved since the last look, under a card's counts, in the Caption style (ticket 350, 1.2, 3.8). */
 function SinceLastLooked({ words }: { words: string | null }) {
   if (words === null) return null;
   return (
     <CardDescription data-slot="since-last-look" className="text-xs">
-      {words}
+      <Ink words={words} />
     </CardDescription>
   );
 }
@@ -435,7 +484,10 @@ function WorkspaceCard({
     >
       {/* With a mouse it lifts 1 px and a Decor glow fades in behind it; under a finger it
           presses in (tickets 240 and 835, design language 1.5). It casts no shadow. */}
-      <ButtonCard className="decor-lift decor-press gap-1">
+      <ButtonCard
+        id={leaving ? undefined : workspaceCardId(workspace.id)}
+        className="decor-lift decor-press gap-1"
+      >
         <span aria-hidden className="decor-glow" />
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

@@ -10,6 +10,7 @@ import {
   contextFill,
   contextValueText,
   fullerWindow,
+  inkParts,
   limitedWords,
   litTicks,
   METER_TICKS,
@@ -17,6 +18,7 @@ import {
   nextPlanChange,
   PLAN_LINES,
   planMeaning,
+  planStatus,
   planValueText,
   planWords,
   resetWords,
@@ -331,5 +333,53 @@ describe("a tick meter (ticket 838)", () => {
     expect(litTicks(50)).toBe(4);
     expect(litTicks(100)).toBe(7);
     expect(litTicks(120)).toBe(7);
+  });
+});
+
+/**
+ * Ticket 851: the plan tile's number has a status word under it, from the levels its Meter's
+ * lines already set, and "Limited" while it is.
+ */
+describe("the plan tile's status word", () => {
+  test("says there is room under the first line, then the level's words", () => {
+    expect(planStatus(74, false)).toBe("Room left");
+    expect(planStatus(75, false)).toBe("Nearing the limit");
+    expect(planStatus(90, false)).toBe("Limit soon");
+  });
+
+  test("says Limited while it is, whatever the reading", () => {
+    expect(planStatus(40, true)).toBe("Limited");
+  });
+});
+
+/**
+ * Ticket 851: in a change or meaning line only the number or time is in ink. A line splits into
+ * its words and its figures; a window's name, such as 5h, is a name and stays with the words.
+ */
+describe("the figures in a line", () => {
+  const inked = (words: string) =>
+    inkParts(words)
+      .filter(({ ink }) => ink)
+      .map(({ text }) => text);
+
+  test("finds a time, with its day on another day", () => {
+    expect(inked("5h limit by 16:40 at this pace")).toEqual(["16:40"]);
+    expect(inked("Week limit by Sat 14:47 at this pace")).toEqual(["Sat 14:47"]);
+    expect(inked("Resets at 14:20")).toEqual(["14:20"]);
+  });
+
+  test("finds each count", () => {
+    expect(inked("Your turn on 12")).toEqual(["12"]);
+    expect(inked("Since you last looked: 2 Moves, 1 Idea Done")).toEqual(["2", "1"]);
+  });
+
+  test("keeps every word, in order", () => {
+    const line = "Week limit by Sat 14:47 at this pace";
+    expect(
+      inkParts(line)
+        .map(({ text }) => text)
+        .join(""),
+    ).toBe(line);
+    expect(inked("Nothing at work")).toEqual([]);
   });
 });

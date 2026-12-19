@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Session } from "../src/shared/api.ts";
 import {
+  openSessions,
   STATUS,
   STATUS_ICONS,
   type StatusName,
@@ -107,10 +108,10 @@ describe("the set", () => {
 });
 
 /**
- * Ticket 839: Home's Working tile counts the running Sessions at work, of those not Finished,
+ * Ticket 839: Home's Sessions tile counts the running Sessions at work, of those not Finished,
  * and says what that means now.
  */
-describe("Home's Working tile", () => {
+describe("Home's Sessions tile", () => {
   const working = session({ turn: "working" });
   const yours = session({ turn: "yours" });
   const waiting = session({ turn: "working", attention: "waiting" });
@@ -122,6 +123,7 @@ describe("Home's Working tile", () => {
       working: 0,
       of: 0,
       words: "Nothing at work",
+      status: "None running",
     });
   });
 
@@ -130,6 +132,7 @@ describe("Home's Working tile", () => {
       working: 2,
       of: 2,
       words: "All at work",
+      status: "Working",
     });
   });
 
@@ -138,6 +141,21 @@ describe("Home's Working tile", () => {
       working: 1,
       of: 3,
       words: "Your turn on 2",
+      status: "Working",
     });
+  });
+
+  it("says it is the Owner's turn when none is at work (ticket 851)", () => {
+    expect(workingTally([yours, waiting])).toMatchObject({
+      working: 0,
+      status: "Your turn",
+    });
+  });
+
+  it("gives its landing the same Owner's turns it counts (ticket 852)", () => {
+    expect(openSessions([working, yours, waiting, exited, finished]).turns).toEqual([
+      yours,
+      waiting,
+    ]);
   });
 });

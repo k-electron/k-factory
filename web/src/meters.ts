@@ -110,6 +110,11 @@ export function planWords(used: number): string | null {
   return PLAN_WORDS[meterLevel(used, PLAN_LINES)];
 }
 
+/** The plan tile's status word (ticket 851): its level's words, "Room left" below the first. */
+export function planStatus(used: number, limited: boolean): string {
+  return limited ? "Limited" : (planWords(used) ?? "Room left");
+}
+
 /** A window's name in full, for a screen reader: "5-hour window", "Weekly window". */
 const WINDOW_NAMES: Record<ShownWindow["name"], string> = {
   "5h": "5-hour window",
@@ -141,6 +146,25 @@ const CLOCK = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+/** A clock time, with its day when it is another (`clockTime`), or a count standing alone. */
+const FIGURE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d\d:\d\d|(?<![\w:])\d+(?![\w:])/g;
+
+/**
+ * A change or meaning line in its parts (ticket 851, design language 1.8): each number or time
+ * is `ink`, the words around it not. A window's name, such as 5h, is a name and stays words.
+ */
+export function inkParts(line: string): { text: string; ink: boolean }[] {
+  const parts: { text: string; ink: boolean }[] = [];
+  let at = 0;
+  for (const { 0: text, index } of line.matchAll(FIGURE)) {
+    if (index > at) parts.push({ text: line.slice(at, index), ink: false });
+    parts.push({ text, ink: true });
+    at = index + text.length;
+  }
+  if (at < line.length) parts.push({ text: line.slice(at), ink: false });
+  return parts;
+}
 
 /** Whether `at` falls on the same day as `now`, in the browser's time zone. */
 function sameDay(at: number, now: number): boolean {
