@@ -46,6 +46,9 @@ test("a Waiting Session in one Workspace shows on Home, and its row's Answer ope
   const working = page.locator("[data-tile]").filter({ hasText: "Working" });
   await expect(working).toContainText("0 of 6");
   await expect(working).toContainText("Your turn on 6");
+  // Its status word, the state it counts, and only the line's count in ink (ticket 851).
+  await expect(working.locator("[data-slot=tile-status]")).toHaveText("Your turn");
+  await expect(working.locator("[data-slot=tile-line] [data-ink]")).toHaveText("6");
   const under = async (upper: typeof needs, lower: typeof needs) => {
     const a = await upper.boundingBox();
     const b = await lower.boundingBox();

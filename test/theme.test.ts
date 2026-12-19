@@ -235,9 +235,9 @@ describe("corners come from the four radius steps (issues 830 and 848)", () => {
     });
   }
 
-  // Tickets 837, 839 and 840 added these after 848 was planned: a group inside a sheet sits one
-  // step in; Home's tiles are Cards on the page beside the workspace cards, so they take the
-  // card's step, as a row's problem Popover takes the Popover's; rows sit at the control's step.
+  // Tickets 837, 839, 840 and 851 added these after 848 was planned: a group inside a sheet
+  // sits one step in; Home's tiles are quiet blocks one step inside the cards beside them; a
+  // row's problem Popover takes the Popover's step; rows sit at the control's step.
   it("a group inside a sheet rounds at lg, one step inside the sheet's xl", () => {
     const css = readFileSync(join(WEB, "index.css"), "utf8");
     expect(/@utility sheet-group \{\s*@apply rounded-lg /.test(css)).toBe(true);
@@ -248,15 +248,23 @@ describe("corners come from the four radius steps (issues 830 and 848)", () => {
     expect(item).toMatch(/"group\/item flex [^"]*\brounded-md\b/);
   });
 
-  it("Home's tiles and a row's problem Popover keep their surface's own corner", () => {
-    for (const [file, pattern] of [
-      ["components/HomePage.tsx", /const TILE = "([^"]*)"/],
-      ["components/ListRow.tsx", /<PopoverContent [^>]*className=\{cn\("([^"]*)"/],
-    ] as const) {
-      const classes = pattern.exec(readFileSync(join(WEB, file), "utf8"))?.[1];
-      expect(classes, file).toBeDefined();
-      expect(classes, file).not.toMatch(/\brounded/);
-    }
+  it("Home's tiles are quiet blocks at lg, with no border, on the muted fill", () => {
+    const tile = /export const TILE = "([^"]*)"/.exec(
+      readFileSync(join(WEB, "components/Figure.tsx"), "utf8"),
+    )?.[1];
+    expect(tile).toBeDefined();
+    const steps = (tile ?? "").match(/\brounded(?:-[a-z]+)?\b/g);
+    expect(steps).toEqual(["rounded-lg"]);
+    expect(tile).toMatch(/\bborder-0\b/);
+    expect(tile).toMatch(/\bbg-shade-band\b/);
+  });
+
+  it("a row's problem Popover keeps the Popover's own corner", () => {
+    const classes = /<PopoverContent [^>]*className=\{cn\("([^"]*)"/.exec(
+      readFileSync(join(WEB, "components/ListRow.tsx"), "utf8"),
+    )?.[1];
+    expect(classes).toBeDefined();
+    expect(classes).not.toMatch(/\brounded/);
   });
 });
 

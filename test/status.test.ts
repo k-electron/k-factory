@@ -122,6 +122,7 @@ describe("Home's Working tile", () => {
       working: 0,
       of: 0,
       words: "Nothing at work",
+      status: "None running",
     });
   });
 
@@ -130,6 +131,7 @@ describe("Home's Working tile", () => {
       working: 2,
       of: 2,
       words: "All at work",
+      status: "Working",
     });
   });
 
@@ -138,6 +140,14 @@ describe("Home's Working tile", () => {
       working: 1,
       of: 3,
       words: "Your turn on 2",
+      status: "Working",
+    });
+  });
+
+  it("says it is the Owner's turn when none is at work (ticket 851)", () => {
+    expect(workingTally([yours, waiting])).toMatchObject({
+      working: 0,
+      status: "Your turn",
     });
   });
 });

@@ -171,6 +171,16 @@ describe("the Design page shows a row's hover, busy and problem (ticket 840)", (
   });
 });
 
+describe("the Design page shows a stat tile (ticket 851)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("draws it as Home does: a quiet block with its figure, status word and inked line", () => {
+    expect(source).toMatch(/className=\{TILE\}/);
+    expect(source).toMatch(/<Figure\b/);
+    expect(source).toMatch(/<Ink\b/);
+  });
+});
+
 describe("the design language's Status table (ticket 836)", () => {
   /** Design language 2.2's Status table, row by row: the label, its colour role and its mark. */
   function docStatusRows(): { label: string; role: string; mark: string | null }[] {

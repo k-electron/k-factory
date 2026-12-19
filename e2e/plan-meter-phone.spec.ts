@@ -62,6 +62,9 @@ const fillColour = (meter: Locator) =>
 const planTile = (page: Page) =>
   page.locator("[data-tile]").filter({ has: planMeter(page) });
 
+const textColour = (element: Locator) =>
+  element.evaluate((each) => getComputedStyle(each).color);
+
 const workspaceId = async () => (await h.state()).workspaces[0]?.id ?? "";
 
 test("nothing shows before any reading, or when the plan reports no limits", async ({
@@ -106,7 +109,7 @@ test("Home's tile and a Workspace's TopBar show the fuller window; a tap opens b
   await expect(planMeter(tile)).toHaveAttribute("aria-valuenow", "62");
   await expect(planMeter(tile)).toHaveAttribute(
     "aria-valuetext",
-    /^5-hour window 62% used\. Lasts until it resets at \d\d:\d\d$/,
+    /^5-hour window 62% used\. Room left\. Lasts until it resets at \d\d:\d\d$/,
   );
   await expect(tile).toContainText("5h 62%");
   // Four hours into the window at 62%, it lasts until it resets.
@@ -114,7 +117,33 @@ test("Home's tile and a Workspace's TopBar show the fuller window; a tap opens b
   expect(await fillColour(planMeter(tile))).not.toBe(
     await computedColour(page, "var(--status-attention)"),
   );
-
+  // A quiet block (ticket 851): the muted fill, no border, no shadow, one step inside the cards'
+  // corner; its status word from the Meter's levels, and only its line's time in ink.
+  const face = await tile.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      border: style.borderTopWidth,
+      shadow: style.boxShadow,
+      ground: style.backgroundColor,
+      corner: style.borderTopLeftRadius,
+    };
+  });
+  expect(face).toEqual({
+    border: "0px",
+    shadow: "none",
+    ground: await computedColour(page, "var(--shade-band)"),
+    corner: "10px",
+  });
+  await expect(tile.locator("[data-slot=tile-status]")).toHaveText("Room left");
+  await expect(tile.locator("[data-slot=tile-dot]")).toBeVisible();
+  const line = tile.locator("[data-slot=tile-line]");
+  await expect(line.locator("[data-ink]")).toHaveText(/^\d\d:\d\d$/);
+  expect(await textColour(line.locator("[data-ink]"))).toBe(
+    await computedColour(page, "var(--foreground)"),
+  );
+  expect(await textColour(line)).toBe(
+    await computedColour(page, "var(--muted-foreground)"),
+  );
   await tile.click();
   const detail = page.getByRole("dialog", { name: "Plan usage" });
   await expect(detail).toBeVisible();
