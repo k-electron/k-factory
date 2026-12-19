@@ -510,6 +510,58 @@ describe("the attention wash", () => {
   });
 });
 
+/**
+ * Ticket 836 (design language 1.1): a Live or Done Badge stands in its status's quiet pair, a
+ * tint of the hue over whatever it sits on, with words the hue drawn towards the foreground
+ * (deeper in light, lighter in dark), both derived from the status token, never a hex of their
+ * own; Attention's pair is its wash above.
+ */
+describe("a status's quiet pair", () => {
+  const recipe = (hue: string) => {
+    const of = (name: string) =>
+      new RegExp(`\\n\\s*${name}:\\s*([^;]+);`)
+        .exec(CSS)?.[1]
+        ?.replace(/\s+/g, " ")
+        .replace(/\( | (?=\))/g, (gap) => gap.trim())
+        .trim() ?? "";
+    const fill = /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/.exec(
+      of(`--color-status-${hue}-muted`),
+    );
+    const words = of(`--color-status-${hue}-muted-foreground`);
+    return { fill, words };
+  };
+
+  for (const hue of ["live", "done"]) {
+    it(`${hue}'s tint and words both come from --status-${hue}`, () => {
+      const { fill, words } = recipe(hue);
+      expect(fill?.[1]).toBe(`--status-${hue}`);
+      expect(Number(fill?.[2])).toBeLessThanOrEqual(16);
+      expect(words).toMatch(
+        new RegExp(
+          `^color-mix\\(in srgb, var\\(--status-${hue}\\) [\\d.]+%, var\\(--foreground\\)\\)$`,
+        ),
+      );
+    });
+
+    for (const [appearance, scheme] of Object.entries(SCHEMES)) {
+      it(`in ${appearance}, ${hue}'s words read at 4.5:1 on its tint over every text surface`, () => {
+        const { fill, words } = recipe(hue);
+        const ink = mixed(scheme, words);
+        const belowBar = TEXT_SURFACES.flatMap((surface) => {
+          const tint = blend(
+            value(scheme, `--status-${hue}`),
+            value(scheme, surface),
+            Number(fill?.[2]) / 100,
+          );
+          const ratio = contrast(ink, tint);
+          return ratio < 4.5 ? [`on ${surface}: ${ratio.toFixed(2)}`] : [];
+        });
+        expect(belowBar).toEqual([]);
+      });
+    }
+  }
+});
+
 describe("a control's edge (ticket 373, design language 1.5)", () => {
   /** Where a control stands: the page, a group's band, a sheet's or menu's raised face, a well. */
   const GROUNDS = ["--background", "--shade-inset", "--shade-band", "--shade-raised"];

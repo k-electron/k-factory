@@ -10,7 +10,7 @@ import { useDeviceValue } from "../deviceStorage";
 import { drawnBelow, reducedMotion } from "../motion";
 import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
-import { ticketCount } from "../tickets";
+import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
@@ -63,7 +63,7 @@ export function TicketsAndChildren({
   return (
     <section ref={section} aria-label="Progress" className="grid gap-1">
       {count ? (
-        <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
+        <Fold fold="tickets" name="Tickets" count={count} glide="tickets">
           <TicketRows
             tickets={idea.tickets}
             ideaId={idea.id}
@@ -79,7 +79,7 @@ export function TicketsAndChildren({
         <Fold
           fold="children"
           name="Children"
-          count={`${idea.children.done} of ${idea.children.total} done`}
+          count={doneOf(idea.children.done, idea.children.total)}
           glide="children"
         >
           <ItemGroup aria-label="Children">
@@ -143,7 +143,7 @@ function Fold({
 }: {
   fold: ProgressFold;
   name: string;
-  count: string;
+  count: { value: string; rest: string };
   /** Its name for the sheet's glides. */
   glide: string;
   children: ReactNode;
@@ -160,7 +160,9 @@ function Fold({
     >
       <FoldTrigger>
         <span className="font-medium">{name}</span>
-        <span className="ml-auto text-muted-foreground text-xs">{count}</span>
+        <span className="ml-auto text-muted-foreground text-xs">
+          {count.value} {count.rest}
+        </span>
       </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>

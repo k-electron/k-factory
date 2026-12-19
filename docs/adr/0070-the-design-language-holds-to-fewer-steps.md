@@ -26,6 +26,10 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **Shadows (ticket 835).** Only a layer that floats above the page casts a shadow: floating,
   overlay and dragged. Cards, chips and rows sit flat, edged by their border or shade; the
   resting and raised tokens go. The Owner chose this.
+- **States and figures (ticket 836).** A state is a Badge from one set, the same on every page,
+  drawn in its role's quiet pair (a pale tint of the hue with deeper words, derived from the
+  status token), and a Session row shows one. Every figure is tabular; a reading's value is data,
+  in the code font, its denominator and unit muted, and a count beside a heading is muted whole.
 
 ## Consequences
 

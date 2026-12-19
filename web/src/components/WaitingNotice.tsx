@@ -1,10 +1,9 @@
 import { SquareTerminal } from "lucide-react";
 import { AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
+import { STATUS } from "../status";
 import { PageNotice } from "./PageNotice";
-
-const WaitingIcon = ATTENTION_ICONS.waiting;
+import { StatusMark } from "./StatusBadge";
 
 /**
  * Says, over the top of the Chat view, that the Session is Waiting (ticket 145): Claude
@@ -33,8 +32,8 @@ export function WaitingNotice({
       >
         {() => (
           <>
-            <WaitingIcon />
-            <AlertTitle>{ATTENTION_WORDS.waiting}</AlertTitle>
+            <StatusMark state="waiting" />
+            <AlertTitle>{STATUS.waiting.label}</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center gap-2">
               Claude Code is asking something in the TUI.
               <Button size="sm" className="h-9 pointer-coarse:h-11" onClick={onAnswer}>

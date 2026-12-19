@@ -150,7 +150,7 @@ export function FlowTabs({
               size={moreWords.length > 0 ? "default" : "icon"}
               aria-label={["More Flows", ...moreWords].join(", ")}
               className={cn(
-                "decor-press ml-auto flex-none text-foreground/60 dark:text-muted-foreground",
+                "decor-press ml-auto flex-none text-muted-foreground",
                 moreWords.length > 0
                   ? "gap-1.5 px-2 pointer-coarse:min-h-11"
                   : "pointer-coarse:size-11",

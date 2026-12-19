@@ -52,10 +52,13 @@ describe("code shows at one size, the Code style's 13 px (design language 1.2, i
   });
 
   // A field the Owner types into keeps 16 px on touch (1.2), so it takes 13 px on a fine
-  // pointer only; everything else in the code font is 13 px everywhere.
+  // pointer only; everything else in the code font is 13 px everywhere. A Figure is data, not
+  // code, and takes the size of the words around it (1.2's Data style).
   it("every element in the code font takes the Code style's size", () => {
     const found = sourceFiles(WEB, /\.tsx$/)
-      .filter((file) => !file.includes("/components/ui/"))
+      .filter(
+        (file) => !file.includes("/components/ui/") && !file.endsWith("/Figure.tsx"),
+      )
       .flatMap((file) =>
         [...readFileSync(file, "utf8").matchAll(/"([^"\n]*\bfont-mono\b[^"\n]*)"/g)]
           .map(([, classes = ""]) => classes)

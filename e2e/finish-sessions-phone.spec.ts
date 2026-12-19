@@ -51,7 +51,7 @@ test("Finish leaves the Idea's running Session running, marked Finished", async 
   await expect(chip).toHaveAccessibleDescription(/Finished/);
   await chip.click();
   const history = page.getByRole("region", { name: "History" });
-  await expect(history).toContainText("Running");
+  // Still running, it shows Finished as its one state (ticket 836).
   await expect(history).toContainText("Finished");
 
   await page.goto(`${h.base}/s/${sessionId}`);

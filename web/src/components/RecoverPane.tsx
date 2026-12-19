@@ -33,6 +33,7 @@ import {
 import { Callout } from "./Callout";
 import { HostButton } from "./HostWait";
 import { ListRow, ListRowTitle } from "./ListRow";
+import { StatusBadge } from "./StatusBadge";
 
 /**
  * Recover, in the Idea's sheet in place of its details (ticket 152, ADR 0026): every
@@ -149,12 +150,6 @@ function Reading() {
   );
 }
 
-const TRANSCRIPT_WORDS: Record<RecoveredConversation["transcript"], string> = {
-  "on-disk": "",
-  missing: "Transcript missing",
-  unknown: "Transcript not known",
-};
-
 /**
  * The Idea's conversations, newest first: going into one of many that can grow, so each is a row
  * that opens it, read only, with the one Carry on at its foot (ADR 0047, ticket 267). Each row
@@ -208,8 +203,6 @@ function ConversationRow({
   conversation: RecoveredConversation;
   to: Route;
 }) {
-  const missing = TRANSCRIPT_WORDS[conversation.transcript];
-  const ended = conversationEndLabel(conversation.ended);
   return (
     // A list item holding a link, so the row reads as one and opens as one: an Item drawn as the
     // link, inset by the hover's own padding so its words line up with the heading.
@@ -231,18 +224,12 @@ function ConversationRow({
               >
                 {timeWords(conversation.seenAt, Date.now())}
               </time>
-              <Badge variant={conversation.ended === null ? "secondary" : "outline"}>
-                {ended}
-              </Badge>
-              {missing ? (
-                <Badge
-                  variant={
-                    conversation.transcript === "missing" ? "attention" : "outline"
-                  }
-                >
-                  {missing}
-                </Badge>
-              ) : null}
+              <StatusBadge state={conversation.ended?.kind ?? "running"}>
+                {conversationEndLabel(conversation.ended)}
+              </StatusBadge>
+              {conversation.transcript === "on-disk" ? null : (
+                <StatusBadge state={`transcript-${conversation.transcript}`} />
+              )}
             </span>
             {conversation.lastReply ? (
               <ItemDescription className="text-pretty">

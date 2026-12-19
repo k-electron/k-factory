@@ -79,6 +79,7 @@ import type { SessionPolicy } from "../../../src/shared/pipeline.ts";
 import { endingWords } from "../ending";
 import { PLAN_LINES } from "../meters";
 import type { SessionView } from "../route";
+import { STATUS, type StatusName } from "../status";
 import {
   AppSheet,
   AppSheetBody,
@@ -89,8 +90,10 @@ import {
 } from "./AppSheet";
 import { Callout } from "./Callout";
 import { Example, NotInTheApp, Specimen, useSpecimenScheme } from "./DesignSpecimen";
-import { LEVEL_TEXT, levelOf, Meter, meterNumber } from "./Meter";
+import { Figure } from "./Figure";
+import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { SessionPolicyField } from "./SessionPolicyField";
+import { StatusBadge } from "./StatusBadge";
 import { ViewSwitch } from "./ViewSwitch";
 
 /** Design language 2: each component for its job, in its states. Nothing here acts. */
@@ -235,12 +238,15 @@ function StatusAndFeedback() {
   const [error, setError] = useState<string>();
   return (
     <>
-      <Example name="Badge" note="A short label or count on a thing.">
+      <Example
+        name="Badge"
+        note="A state from the one set, in its colour role's quiet pair, with its mark: the Status table. An outline Badge is a label, never a state."
+      >
         <div className="flex flex-wrap gap-2">
-          <Badge>2 Waiting</Badge>
-          <Badge variant="secondary">Fresh</Badge>
-          <Badge variant="outline">Missing</Badge>
-          <Badge variant="destructive">Stopped</Badge>
+          {(Object.keys(STATUS) as StatusName[]).map((state) => (
+            <StatusBadge key={state} state={state} />
+          ))}
+          <Badge variant="outline">Model: opus</Badge>
         </div>
       </Example>
       <Example name="Alert" note="A state that lasts, which the Owner should act on.">
@@ -290,9 +296,10 @@ function StatusAndFeedback() {
                 aria-valuetext={meterNumber(value)}
                 className="w-32"
               />
-              <span className={LEVEL_TEXT[levelOf(value, PLAN_LINES)]}>
-                {meterNumber(value)}
-              </span>
+              <Figure
+                value={meterNumber(value)}
+                tone={levelTone(levelOf(value, PLAN_LINES))}
+              />
             </li>
           ))}
         </ul>
