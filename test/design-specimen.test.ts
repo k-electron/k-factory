@@ -171,6 +171,14 @@ describe("the Design page shows a row's hover, busy and problem (ticket 840)", (
   });
 });
 
+describe("the Design page shows a long list's foot fading (ticket 858)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("draws a list that scrolls in its own box with scroll-fade", () => {
+    expect(source).toMatch(/className="[^"]*\boverflow-y-auto\b[^"]*\bscroll-fade\b/);
+  });
+});
+
 describe("the design language's Status table (ticket 836)", () => {
   /** Design language 2.2's Status table, row by row: the label, its colour role and its mark. */
   function docStatusRows(): { label: string; role: string; mark: string | null }[] {
