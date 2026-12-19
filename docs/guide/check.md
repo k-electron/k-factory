@@ -27,7 +27,9 @@ says, at the pace so far, when a window would reach its limit before it resets, 
 limit by 16:40 at this pace**, or that it **Lasts until it resets at 14:20**. Tap it for both
 windows. **Working** counts the Sessions at work out of those running, such as **2 of 3**, with
 **Working**, **Your turn** or **None running**, and says **All at work**, **Your turn on 1** or
-**Nothing at work**. The Plan usage tile shows once a Session has reported it.
+**Nothing at work**. When it's your turn on any, tap the Working tile: Home scrolls to that
+Session's row in Needs you, or to its Workspace's card if it has no row there, and the row lights
+up for a moment. The Plan usage tile shows once a Session has reported it.
 
 Your Workspaces follow. A card whose Sessions need you leads with it in words, such as
 **1 Waiting** or **2 Bells**, and with **A change wasn't applied** where GitHub kept its own value

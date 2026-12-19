@@ -56,6 +56,10 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   shadow, one radius step inside the cards beside it. Its number carries a status word from its
   bands (the plan's from its Meter's lines), and in a change or meaning line only the number or
   time is in ink.
+- **A next step lands on its row (ticket 852).** A line that points to the next thing to do
+  scrolls its row clear of the TopBar, by its scroller and scroll margin, with no address, and
+  plays one highlight, `land`, an opacity fade at `reveal`, the same in place under reduced
+  motion. No scroll library.
 
 ## Consequences
 

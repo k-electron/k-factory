@@ -656,6 +656,15 @@ the buttons keep their place at the row's end at any hour (ticket 341).
   page of sections is the browser's own kind of navigation (issue 759). Never a Select.
 - **Reach.** Settings opens from Home's TopBar; a Workspace's settings from its own. A rare job
   sits one level down, never off the phone (4).
+- **A next step lands on its row** (ticket 852). A line that says what to do next, and where
+  (Home's Working tile: "Your turn on 1"), is a tap that lands on that row in the same page: no
+  address and no history entry, since nothing opens. `landOn` moves the row's own scroller, only
+  as far as shows the row whole, its top 12 px under the TopBar (its `scroll-margin-top`); it
+  glides, at once under reduced motion (1.6, rule 8). It never uses `scrollIntoView`, which on an
+  iPhone can move the page's own viewport and the TopBar with it. The row then shows one
+  highlight, the `land` class: a layer behind its content in the Attention tint
+  (`status-attention-muted`) fades in at `reveal`, holds, and fades out, by opacity alone, so
+  under reduced motion it is the same fade, in place. The row's first control takes the focus.
 
 ### 3.2 Status and notices (17, 18, 24)
 
@@ -864,7 +873,9 @@ Every list, page and panel specifies:
   Home's TopBar has no plan meter. Before a reading, or on a plan with no limits, its slot stays
   unseen, so its arrival moves nothing (1.6, rule 3). Working counts the running Sessions at work
   of those not Finished ("**2** of 3"), its line "All at work", "Your turn on 1" or "Nothing at
-  work"; it opens nothing, as Needs you and the cards are where to go. Two columns at every
+  work". While any is the Owner's turn, its line is its target and lands on that row
+  (ticket 852, 3.1): the first Needs you row whose Session it is, else the card of the first
+  Workspace holding one; otherwise it opens nothing. Two columns at every
   width, so on a wide screen the tiles line up with the cards; they rise one stagger step after
   Needs you.
 - A create action sits under its list, in the thumb's reach (19).
