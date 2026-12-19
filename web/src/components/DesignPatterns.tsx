@@ -50,7 +50,7 @@ export function DesignPatterns() {
           name="A notice over the page"
           note="Waiting lies over the Chat view rather than pushing it down."
         >
-          <div className="relative h-40 overflow-hidden rounded-lg border bg-muted">
+          <div className="relative h-40 overflow-hidden rounded-xl border bg-muted">
             <WaitingNotice waiting onAnswer={() => {}} />
           </div>
         </Example>

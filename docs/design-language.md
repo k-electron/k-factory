@@ -141,11 +141,18 @@ same action at full size.
 
 ### 1.5 Shape and elevation
 
-- **Radius:** three steps, all from `--radius` (10 px): `rounded-sm` 6 px inside controls (a
-  checkbox, a code block, inline code), `rounded-md` 8 px for controls and chips, `rounded-lg`
-  10 px for cards, notices and sheets, and `rounded-full` for dots, pills and counts. Nothing
-  else, `components/ui/` included: no `rounded-xl` and no bracketed radius; `rounded-[inherit]`
-  takes its parent's step. A test fails on any other (issue 830).
+- **Radius:** four steps, all from `--radius` (10 px), and a surface is one step larger than
+  what it holds, so a nested corner never matches the one around it: `rounded-xl` 14 px
+  (`--radius` + 4 px) for cards, dialogs, alert dialogs, popovers and the phone's sheet, on its
+  open edge only; `rounded-lg` 10 px for what sits inside them, notices, group boxes
+  (`sheet-group`, an Idea sheet's Session and On GitHub rows), wells, and the menus and lists
+  that float over a surface (a DropdownMenu, a Select's or Combobox's list);
+  `rounded-md` 8 px for controls, chips, rows and hover blocks; `rounded-sm` 6 px inside
+  controls (a checkbox, a menu's item, a code block, inline code); and `rounded-full` for dots,
+  pills and counts. A side sheet stands flush on the screen's edge, with no corner. Nothing else,
+  `components/ui/` included: no `rounded-xs`, no `rounded-2xl` or larger and no bracketed radius;
+  `rounded-[inherit]` takes its parent's step. A test fails on any other, and on a surface or menu
+  off its step (issues 830 and 848).
 - **Elevation:** only a layer that floats above the page casts a shadow (ticket 835, the
   Owner's call). The page's own surfaces (cards, chips, rows, fields, Buttons) sit flat on it,
   each edged by its border or its shade. What floats takes one of three levels, each a shadow
@@ -201,7 +208,7 @@ same action at full size.
   - **Nothing stands higher inside what floats:** a sheet or Dialog is already at
     `shadow-overlay`, so nothing in it takes a shadow or a card of its own. A
     group inside it (an Idea sheet's Session row, its On GitHub rows) stands flat on its ground,
-    `shade-band`, at the cards' corner: one class, `sheet-group` (`rounded-lg bg-shade-band
+    `shade-band`, one step inside the sheet's corner: one class, `sheet-group` (`rounded-lg bg-shade-band
     p-3`), whose layout stays with each caller (ticket 837); only what floats over it again (a
     Select's list, a Popover, an AlertDialog) takes its own level. Cards and chips rest on pages,
     never in sheets.
