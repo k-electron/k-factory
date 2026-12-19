@@ -15,16 +15,15 @@
 #854  008  direct  now  The Skeleton pulses on the app pulse
 #855  009  direct  now  The desktop Sheet arrives with a short travel
 #856  010  direct  now  A link that goes somewhere nudges its chevron
-#857  011  grill  now  Spacing by role, stepping up with the screen
-#858  012  grill  now  Long scrolling areas fade at their edge
+#858  011  grill  now  Long scrolling areas fade at their edge
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  013  chore  next  Check the first install on the Mac mini
-#1  014  prd  next  PRD: k-factory, the software factory interface
-#649  015  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  012  chore  next  Check the first install on the Mac mini
+#1  013  prd  next  PRD: k-factory, the software factory interface
+#649  014  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  016  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  015  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  017  grill  parked  Per-Workspace Stages and prompts
+#10  016  grill  parked  Per-Workspace Stages and prompts
