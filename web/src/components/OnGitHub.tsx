@@ -22,6 +22,7 @@ import type { PullChecks, PullRequest } from "../../../src/shared/api.ts";
 import { issueLink } from "../../../src/shared/issue-link.ts";
 import type { Idea } from "../api";
 import { NOT_SYNCED_SHEET, unknownStageWords } from "../githubStatus";
+import { GroupLabel } from "./GroupLabel";
 import { ListRow } from "./ListRow";
 import { SavedTextField } from "./SavedTextField";
 
@@ -53,7 +54,7 @@ export function OnGitHub({
   const checks = pull?.checks ? pullChecksWords(pull.checks) : undefined;
   return (
     <section aria-label="On GitHub" className="sheet-group grid gap-1">
-      <h2 className="text-heading">On GitHub</h2>
+      <GroupLabel heading>On GitHub</GroupLabel>
       <IssueRow
         idea={idea}
         issuesUrl={issuesUrl}
