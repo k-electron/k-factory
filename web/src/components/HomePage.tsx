@@ -39,7 +39,13 @@ import { type Departure, departureToDraw, forgetDeparture } from "../departure";
 import { notAppliedByWorkspace } from "../githubStatus";
 import { useGlide } from "../glide";
 import { useKeepLook, useLooksOfVisit, useOncePerVisit, useVisit } from "../lastLook";
-import { fullerWindow, PLAN_LINES, planMeaning, planValueText } from "../meters";
+import {
+  fullerWindow,
+  PLAN_LINES,
+  planMeaning,
+  planStatus,
+  planValueText,
+} from "../meters";
 import { motionToken, reducedMotion } from "../motion";
 import { afterPageChange } from "../pageTransition";
 import { isQueued } from "../place";
@@ -51,9 +57,9 @@ import { useShortcut } from "../useShortcut";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { CaptureDialog, useCaptureAddress, useCaptureStep } from "./CaptureDialog";
 import { FirstRunPicture } from "./EmptyPicture";
-import { Figure } from "./Figure";
+import { Figure, Ink, TILE, TileLabel, TileStatus } from "./Figure";
 import { HomeWash } from "./HomeWash";
-import { levelOf, levelTone, Meter, meterNumber } from "./Meter";
+import { LEVEL_FILL, levelOf, levelTone, Meter, meterNumber } from "./Meter";
 import { NeedsYouList, NeedsYouWords } from "./NeedsYou";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { PageMain } from "./PageMain";
@@ -295,14 +301,13 @@ export function HomePage({ state }: { state: AppState }) {
   );
 }
 
-// A tile is a Card a column wide, its line of meaning keeping room for two (ticket 839, 3.8).
-const TILE = "gap-1 px-3 py-3";
+// Its line of meaning keeps room for two, at the tile's foot (ticket 839, 3.8).
 const TILE_WORDS = "mt-auto min-h-[2lh] text-xs";
 
 /**
- * Home's tiles (ticket 839, design language 3.8): plan usage and Working, each a number and what
- * it means now. The plan's opens both windows (2.1); before a reading it keeps its slot unseen,
- * so its arrival moves nothing (1.6, rule 3).
+ * Home's tiles (tickets 839 and 851, design language 3.8): plan usage and Working, each a quiet
+ * block with its number, a status word and what it means now. The plan's opens both windows
+ * (2.1); before a reading it keeps its slot unseen, so its arrival moves nothing (1.6, rule 3).
  */
 function HomeTiles({
   state,
@@ -313,29 +318,38 @@ function HomeTiles({
   const shown = fullerWindow(plan);
   const value = shown && Math.round(shown.window.usedPercentage);
   const meaning = planMeaning(plan);
+  const level = levelOf(value, PLAN_LINES);
+  const status = value === null ? "" : planStatus(value, plan.limited !== null);
   const tally = workingTally(state.sessions);
   return (
     <div className={cn("grid grid-cols-2 gap-2", className)} {...props}>
       <Popover>
         <ButtonCard data-tile className={cn(TILE, "decor-press", !shown && "invisible")}>
-          <PopoverTrigger asChild>
-            <ButtonCardTrigger className="text-muted-foreground text-xs">
-              Plan usage
-            </ButtonCardTrigger>
-          </PopoverTrigger>
+          <TileLabel dot={LEVEL_FILL[level]}>
+            <PopoverTrigger asChild>
+              <ButtonCardTrigger className="after:rounded-lg">
+                Plan usage
+              </ButtonCardTrigger>
+            </PopoverTrigger>
+          </TileLabel>
           <Figure
             unit={shown?.name}
             value={meterNumber(value)}
-            tone={levelTone(levelOf(value, PLAN_LINES))}
+            tone={levelTone(level)}
             className="text-display"
           />
+          <TileStatus tone={levelTone(level)}>{status}</TileStatus>
           <Meter
             value={value}
             lines={PLAN_LINES}
             aria-label="Plan usage"
-            aria-valuetext={shown ? `${planValueText(shown)}. ${meaning}` : undefined}
+            aria-valuetext={
+              shown ? `${planValueText(shown)}. ${status}. ${meaning}` : undefined
+            }
           />
-          <CardDescription className={TILE_WORDS}>{meaning}</CardDescription>
+          <CardDescription data-slot="tile-line" className={TILE_WORDS}>
+            {meaning ? <Ink words={meaning} /> : null}
+          </CardDescription>
         </ButtonCard>
         <PopoverContent aria-label="Plan usage" className="grid gap-3 text-sm">
           <PopoverHeader>
@@ -345,13 +359,18 @@ function HomeTiles({
         </PopoverContent>
       </Popover>
       <Card data-tile className={TILE}>
-        <CardDescription className="text-xs">Working</CardDescription>
+        <TileLabel dot={tally.of ? "bg-status-live" : "bg-muted-foreground"}>
+          Working
+        </TileLabel>
         <Figure
           value={`${tally.working}`}
           rest={`of ${tally.of}`}
           className="text-display"
         />
-        <CardDescription className={TILE_WORDS}>{tally.words}</CardDescription>
+        <TileStatus>{tally.status}</TileStatus>
+        <CardDescription data-slot="tile-line" className={TILE_WORDS}>
+          <Ink words={tally.words} />
+        </CardDescription>
       </Card>
     </div>
   );
@@ -362,7 +381,7 @@ function SinceLastLooked({ words }: { words: string | null }) {
   if (words === null) return null;
   return (
     <CardDescription data-slot="since-last-look" className="text-xs">
-      {words}
+      <Ink words={words} />
     </CardDescription>
   );
 }
