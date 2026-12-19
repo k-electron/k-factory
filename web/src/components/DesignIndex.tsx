@@ -53,8 +53,8 @@ export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
           onChange={(event) => setFilter(event.target.value)}
         />
       </Field>
-      {/* A flat card under the bar's band (Storyboard 18, tickets 356 and 835). */}
-      <div data-glide="index" className="rounded-md border bg-card p-1">
+      {/* A flat card under the bar's band (Storyboard 18, tickets 356, 835 and 848). */}
+      <div data-glide="index" className="rounded-xl border bg-card p-1">
         {parts.length === 0 ? (
           <p data-glide="index:none" className="p-3 text-muted-foreground text-sm">
             No sections match “{filter.trim()}”.
