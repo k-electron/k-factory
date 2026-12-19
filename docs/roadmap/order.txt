@@ -6,21 +6,24 @@
 
 # --- Now: the dashboard design study (#828), direct fixes then grills ---
 #828  001  research  now  Research: what a polished agent dashboard teaches k-factory's UI
-#834  002  direct  now  Code text shows at one size
-#835  003  direct  now  Shadows only on floating layers
-#836  004  grill  now  One number style and one status set
-#837  005  grill  now  Shared pieces replace pasted patterns
-#838  006  grill  now  A segmented tick variant of the Meter
-#839  007  grill  now  Numbers say what they mean, with stat tiles on Home
-#840  008  grill  now  Rows fix problems in place and always show hover and busy
+#849  002  grill  now  Small overlays open on a quicker step, and a press moves 1 px
+#850  003  grill  now  Groups inside a sheet get one label with a count, one step below their container
+#851  004  grill  now  Home stat tiles are quiet blocks, and headline figures say what they mean
+#852  005  direct  now  A next step lands on its row
+#853  006  grill  now  A row fix opens a small dialog, and a row button is filled only when its row needs fixing
+#854  007  direct  now  The Skeleton pulses on the app pulse
+#855  008  direct  now  The desktop Sheet arrives with a short travel
+#856  009  direct  now  A link that goes somewhere nudges its chevron
+#857  010  grill  now  Spacing by role, stepping up with the screen
+#858  011  grill  now  Long scrolling areas fade at their edge
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  009  chore  next  Check the first install on the Mac mini
-#1  010  prd  next  PRD: k-factory, the software factory interface
-#649  011  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  012  chore  next  Check the first install on the Mac mini
+#1  013  prd  next  PRD: k-factory, the software factory interface
+#649  014  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  012  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  015  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  013  grill  parked  Per-Workspace Stages and prompts
+#10  016  grill  parked  Per-Workspace Stages and prompts

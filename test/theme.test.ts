@@ -32,13 +32,8 @@ describe("colours come from the theme's tokens", () => {
 const OWN_SHADOW =
   /(?<![\w-])(?:inset-)?shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl|\[[^\]]*\]|\([^)]*\)))?(?=["'`\s]|$)/;
 
-/**
- * The one shadow allowed by name: Go to latest's soft accent halo with something new below
- * (ADR 0045), a static shadow on its own layer that fades by opacity.
- */
-const ALLOWED_SHADOWS = [
-  "shadow-[0_0_14px_3px_color-mix(in_oklab,var(--primary)_45%,transparent)]",
-];
+/** No shadow is allowed by name: Go to latest's halo is the decor glow (issue 835). */
+const ALLOWED_SHADOWS: string[] = [];
 
 /** The classes written on the element that carries `slot`, up to its props. */
 function classesAt(file: string, slot: string): string {
@@ -58,7 +53,7 @@ function classesAt(file: string, slot: string): string {
 
 describe("depth comes from the elevation tokens", () => {
   // Issue 399: shadcn's own files keep the rule too, so a control stands flat on its surface,
-  // its edge its border, and a vendored card rests at `shadow-resting`.
+  // its edge its border, and a vendored card sits flat (issue 835).
   it("no web source, components/ui included, names a shadow of its own", () => {
     const own = new RegExp(OWN_SHADOW.source, "g");
     const found = sourceFiles(WEB, /\.tsx?$/).flatMap((file) =>
@@ -73,6 +68,17 @@ describe("depth comes from the elevation tokens", () => {
         ),
     );
     expect(found).toEqual([]);
+  });
+
+  // Issue 835: only layers that float above the page cast a shadow. Cards, chips, rows and
+  // controls sit flat, so the resting and raised levels, and the lift between them, are gone.
+  it("only floating layers cast shadows: no resting or raised level", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(css).not.toMatch(/--(?:elevation|shadow)-(?:resting|raised)\b/);
+    expect(css).not.toMatch(/\.elevation-lift\b/);
+    // components/ui/ included: the registry's card rested on a shadow.
+    const named = /\b(?:shadow-resting|shadow-raised|elevation-lift)\b/;
+    expect(matching(named, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
   });
 
   it("the scan catches Tailwind's own sizes and arbitrary shadows, and lets the tokens be", () => {
@@ -90,8 +96,6 @@ describe("depth comes from the elevation tokens", () => {
     ])
       expect(caught(`p-2 ${own}`), own).toBe(true);
     for (const token of [
-      "shadow-resting",
-      "shadow-raised",
       "shadow-floating",
       "shadow-overlay",
       "shadow-dragged",
@@ -230,6 +234,30 @@ describe("corners come from the four radius steps (issues 830 and 848)", () => {
       expect(new Set(steps), slot).toEqual(new Set([step]));
     });
   }
+
+  // Tickets 837, 839 and 840 added these after 848 was planned: a group inside a sheet sits one
+  // step in; Home's tiles are Cards on the page beside the workspace cards, so they take the
+  // card's step, as a row's problem Popover takes the Popover's; rows sit at the control's step.
+  it("a group inside a sheet rounds at lg, one step inside the sheet's xl", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(/@utility sheet-group \{\s*@apply rounded-lg /.test(css)).toBe(true);
+  });
+
+  it("a row rounds at md", () => {
+    const item = readFileSync(join(WEB, "components/ui/item.tsx"), "utf8");
+    expect(item).toMatch(/"group\/item flex [^"]*\brounded-md\b/);
+  });
+
+  it("Home's tiles and a row's problem Popover keep their surface's own corner", () => {
+    for (const [file, pattern] of [
+      ["components/HomePage.tsx", /const TILE = "([^"]*)"/],
+      ["components/ListRow.tsx", /<PopoverContent [^>]*className=\{cn\("([^"]*)"/],
+    ] as const) {
+      const classes = pattern.exec(readFileSync(join(WEB, file), "utf8"))?.[1];
+      expect(classes, file).toBeDefined();
+      expect(classes, file).not.toMatch(/\brounded/);
+    }
+  });
 });
 
 /**
@@ -270,5 +298,31 @@ describe("no text under 12 px", () => {
         .map(([name]) => `${relative(WEB, file)} ${name}`),
     );
     expect(found).toEqual([]);
+  });
+});
+
+/**
+ * Ticket 836 (design language 1.8): every changing number takes tabular figures, so a count or a
+ * percentage keeps its width as it changes. The body sets them once and Claude's prose sets its
+ * own back to proportional, so no component names them.
+ */
+describe("figures are tabular everywhere but in prose", () => {
+  const CSS = readFileSync(join(WEB, "index.css"), "utf8");
+  /** The declarations of the first rule whose selector is `selector`, in the base layer on. */
+  const rule = (selector: RegExp) => {
+    const start = CSS.search(selector);
+    return start < 0 ? "" : CSS.slice(start, CSS.indexOf("}", start));
+  };
+
+  it("the body sets tabular figures", () => {
+    expect(rule(/\n\s*body \{\n\s*@apply bg-background/)).toMatch(/\btabular-nums\b/);
+  });
+
+  it("Claude's prose sets proportional figures back", () => {
+    expect(rule(/\n\s*\.markdown \{/)).toMatch(/\bproportional-nums\b/);
+  });
+
+  it("no web source, components/ui included, names tabular figures of its own", () => {
+    expect(matching(/\btabular-nums\b/, sourceFiles(WEB, /\.tsx?$/))).toEqual([]);
   });
 });

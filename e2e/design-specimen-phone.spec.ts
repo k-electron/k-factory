@@ -251,3 +251,62 @@ test("the Design page draws the RadioGroup the app now uses for a Session policy
   await policy.getByRole("radio", { name: "Fresh" }).click();
   await expect(policy.getByRole("radio", { name: "Fresh" })).toBeChecked();
 });
+
+test("the Design page's numbers are tabular, each value strong and its rest muted (ticket 836)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const numbers = page.getByRole("region", { name: "1.8 Numbers", exact: true });
+  const figure = numbers.locator("[data-slot=figure]").first();
+  await expect(figure).toBeVisible();
+  const look = (selector: string) =>
+    numbers
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          colour: style.color,
+          weight: Number(style.fontWeight),
+          numeric: style.fontVariantNumeric,
+          family: style.fontFamily,
+        };
+      });
+  const whole = await look("[data-slot=figure]");
+  const value = await look("[data-slot=figure-value]");
+  expect(whole.numeric).toBe("tabular-nums");
+  expect(value.numeric).toBe("tabular-nums");
+  expect(value.colour).not.toBe(whole.colour);
+  expect(value.weight).toBeGreaterThan(whole.weight);
+  // A reading is data, so it is in the code font; a count in words keeps the text face.
+  expect(whole.family).toMatch(/^"?Monaspace Neon/);
+  expect(value.family).toBe(whole.family);
+});
+
+test("the Design page's status badges stand in their quiet pairs (ticket 836)", async ({
+  page,
+}) => {
+  await page.goto(`${h.base}/settings/design`);
+  const statuses = page.getByRole("region", {
+    name: "2.2 Status and feedback",
+    exact: true,
+  });
+  const look = (state: string) =>
+    statuses
+      .locator(`[data-status=${state}]`)
+      .first()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { fill: style.backgroundColor, words: style.color };
+      });
+  const working = await look("working");
+  const finished = await look("finished");
+  const exited = await look("exited");
+  // A Live and a Done badge each take a tint of their hue and words of their own; a neutral
+  // state keeps the plain grey pair.
+  for (const pair of [working, finished]) {
+    expect(pair.fill).not.toBe(exited.fill);
+    expect(pair.words).not.toBe(exited.words);
+  }
+  expect(working.fill).not.toBe(finished.fill);
+});

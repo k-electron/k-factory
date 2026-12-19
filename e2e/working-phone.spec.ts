@@ -132,19 +132,26 @@ test("the Idea sheet's default Button is Open Session while Claude Code works, a
   await expect(firstRoute).toHaveAttribute("data-variant", "default");
 });
 
-test("the Session row keeps its size as its words change", async ({ page }) => {
+test("the Session row shows one state, trailing its first line, which keeps its start and the row its size as the state changes", async ({
+  page,
+}) => {
   const sessionId = await openGrillSession(h, page);
   await page.getByRole("button", { name: "Up", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await untilSheetRests(page);
   const row = sheet.getByRole("region", { name: "Session", exact: true });
-  await expect(row).toContainText("Your turn");
-  const words = row.locator('[data-slot="session-turn"]');
+  // One badge, the Session's one state (ticket 836), after the words it trails.
+  const badge = row.locator('[data-slot="badge"]');
+  await expect(badge).toHaveCount(1);
+  await expect(badge).toHaveText("Your turn");
+  const words = row.getByText(/^Session at /);
   const before = await words.boundingBox();
   const rowBefore = await row.boundingBox();
+  expect((await badge.boundingBox())?.x).toBeGreaterThan(before?.x ?? Infinity);
   await h.send(sessionId, "/work");
-  await expect(row).toContainText("Working");
-  expect(await words.boundingBox()).toEqual(before);
+  await expect(badge).toHaveText("Working");
+  expect((await words.boundingBox())?.x).toEqual(before?.x);
+  expect((await words.boundingBox())?.y).toEqual(before?.y);
   expect(await row.boundingBox()).toEqual(rowBefore);
 });
 

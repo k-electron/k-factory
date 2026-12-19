@@ -3,7 +3,14 @@ import type * as React from "react";
 import { type CSSProperties, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { type MeterLevel, type MeterLines, meterLevel } from "../meters";
+import {
+  litTicks,
+  METER_TICKS,
+  type MeterLevel,
+  type MeterLines,
+  meterLevel,
+} from "../meters";
+import { Figure } from "./Figure";
 
 /** A level's fill: neutral until a line is passed, then attention, then danger (design 1.1). */
 const LEVEL_FILL: Record<MeterLevel, string> = {
@@ -12,7 +19,7 @@ const LEVEL_FILL: Record<MeterLevel, string> = {
   danger: "bg-destructive",
 };
 
-/** A level's number, in the same colour as its fill. */
+/** A level's words and marks, in the same colour as its fill. */
 export const LEVEL_TEXT: Record<MeterLevel, string> = {
   neutral: "text-muted-foreground",
   attention: "text-status-attention",
@@ -71,18 +78,31 @@ export const levelOf = (value: number | null, lines: MeterLines): MeterLevel =>
  *
  * Without `lines` it is the one progress bar (issue 831): a task with a known end, such as an
  * Update's steps, as a `role="progressbar"` with no ticks, filled in the primary colour.
+ *
+ * As `variant="ticks"` (ticket 838) it is the same element drawn as seven ticks in the bar's
+ * 40 px, for a meter inline in a row at text size, where a bar is too thin to read on a phone.
+ * Lit ticks are 3 px by 12 px in the level's colour; unlit ones are 3 px dots in the track's, so
+ * the lit part reads as a quantity. Ticks carry no line marks, brightening or glow.
+ *
+ * Neither draw animates its fill: it changes with the number beside it (ADR 0039). The one
+ * motion a meter has is the TopBar's glow as a reading rises past a line.
  */
 export function Meter({
   value,
   lines,
+  variant = "bar",
   className,
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
   value: number | null;
   lines?: MeterLines;
+  variant?: "bar" | "ticks";
 }) {
   const level = lines ? levelOf(value, lines) : "neutral";
+  const fill = lines ? LEVEL_FILL[level] : "bg-primary";
   const shown = Math.min(100, Math.max(0, value ?? 0));
+  const ticks = variant === "ticks";
+  const lit = litTicks(value);
   return (
     // A div, not a native <meter> or <progress>: neither takes shadcn's look on iOS Safari,
     // and a meter's colours follow the browser's own optimum rules, not the lines passed in.
@@ -95,34 +115,57 @@ export function Meter({
       aria-valuemax={100}
       aria-valuenow={value ?? undefined}
       className={cn(
-        "relative h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20",
+        ticks
+          ? "flex h-3 w-fit items-center gap-0.75"
+          : "relative h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/20",
         className,
       )}
       {...props}
     >
-      {(lines ? [lines.attention, lines.danger] : []).map((line) => (
-        <span
-          key={line}
-          aria-hidden
-          data-slot="meter-line"
-          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-muted-foreground"
-          style={{ left: `${line}%` }}
-        />
-      ))}
-      <div
-        data-slot="meter-indicator"
-        className={cn(
-          // Scaled from its start rather than slid in, so its finish spans the fill it shows.
-          "relative h-full w-full origin-left transition-[transform,background-color,color] duration-(--motion-open-duration) ease-(--motion-open-easing)",
-          // Its level's colour as `color` too, which the tip's brightening follows (ticket 245):
-          // a change of level transitions `color`, so the brightening changes with it.
-          lines ? [LEVEL_FILL[level], LEVEL_TEXT[level]] : "bg-primary text-primary",
-        )}
-        style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
-      />
+      {ticks ? (
+        Array.from({ length: METER_TICKS }, (_, tick) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: the ticks are fixed places.
+            key={tick}
+            aria-hidden
+            data-slot="meter-tick"
+            data-lit={tick < lit || undefined}
+            className={cn(
+              "w-0.75 rounded-full",
+              tick < lit ? ["h-3", fill] : "h-0.75 bg-muted-foreground/20",
+            )}
+          />
+        ))
+      ) : (
+        <>
+          {(lines ? [lines.attention, lines.danger] : []).map((line) => (
+            <span
+              key={line}
+              aria-hidden
+              data-slot="meter-line"
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-muted-foreground"
+              style={{ left: `${line}%` }}
+            />
+          ))}
+          <div
+            data-slot="meter-indicator"
+            className={cn(
+              // Scaled from its start, so its finish spans the fill it shows.
+              "relative h-full w-full origin-left",
+              // Its level's colour as `color` too, which the tip's brightening follows (ticket 245).
+              lines ? [fill, LEVEL_TEXT[level]] : "bg-primary text-primary",
+            )}
+            style={{ ...TIP_BRIGHTENS, transform: `scaleX(${shown / 100})` }}
+          />
+        </>
+      )}
     </div>
   );
 }
+
+/** A reading's value as a Figure draws it: the foreground, or its level's colour past a line. */
+export const levelTone = (level: MeterLevel): string | undefined =>
+  level === "neutral" ? undefined : LEVEL_TEXT[level];
 
 /** A meter's number as it reads: "16%", or "—" before the first reading (never 0%). */
 export const meterNumber = (value: number | null): string =>
@@ -166,7 +209,7 @@ export function MeterPopover({
     <Popover>
       <div
         className={cn(
-          "relative flex min-h-9 shrink-0 items-center rounded-md hover:bg-accent has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11",
+          "pressable relative flex min-h-9 shrink-0 items-center rounded-md has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50 pointer-coarse:min-h-11",
           // Short, it gives a crowded TopBar's title what it can (ticket 262).
           compact ? "min-w-11 gap-1 px-1.5" : "gap-1.5 px-2",
         )}
@@ -192,17 +235,13 @@ export function MeterPopover({
             className="w-8"
           />
         </span>
-        <span
+        <Figure
           aria-hidden
-          className={cn(
-            "whitespace-nowrap text-right text-xs tabular-nums",
-            !compact && "min-w-7",
-            LEVEL_TEXT[level],
-          )}
-        >
-          {unit && !compact ? `${unit} ` : ""}
-          {meterNumber(value)}
-        </span>
+          unit={compact ? undefined : unit}
+          value={meterNumber(value)}
+          tone={levelTone(level)}
+          className={cn("whitespace-nowrap text-right text-xs", !compact && "min-w-7")}
+        />
         <PopoverTrigger asChild>
           <button
             type="button"

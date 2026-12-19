@@ -10,8 +10,8 @@ import { usePresence } from "./presence";
  * turn in one tap. It rises a few pixels as it fades in at `open` and fades out at `close`.
  *
  * With something new below it carries an accent dot and a soft accent glow (ADR 0045). The glow
- * is a static shadow on a layer of its own that fades by opacity, never an animated shadow, and
- * the dot sits on the pill's corner, so lighting it moves nothing. Its name then says so, and a
+ * is the decor glow, a blurred layer in the primary colour that fades by opacity, not a shadow
+ * (issue 835), and the dot sits on the pill's corner, so lighting it moves nothing. Its name then says so, and a
  * polite status says "New turns below" once each time; no count (principle 3).
  */
 export function GoToLatest({
@@ -40,10 +40,8 @@ export function GoToLatest({
             <span
               aria-hidden
               data-new-glow
-              className={cn(
-                "absolute inset-0 rounded-full opacity-0 shadow-[0_0_14px_3px_color-mix(in_oklab,var(--primary)_45%,transparent)] transition-opacity duration-(--motion-open-duration) ease-(--motion-open-easing)",
-                newBelow && "opacity-100",
-              )}
+              data-on={newBelow ? "" : undefined}
+              className="decor-glow rounded-full [--decor-glow-colour:var(--primary)]"
             />
             <Button
               variant="outline"

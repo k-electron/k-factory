@@ -46,8 +46,8 @@ export function DesignIndex({ page }: { page: RefObject<HTMLElement | null> }) {
           onChange={(event) => setFilter(event.target.value)}
         />
       </Field>
-      {/* A card at rest under the bar's band (Storyboard 18, ticket 356). */}
-      <div data-glide="index" className="rounded-xl border bg-card p-1 shadow-resting">
+      {/* A flat card under the bar's band (Storyboard 18, tickets 356, 835 and 848). */}
+      <div data-glide="index" className="rounded-xl border bg-card p-1">
         {parts.length === 0 ? (
           <p data-glide="index:none" className="p-3 text-muted-foreground text-sm">
             No sections match “{filter.trim()}”.
@@ -74,10 +74,10 @@ function Part({ part }: { part: PartSections }) {
             <Item
               asChild
               size="sm"
-              className="h-11 w-full flex-nowrap gap-2 px-2 py-0 hover:bg-accent/50 pointer-fine:h-9"
+              className="h-11 w-full flex-nowrap gap-2 px-2 py-0 pointer-fine:h-9"
             >
               <SectionLink to={section.number}>
-                <span className="w-8 flex-none text-muted-foreground tabular-nums">
+                <span className="w-8 flex-none text-muted-foreground">
                   {section.number}
                 </span>{" "}
                 <span className="min-w-0 flex-1 truncate">{section.name}</span>

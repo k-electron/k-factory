@@ -136,7 +136,7 @@ function IdeaHeader({
       style={washOf(idea, state.flows)}
       data-framed={framed ? "" : undefined}
     >
-      <AppSheetTitle className="tracking-title">
+      <AppSheetTitle>
         {/* Sized to its words: a page change carries them to and from the Session's title. */}
         <span data-idea-title={idea.id} className="inline-block max-w-full">
           {idea.title}

@@ -2,11 +2,12 @@ import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { SessionAttention } from "../../../src/shared/api.ts";
-import { ATTENTION_ICONS, ATTENTION_WORDS } from "../attention";
 import { usePauseWhenUnseen } from "../decoration";
 import { motionToken } from "../motion";
+import { STATUS } from "../status";
 import { useShortcut } from "../useShortcut";
 import { HostNotice } from "./HostNotice";
+import { StatusMark } from "./StatusBadge";
 
 /**
  * The bar at the top of every page: a back button where there is somewhere to go back to. Its
@@ -20,8 +21,8 @@ import { HostNotice } from "./HostNotice";
  * opens.
  *
  * Its lower edge is a gradient hairline (ticket 244, design language 3.12). With `live`, a
- * Working Session's page, a light in the Live colour travels along it (ticket 354), and `turn`
- * ends the subtitle with whose turn it is, never cut. With `attention`, a Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453); `lead` and
+ * Working Session's page, a light in the Live colour travels along it (ticket 354), and `status`
+ * ends the subtitle with the Session's state, never cut. With `attention`, a Session's page ends its title with the chip's mark, Waiting or Bell (ticket 453); `lead` and
  * `mark` put the rest of the chip's face around it, its Flow's dot and its Live dot (ticket 262).
  *
  * Its arrow is Up, to the place's parent (design language 3.1), on every page: the phone's Back
@@ -30,7 +31,7 @@ import { HostNotice } from "./HostNotice";
 export function TopBar({
   title,
   subtitle,
-  turn,
+  status,
   onBack,
   actions,
   notice,
@@ -42,8 +43,8 @@ export function TopBar({
 }: {
   title: string;
   subtitle?: string;
-  /** "Working" or "Your turn" at the subtitle's end, kept whole as the rest is cut (ticket 354). */
-  turn?: string | null;
+  /** A running Session's state at the subtitle's end, kept whole as the rest is cut (ticket 354). */
+  status?: string | null;
   onBack?: () => void;
   actions?: ReactNode;
   notice?: ReactNode;
@@ -82,25 +83,35 @@ export function TopBar({
         <div className="flex min-w-0 items-center gap-1.5">
           {lead}
           {/* Up to two lines, then cut: a name is never cut to a word (ticket 262). */}
-          <h1 className="min-w-0 font-semibold text-base leading-tight tracking-title">
+          <h1 className="min-w-0 text-title leading-tight">
             {/* Sized to its words, so an Idea's name landing here scales rather than stretches. */}
             <span data-lands-idea={idea} className="line-clamp-2 max-w-full break-words">
               {title}
             </span>
           </h1>
-          {attention ? <AttentionMark attention={attention} /> : null}
+          {/* The chip's mark (Storyboard 2): still, as marks are (3.12), and named. */}
+          {attention ? (
+            <StatusMark
+              state={attention}
+              role="img"
+              aria-hidden={false}
+              aria-label={STATUS[attention].label}
+              data-slot="topbar-attention"
+              className="size-4 shrink-0 text-status-attention"
+            />
+          ) : null}
           {mark}
         </div>
-        {subtitle || turn ? (
+        {subtitle || status ? (
           <p
             data-slot="topbar-subtitle"
             className="flex min-w-0 text-muted-foreground text-xs leading-tight"
           >
             <span className="truncate">{subtitle}</span>
-            {turn ? (
+            {status ? (
               <span className="shrink-0 whitespace-pre">
                 {subtitle ? " · " : ""}
-                {turn}
+                {status}
               </span>
             ) : null}
           </p>
@@ -149,22 +160,5 @@ function HairlineLight({ on }: { on: boolean }) {
     >
       {travels ? <div className="decor-travel absolute inset-0" /> : null}
     </div>
-  );
-}
-
-/**
- * The chip's mark at the end of a Session's title (Storyboard 2's TopBar): its icon in the
- * Attention colour, named in words, and still, as marks are (design language 3.12).
- */
-function AttentionMark({ attention }: { attention: SessionAttention }) {
-  const Icon = ATTENTION_ICONS[attention];
-  return (
-    <Icon
-      role="img"
-      aria-hidden={false}
-      aria-label={ATTENTION_WORDS[attention]}
-      data-slot="topbar-attention"
-      className="size-4 shrink-0 text-status-attention"
-    />
   );
 }

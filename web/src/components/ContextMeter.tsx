@@ -12,10 +12,19 @@ import {
   fullerWindow,
   PLAN_LINES,
 } from "../meters";
-import { LEVEL_TEXT, levelOf, Meter, MeterPopover, meterNumber } from "./Meter";
+import { Figure } from "./Figure";
+import {
+  LEVEL_TEXT,
+  levelOf,
+  levelTone,
+  Meter,
+  MeterPopover,
+  meterNumber,
+} from "./Meter";
 import { PlanMeter, PlanUsageDetail, usePlanNow } from "./PlanMeter";
 
-const TOKENS = new Intl.NumberFormat("en-US");
+/** Tokens in short, "84K", since a thousand tokens means little (design language 1.8). */
+const TOKENS = new Intl.NumberFormat("en-US", { notation: "compact" });
 
 /**
  * A Session's meters in its TopBar: context fill, and the plan's usage beside it once it passes
@@ -89,12 +98,15 @@ export function ContextMeter({
             aria-label="Context fill"
             aria-valuetext={contextValueText(fill)}
           />
-          <p className={LEVEL_TEXT[levelOf(fill, CONTEXT_LINES)]}>
-            {fill}% of the window{words ? ` · ${words}` : ""}
-          </p>
-          <p className="text-muted-foreground">
-            {TOKENS.format(reading.tokens)} of {TOKENS.format(reading.windowSize)} tokens
-          </p>
+          <Figure
+            value={meterNumber(fill)}
+            tone={levelTone(levelOf(fill, CONTEXT_LINES))}
+            rest={`of the window${words ? ` · ${words}` : ""}`}
+          />
+          <Figure
+            value={TOKENS.format(reading.tokens)}
+            rest={`of ${TOKENS.format(reading.windowSize)} tokens`}
+          />
           <p className="text-muted-foreground">
             Read {timeWords(reading.readAt, Date.now())}
           </p>
@@ -126,7 +138,8 @@ function PlanSection({ plan }: { plan: PlanUsage }) {
 
 /**
  * Context fill where it sits in a row (ticket 167): the Idea sheet's Session row and beside a
- * Route that continues the Session. Its words show once it passes its first line.
+ * Route that continues the Session, as ticks (ticket 838). Its words show once it passes its
+ * first line.
  */
 export function ContextFill({
   reading,
@@ -146,9 +159,9 @@ export function ContextFill({
         lines={CONTEXT_LINES}
         aria-label="Context fill"
         aria-valuetext={contextValueText(fill)}
-        className="w-10"
+        variant="ticks"
       />
-      <span aria-hidden className={cn("tabular-nums", LEVEL_TEXT[level])}>
+      <span aria-hidden className={LEVEL_TEXT[level]}>
         {meterNumber(fill)}
         {words ? ` · ${words}` : ""}
       </span>

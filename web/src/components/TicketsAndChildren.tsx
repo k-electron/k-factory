@@ -1,7 +1,13 @@
 import { Lock } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { ItemContent, ItemDescription, ItemGroup, ItemMedia } from "@/components/ui/item";
+import {
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { buildStage } from "../../../src/shared/pipeline.ts";
 import { waitingOnWords } from "../../../src/shared/waiting.ts";
@@ -10,11 +16,11 @@ import { useDeviceValue } from "../deviceStorage";
 import { drawnBelow, reducedMotion } from "../motion";
 import { placeLabel } from "../place";
 import { type ProgressFold, progressFolds } from "../progressFolds";
-import { ticketCount } from "../tickets";
+import { doneOf, ticketCount } from "../tickets";
 import { AddDecision } from "./AddDecision";
 import { FlowDot } from "./FlowDot";
 import { FoldTrigger } from "./FoldTrigger";
-import { ListRow, ListRowTitle } from "./ListRow";
+import { ListRow } from "./ListRow";
 import { TicketRows } from "./TicketList";
 
 /**
@@ -63,7 +69,7 @@ export function TicketsAndChildren({
   return (
     <section ref={section} aria-label="Progress" className="grid gap-1">
       {count ? (
-        <Fold fold="tickets" name="Tickets" count={count.short} glide="tickets">
+        <Fold fold="tickets" name="Tickets" count={count} glide="tickets">
           <TicketRows
             tickets={idea.tickets}
             ideaId={idea.id}
@@ -79,7 +85,7 @@ export function TicketsAndChildren({
         <Fold
           fold="children"
           name="Children"
-          count={`${idea.children.done} of ${idea.children.total} done`}
+          count={doneOf(idea.children.done, idea.children.total)}
           glide="children"
         >
           <ItemGroup aria-label="Children">
@@ -143,7 +149,7 @@ function Fold({
 }: {
   fold: ProgressFold;
   name: string;
-  count: string;
+  count: { value: string; rest: string };
   /** Its name for the sheet's glides. */
   glide: string;
   children: ReactNode;
@@ -160,7 +166,9 @@ function Fold({
     >
       <FoldTrigger>
         <span className="font-medium">{name}</span>
-        <span className="ml-auto text-muted-foreground text-xs">{count}</span>
+        <span className="ml-auto text-muted-foreground text-xs">
+          {count.value} {count.rest}
+        </span>
       </FoldTrigger>
       <CollapsibleContent className="pb-1 pl-6">{children}</CollapsibleContent>
     </Collapsible>
@@ -187,24 +195,20 @@ function ChildRow({
 }) {
   const waiting = child.doneAt === null && child.waitingOn.length > 0;
   return (
-    <ListRow className="p-0" data-glide={glide}>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] min-w-0 items-start gap-2 rounded-md px-2 py-1 text-left hover:bg-accent pointer-coarse:min-h-11"
-      >
+    <ListRow asChild className="items-start" data-glide={glide}>
+      <button type="button" onClick={onOpen}>
         <ItemMedia className="translate-y-1.5 self-start">
           <FlowDot
             color={flows.find((flow) => flow.id === child.flowId)?.color ?? null}
           />
         </ItemMedia>
         <ItemContent className="min-w-0 gap-0.5 wrap-anywhere">
-          <ListRowTitle
+          <ItemTitle
             className={cn(child.doneAt !== null && "text-muted-foreground line-through")}
           >
             {child.title}
-          </ListRowTitle>
-          <ItemDescription className="line-clamp-none text-xs">
+          </ItemTitle>
+          <ItemDescription>
             {placeLabel(stages, child.stageId, child.doneAt !== null)}
             {waiting ? (
               <>

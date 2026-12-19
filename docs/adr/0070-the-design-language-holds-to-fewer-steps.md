@@ -20,6 +20,33 @@ language ("a change to any of them is an ADR and an edit here") has one place to
 - **Icons and page scroll (ticket 833).** An icon is 16 px, or 14 px in a chip; none is
   12 px. Every page, the board included, scrolls in PageMain at every width; a test fails on
   either.
+- **Code size (ticket 834).** Everything in the code font takes the Code style, 13 px, inline
+  code included. A field the Owner types code into keeps 16 px on touch and takes 13 px under a
+  fine pointer; a test fails on any other size.
+- **Shadows (ticket 835).** Only a layer that floats above the page casts a shadow: floating,
+  overlay and dragged. Cards, chips and rows sit flat, edged by their border or shade; the
+  resting and raised tokens go. The Owner chose this.
+- **States and figures (ticket 836).** A state is a Badge from one set, the same on every page,
+  drawn in its role's quiet pair (a pale tint of the hue with deeper words, derived from the
+  status token), and a Session row shows one. Every figure is tabular; a reading's value is data,
+  in the code font, its denominator and unit muted, and a count beside a heading is muted whole.
+- **Shared pieces (ticket 837).** Three title tiers, Display, Title and Heading, are font-size
+  tokens (`text-display`, `text-title`, `text-heading`) that carry their weight and tracking;
+  no component sets a tracking or a size above Body, and a dialog's title is the Title, 16 px.
+  A section heading is `text-heading` on its own `h2` or `h3`, every fold row is
+  `FoldTrigger`, and a group inside a sheet is `sheet-group`.
+- **The row recipe (ticket 837).** A row of a list is `ListRow`: Item at its `row` size, which
+  holds the row's geometry and gives its title the regular weight and its meta line the Caption
+  size. With `asChild` the whole row is one link or button, with `action` beside it. No list
+  builds a row or a whole-row target of its own; a test fails on one.
+- **Meter ticks (ticket 838).** A meter inline in a row at text size draws as seven 3 px ticks
+  in the bar's 40 px, lit in its level's colour, the unlit ones 3 px dots in the track's, with the
+  same value and words; a meter with room of its own keeps the bar. No meter animates its fill.
+- **Rows fix problems in place (ticket 840).** A row's problem the app can fix in one request
+  opens from the row's state in a Popover with its one fix (`RowProblem`); 2.1's Popover allows
+  it. One hover, `accent`, from `pressable`, which answers a press in the same colour; and every
+  control whose action is on its way shows the 3.4 busy face, a leading icon's place or a
+  picker's chevron included. Tests fail on another hover colour.
 - **The large step (ticket 848).** A fourth radius step, `xl`, is `--radius` + 4 px, 14 px, in
   place of Tailwind's own 12 px. A surface is one step larger than what it holds: cards,
   dialogs, popovers and the phone's sheet at `xl`, the notices, groups and menus inside or over

@@ -1,9 +1,8 @@
-import { TriangleAlert } from "lucide-react";
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { type CSSProperties, Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  Item,
   ItemActions,
   ItemContent,
   ItemDescription,
@@ -13,18 +12,20 @@ import {
 import { cn } from "@/lib/utils";
 import type { AppState } from "../api";
 import {
-  ATTENTION_ICONS,
-  ATTENTION_WORDS,
   answerWords,
   type NeedsYou,
   type NeedsYouRow,
   needsYouCounts,
   useAnswer,
 } from "../attention";
-import { pressHandlers } from "../decoration";
-import { sessionLabel } from "../ending";
+import { endingWords, GAVE_UP_WORDS, useCarryOn } from "../ending";
 import { notAppliedCountWords } from "../githubStatus";
+import { STATUS, STATUS_ICONS, statusOf } from "../status";
+import { Callout } from "./Callout";
 import { FlowDot } from "./FlowDot";
+import { HostButton } from "./HostWait";
+import { ListRow, RowProblem } from "./ListRow";
+import { StatusMark } from "./StatusBadge";
 
 /**
  * What needs the Owner somewhere, rolled up from its Sessions (ticket 452, principle 17): each
@@ -47,7 +48,7 @@ export function NeedsYouWords({
     ...(needs ? needsYouCounts(needs) : []).map(({ kind, words }) => ({
       kind,
       words,
-      Icon: ATTENTION_ICONS[kind],
+      Icon: STATUS_ICONS[STATUS[kind].mark],
     })),
     ...(notApplied > 0
       ? [
@@ -123,11 +124,11 @@ export function NeedsYouList({
       className={cn("grid gap-1.5", className)}
       style={style}
     >
-      <h2 id={heading} className="px-1 font-medium text-base tracking-title">
+      <h2 id={heading} className="px-1 text-heading">
         Needs you
       </h2>
       <Card className="gap-0 py-1">
-        <ItemGroup aria-labelledby={heading}>
+        <ItemGroup aria-labelledby={heading} className="px-3">
           {rows.map((row, index) => (
             <NeedsYouItem
               key={row.session.id}
@@ -159,14 +160,9 @@ function NeedsYouItem({
     .filter(Boolean)
     .join(" · ");
   return (
-    <Item
-      role="listitem"
-      size="sm"
-      className="decor-press relative cursor-pointer flex-nowrap gap-3 px-3 py-2 hover:bg-accent/40"
-      {...pressHandlers}
-    >
+    <ListRow className="pressable relative cursor-pointer gap-3">
       <ItemContent className="min-w-0">
-        <ItemTitle className="w-auto min-w-0 font-normal">
+        <ItemTitle>
           {idea ? <FlowDot color={flow?.color ?? null} /> : null}
           {/* The Idea's name flies from the row to the Session's TopBar (Storyboard 1's thread). */}
           <span data-idea-title={idea?.id} className="min-w-0 truncate">
@@ -186,25 +182,43 @@ function NeedsYouItem({
           {answerWords(session)}
         </Button>
       </ItemActions>
-    </Item>
+    </ListRow>
   );
 }
 
 /**
  * What a row's Session needs, beside its title: Waiting's or the Bell's icon in the Attention
  * colour, with its words for a screen reader (1.7), or, for one that ended by itself, `Exited` or
- * `Stopped` in words, since 1.7 names no icon for an end (ticket 472).
+ * `Stopped` in words as a RowProblem, since 1.7 names no icon for an end (ticket 472).
  */
 function RowMark({ row }: { row: NeedsYouRow }) {
-  if (row.kind === "ended")
-    return (
-      <span className="shrink-0 text-muted-foreground">{sessionLabel(row.session)}</span>
-    );
-  const Icon = ATTENTION_ICONS[row.kind];
+  if (row.kind === "ended") return <Ended session={row.session} />;
   return (
     <>
-      <Icon aria-hidden className="size-3.5 shrink-0 text-status-attention" />
-      <span className="sr-only">{ATTENTION_WORDS[row.kind]}</span>
+      <StatusMark state={row.kind} className="size-3.5 shrink-0 text-status-attention" />
+      <span className="sr-only">{STATUS[row.kind].label}</span>
     </>
+  );
+}
+
+/** Why the Session ended and Carry on, outline as the row's action stays the default (3.4). */
+function Ended({ session }: Pick<NeedsYouRow, "session">) {
+  const carrying = useCarryOn(session.id, { ideaId: session.ideaId });
+  const state = STATUS[statusOf(session)].label;
+  const why = session.gaveUpCarryingOn
+    ? GAVE_UP_WORDS
+    : (session.ending && endingWords(session.ending)) || `${state} by itself.`;
+  return (
+    <RowProblem state={state} why={why}>
+      <Callout error={carrying.error}>
+        <HostButton
+          variant="outline"
+          busy={carrying.busy}
+          onClick={() => void carrying.carryOn()}
+        >
+          <RotateCcw /> Carry on
+        </HostButton>
+      </Callout>
+    </RowProblem>
   );
 }

@@ -1,28 +1,58 @@
 import type * as React from "react";
-import { Item, ItemTitle } from "@/components/ui/item";
+import { Button } from "@/components/ui/button";
+import { Item } from "@/components/ui/item";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 /**
- * One row of a short list inside a Sheet's section, such as an Idea's Tickets or History: shadcn's
- * Item, read as a list item. It has no inset of its own, because the Sheet already pads its
- * sections and the rows line up with the section's heading; and its rows sit close, so a phone
- * shows more of them.
+ * One row of a short list, such as an Idea's Tickets or History (design language 2.4): shadcn's
+ * Item at its row size, read as a list item. With `asChild` the whole row is its one link or
+ * button, its target bleeding past the words, and `action` sits beside it, such as the Issue's
+ * Change. Its glide name marks the list item, which is what moves.
  */
-export function ListRow({ className, ...props }: React.ComponentProps<typeof Item>) {
+export function ListRow({
+  action,
+  "data-glide": glide,
+  ...props
+}: React.ComponentProps<typeof Item> & {
+  action?: React.ReactNode;
+  "data-glide"?: string;
+}) {
+  if (!props.asChild && !action)
+    return <Item role="listitem" size="row" data-glide={glide} {...props} />;
   return (
-    <Item
-      role="listitem"
-      size="sm"
-      className={cn("flex-nowrap gap-2 px-0 py-1", className)}
-      {...props}
-    />
+    // biome-ignore lint/a11y/useSemanticElements: its list is ItemGroup, a div with the list role
+    <div role="listitem" data-glide={glide} className="flex min-w-0 items-center gap-2">
+      <Item size="row" {...props} className={cn(action && "mr-0", props.className)} />
+      {action}
+    </div>
   );
 }
 
-/** A ListRow's text, in the list's regular weight and free to shrink, wrap or truncate. */
-export function ListRowTitle({
-  className,
+/**
+ * A row's problem with its one fix (design language 2.1, 2.4): its state, a Dense ghost Button
+ * over the row's target, opens a Popover with why in one line and the fix, its children.
+ */
+export function RowProblem({
+  state,
+  why,
   ...props
-}: React.ComponentProps<typeof ItemTitle>) {
-  return <ItemTitle className={cn("w-auto min-w-0 font-normal", className)} {...props} />;
+}: React.ComponentProps<typeof PopoverContent> & { state: string; why: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          data-dense
+          className="relative z-10 -my-1.5 h-7 shrink-0 px-2 font-normal text-muted-foreground pointer-coarse:h-8"
+        >
+          {state}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent {...props} className={cn("grid w-64 gap-3", props.className)}>
+        <p className="text-sm">{why}</p>
+        {props.children}
+      </PopoverContent>
+    </Popover>
+  );
 }

@@ -34,20 +34,15 @@ export const DECOR_TOKENS = ["decor-blue", "decor-cyan", "decor-pink"] as const;
 export const SHADE_TOKENS = ["shade-inset", "shade-band", "shade-raised"] as const;
 export type ShadeToken = (typeof SHADE_TOKENS)[number];
 
-/** Design language 1.5: the elevation levels, lowest first, each `--elevation-<name>`. */
-export const ELEVATION_LEVELS = [
-  "resting",
-  "raised",
-  "floating",
-  "overlay",
-  "dragged",
-] as const;
+/**
+ * Design language 1.5: the elevation levels, lowest first, each `--elevation-<name>`. Only a
+ * layer that floats above the page casts a shadow; the page's own surfaces sit flat (issue 835).
+ */
+export const ELEVATION_LEVELS = ["floating", "overlay", "dragged"] as const;
 export type ElevationLevel = (typeof ELEVATION_LEVELS)[number];
 
 /** What each level is for (design language 1.5), in the page's words. */
 export const ELEVATION_USES: Record<ElevationLevel, { name: string; use: string }> = {
-  resting: { name: "Resting", use: "A card or chip on the page" },
-  raised: { name: "Raised", use: "A card lifted under a mouse" },
   floating: { name: "Floating", use: "Popovers, menus, a list to pick from" },
   overlay: { name: "Overlay", use: "Sheets and dialogs" },
   dragged: { name: "Dragged", use: "A chip in a drag" },
@@ -99,13 +94,12 @@ export const COLOUR_ROLES: ColourRole[] = [
   {
     name: "Attention",
     means:
-      "Needs the Owner soon: Waiting, a meter past its first line, GitHub trouble, Not applied",
+      "Needs the Owner soon: Waiting, a Missing Workspace, a meter past its first line, GitHub trouble, Not applied",
     tokens: ["status-attention", "status-attention-muted"],
   },
   {
     name: "Danger",
-    means:
-      "Work has failed or stopped, a meter past its last line, an action that destroys",
+    means: "Work has failed, a meter past its last line, an action that destroys",
     tokens: ["status-danger", "destructive"],
   },
   {
@@ -165,6 +159,7 @@ export interface SpecimenSection {
 export const ICON_ROWS = [
   { thing: "Waiting / Bell", icons: ["MessageCircleQuestion", "BellRing"] },
   { thing: "Running / Finished", icons: ["filled dot", "ringed dot"] },
+  { thing: "Missing Workspace", icons: ["FolderX"] },
   { thing: "Waits on an Issue", icons: ["Lock"] },
   { thing: "Not synced yet / Not applied", icons: ["CloudUpload", "TriangleAlert"] },
   {
@@ -208,6 +203,7 @@ export const SPECIMEN_SECTIONS: SpecimenSection[] = [
   { number: "1.5", name: "Shape and elevation" },
   { number: "1.6", name: "Motion" },
   { number: "1.7", name: "Icons" },
+  { number: "1.8", name: "Numbers" },
   { number: "2.1", name: "Places: where content opens" },
   { number: "2.2", name: "Status and feedback" },
   { number: "2.3", name: "Choosing and acting" },

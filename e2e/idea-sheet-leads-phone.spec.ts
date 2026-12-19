@@ -45,7 +45,7 @@ test("the sheet leads with the latest reply, and Read more opens the Chat view",
 
   const sheet = await upToSheet(page);
   const row = sheet.getByRole("region", { name: "Session", exact: true });
-  await expect(row).toContainText("Running");
+  await expect(row).toContainText(/Working|Your turn/);
   await expect(row).toContainText("Session at Grill");
   await expect(row).toContainText("The second list is tidy too.");
 

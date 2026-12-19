@@ -11,9 +11,12 @@ import {
   contextValueText,
   fullerWindow,
   limitedWords,
+  litTicks,
+  METER_TICKS,
   meterLevel,
   nextPlanChange,
   PLAN_LINES,
+  planMeaning,
   planValueText,
   planWords,
   resetWords,
@@ -233,6 +236,69 @@ describe("reset times read as 24-hour clock times (design language 4)", () => {
   });
 });
 
+/**
+ * Ticket 839: Home's plan tile says what its number means now, from the pace so far in the one
+ * reading: when a window runs out before it resets, or that it lasts, or only when it resets
+ * while it is too early to judge or the plan is Limited. Fri 18 Dec 2026, local time.
+ */
+describe("what the plan means at the pace so far", () => {
+  const at = (hour: number, minute: number, day = 18) =>
+    new Date(2026, 11, day, hour, minute).getTime();
+  const reading = (
+    fiveHour: number | null,
+    readAt: number,
+    sevenDay: { used: number; resetsAt: number } | null = null,
+  ): PlanUsage => ({
+    fiveHour:
+      fiveHour === null ? null : { usedPercentage: fiveHour, resetsAt: at(14, 20) },
+    sevenDay: sevenDay && { usedPercentage: sevenDay.used, resetsAt: sevenDay.resetsAt },
+    readAt,
+    limited: null,
+  });
+
+  test("says nothing with no window to show", () => {
+    expect(planMeaning(reading(null, at(11, 20)), at(11, 21))).toBeNull();
+  });
+
+  test("says only when it resets while too early to judge, or while Limited", () => {
+    // Twenty minutes into a five-hour window, under a tenth of it.
+    expect(planMeaning(reading(10, at(9, 40)), at(9, 41))).toBe("Resets at 14:20");
+    expect(
+      planMeaning(
+        { ...reading(100, at(12, 0)), limited: { until: at(14, 20) } },
+        at(12, 1),
+      ),
+    ).toBe("Resets at 14:20");
+  });
+
+  test("says when a window reaches its limit before it resets", () => {
+    // 60% two hours in: 100% at 12:40, before the 14:20 reset.
+    expect(planMeaning(reading(60, at(11, 20)), at(11, 21))).toBe(
+      "5h limit by 12:40 at this pace",
+    );
+    // Once that time has passed with no newer reading, only the reset is sure.
+    expect(planMeaning(reading(60, at(11, 20)), at(13, 0))).toBe("Resets at 14:20");
+  });
+
+  test("names the window that reaches its limit first, even when it isn't the one shown", () => {
+    // The 5h window shows (85%) but lasts; the week, begun Mon 10:00, is 80% used by Fri 13:50.
+    const week = { used: 80, resetsAt: at(10, 0, 21) };
+    expect(planMeaning(reading(85, at(13, 50), week), at(13, 51))).toBe(
+      "Week limit by Sat 14:47 at this pace",
+    );
+  });
+
+  test("says it lasts until the shown window resets on a slow pace", () => {
+    expect(planMeaning(reading(30, at(11, 20)), at(11, 21))).toBe(
+      "Lasts until it resets at 14:20",
+    );
+    const week = { used: 50, resetsAt: at(10, 0, 21) };
+    expect(planMeaning(reading(null, at(11, 20), week), at(11, 21))).toBe(
+      "Lasts until it resets Mon 10:00",
+    );
+  });
+});
+
 describe("one bar: the Meter (issue 831)", () => {
   test("shadcn's Progress is gone and nothing imports it", () => {
     expect(existsSync(join(WEB, "components/ui/progress.tsx"))).toBe(false);
@@ -241,5 +307,29 @@ describe("one bar: the Meter (issue 831)", () => {
 
   test("the Idea sheet's Tickets and Children are not called Progress in the code", () => {
     expect(existsSync(join(WEB, "components/Progress.tsx"))).toBe(false);
+  });
+});
+
+/**
+ * Ticket 838: inline in a row, a meter draws as ticks. The count comes from the slot the bar had
+ * there, 40 px, at one tick per 6 px (a 3 px tick and a 3 px gap): seven. A tick lights once its
+ * share has begun, so any reading shows and an empty row means no reading; the number beside
+ * the ticks stays exact.
+ */
+describe("a tick meter (ticket 838)", () => {
+  test("has seven ticks: the bar's 40 px slot at one per 6 px", () => {
+    expect(METER_TICKS).toBe(7);
+  });
+
+  test("lights a tick once its share has begun, none before a reading", () => {
+    expect(litTicks(null)).toBe(0);
+    expect(litTicks(0)).toBe(0);
+    expect(litTicks(1)).toBe(1);
+    expect(litTicks(14)).toBe(1);
+    expect(litTicks(16)).toBe(2);
+    expect(litTicks(25)).toBe(2);
+    expect(litTicks(50)).toBe(4);
+    expect(litTicks(100)).toBe(7);
+    expect(litTicks(120)).toBe(7);
   });
 });

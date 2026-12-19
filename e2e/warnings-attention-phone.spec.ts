@@ -80,4 +80,23 @@ test("a Missing Workspace's badge reads in the attention colour", async ({ page 
   const badge = page.getByText("Missing", { exact: true });
   await expect(badge).toBeVisible();
   await inAttention(badge);
+
+  // The Design page's Missing is the same badge (ticket 836): its wash, its words, its icon.
+  const look = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        background: style.backgroundColor,
+        colour: style.color,
+        icon: element.querySelector("svg")?.getAttribute("class") ?? "",
+      };
+    });
+  const home = await look(badge);
+  await page.goto(`${h.base}/settings/design`);
+  const specimen = page
+    .getByRole("region", { name: "2.2 Status and feedback", exact: true })
+    .getByText("Missing", { exact: true });
+  await expect(specimen).toBeVisible();
+  expect(await look(specimen)).toEqual(home);
+  expect(home.icon).toContain("lucide-folder-x");
 });

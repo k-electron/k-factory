@@ -42,7 +42,7 @@ export function DesignPatterns() {
           name="This page"
           note="One level down in Settings, with an address of its own. Up and the phone's Back both return to Settings."
         >
-          <p className="font-mono text-xs">{address}</p>
+          <p className="font-mono text-code">{address}</p>
         </Example>
       </Specimen>
       <Specimen number="3.2">
@@ -144,7 +144,7 @@ export function DesignPatterns() {
           name="Pick up where you left off"
           note="This page's address opens it on any Device; each Device keeps its own Appearance, which Light and Dark here leave alone."
         >
-          <p className="font-mono text-xs">{address}</p>
+          <p className="font-mono text-code">{address}</p>
         </Example>
       </Specimen>
       <Specimen number="3.10">
