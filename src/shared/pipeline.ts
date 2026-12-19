@@ -177,7 +177,9 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
   },
   {
     name: "Triage",
-    prompt: "/triage {{issue}}\n\nIdea: {{title}}\n\n{{notes}}",
+    // No {{notes}}: on the Triage Flow they are an Outside Issue's body, someone else's words,
+    // and /triage reads the whole Issue itself (#879, #881).
+    prompt: "/triage {{issue}}\n\nIdea: {{title}}",
     policy: "fresh",
     launch: OPUS_HIGH,
   },
