@@ -37,6 +37,9 @@ It is in the order you use it, what the agent did first:
    show, and a queued Idea's sits under its fields.
 8. **Title** and **Notes**, then On GitHub when it sits under them.
 
+Each group in the sheet, such as On GitHub, Tickets, Children and History, is named in small grey
+capitals, with its count on the right where it has one, like **1 of 3 done**.
+
 ## Check its Tickets
 
 <p>

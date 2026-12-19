@@ -19,6 +19,7 @@ import { navigate } from "../route";
 import { statusOf } from "../status";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
+import { GroupLabel } from "./GroupLabel";
 import { HostButton } from "./HostWait";
 import { ListRow } from "./ListRow";
 import { StatusBadge } from "./StatusBadge";
@@ -51,7 +52,7 @@ export function History({
   );
   return (
     <section className="grid gap-2" aria-label="History">
-      <h2 className="text-heading">History</h2>
+      <GroupLabel heading>History</GroupLabel>
       <ItemGroup>
         {events.map((event) =>
           "move" in event ? (

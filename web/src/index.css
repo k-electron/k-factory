@@ -927,6 +927,11 @@ html[data-page-fade]::view-transition-new(root) {
   --text-heading--line-height: 1.5;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 500;
+  /* A group's label inside a sheet or card (ticket 850): Caption's size, medium, a little wider. */
+  --text-label: 0.75rem;
+  --text-label--line-height: calc(1 / 0.75);
+  --text-label--letter-spacing: 0.05em;
+  --text-label--font-weight: 500;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

@@ -3,14 +3,14 @@ import { extendTailwindMerge } from "tailwind-merge";
 import { ELEVATION_LEVELS } from "../designLanguage";
 
 /**
- * tailwind-merge, told that `text-code` and the title tiers are font sizes (index.css), not
+ * tailwind-merge, told that `text-code`, the title tiers and the Label are font sizes (index.css), not
  * colours, and that the elevation levels (design language 1.5) are shadows, so one replaces a
  * registry's own.
  */
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["code", "display", "title", "heading"],
+      text: ["code", "display", "title", "heading", "label"],
       shadow: [...ELEVATION_LEVELS],
     },
   },

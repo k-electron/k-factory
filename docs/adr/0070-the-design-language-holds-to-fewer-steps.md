@@ -80,6 +80,11 @@ language ("a change to any of them is an ADR and an edit here") has one place to
   the last 40 px of scroll where the browser drives an animation by scroll, a static fade
   elsewhere and under reduced motion. The Chat view, pages, pickers and the terminal keep a
   plain edge.
+- **Group labels (ticket 850).** A group inside a sheet or card, a set of rows or its box, is
+  named by `GroupLabel`: a fourth tier token, `text-label` (12 px, medium, +0.05 em), in muted
+  capitals drawn by the style, its count muted on the right. The Heading tier is for a page's
+  sections; a form keeps its legends. `sheet-group` already sits one step inside its sheet's
+  corner. A test fails on capitals or the Label anywhere else.
 - **Spacing by role (ticket 857).** A card's padding and a grid's gap are two tokens,
   `p-card` (16, 18, 20 px) and `gap-grid` (8, 12, 16 px), that step up at 768 px and 1024 px.
   `Card` carries the padding and no card sets its own, a list of rows only trimming its top and
