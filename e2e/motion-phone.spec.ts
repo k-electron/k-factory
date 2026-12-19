@@ -210,7 +210,10 @@ test("a menu, a Select's list and a Popover snap open and closed, quicker than a
       slot: "dropdown-menu-content",
       trigger: page.getByRole("button", { name: "More" }),
     },
-    { slot: "select-content", trigger: page.getByRole("combobox", { name: "Stage" }) },
+    {
+      slot: "select-content",
+      trigger: page.locator('[data-slot="select-trigger"][aria-label="Stage"]'),
+    },
     {
       slot: "popover-content",
       trigger: page.getByRole("button", { name: "Open a Popover" }),
