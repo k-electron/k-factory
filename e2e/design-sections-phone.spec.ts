@@ -402,3 +402,36 @@ test(
     await expect(heading(page, "3.12 Decoration")).toBeInViewport();
   },
 );
+
+test(
+  "the parts stay put as the page finishes drawing on a slow phone: only the filter glides them",
+  chromiumOnly(THROUGH_CDP),
+  async ({ page }) => {
+    // A slow phone (WebKit under load did the same): Foundations' values fill in the render
+    // after the parts draw, and the parts below it slid down from where they first drew. An
+    // address the page went to meanwhile landed as far short as the slide had left to go.
+    await page.addInitScript(() => {
+      const slid: string[] = [];
+      Object.assign(window, { __partsSlid: slid });
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const part = this.getAttribute("data-glide");
+        if (part?.startsWith("part:")) slid.push(part);
+        return animate.apply(this, args);
+      };
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    await page.goto(`${h.base}/settings/design`);
+    await expect(heading(page, "3.12 Decoration")).toBeAttached({ timeout: 20_000 });
+    // Long enough for a second render on a slow phone.
+    await page.waitForTimeout(1500);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __partsSlid: string[] }).__partsSlid,
+      ),
+    ).toEqual([]);
+  },
+);
