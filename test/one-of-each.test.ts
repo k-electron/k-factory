@@ -44,7 +44,7 @@ describe("one icon for each thing", () => {
  */
 const isDesignPage = (file: string) => basename(file).startsWith("Design");
 
-describe("one section heading style in sheets and pages", () => {
+describe("one section heading style in pages", () => {
   // Ticket 837: the Heading tier is one class, `text-heading`, not a component, since each
   // heading keeps its own level, id and layout.
   it("every section heading takes the Heading tier's class", () => {
@@ -109,7 +109,7 @@ describe("three title tiers, each one class", () => {
 
   it("the Design page shows each tier by its class", () => {
     const source = read("DesignFoundations.tsx");
-    const off = ["Display", "Title", "Heading"].filter(
+    const off = ["Display", "Title", "Heading", "Label"].filter(
       (name) =>
         !classesOf(
           source,
@@ -163,6 +163,41 @@ describe("one sheet group", () => {
 });
 
 /**
+ * Ticket 850 (design language 1.2): a group inside a sheet or card, a set of rows or the box that
+ * holds them, is labelled by `GroupLabel`: the Label tier in muted capitals, its count on the
+ * right. A page's section keeps the Heading tier.
+ */
+describe("one group label", () => {
+  /** The Idea sheet's groups: Progress's folds, History, On GitHub and Recover's two. */
+  const GROUPS = ["TicketsAndChildren", "IdeaHistory", "OnGitHub", "RecoverPane"];
+
+  it("only GroupLabel draws capitals or the Label tier, and the Design page shows them", () => {
+    const sources = sourceFiles(WEB, /\.(tsx?|css)$/).filter(
+      (file) => basename(file) !== "GroupLabel.tsx" && !isDesignPage(file),
+    );
+    expect(matching(/\buppercase\b|(?<!-)\btext-label\b/, sources)).toEqual([]);
+  });
+
+  it("each of the Idea sheet's groups is labelled by GroupLabel, not a heading of its own", () => {
+    const off = GROUPS.flatMap((name) => {
+      const source = readFileSync(join(WEB, "components", `${name}.tsx`), "utf8");
+      return [
+        ...(/<GroupLabel\b/.test(source) ? [] : [`${name} has no GroupLabel`]),
+        ...(/<h[23]\b/.test(source) ? [`${name} draws its own heading`] : []),
+      ];
+    });
+    expect(off).toEqual([]);
+  });
+
+  it("is one token in index.css, at Caption's size and medium", () => {
+    const css = readFileSync(join(WEB, "index.css"), "utf8");
+    expect(css).toMatch(/--text-label: 0\.75rem;/);
+    expect(css).toMatch(/--text-label--font-weight: 500;/);
+    expect(css).toMatch(/--text-label--letter-spacing: 0\.05em;/);
+  });
+});
+
+/**
  * Ticket 836 (design language 2.2): a state looks the same everywhere, so every state's badge is
  * drawn by `StatusBadge` from the one set, and a muted word is `muted-foreground` in both
  * Appearances, never the foreground faded by hand.
@@ -208,7 +243,11 @@ describe("one status set", () => {
     )?.[0];
     expect(fold).toBeDefined();
     expect(fold).not.toMatch(/<Figure\b/);
-    expect(fold).toMatch(/\btext-muted-foreground\b/);
+    // Since ticket 850 the fold's name and count are a GroupLabel, muted as a whole.
+    expect(fold).toMatch(/<GroupLabel count=/);
+    expect(readFileSync(join(WEB, "components", "GroupLabel.tsx"), "utf8")).toMatch(
+      /\btext-muted-foreground\b/,
+    );
   });
 
   it("no web source outside components/ui fades the foreground for muted words", () => {

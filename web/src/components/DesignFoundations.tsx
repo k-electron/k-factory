@@ -64,6 +64,7 @@ import { STATUS_ICONS } from "../status";
 import { ButtonCard, ButtonCardTrigger } from "./ButtonCard";
 import { Example, Specimen, useComputed } from "./DesignSpecimen";
 import { Figure } from "./Figure";
+import { GroupLabel } from "./GroupLabel";
 import { StopCount } from "./MetroLine";
 
 /** Design language 1: the foundations, each drawn with the token or class the app uses. */
@@ -124,9 +125,12 @@ export function DesignFoundations() {
         </Example>
         <Example
           name="Group in a sheet"
-          note="A Session row or On GitHub stands flat on the band, at the cards' corner: sheet-group."
+          note="On GitHub or a Session row stands flat on the band, one step inside the sheet's corner: sheet-group, its name a GroupLabel with its count."
         >
-          <p className="sheet-group text-sm">A group stands flat on its sheet's ground</p>
+          <div className="sheet-group grid gap-1">
+            <GroupLabel count="1 of 3 done">Tickets</GroupLabel>
+            <p className="text-sm">A group stands flat on its sheet's ground</p>
+          </div>
         </Example>
         <Example
           name="Glow"
@@ -140,9 +144,9 @@ export function DesignFoundations() {
           name="Lift and press"
           note="With a mouse it lifts and its glow fades in; under a finger it presses a pixel down."
         >
-          <ButtonCard className="decor-lift decor-press gap-1 py-4">
+          <ButtonCard className="decor-lift decor-press gap-1">
             <span aria-hidden className="decor-glow" />
-            <div className="px-4">
+            <div>
               <ButtonCardTrigger className="font-medium">
                 A card to open
               </ButtonCardTrigger>
@@ -299,8 +303,13 @@ const TYPE = [
   },
   {
     name: "Heading",
-    use: "A section in a page or sheet",
+    use: "A section in a page",
     className: "text-heading",
+  },
+  {
+    name: "Label",
+    use: "A group in a sheet or card, in capitals",
+    className: "text-label uppercase text-muted-foreground",
   },
   { name: "Body", use: "Text and inputs", className: "" },
   {
@@ -351,6 +360,11 @@ const SPACE = [
   { name: "The page's edge on a phone", className: "h-4 w-3 bg-primary" },
   { name: "The edge of a sheet", className: "h-4 w-4 bg-primary" },
   { name: "Between sections", className: "h-4 w-5 bg-primary" },
+  { name: "Inside a card, at this screen's step", className: "h-4 w-card bg-primary" },
+  {
+    name: "Between cards in a grid, at this screen's step",
+    className: "h-4 w-grid bg-primary",
+  },
 ];
 
 /** Design language 1.4's sizes, by pointer: what this Device gets. */

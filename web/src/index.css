@@ -954,6 +954,11 @@ html[data-page-fade]::view-transition-new(root) {
   --text-heading--line-height: 1.5;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 500;
+  /* A group's label inside a sheet or card (ticket 850): Caption's size, medium, a little wider. */
+  --text-label: 0.75rem;
+  --text-label--line-height: calc(1 / 0.75);
+  --text-label--letter-spacing: 0.05em;
+  --text-label--font-weight: 500;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -1025,6 +1030,27 @@ html[data-page-fade]::view-transition-new(root) {
   --shadow-floating: var(--elevation-floating);
   --shadow-overlay: var(--elevation-overlay);
   --shadow-dragged: var(--elevation-dragged);
+}
+
+/*
+ * Space by role (design language 1.3, ticket 857): a card's padding (`p-card`) and the gap in a
+ * grid of cards (`gap-grid`) step up at the tablet and desktop widths, the layout's own.
+ */
+@theme {
+  --spacing-card: calc(var(--spacing) * 4);
+  --spacing-grid: calc(var(--spacing) * 2);
+}
+@media (width >= 48rem) {
+  :root {
+    --spacing-card: calc(var(--spacing) * 4.5);
+    --spacing-grid: calc(var(--spacing) * 3);
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --spacing-card: calc(var(--spacing) * 5);
+    --spacing-grid: calc(var(--spacing) * 4);
+  }
 }
 
 @layer base {

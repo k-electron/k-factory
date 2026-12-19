@@ -39,7 +39,7 @@ export function Figure({
  * A stat tile on Home (tickets 839 and 851, design language 3.8): a quiet block on the muted
  * fill, no border and no shadow, one radius step inside the cards beside it. On a `Card`.
  */
-export const TILE = "gap-1 rounded-lg border-0 bg-shade-band px-3 py-3";
+export const TILE = "gap-1 rounded-lg border-0 bg-shade-band";
 
 /** A tile's dot and label line: the dot in the colour its number speaks, the label muted. */
 export function TileLabel({

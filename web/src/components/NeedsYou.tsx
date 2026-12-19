@@ -128,8 +128,8 @@ export function NeedsYouList({
       <h2 id={heading} className="px-1 text-heading">
         Needs you
       </h2>
-      <Card className="gap-0 py-1">
-        <ItemGroup aria-labelledby={heading} className="px-3">
+      <Card size="rows" className="gap-0">
+        <ItemGroup aria-labelledby={heading}>
           {rows.map((row) => (
             <NeedsYouItem
               key={row.session.id}

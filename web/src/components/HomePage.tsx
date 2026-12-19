@@ -226,7 +226,10 @@ export function HomePage({ state }: { state: AppState }) {
         {shownWorkspaces.length === 0 ? null : (
           <div
             ref={cardsRoot}
-            className={cn("mx-auto grid max-w-3xl gap-4", listFadesIn && "decor-appear")}
+            className={cn(
+              "mx-auto grid max-w-3xl gap-card",
+              listFadesIn && "decor-appear",
+            )}
           >
             {/* What needs the Owner first, full width over the cards at any size; it rises in
                 first, then the tiles and the cards, one stagger (Storyboard 1, design 1.6). */}
@@ -243,7 +246,7 @@ export function HomePage({ state }: { state: AppState }) {
               className={cn(rising && "decor-rise")}
               style={stagger(1)}
             />
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className="grid gap-grid md:grid-cols-2">
               {withDeparting(shownWorkspaces, departing).map((workspace, index) =>
                 workspace.id === departing?.workspaceId ? (
                   <WorkspaceCard
@@ -327,7 +330,7 @@ function HomeTiles({
   const turn = turnRow(state, rows);
   const WorkingTile = turn ? ButtonCard : Card;
   return (
-    <div className={cn("grid grid-cols-2 gap-2", className)} {...props}>
+    <div className={cn("grid grid-cols-2 gap-grid", className)} {...props}>
       <Popover>
         <ButtonCard data-tile className={cn(TILE, "decor-press", !shown && "invisible")}>
           <TileLabel dot={LEVEL_FILL[level]}>
@@ -486,10 +489,10 @@ function WorkspaceCard({
           presses in (tickets 240 and 835, design language 1.5). It casts no shadow. */}
       <ButtonCard
         id={leaving ? undefined : workspaceCardId(workspace.id)}
-        className="decor-lift decor-press gap-1 py-4"
+        className="decor-lift decor-press gap-1"
       >
         <span aria-hidden className="decor-glow" />
-        <CardHeader className="px-4">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ButtonCardTrigger onClick={onOpen}>{workspace.name}</ButtonCardTrigger>
             {workspace.missing ? <StatusBadge state="missing" /> : null}
@@ -515,7 +518,7 @@ function WorkspaceCard({
         {/* Under the counts, a picture of where its Ideas sit (ticket 247); a Missing Workspace
             has only its Badge and words. */}
         {workspace.missing ? null : (
-          <div className="mt-1 px-4">
+          <div className="mt-1">
             {/* A new visit draws the picture afresh, from what was seen. */}
             <PipelinePicture
               key={picture?.visit}

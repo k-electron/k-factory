@@ -145,6 +145,10 @@ describe("the Design page shows each shared piece (ticket 837)", () => {
     expect(source).toMatch(/\bsheet-group\b/);
   });
 
+  it("labels the group with GroupLabel and its count (ticket 850)", () => {
+    expect(source).toMatch(/<GroupLabel\b[^>]*\bcount=/);
+  });
+
   it("draws a list's row as a ListRow, a whole-row link with an action beside it", () => {
     expect(source).toMatch(/<ListRow\b[^>]*\basChild\b/);
     expect(source).toMatch(/<ListRow\b[^>]*\baction=/);
@@ -248,5 +252,16 @@ describe("the design language's Status table (ticket 836)", () => {
     );
     expect(components).toMatch(/<StatusBadge\b/);
     expect(components).toMatch(/\bSTATUS\b/);
+  });
+});
+
+describe("the Design page shows the spacing tokens (ticket 857)", () => {
+  const source = SPECIMEN.map((file) => readFileSync(file, "utf8")).join("\n");
+
+  it("measures card padding and the grid gap with the tokens, at this screen's step", () => {
+    expect(source).toMatch(/name: "Inside a card[^"]*",\s*className: "[^"]*\bw-card\b/);
+    expect(source).toMatch(
+      /name: "Between cards in a grid[^"]*",\s*className: "[^"]*\bw-grid\b/,
+    );
   });
 });
