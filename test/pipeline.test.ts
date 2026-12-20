@@ -186,7 +186,8 @@ test("each default Stage offers the Flows' Routes (#99)", () => {
     Chart: ["→ Wayfind", "No fog: grill it → Grill"],
     Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
     Prototype: ["Answered → Grill"],
-    Research: ["→ Done"],
+    // Research's findings go back to the grill, as Prototype's verdict does (#893).
+    Research: ["Answered → Grill", "→ Done"],
     Decide: ["Decided → Done"],
     Spec: ["→ Tickets", "Needs more grilling → Grill"],
     Tickets: ["→ Build"],
