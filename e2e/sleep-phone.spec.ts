@@ -39,7 +39,7 @@ test("keys typed on wake into a socket that died in its sleep reach Claude Code 
 
   // The dead socket doesn't answer, so the page opens another and sends the keys on it.
   await expect.poll(() => sockets.opened(), { timeout: 6000 }).toBe(2);
-  await expect.poll(() => h.launches()[0]?.input).toMatch(/Idea: Dark modeabc\n$/);
+  await expect.poll(() => h.launches()[0]?.input).toMatch(/Issue: #41abc\n$/);
 });
 
 test("keys the server took whose acknowledgements were lost aren't typed twice", async ({
@@ -55,7 +55,7 @@ test("keys the server took whose acknowledgements were lost aren't typed twice",
   await keys.press("b");
   await keys.press("c");
   await keys.press("Enter");
-  await expect.poll(() => h.launches()[0]?.input).toMatch(/Idea: Dark modeabc\n$/);
+  await expect.poll(() => h.launches()[0]?.input).toMatch(/Issue: #41abc\n$/);
 
   // With no acknowledgement the page opens another socket and sends them again there.
   await expect.poll(() => sockets.opened(), { timeout: 6000 }).toBe(2);
@@ -63,5 +63,5 @@ test("keys the server took whose acknowledgements were lost aren't typed twice",
     page.getByRole("status").filter({ hasText: "Reconnecting…" }),
   ).toBeHidden();
   await pause(1000);
-  expect(h.launches()[0]?.input).toMatch(/Idea: Dark modeabc\n$/);
+  expect(h.launches()[0]?.input).toMatch(/Issue: #41abc\n$/);
 });
