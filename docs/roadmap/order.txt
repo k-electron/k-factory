@@ -4,16 +4,15 @@
 # Format: #<issue>  <rank>  <type>  <phase>  <title>
 
 # --- Now: new default Prompts, and Build merges (#885) ---
-#887  001  ticket  now  An existing install moves onto the new defaults where it is still as shipped
-#888  002  ticket  now  Retake the pictures, walkthroughs and demos for the new defaults
+#888  001  ticket  now  Retake the pictures, walkthroughs and demos for the new defaults
 
 # --- Next: the first install on the Mac mini, and the PRD ---
-#2  003  chore  next  Check the first install on the Mac mini
-#1  004  prd  next  PRD: k-factory, the software factory interface
-#649  005  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
+#2  002  chore  next  Check the first install on the Mac mini
+#1  003  prd  next  PRD: k-factory, the software factory interface
+#649  004  map  next  Map: k-factory as a great AI-DLC orchestrator for the Owner's projects
 
 # --- Later: macOS Hosts ---
-#623  006  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
+#623  005  ticket  later  The browser tests pass on a macOS Host, so check:all passes from a Workspace there
 
 # --- Parked ---
-#10  007  grill  parked  Per-Workspace Stages and prompts
+#10  006  grill  parked  Per-Workspace Stages and prompts
