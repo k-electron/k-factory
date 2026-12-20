@@ -354,6 +354,22 @@ Idea: {{title}}
 {{notes}}';
   `, // New default Prompts, and Build, Implement and Diagnose merge in place of a Review Stage (#887).
   withoutReviewStage(),
+  `
+  -- Research's findings go back to Grill, as Prototype's verdict does (#893): Research gains
+  -- "Answered" to Grill first where its Routes are still the shipped one, unnamed, to Done.
+  CREATE TEMP TABLE shipped_research AS SELECT research.id FROM stages AS research
+    WHERE research.name = 'Research'
+      AND (SELECT id FROM stages WHERE name = 'Grill' ORDER BY position LIMIT 1) IS NOT NULL
+      AND (SELECT count(*) FROM routes WHERE stage_id = research.id) = 1
+      AND EXISTS (SELECT 1 FROM routes WHERE stage_id = research.id AND position = 0
+        AND name = '' AND to_stage_id IS NULL);
+  UPDATE routes SET position = 1 WHERE stage_id IN (SELECT id FROM shipped_research);
+  INSERT INTO routes (id, stage_id, name, to_stage_id, position)
+    SELECT lower(hex(randomblob(16))), id, 'Answered',
+      (SELECT id FROM stages WHERE name = 'Grill' ORDER BY position LIMIT 1), 0
+    FROM shipped_research;
+  DROP TABLE shipped_research;
+  `,
 ];
 
 /**

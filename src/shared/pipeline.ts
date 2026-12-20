@@ -192,7 +192,8 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
 /**
  * The routes each default Stage starts with, by its name. Small work goes to Implement (#100);
  * Build, Implement and Diagnose merge their own work and go on to Retro (ADR 0071); a triaged
- * Issue that needs a human goes to Grill.
+ * Issue that needs a human goes to Grill, and so do Prototype's verdict and Research's findings
+ * (#893).
  */
 export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
@@ -222,7 +223,13 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
     ],
   ],
   ["Prototype", [{ name: "Answered", to: "Grill" }]],
-  ["Research", [{ name: "", to: null }]],
+  [
+    "Research",
+    [
+      { name: "Answered", to: "Grill" },
+      { name: "", to: null },
+    ],
+  ],
   ["Decide", [{ name: "Decided", to: null }]],
   [
     "Spec",

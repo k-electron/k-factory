@@ -85,6 +85,8 @@ Idea: {{title}}';`,
   // Data only: a rewound database keeps the Pipeline it has, which the migration rewrites only
   // where it is still as shipped before #887.
   33: "",
+  // Data only, as 33: a rewound database keeps the Routes it has (#893).
+  34: "",
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */

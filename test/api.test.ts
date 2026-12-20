@@ -1263,7 +1263,7 @@ describe("Routes", () => {
       Chart: ["→ Wayfind", "No fog: grill it → Grill"],
       Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
       Prototype: ["Answered → Grill"],
-      Research: ["→ Done"],
+      Research: ["Answered → Grill", "→ Done"],
       Decide: ["Decided → Done"],
       Spec: ["→ Tickets", "Needs more grilling → Grill"],
       Tickets: ["→ Build"],
