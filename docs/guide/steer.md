@@ -63,6 +63,10 @@ long sheet fades at its foot while more is below, and the fade clears as you rea
 swipe that starts in the sheet's content scrolls it until it is back at the top
 ([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
 
+An answered question goes back to the grill: Prototype's **Answered → Grill** takes its verdict
+there, and so does Research's, first, with its findings; **Finish** under it ends a question that
+needs no grilling. Back on Grill, its Prompt reads what came back on the Issue.
+
 Routes are offered first, but any Move is allowed
 ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
 The History keeps the Route's name.

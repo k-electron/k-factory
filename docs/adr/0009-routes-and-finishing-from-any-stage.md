@@ -22,7 +22,7 @@ The owner asked why the Pipeline was linear, then for "branching" and the abilit
 
 ## The AI-DLC defaults (#83)
 
-The default Pipeline became Matt Pocock's full AI-DLC (#74), and its Routes are taken exactly as written, with no way forward made up. Prototype's only Route, "Answered", goes back to Grill, and a made-up Route to the next Stage would send a prototype on to Spec without the fresh grilling that reads its verdict. Routes never restrict Moves, so any Stage can still be reached by a plain Move.
+The default Pipeline became Matt Pocock's full AI-DLC (#74), and its Routes are taken exactly as written, with no way forward made up. Prototype's only Route, "Answered", goes back to Grill, and a made-up Route to the next Stage would send a prototype on to Spec without the fresh grilling that reads its verdict. Research's findings go back the same way (#893): its first Route is "Answered" to Grill, before its unnamed Finish, and an install whose Research Routes are still the shipped Finish alone gains it. Routes never restrict Moves, so any Stage can still be reached by a plain Move.
 
 Each install, new or old, is upgraded once:
 

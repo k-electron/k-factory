@@ -309,7 +309,8 @@ test("Review goes with its Routes and its stops; Routes into it go to Retro, and
       Chart: [" -> Wayfind", "No fog: grill it -> Grill"],
       Wayfind: ["Way is clear -> Spec", "Turned out small -> Implement"],
       Prototype: ["Answered -> Grill"],
-      Research: [" -> Done"],
+      // #893's migration sends Research's findings back to Grill as well.
+      Research: ["Answered -> Grill", " -> Done"],
       Decide: ["Decided -> Done"],
       Spec: [" -> Tickets", "Needs more grilling -> Grill"],
       Tickets: [" -> Build"],
@@ -401,5 +402,23 @@ test("Triage Routes the Owner changed gain no Route (#887)", () => {
     "Ready for an agent -> Implement",
     "Not ours -> Done",
   ]);
+  store.close();
+});
+
+test("Research's Routes left as shipped gain Answered back to Grill, first, as Prototype's (#893)", () => {
+  const store = new Store(dir);
+  const { routes } = pipelineOf(store);
+  expect(routes.Research).toEqual(["Answered -> Grill", " -> Done"]);
+  expect(routes.Research?.[0]).toBe(routes.Prototype?.[0]);
+  store.close();
+});
+
+test("Research Routes the Owner changed gain no Route (#893)", () => {
+  installWith(
+    fresh,
+    "UPDATE routes SET name = 'Read up' WHERE stage_id = (SELECT id FROM stages WHERE name = 'Research')",
+  );
+  const store = new Store(fresh);
+  expect(pipelineOf(store).routes.Research).toEqual(["Read up -> Done"]);
   store.close();
 });
