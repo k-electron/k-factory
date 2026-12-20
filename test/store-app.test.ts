@@ -82,6 +82,9 @@ Idea: {{title}}
 {{notes}}' WHERE name = 'Triage' AND prompt = '/triage {{issue}}
 
 Idea: {{title}}';`,
+  // Data only: a rewound database keeps the Pipeline it has, which the migration rewrites only
+  // where it is still as shipped before #887.
+  33: "",
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */
@@ -254,8 +257,9 @@ test("an install from before Flow descriptions gains each default Flow's line, a
   expect(
     Object.fromEntries(reopened.flows().map((f) => [f.name, f.description])),
   ).toMatchObject({
-    Grill: "Most Ideas: grill, spec, tickets, build, review",
-    Small: "Work with no tickets: grill, implement, review",
+    // Migration 23 wrote the lines of then, which #887's migration brings up to today's.
+    Grill: "Most Ideas: grill, spec, tickets, build",
+    Small: "Work with no tickets: grill, implement",
     Decide: "One decision of a map, grilled on its own",
     Spike: "",
   });
