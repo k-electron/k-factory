@@ -2,6 +2,8 @@
 
 Amends ADR 0010: there are eight default Flows, and Stages can share Route names.
 
+Amended by ADR 0071: Review is no longer a default Stage, so Small and Triage run Implement → Retro, and its two "Changes requested" Routes are gone. The rule for Routes that share a name stays.
+
 Amended by ticket 744: before the first install, the upgrades that carried older installs onto today's defaults were dropped, with the frozen defaults they read. A new install writes today's Stages, Routes and Flows once, at today's schema, and a database older than schema 15 is refused.
 
 Three kinds of work have no tickets:
