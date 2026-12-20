@@ -495,6 +495,15 @@ The rules behind the rows:
   it, with no verb Button beside it: its label names the verb (`Move to`, `Override a Stage`),
   and each item's quiet line says what picking it does ("Opens a Session at Implement"). Anywhere
   else the verb is one Button.
+- **A suggestion says why** (ADR 0072). Where the Owner's process calls for one next step, that
+  step is the place's default Button, first, and the quiet line under it starts "Suggested:"
+  with its one-line reason ("Suggested: Cut it into tracer-bullet tickets"), joined to the
+  Button by `aria-describedby`; the next option is outline with its own reason. A reason fits
+  one line on a 390 px phone, 44 characters at most, and sits above any other quiet line, so a
+  Button carries two at most. The word marks the suggestion: no Badge and no colour
+  (decoration never marks, 3.12). Where the process forks, nothing is picked for the Owner:
+  each option shows with the driver that decides it (#896). A picker shows its picked option's
+  line under its trigger, as a FieldDescription, so the Owner reads why before acting.
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).
@@ -508,10 +517,11 @@ The rules behind the rows:
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
 thing (start) to one of several objects (the Flows): eight with the defaults, and a set that
 grows with the product, as Decide did, so judged at three times: 24, past about ten. The guide's
-row is a Combobox of the Flows, each with its dot, name and its line on when to pick it (edited in
-Settings), opening on Grill (the main Flow), its filter above the list taking no focus by itself
-so a phone's keyboard stays down, and one default Button that names the result, `Start Grill`,
-changing with the choice. The common case stays one tap; another Flow is two more.
+row is a Combobox of the Flows, each with its dot, name and its driver, its line on when to pick
+it (edited in Settings), opening on Grill (the main Flow, "Most Ideas start here"), its filter
+above the list taking no focus by itself so a phone's keyboard stays down, the picked Flow's
+driver under the trigger, fading in anew with each pick, and one default Button that names the
+result, `Start Grill`, changing with the choice. The common case stays one tap; another Flow is two more.
 Not a Button per Flow: at the 44 px target, eight Buttons and their gaps take 408 px, about half
 a phone's screen, push the Idea's title and notes out of the first screen, make every Flow look
 like the primary action, and need one more Button for each new Flow. The same job looks the same

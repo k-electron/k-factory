@@ -7,6 +7,8 @@ const route = (stageId: string, toStageId: string | null, name = ""): Route => (
   id: `${stageId}-${toStageId}`,
   toStageId,
   name,
+  reason: "",
+  suggested: false,
 });
 const stage = (id: string, routes: Route[] = []): Stage => ({
   id,

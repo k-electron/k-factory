@@ -36,12 +36,24 @@ interface MoveToRoute {
   targetLabel?: string;
   /** The Stage it goes to, or null for Done. */
   toStageId: string | null;
+  /** Why to take it, in one line (ADR 0072). */
+  reason?: string;
+  suggested?: boolean;
 }
 
 const OPENS = "Opens a Session";
 const CONTINUES = "Continues the running Session";
 const COMPACTS = "Compacts, then continues the running Session";
 const FINISHES = "Finishes the Idea";
+
+/**
+ * A Route's reason, as its quiet line starts (ADR 0072): "Suggested: " before it on the suggested
+ * one, "Suggested. " alone where that one has none, and nothing for a Route with neither.
+ */
+function why({ reason, suggested }: Pick<MoveToRoute, "reason" | "suggested">): string {
+  if (suggested) return reason ? `Suggested: ${reason}. ` : "Suggested. ";
+  return reason ? `${reason}. ` : "";
+}
 
 /**
  * Where Move to can take `idea` (ticket 254, Storyboard 6 step 2), grouped so a switch of Flow is
@@ -80,7 +92,8 @@ export function moveToGroups(
         kind: "route",
         label: route.label,
         targetLabel: route.targetLabel,
-        note: route.toStageId === null ? FINISHES : opensAt(route.toStageId),
+        note:
+          why(route) + (route.toStageId === null ? FINISHES : opensAt(route.toStageId)),
       })),
     });
   }

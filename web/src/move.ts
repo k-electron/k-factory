@@ -3,7 +3,14 @@ import { openToContinue } from "../../src/shared/pipeline.ts";
 import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
 import { CONTEXT_LINES, contextFill } from "./meters";
-import { DONE, type RouteWords, routesOffered, routeWords, toStageId } from "./place";
+import {
+  DONE,
+  type RouteWords,
+  routeLayout,
+  routesOffered,
+  routeWords,
+  toStageId,
+} from "./place";
 import { openWithPromptTyped } from "./sessionView";
 
 /**
@@ -25,6 +32,10 @@ export interface MoveOffer extends RouteWords {
   key: string;
   /** The Stage a Route goes to; undefined for an offer that isn't a Route. */
   toStageId?: string | null;
+  /** Why to take it, in one line; "" or undefined for none (ADR 0072). */
+  reason?: string;
+  /** Whether it is the step its Stage suggests next. */
+  suggested?: boolean;
   take: (arriving?: Arriving) => Promise<void>;
 }
 
@@ -56,8 +67,8 @@ export function startOnFlow(idea: Idea, flow: Flow): Promise<void> {
 
 /**
  * The Moves an Idea offers first as buttons (#63): its Stage's Routes in order, of those sharing
- * a name the one on its Flow (issue 100), or from the Idea queue the first Stage when there are
- * no Flows to start (`flowStarts`). A Route without a name reads as where it goes: "Move to
+ * a name the one on its Flow (issue 100), the suggested one first (ADR 0072), or from the Idea
+ * queue the first Stage when there are no Flows to start (`flowStarts`). A Route without a name reads as where it goes: "Move to
  * Spec", "Finish". A Done Idea, or one at a Stage that no longer exists, offers none.
  */
 export function moveOffers(
@@ -82,9 +93,11 @@ export function moveOffers(
   const stage = stages.find((s) => s.id === idea.stageId);
   if (!stage) return [];
   const flowStageIds = flows.find((flow) => flow.id === idea.flowId)?.stageIds ?? null;
-  return routesOffered(stage, flowStageIds).map((route) => ({
+  return routeLayout(routesOffered(stage, flowStageIds)).routes.map((route) => ({
     key: route.id,
     toStageId: route.toStageId,
+    reason: route.reason,
+    suggested: route.suggested,
     ...routeWords(stages, route),
     take: (arriving) => takeRoute(idea, route, confirmFinish, arriving),
   }));

@@ -79,6 +79,10 @@ export interface Route {
   name: string;
   /** The Stage the route goes to, or null when it finishes the Idea. */
   toStageId: string | null;
+  /** Why to take it, in one line: a suggestion's reason or a fork's driver; "" for none. */
+  reason: string;
+  /** Whether it is the one step its Stage suggests next; at most one per Stage (ADR 0072). */
+  suggested: boolean;
 }
 
 /** What Settings can change on a Stage. */
@@ -90,6 +94,9 @@ export type StageChange = Partial<
 export interface RouteChange {
   name?: string;
   to?: string | null;
+  reason?: string;
+  /** Suggesting one Route unmarks its Stage's other. */
+  suggested?: boolean;
 }
 
 export interface Idea {

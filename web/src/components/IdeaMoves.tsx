@@ -15,6 +15,7 @@ import type { AppState, Idea } from "../api";
 import { stillOpenWords } from "../children";
 import { contextFill, contextValueText } from "../meters";
 import { compactsFirst, flowStarts, moveIdeaTo, type moveOffers } from "../move";
+import { routeLayout } from "../place";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import type { useConfirmFinish } from "./FinishConfirmation";
@@ -71,8 +72,11 @@ export function IdeaMoves({
 
   const locked = isLocked(idea);
   // The first Route and one more show as Buttons; the rest lead Move to (Storyboard 6, ticket
-  // 254), so the Routes, a set that grows, never push the Idea out of the first screen.
+  // 254), so the Routes, a set that grows, never push the Idea out of the first screen. The
+  // suggested Route comes first (`moveOffers`), and where a Stage suggests one or has one, each
+  // Button says why in its quiet line; a fork shows as before (ADR 0072).
   const buttons = offers.slice(0, ROUTE_BUTTONS);
+  const { kind } = routeLayout(offers);
 
   // From the Idea queue, the Flows to start on: picked from one list (ticket 253).
   const starts = locked ? [] : flowStarts(idea, flows);
@@ -130,6 +134,12 @@ export function IdeaMoves({
             // Past the Owner's attention line, the Move offers to compact first (ticket 658).
             const offersCompact = compactsFirst(continues);
             const compactFirst = offersCompact && !uncompacted.has(offer.key);
+            const why = kind === "fork" ? null : reasonLine(offer);
+            const reasonId = `${noteId}-reason`;
+            const describedBy =
+              [why ? reasonId : null, continues ? noteId : null]
+                .filter(Boolean)
+                .join(" ") || undefined;
             return (
               <Fragment key={offer.key}>
                 <Callout error={route.error}>
@@ -143,38 +153,45 @@ export function IdeaMoves({
                     className="w-full"
                     busy={route.busy}
                     disabled={moving.busy}
-                    aria-describedby={continues ? noteId : undefined}
+                    aria-describedby={describedBy}
                     onClick={() => route.attempt(offer.take({ compactFirst }))}
                   >
                     <RouteLabel words={offer} />
                     {offer.targetLabel ? null : <ArrowRight />}
                   </HostButton>
                 </Callout>
-                {continues ? (
-                  <p className="-mt-1 mb-1 flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
-                    <span aria-hidden>Continues the running Session</span>
-                    <span id={noteId} className="sr-only">
-                      Continues the running Session,{" "}
-                      {contextValueText(contextFill(continues.context))}
-                    </span>
-                    <ContextFill reading={continues.context} />
-                    {offersCompact ? (
-                      <label
-                        htmlFor={`${noteId}-compact`}
-                        className="flex items-center gap-1.5 pointer-coarse:min-h-11"
-                      >
-                        <Checkbox
-                          id={`${noteId}-compact`}
-                          checked={compactFirst}
-                          disabled={moving.busy}
-                          onCheckedChange={(checked) =>
-                            setCompact(offer.key, checked === true)
-                          }
-                        />
-                        Compact first
-                      </label>
+                {why || continues ? (
+                  // At most two quiet lines under a Route: why to take it, then what the Move
+                  // carries on (ADR 0072).
+                  <div className="-mt-1 mb-1 grid gap-1 text-muted-foreground text-xs">
+                    {why ? <p id={reasonId}>{why}</p> : null}
+                    {continues ? (
+                      <p className="flex flex-wrap items-center gap-x-2">
+                        <span aria-hidden>Continues the running Session</span>
+                        <span id={noteId} className="sr-only">
+                          Continues the running Session,{" "}
+                          {contextValueText(contextFill(continues.context))}
+                        </span>
+                        <ContextFill reading={continues.context} />
+                        {offersCompact ? (
+                          <label
+                            htmlFor={`${noteId}-compact`}
+                            className="flex items-center gap-1.5 pointer-coarse:min-h-11"
+                          >
+                            <Checkbox
+                              id={`${noteId}-compact`}
+                              checked={compactFirst}
+                              disabled={moving.busy}
+                              onCheckedChange={(checked) =>
+                                setCompact(offer.key, checked === true)
+                              }
+                            />
+                            Compact first
+                          </label>
+                        ) : null}
+                      </p>
                     ) : null}
-                  </p>
+                  </div>
                 ) : null}
               </Fragment>
             );
@@ -184,4 +201,13 @@ export function IdeaMoves({
       {moveTo ? <div data-glide="move-to">{moveTo}</div> : null}
     </FieldGroup>
   );
+}
+
+/**
+ * A Route Button's line on why to take it (ADR 0072): "Suggested: " and its reason on the
+ * suggested one, or "Suggested" where it has none; its reason on any other; none without one.
+ */
+function reasonLine({ reason, suggested }: { reason?: string; suggested?: boolean }) {
+  if (suggested) return reason ? `Suggested: ${reason}` : "Suggested";
+  return reason || null;
 }

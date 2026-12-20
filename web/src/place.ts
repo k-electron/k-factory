@@ -131,3 +131,26 @@ export function routesOffered(
   }
   return stage.routes.filter((route) => !route.name || chosen.get(route.name) === route);
 }
+
+/**
+ * How a Stage's offered Routes show (ADR 0072), for the sheet and Move to alike: `suggest` when
+ * one is suggested, it first and the rest in order; `fork` when two or more are and none is
+ * suggested, in order, for the Owner to pick; `single` for one, or none, not suggested.
+ */
+export type RouteLayout<R> = {
+  kind: "suggest" | "fork" | "single";
+  routes: R[];
+};
+
+/** The layout of `routes`, a Stage's offered Routes in order (ADR 0072). */
+export function routeLayout<R extends { suggested?: boolean }>(
+  routes: readonly R[],
+): RouteLayout<R> {
+  const suggested = routes.find((route) => route.suggested);
+  if (suggested)
+    return {
+      kind: "suggest",
+      routes: [suggested, ...routes.filter((route) => route !== suggested)],
+    };
+  return { kind: routes.length >= 2 ? "fork" : "single", routes: [...routes] };
+}

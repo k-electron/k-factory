@@ -15,6 +15,8 @@ const route = (from: string, toStageId: string | null, name = ""): Route => ({
   id: `${from}-${toStageId}`,
   toStageId,
   name,
+  reason: "",
+  suggested: false,
 });
 const stage = (id: string, routes: Route[] = []): Stage => ({
   id,

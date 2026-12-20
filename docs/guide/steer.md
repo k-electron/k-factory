@@ -37,9 +37,12 @@ Workspace.
   <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-desktop-light.png" width="500">
 </p>
 
-1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
-   next one in blue: from Spec, **Move to Tickets**, which carries the conversation on, and
-   **Needs more grilling → Grill** to send it back. Any more lead **Move to**, under them.
+1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, each with
+   a line on why to take it. Where Matt Pocock's process calls for one step next, that Route
+   comes first, in blue, its line starting **Suggested**: from Spec, **Move to Tickets**,
+   "Suggested: Cut it into tracer-bullet tickets", which carries the conversation on, then
+   **Needs more grilling → Grill**, "If the spec left questions open", to send it back. Any more
+   lead **Move to**, under them, with their lines.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
    under a Route says which
@@ -63,8 +66,11 @@ long sheet fades at its foot while more is below, and the fade clears as you rea
 swipe that starts in the sheet's content scrolls it until it is back at the top
 ([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
 
-Routes are offered first, but any Move is allowed
-([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
+A suggestion is never the only way: Grill, Wayfind, Triage and Diagnose suggest none, since
+there the next step is yours to judge, and Build's and Implement's Route to Retro says it is
+optional. Routes are offered first, but any Move is allowed
+([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md),
+[ADR 0072](../adr/0072-a-stage-suggests-its-next-step-or-forks-and-each-route-says-why.md)).
 The History keeps the Route's name.
 
 ## Move to any Stage
@@ -78,7 +84,8 @@ The History keeps the Route's name.
    the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
    onto, then the **Idea queue** and **Done**. Type to filter it.
 2. Pick one: that is the Move, with nothing to confirm. The line under each item says what it
-   does, like **Opens a Session** or **Continues the running Session**; past 15% of the
+   does, like **Opens a Session** or **Continues the running Session**, after a Route's line on
+   why to take it; past 15% of the
    context, **Compacts, then continues the running Session**, as a Route's ticked **Compact
    first** does.
 3. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.

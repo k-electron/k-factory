@@ -56,6 +56,8 @@ describe("Routes on the board", () => {
     id: name,
     name,
     toStageId,
+    reason: "",
+    suggested: false,
   });
 
   test("a Route reads as its name and target, or as where it goes when unnamed", () => {
@@ -77,6 +79,8 @@ describe("the Routes an Idea is offered at its Stage (#100)", () => {
     id,
     name,
     toStageId,
+    reason: "",
+    suggested: false,
   });
   const review = {
     ...stage("r", "Review"),

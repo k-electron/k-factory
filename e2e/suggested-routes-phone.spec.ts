@@ -7,7 +7,7 @@
 import { resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
-import { openIdeaSheet, seedIdea, untilListOpens } from "./sheet.ts";
+import { openIdeaSheet, seedIdea, untilListCloses, untilListOpens } from "./sheet.ts";
 
 let h: Harness;
 
@@ -103,6 +103,7 @@ test("the Flow picker shows the picked Flow's line under its trigger, and the li
   await picker.tap();
   await untilListOpens(page);
   await page.getByRole("option", { name: /^Small\b/ }).tap();
+  await untilListCloses(page);
   await expect(sheet.getByRole("button", { name: "Start Small" })).toBeVisible();
   await expect(picker).toHaveAccessibleDescription(
     "Fits one context window: grill, then build",

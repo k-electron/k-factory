@@ -76,13 +76,22 @@ export const FLOW_COLORS = [
 ] as const;
 export type FlowColor = (typeof FLOW_COLORS)[number];
 
-/** A default route, by the names of the Stages it joins. `to` null finishes the Idea. */
+/**
+ * A default route, by the names of the Stages it joins. `to` null finishes the Idea. `reason`
+ * says in one line why to take it, and `suggested` marks the one step Matt Pocock's process
+ * calls for next, at most one per Stage (ADR 0072).
+ */
 export interface RouteDefinition {
   name: string;
   to: string | null;
+  reason: string;
+  suggested?: true;
 }
 
-/** A Flow as defined: its name, colour, one line on when to pick it, and Stages in order, by name. */
+/**
+ * A Flow as defined: its name, colour, its driver (one line on when to pick it, ADR 0072), and
+ * Stages in order, by name.
+ */
 export interface FlowDefinition {
   name: string;
   color: FlowColor;
@@ -192,7 +201,10 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
 /**
  * The routes each default Stage starts with, by its name. Small work goes to Implement (#100);
  * Build, Implement and Diagnose merge their own work and go on to Retro (ADR 0071); a triaged
- * Issue that needs a human goes to Grill.
+ * Issue that needs a human goes to Grill. Each says why in one line, from Matt Pocock's skills:
+ * where his process calls for one step next, that Route is suggested; where it forks (Grill,
+ * Wayfind, Triage, Diagnose) none is, and each reason is the driver that decides it. Retro stays
+ * optional (#892), so no Route into it is suggested (ADR 0072).
  */
 export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
@@ -201,53 +213,149 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
   [
     "Grill",
     [
-      { name: "", to: "Spec" },
-      { name: "Needs a prototype", to: "Prototype" },
-      { name: "Too big: chart a map", to: "Chart" },
-      { name: "Small: build it now", to: "Implement" },
+      { name: "", to: "Spec", reason: "Too big for one context window: spec it" },
+      {
+        name: "Needs a prototype",
+        to: "Prototype",
+        reason: "A question only running code can answer",
+      },
+      {
+        name: "Too big: chart a map",
+        to: "Chart",
+        reason: "Way unclear across sessions: chart a map",
+      },
+      {
+        name: "Small: build it now",
+        to: "Implement",
+        reason: "Fits one context window: build it here",
+      },
     ],
   ],
   [
     "Chart",
     [
-      { name: "", to: "Wayfind" },
-      { name: "No fog: grill it", to: "Grill" },
+      {
+        name: "",
+        to: "Wayfind",
+        reason: "Resolve the map's decisions one at a time",
+        suggested: true,
+      },
+      {
+        name: "No fog: grill it",
+        to: "Grill",
+        reason: "The way is already clear: grill it instead",
+      },
     ],
   ],
   [
     "Wayfind",
     [
-      { name: "Way is clear", to: "Spec" },
-      { name: "Turned out small", to: "Implement" },
+      {
+        name: "Way is clear",
+        to: "Spec",
+        reason: "Map clear: fold its decisions into a spec",
+      },
+      {
+        name: "Turned out small",
+        to: "Implement",
+        reason: "Genuinely small: build it without a spec",
+      },
     ],
   ],
-  ["Prototype", [{ name: "Answered", to: "Grill" }]],
-  ["Research", [{ name: "", to: null }]],
-  ["Decide", [{ name: "Decided", to: null }]],
+  [
+    "Prototype",
+    [
+      {
+        name: "Answered",
+        to: "Grill",
+        reason: "Take the verdict back into the grill",
+        suggested: true,
+      },
+    ],
+  ],
+  [
+    "Research",
+    [{ name: "", to: null, reason: "Only an answer was needed, nothing to build" }],
+  ],
+  [
+    "Decide",
+    [
+      {
+        name: "Decided",
+        to: null,
+        reason: "The map shows it; take the next ticket",
+        suggested: true,
+      },
+    ],
+  ],
   [
     "Spec",
     [
-      { name: "", to: "Tickets" },
-      { name: "Needs more grilling", to: "Grill" },
+      {
+        name: "",
+        to: "Tickets",
+        reason: "Cut it into tracer-bullet tickets",
+        suggested: true,
+      },
+      {
+        name: "Needs more grilling",
+        to: "Grill",
+        reason: "If the spec left questions open",
+      },
     ],
   ],
-  ["Tickets", [{ name: "", to: "Build" }]],
-  ["Build", [{ name: "", to: "Retro" }]],
-  ["Implement", [{ name: "", to: "Retro" }]],
-  ["Retro", [{ name: "", to: null }]],
+  [
+    "Tickets",
+    [{ name: "", to: "Build", reason: "Orchestrate: build every ticket in one run" }],
+  ],
+  [
+    "Build",
+    [{ name: "", to: "Retro", reason: "Optional: look back once it has merged" }],
+  ],
+  [
+    "Implement",
+    [{ name: "", to: "Retro", reason: "Optional: look back once it has merged" }],
+  ],
+  [
+    "Retro",
+    [
+      {
+        name: "",
+        to: null,
+        reason: "Finish once you've acted on its findings",
+        suggested: true,
+      },
+    ],
+  ],
   [
     "Triage",
     [
-      { name: "Ready for an agent", to: "Implement" },
-      { name: "Ready for a human", to: "Grill" },
-      { name: "Won't fix", to: null },
+      {
+        name: "Ready for an agent",
+        to: "Implement",
+        reason: "Fully specified: an agent can build it",
+      },
+      {
+        name: "Ready for a human",
+        to: "Grill",
+        reason: "Needs judgement or a design call first",
+      },
+      {
+        name: "Won't fix",
+        to: null,
+        reason: "Done already, out of scope or not worth it",
+      },
     ],
   ],
   [
     "Diagnose",
     [
-      { name: "Fixed", to: "Retro" },
-      { name: "Needs a bigger change", to: "Grill" },
+      { name: "Fixed", to: "Retro", reason: "Fixed: ask what would have prevented it" },
+      {
+        name: "Needs a bigger change",
+        to: "Grill",
+        reason: "No good seam: the fix needs a design change",
+      },
     ],
   ],
 ]);
@@ -265,43 +373,43 @@ export const DEFAULT_FLOWS: readonly FlowDefinition[] = [
   {
     name: "Grill",
     color: "blue",
-    description: "Most Ideas: grill, spec, tickets, build",
+    description: "Most Ideas start here: grill it into shape",
     stages: ["Grill", "Spec", "Tickets", "Build", "Retro"],
   },
   {
     name: "Small",
     color: "sky",
-    description: "Work with no tickets: grill, implement",
+    description: "Fits one context window: grill, then build",
     stages: ["Grill", "Implement", "Retro"],
   },
   {
     name: "Wayfinder",
     color: "purple",
-    description: "Too big to grill at once: chart a map first",
+    description: "Huge and foggy: chart the way first",
     stages: ["Chart", "Wayfind", "Spec", "Tickets", "Build", "Retro"],
   },
   {
     name: "Triage",
     color: "amber",
-    description: "An Issue someone else opened: triage, then implement",
+    description: "An Issue you didn't write: triage it first",
     stages: ["Triage", "Implement", "Retro"],
   },
   {
     name: "Diagnose",
     color: "red",
-    description: "A bug: find the cause and fix it",
+    description: "Something's broken: find the cause, then fix",
     stages: ["Diagnose", "Retro"],
   },
   {
     name: "Prototype",
     color: "green",
-    description: "A question a quick prototype answers",
+    description: "A question only running code can answer",
     stages: ["Prototype"],
   },
   {
     name: "Research",
     color: "teal",
-    description: "A question reading up answers",
+    description: "A question that reading sources answers",
     stages: ["Research"],
   },
   {

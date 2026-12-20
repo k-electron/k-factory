@@ -176,7 +176,7 @@ test("a failed start says why at Start, and keeps the Flow picked", async ({ pag
 test("a Flow's line is changed in Settings and shows in the picker", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
   const field = page.getByRole("region", { name: "Flows" }).getByLabel("Small");
-  await expect(field).toHaveValue("Work with no tickets: grill, implement");
+  await expect(field).toHaveValue("Fits one context window: grill, then build");
   await field.fill("A quick fix, no tickets");
   await field.blur();
   await eventually(async () =>

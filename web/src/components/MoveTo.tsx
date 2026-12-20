@@ -63,6 +63,8 @@ export function MoveTo({
       label: route.label,
       targetLabel: route.targetLabel,
       toStageId: route.toStageId ?? null,
+      reason: route.reason,
+      suggested: route.suggested,
     })),
     continues: (stageId) => continuedAt(stageId) !== undefined,
     compacts: (stageId) => compactsFirst(continuedAt(stageId)),

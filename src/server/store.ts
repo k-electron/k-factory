@@ -157,7 +157,10 @@ export class Store {
     };
     for (const [stage, routes] of DEFAULT_ROUTES) {
       for (const route of routes)
-        this.insertRoute(id(stage), route.name, route.to === null ? null : id(route.to));
+        this.insertRoute(id(stage), route.name, route.to === null ? null : id(route.to), {
+          reason: route.reason,
+          suggested: route.suggested === true,
+        });
     }
     DEFAULT_FLOWS.forEach((flow, position) => {
       this.insertFlow(flow, flow.stages.map(id), position);
@@ -211,8 +214,13 @@ export class Store {
     });
   }
 
-  /** Writes a route at the end of its Stage's routes. No checks. */
-  private insertRoute(stageId: string, name: string, to: string | null): Route {
+  /** Writes a route at the end of its Stage's routes, with no reason or mark unless given. No checks. */
+  private insertRoute(
+    stageId: string,
+    name: string,
+    to: string | null,
+    { reason = "", suggested = false }: { reason?: string; suggested?: boolean } = {},
+  ): Route {
     const id = randomUUID();
     const next = this.db
       .prepare(
@@ -221,9 +229,9 @@ export class Store {
       .get(stageId) as { p: number };
     this.db
       .prepare(
-        "INSERT INTO routes (id, stage_id, name, to_stage_id, position) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO routes (id, stage_id, name, to_stage_id, position, reason, suggested) VALUES (?, ?, ?, ?, ?, ?, ?)",
       )
-      .run(id, stageId, name, to, next.p);
+      .run(id, stageId, name, to, next.p, reason, suggested ? 1 : 0);
     return this.route(id);
   }
 
@@ -568,17 +576,33 @@ export class Store {
     return this.insertRoute(stageId, name, to);
   }
 
-  /** Renames a Route or changes where it goes; it keeps its place among its Stage's Routes. */
+  /**
+   * Renames a Route, changes where it goes, its reason or whether it is suggested; it keeps its
+   * place among its Stage's Routes. Suggesting it unmarks its Stage's other, in the same write,
+   * so a Stage never suggests two (ADR 0072).
+   */
   updateRoute(id: string, change: RouteChange): void {
     const route = this.route(id);
     if (change.to !== undefined) this.assertRouteTarget(route.stageId, change.to);
-    this.db
-      .prepare("UPDATE routes SET name = ?, to_stage_id = ? WHERE id = ?")
-      .run(
-        change.name ?? route.name,
-        change.to === undefined ? route.toStageId : change.to,
-        id,
-      );
+    const suggested = change.suggested ?? route.suggested;
+    inTransaction(this.db, () => {
+      if (suggested && !route.suggested) {
+        this.db
+          .prepare("UPDATE routes SET suggested = 0 WHERE stage_id = ?")
+          .run(route.stageId);
+      }
+      this.db
+        .prepare(
+          "UPDATE routes SET name = ?, to_stage_id = ?, reason = ?, suggested = ? WHERE id = ?",
+        )
+        .run(
+          change.name ?? route.name,
+          change.to === undefined ? route.toStageId : change.to,
+          change.reason ?? route.reason,
+          suggested ? 1 : 0,
+          id,
+        );
+    });
   }
 
   /** Refuses a Route from `stageId` to itself or to a Stage that doesn't exist. */
@@ -1495,7 +1519,7 @@ const IDEA_COLUMNS =
   "id, workspace_id, title, notes, issue, issue_error, stage_id, done_at, flow_id, unknown_stage, updated_at, read_title, read_body, read_stage, read_state, not_applied, tickets, parent_id, children, waiting_on, link_error, pull_request, worktree, (SELECT name FROM stages WHERE stages.id = ideas.stage_id) AS stage_name";
 const MOVE_COLUMNS =
   "id, idea_id, from_stage_id, to_stage_id, created_at, from_done, to_done, route_name, not_planned";
-const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id";
+const ROUTE_COLUMNS = "id, stage_id, name, to_stage_id, reason, suggested";
 const SESSION_OPEN_COLUMNS =
   "id, idea_id, session_id, stage_id, carried_on, created_at, conversation_id";
 const SESSION_COLUMNS =
@@ -1543,16 +1567,24 @@ function toStage(row: Record<string, string>, routes: readonly RouteRow[]): Stag
     returnPrompt: row.return_prompt as string,
     policy: row.policy as SessionPolicy,
     launch: launchFromRow(row),
-    routes: routes.map(({ id, name, toStageId }) => ({ id, name, toStageId })),
+    routes: routes.map(({ id, name, toStageId, reason, suggested }) => ({
+      id,
+      name,
+      toStageId,
+      reason,
+      suggested,
+    })),
   };
 }
 
-function toRouteRow(row: Record<string, string | null>): RouteRow {
+function toRouteRow(row: Record<string, string | number | null>): RouteRow {
   return {
     id: row.id as string,
     stageId: row.stage_id as string,
     name: row.name as string,
-    toStageId: row.to_stage_id ?? null,
+    toStageId: (row.to_stage_id as string | null) ?? null,
+    reason: row.reason as string,
+    suggested: row.suggested === 1,
   };
 }
 
