@@ -89,17 +89,17 @@ test("a Route's handle moves it with the keyboard inside its Stage's editor, whi
 }) => {
   await page.goto(`${h.base}/settings?tab=pipeline`);
   await stageList(page)
-    .getByRole("link", { name: /^Review / })
+    .getByRole("link", { name: /^Triage / })
     .click();
-  const editor = page.getByRole("dialog", { name: "Review" });
+  const editor = page.getByRole("dialog", { name: "Triage" });
   await expect(editor).toBeVisible();
   const routes = async () =>
     (await h.state()).stages
-      .find((s) => s.name === "Review")
+      .find((s) => s.name === "Triage")
       ?.routes.map((route) => route.id) ?? [];
   const before = await routes();
   const handles = editor
-    .getByRole("list", { name: "Review Routes" })
+    .getByRole("list", { name: "Triage Routes" })
     .getByRole("button", { name: /^Drag Route / });
 
   await handles.nth(0).focus();

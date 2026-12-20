@@ -48,7 +48,7 @@ export function placeLabel(
 
 /**
  * Where an Idea is and whose it is, as its sheet's header and its Session's TopBar both say it
- * (ticket 262), so the thread reads the same: "Review stage · alpha", "In the Idea queue · alpha"
+ * (ticket 262), so the thread reads the same: "Retro stage · alpha", "In the Idea queue · alpha"
  * or "Done · alpha".
  */
 export function ideaWhere(
@@ -81,7 +81,7 @@ export function spokenStop(stages: Stage[], stop: string): string {
   return placeLabel(stages, stop);
 }
 
-/** A Move as the History shows it: "Review → Build", with the route's name when it had one. */
+/** A Move as the History shows it: "Spec → Grill", with the route's name when it had one. */
 export function moveLabel(stages: Stage[], move: Move): string {
   const from = placeLabel(stages, move.fromStageId, move.fromDone);
   const to = placeLabel(stages, move.toStageId, move.toDone);
@@ -113,9 +113,8 @@ export function routeWords(stages: Stage[], route: Route): RouteWords {
 /**
  * The Routes an Idea at `stage` is offered (issue 100): every Route, except that of Routes sharing a
  * name, only the one whose target is on the Idea's Flow (`flowStageIds`; Done is on every
- * Flow), or the first of them when none is or the Idea is on no Flow. So "Changes requested" at
- * a shared Review goes back to where the build ran. Unnamed Routes read as their targets, so
- * each stands alone.
+ * Flow), or the first of them when none is or the Idea is on no Flow. Unnamed Routes read as
+ * their targets, so each stands alone.
  */
 export function routesOffered(
   stage: Stage,

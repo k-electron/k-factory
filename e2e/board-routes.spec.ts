@@ -39,8 +39,7 @@ test("each Route is drawn with its name, and a Route back to an earlier Stage is
     // Small's line runs Grill → Implement along this Route (#100).
     ["Small: build it now", "main"],
     ["Needs more grilling", "back"],
-    ["Merged", "main"],
-    ["Changes requested", "back"],
+    ["Fixed", "main"],
   ] as const) {
     await expect(line(page, name).first()).toHaveAttribute("data-line-kind", kind);
   }
@@ -49,9 +48,10 @@ test("each Route is drawn with its name, and a Route back to an earlier Stage is
   await expect(line(page, "Too big: chart a map")).toHaveCount(0);
   await expect(line(page, "Answered")).toHaveCount(0);
   await expect(line(page, "No fog: grill it")).toHaveCount(0);
+  await expect(line(page, "Ready for a human")).toHaveCount(0);
   await expect(line(page, "Needs more grilling").first()).toHaveAttribute(
     "stroke-dasharray",
     /\d/,
   );
-  await expect(line(page, "Merged").first()).not.toHaveAttribute("stroke-dasharray", /./);
+  await expect(line(page, "Fixed").first()).not.toHaveAttribute("stroke-dasharray", /./);
 });

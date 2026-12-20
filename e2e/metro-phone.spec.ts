@@ -14,7 +14,7 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** A Workspace with "Dark mode" at Review, "Search" at Grill and "Offline" queued. */
+/** A Workspace with "Dark mode" at Build, "Search" at Grill and "Offline" queued. */
 async function board(page: Page): Promise<void> {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
@@ -30,7 +30,7 @@ async function board(page: Page): Promise<void> {
     const stage = (await h.state()).stages.find((s) => s.name === stageName);
     if (stage) await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage.id });
   };
-  await add("Dark mode", "Review");
+  await add("Dark mode", "Build");
   await add("Search", "Grill");
   await add("Offline");
   await page.goto(`${h.base}/w/${ws.body.id}`);
@@ -57,7 +57,7 @@ test("a phone shows one Flow's line, its Stages top to bottom under the Idea que
     expect(box?.y ?? 0, name).toBeGreaterThan(above);
     above = box?.y ?? 0;
   }
-  await expect(stop(page, "Review")).toContainText("1");
+  await expect(stop(page, "Build")).toContainText("1");
   await expect(stop(page, "Chart")).toHaveCount(0);
 });
 
@@ -133,12 +133,12 @@ test("an Idea is a chip by its stop, with no menu, and tapping it opens its shee
   page,
 }) => {
   await board(page);
-  const chip = stop(page, "Review").getByRole("button", { name: /Dark mode/ });
+  const chip = stop(page, "Build").getByRole("button", { name: /Dark mode/ });
   await expect(chip).toContainText("Running");
   await expect(page.getByRole("button", { name: /^Actions for/ })).toHaveCount(0);
   await expect(page.getByRole("list", { name: /Routes$/ })).toHaveCount(0);
   await chip.click();
-  await expect(page.getByRole("dialog")).toContainText("Review stage");
+  await expect(page.getByRole("dialog")).toContainText("Build stage");
 });
 
 test("the line draws skips and back Routes within its Flow as arcs, the back ones dashed", async ({

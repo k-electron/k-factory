@@ -61,7 +61,6 @@ test("an Idea on Grill sees its Routes, its Flow's Stops, then the other Flows, 
     /^Spec/,
     /^Tickets/,
     /^Build/,
-    /^Review/,
     /^Retro/,
   ]);
   const diagnose = group("Other Flows").getByRole("option", { name: "Diagnose" });

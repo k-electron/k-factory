@@ -18,8 +18,8 @@ test.afterEach(async () => {
   await h.close();
 });
 
-/** A Workspace with "Dark mode" at Review on the Grill line. */
-async function workspaceAtReview() {
+/** A Workspace with "Dark mode" at `stageName` (Build by default) on the Grill line. */
+async function workspaceAt(stageName = "Build") {
   const ws = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
@@ -28,8 +28,8 @@ async function workspaceAtReview() {
     `/api/workspaces/${ws.body.id}/ideas`,
     { title: "Dark mode" },
   );
-  const review = (await h.state()).stages.find((s) => s.name === "Review");
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  const stage = (await h.state()).stages.find((s) => s.name === stageName);
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: stage?.id });
   return ws.body.id;
 }
 
@@ -53,17 +53,17 @@ async function pickUp(page: Page) {
   await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
 }
 
-test("with the keyboard alone an Idea goes from Review to Retro by its Merged Route", async ({
+test("with the keyboard alone an Idea goes from Build to Retro by its Route", async ({
   page,
 }) => {
-  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await page.goto(`${h.base}/w/${await workspaceAt()}`);
   await pickUp(page);
   await page.keyboard.press("ArrowDown");
-  await expect(liveRegion(page)).toContainText("Dark mode over Retro: Merged, to Retro.");
+  await expect(liveRegion(page)).toContainText("Dark mode over Retro: Move to Retro.");
   await page.keyboard.press("Space");
-  await expect.poll(async () => (await h.state()).moves.at(-1)?.routeName).toBe("Merged");
   const retro = (await h.state()).stages.find((s) => s.name === "Retro");
-  expect((await darkMode()).stageId).toBe(retro?.id);
+  await expect.poll(async () => (await darkMode()).stageId).toBe(retro?.id);
+  expect((await h.state()).moves.at(-1)?.routeName).toBe("");
   // The drop lands in the Session the Move opened or carried on, as a Route does (ticket 180),
   // whose page names the Idea; Back returns to the board with the chip at Retro, and the Space
   // that dropped it opened no sheet.
@@ -83,13 +83,13 @@ test("with the keyboard alone an Idea goes from Review to Retro by its Merged Ro
 test("the live region reads what each drop would do as the arrows go stop to stop", async ({
   page,
 }) => {
-  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await page.goto(`${h.base}/w/${await workspaceAt("Spec")}`);
   await pickUp(page);
   await page.keyboard.press("ArrowUp");
   await expect(liveRegion(page)).toContainText(
-    "Dark mode over Build: Changes requested, to Build.",
+    "Dark mode over Grill: Needs more grilling, to Grill.",
   );
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toContainText(
     "Dark mode over Tickets: Move to Tickets.",
   );
@@ -97,7 +97,7 @@ test("the live region reads what each drop would do as the arrows go stop to sto
 });
 
 test("Escape puts the chip back with nothing recorded", async ({ page }) => {
-  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await page.goto(`${h.base}/w/${await workspaceAt()}`);
   const before = (await h.state()).moves.length;
   const at = (await darkMode()).stageId;
   await pickUp(page);
@@ -111,12 +111,12 @@ test("Escape puts the chip back with nothing recorded", async ({ page }) => {
 });
 
 test("a chip tells those who hear the board how to pick it up", async ({ page }) => {
-  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await page.goto(`${h.base}/w/${await workspaceAt()}`);
   await expect(chip(page)).toHaveAccessibleDescription(/^Grill.*To move it, press Space/);
 });
 
 test("Enter on a chip still opens its sheet", async ({ page }) => {
-  await page.goto(`${h.base}/w/${await workspaceAtReview()}`);
+  await page.goto(`${h.base}/w/${await workspaceAt()}`);
   await chip(page).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();

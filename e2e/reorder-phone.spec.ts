@@ -148,17 +148,17 @@ test(
   async ({ page }) => {
     await page.goto(`${h.base}/settings?tab=pipeline`);
     await stageList(page)
-      .getByRole("link", { name: /^Review / })
+      .getByRole("link", { name: /^Triage / })
       .click();
-    const editor = page.getByRole("dialog", { name: "Review" });
+    const editor = page.getByRole("dialog", { name: "Triage" });
     await expect(editor).toBeVisible();
     await untilSheetRests(page);
     const rows = editor
-      .getByRole("list", { name: "Review Routes" })
+      .getByRole("list", { name: "Triage Routes" })
       .getByRole("listitem");
     const names = async () =>
       (await h.state()).stages
-        .find((s) => s.name === "Review")
+        .find((s) => s.name === "Triage")
         ?.routes.map((route) => route.id) ?? [];
     const before = await names();
     expect(before.length).toBeGreaterThan(1);

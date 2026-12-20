@@ -47,5 +47,5 @@ test("keys typed while the connection is down reach Claude Code once, in order",
   await expect(badge).toBeHidden({ timeout: 800 });
   await keys.press("Enter");
   // Typed after the line the Grill preloads, once each and in order.
-  await expect.poll(() => h.launches()[0]?.input).toMatch(/Idea: Dark modeabc\n$/);
+  await expect.poll(() => h.launches()[0]?.input).toMatch(/Issue: #41abc\n$/);
 });

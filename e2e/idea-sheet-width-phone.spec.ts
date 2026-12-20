@@ -39,9 +39,9 @@ test("a sheet whose running Session's row fits doesn't spill into its inset eith
   page,
 }) => {
   const { ws, idea } = await seed();
-  await moveTo(idea, "Review");
-  const { sheet, row } = await openSheet(page, ws, "Review");
-  await expect(row).toContainText(/Session at Review/);
+  await moveTo(idea, "Retro");
+  const { sheet, row } = await openSheet(page, ws, "Retro");
+  await expect(row).toContainText(/Session at Retro/);
   await expectFits(sheet, row, "Open Session", page.viewportSize()?.width ?? 0);
 });
 

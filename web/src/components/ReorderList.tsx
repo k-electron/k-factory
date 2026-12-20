@@ -93,7 +93,7 @@ export function ReorderList<T extends Orderable>({
   items: readonly T[];
   /** The list's accessible name. */
   label: string;
-  /** What a row is, for its handle's name: "Route" names them "Drag Route Merged". */
+  /** What a row is, for its handle's name: "Route" names them "Drag Route Needs more grilling". */
   noun?: string;
   save: (order: string[]) => Promise<unknown>;
   row: (item: T, handle: ReactNode) => ReactNode;

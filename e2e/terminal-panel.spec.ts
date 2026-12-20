@@ -32,7 +32,6 @@ test("a wide screen shows the Pipeline beside the terminal, with this Idea marke
       /^Spec/,
       /^Tickets/,
       /^Build/,
-      /^Review/,
       /^Retro/,
       /^Done/,
     ]);
@@ -69,11 +68,11 @@ test("the panel scrolls to the Idea whose Session is open", async ({ page }, inf
       title: "Dark mode",
     },
   );
-  const review = (await h.state()).stages.find((s) => s.name === "Review");
+  const retro = (await h.state()).stages.find((s) => s.name === "Retro");
   const moved = await h.api<{ sessionId: string }>(
     "POST",
     `/api/ideas/${idea.body.id}/moves`,
-    { to: review?.id },
+    { to: retro?.id },
   );
   await page.goto(`${h.base}/s/${moved.body.sessionId}`);
   await expect(panel(page).locator("[aria-current='true']")).toBeInViewport();

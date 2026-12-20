@@ -9,7 +9,7 @@ the walk ticket's (#292).
 | Field             | Answer                                                                                                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Job               | Configure                                                                                                                                                                                                   |
-| Trigger           | A Workspace's name reads wrong; a Stage should start its Sessions differently in this Workspace (a cheaper model for Build here, more effort for Review); or the project is finished or moved               |
+| Trigger           | A Workspace's name reads wrong; a Stage should start its Sessions differently in this Workspace (a cheaper model for Build here, more effort for Retro); or the project is finished or moved                |
 | Outcome           | The new name in the board's TopBar; the Override as a row under the Stage's name in the sheet, beside the Pipeline's value; or the Workspace's card gone from Home, seen leaving                            |
 | Frequency         | Rarely                                                                                                                                                                                                      |
 | Context           | At a desk or on a phone, from the Workspace's own board; not mid-Session                                                                                                                                    |
@@ -48,7 +48,7 @@ leaves.
 
 An Override is a Workspace's own value for one Launch option of one Stage (GLOSSARY.md), so the
 sheet shows what this Workspace does differently, not the whole Pipeline again. The set of Stages
-grows from the Owner's settings: 14 today, judged at 42, where one Select per option per Stage
+grows from the Owner's settings: 13 today, judged at 39, where one Select per option per Stage
 would be 126 (ADR 0047).
 
 The step's primary action is an edit, not a default Button: editing what exists saves on its

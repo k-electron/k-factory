@@ -55,6 +55,9 @@ interface Scene {
  * hundred pixels between machines (392 to 798 on GitHub CI, the same on every run), as the
  * terminal's letters do. A changed label or a moved chip differs by thousands.
  */
+/** A terminal scene whose wrapped lines can move by a column between machines (#886). */
+const TERMINAL_WRAP = 45_000;
+
 const BOARD_ON_DESKTOP = 1500;
 
 /** Every docs screenshot. A new one is a line here, then `pnpm docs:screenshots`. */
@@ -227,8 +230,9 @@ const SCENES: Scene[] = [
   {
     name: "send-prompt",
     appearances: ["light"],
-    // As the terminal scene: a letter's edges differ by a fraction of a pixel between machines.
-    maxDiffPixels: 1500,
+    // As the terminal scene: the Build Prompt's long lines wrap where the terminal's measured
+    // cell width puts them, and that can move by a column between machines.
+    maxDiffPixels: TERMINAL_WRAP,
     async open(page, seed) {
       await openPromptSession(page, seed);
     },
@@ -366,9 +370,9 @@ const SCENES: Scene[] = [
     name: "tui",
     appearances: ["light"],
     // The terminal places each character on the cell width it measures, which differs by a
-    // fraction of a pixel between machines, so its letters' edges differ by a few hundred
-    // pixels (617 on GitHub CI). A changed line or key row differs by thousands.
-    maxDiffPixels: 1500,
+    // fraction of a pixel between machines. With Build's Prompt running to wrapped lines, a
+    // column's difference moves where they wrap (about 35,000 pixels on GitHub CI, #886).
+    maxDiffPixels: TERMINAL_WRAP,
     async open(page, seed) {
       await openPromptSession(page, seed);
     },
@@ -432,7 +436,7 @@ const SCENES: Scene[] = [
     name: "history",
     appearances: ["light"],
     async open(page, seed, device) {
-      await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
+      await moveTo(seed.ideas["Keyboard shortcuts"], "Spec", "Grill");
       await openSheet(page, seed, "Grill", "Keyboard shortcuts", device);
       await blur(page);
     },
@@ -475,10 +479,10 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page, seed, device) {
       // Straight from the Idea queue, so the picture shows one Session row in History.
-      await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
+      await moveTo(seed.ideas["Keyboard shortcuts"], "Spec", "Grill");
       await openSheet(page, seed, "Grill", "Keyboard shortcuts", device);
       await expect(
-        page.getByRole("dialog").getByRole("button", { name: /^Changes requested/ }),
+        page.getByRole("dialog").getByRole("button", { name: /^Needs more grilling/ }),
       ).toBeVisible();
       await blur(page);
     },

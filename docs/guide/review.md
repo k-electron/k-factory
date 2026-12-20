@@ -92,8 +92,8 @@ Prototype or Research
 ## Read its History and past conversations
 
 <p>
-  <img alt="The Keyboard shortcuts sheet on a phone, its History in the spotlight: from the Idea queue to Review, and the Session at Review" src="../screenshots/history-phone-light.png" width="250">
-  <img alt="The Keyboard shortcuts sheet on a desktop, its History in the spotlight: from the Idea queue to Review, and the Session at Review" src="../screenshots/history-desktop-light.png" width="500">
+  <img alt="The Keyboard shortcuts sheet on a phone, its History in the spotlight: from the Idea queue to Spec, and the Session at Spec" src="../screenshots/history-phone-light.png" width="250">
+  <img alt="The Keyboard shortcuts sheet on a desktop, its History in the spotlight: from the Idea queue to Spec, and the Session at Spec" src="../screenshots/history-desktop-light.png" width="500">
 </p>
 
 - **History**, near the bottom of the sheet, lists the Idea's Moves and each time a Session was

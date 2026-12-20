@@ -178,7 +178,7 @@ test("opening Workspace settings over the seeded Stages blocks no frame for 100 
   page,
 }) => {
   const id = await workspaceId();
-  expect((await h.state()).stages.length).toBeGreaterThanOrEqual(14);
+  expect((await h.state()).stages.length).toBeGreaterThanOrEqual(13);
   await page.goto(`${h.base}/w/${id}`);
   await expect(page.getByRole("button", { name: "Workspace settings" })).toBeVisible();
 

@@ -27,19 +27,19 @@ ones folded under **Empty Flows**. Tap it to open them; this browser remembers i
 Workspace.
 
 - An arc beside the line is a Route that skips a stop or goes back; a back one is dashed.
-- A Stage on several Flows, like Review, is an interchange: an Idea keeps its Flow through it.
+- A Stage on several Flows, like Build or Retro, is an interchange: an Idea keeps its Flow through it.
 - The board opens on the Flow an Idea last moved to.
 
 ## Take a Route
 
 <p>
-  <img alt="An Idea's sheet on a phone at the Review stage, its Routes in the spotlight: Merged to Retro, and Changes requested to Build" src="../screenshots/routes-phone-light.png" width="250">
-  <img alt="An Idea's sheet on a desktop at the Review stage, its Routes in the spotlight: Merged to Retro, and Changes requested to Build" src="../screenshots/routes-desktop-light.png" width="500">
+  <img alt="An Idea's sheet on a phone at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-desktop-light.png" width="500">
 </p>
 
 1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
-   next one in blue: from Review, **Merged → Retro**, and **Changes requested → Build** to send
-   it back. Any more lead **Move to**, under them.
+   next one in blue: from Spec, **Move to Tickets**, which carries the conversation on, and
+   **Needs more grilling → Grill** to send it back. Any more lead **Move to**, under them.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
    under a Route says which

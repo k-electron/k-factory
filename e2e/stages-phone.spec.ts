@@ -337,7 +337,7 @@ test("a Stage's editor leads with its Prompt in the first screen, and keeps Name
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${h.base}/settings?tab=pipeline`);
-  const editor = await openStage(page, "Review");
+  const editor = await openStage(page, "Triage");
   await untilSheetRests(page);
   const prompt = editor.getByRole("textbox", { name: "Prompt", exact: true });
   // The Prompt is the edit the Owner comes for: in the first screen, above Session policy.
@@ -353,14 +353,14 @@ test("a Stage's editor leads with its Prompt in the first screen, and keeps Name
 
   const thisStage = editor.getByRole("group", { name: "This Stage" });
   await expect(thisStage.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
-    "Review",
+    "Triage",
   );
   await expect(
     thisStage.getByRole("combobox", { name: "Place in the Pipeline" }),
   ).toBeAttached();
   await expect(thisStage.getByRole("button", { name: "Remove Stage" })).toBeAttached();
   // At the foot, under the Routes.
-  const routes = await editor.getByRole("list", { name: "Review Routes" }).boundingBox();
+  const routes = await editor.getByRole("list", { name: "Triage Routes" }).boundingBox();
   const group = await thisStage.boundingBox();
   expect(group?.y ?? 0).toBeGreaterThan(routes?.y ?? Number.POSITIVE_INFINITY);
 });

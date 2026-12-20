@@ -115,19 +115,19 @@ test("dragging a queued Idea onto Diagnose starts the Diagnose Flow, and its chi
   await expect(chip(page).locator(".bg-flow-red")).toBeVisible();
 });
 
-test("dragging from Review to Build records the Changes requested Route", async ({
+test("dragging from Spec back to Grill records the Needs more grilling Route", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Spec" });
   await page.goto(`${h.base}/w/${wsId}`);
   const grill = page.getByRole("region", { name: "Grill line" });
-  const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
-  await drop("Changes requested → Build");
+  const { drop } = await mouseDrag(page, chip(page), pill(grill, "Grill"));
+  await drop("Needs more grilling → Grill");
   await expect
     .poll(async () => (await h.state()).moves.at(-1)?.routeName)
-    .toBe("Changes requested");
+    .toBe("Needs more grilling");
 });
 
 test("while dragging, the stops a drop would reach light up, on the Idea's own line only", async ({
@@ -135,7 +135,7 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openEmptyFlows(page);
   const grill = page.getByRole("region", { name: "Grill line" });
@@ -143,16 +143,16 @@ test("while dragging, the stops a drop would reach light up, on the Idea's own l
   const { drop } = await mouseDrag(page, chip(page), pill(grill, "Build"));
   await expect(pill(grill, "Build")).toHaveAttribute("data-reachable", "");
   await expect(pill(grill, "Spec")).toHaveAttribute("data-reachable", "");
-  await expect(pill(grill, "Review")).not.toHaveAttribute("data-reachable");
+  await expect(pill(grill, "Retro")).not.toHaveAttribute("data-reachable");
   await expect(pill(wayfinder, "Build")).not.toHaveAttribute("data-reachable");
   // The others dim, and the chip in the air says what the drop does: `drop` waits for its words.
-  await expect(pill(grill, "Review")).toHaveAttribute("data-dimmed", "");
+  await expect(pill(grill, "Retro")).toHaveAttribute("data-dimmed", "");
   await expect(pill(grill, "Build")).not.toHaveAttribute("data-dimmed");
-  await drop("Changes requested → Build");
+  await drop("Move to Build");
   // The Move opens Build's Session and lands in it (ticket 180); back on the board, nothing is lit.
   await expect(page).toHaveURL(`${h.base}/s/${await sessionOfDarkMode()}`);
   await page.goBack();
-  await expect(pill(grill, "Review")).not.toHaveAttribute("data-dimmed");
+  await expect(pill(grill, "Retro")).not.toHaveAttribute("data-dimmed");
   await expect(pill(grill, "Spec")).not.toHaveAttribute("data-reachable");
 });
 
@@ -161,7 +161,7 @@ test("dropping a chip on the Idea queue takes it back off the Pipeline", async (
   isMobile,
 }) => {
   test.skip(isMobile, "by mouse on a wide screen");
-  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   const queue = page.getByRole("region", { name: "Idea queue", exact: true });
   const { drop } = await mouseDrag(page, chip(page), queue.locator("[data-stop]"));
@@ -214,7 +214,7 @@ test("a quick swipe over a chip on a phone moves nothing, and a short tap opens 
 test("the board shows no drag handle: a chip is one button, its title", async ({
   page,
 }) => {
-  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);
   await expect(chip(page)).toBeVisible();
   await expect(page.getByRole("button", { name: /drag|handle|grip/i })).toHaveCount(0);

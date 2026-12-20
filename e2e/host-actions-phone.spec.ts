@@ -432,11 +432,11 @@ test("a Route's name waits for the Host, said at its Routes row", async ({ page 
   await page.goto(`${h.base}/settings`);
   await page
     .getByRole("list", { name: "Stages" })
-    .getByRole("link", { name: /^Review / })
+    .getByRole("link", { name: /^Triage / })
     .click();
-  const editor = page.getByRole("dialog", { name: "Review" });
+  const editor = page.getByRole("dialog", { name: "Triage" });
   const name = editor
-    .getByRole("list", { name: "Review Routes" })
+    .getByRole("list", { name: "Triage Routes" })
     .getByRole("textbox", { name: "Route name" })
     .first();
   await expect(name).toBeVisible();
@@ -446,7 +446,7 @@ test("a Route's name waits for the Host, said at its Routes row", async ({ page 
   await expect(name).toHaveAccessibleDescription(/waits for the Host/i);
   const routes = editor.getByRole("group", { name: "Routes" });
   await expect(routes.getByText(WAITS).first()).toBeVisible();
-  await name.fill("Merged and shipped");
+  await name.fill("Ready for an agent now");
   await name.blur();
   await expect(page.locator("[data-callout]")).toHaveCount(0);
 
@@ -454,11 +454,11 @@ test("a Route's name waits for the Host, said at its Routes row", async ({ page 
   await expect
     .poll(
       async () =>
-        (await stageNamed("Review")) as unknown as { routes: { name: string }[] },
+        (await stageNamed("Triage")) as unknown as { routes: { name: string }[] },
     )
     .toMatchObject({
       routes: expect.arrayContaining([
-        expect.objectContaining({ name: "Merged and shipped" }),
+        expect.objectContaining({ name: "Ready for an agent now" }),
       ]),
     });
 });

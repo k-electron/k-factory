@@ -4,8 +4,8 @@ import { worldOf } from "./storyboard-world.ts";
 
 /**
  * The walk of Storyboard 6, Move an Idea on (`docs/storyboards/06-move-an-idea-on.md`), as
- * built: from the board, the chip at Review opens its sheet, whose first Route, `Merged →
- * Retro`, is its default. The Route carries the Session on into the TUI view, its Prompt
+ * built: from the board, the chip at Spec opens its sheet, whose first Route, `Move to
+ * Tickets`, is its default. The Route carries the Session on into the TUI view, its Prompt
  * typed in: 2 taps, the sheet holding still as the page leaves it (#419, PR 420; #647). The way
  * back's glide is held by chip-glides-back-phone (ticket 365).
  */
@@ -19,7 +19,7 @@ walkStoryboard({
     const world = worldOf(h);
     const alpha = await world.workspace("alpha");
     const shortcuts = await world.idea(alpha, "Keyboard shortcuts");
-    await world.move(shortcuts, "Review", "Grill");
+    await world.move(shortcuts, "Spec", "Grill");
     await world.synced();
     await world.sessionOf(shortcuts);
   },
@@ -34,11 +34,11 @@ walkStoryboard({
     {
       name: "The Idea's sheet, its Moves",
       shows: { role: "heading", name: "Keyboard shortcuts", level: 2 },
-      primary: { role: "button", name: "Merged → Retro" },
+      primary: { role: "button", name: "Move to Tickets" },
     },
     {
       // In the TUI view, where the Prompt is typed: the key row's Enter sends it.
-      name: "The Session at Retro",
+      name: "The Session at Tickets",
       shows: { role: "group", name: "Extra keys" },
       primary: null,
     },

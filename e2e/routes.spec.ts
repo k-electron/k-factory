@@ -79,22 +79,46 @@ function routeButtons(page: Page) {
 const moveTo = (page: Page) =>
   page.getByRole("dialog").getByRole("combobox", { name: "Move to: moves the Idea" });
 
-test("at Review the sheet offers Merged and Changes requested; Changes requested goes to Build and opens its Session", async ({
+test("at Triage the sheet offers Ready for an agent and Ready for a human, and Move to leads with Won't fix (#886)", async ({
   page,
 }) => {
-  const { workspaceId: wsId } = await seedIdea(h, { at: "Review" });
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Triage" });
   await page.goto(`${h.base}/w/${wsId}`);
-  await openIdea(page, "Review");
+  await openIdea(page, "Triage");
   await expect(routeButtons(page)).toHaveText([
-    "Merged → Retro",
-    "Changes requested → Build",
+    "Ready for an agent → Implement",
+    "Ready for a human → Grill",
   ]);
+  await moveTo(page).click();
+  await expect(
+    page.getByRole("group", { name: "Routes from Triage" }).getByRole("option"),
+  ).toHaveText([/^Won't fix → Done/]);
+});
 
-  await routeButtons(page).filter({ hasText: "Changes requested" }).click();
+test("at Triage, Ready for a human goes to Grill on Grill's line and opens its Session (#886)", async ({
+  page,
+}) => {
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Triage" });
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Triage");
+  await routeButtons(page).filter({ hasText: "Ready for a human" }).click();
   await expect(page).toHaveURL(/\/s\//);
-  const { ideas, stages, moves } = await h.state();
-  expect(ideas[0]?.stageId).toBe(stages.find((s) => s.name === "Build")?.id);
-  expect(moves.at(-1)?.routeName).toBe("Changes requested");
+  const { ideas, stages, flows, moves } = await h.state();
+  expect(ideas[0]?.stageId).toBe(stages.find((s) => s.name === "Grill")?.id);
+  expect(flows.find((f) => f.id === ideas[0]?.flowId)?.name).toBe("Grill");
+  expect(moves.at(-1)?.routeName).toBe("Ready for a human");
+});
+
+test("at Diagnose the sheet offers Fixed → Retro and Needs a bigger change → Grill (#886)", async ({
+  page,
+}) => {
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Diagnose" });
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Diagnose");
+  await expect(routeButtons(page)).toHaveText([
+    "Fixed → Retro",
+    "Needs a bigger change → Grill",
+  ]);
 });
 
 test("Finish takes the Idea to Done", async ({ page }) => {
@@ -144,7 +168,7 @@ test("at Grill the sheet offers the next Stage and a detour, and the other detou
   ).toHaveText([/^Too big: chart a map → Chart/, /^Small: build it now → Implement/]);
 });
 
-test("small work goes to Implement on the Small line, and changes requested at its Review go back to Implement (#100)", async ({
+test("small work goes to Implement on the Small line, and from there on to Retro (#100, #886)", async ({
   page,
 }) => {
   const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
@@ -161,14 +185,9 @@ test("small work goes to Implement on the Small line, and changes requested at i
   await expect(page.locator(".xterm-rows")).toContainText("/implement");
   await expect(page.locator(".xterm-rows")).not.toContainText("/implement-spec");
 
-  const review = at.stages.find((s) => s.name === "Review");
-  await h.api("POST", `/api/ideas/${idea?.id}/moves`, { to: review?.id });
   await page.goto(`${h.base}/w/${wsId}`);
-  await openIdea(page, "Review");
-  await expect(routeButtons(page)).toHaveText([
-    "Merged → Retro",
-    "Changes requested → Implement",
-  ]);
+  await openIdea(page, "Implement");
+  await expect(routeButtons(page).first()).toHaveText("Move to Retro");
 });
 
 test("from the Idea queue each Flow is offered, Grill first", async ({ page }) => {

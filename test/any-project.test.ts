@@ -228,7 +228,6 @@ describe.each([
         "Spec",
         "Tickets",
         "Build",
-        "Review",
         "Retro",
       ]);
       const started = await h.api("POST", `/api/ideas/${added.body.id}/moves`, {
@@ -248,8 +247,8 @@ describe.each([
       for (const [index, id] of grill.stageIds.entries()) {
         expect((await idea())?.stageId).toBe(id);
         const next = grill.stageIds[index + 1] ?? null;
-        if (named(id) === "Review") {
-          // The Build Stage's PR merges, closing the Idea's Issue, and the next sync reads it.
+        if (named(id) === "Build") {
+          // The Build Stage merges its PR, closing the Idea's Issue, and the next sync reads it.
           const pr = addPull(folder, {
             title: "Export the cart to CSV",
             branch: "export-csv",

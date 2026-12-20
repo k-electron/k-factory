@@ -14,7 +14,7 @@ this page organises them by topic.
 
 - An Idea moves from the Idea queue onto a visualised state machine of the SDLC: the **Pipeline**.
 - The owner moves it through the **Stages**, and k-factory keeps track of all of that state.
-- The Stages follow Matt Pocock's process: grill, spec, tickets, build, review.
+- The Stages follow Matt Pocock's process: grill, spec, tickets, build, retro.
 
 ## The terminal
 
