@@ -19,6 +19,8 @@ given; only what they leave open is grilled here. The agent's calls are marked *
 - The lines become: Grill → Spec → Tickets → Build → Retro; Small: Grill → Implement → Retro;
   Wayfinder: Chart → Wayfind → Spec → Tickets → Build → Retro; Triage: Triage → Implement →
   Retro; Diagnose: Diagnose → Retro. Prototype, Research and Decide stay.
+  Retro ends each line but stays optional: a merge that closes the Issue makes the Idea Done,
+  and Retro runs from the Done sheet when wanted (#892).
 - Routes: Build and Implement go on to Retro; Diagnose's "Fixed" goes to Retro and "Needs a
   bigger change" still goes to Grill; Triage gains "Ready for a human" to Grill, between "Ready
   for an agent" and "Won't fix". Review's "Merged" and "Changes requested" go with it.
@@ -97,6 +99,8 @@ given; only what they leave open is grilled here. The agent's calls are marked *
      Done sheet's Move to, which opens the Issue again until Retro finishes it. The same race was
      already there when the Owner merged before taking Review's "Merged". **(call)** Out of
      scope here; flagged as a follow-up for the Owner's view.
+     Settled in #892: that stays. A merged Idea shows Done, and Retro is optional, run from the
+     Done sheet's Move to, which carries on the same conversation with `/retro`.
    - **The docs:** the guide (Steer's interchange line and Routes section, Review's History
      picture, Capture's Flow descriptions), the README's sheet picture, VISION's list of
      Stages, Storyboards 2, 5, 6, 15 and 16, the Design page's ScrollArea example, the
