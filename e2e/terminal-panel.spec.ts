@@ -88,12 +88,15 @@ test("the panel follows an Idea that a Route takes onto another Flow", async ({
     .getByRole("button")
     .first()
     .click();
-  // The detour leads Move to's list, past the first two Routes (ticket 254).
+  // The detour is one of Grill's fork options, taken by the one Button (#896).
   await page
     .getByRole("dialog")
-    .getByRole("combobox", { name: "Move to: moves the Idea" })
+    .getByRole("radio", { name: /^Too big: chart a map/ })
     .click();
-  await page.getByRole("option", { name: /^Too big: chart a map/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Too big: chart a map/ })
+    .click();
   await page.keyboard.press("Escape");
   await expect(panel(page).getByRole("tab", { name: /Wayfinder/ })).toHaveAttribute(
     "aria-selected",

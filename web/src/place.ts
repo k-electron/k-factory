@@ -154,3 +154,20 @@ export function routeLayout<R extends { suggested?: boolean }>(
     };
   return { kind: routes.length >= 2 ? "fork" : "single", routes: [...routes] };
 }
+
+/** The Routes shown as Buttons where a Stage suggests one or has one (ticket 254). */
+export const ROUTE_BUTTONS = 2;
+/** The options a fork shows as choice cards, so the Moves stay in the first screen (ticket 896). */
+export const FORK_OPTIONS = 5;
+
+/**
+ * Which of a layout's Routes the sheet shows and which lead Move to (ADR 0072): two Buttons where
+ * a Stage suggests a Route or has one, up to five choice cards at a fork; the rest go to Move to.
+ */
+export function routesOnSheet<R>({ kind, routes }: RouteLayout<R>): {
+  shown: R[];
+  rest: R[];
+} {
+  const count = kind === "fork" ? FORK_OPTIONS : ROUTE_BUTTONS;
+  return { shown: routes.slice(0, count), rest: routes.slice(count) };
+}

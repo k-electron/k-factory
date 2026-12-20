@@ -24,7 +24,8 @@ import { ListRow } from "./ListRow";
  * open issue blocks it, with what it waits on. It only shows them: a Ticket is closed on GitHub,
  * by the agent working it or the Owner, and each one links there. The Idea sheet's Progress
  * folds them under their count (ticket 455). An open Ticket with no open blocker offers Build,
- * which opens its own fresh Session at the Build Stage (ticket 659), where `canBuild`.
+ * which opens its own fresh Session at the Build Stage (ticket 659), where `canBuild`; a quiet
+ * line above the rows then says it is the other way to work them (ADR 0072).
  */
 export function TicketRows({
   tickets,
@@ -35,18 +36,26 @@ export function TicketRows({
   ideaId?: string;
   canBuild?: boolean;
 }) {
+  const builds = (ticket: Ticket) =>
+    canBuild && !ticket.done && ticket.waitingOn.length === 0;
   return (
-    <ItemGroup aria-label="Tickets">
-      {tickets.map((ticket) => (
-        <TicketRow
-          key={ticket.number}
-          ticket={ticket}
-          buildFor={
-            canBuild && !ticket.done && ticket.waitingOn.length === 0 ? ideaId : undefined
-          }
-        />
-      ))}
-    </ItemGroup>
+    <>
+      {/* The other way to work the tickets, beside the Route that builds them all (ADR 0072). */}
+      {ideaId && tickets.some(builds) ? (
+        <p className="px-3 text-muted-foreground text-xs">
+          Or build one yourself, a fresh Session each
+        </p>
+      ) : null}
+      <ItemGroup aria-label="Tickets">
+        {tickets.map((ticket) => (
+          <TicketRow
+            key={ticket.number}
+            ticket={ticket}
+            buildFor={builds(ticket) ? ideaId : undefined}
+          />
+        ))}
+      </ItemGroup>
+    </>
   );
 }
 

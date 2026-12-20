@@ -1,7 +1,7 @@
 /**
  * Ticket 254 (Storyboard 6, step 2): an Idea's sheet moves it to any place from one list, Move
  * to, grouped by its Flow so a switch of Flow is never a surprise. The Stage's first two Routes
- * stay Buttons; the rest lead the list. Each item says what picking it does, and picking is the
+ * stay Buttons, or at a fork up to five choice cards (#896); the rest lead the list. Each item says what picking it does, and picking is the
  * Move. A queued Idea's Move to sits under its fields, as starting is its job. Phone first.
  */
 import { resolve } from "node:path";
@@ -26,6 +26,21 @@ async function openIdea(page: Page, stageName?: string) {
   return openIdeaSheet(page, h, workspaceId, "Dark mode");
 }
 
+/**
+ * Opens "Dark mode" at Spec with a third Route, "Back to the map" to Chart, which leads Move to:
+ * Spec's first two Routes are Buttons.
+ */
+async function openSpecWithThreeRoutes(page: Page) {
+  const { workspaceId } = await seedIdea(h, { at: "Spec" });
+  const { stages } = await h.state();
+  const id = (name: string) => stages.find((each) => each.name === name)?.id;
+  await h.api("POST", `/api/stages/${id("Spec")}/routes`, {
+    name: "Back to the map",
+    to: id("Chart"),
+  });
+  return openIdeaSheet(page, h, workspaceId, "Dark mode");
+}
+
 const moveTo = (page: Page) =>
   page.getByRole("dialog").getByRole("combobox", { name: "Move to: moves the Idea" });
 const list = (page: Page) =>
@@ -40,22 +55,20 @@ test("Move to is labelled, says what it does, and opens on the Idea's place", as
   await expect(moveTo(page)).toHaveAccessibleDescription(
     "A Stage opens or carries on its Session",
   );
-  // Grill's first two Routes stay Buttons.
+  // Grill forks: its four options stay on the sheet as choice cards (#896).
   await expect(
-    sheet.getByRole("group", { name: "Routes" }).getByRole("button"),
-  ).toHaveCount(2);
+    sheet.getByRole("radiogroup", { name: "Pick the next step" }).getByRole("radio"),
+  ).toHaveCount(4);
 });
 
-test("an Idea on Grill sees its Routes, its Flow's Stops, then the other Flows, then off the Pipeline", async ({
+test("an Idea on Grill sees its Flow's Stops, then the other Flows, then off the Pipeline", async ({
   page,
 }) => {
   await openIdea(page, "Grill");
   await moveTo(page).tap();
   const group = (name: string) => list(page).getByRole("group", { name });
-  await expect(group("Routes from Grill").getByRole("option")).toHaveText([
-    /^Too big: chart a map → Chart/,
-    /^Small: build it now → Implement/,
-  ]);
+  // All four of Grill's options are choice cards on the sheet, so none leads the list (#896).
+  await expect(group("Routes from Grill")).toHaveCount(0);
   await expect(group("On Grill").getByRole("option")).toHaveText([
     /^Grill/,
     /^Spec/,
@@ -91,15 +104,16 @@ test("picking a Stage on another Flow moves the Idea onto that Flow, into its Se
 });
 
 test("a Route in the list takes its Route, as its Button would", async ({ page }) => {
-  await openIdea(page, "Grill");
+  await openSpecWithThreeRoutes(page);
   await moveTo(page).click();
   await list(page)
-    .getByRole("option", { name: /^Too big: chart a map/ })
+    .getByRole("group", { name: "Routes from Spec" })
+    .getByRole("option", { name: /^Back to the map/ })
     .click();
   await expect(page).toHaveURL(/\/s\//);
   await expect
     .poll(async () => (await h.state()).moves.at(-1)?.routeName)
-    .toBe("Too big: chart a map");
+    .toBe("Back to the map");
 });
 
 test("the filter narrows the list to what it names, a Flow included", async ({

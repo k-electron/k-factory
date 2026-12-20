@@ -41,7 +41,8 @@ const toTheSheet: StoryboardStep[] = [
   {
     name: "The Idea's sheet",
     shows: { role: "heading", name: "Share sheet", level: 2 },
-    primary: { role: "button", name: "Move to Spec" },
+    // Grill forks: its one Button is the default, waiting on a pick (#896).
+    primary: { role: "button", name: "Pick a way" },
     next: { role: "button", name: "Recover" },
     belowFirstScreen: 263,
   },

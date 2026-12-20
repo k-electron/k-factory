@@ -44,20 +44,41 @@ Workspace.
    **Needs more grilling → Grill**, "If the spec left questions open", to send it back. Any more
    lead **Move to**, under them, with their lines.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
-   not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
-   under a Route says which
+   not sent: a new conversation or the Idea's last one, by the Stage's Session policy. A second
+   line under a Route says which, and why, by Matt Pocock's phase boundaries: "Carries on: needs
+   this conversation word for word" onto Spec or Tickets (Retro carries on the build it
+   reviews), "Starts fresh: each build gets a clean window" onto Build, Implement, Diagnose or
+   Triage, and "Starts fresh: a clean window for one question" onto Chart, Wayfind, Prototype,
+   Research or Decide
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
-3. When a Route carries on the running Session and its context fill is at 15% or more, the line
-   under it also offers **Compact first**, ticked. The Move then sends `/compact` with what the
+3. When a Route carries on the running Session and its context fill is at 15% or more, that
+   line reads "Past your context line: compact before going on", and the line under it offers
+   **Compact first**, ticked. The Move then sends `/compact` with what the
    next Stage needs to keep (the decisions made, the open questions and the Issue), waits for
    Claude Code to finish, and only then types the Stage's Prompt. Untick it to carry on the whole
    conversation as it is. Anything left unsent in Claude Code's input would go with `/compact`,
    so send or clear it first
    ([ADR 0063](../adr/0063-a-move-compacts-a-long-conversation-first.md)).
 
+### Pick at a fork
+
+Grill, Wayfind, Triage and Diagnose suggest nothing, since there the next step is yours to
+judge. Their sheet shows **Pick the next step**: each Route as a card, its words and the one line
+that decides it, none picked. From Grill: **Move to Spec**, "Too big for one context window: spec
+it"; **Needs a prototype**, "A question only running code can answer"; **Too big: chart a map**,
+"Way unclear across sessions: chart a map"; and **Small: build it now**, "Fits one context
+window: build it here". The button under the cards reads **Pick a way** until you pick one, then
+names it, with the lines on why it carries on or starts fresh under it. Tap it to take the
+Route. A Stage with more than five such Routes puts the rest in Move to, with their lines.
+
+At Tickets, the Route to Build runs every ticket in one Session. Each open Ticket with nothing
+blocking it also has its own **Build**; the line above the Tickets, "Or build one yourself, a
+fresh Session each", says it is the other way to work them.
+
 The sheet has one blue button: its Session's **Answer** or **Open Session** while Claude Code
 waits for you or works on a turn, **Start Session** at a Stage where the Idea has had no Session
-yet, **Move back to {Stage}** on a Done Idea, else the first Route. To open a Session by hand, with Fresh or
+yet, **Move back to {Stage}** on a Done Idea, else the first Route, or at a fork the button
+under the cards. To open a Session by hand, with Fresh or
 Continue picked yourself, open **Open a Session at {Stage}…** further down the sheet; this
 device keeps it open once you have.
 
@@ -66,8 +87,7 @@ long sheet fades at its foot while more is below, and the fade clears as you rea
 swipe that starts in the sheet's content scrolls it until it is back at the top
 ([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
 
-A suggestion is never the only way: Grill, Wayfind, Triage and Diagnose suggest none, since
-there the next step is yours to judge, and Build's and Implement's Route to Retro says it is
+A suggestion is never the only way, and Build's and Implement's Route to Retro says it is
 optional. Routes are offered first, but any Move is allowed
 ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md),
 [ADR 0072](../adr/0072-a-stage-suggests-its-next-step-or-forks-and-each-route-says-why.md)).

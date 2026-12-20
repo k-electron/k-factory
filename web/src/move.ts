@@ -11,6 +11,7 @@ import {
   routeWords,
   toStageId,
 } from "./place";
+import { moveLine } from "./sessionPolicy";
 import { openWithPromptTyped } from "./sessionView";
 
 /**
@@ -122,6 +123,25 @@ export function continuedSession(
   );
   const session = state.sessions.find((each) => each.id === open?.sessionId);
   return session?.state === "running" ? session : undefined;
+}
+
+/**
+ * The line under a Route on why the Move onto `stageId` carries on the conversation or starts
+ * fresh (ticket 896): it carries on where the Stage continues and the Idea has a conversation
+ * to carry on, picked as the server picks it (ADR 0006). None for a Route to Done.
+ */
+export function moveLineAt(
+  idea: Idea,
+  stageId: string | null | undefined,
+  state: Pick<AppState, "stages" | "flows" | "sessionOpens">,
+  compacts: boolean,
+): string | null {
+  const stage = state.stages.find((each) => each.id === stageId);
+  if (!stage) return null;
+  const carriesOn =
+    openToContinue(state.sessionOpens, idea.id, flowStageIds(idea, state.flows)) !==
+    undefined;
+  return moveLine(stage, { carriesOn, compacts });
 }
 
 /** The Stages of the Idea's Flow, none when that Flow is gone, or null when it has none. */

@@ -70,6 +70,22 @@ async function offersAt(page: Page, wsId: string, stageName: string) {
     .getByRole("button");
 }
 
+/** The fork's options an Idea at `stageName` offers in its sheet, its choice cards (#896). */
+async function optionsAt(page: Page, wsId: string, stageName: string) {
+  await offersAt(page, wsId, stageName);
+  return page
+    .getByRole("dialog")
+    .getByRole("radiogroup", { name: "Pick the next step" })
+    .getByRole("radio");
+}
+
+/** Expects `options` to be named `names`, in order. */
+async function expectNames(options: Locator, names: string[]) {
+  await expect(options).toHaveCount(names.length);
+  for (const [index, name] of names.entries())
+    await expect(options.nth(index)).toHaveAccessibleName(name);
+}
+
 /** The Routes past the first two, which lead the open sheet's Move to (ticket 254). */
 async function listedRoutes(page: Page) {
   await page
@@ -121,11 +137,12 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   await expect(routesOf(page, "Triage").nth(0).getByRole("textbox")).toHaveValue(
     "Needs work",
   );
-  await expect(await offersAt(page, wsId, "Triage")).toHaveText([
+  // Ready for a human became Needs work. Triage forks, so each Route is a choice card (#896).
+  await expectNames(await optionsAt(page, wsId, "Triage"), [
     "Needs work → Spec",
     "Ready for an agent → Implement",
+    "Won't fix → Done",
   ]);
-  await expect(await listedRoutes(page)).toHaveText([/^Won't fix → Done/]);
 });
 
 test("a Route to Done with no name offers Finish", async ({ page }) => {
@@ -135,15 +152,15 @@ test("a Route to Done with no name offers Finish", async ({ page }) => {
   await page.getByRole("option", { name: "Done" }).click();
   await grill.getByRole("button", { name: "Add Route" }).click();
   await expect(routesOf(page, "Grill")).toHaveCount(5);
-  await expect(await offersAt(page, wsId, "Grill")).toHaveText([
+  // Grill forks five ways now, each a choice card, so none leads Move to (#896).
+  await expectNames(await optionsAt(page, wsId, "Grill"), [
     "Move to Spec",
     "Needs a prototype → Prototype",
+    "Too big: chart a map → Chart",
+    "Small: build it now → Implement",
+    "Finish",
   ]);
-  await expect(await listedRoutes(page)).toHaveText([
-    /^Too big: chart a map → Chart/,
-    /^Small: build it now → Implement/,
-    /^Finish/,
-  ]);
+  await expect(await listedRoutes(page)).toHaveCount(0);
 });
 
 test("changing a Route keeps a Prompt being typed, and saves it", async ({ page }) => {

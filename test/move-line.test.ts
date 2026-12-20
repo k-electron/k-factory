@@ -14,7 +14,7 @@ describe("the line on why a Move carries on or starts fresh (#896)", () => {
   test("onto Spec, Tickets or back to Grill it carries on: the next step needs the conversation", () => {
     for (const name of ["Grill", "Spec", "Tickets"])
       expect(moveLine(stage(name, "continue"), carriesOn)).toBe(
-        "Carries on: the next step needs this conversation word for word",
+        "Carries on: needs this conversation word for word",
       );
   });
 
@@ -37,7 +37,7 @@ describe("the line on why a Move carries on or starts fresh (#896)", () => {
 
   test("past the context line it says to compact first", () => {
     expect(moveLine(stage("Spec", "continue"), { carriesOn: true, compacts: true })).toBe(
-      "Compact first: past your context line: compact before going on",
+      "Past your context line: compact before going on",
     );
   });
 
@@ -58,6 +58,6 @@ describe("the line on why a Move carries on or starts fresh (#896)", () => {
       ),
       moveLine(stage("Spec", "continue"), { carriesOn: true, compacts: true }),
     ];
-    for (const line of lines) expect(line.length).toBeLessThanOrEqual(64);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(53);
   });
 });

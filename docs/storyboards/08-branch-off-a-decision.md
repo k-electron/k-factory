@@ -48,7 +48,11 @@ has Build, an outline icon Button (`Hammer`, named "Build #N") at its row's end 
 It opens a fresh Session of the Idea at its Build Stage, with that Stage's Launch options, in the
 Idea's worktree, and `/implement #N` typed in and unsent; the Idea doesn't move, and the
 Session's row reads "Session at Build for Ticket #N". It is outline because building the Idea
-whole, from its Session row, stays the usual job (principle 4).
+whole, from its Session row, stays the usual job (principle 4). Where any row offers Build, one
+quiet line sits above the rows, "Or build one yourself, a fresh Session each", so the two ways to
+work the tickets read as a fork: the Tickets Stage's Route to Build, "Orchestrate: build every
+ticket in one run", or one Ticket at a time (#896, ADR 0072). It is product text, not a Route's,
+so it isn't edited in Settings.
 
 ### Step 2: New decision
 

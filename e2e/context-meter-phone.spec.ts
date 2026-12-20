@@ -191,7 +191,13 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
     contextMeter(sheet.getByRole("region", { name: "History" })),
   ).toHaveAttribute("aria-valuenow", "16");
 
-  // Spec carries on the running Grill conversation; a prototype starts a fresh one.
+  // Spec carries on the running Grill conversation; a prototype starts a fresh one. Grill
+  // forks, so each shows under the one Button once picked (#896).
+  const pick = (name: string | RegExp) =>
+    sheet
+      .getByRole("radiogroup", { name: "Pick the next step" })
+      .getByRole("radio", { name });
+  await pick("Move to Spec").click();
   const continuing = sheet.locator("p", { hasText: "Continues the running Session" });
   await expect(continuing).toHaveCount(1);
   await expect(contextMeter(continuing)).toHaveAttribute("aria-valuenow", "16");
@@ -200,9 +206,11 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
   ).toHaveAccessibleDescription(
     /Continues the running Session, 16% of the context window, filling up/,
   );
+  await pick(/^Needs a prototype/).click();
   await expect(
     sheet.getByRole("button", { name: /Needs a prototype/ }),
   ).not.toHaveAccessibleDescription(/Continues/);
+  await expect(continuing).toHaveCount(0);
 });
 
 /**
@@ -245,6 +253,7 @@ test("in a row, context fill is seven ticks, the lit ones in its level's colour,
       };
     });
 
+  await sheet.getByRole("radio", { name: "Move to Spec" }).click();
   for (const meter of [
     contextMeter(sheet.getByRole("region", { name: "History" })),
     contextMeter(sheet.locator("p", { hasText: "Continues the running Session" })),

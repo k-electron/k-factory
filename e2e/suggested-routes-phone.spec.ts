@@ -73,15 +73,24 @@ test("at Spec, Move to Tickets is suggested first with its reason, and Needs mor
 });
 
 test("a Route in Move to carries its reason", async ({ page }) => {
-  const sheet = await openIdea(page, "Grill");
+  // Spec's two Routes are Buttons, so a third leads Move to.
+  const { workspaceId } = await seedIdea(h, { at: "Spec" });
+  const { stages } = await h.state();
+  const id = (name: string) => stages.find((each) => each.name === name)?.id;
+  const added = await h.api<{ id: string }>("POST", `/api/stages/${id("Spec")}/routes`, {
+    name: "Back to the map",
+    to: id("Chart"),
+  });
+  await h.api("PATCH", `/api/routes/${added.body.id}`, {
+    reason: "The way turned foggy again",
+  });
+  const sheet = await openIdeaSheet(page, h, workspaceId, "Dark mode");
   await sheet.getByRole("combobox", { name: "Move to: moves the Idea" }).tap();
   await untilListOpens(page);
   const list = page.getByRole("dialog", { name: "Places to move the Idea to" });
   await expect(
-    list.getByRole("option", { name: "Too big: chart a map → Chart" }),
-  ).toHaveAccessibleDescription(
-    "Way unclear across sessions: chart a map. Opens a Session",
-  );
+    list.getByRole("option", { name: "Back to the map → Chart" }),
+  ).toHaveAccessibleDescription("The way turned foggy again. Opens a Session");
 });
 
 test("the Flow picker shows the picked Flow's line under its trigger, and the line follows a new pick", async ({

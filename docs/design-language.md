@@ -502,8 +502,11 @@ The rules behind the rows:
   one line on a 390 px phone, 44 characters at most, and sits above any other quiet line, so a
   Button carries two at most. The word marks the suggestion: no Badge and no colour
   (decoration never marks, 3.12). Where the process forks, nothing is picked for the Owner:
-  each option shows with the driver that decides it (#896). A picker shows its picked option's
-  line under its trigger, as a FieldDescription, so the Owner reads why before acting.
+  each option shows with the driver that decides it (#896, worked example "a fork" below). A
+  picker shows its picked option's line under its trigger, as a FieldDescription, so the Owner
+  reads why before acting. Under a Move's Button, one more line says why it carries on the
+  conversation or starts fresh ("Carries on: needs this conversation word for word", "Starts
+  fresh: each build gets a clean window"), or, past the context line, to compact first.
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).
@@ -527,6 +530,21 @@ a phone's screen, push the Idea's title and notes out of the first screen, make 
 like the primary action, and need one more Button for each new Flow. The same job looks the same
 everywhere (25): Add decision picks its Flow from the same rows, but from a smaller set, the Flows
 that answer a question (three, nine at three times), so as a Select.
+
+**Worked example: a fork.** At Grill, Matt Pocock's process branches on a question about the
+work that only the Owner can answer: spec it, prototype it, chart a map, or build it now (#896).
+The Owner chooses one of a set of two to five, each needing its line, the driver that decides it,
+so the guide's row is a RadioGroup: a visible legend, "Pick the next step", over shadcn choice
+cards (Field and RadioGroupItem inside a FieldLabel), each the Route's words as its title and its
+driver under it as the FieldDescription, the whole card the 44 px target, none picked, since
+k-factory never makes a pick the process doesn't. Under the cards, one verb, one Button: the
+place's default, disabled and reading "Pick a way" until a pick, then naming the picked Route,
+its words fading in anew with each pick (shorter under reduced motion, still a fade), described
+by the picked card's driver. The lines on what the Move does land under it for the picked Route,
+gliding what is below aside (1.6 rule 4); busy and failure show on that one Button (3.4). Not a
+Button per option: four equal Buttons read as four primaries. Not a Combobox: it hides the
+drivers, which are the point. Five cards at most keep the Idea in the first screen; a sixth
+option and on go to Move to, with their drivers.
 
 ### 2.1 Places: where content opens
 

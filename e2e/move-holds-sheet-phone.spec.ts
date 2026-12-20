@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { type Harness, LOGIN, startHarness } from "../test/harness.ts";
 import { recordMotion, shiftDuring } from "./motion.ts";
 import { pageChanged } from "./session.ts";
+import { untilSheetRests } from "./sheet.ts";
 
 /**
  * Ticket 419: a Move taken on the Idea's sheet leaves the sheet as the Owner pressed it. When
@@ -44,6 +45,9 @@ async function sheetAtGrill(page: import("@playwright/test").Page) {
   await page.goto(`${h.base}/w/${ws.id}`);
   await page.getByRole("button", { name: "Share sheet", exact: true }).tap();
   const sheet = page.getByRole("dialog", { name: "Share sheet" });
+  // Grill forks: Spec is picked first, and the one Button then takes it (#896).
+  await untilSheetRests(page);
+  await sheet.getByRole("radio", { name: "Move to Spec" }).tap();
   await expect(sheet.getByRole("button", { name: "Move to Spec" })).toBeInViewport();
   await page.waitForTimeout(800);
   return { sheet, idea: idea.id };

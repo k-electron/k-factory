@@ -94,15 +94,17 @@ test("an Idea's sheet offers its Stage's Routes first, then every place", async 
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("button", { name: /^Move to/ }).first()).toHaveText(
-    "Move to Spec",
-  );
+  // Grill forks, so its Routes come first as choice cards (#896).
+  await expect(
+    sheet
+      .getByRole("radiogroup", { name: "Pick the next step" })
+      .getByRole("radio")
+      .first(),
+  ).toHaveAccessibleName("Move to Spec");
   await sheet.getByRole("combobox", { name: "Move to: moves the Idea" }).click();
-  // Grouped by Flow (ticket 254): the Routes past the Buttons, Grill's Stops, the other Flows'
-  // Stages, then the Idea queue and Done.
+  // Grouped by Flow (ticket 254): Grill's Stops, the other Flows' Stages, then the Idea queue
+  // and Done; all four of Grill's Routes are on the sheet.
   await expect(page.getByRole("option")).toHaveText([
-    /^Too big: chart a map → Chart/,
-    /^Small: build it now → Implement/,
     /^Grill/,
     /^Spec/,
     /^Tickets/,

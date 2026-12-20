@@ -102,7 +102,7 @@ test("each Grill option says why it carries on or starts fresh under the Button"
 }) => {
   const sheet = await openIdea(page, "Grill");
   const lines = [
-    "Carries on: the next step needs this conversation word for word",
+    "Carries on: needs this conversation word for word",
     "Starts fresh: a clean window for one question",
     "Starts fresh: a clean window for one question",
     "Starts fresh: each build gets a clean window",
@@ -110,7 +110,10 @@ test("each Grill option says why it carries on or starts fresh under the Button"
   for (const [index, [words]] of GRILL.entries()) {
     await fork(sheet).getByRole("radio", { name: words }).tap();
     const line = lines[index] ?? "";
-    await expect(sheet.getByText(line, { exact: true })).toBeVisible();
+    const shown = sheet.getByText(line, { exact: true });
+    await expect(shown).toBeVisible();
+    // One line on the phone: text-xs is 16 px a line.
+    expect((await shown.boundingBox())?.height).toBeLessThan(24);
     await expect(sheet.getByRole("button", { name: words })).toHaveAccessibleDescription(
       new RegExp(line),
     );
@@ -120,8 +123,12 @@ test("each Grill option says why it carries on or starts fresh under the Button"
 test("a suggested Route says why it carries on", async ({ page }) => {
   const sheet = await openIdea(page, "Spec");
   const tickets = sheet.getByRole("button", { name: "Move to Tickets" });
-  const line = "Carries on: the next step needs this conversation word for word";
-  await expect(sheet.getByText(line, { exact: true })).toBeVisible();
+  const line = "Carries on: needs this conversation word for word";
+  // Needs more grilling, back to Grill, carries on too, so the line shows under both.
+  await expect(sheet.getByText(line, { exact: true })).toHaveCount(2);
+  await expect(sheet.getByText(line, { exact: true }).first()).toBeVisible();
+  const box = await sheet.getByText(line, { exact: true }).first().boundingBox();
+  expect(box?.height).toBeLessThan(24);
   await expect(tickets).toHaveAccessibleDescription(new RegExp(line));
 });
 
@@ -146,7 +153,7 @@ test("with a running Session past the line, the picked option's Continues line a
   await expect(continuing).toHaveCount(1);
   await expect(sheet.getByRole("checkbox", { name: "Compact first" })).toBeChecked();
   await expect(
-    sheet.getByText("Compact first: past your context line: compact before going on", {
+    sheet.getByText("Past your context line: compact before going on", {
       exact: true,
     }),
   ).toBeVisible();
