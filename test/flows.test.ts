@@ -51,11 +51,11 @@ test("a new install has Matt Pocock's Flows over shared Stages, in #98's order a
   expect(
     store.flows().map((f) => [f.name, f.color, f.stageIds.map(nameOf).join(" → ")]),
   ).toEqual([
-    ["Grill", "blue", "Grill → Spec → Tickets → Build → Review → Retro"],
-    ["Small", "sky", "Grill → Implement → Review → Retro"],
-    ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Review → Retro"],
-    ["Triage", "amber", "Triage → Implement → Review → Retro"],
-    ["Diagnose", "red", "Diagnose → Review → Retro"],
+    ["Grill", "blue", "Grill → Spec → Tickets → Build → Retro"],
+    ["Small", "sky", "Grill → Implement → Retro"],
+    ["Wayfinder", "purple", "Chart → Wayfind → Spec → Tickets → Build → Retro"],
+    ["Triage", "amber", "Triage → Implement → Retro"],
+    ["Diagnose", "red", "Diagnose → Retro"],
     ["Prototype", "green", "Prototype"],
     ["Research", "teal", "Research"],
     ["Decide", "pink", "Decide"],
@@ -84,9 +84,8 @@ test("a Move to a Stage on the Idea's Flow keeps the Flow, even where another Fl
   const id = newIdea();
   store.moveIdea(id, stage("Triage").id);
   store.moveIdea(id, stage("Implement").id);
-  store.moveIdea(id, stage("Review").id);
   expect(flowOf(id)).toBe("Triage");
-  store.takeRoute(id, routeTo("Review", "Changes requested", "Implement").id);
+  store.takeRoute(id, routeTo("Implement", "", "Retro").id);
   expect(flowOf(id)).toBe("Triage");
 });
 
@@ -100,7 +99,7 @@ test("small work runs /implement: a small Grill Idea and a small map go onto Sma
   ]);
   store.takeRoute(small, route("Implement", "").id);
   expect([store.idea(small).stageId, flowOf(small)]).toEqual([
-    stage("Review").id,
+    stage("Retro").id,
     "Small",
   ]);
 
@@ -119,6 +118,26 @@ test("small work runs /implement: a small Grill Idea and a small map go onto Sma
     stage("Implement").id,
     "Triage",
   ]);
+});
+
+test("a triaged Issue that needs a human goes onto Grill's line at Grill; a fixed bug goes on to Retro (#886)", () => {
+  const triaged = newIdea();
+  store.moveIdea(triaged, stage("Triage").id);
+  expect(stage("Triage").routes.map((r) => r.name)).toEqual([
+    "Ready for an agent",
+    "Ready for a human",
+    "Won't fix",
+  ]);
+  store.takeRoute(triaged, route("Triage", "Ready for a human").id);
+  expect([store.idea(triaged).stageId, flowOf(triaged)]).toEqual([
+    stage("Grill").id,
+    "Grill",
+  ]);
+
+  const bug = newIdea();
+  store.moveIdea(bug, stage("Diagnose").id);
+  store.takeRoute(bug, route("Diagnose", "Fixed").id);
+  expect([store.idea(bug).stageId, flowOf(bug)]).toEqual([stage("Retro").id, "Diagnose"]);
 });
 
 test("a Move off the Idea's Flow puts it on the first Flow with the new Stage", () => {
@@ -145,11 +164,11 @@ test("Routes carry an Idea between Flows: a map onto Wayfinder, a Prototype's an
 
 test("a Move can name the Flow, which must have the Stage", () => {
   const id = newIdea();
-  store.moveIdea(id, stage("Review").id, flow("Wayfinder").id);
+  store.moveIdea(id, stage("Retro").id, flow("Wayfinder").id);
   expect(flowOf(id)).toBe("Wayfinder");
   // At a shared Stage, naming another Flow changes lines without a Move.
   const moves = store.moves().length;
-  store.moveIdea(id, stage("Review").id, flow("Triage").id);
+  store.moveIdea(id, stage("Retro").id, flow("Triage").id);
   expect(flowOf(id)).toBe("Triage");
   expect(store.moves()).toHaveLength(moves);
   expect(() => store.moveIdea(id, stage("Spec").id, flow("Triage").id)).toThrow(Refused);
@@ -177,7 +196,6 @@ test("a Stage added in Settings is on no Flow, and a removed Stage leaves its Fl
     "Grill",
     "Spec",
     "Build",
-    "Review",
     "Retro",
   ]);
 });

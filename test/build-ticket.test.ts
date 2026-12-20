@@ -89,10 +89,10 @@ test("Build on an open, unblocked Ticket opens a fresh Session at Build with /im
 test("the Idea's own conversation stays the one a Move carries on", async () => {
   const own = (await h.state()).sessions.find((each) => each.ideaId === idea)?.id;
   await buildTicket(open);
-  const review = (await h.state()).stages.find((stage) => stage.name === "Review")?.id;
+  const retro = (await h.state()).stages.find((stage) => stage.name === "Retro")?.id;
 
   const moved = await h.api<MoveResponse>("POST", `/api/ideas/${idea}/moves`, {
-    to: review,
+    to: retro,
   });
 
   expect(moved.body.sessionId).toBe(own);
