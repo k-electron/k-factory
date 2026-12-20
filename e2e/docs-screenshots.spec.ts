@@ -432,7 +432,7 @@ const SCENES: Scene[] = [
     name: "history",
     appearances: ["light"],
     async open(page, seed, device) {
-      await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
+      await moveTo(seed.ideas["Keyboard shortcuts"], "Spec", "Grill");
       await openSheet(page, seed, "Grill", "Keyboard shortcuts", device);
       await blur(page);
     },
@@ -475,10 +475,10 @@ const SCENES: Scene[] = [
     appearances: ["light"],
     async open(page, seed, device) {
       // Straight from the Idea queue, so the picture shows one Session row in History.
-      await moveTo(seed.ideas["Keyboard shortcuts"], "Review", "Grill");
+      await moveTo(seed.ideas["Keyboard shortcuts"], "Spec", "Grill");
       await openSheet(page, seed, "Grill", "Keyboard shortcuts", device);
       await expect(
-        page.getByRole("dialog").getByRole("button", { name: /^Changes requested/ }),
+        page.getByRole("dialog").getByRole("button", { name: /^Needs more grilling/ }),
       ).toBeVisible();
       await blur(page);
     },

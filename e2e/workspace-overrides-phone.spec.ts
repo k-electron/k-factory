@@ -106,10 +106,10 @@ test("an Override set elsewhere shows as its row, its three Selects stacked one 
   page,
 }) => {
   const id = await workspaceId();
-  const review = await stage("Review");
-  await h.api("PUT", `/api/workspaces/${id}/overrides/${review.id}`, { effort: "max" });
+  const retro = await stage("Retro");
+  await h.api("PUT", `/api/workspaces/${id}/overrides/${retro.id}`, { effort: "max" });
   await page.goto(`${h.base}/w/${id}/settings`);
-  const row = rowOf(sheetOf(page), "Review");
+  const row = rowOf(sheetOf(page), "Retro");
   await expect(row).toBeVisible();
   const boxes = [];
   for (const name of ["Model", "Effort", "Advisor"]) {
@@ -126,7 +126,7 @@ test("an Override set elsewhere shows as its row, its three Selects stacked one 
   await expect(row.getByRole("combobox", { name: "Effort" })).toHaveText("max");
   // The domain word is the Pipeline: no Select reads "Global".
   await expect(row.getByRole("combobox", { name: "Model" })).toHaveText(
-    `Pipeline (${review.launch.model})`,
+    `Pipeline (${retro.launch.model})`,
   );
   await expect(sheetOf(page).getByText(/Global/)).toHaveCount(0);
 });

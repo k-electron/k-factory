@@ -87,8 +87,7 @@ Triage Flow, it waits in the Idea queue like an issue you opened yourself.
 The Idea waits in the queue until you start it.
 
 1. In its sheet, open **Flow**. Each Flow says in one line when to pick it, like Grill's "Most
-   Ideas: grill, spec, tickets, build, review" or Diagnose's "A bug: find the cause, fix it,
-   review". The lines are yours to change in Settings.
+   Ideas: grill, spec, tickets, build" or Diagnose's "A bug: find the cause and fix it". The lines are yours to change in Settings.
 2. Tap **Start** (it names the Flow). The Idea moves to the Flow's first Stage and its Session
    opens, as on your [first day](first-day.md#pick-a-flow-and-start).
 

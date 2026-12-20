@@ -569,13 +569,11 @@ function CollectionsAndInput() {
       >
         <ScrollArea className="w-full whitespace-nowrap rounded-lg border">
           <div className="flex w-max gap-2 p-3">
-            {["Grill", "Spec", "Tickets", "Implement", "Review", "Merge", "Retro"].map(
-              (stage) => (
-                <Badge key={stage} variant="outline">
-                  {stage}
-                </Badge>
-              ),
-            )}
+            {["Grill", "Spec", "Tickets", "Implement", "Retro"].map((stage) => (
+              <Badge key={stage} variant="outline">
+                {stage}
+              </Badge>
+            ))}
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>

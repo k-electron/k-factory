@@ -215,8 +215,8 @@ test("a failed drag on the board says why at the chip", async ({ page }) => {
       title: "Dark mode",
     },
   );
-  const review = (await h.state()).stages.find((stage) => stage.name === "Review");
-  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: review?.id });
+  const build = (await h.state()).stages.find((stage) => stage.name === "Build");
+  await h.api("POST", `/api/ideas/${idea.body.id}/moves`, { to: build?.id });
   await page.goto(`${h.base}/w/${workspaceId}`);
   await failing(page, "POST", /\/api\/ideas\/[^/]+\/moves$/);
   const chip = page.getByRole("button", { name: "Dark mode", exact: true });

@@ -103,7 +103,7 @@ export function nextStop(
   return ahead.find((stop) => stop.reachable);
 }
 
-/** A Route's words read aloud: "Merged, to Retro". */
+/** A Route's words read aloud: "Needs more grilling, to Grill". */
 const routeSentence = (words: RouteWords) =>
   words.targetLabel ? `${words.label}, to ${words.targetLabel}` : words.label;
 

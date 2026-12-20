@@ -30,7 +30,7 @@ async function expectView(page: Page, name: "Chat" | "TUI") {
   else await expect(reading).toBeHidden();
 }
 
-/** Opens a second Session, at Review, with no Move in the browser: as from a link or a reload. */
+/** Opens a second Session, at Retro, with no Move in the browser: as from a link or a reload. */
 async function anotherSession(): Promise<string> {
   const { workspaces, stages } = await h.state();
   const idea = await h.api<{ id: string }>(
@@ -38,11 +38,11 @@ async function anotherSession(): Promise<string> {
     `/api/workspaces/${workspaces[0]?.id}/ideas`,
     { title: "Search" },
   );
-  const review = stages.find((stage) => stage.name === "Review");
+  const retro = stages.find((stage) => stage.name === "Retro");
   const moved = await h.api<{ sessionId: string }>(
     "POST",
     `/api/ideas/${idea.body.id}/moves`,
-    { to: review?.id },
+    { to: retro?.id },
   );
   return moved.body.sessionId;
 }

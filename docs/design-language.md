@@ -398,7 +398,7 @@ thing, and one thing has one icon (10). A state's mark, on its badge, chip or To
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
-Review`), and the keys of the TUI view's key rows that a keyboard draws as a symbol (the
+Retro`), and the keys of the TUI view's key rows that a keyboard draws as a symbol (the
 arrows, Enter, Paste, Close keyboard), each named for its key (ADR 0066); every other control carries a word. The one exception is the compact plan meter on a Session's TopBar,
 its icon and number beside context fill, with its words in its accessible name and a tap away
 (3.2, ADR 0039).

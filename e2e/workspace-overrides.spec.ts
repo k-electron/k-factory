@@ -39,10 +39,10 @@ test("Override a Stage's list takes its presses and its Escape, leaving the shee
 
   // Typing filters the Stages.
   await override.click();
-  await page.getByRole("combobox", { name: "Filter Stages" }).fill("Revi");
+  await page.getByRole("combobox", { name: "Filter Stages" }).fill("Retr");
   await expect(page.getByRole("option")).toHaveCount(1);
-  await page.getByRole("option", { name: /^Review\b/ }).click();
-  await expect(sheet.getByRole("group", { name: "Review" })).toBeVisible();
+  await page.getByRole("option", { name: /^Retro\b/ }).click();
+  await expect(sheet.getByRole("group", { name: "Retro" })).toBeVisible();
   await expect(page).toHaveURL(address);
 });
 
@@ -51,13 +51,13 @@ test("from 768 px an Override's three Selects sit side by side", async ({ page }
   const { body } = await h.api<{ id: string }>("POST", "/api/workspaces", {
     folder: h.project,
   });
-  const review = (await h.state()).stages.find((stage) => stage.name === "Review");
-  await h.api("PUT", `/api/workspaces/${body.id}/overrides/${review?.id}`, {
+  const retro = (await h.state()).stages.find((stage) => stage.name === "Retro");
+  await h.api("PUT", `/api/workspaces/${body.id}/overrides/${retro?.id}`, {
     model: "haiku",
   });
   await page.goto(`${h.base}/w/${body.id}/settings`);
   const row = page.getByRole("dialog", { name: "alpha" }).getByRole("group", {
-    name: "Review",
+    name: "Retro",
   });
   const tops = [];
   for (const name of ["Model", "Effort", "Advisor"]) {

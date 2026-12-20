@@ -131,16 +131,14 @@ async function walk(page: Page, ids: Seed, device: Device) {
 
   await page.goto(`${h.base}/w/${ids.alpha}`);
   if (device === "phone") await showFlow(page, "Grill");
-  await step(page, "Export to CSV is built: take its Route to Review");
+  await step(page, "Export to CSV is built: take its Route to Retro");
   await tap(page, page.getByRole("button", { name: "Export to CSV", exact: true }));
-  const review = page
-    .getByRole("dialog")
-    .getByRole("button", { name: /^Move to Review/ });
-  await expect(review).toBeVisible();
+  const retro = page.getByRole("dialog").getByRole("button", { name: /^Move to Retro/ });
+  await expect(retro).toBeVisible();
   await pause(page);
-  await tap(page, review);
+  await tap(page, retro);
   await expect(page).toHaveURL(/\/s\//);
-  await step(page, "Its Session carries on at Review, its Prompt typed in");
+  await step(page, "Its Session carries on at Retro, its Prompt typed in");
   await pause(page, 2);
 }
 

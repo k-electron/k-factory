@@ -123,8 +123,8 @@ test("moving a Stage shifts nothing: its row in the list glides to its new place
 test("a Route moved, added and removed shifts nothing: rows glide and fade", async ({
   page,
 }) => {
-  const editor = await editStage(page, "Review");
-  const routes = page.getByRole("list", { name: "Review Routes" }).getByRole("listitem");
+  const editor = await editStage(page, "Triage");
+  const routes = page.getByRole("list", { name: "Triage Routes" }).getByRole("listitem");
   const count = await routes.count();
   expect(count).toBeGreaterThan(1);
 

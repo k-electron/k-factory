@@ -42,7 +42,7 @@ test("on a wide screen each Flow is a row of its own, left to right, in its colo
   expect(Math.abs((spec?.y ?? 0) - (grill?.y ?? 0))).toBeLessThan(40);
   await expect(page.getByRole("tablist", { name: "Flows" })).toHaveCount(0);
   await expect(
-    grillLine.locator("svg [data-line-name]").filter({ hasText: "Merged" }),
+    grillLine.locator("svg [data-line-name]").filter({ hasText: "Needs more grilling" }),
   ).toBeAttached();
   // Spec is on Wayfinder too: the same Stage, a stop on each line that holds it.
   await expect(

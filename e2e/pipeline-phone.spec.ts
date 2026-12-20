@@ -34,16 +34,7 @@ test("the Idea's Flow shows top to bottom joined by the line, with no sideways s
   const { workspaceId: wsId } = await seedIdea(h, { at: "Spec" });
   await page.goto(`${h.base}/w/${wsId}`);
 
-  const names = [
-    "Idea queue",
-    "Grill",
-    "Spec",
-    "Tickets",
-    "Build",
-    "Review",
-    "Retro",
-    "Done",
-  ];
+  const names = ["Idea queue", "Grill", "Spec", "Tickets", "Build", "Retro", "Done"];
   let above = -1;
   for (const name of names) {
     const box = await page.getByRole("region", { name }).boundingBox();
@@ -116,7 +107,6 @@ test("an Idea's sheet offers its Stage's Routes first, then every place", async 
     /^Spec/,
     /^Tickets/,
     /^Build/,
-    /^Review/,
     /^Retro/,
     /^Chart/,
     /^Wayfind/,

@@ -60,13 +60,13 @@ async function upAndClose(page: Page) {
   await page.getByRole("button", { name: "Close", exact: true }).click();
 }
 
-test("a Route taken from the sheet: back on the board, the chip glides from Review to Retro, once", async ({
+test("a Route taken from the sheet: back on the board, the chip glides from Build to Retro, once", async ({
   page,
 }) => {
-  await boardWith(page, "Review");
-  await chipIn(stop(page, "Review")).click();
+  await boardWith(page, "Build");
+  await chipIn(stop(page, "Build")).click();
   await untilSheetRests(page);
-  await page.getByRole("button", { name: "Merged → Retro" }).click();
+  await page.getByRole("button", { name: "Move to Retro" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await page.waitForTimeout(600);
 
@@ -110,10 +110,10 @@ test("with reduced motion the chip fades in where it lands, and doesn't travel",
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await boardWith(page, "Review");
-  await chipIn(stop(page, "Review")).click();
+  await boardWith(page, "Build");
+  await chipIn(stop(page, "Build")).click();
   await untilSheetRests(page);
-  await page.getByRole("button", { name: "Merged → Retro" }).click();
+  await page.getByRole("button", { name: "Move to Retro" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await page.waitForTimeout(600);
 

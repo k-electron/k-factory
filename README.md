@@ -18,7 +18,7 @@ phone, reachable only on your tailnet.
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idea-sheet-phone-dark.png">
-    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then Move to Review, its three Tickets, one done, and Move to" src="docs/screenshots/idea-sheet-phone-light.png" width="250">
+    <img alt="An Idea's sheet on a phone: Export to CSV at the Build stage, led by its Session, then Move to Retro, its three Tickets, one done, and Move to" src="docs/screenshots/idea-sheet-phone-light.png" width="250">
   </picture>
 </p>
 
@@ -30,7 +30,7 @@ project:
 
 1. You drop **Ideas** into a project's queue whenever they come to you.
 2. Each Idea moves through the **Stages** of an AI-assisted development lifecycle, after Matt
-   Pocock's skills: grill, spec, tickets, build, review and retro.
+   Pocock's skills: grill, spec, tickets, build and retro.
 3. At each Stage, k-factory opens the real Claude Code TUI in the right folder, with the Idea's
    Issue and the Stage's **Prompt** typed in and not sent. You read along, answer its
    questions and move the Idea on, from your phone or a laptop.
@@ -102,7 +102,7 @@ queue and started, its Prompt sent, a Waiting Session's question, and an Idea mo
 Route. Made from seeded placeholder data and a stand-in for Claude Code.
 
 <p align="center">
-  <img alt="A walkthrough on a phone: Home's Needs you, the alpha board, Price alerts typed into the Idea queue and started on Grill, its Prompt sent in the TUI view, Share sheet's question opened from Answer, and Export to CSV moved to Review" src="docs/walkthroughs/phone.webp" width="300">
+  <img alt="A walkthrough on a phone: Home's Needs you, the alpha board, Price alerts typed into the Idea queue and started on Grill, its Prompt sent in the TUI view, Share sheet's question opened from Answer, and Export to CSV moved to Retro" src="docs/walkthroughs/phone.webp" width="300">
   <img alt="The same walkthrough on a desktop, the board beside each Session" src="docs/walkthroughs/desktop.webp" width="640">
 </p>
 

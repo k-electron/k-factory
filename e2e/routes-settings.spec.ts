@@ -109,24 +109,23 @@ test("removing a Route in Settings takes it off the Idea, and adding it back bri
 test("Settings renames a Route, changes where it goes, and reorders it", async ({
   page,
 }) => {
-  const wsId = await workspaceWithIdeaAt("Review");
-  await editStage(page, "Review");
-  const changes = routesOf(page, "Review").nth(1);
+  const wsId = await workspaceWithIdeaAt("Triage");
+  await editStage(page, "Triage");
+  const changes = routesOf(page, "Triage").nth(1);
   const name = changes.getByRole("textbox", { name: "Route name" });
   await name.fill("Needs work");
   await name.blur();
   await changes.getByRole("combobox", { name: "Goes to" }).click();
   await page.getByRole("option", { name: "Spec" }).click();
   await fromMore(page, changes, "Needs work", "Move up");
-  await expect(routesOf(page, "Review").nth(0).getByRole("textbox")).toHaveValue(
+  await expect(routesOf(page, "Triage").nth(0).getByRole("textbox")).toHaveValue(
     "Needs work",
   );
-  await expect(await offersAt(page, wsId, "Review")).toHaveText([
+  await expect(await offersAt(page, wsId, "Triage")).toHaveText([
     "Needs work → Spec",
-    "Merged → Retro",
+    "Ready for an agent → Implement",
   ]);
-  // The other "Changes requested" is now the only one, so it's offered (#100), in Move to.
-  await expect(await listedRoutes(page)).toHaveText([/^Changes requested → Implement/]);
+  await expect(await listedRoutes(page)).toHaveText([/^Won't fix → Done/]);
 });
 
 test("a Route to Done with no name offers Finish", async ({ page }) => {
@@ -168,15 +167,15 @@ test("changing a Route keeps a Prompt being typed, and saves it", async ({ page 
 test("a Route row shows its handle, name, target and one More, which offers its moves and Remove Route", async ({
   page,
 }) => {
-  const editor = await editStage(page, "Review");
-  const rows = routesOf(page, "Review");
+  const editor = await editStage(page, "Triage");
+  const rows = routesOf(page, "Triage");
   const first = rows.nth(0);
   // Its handle, its name, where it goes, and one More: no other button on the row.
   await expect(first.getByRole("textbox", { name: "Route name" })).toBeVisible();
   await expect(first.getByRole("combobox", { name: "Goes to" })).toBeVisible();
   await expect(first.getByRole("button", { name: /^Drag Route / })).toBeVisible();
   await expect(first.getByRole("button")).toHaveCount(2);
-  const label = (await first.getByRole("textbox").inputValue()) || "Move to Retro";
+  const label = (await first.getByRole("textbox").inputValue()) || "Move to Implement";
   await first.getByRole("button", { name: `More for Route ${label}` }).click();
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("menuitem")).toHaveText([
@@ -195,9 +194,9 @@ test("a Route row shows its handle, name, target and one More, which offers its 
 test("a Route's target is a Combobox: typing imp narrows it to Implement, and picking it saves", async ({
   page,
 }) => {
-  const review = await editStage(page, "Review");
-  const merged = routesOf(page, "Review").nth(0);
-  await merged.getByRole("combobox", { name: "Goes to" }).click();
+  const diagnose = await editStage(page, "Diagnose");
+  const fixed = routesOf(page, "Diagnose").nth(0);
+  await fixed.getByRole("combobox", { name: "Goes to" }).click();
   const filter = page.getByRole("combobox", { name: "Filter" });
   await expect(filter).toBeFocused();
   await filter.fill("imp");
@@ -207,15 +206,15 @@ test("a Route's target is a Combobox: typing imp narrows it to Implement, and pi
     const { stages } = await h.state();
     const implement = stages.find((s) => s.name === "Implement");
     const route = stages
-      .find((s) => s.name === "Review")
-      ?.routes.find((each) => each.name === "Merged");
+      .find((s) => s.name === "Diagnose")
+      ?.routes.find((each) => each.name === "Fixed");
     expect(route?.toStageId).toBe(implement?.id);
   });
 
   // New Route's target is one too, opening on nothing picked. The first list's Filter goes
   // with its list first, so the words go into the new one's.
   await expect(filter).toHaveCount(0);
-  await review.getByRole("combobox", { name: "New Route goes to" }).click();
+  await diagnose.getByRole("combobox", { name: "New Route goes to" }).click();
   await expect(filter).toBeFocused();
   await filter.fill("don");
   await expect(page.getByRole("option")).toHaveText(["Done"]);
