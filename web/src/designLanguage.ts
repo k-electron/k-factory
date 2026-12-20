@@ -193,6 +193,7 @@ export const ICON_ROWS = [
   },
   { thing: "Close keyboard", icons: ["KeyboardOff"] },
   { thing: "Copy / Copied", icons: ["Copy", "Check"] },
+  { thing: "Suggest a Route / Stop suggesting", icons: ["Star", "StarOff"] },
 ] as const satisfies readonly { thing: string; icons: readonly string[] }[];
 
 /** An icon the Design page's 1.7 table names. */

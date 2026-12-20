@@ -33,6 +33,8 @@ import {
   SlidersHorizontal,
   Square,
   SquareTerminal,
+  Star,
+  StarOff,
   Trash2,
   TriangleAlert,
   WandSparkles,
@@ -688,4 +690,6 @@ const ICON_OF: Record<IconName, ReactNode> = {
   KeyboardOff: icon(KeyboardOff),
   Copy: icon(Copy),
   Check: icon(Check),
+  Star: icon(Star),
+  StarOff: icon(StarOff),
 };

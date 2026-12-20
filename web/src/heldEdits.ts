@@ -15,7 +15,7 @@ import { deviceValue, useDeviceValue } from "./deviceStorage.ts";
 export type SavedText =
   | { on: "idea"; id: string; field: "title" | "notes" | "issue" }
   | { on: "workspace"; id: string; field: "name" }
-  | { on: "route"; id: string; field: "name" }
+  | { on: "route"; id: string; field: "name" | "reason" }
   | { on: "stage"; id: string; field: "name" | "prompt" | "returnPrompt" }
   | { on: "flow"; id: string; field: "description" };
 
@@ -27,7 +27,7 @@ export function saveText(at: SavedText, text: string): Promise<unknown> {
     case "workspace":
       return api.renameWorkspace(at.id, text);
     case "route":
-      return api.updateRoute(at.id, { name: text });
+      return api.updateRoute(at.id, { [at.field]: text });
     case "stage":
       return api.updateStage(at.id, { [at.field]: text });
     case "flow":
@@ -47,7 +47,7 @@ type ByKey = Readonly<Record<string, string>>;
 const FIELDS: Readonly<Record<SavedText["on"], readonly string[]>> = {
   idea: ["title", "notes", "issue"],
   workspace: ["name"],
-  route: ["name"],
+  route: ["name", "reason"],
   stage: ["name", "prompt", "returnPrompt"],
   flow: ["description"],
 };

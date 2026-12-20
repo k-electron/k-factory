@@ -395,6 +395,7 @@ thing, and one thing has one icon (10). A state's mark, on its badge, chip or To
 | Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
 | Close keyboard                    | `KeyboardOff`                                          |
 | Copy / Copied                     | `Copy` / `Check`                                       |
+| Suggest a Route / Stop suggesting | `Star` / `StarOff`                                     |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
@@ -507,6 +508,9 @@ The rules behind the rows:
   reads why before acting. Under a Move's Button, one more line says why it carries on the
   conversation or starts fresh ("Carries on: needs this conversation word for word", "Starts
   fresh: each build gets a clean window"), or, past the context line, to compact first.
+  The reasons and the mark are the Owner's: in a Stage's editor each Route's reason is an Input
+  under its name, saving on its own (3.5), and its More's Suggest this Route, or Stop
+  suggesting on the suggested one, moves the mark at once, off the Stage's other (#897).
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).

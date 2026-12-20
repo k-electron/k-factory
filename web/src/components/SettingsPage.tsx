@@ -289,8 +289,8 @@ function StageRowText({ stage }: { stage: Stage }) {
 }
 
 /**
- * Each Flow's one line on when to pick it (ticket 253), edited where it stands and saved when
- * the field is left (design language 3.5).
+ * Each Flow's one line on when to pick it, its driver (ticket 253, ADR 0072), labelled so,
+ * edited where it stands and saved when the field is left (design language 3.5).
  */
 function FlowLines({ flows }: { flows: Flow[] }) {
   return (
@@ -303,6 +303,7 @@ function FlowLines({ flows }: { flows: Flow[] }) {
             <>
               <FlowDot color={flow.color} />
               {flow.name}
+              <span className="font-normal text-muted-foreground">· When to pick it</span>
             </>
           }
           at={{ on: "flow", id: flow.id, field: "description" }}
