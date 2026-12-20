@@ -142,3 +142,9 @@ keep a conversation short or to try a Ticket again:
    closed as completed, and it keeps its History.
 4. To undo it, tap the chip in Done: its sheet offers **Move back to {Stage}**, the Stage it
    left, as its one blue button. **Move to** still takes it anywhere else.
+
+A merge finishes an Idea by itself. Build, Implement and Diagnose merge their own PR, and once
+a PR that closes the Idea's Issue has merged, the next sync puts the Idea in **Done** from the
+Stage it was at, so it often never reaches Retro. Retro is optional. To run one, tap the chip
+in Done and pick **Retro** in **Move to**: the Issue opens again, and the same conversation
+carries on with `/retro` typed in and unsent. Retro's Route to Done finishes it again.
