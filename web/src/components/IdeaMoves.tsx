@@ -152,7 +152,8 @@ export function IdeaMoves({
               <RouteMove
                 key={offer.key}
                 offer={offer}
-                primary={index === 0 && primary}
+                // An optional Route (into Retro, issue 892) is never the default: nothing pushes it.
+                primary={index === 0 && primary && layout.kind !== "optional"}
                 why={reasonLine(offer)}
                 {...notes}
               />
@@ -176,10 +177,11 @@ interface Notes {
 }
 
 /**
- * One Route's Button and the quiet lines under it (ADR 0072): why to take it, why the Move
- * carries on or starts fresh (ticket 896), and, carrying on a running Session, its context fill,
- * with Compact first past the Owner's attention line (ticket 658). With no `offer`, a fork's Button
- * before a pick: "Pick a way", disabled. `fades` fades its words in anew as the pick changes.
+ * One Route's Button and its two quiet lines at most (ADR 0072): why to take it, then why the
+ * Move carries on or starts fresh (ticket 896), carrying on a running Session with its context
+ * fill and, past the Owner's attention line, Compact first (ticket 658). With no `offer`, a
+ * fork's Button before a pick: "Pick a way", disabled. `fades` fades its words in anew as the
+ * pick changes.
  */
 function RouteMove({
   offer,
@@ -210,12 +212,7 @@ function RouteMove({
   const compactFirst = offer !== undefined && offersCompact && !compactOff(offer.key);
   const line = offer ? lineAt(offer.toStageId, offersCompact) : null;
   const describedBy =
-    cn(
-      driverId,
-      why && `${ids}-why`,
-      line && `${ids}-line`,
-      continues && `${ids}-continues`,
-    ) || undefined;
+    cn(driverId, why && `${ids}-why`, line && `${ids}-line`) || undefined;
   // A new pick's words fade in where the last ones were (principle 27; shorter under reduced
   // motion, still a fade).
   const key = offer?.key;
@@ -259,16 +256,23 @@ function RouteMove({
           className="-mt-1 mb-1 grid gap-1 text-muted-foreground text-xs"
         >
           {why ? <p id={`${ids}-why`}>{why}</p> : null}
-          {line ? <p id={`${ids}-line`}>{line}</p> : null}
-          {offer && continues ? (
+          {line ? (
             <p className="flex flex-wrap items-center gap-x-2">
-              <span aria-hidden>Continues the running Session</span>
-              <span id={`${ids}-continues`} className="sr-only">
-                Continues the running Session,{" "}
-                {contextValueText(contextFill(continues.context))}
+              <span id={`${ids}-line`}>
+                {continues ? (
+                  // One string for a screen reader, the fill's words after the line's.
+                  <>
+                    <span aria-hidden>{line}</span>
+                    <span className="sr-only">
+                      {`${line}, ${contextValueText(contextFill(continues.context))}`}
+                    </span>
+                  </>
+                ) : (
+                  line
+                )}
               </span>
-              <ContextFill reading={continues.context} />
-              {offersCompact ? (
+              {continues ? <ContextFill reading={continues.context} /> : null}
+              {offer && continues && offersCompact ? (
                 <label
                   htmlFor={`${ids}-compact`}
                   className="flex items-center gap-1.5 pointer-coarse:min-h-11"
@@ -330,7 +334,9 @@ function RouteFork({
               htmlFor={`${id}-${option.key}`}
               // Compact cards, the driver a quiet text-xs line as a Route's reason is, so four
               // and the Button fit an iPhone's first screen under the Session row.
-              className="has-data-[state=checked]:border-foreground has-data-[state=checked]:bg-accent dark:has-data-[state=checked]:bg-accent [&>*]:data-[slot=field]:px-3 [&>*]:data-[slot=field]:py-1.5"
+              // The pick's border and ground change smoothly, as a selected state's do; nothing
+              // under reduced motion.
+              className="has-data-[state=checked]:border-foreground has-data-[state=checked]:bg-accent motion-safe:transition-[border-color,background-color] motion-safe:duration-(--motion-open-duration) motion-safe:ease-(--motion-open-easing) dark:has-data-[state=checked]:bg-accent [&>*]:data-[slot=field]:px-3 [&>*]:data-[slot=field]:py-1.5"
             >
               <Field orientation="horizontal" className="items-start gap-3">
                 <RadioGroupItem

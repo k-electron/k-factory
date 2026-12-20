@@ -14,50 +14,49 @@ describe("the line on why a Move carries on or starts fresh (#896)", () => {
   test("onto Spec, Tickets or back to Grill it carries on: the next step needs the conversation", () => {
     for (const name of ["Grill", "Spec", "Tickets"])
       expect(moveLine(stage(name, "continue"), carriesOn)).toBe(
-        "Carries on: needs this conversation word for word",
+        "Carries on: needs this conversation",
       );
   });
 
   test("onto Retro it carries on the build it reviews", () => {
     expect(moveLine(stage("Retro", "continue"), carriesOn)).toBe(
-      "Carries on: it reviews the build in this conversation",
+      "Carries on: it reviews this build",
     );
   });
 
   test("a build starts fresh, as does a Stage that answers one question", () => {
     for (const name of ["Build", "Implement", "Diagnose", "Triage"])
       expect(moveLine(stage(name, "fresh"), carriesOn)).toBe(
-        "Starts fresh: each build gets a clean window",
+        "Fresh: a clean window per build",
       );
     for (const name of ["Chart", "Wayfind", "Prototype", "Research", "Decide"])
       expect(moveLine(stage(name, "fresh"), carriesOn)).toBe(
-        "Starts fresh: a clean window for one question",
+        "Fresh: a clean window per question",
       );
   });
 
   test("past the context line it says to compact first", () => {
     expect(moveLine(stage("Spec", "continue"), { carriesOn: true, compacts: true })).toBe(
-      "Past your context line: compact before going on",
+      "Past your context line: compact first",
     );
   });
 
   test("with nothing to carry on, or onto a Stage of the Owner's own, it says so plainly", () => {
     expect(
       moveLine(stage("Spec", "continue"), { carriesOn: false, compacts: false }),
-    ).toBe("Starts fresh: nothing to carry on yet");
-    expect(moveLine(stage("Polish", "fresh"), carriesOn)).toBe(
-      "Starts fresh: a clean window",
-    );
+    ).toBe("Fresh: nothing to carry on yet");
+    expect(moveLine(stage("Polish", "fresh"), carriesOn)).toBe("Fresh: a clean window");
   });
 
-  test("every line fits one line on a 390 px phone", () => {
+  test("every line is 44 characters at most, as a reason is", () => {
     const lines = [
       ...["Grill", "Retro"].map((name) => moveLine(stage(name, "continue"), carriesOn)),
       ...["Build", "Chart", "Polish"].map((name) =>
         moveLine(stage(name, "fresh"), carriesOn),
       ),
       moveLine(stage("Spec", "continue"), { carriesOn: true, compacts: true }),
+      moveLine(stage("Spec", "continue"), { carriesOn: false, compacts: false }),
     ];
-    for (const line of lines) expect(line.length).toBeLessThanOrEqual(53);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(44);
   });
 });

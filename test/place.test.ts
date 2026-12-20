@@ -171,6 +171,14 @@ describe("The Moves' layout (#895, ADR 0072)", () => {
     // One suggested Route alone still suggests.
     expect(routeLayout([route("Done", true)]).kind).toBe("suggest");
   });
+
+  test("one optional Route, as into Retro, is optional: never the sheet's default (#892)", () => {
+    const retro = { name: "Retro", optional: true };
+    expect(routeLayout([retro])).toEqual({ kind: "optional", routes: [retro] });
+    // Beside another, it is one option of a fork, or the outline one under a suggestion.
+    expect(routeLayout([retro, route("Done")]).kind).toBe("fork");
+    expect(routeLayout([retro, route("Done", true)]).routes[1]).toEqual(retro);
+  });
 });
 
 describe("How many of a Stage's Routes the sheet shows (#896, ADR 0072)", () => {

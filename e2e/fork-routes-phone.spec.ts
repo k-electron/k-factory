@@ -102,10 +102,10 @@ test("each Grill option says why it carries on or starts fresh under the Button"
 }) => {
   const sheet = await openIdea(page, "Grill");
   const lines = [
-    "Carries on: needs this conversation word for word",
-    "Starts fresh: a clean window for one question",
-    "Starts fresh: a clean window for one question",
-    "Starts fresh: each build gets a clean window",
+    "Carries on: needs this conversation",
+    "Fresh: a clean window per question",
+    "Fresh: a clean window per question",
+    "Fresh: a clean window per build",
   ];
   for (const [index, [words]] of GRILL.entries()) {
     await fork(sheet).getByRole("radio", { name: words }).tap();
@@ -123,7 +123,7 @@ test("each Grill option says why it carries on or starts fresh under the Button"
 test("a suggested Route says why it carries on", async ({ page }) => {
   const sheet = await openIdea(page, "Spec");
   const tickets = sheet.getByRole("button", { name: "Move to Tickets" });
-  const line = "Carries on: needs this conversation word for word";
+  const line = "Carries on: needs this conversation";
   // Needs more grilling, back to Grill, carries on too, so the line shows under both.
   await expect(sheet.getByText(line, { exact: true })).toHaveCount(2);
   await expect(sheet.getByText(line, { exact: true }).first()).toBeVisible();
@@ -132,7 +132,7 @@ test("a suggested Route says why it carries on", async ({ page }) => {
   await expect(tickets).toHaveAccessibleDescription(new RegExp(line));
 });
 
-test("with a running Session past the line, the picked option's Continues line and Compact first show under the Button", async ({
+test("with a running Session past the line, the picked option's one carry-on line, its fill and Compact first show under the Button", async ({
   page,
 }) => {
   const sessionId = await openGrillSession(h, page);
@@ -145,20 +145,17 @@ test("with a running Session past the line, the picked option's Continues line a
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Dark mode" });
   await untilSheetRests(page);
-  await expect(
-    sheet.locator("p", { hasText: "Continues the running Session" }),
-  ).toHaveCount(0);
+  const line = "Past your context line: compact first";
+  const continuing = sheet.locator("p", { hasText: line });
+  await expect(continuing).toHaveCount(0);
   await fork(sheet).getByRole("radio", { name: "Move to Spec" }).tap();
-  const continuing = sheet.locator("p", { hasText: "Continues the running Session" });
+  // One line carries the reason, the fill and Compact first: a Button has two quiet lines at most.
   await expect(continuing).toHaveCount(1);
-  await expect(sheet.getByRole("checkbox", { name: "Compact first" })).toBeChecked();
-  await expect(
-    sheet.getByText("Past your context line: compact before going on", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(continuing.getByRole("checkbox", { name: "Compact first" })).toBeChecked();
+  await expect(continuing.getByRole("meter", { name: "Context fill" })).toBeVisible();
+  await expect(sheet.getByText("Continues the running Session")).toHaveCount(0);
   const button = sheet.getByRole("button", { name: "Move to Spec" });
-  await expect(button).toHaveAccessibleDescription(/Continues the running Session, 16%/);
+  await expect(button).toHaveAccessibleDescription(new RegExp(`${line}, 16%`));
   const [under, note] = await Promise.all([
     button.boundingBox(),
     continuing.boundingBox(),

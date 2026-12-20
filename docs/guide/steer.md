@@ -47,14 +47,14 @@ Workspace.
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. A second
    line under a Route says which, and why, by Matt Pocock's phase boundaries: "Carries on: needs
-   this conversation word for word" onto Spec or Tickets (Retro carries on the build it
-   reviews), "Starts fresh: each build gets a clean window" onto Build, Implement, Diagnose or
-   Triage, and "Starts fresh: a clean window for one question" onto Chart, Wayfind, Prototype,
-   Research or Decide
+   this conversation" onto Spec or Tickets ("Carries on: it reviews this build" onto Retro),
+   "Fresh: a clean window per build" onto Build, Implement, Diagnose or Triage, and "Fresh: a
+   clean window per question" onto Chart, Wayfind, Prototype, Research or Decide. Carrying on a
+   running Session, the same line shows its context fill
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
 3. When a Route carries on the running Session and its context fill is at 15% or more, that
-   line reads "Past your context line: compact before going on", and the line under it offers
-   **Compact first**, ticked. The Move then sends `/compact` with what the
+   line reads "Past your context line: compact first", with **Compact first** beside it,
+   ticked. The Move then sends `/compact` with what the
    next Stage needs to keep (the decisions made, the open questions and the Issue), waits for
    Claude Code to finish, and only then types the Stage's Prompt. Untick it to carry on the whole
    conversation as it is. Anything left unsent in Claude Code's input would go with `/compact`,
@@ -64,8 +64,8 @@ Workspace.
 ### Pick at a fork
 
 <p>
-  <img alt="Share sheet's sheet on a phone at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-phone-light.png" width="250">
-  <img alt="Share sheet's sheet on a desktop at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-desktop-light.png" width="500">
+  <img alt="The Share sheet Idea on a phone at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-phone-light.png" width="250">
+  <img alt="The Share sheet Idea on a desktop at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-desktop-light.png" width="500">
 </p>
 
 Grill, Wayfind, Triage and Diagnose suggest nothing, since there the next step is yours to
@@ -84,7 +84,8 @@ fresh Session each", says it is the other way to work them.
 The sheet has one blue button: its Session's **Answer** or **Open Session** while Claude Code
 waits for you or works on a turn, **Start Session** at a Stage where the Idea has had no Session
 yet, **Move back to {Stage}** on a Done Idea, else the first Route, or at a fork the button
-under the cards. To open a Session by hand, with Fresh or
+under the cards. A Build or Implement sheet may have none: its one Route, to Retro, is optional,
+so it stays outline. To open a Session by hand, with Fresh or
 Continue picked yourself, open **Open a Session at {Stage}…** further down the sheet; this
 device keeps it open once you have.
 
@@ -98,7 +99,7 @@ there, and so does Research's, first, with its findings; **Finish** under it end
 needs no grilling. Back on Grill, its Prompt reads what came back on the Issue.
 
 A suggestion is never the only way, and Build's and Implement's Route to Retro says it is
-optional. Routes are offered first, but any Move is allowed
+optional: an outline button, "Optional: look back once it has merged" under it. Routes are offered first, but any Move is allowed
 ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md),
 [ADR 0072](../adr/0072-a-stage-suggests-its-next-step-or-forks-and-each-route-says-why.md)).
 The History keeps the Route's name.

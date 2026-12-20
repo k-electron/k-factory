@@ -33,11 +33,15 @@ anywhere stays possible (ADR 0009). Retro stays optional.
 - **A Fork** (two or more Routes, none suggested) shows a RadioGroup of up to five options, each
   the Route's words with its driver under it, none picked, and one Button, disabled until a pick,
   that then names the picked Route. A sixth option and on go to Move to.
-- **One Route, not suggested** shows as before, with its reason.
-- **Under a Route's Button**, one more line says why the Move carries on the conversation or
+- **One Route, not suggested** shows as before, with its reason, except a Route into Retro:
+  Retro is optional (#892), so that Route is never the sheet's default, an outline Button with
+  its "Optional:" line, and a Build or Implement sheet has no default among its Moves.
+- **Under a Route's Button**, one more line, 44 characters at most, says why the Move carries on the conversation or
   starts fresh, from the target Stage's policy and Matt's phase boundaries (#896): Grill, Spec
   and Tickets carry on, Retro carries on the build it reviews, a build and a Stage that answers
-  one question start fresh, and past the context line it says to compact first. It is product
+  one question start fresh, and past the context line it says to compact first. Carrying on a
+  running Session, that same line holds its context fill and Compact first, so a Button carries
+  two quiet lines at most. It is product
   text keyed by the default Stages' names; a Stage of the Owner's own gets its policy's plain
   words.
 - **Move to** puts a Route's reason at the head of its quiet line. **The Flow picker** shows each

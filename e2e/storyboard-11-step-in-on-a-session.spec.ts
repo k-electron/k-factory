@@ -87,8 +87,8 @@ walkStoryboard({
     {
       name: "Closed, on the Idea's sheet",
       shows: { role: "dialog", name: "Export to CSV" },
-      // The sheet's one default is the Idea's first Route, Storyboard 6's (step 3).
-      primary: { role: "button", name: "Move to Retro" },
+      // Its first Route, to Retro, is optional, so the sheet has no default (step 3, #892).
+      primary: null,
     },
   ],
 });

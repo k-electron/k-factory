@@ -221,7 +221,11 @@ test("small work goes to Implement on the Small line, and from there on to Retro
 
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Implement");
-  await expect(routeButtons(page).first()).toHaveText("Move to Retro");
+  // Retro is optional (#892): its Route is outline, with its Optional line.
+  const retro = routeButtons(page).first();
+  await expect(retro).toHaveText("Move to Retro");
+  await expect(retro).toHaveAttribute("data-variant", "outline");
+  await expect(retro).toHaveAccessibleDescription(/^Optional: /);
 });
 
 test("from the Idea queue each Flow is offered, Grill first", async ({ page }) => {

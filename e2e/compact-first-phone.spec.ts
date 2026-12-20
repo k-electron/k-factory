@@ -48,7 +48,9 @@ test("below the line, the Route's Continue line has no Compact first", async ({
   page,
 }) => {
   const { sheet } = await sheetAfter(page, 1);
-  const continuing = sheet.locator("p", { hasText: "Continues the running Session" });
+  const continuing = sheet.locator("p", {
+    hasText: "Carries on: needs this conversation",
+  });
   await expect(continuing).toHaveCount(1);
   await expect(sheet.getByRole("checkbox", { name: "Compact first" })).toHaveCount(0);
 });

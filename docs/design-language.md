@@ -505,9 +505,13 @@ The rules behind the rows:
   (decoration never marks, 3.12). Where the process forks, nothing is picked for the Owner:
   each option shows with the driver that decides it (#896, worked example "a fork" below). A
   picker shows its picked option's line under its trigger, as a FieldDescription, so the Owner
-  reads why before acting. Under a Move's Button, one more line says why it carries on the
-  conversation or starts fresh ("Carries on: needs this conversation word for word", "Starts
-  fresh: each build gets a clean window"), or, past the context line, to compact first.
+  reads why before acting. Under a Move's Button, the one other line says why it carries on the
+  conversation or starts fresh ("Carries on: needs this conversation", "Fresh: a clean window
+  per build"), or, past the context line, to compact first ("Past your context line: compact
+  first"), 44 characters at most too; carrying on a running Session, that same line holds its
+  context fill and Compact first. An optional step (Retro, after a build) is never the default:
+  an outline Button with its "Optional:" line, so a view whose one next step is optional has no
+  default Button.
   The reasons and the mark are the Owner's: in a Stage's editor each Route's reason is an Input
   under its name, saving on its own (3.5), and its More's Suggest this Route, or Stop
   suggesting on the suggested one, moves the mark at once, off the Stage's other (#897).
@@ -541,7 +545,8 @@ The Owner chooses one of a set of two to five, each needing its line, the driver
 so the guide's row is a RadioGroup: a visible legend, "Pick the next step", over shadcn choice
 cards (Field and RadioGroupItem inside a FieldLabel), each the Route's words as its title and its
 driver under it as the FieldDescription, the whole card the 44 px target, none picked, since
-k-factory never makes a pick the process doesn't. Under the cards, one verb, one Button: the
+k-factory never makes a pick the process doesn't; a picked card's border and ground change at
+`open`'s timing, with no transition under reduced motion. Under the cards, one verb, one Button: the
 place's default, disabled and reading "Pick a way" until a pick, then naming the picked Route,
 its words fading in anew with each pick (shorter under reduced motion, still a fade), described
 by the picked card's driver. The lines on what the Move does land under it for the picked Route,
@@ -814,7 +819,8 @@ Every list, page and panel specifies:
 
 ### 3.4 Actions, confirmation and undo (9, 21)
 
-- One default Button per view: the action the view is for.
+- One default Button per view at most: the action the view is for. A view whose only next step
+  is optional (a Build sheet's Route to Retro, 2) has none.
 - An undoable action happens at once and shows its result. Optimistic only where the result can
   be rolled back on failure, and the rollback shows a Callout (3.10).
 - A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and
