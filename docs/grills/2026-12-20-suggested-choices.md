@@ -41,7 +41,7 @@ agent's calls are marked **(call)**.
   decision picks from the same rows in a Select.
 - **A Ticket row** offers **Build** (ticket 659): one Ticket in a fresh Session at the Build
   Stage, beside the Tickets Stage's Route to Build, which runs the whole spec.
-- So the sheet already *defaults* the first Route, but never says why, and at Grill it defaults
+- So the sheet already _defaults_ the first Route, but never says why, and at Grill it defaults
   Spec over three equal alternatives, which is a pick Matt's process doesn't make.
 
 ## Where Matt's process recommends, and where it forks
@@ -49,22 +49,22 @@ agent's calls are marked **(call)**.
 From `ask-matt` and each skill. **Suggested** means the process calls for that one step next;
 **Fork** means it branches on a question about the work, and only the Owner can answer it.
 
-| Stage     | Choice point                             | Kind                                                   |
-| --------- | ---------------------------------------- | ------------------------------------------------------ |
-| Grill     | Spec, Small, Prototype or Chart          | Fork (ask-matt's two branches after grilling)          |
-| Chart     | Wayfind, or no fog: grill it             | Suggested: Wayfind                                     |
-| Wayfind   | Way is clear (Spec) or turned out small  | Fork (wayfinder's hand-off)                            |
-| Prototype | Answered                                 | Suggested: back to Grill                               |
-| Research  | Answered (Grill, #893), or Done          | Suggested: back to Grill ("feeds the thinking")        |
-| Decide    | Decided                                  | Suggested                                              |
-| Spec      | Tickets, or needs more grilling          | Suggested: Tickets                                     |
-| Tickets   | Run the whole spec, or build one Ticket  | Fork (ask-matt's "one of two ways"), across two controls |
-| Build     | Retro                                    | Neither: Retro is optional (#892)                      |
-| Implement | Retro                                    | Neither: Retro is optional                             |
-| Retro     | Finish                                   | Suggested                                              |
-| Triage    | Agent, human or won't fix                | Fork (triage's outcomes)                               |
-| Diagnose  | Fixed, or needs a bigger change          | Fork                                                   |
-| Idea queue | Which Flow to start on                  | Fork with a default: Grill opens first ("start here")  |
+| Stage      | Choice point                            | Kind                                                     |
+| ---------- | --------------------------------------- | -------------------------------------------------------- |
+| Grill      | Spec, Small, Prototype or Chart         | Fork (ask-matt's two branches after grilling)            |
+| Chart      | Wayfind, or no fog: grill it            | Suggested: Wayfind                                       |
+| Wayfind    | Way is clear (Spec) or turned out small | Fork (wayfinder's hand-off)                              |
+| Prototype  | Answered                                | Suggested: back to Grill                                 |
+| Research   | Answered (Grill, #893), or Done         | Suggested: back to Grill ("feeds the thinking")          |
+| Decide     | Decided                                 | Suggested                                                |
+| Spec       | Tickets, or needs more grilling         | Suggested: Tickets                                       |
+| Tickets    | Run the whole spec, or build one Ticket | Fork (ask-matt's "one of two ways"), across two controls |
+| Build      | Retro                                   | Neither: Retro is optional (#892)                        |
+| Implement  | Retro                                   | Neither: Retro is optional                               |
+| Retro      | Finish                                  | Suggested                                                |
+| Triage     | Agent, human or won't fix               | Fork (triage's outcomes)                                 |
+| Diagnose   | Fixed, or needs a bigger change         | Fork                                                     |
+| Idea queue | Which Flow to start on                  | Fork with a default: Grill opens first ("start here")    |
 
 ## Questions and answers
 
@@ -141,31 +141,31 @@ From `ask-matt` and each skill. **Suggested** means the process calls for that o
    "Suggested: " and the line fit 390 px at text-xs; a unit test holds the defaults to it. From
    the skills:
 
-   | Stage     | Route                            | Kind      | Reason or driver                            |
-   | --------- | -------------------------------- | --------- | ------------------------------------------- |
-   | Grill     | → Spec                           | Fork      | Too big for one context window: spec it     |
-   | Grill     | Needs a prototype → Prototype    | Fork      | A question only running code can answer     |
-   | Grill     | Too big: chart a map → Chart     | Fork      | Way unclear across sessions: chart a map    |
-   | Grill     | Small: build it now → Implement  | Fork      | Fits one context window: build it here      |
-   | Chart     | → Wayfind                        | Suggested | Resolve the map's decisions one at a time   |
-   | Chart     | No fog: grill it → Grill         |           | The way is already clear: grill it instead  |
-   | Wayfind   | Way is clear → Spec              | Fork      | Map clear: fold its decisions into a spec   |
-   | Wayfind   | Turned out small → Implement     | Fork      | Genuinely small: build it without a spec    |
-   | Prototype | Answered → Grill                 | Suggested | Take the verdict back into the grill        |
-   | Research  | Answered → Grill (#893)          | Suggested | Findings feed the grill, not replace it     |
-   | Research  | → Done                           |           | Only an answer was needed, nothing to build |
-   | Decide    | Decided → Done                   | Suggested | The map shows it; take the next ticket      |
-   | Spec      | → Tickets                        | Suggested | Cut it into tracer-bullet tickets           |
-   | Spec      | Needs more grilling → Grill      |           | If the spec left questions open             |
-   | Tickets   | → Build                          | Fork      | Orchestrate: build every ticket in one run  |
-   | Build     | → Retro                          |           | Optional: look back once it has merged      |
-   | Implement | → Retro                          |           | Optional: look back once it has merged      |
-   | Retro     | → Done                           | Suggested | Finish once you've acted on its findings    |
-   | Triage    | Ready for an agent → Implement   | Fork      | Fully specified: an agent can build it      |
-   | Triage    | Ready for a human → Grill        | Fork      | Needs judgement or a design call first      |
-   | Triage    | Won't fix → Done                 | Fork      | Done already, out of scope or not worth it  |
-   | Diagnose  | Fixed → Retro                    | Fork      | Fixed: ask what would have prevented it     |
-   | Diagnose  | Needs a bigger change → Grill    | Fork      | No good seam: the fix needs a design change |
+   | Stage     | Route                           | Kind      | Reason or driver                            |
+   | --------- | ------------------------------- | --------- | ------------------------------------------- |
+   | Grill     | → Spec                          | Fork      | Too big for one context window: spec it     |
+   | Grill     | Needs a prototype → Prototype   | Fork      | A question only running code can answer     |
+   | Grill     | Too big: chart a map → Chart    | Fork      | Way unclear across sessions: chart a map    |
+   | Grill     | Small: build it now → Implement | Fork      | Fits one context window: build it here      |
+   | Chart     | → Wayfind                       | Suggested | Resolve the map's decisions one at a time   |
+   | Chart     | No fog: grill it → Grill        |           | The way is already clear: grill it instead  |
+   | Wayfind   | Way is clear → Spec             | Fork      | Map clear: fold its decisions into a spec   |
+   | Wayfind   | Turned out small → Implement    | Fork      | Genuinely small: build it without a spec    |
+   | Prototype | Answered → Grill                | Suggested | Take the verdict back into the grill        |
+   | Research  | Answered → Grill (#893)         | Suggested | Findings feed the grill, not replace it     |
+   | Research  | → Done                          |           | Only an answer was needed, nothing to build |
+   | Decide    | Decided → Done                  | Suggested | The map shows it; take the next ticket      |
+   | Spec      | → Tickets                       | Suggested | Cut it into tracer-bullet tickets           |
+   | Spec      | Needs more grilling → Grill     |           | If the spec left questions open             |
+   | Tickets   | → Build                         | Fork      | Orchestrate: build every ticket in one run  |
+   | Build     | → Retro                         |           | Optional: look back once it has merged      |
+   | Implement | → Retro                         |           | Optional: look back once it has merged      |
+   | Retro     | → Done                          | Suggested | Finish once you've acted on its findings    |
+   | Triage    | Ready for an agent → Implement  | Fork      | Fully specified: an agent can build it      |
+   | Triage    | Ready for a human → Grill       | Fork      | Needs judgement or a design call first      |
+   | Triage    | Won't fix → Done                | Fork      | Done already, out of scope or not worth it  |
+   | Diagnose  | Fixed → Retro                   | Fork      | Fixed: ask what would have prevented it     |
+   | Diagnose  | Needs a bigger change → Grill   | Fork      | No good seam: the fix needs a design change |
 
    The Flows' drivers, replacing their descriptions where still shipped:
 
