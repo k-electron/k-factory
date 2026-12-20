@@ -395,6 +395,7 @@ thing, and one thing has one icon (10). A state's mark, on its badge, chip or To
 | Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
 | Close keyboard                    | `KeyboardOff`                                          |
 | Copy / Copied                     | `Copy` / `Check`                                       |
+| Suggest a Route / Stop suggesting | `Star` / `StarOff`                                     |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
@@ -504,6 +505,9 @@ The rules behind the rows:
   (decoration never marks, 3.12). Where the process forks, nothing is picked for the Owner:
   each option shows with the driver that decides it (#896). A picker shows its picked option's
   line under its trigger, as a FieldDescription, so the Owner reads why before acting.
+  The reasons and the mark are the Owner's: in a Stage's editor each Route's reason is an Input
+  under its name, saving on its own (3.5), and its More's Suggest this Route, or Stop
+  suggesting on the suggested one, moves the mark at once, off the Stage's other (#897).
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).

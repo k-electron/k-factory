@@ -118,9 +118,9 @@ test("Settings renames a Route, changes where it goes, and reorders it", async (
   await changes.getByRole("combobox", { name: "Goes to" }).click();
   await page.getByRole("option", { name: "Spec" }).click();
   await fromMore(page, changes, "Needs work", "Move up");
-  await expect(routesOf(page, "Triage").nth(0).getByRole("textbox")).toHaveValue(
-    "Needs work",
-  );
+  await expect(
+    routesOf(page, "Triage").nth(0).getByRole("textbox", { name: "Route name" }),
+  ).toHaveValue("Needs work");
   await expect(await offersAt(page, wsId, "Triage")).toHaveText([
     "Needs work → Spec",
     "Ready for an agent → Implement",
@@ -164,21 +164,26 @@ test("changing a Route keeps a Prompt being typed, and saves it", async ({ page 
   });
 });
 
-test("a Route row shows its handle, name, target and one More, which offers its moves and Remove Route", async ({
+test("a Route row shows its handle, name, reason, target and one More, which offers its suggestion, moves and Remove Route", async ({
   page,
 }) => {
   const editor = await editStage(page, "Triage");
   const rows = routesOf(page, "Triage");
   const first = rows.nth(0);
-  // Its handle, its name, where it goes, and one More: no other button on the row.
+  // Its handle, its name, its reason, where it goes, and one More: no other button on the row.
   await expect(first.getByRole("textbox", { name: "Route name" })).toBeVisible();
+  await expect(first.getByRole("textbox", { name: "Route reason" })).toBeVisible();
   await expect(first.getByRole("combobox", { name: "Goes to" })).toBeVisible();
   await expect(first.getByRole("button", { name: /^Drag Route / })).toBeVisible();
   await expect(first.getByRole("button")).toHaveCount(2);
-  const label = (await first.getByRole("textbox").inputValue()) || "Move to Implement";
+  const label =
+    (await first.getByRole("textbox", { name: "Route name" }).inputValue()) ||
+    "Move to Implement";
   await first.getByRole("button", { name: `More for Route ${label}` }).click();
   const menu = page.getByRole("menu");
+  // Triage forks, so its first Route can be suggested (ticket 897).
   await expect(menu.getByRole("menuitem")).toHaveText([
+    "Suggest this Route",
     "Move up",
     "Move down",
     "Remove Route",
