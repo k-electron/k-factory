@@ -5,6 +5,7 @@ import {
   moveLabel,
   routeLayout,
   routesOffered,
+  routesOnSheet,
   routeWords,
 } from "../web/src/place.ts";
 
@@ -169,5 +170,29 @@ describe("The Moves' layout (#895, ADR 0072)", () => {
     expect(routeLayout([])).toEqual({ kind: "single", routes: [] });
     // One suggested Route alone still suggests.
     expect(routeLayout([route("Done", true)]).kind).toBe("suggest");
+  });
+});
+
+describe("How many of a Stage's Routes the sheet shows (#896, ADR 0072)", () => {
+  const route = (name: string, suggested = false) => ({ name, suggested });
+  const names = (routes: { name: string }[]) => routes.map((each) => each.name);
+
+  test("a fork shows up to five options; a sixth and on go to Move to", () => {
+    const six = ["Spec", "Prototype", "Chart", "Implement", "Research", "Decide"].map(
+      (n) => route(n),
+    );
+    const { shown, rest } = routesOnSheet(routeLayout(six));
+    expect(names(shown)).toEqual(["Spec", "Prototype", "Chart", "Implement", "Research"]);
+    expect(names(rest)).toEqual(["Decide"]);
+    expect(routesOnSheet(routeLayout(six.slice(0, 4))).rest).toEqual([]);
+  });
+
+  test("a suggested or single Route shows two Buttons at most; the rest go to Move to", () => {
+    const { shown, rest } = routesOnSheet(
+      routeLayout([route("Tickets"), route("Grill"), route("Wayfind", true)]),
+    );
+    expect(names(shown)).toEqual(["Wayfind", "Tickets"]);
+    expect(names(rest)).toEqual(["Grill"]);
+    expect(names(routesOnSheet(routeLayout([route("Retro")])).shown)).toEqual(["Retro"]);
   });
 });
