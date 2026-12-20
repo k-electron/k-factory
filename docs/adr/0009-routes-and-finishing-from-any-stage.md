@@ -1,5 +1,7 @@
 # 9. Stages offer Routes; any Stage can finish an Idea
 
+Amended by ADR 0072: a Route carries a one-line reason and may be its Stage's suggested Route; a Stage with two or more Routes and none suggested is a Fork.
+
 Amended by ticket 744: before the first install, the upgrades that carried older installs onto today's defaults were dropped, with the frozen defaults they read. A new install writes today's Stages, Routes and Flows once, at today's schema, and a database older than schema 15 is refused.
 
 Each Stage keeps an ordered list of Routes: named Moves to another Stage or to Done. Routes are meant to be what an Idea offers first (#63) and what the board draws (#65), but they don't restrict Moves: the Stage picker still lists every Stage, the Idea queue and Done. Any Stage can finish an Idea. This replaces "Only an Idea at the last Stage can be finished" in ADR 0007.

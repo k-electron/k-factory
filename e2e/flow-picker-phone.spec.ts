@@ -70,7 +70,9 @@ test("each Flow in the picker shows its colour dot, its name and its line", asyn
   const options = page.getByRole("option");
   await expect(options).toHaveCount(8);
   await expect(options.nth(1)).toContainText("Small");
-  await expect(options.nth(1)).toContainText("Work with no tickets: grill, implement");
+  await expect(options.nth(1)).toContainText(
+    "Fits one context window: grill, then build",
+  );
   const dotColour = (index: number) =>
     options
       .nth(index)
@@ -174,7 +176,7 @@ test("a failed start says why at Start, and keeps the Flow picked", async ({ pag
 test("a Flow's line is changed in Settings and shows in the picker", async ({ page }) => {
   await page.goto(`${h.base}/settings`);
   const field = page.getByRole("region", { name: "Flows" }).getByLabel("Small");
-  await expect(field).toHaveValue("Work with no tickets: grill, implement");
+  await expect(field).toHaveValue("Fits one context window: grill, then build");
   await field.fill("A quick fix, no tickets");
   await field.blur();
   await eventually(async () =>

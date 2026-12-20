@@ -22,8 +22,9 @@ returns to the tab before.
    started with. To put a Stage in another place, drag it by its handle (⋮⋮) before its name:
    on a phone, hold the handle a moment until the row lifts. With a keyboard, Space on the
    handle picks it up, the arrow keys move it and Space drops it; Escape puts it back.
-2. **Flows**: each Flow's one line on when to pick it, shown when an Idea starts. Edit it where
-   it stands; it saves when you leave the field.
+2. **Flows**: each Flow's line, labelled **When to pick it**, shown when an Idea starts, like
+   Grill's "Most Ideas start here: grill it into shape". Edit it where it stands; it saves when
+   you leave the field.
 
 **k-factory**:
 
@@ -69,10 +70,15 @@ a choice ([ADR 0044](../adr/0044-settings-lists-stages-and-saves-each-edit.md)).
 - **Model**, **Effort** and **Advisor:** the Launch options a Session here starts with, fixed
   for that Session's life.
 - **Routes:** the Moves an Idea here offers first, in order. Name one and pick where it goes,
-  typing a few letters to filter the Stages.
-  Drag it by its handle (⋮⋮) to another place, as the Stages are dragged. Its **More** (⋯)
-  moves it up or down, or removes it at once: a Route is made again in one step.
-  Every Stage can still be picked
+  typing a few letters to filter the Stages. Under its name, its reason says when to take it,
+  in one line, like Spec's "If the spec left questions open"; it saves when you leave the field,
+  and the Idea's sheet shows it under the Route. Drag it by its handle (⋮⋮) to another place,
+  as the Stages are dragged. Its **More** (⋯) has **Suggest this Route**, which makes it the
+  Stage's suggested next step, offered first on the sheet with "Suggested:" and its reason,
+  and takes the mark off the Stage's other; **Stop suggesting** on the suggested one. A Stage
+  with two or more Routes and none suggested shows them as equal choices, each with its reason
+  ([ADR 0072](../adr/0072-a-stage-suggests-its-next-step-or-forks-and-each-route-says-why.md)). More also moves it up or down, or
+  removes it at once: a Route is made again in one step. Every Stage can still be picked
   ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
 - **This Stage**, at the foot: its **Name**, which is also the editor's title.
   **Place in the Pipeline** puts the Stage anywhere in one pick: **First**, **Last**, or

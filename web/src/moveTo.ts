@@ -1,5 +1,5 @@
 import type { Flow, Idea, Stage } from "../../src/shared/api.ts";
-import { DONE, IDEA_QUEUE } from "./place.ts";
+import { DONE, IDEA_QUEUE, reasonLine } from "./place.ts";
 
 /** A Flow as Move to names it: its name and its colour dot. */
 type FlowName = Pick<Flow, "name" | "color">;
@@ -36,12 +36,21 @@ interface MoveToRoute {
   targetLabel?: string;
   /** The Stage it goes to, or null for Done. */
   toStageId: string | null;
+  /** Why to take it, in one line (ADR 0072). */
+  reason?: string;
+  suggested?: boolean;
 }
 
 const OPENS = "Opens a Session";
 const CONTINUES = "Continues the running Session";
 const COMPACTS = "Compacts, then continues the running Session";
 const FINISHES = "Finishes the Idea";
+
+/** A Route's reason line as its quiet line starts, a sentence of its own (ADR 0072). */
+function why(route: Pick<MoveToRoute, "reason" | "suggested">): string {
+  const line = reasonLine(route);
+  return line ? `${line}. ` : "";
+}
 
 /**
  * Where Move to can take `idea` (ticket 254, Storyboard 6 step 2), grouped so a switch of Flow is
@@ -80,7 +89,8 @@ export function moveToGroups(
         kind: "route",
         label: route.label,
         targetLabel: route.targetLabel,
-        note: route.toStageId === null ? FINISHES : opensAt(route.toStageId),
+        note:
+          why(route) + (route.toStageId === null ? FINISHES : opensAt(route.toStageId)),
       })),
     });
   }

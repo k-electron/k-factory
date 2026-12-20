@@ -75,24 +75,46 @@ function routeButtons(page: Page) {
     .getByRole("button");
 }
 
+/** A fork's options in the open Idea sheet, its choice cards, in order (#896). */
+function forkOptions(page: Page) {
+  return page
+    .getByRole("dialog")
+    .getByRole("radiogroup", { name: "Pick the next step" })
+    .getByRole("radio");
+}
+
+/** Expects the fork's options to be named `names`, in order. */
+async function expectOptions(page: Page, names: string[]) {
+  await expect(forkOptions(page)).toHaveCount(names.length);
+  for (const [index, name] of names.entries())
+    await expect(forkOptions(page).nth(index)).toHaveAccessibleName(name);
+}
+
+/** Picks the fork's option named `name` and takes it with the one Button, which then names it. */
+async function takeFork(page: Page, name: string) {
+  await forkOptions(page)
+    .and(page.getByRole("radio", { name: new RegExp(`^${name}`) }))
+    .click();
+  await routeButtons(page).filter({ hasText: name }).click();
+}
+
 /** The sheet's Move to, whose list takes the Routes past the first two (ticket 254). */
 const moveTo = (page: Page) =>
   page.getByRole("dialog").getByRole("combobox", { name: "Move to: moves the Idea" });
 
-test("at Triage the sheet offers Ready for an agent and Ready for a human, and Move to leads with Won't fix (#886)", async ({
+test("at Triage the sheet forks three ways: Ready for an agent, Ready for a human, Won't fix (#886, #896)", async ({
   page,
 }) => {
   const { workspaceId: wsId } = await seedIdea(h, { at: "Triage" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Triage");
-  await expect(routeButtons(page)).toHaveText([
+  await expectOptions(page, [
     "Ready for an agent → Implement",
     "Ready for a human → Grill",
+    "Won't fix → Done",
   ]);
   await moveTo(page).click();
-  await expect(
-    page.getByRole("group", { name: "Routes from Triage" }).getByRole("option"),
-  ).toHaveText([/^Won't fix → Done/]);
+  await expect(page.getByRole("group", { name: "Routes from Triage" })).toHaveCount(0);
 });
 
 test("at Triage, Ready for a human goes to Grill on Grill's line and opens its Session (#886)", async ({
@@ -101,7 +123,7 @@ test("at Triage, Ready for a human goes to Grill on Grill's line and opens its S
   const { workspaceId: wsId } = await seedIdea(h, { at: "Triage" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Triage");
-  await routeButtons(page).filter({ hasText: "Ready for a human" }).click();
+  await takeFork(page, "Ready for a human");
   await expect(page).toHaveURL(/\/s\//);
   const { ideas, stages, flows, moves } = await h.state();
   expect(ideas[0]?.stageId).toBe(stages.find((s) => s.name === "Grill")?.id);
@@ -109,16 +131,13 @@ test("at Triage, Ready for a human goes to Grill on Grill's line and opens its S
   expect(moves.at(-1)?.routeName).toBe("Ready for a human");
 });
 
-test("at Diagnose the sheet offers Fixed → Retro and Needs a bigger change → Grill (#886)", async ({
+test("at Diagnose the sheet forks: Fixed → Retro and Needs a bigger change → Grill (#886)", async ({
   page,
 }) => {
   const { workspaceId: wsId } = await seedIdea(h, { at: "Diagnose" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Diagnose");
-  await expect(routeButtons(page)).toHaveText([
-    "Fixed → Retro",
-    "Needs a bigger change → Grill",
-  ]);
+  await expectOptions(page, ["Fixed → Retro", "Needs a bigger change → Grill"]);
 });
 
 test("at Research the sheet offers Answered → Grill, then Finish, and Answered goes to Grill on Grill's line (#893)", async ({
@@ -167,20 +186,21 @@ test("Finish still asks when a busy runner draws the sheet's entrance late (#425
   await expect.poll(async () => (await h.state()).ideas[0]?.doneAt).not.toBeNull();
 });
 
-test("at Grill the sheet offers the next Stage and a detour, and the other detours lead Move to", async ({
+test("at Grill the sheet forks four ways, picks none, and none leads Move to (#896)", async ({
   page,
 }) => {
   const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
-  await expect(routeButtons(page)).toHaveText([
+  await expectOptions(page, [
     "Move to Spec",
     "Needs a prototype → Prototype",
+    "Too big: chart a map → Chart",
+    "Small: build it now → Implement",
   ]);
+  await expect(routeButtons(page)).toHaveText(["Pick a way"]);
   await moveTo(page).click();
-  await expect(
-    page.getByRole("group", { name: "Routes from Grill" }).getByRole("option"),
-  ).toHaveText([/^Too big: chart a map → Chart/, /^Small: build it now → Implement/]);
+  await expect(page.getByRole("group", { name: "Routes from Grill" })).toHaveCount(0);
 });
 
 test("small work goes to Implement on the Small line, and from there on to Retro (#100, #886)", async ({
@@ -189,8 +209,7 @@ test("small work goes to Implement on the Small line, and from there on to Retro
   const { workspaceId: wsId } = await seedIdea(h, { at: "Grill" });
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Grill");
-  await moveTo(page).click();
-  await page.getByRole("option", { name: /^Small: build it now/ }).click();
+  await takeFork(page, "Small: build it now");
   await expect(page).toHaveURL(/\/s\//);
   const at = await h.state();
   const idea = at.ideas[0];
@@ -202,7 +221,11 @@ test("small work goes to Implement on the Small line, and from there on to Retro
 
   await page.goto(`${h.base}/w/${wsId}`);
   await openIdea(page, "Implement");
-  await expect(routeButtons(page).first()).toHaveText("Move to Retro");
+  // Retro is optional (#892): its Route is outline, with its Optional line.
+  const retro = routeButtons(page).first();
+  await expect(retro).toHaveText("Move to Retro");
+  await expect(retro).toHaveAttribute("data-variant", "outline");
+  await expect(retro).toHaveAccessibleDescription(/^Optional: /);
 });
 
 test("from the Idea queue each Flow is offered, Grill first", async ({ page }) => {

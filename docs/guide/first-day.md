@@ -73,8 +73,8 @@ among them, shows no notice: its Workspace settings say **Matt's skills: set up*
 </p>
 
 1. Tap the Idea in the Idea queue, beside **Drop an Idea…**. Its sheet opens.
-2. **Flow** says which of Matt Pocock's flows it runs. Grill is the main one; open the picker to
-   see each Flow's one line on when to pick it.
+2. **Flow** says which of Matt Pocock's flows it runs, and the line under it when to pick it.
+   Grill is where most Ideas start; open the picker to see each Flow's line.
 3. Tap **Start Grill** (it names the Flow you picked). The Idea moves to the Flow's first Stage,
    and its Session opens in the TUI view: the real Claude Code, in tmux in the Workspace's
    folder, with the Stage's Prompt typed in and not sent.

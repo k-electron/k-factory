@@ -152,17 +152,116 @@ test("Grill's Return Prompt is unchanged (#886)", () => {
   );
 });
 
-test("the lines that changed say what they do now, with no review (#886)", () => {
+/** The most a default reason or driver may take: one line on a 390 px phone (spec #894). */
+const ONE_LINE = 44;
+
+test("each Flow's line is its driver, when to pick it, in one line on a phone (#895)", () => {
   expect(Object.fromEntries(DEFAULT_FLOWS.map((f) => [f.name, f.description]))).toEqual({
-    Grill: "Most Ideas: grill, spec, tickets, build",
-    Small: "Work with no tickets: grill, implement",
-    Wayfinder: "Too big to grill at once: chart a map first",
-    Triage: "An Issue someone else opened: triage, then implement",
-    Diagnose: "A bug: find the cause and fix it",
-    Prototype: "A question a quick prototype answers",
-    Research: "A question reading up answers",
+    Grill: "Most Ideas start here: grill it into shape",
+    Small: "Fits one context window: grill, then build",
+    Wayfinder: "Huge and foggy: chart the way first",
+    Triage: "An Issue you didn't write: triage it first",
+    Diagnose: "Something's broken: find the cause, then fix",
+    Prototype: "A question only running code can answer",
+    Research: "A question that reading sources answers",
     Decide: "One decision of a map, grilled on its own",
   });
+  for (const flow of DEFAULT_FLOWS)
+    expect(flow.description.length).toBeLessThanOrEqual(ONE_LINE);
+});
+
+/**
+ * Each default Route's reason, and whether it is its Stage's suggested Route, as spec #894's
+ * table gives them, by "Stage: Route", with Research's "Answered → Grill" from #893.
+ */
+const REASONS: Record<string, { reason: string; suggested?: true }> = {
+  "Grill: → Spec": { reason: "Too big for one context window: spec it" },
+  "Grill: Needs a prototype → Prototype": {
+    reason: "A question only running code can answer",
+  },
+  "Grill: Too big: chart a map → Chart": {
+    reason: "Way unclear across sessions: chart a map",
+  },
+  "Grill: Small: build it now → Implement": {
+    reason: "Fits one context window: build it here",
+  },
+  "Chart: → Wayfind": {
+    reason: "Resolve the map's decisions one at a time",
+    suggested: true,
+  },
+  "Chart: No fog: grill it → Grill": {
+    reason: "The way is already clear: grill it instead",
+  },
+  "Wayfind: Way is clear → Spec": { reason: "Map clear: fold its decisions into a spec" },
+  "Wayfind: Turned out small → Implement": {
+    reason: "Genuinely small: build it without a spec",
+  },
+  "Prototype: Answered → Grill": {
+    reason: "Take the verdict back into the grill",
+    suggested: true,
+  },
+  "Research: Answered → Grill": {
+    reason: "Findings feed the grill, not replace it",
+    suggested: true,
+  },
+  "Research: → Done": { reason: "Only an answer was needed, nothing to build" },
+  "Decide: Decided → Done": {
+    reason: "The map shows it; take the next ticket",
+    suggested: true,
+  },
+  "Spec: → Tickets": { reason: "Cut it into tracer-bullet tickets", suggested: true },
+  "Spec: Needs more grilling → Grill": { reason: "If the spec left questions open" },
+  "Tickets: → Build": { reason: "Orchestrate: build every ticket in one run" },
+  "Build: → Retro": { reason: "Optional: look back once it has merged" },
+  "Implement: → Retro": { reason: "Optional: look back once it has merged" },
+  "Retro: → Done": {
+    reason: "Finish once you've acted on its findings",
+    suggested: true,
+  },
+  "Triage: Ready for an agent → Implement": {
+    reason: "Fully specified: an agent can build it",
+  },
+  "Triage: Ready for a human → Grill": {
+    reason: "Needs judgement or a design call first",
+  },
+  "Triage: Won't fix → Done": { reason: "Done already, out of scope or not worth it" },
+  "Diagnose: Fixed → Retro": { reason: "Fixed: ask what would have prevented it" },
+  "Diagnose: Needs a bigger change → Grill": {
+    reason: "No good seam: the fix needs a design change",
+  },
+};
+
+/** Each default Route as "Stage: Route", with its reason and mark. */
+function reasonsOf(routes: ReadonlyMap<string, readonly RouteDefinition[]>) {
+  return Object.fromEntries(
+    [...routes].flatMap(([stage, list]) =>
+      list.map((r) => [
+        `${stage}: ${r.name ? `${r.name} → ` : "→ "}${r.to ?? "Done"}`,
+        r.suggested ? { reason: r.reason, suggested: true } : { reason: r.reason },
+      ]),
+    ),
+  );
+}
+
+test("every default Route says why in one line, and the suggested ones are the spec's (#895)", () => {
+  const ours = reasonsOf(DEFAULT_ROUTES);
+  expect(ours).toEqual(REASONS);
+  for (const { reason } of Object.values(ours))
+    expect(reason.length).toBeLessThanOrEqual(ONE_LINE);
+});
+
+test("each Stage suggests at most one Route; Grill, Wayfind, Triage and Diagnose fork, and Retro stays optional (#895)", () => {
+  const suggested = (stage: string) =>
+    (DEFAULT_ROUTES.get(stage) ?? []).filter((route) => route.suggested).length;
+  for (const stage of DEFAULT_ROUTES.keys())
+    expect(suggested(stage)).toBeLessThanOrEqual(1);
+  for (const fork of ["Grill", "Wayfind", "Triage", "Diagnose"])
+    expect(suggested(fork)).toBe(0);
+  for (const stage of ["Chart", "Prototype", "Research", "Decide", "Spec", "Retro"])
+    expect(suggested(stage)).toBe(1);
+  // Retro is optional (#892): no Route into it is suggested.
+  for (const [, list] of DEFAULT_ROUTES)
+    expect(list.filter((r) => r.to === "Retro" && r.suggested)).toEqual([]);
 });
 
 /** Each Stage's routes in words: "name → target", the name left out when it has none. */

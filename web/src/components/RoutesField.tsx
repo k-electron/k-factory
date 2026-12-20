@@ -1,5 +1,14 @@
-import { ArrowDown, ArrowUp, Ellipsis, GripVertical, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Ellipsis,
+  GripVertical,
+  Plus,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -46,9 +55,10 @@ interface RoutesContext {
 }
 
 /**
- * A Stage's Routes in Settings (#64): each one's name and where it goes, saved as it changes,
- * its handle, which drags it to another place, and its More, which moves it up or down or
- * removes it (ticket 264); and a row that adds one. A refusal shows at the control used.
+ * A Stage's Routes in Settings (#64): each one's name, its reason and where it goes, saved as
+ * they change, its handle, which drags it to another place, and its More, which suggests it or
+ * stops, moves it up or down or removes it (tickets 264, 897); and a row that adds one. A
+ * refusal shows at the control used.
  */
 export function RoutesField({ stage, stages, saves }: RoutesContext) {
   const order = stage.routes.map((route) => route.id);
@@ -213,10 +223,17 @@ function RouteRow({
   const down = saves.at(`${route.id}-down`);
   const removing = saves.at(`${route.id}-remove`);
   const going = saves.at(`${route.id}-to`);
+  const suggesting = saves.at(`${route.id}-suggest`);
   const { field: name, error } = useSavedText({
     at: { on: "route", id: route.id, field: "name" },
     saved: route.name,
   });
+  // Why to take it, saved on its own as the name is (ADR 0072, ticket 897).
+  const reason = useSavedText({
+    at: { on: "route", id: route.id, field: "reason" },
+    saved: route.reason,
+  });
+  const suggestedId = `route-suggested-${route.id}`;
   const { waits } = useHostWait();
   const fallback = unnamedRouteLabel(stages, route.toStageId);
   const label = route.name || fallback;
@@ -229,22 +246,38 @@ function RouteRow({
           aria-label="Route name"
           aria-describedby={waitingLine}
           placeholder={fallback}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
+          onKeyDown={blurOnEnter}
         />
       </Callout>
       <RouteMore
         label={label}
-        failure={up.error ?? down.error ?? removing.error}
+        suggested={route.suggested}
+        failure={up.error ?? down.error ?? removing.error ?? suggesting.error}
         waits={waits}
         describedBy={waitingLine}
+        suggest={() =>
+          suggesting.attempt(api.updateRoute(route.id, { suggested: !route.suggested }))
+        }
         moveUp={upOrder && (() => up.attempt(api.reorderRoutes(stage.id, upOrder)))}
         moveDown={
           downOrder && (() => down.attempt(api.reorderRoutes(stage.id, downOrder)))
         }
         remove={() => removing.attempt(api.deleteRoute(route.id))}
       />
+      <Callout error={reason.error}>
+        <Input
+          {...reason.field}
+          aria-label="Route reason"
+          className="col-start-2"
+          aria-describedby={
+            [waitingLine, route.suggested ? suggestedId : null]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          placeholder="When to take it, in one line"
+          onKeyDown={blurOnEnter}
+        />
+      </Callout>
       <RouteTarget
         host
         className="col-start-2"
@@ -256,32 +289,53 @@ function RouteRow({
           going.attempt(api.updateRoute(route.id, { to: routeTargetOf(value) }))
         }
       />
+      {route.suggested ? (
+        // It fades in where the mark moves to, as a picker's line does (ADR 0072).
+        <p
+          id={suggestedId}
+          className="col-start-2 animate-in fade-in-0 text-muted-foreground text-xs duration-(--motion-open-duration) ease-(--motion-open-easing)"
+        >
+          Suggested: an Idea here offers it first
+        </p>
+      ) : null}
     </div>
   );
 }
 
+/** A one-line field saves on Enter, as it does when left. */
+const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+  if (event.key === "Enter") event.currentTarget.blur();
+};
+
 /**
- * A Route row's More (ticket 264, design language 2.1: three actions on one thing): Move up, Move
- * down and, under a separator in danger text, Remove Route, which acts at once, since a Route is
- * made again in one step (Storyboard 16). A move with nowhere to go is off. While the Host can't
+ * A Route row's More (ticket 264, design language 2.1: actions on one thing): Suggest this Route,
+ * or Stop suggesting on the suggested one, which saves at once and takes the mark off the Stage's
+ * other (ticket 897); Move up, Move down and, under a separator in danger text, Remove Route,
+ * which acts at once, since a Route is made again in one step (Storyboard 16). A move with nowhere to go is off. While the Host can't
  * be reached the three are off, described by the Routes' own line, and More still opens. A
  * failed action says why at More.
  */
 function RouteMore({
   label,
+  suggested,
   failure,
   waits,
   describedBy,
+  suggest,
   moveUp,
   moveDown,
   remove,
 }: {
   /** How the Route reads: its name, or where it goes. */
   label: string;
+  /** Whether it is the one Route its Stage suggests. */
+  suggested: boolean;
   failure: string | undefined;
   waits: boolean;
   /** The Routes' line while the Host can't be reached. */
   describedBy: string | undefined;
+  /** Suggests it, or stops suggesting it. */
+  suggest: () => void;
   /** None for the first Route. */
   moveUp: (() => void) | undefined;
   /** None for the last Route. */
@@ -304,6 +358,16 @@ function RouteMore({
         </DropdownMenuTrigger>
       </Callout>
       <DropdownMenuContent align="end" onPointerDownOutside={swallowNextClick}>
+        <DropdownMenuItem
+          className={row}
+          disabled={waits}
+          aria-describedby={describedBy}
+          onSelect={suggest}
+        >
+          {suggested ? <StarOff /> : <Star />}
+          {suggested ? "Stop suggesting" : "Suggest this Route"}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           className={row}
           disabled={waits || !moveUp}

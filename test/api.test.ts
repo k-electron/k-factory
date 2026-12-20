@@ -402,13 +402,13 @@ describe("Flows", () => {
   test("each default Flow says in one line when to pick it (ticket 253)", async () => {
     const { flows } = await h.state();
     expect(flows.map((f) => [f.name, f.description])).toEqual([
-      ["Grill", "Most Ideas: grill, spec, tickets, build"],
-      ["Small", "Work with no tickets: grill, implement"],
-      ["Wayfinder", "Too big to grill at once: chart a map first"],
-      ["Triage", "An Issue someone else opened: triage, then implement"],
-      ["Diagnose", "A bug: find the cause and fix it"],
-      ["Prototype", "A question a quick prototype answers"],
-      ["Research", "A question reading up answers"],
+      ["Grill", "Most Ideas start here: grill it into shape"],
+      ["Small", "Fits one context window: grill, then build"],
+      ["Wayfinder", "Huge and foggy: chart the way first"],
+      ["Triage", "An Issue you didn't write: triage it first"],
+      ["Diagnose", "Something's broken: find the cause, then fix"],
+      ["Prototype", "A question only running code can answer"],
+      ["Research", "A question that reading sources answers"],
       ["Decide", "One decision of a map, grilled on its own"],
     ]);
   });
@@ -1322,6 +1322,47 @@ describe("Routes", () => {
       400,
     );
     expect((await shape()).Build).toEqual(["Rethink → Spec"]);
+  });
+
+  test("a Route carries its reason and mark, and suggesting one unmarks its Stage's other (#895)", async () => {
+    const tickets = await routeOf("Spec", "");
+    const grilling = await routeOf("Spec", "Needs more grilling");
+    expect(tickets).toMatchObject({
+      reason: "Cut it into tracer-bullet tickets",
+      suggested: true,
+    });
+    expect(grilling).toMatchObject({
+      reason: "If the spec left questions open",
+      suggested: false,
+    });
+    const patch = (id: string, change: unknown) =>
+      h.api("PATCH", `/api/routes/${id}`, change);
+    expect(
+      (await patch(grilling.id, { suggested: true, reason: "  Questions left open  " }))
+        .status,
+    ).toBe(204);
+    expect(await routeOf("Spec", "Needs more grilling")).toMatchObject({
+      reason: "Questions left open",
+      suggested: true,
+    });
+    expect((await routeOf("Spec", "")).suggested).toBe(false);
+    // Grill's Routes are untouched by Spec's mark.
+    expect((await stage("Grill")).routes.every((r) => !r.suggested)).toBe(true);
+    expect((await patch(grilling.id, { suggested: false })).status).toBe(204);
+    expect((await stage("Spec")).routes.some((r) => r.suggested)).toBe(false);
+    expect((await patch(grilling.id, { suggested: "yes" })).status).toBe(400);
+    expect((await patch(grilling.id, { reason: 3 })).status).toBe(400);
+    expect((await patch(grilling.id, { reason: "Two\nlines" })).status).toBe(400);
+    // A Route added in Settings has no reason and no mark.
+    const added = await h.api<Route>(
+      "POST",
+      `/api/stages/${(await stage("Spec")).id}/routes`,
+      {
+        name: "Park it",
+        to: null,
+      },
+    );
+    expect(added.body).toMatchObject({ reason: "", suggested: false });
   });
 
   test("a route to a missing Stage, or to its own Stage, is refused", async () => {

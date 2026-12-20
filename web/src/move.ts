@@ -4,6 +4,7 @@ import { type AppState, api, type Idea, type Route, type Stage } from "./api";
 import type { Drop } from "./drag";
 import { CONTEXT_LINES, contextFill } from "./meters";
 import { DONE, type RouteWords, routesOffered, routeWords, toStageId } from "./place";
+import { moveLine } from "./sessionPolicy";
 import { openWithPromptTyped } from "./sessionView";
 
 /**
@@ -25,6 +26,12 @@ export interface MoveOffer extends RouteWords {
   key: string;
   /** The Stage a Route goes to; undefined for an offer that isn't a Route. */
   toStageId?: string | null;
+  /** Why to take it, in one line; "" or undefined for none (ADR 0072). */
+  reason?: string;
+  /** Whether it is the step its Stage suggests next. */
+  suggested?: boolean;
+  /** Whether the step is optional, as Retro is (issue 892): never the sheet's default. */
+  optional?: boolean;
   take: (arriving?: Arriving) => Promise<void>;
 }
 
@@ -55,10 +62,11 @@ export function startOnFlow(idea: Idea, flow: Flow): Promise<void> {
 }
 
 /**
- * The Moves an Idea offers first as buttons (#63): its Stage's Routes in order, of those sharing
- * a name the one on its Flow (issue 100), or from the Idea queue the first Stage when there are
- * no Flows to start (`flowStarts`). A Route without a name reads as where it goes: "Move to
- * Spec", "Finish". A Done Idea, or one at a Stage that no longer exists, offers none.
+ * The Moves an Idea offers (#63): its Stage's Routes in order, of those sharing a name the one on
+ * its Flow (issue 100), each marked suggested or optional (a Route into Retro, issue 892), or from the
+ * Idea queue the first Stage when there are no Flows to start (`flowStarts`). The sheet lays them
+ * out (`routeLayout`). A Route without a name reads as where it goes: "Move to Spec", "Finish".
+ * A Done Idea, or one at a Stage that no longer exists, offers none.
  */
 export function moveOffers(
   idea: Idea,
@@ -85,6 +93,9 @@ export function moveOffers(
   return routesOffered(stage, flowStageIds).map((route) => ({
     key: route.id,
     toStageId: route.toStageId,
+    reason: route.reason,
+    suggested: route.suggested,
+    optional: stages.find((each) => each.id === route.toStageId)?.name === "Retro",
     ...routeWords(stages, route),
     take: (arriving) => takeRoute(idea, route, confirmFinish, arriving),
   }));
@@ -109,6 +120,25 @@ export function continuedSession(
   );
   const session = state.sessions.find((each) => each.id === open?.sessionId);
   return session?.state === "running" ? session : undefined;
+}
+
+/**
+ * The line under a Route on why the Move onto `stageId` carries on the conversation or starts
+ * fresh (ticket 896): it carries on where the Stage continues and the Idea has a conversation
+ * to carry on, picked as the server picks it (ADR 0006). None for a Route to Done.
+ */
+export function moveLineAt(
+  idea: Idea,
+  stageId: string | null | undefined,
+  state: Pick<AppState, "stages" | "flows" | "sessionOpens">,
+  compacts: boolean,
+): string | null {
+  const stage = state.stages.find((each) => each.id === stageId);
+  if (!stage) return null;
+  const carriesOn =
+    openToContinue(state.sessionOpens, idea.id, flowStageIds(idea, state.flows)) !==
+    undefined;
+  return moveLine(stage, { carriesOn, compacts });
 }
 
 /** The Stages of the Idea's Flow, none when that Flow is gone, or null when it has none. */

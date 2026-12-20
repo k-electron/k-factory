@@ -489,6 +489,20 @@ const SCENES: Scene[] = [
     highlight: (page) => page.getByRole("dialog").getByRole("group", { name: "Routes" }),
   },
   {
+    // Grill forks, so its sheet picks nothing: four choice cards, each with its driver (#896).
+    name: "fork",
+    appearances: ["light"],
+    async open(page, seed, device) {
+      await openSheet(page, seed, "Grill", "Share sheet", device);
+      await expect(
+        page.getByRole("dialog").getByRole("radiogroup", { name: "Pick the next step" }),
+      ).toBeVisible();
+      await blur(page);
+    },
+    highlight: (page) =>
+      page.getByRole("dialog").getByRole("radiogroup", { name: "Pick the next step" }),
+  },
+  {
     name: "move-to",
     appearances: ["light"],
     async open(page, seed, device) {

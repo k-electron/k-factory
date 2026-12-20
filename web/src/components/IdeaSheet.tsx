@@ -8,8 +8,8 @@ import { useFailureAt } from "../action";
 import type { AppState, Idea, Workspace } from "../api";
 import { stagger, useFirstDraw } from "../decoration";
 import { useGlide } from "../glide";
-import { continuedSession, moveOffers } from "../move";
-import { ideaFlow, ideaWhere, isQueued } from "../place";
+import { continuedSession, moveLineAt, moveOffers } from "../move";
+import { ideaFlow, ideaWhere, isQueued, routeLayout, routesOnSheet } from "../place";
 import { isModifiedClick, routePath } from "../route";
 import { sessionLeads } from "../turn";
 import {
@@ -23,7 +23,7 @@ import {
 import { DeleteIdea } from "./DeleteIdea";
 import { useConfirmFinish } from "./FinishConfirmation";
 import { History } from "./IdeaHistory";
-import { IdeaMoves, ROUTE_BUTTONS } from "./IdeaMoves";
+import { IdeaMoves } from "./IdeaMoves";
 import { FirstSessionRow, OpenSession } from "./IdeaSessionStart";
 import { MoveTo } from "./MoveTo";
 import { NotAppliedNote } from "./NotAppliedNote";
@@ -301,11 +301,21 @@ function IdeaDetails({
   const moving = heldWhileMoving(useFailureAt(), holdWhile);
   const continuedAt = (stageId: string | null | undefined) =>
     continuedSession(idea, stageId, state);
+  const lineAt = (stageId: string | null | undefined, compacts: boolean) =>
+    moveLineAt(idea, stageId, state, compacts);
+  // The option picked at a fork (ticket 896): the sheet's state, so the lines landing under its
+  // Button glide what is below them aside (§1.6 rule 4). It holds for the Stage it was picked at
+  // only.
+  const [forkPick, setForkPick] = useState<{ stageId: string | null; key: string }>();
+  const picked = forkPick?.stageId === idea.stageId ? forkPick.key : undefined;
   const confirmFinish = useConfirmFinish();
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
-  const offers = locked ? [] : moveOffers(idea, state.stages, state.flows, confirmFinish);
+  // How the Routes show, worked out once for the Moves and Move to alike (ADR 0072).
+  const layout = routeLayout(
+    locked ? [] : moveOffers(idea, state.stages, state.flows, confirmFinish),
+  );
 
   // On GitHub leads with the evidence of a verdict, once a PR closes the Issue (Storyboard 5).
   // Before that it holds the Issue's row alone, a link out, so it sits under the fields, as a
@@ -348,7 +358,7 @@ function IdeaDetails({
       idea={idea}
       stages={state.stages}
       flows={state.flows}
-      routes={moveToIn === "fields" ? [] : offers.slice(ROUTE_BUTTONS)}
+      routes={moveToIn === "fields" ? [] : routesOnSheet(layout).rest}
       continuedAt={continuedAt}
       moving={moving}
       disabled={locked}
@@ -416,10 +426,13 @@ function IdeaDetails({
           <IdeaMoves
             idea={idea}
             flows={state.flows}
-            offers={offers}
+            layout={layout}
             confirmFinish={confirmFinish}
             moving={moving}
             continuedAt={continuedAt}
+            lineAt={lineAt}
+            picked={picked}
+            onPick={(key) => setForkPick({ stageId: idea.stageId, key })}
             defaultAbove={sessionLeads(last) || firstSession || present.note}
             backTo={backTo}
             moveTo={moveToIn === "moves" ? moveTo : null}

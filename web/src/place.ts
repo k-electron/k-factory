@@ -131,3 +131,61 @@ export function routesOffered(
   }
   return stage.routes.filter((route) => !route.name || chosen.get(route.name) === route);
 }
+
+/**
+ * How a Stage's offered Routes show (ADR 0072), for the sheet and Move to alike: `suggest` when
+ * one is suggested, it first and the rest in order; `fork` when two or more are and none is
+ * suggested, in order, for the Owner to pick; `single` for one, or none, not suggested; and
+ * `optional` for one optional Route (into Retro, issue 892), which is never the sheet's default.
+ */
+export type RouteLayout<R> = {
+  kind: "suggest" | "fork" | "single" | "optional";
+  routes: R[];
+};
+
+/** The layout of `routes`, a Stage's offered Routes in order (ADR 0072). */
+export function routeLayout<R extends { suggested?: boolean; optional?: boolean }>(
+  routes: readonly R[],
+): RouteLayout<R> {
+  const suggested = routes.find((route) => route.suggested);
+  if (suggested)
+    return {
+      kind: "suggest",
+      routes: [suggested, ...routes.filter((route) => route !== suggested)],
+    };
+  if (routes.length >= 2) return { kind: "fork", routes: [...routes] };
+  return { kind: routes[0]?.optional ? "optional" : "single", routes: [...routes] };
+}
+
+/**
+ * A Route's line on why to take it (ADR 0072): "Suggested: " and its reason on the suggested
+ * one, or "Suggested" where it has none; its reason on any other; null without one. The sheet's
+ * Buttons and Move to's quiet lines both read it.
+ */
+export function reasonLine({
+  reason,
+  suggested,
+}: {
+  reason?: string;
+  suggested?: boolean;
+}): string | null {
+  if (suggested) return reason ? `Suggested: ${reason}` : "Suggested";
+  return reason || null;
+}
+
+/** The Routes shown as Buttons where a Stage suggests one or has one (ticket 254). */
+export const ROUTE_BUTTONS = 2;
+/** The options a fork shows as choice cards, so the Moves stay in the first screen (ticket 896). */
+export const FORK_OPTIONS = 5;
+
+/**
+ * Which of a layout's Routes the sheet shows and which lead Move to (ADR 0072): two Buttons where
+ * a Stage suggests a Route or has one, up to five choice cards at a fork; the rest go to Move to.
+ */
+export function routesOnSheet<R>({ kind, routes }: RouteLayout<R>): {
+  shown: R[];
+  rest: R[];
+} {
+  const count = kind === "fork" ? FORK_OPTIONS : ROUTE_BUTTONS;
+  return { shown: routes.slice(0, count), rest: routes.slice(count) };
+}

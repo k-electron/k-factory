@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import type { Idea, Move, Stage } from "../src/shared/api.ts";
-import { ideaWhere, moveLabel, routesOffered, routeWords } from "../web/src/place.ts";
+import {
+  ideaWhere,
+  moveLabel,
+  routeLayout,
+  routesOffered,
+  routesOnSheet,
+  routeWords,
+} from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -50,6 +57,8 @@ describe("Routes on the board", () => {
     id: name,
     name,
     toStageId,
+    reason: "",
+    suggested: false,
   });
 
   test("a Route reads as its name and target, or as where it goes when unnamed", () => {
@@ -71,6 +80,8 @@ describe("the Routes an Idea is offered at its Stage (#100)", () => {
     id,
     name,
     toStageId,
+    reason: "",
+    suggested: false,
   });
   const review = {
     ...stage("r", "Review"),
@@ -122,5 +133,74 @@ describe("where an Idea is, in the words of its sheet's header and its Session's
   test("in the Idea queue or Done, says so", () => {
     expect(ideaWhere(stages, idea(null), "alpha")).toBe("In the Idea queue · alpha");
     expect(ideaWhere(stages, idea("b", 1), "alpha")).toBe("Done · alpha");
+  });
+});
+
+describe("The Moves' layout (#895, ADR 0072)", () => {
+  const route = (name: string, suggested = false) => ({ name, suggested });
+
+  test("a suggested Route makes the layout suggest, with it first and the rest in order", () => {
+    expect(
+      routeLayout([route("Tickets"), route("Grill"), route("Wayfind", true)]),
+    ).toEqual({
+      kind: "suggest",
+      routes: [route("Wayfind", true), route("Tickets"), route("Grill")],
+    });
+    expect(routeLayout([route("Tickets", true), route("Grill")]).routes[0]).toEqual(
+      route("Tickets", true),
+    );
+  });
+
+  test("two or more Routes and none suggested are a fork, in order", () => {
+    const routes = [
+      route("Spec"),
+      route("Prototype"),
+      route("Chart"),
+      route("Implement"),
+    ];
+    expect(routeLayout(routes)).toEqual({ kind: "fork", routes });
+    expect(routeLayout(routes.slice(0, 2)).kind).toBe("fork");
+  });
+
+  test("one Route, not suggested, is single; so is none", () => {
+    expect(routeLayout([route("Retro")])).toEqual({
+      kind: "single",
+      routes: [route("Retro")],
+    });
+    expect(routeLayout([])).toEqual({ kind: "single", routes: [] });
+    // One suggested Route alone still suggests.
+    expect(routeLayout([route("Done", true)]).kind).toBe("suggest");
+  });
+
+  test("one optional Route, as into Retro, is optional: never the sheet's default (#892)", () => {
+    const retro = { name: "Retro", optional: true };
+    expect(routeLayout([retro])).toEqual({ kind: "optional", routes: [retro] });
+    // Beside another, it is one option of a fork, or the outline one under a suggestion.
+    expect(routeLayout([retro, route("Done")]).kind).toBe("fork");
+    expect(routeLayout([retro, route("Done", true)]).routes[1]).toEqual(retro);
+  });
+});
+
+describe("How many of a Stage's Routes the sheet shows (#896, ADR 0072)", () => {
+  const route = (name: string, suggested = false) => ({ name, suggested });
+  const names = (routes: { name: string }[]) => routes.map((each) => each.name);
+
+  test("a fork shows up to five options; a sixth and on go to Move to", () => {
+    const six = ["Spec", "Prototype", "Chart", "Implement", "Research", "Decide"].map(
+      (n) => route(n),
+    );
+    const { shown, rest } = routesOnSheet(routeLayout(six));
+    expect(names(shown)).toEqual(["Spec", "Prototype", "Chart", "Implement", "Research"]);
+    expect(names(rest)).toEqual(["Decide"]);
+    expect(routesOnSheet(routeLayout(six.slice(0, 4))).rest).toEqual([]);
+  });
+
+  test("a suggested or single Route shows two Buttons at most; the rest go to Move to", () => {
+    const { shown, rest } = routesOnSheet(
+      routeLayout([route("Tickets"), route("Grill"), route("Wayfind", true)]),
+    );
+    expect(names(shown)).toEqual(["Wayfind", "Tickets"]);
+    expect(names(rest)).toEqual(["Grill"]);
+    expect(names(routesOnSheet(routeLayout([route("Retro")])).shown)).toEqual(["Retro"]);
   });
 });

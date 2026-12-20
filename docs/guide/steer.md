@@ -33,28 +33,59 @@ Workspace.
 ## Take a Route
 
 <p>
-  <img alt="An Idea's sheet on a phone at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-phone-light.png" width="250">
-  <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-desktop-light.png" width="500">
+  <img alt="An Idea's sheet on a phone at the Spec stage, its Routes in the spotlight: Move to Tickets, suggested with its reason, and Needs more grilling to Grill, each saying why and that it carries the conversation on" src="../screenshots/routes-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, suggested with its reason, and Needs more grilling to Grill, each saying why and that it carries the conversation on" src="../screenshots/routes-desktop-light.png" width="500">
 </p>
 
-1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, the usual
-   next one in blue: from Spec, **Move to Tickets**, which carries the conversation on, and
-   **Needs more grilling → Grill** to send it back. Any more lead **Move to**, under them.
+1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, each with
+   a line on why to take it. Where Matt Pocock's process calls for one step next, that Route
+   comes first, in blue, its line starting **Suggested**: from Spec, **Move to Tickets**,
+   "Suggested: Cut it into tracer-bullet tickets", which carries the conversation on, then
+   **Needs more grilling → Grill**, "If the spec left questions open", to send it back. Any more
+   lead **Move to**, under them, with their lines. Where the process forks, the sheet shows
+   choice cards instead ([Pick at a fork](#pick-at-a-fork)).
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
-   not sent: a new conversation or the Idea's last one, by the Stage's Session policy. The line
-   under a Route says which
+   not sent: a new conversation or the Idea's last one, by the Stage's Session policy. A second
+   line under a Route says which, and why, by Matt Pocock's phase boundaries: "Carries on: needs
+   this conversation" onto Spec or Tickets ("Carries on: it reviews this build" onto Retro),
+   "Fresh: a clean window per build" onto Build, Implement, Diagnose or Triage, and "Fresh: a
+   clean window per question" onto Chart, Wayfind, Prototype, Research or Decide. Carrying on a
+   running Session, the same line shows its context fill
    ([ADR 0006](../adr/0006-a-move-opens-its-session-with-the-prompt-unsent.md)).
-3. When a Route carries on the running Session and its context fill is at 15% or more, the line
-   under it also offers **Compact first**, ticked. The Move then sends `/compact` with what the
+3. When a Route carries on the running Session and its context fill is at 15% or more, that
+   line reads "Past your context line: compact first", with **Compact first** beside it,
+   ticked. The Move then sends `/compact` with what the
    next Stage needs to keep (the decisions made, the open questions and the Issue), waits for
    Claude Code to finish, and only then types the Stage's Prompt. Untick it to carry on the whole
    conversation as it is. Anything left unsent in Claude Code's input would go with `/compact`,
    so send or clear it first
    ([ADR 0063](../adr/0063-a-move-compacts-a-long-conversation-first.md)).
 
+### Pick at a fork
+
+<p>
+  <img alt="The Share sheet Idea on a phone at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-phone-light.png" width="250">
+  <img alt="The Share sheet Idea on a desktop at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-desktop-light.png" width="500">
+</p>
+
+Grill, Wayfind, Triage and Diagnose suggest nothing, since there the next step is yours to
+judge. Their sheet shows **Pick the next step**: each Route as a card, its words and the one line
+that decides it, none picked. From Grill: **Move to Spec**, "Too big for one context window: spec
+it"; **Needs a prototype**, "A question only running code can answer"; **Too big: chart a map**,
+"Way unclear across sessions: chart a map"; and **Small: build it now**, "Fits one context
+window: build it here". The button under the cards reads **Pick a way** until you pick one, then
+names it, with the lines on why it carries on or starts fresh under it. Tap it to take the
+Route. A Stage with more than five such Routes puts the rest in Move to, with their lines.
+
+At Tickets, the Route to Build runs every ticket in one Session. Each open Ticket with nothing
+blocking it also has its own **Build**; the line above the Tickets, "Or build one yourself, a
+fresh Session each", says it is the other way to work them.
+
 The sheet has one blue button: its Session's **Answer** or **Open Session** while Claude Code
 waits for you or works on a turn, **Start Session** at a Stage where the Idea has had no Session
-yet, **Move back to {Stage}** on a Done Idea, else the first Route. To open a Session by hand, with Fresh or
+yet, **Move back to {Stage}** on a Done Idea, else the first Route, or at a fork the button
+under the cards. A Build or Implement sheet may have none: its one Route, to Retro, is optional,
+so it stays outline. To open a Session by hand, with Fresh or
 Continue picked yourself, open **Open a Session at {Stage}…** further down the sheet; this
 device keeps it open once you have.
 
@@ -67,8 +98,10 @@ An answered question goes back to the grill: Prototype's **Answered → Grill** 
 there, and so does Research's, first, with its findings; **Finish** under it ends a question that
 needs no grilling. Back on Grill, its Prompt reads what came back on the Issue.
 
-Routes are offered first, but any Move is allowed
-([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md)).
+A suggestion is never the only way, and Build's and Implement's Route to Retro says it is
+optional: an outline button, "Optional: look back once it has merged" under it. Routes are offered first, but any Move is allowed
+([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md),
+[ADR 0072](../adr/0072-a-stage-suggests-its-next-step-or-forks-and-each-route-says-why.md)).
 The History keeps the Route's name.
 
 ## Move to any Stage
@@ -82,7 +115,8 @@ The History keeps the Route's name.
    the Idea's Flow in order, then the Stages on **Other Flows**, each naming the Flow it goes
    onto, then the **Idea queue** and **Done**. Type to filter it.
 2. Pick one: that is the Move, with nothing to confirm. The line under each item says what it
-   does, like **Opens a Session** or **Continues the running Session**; past 15% of the
+   does, like **Opens a Session** or **Continues the running Session**, after a Route's line on
+   why to take it; past 15% of the
    context, **Compacts, then continues the running Session**, as a Route's ticked **Compact
    first** does.
 3. The Idea moves there, and if the Stage isn't on its Flow, onto the first Flow that has it.

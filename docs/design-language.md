@@ -395,6 +395,7 @@ thing, and one thing has one icon (10). A state's mark, on its badge, chip or To
 | Add / Delete / Up / Close / More  | `Plus` / `Trash2` / `ArrowLeft` / `X` / `Ellipsis`     |
 | Close keyboard                    | `KeyboardOff`                                          |
 | Copy / Copied                     | `Copy` / `Check`                                       |
+| Suggest a Route / Stop suggesting | `Star` / `StarOff`                                     |
 
 An icon alone is allowed only for Up, Close, Add, Settings, Workspace settings, More and a drag
 handle, whose row's own words name what it moves and whose accessible name says so (`Move
@@ -495,6 +496,25 @@ The rules behind the rows:
   it, with no verb Button beside it: its label names the verb (`Move to`, `Override a Stage`),
   and each item's quiet line says what picking it does ("Opens a Session at Implement"). Anywhere
   else the verb is one Button.
+- **A suggestion says why** (ADR 0072). Where the Owner's process calls for one next step, that
+  step is the place's default Button, first, and the quiet line under it starts "Suggested:"
+  with its one-line reason ("Suggested: Cut it into tracer-bullet tickets"), joined to the
+  Button by `aria-describedby`; the next option is outline with its own reason. A reason fits
+  one line on a 390 px phone, 44 characters at most, and sits above any other quiet line, so a
+  Button carries two at most. The word marks the suggestion: no Badge and no colour
+  (decoration never marks, 3.12). Where the process forks, nothing is picked for the Owner:
+  each option shows with the driver that decides it (#896, worked example "a fork" below). A
+  picker shows its picked option's line under its trigger, as a FieldDescription, so the Owner
+  reads why before acting. Under a Move's Button, the one other line says why it carries on the
+  conversation or starts fresh ("Carries on: needs this conversation", "Fresh: a clean window
+  per build"), or, past the context line, to compact first ("Past your context line: compact
+  first"), 44 characters at most too; carrying on a running Session, that same line holds its
+  context fill and Compact first. An optional step (Retro, after a build) is never the default:
+  an outline Button with its "Optional:" line, so a view whose one next step is optional has no
+  default Button.
+  The reasons and the mark are the Owner's: in a Stage's editor each Route's reason is an Input
+  under its name, saving on its own (3.5), and its More's Suggest this Route, or Stop
+  suggesting on the suggested one, moves the mark at once, off the Stage's other (#897).
 - **No step that decides nothing:** a picker with one option is just its action; an empty set is
   an Empty with the action that fills it (2.2); what undoes isn't confirmed (9); an edit doesn't
   open a Dialog (3.5).
@@ -508,15 +528,32 @@ The rules behind the rows:
 sheet. The job is steer: daily, often on a phone, and a Move back undoes it. The Owner does one
 thing (start) to one of several objects (the Flows): eight with the defaults, and a set that
 grows with the product, as Decide did, so judged at three times: 24, past about ten. The guide's
-row is a Combobox of the Flows, each with its dot, name and its line on when to pick it (edited in
-Settings), opening on Grill (the main Flow), its filter above the list taking no focus by itself
-so a phone's keyboard stays down, and one default Button that names the result, `Start Grill`,
-changing with the choice. The common case stays one tap; another Flow is two more.
+row is a Combobox of the Flows, each with its dot, name and its driver, its line on when to pick
+it (edited in Settings), opening on Grill (the main Flow, "Most Ideas start here"), its filter
+above the list taking no focus by itself so a phone's keyboard stays down, the picked Flow's
+driver under the trigger, fading in anew with each pick, and one default Button that names the
+result, `Start Grill`, changing with the choice. The common case stays one tap; another Flow is two more.
 Not a Button per Flow: at the 44 px target, eight Buttons and their gaps take 408 px, about half
 a phone's screen, push the Idea's title and notes out of the first screen, make every Flow look
 like the primary action, and need one more Button for each new Flow. The same job looks the same
 everywhere (25): Add decision picks its Flow from the same rows, but from a smaller set, the Flows
 that answer a question (three, nine at three times), so as a Select.
+
+**Worked example: a fork.** At Grill, Matt Pocock's process branches on a question about the
+work that only the Owner can answer: spec it, prototype it, chart a map, or build it now (#896).
+The Owner chooses one of a set of two to five, each needing its line, the driver that decides it,
+so the guide's row is a RadioGroup: a visible legend, "Pick the next step", over shadcn choice
+cards (Field and RadioGroupItem inside a FieldLabel), each the Route's words as its title and its
+driver under it as the FieldDescription, the whole card the 44 px target, none picked, since
+k-factory never makes a pick the process doesn't; a picked card's border and ground change at
+`open`'s timing, with no transition under reduced motion. Under the cards, one verb, one Button: the
+place's default, disabled and reading "Pick a way" until a pick, then naming the picked Route,
+its words fading in anew with each pick (shorter under reduced motion, still a fade), described
+by the picked card's driver. The lines on what the Move does land under it for the picked Route,
+gliding what is below aside (1.6 rule 4); busy and failure show on that one Button (3.4). Not a
+Button per option: four equal Buttons read as four primaries. Not a Combobox: it hides the
+drivers, which are the point. Five cards at most keep the Idea in the first screen; a sixth
+option and on go to Move to, with their drivers.
 
 ### 2.1 Places: where content opens
 
@@ -782,7 +819,8 @@ Every list, page and panel specifies:
 
 ### 3.4 Actions, confirmation and undo (9, 21)
 
-- One default Button per view: the action the view is for.
+- One default Button per view at most: the action the view is for. A view whose only next step
+  is optional (a Build sheet's Route to Retro, 2) has none.
 - An undoable action happens at once and shows its result. Optimistic only where the result can
   be rolled back on failure, and the rollback shows a Callout (3.10).
 - A confirmation names the item in its title (`Delete “Dark mode”?`), says the consequence, and

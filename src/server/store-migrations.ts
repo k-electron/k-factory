@@ -370,6 +370,8 @@ Idea: {{title}}
     FROM shipped_research;
   DROP TABLE shipped_research;
   `,
+  // Routes say why, a Stage may suggest one, and the Flows' lines become their drivers (#895).
+  withReasons(),
 ];
 
 /**
@@ -624,5 +626,167 @@ function withoutReviewStage(): string {
   INSERT INTO routes (id, stage_id, name, to_stage_id, position)
     SELECT lower(hex(randomblob(16))), id, 'Ready for a human', ${grill}, 1 FROM shipped_triage;
   DROP TABLE shipped_triage;
+  `;
+}
+
+/**
+ * The migration of #895 (spec #894, ADR 0072): Routes gain a reason and a suggested mark; each
+ * Route still as shipped, matched by its Stage's, its own and its target's names, takes its
+ * reason, and the suggested one its mark, the first such Route only, so a Stage never suggests
+ * two; each Flow line still as shipped becomes its driver. What the Owner changed keeps his
+ * words. The texts are frozen here: pipeline.ts moves on. Research's "Answered" is #893's, and
+ * is matched only where that migration has run first.
+ */
+function withReasons(): string {
+  // Each Route as shipped: its Stage, its name, its target (null for Done), its reason and mark.
+  const routes: ReadonlyArray<readonly [string, string, string | null, string, boolean]> =
+    [
+      ["Grill", "", "Spec", "Too big for one context window: spec it", false],
+      [
+        "Grill",
+        "Needs a prototype",
+        "Prototype",
+        "A question only running code can answer",
+        false,
+      ],
+      [
+        "Grill",
+        "Too big: chart a map",
+        "Chart",
+        "Way unclear across sessions: chart a map",
+        false,
+      ],
+      [
+        "Grill",
+        "Small: build it now",
+        "Implement",
+        "Fits one context window: build it here",
+        false,
+      ],
+      ["Chart", "", "Wayfind", "Resolve the map's decisions one at a time", true],
+      [
+        "Chart",
+        "No fog: grill it",
+        "Grill",
+        "The way is already clear: grill it instead",
+        false,
+      ],
+      [
+        "Wayfind",
+        "Way is clear",
+        "Spec",
+        "Map clear: fold its decisions into a spec",
+        false,
+      ],
+      [
+        "Wayfind",
+        "Turned out small",
+        "Implement",
+        "Genuinely small: build it without a spec",
+        false,
+      ],
+      ["Prototype", "Answered", "Grill", "Take the verdict back into the grill", true],
+      ["Research", "Answered", "Grill", "Findings feed the grill, not replace it", true],
+      ["Research", "", null, "Only an answer was needed, nothing to build", false],
+      ["Decide", "Decided", null, "The map shows it; take the next ticket", true],
+      ["Spec", "", "Tickets", "Cut it into tracer-bullet tickets", true],
+      ["Spec", "Needs more grilling", "Grill", "If the spec left questions open", false],
+      ["Tickets", "", "Build", "Orchestrate: build every ticket in one run", false],
+      ["Build", "", "Retro", "Optional: look back once it has merged", false],
+      ["Implement", "", "Retro", "Optional: look back once it has merged", false],
+      ["Retro", "", null, "Finish once you've acted on its findings", true],
+      [
+        "Triage",
+        "Ready for an agent",
+        "Implement",
+        "Fully specified: an agent can build it",
+        false,
+      ],
+      [
+        "Triage",
+        "Ready for a human",
+        "Grill",
+        "Needs judgement or a design call first",
+        false,
+      ],
+      ["Triage", "Won't fix", null, "Done already, out of scope or not worth it", false],
+      ["Diagnose", "Fixed", "Retro", "Fixed: ask what would have prevented it", false],
+      [
+        "Diagnose",
+        "Needs a bigger change",
+        "Grill",
+        "No good seam: the fix needs a design change",
+        false,
+      ],
+    ];
+  // Each Flow's name, its line as shipped, and its driver.
+  const drivers: ReadonlyArray<readonly [string, string, string]> = [
+    [
+      "Grill",
+      "Most Ideas: grill, spec, tickets, build",
+      "Most Ideas start here: grill it into shape",
+    ],
+    [
+      "Small",
+      "Work with no tickets: grill, implement",
+      "Fits one context window: grill, then build",
+    ],
+    [
+      "Wayfinder",
+      "Too big to grill at once: chart a map first",
+      "Huge and foggy: chart the way first",
+    ],
+    [
+      "Triage",
+      "An Issue someone else opened: triage, then implement",
+      "An Issue you didn't write: triage it first",
+    ],
+    [
+      "Diagnose",
+      "A bug: find the cause and fix it",
+      "Something's broken: find the cause, then fix",
+    ],
+    [
+      "Prototype",
+      "A question a quick prototype answers",
+      "A question only running code can answer",
+    ],
+    [
+      "Research",
+      "A question reading up answers",
+      "A question that reading sources answers",
+    ],
+  ];
+  // The Routes of Stage `stage` named `name` that go to `to` (Done for null), still as shipped.
+  const shipped = (stage: string, name: string, to: string | null) =>
+    `SELECT routes.id FROM routes JOIN stages AS here ON here.id = routes.stage_id
+      WHERE here.name = ${sqlText(stage)} AND routes.name = ${sqlText(name)}
+        AND routes.reason = '' AND ${
+          to === null
+            ? "routes.to_stage_id IS NULL"
+            : `routes.to_stage_id IN (SELECT id FROM stages WHERE name = ${sqlText(to)})`
+        }`;
+  return `
+  ALTER TABLE routes ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+  ALTER TABLE routes ADD COLUMN suggested INTEGER NOT NULL DEFAULT 0;
+  ${routes
+    .map(([stage, name, to, reason, suggested]) =>
+      [
+        suggested
+          ? `UPDATE routes SET suggested = 1 WHERE id = (${shipped(stage, name, to)}
+        ORDER BY routes.position LIMIT 1);`
+          : "",
+        `UPDATE routes SET reason = ${sqlText(reason)} WHERE id IN (${shipped(stage, name, to)});`,
+      ]
+        .filter(Boolean)
+        .join("\n  "),
+    )
+    .join("\n  ")}
+  ${drivers
+    .map(
+      ([name, shipped, now]) =>
+        `UPDATE flows SET description = ${sqlText(now)} WHERE name = ${sqlText(name)} AND description = ${sqlText(shipped)};`,
+    )
+    .join("\n  ")}
   `;
 }

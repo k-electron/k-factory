@@ -10,7 +10,7 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from "@/components/ui/combobox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -32,8 +32,10 @@ import { HostButton } from "./HostWait";
  * Flows are a set that grows, past about ten at three times their number, so they are picked
  * from one Combobox (ticket 438) and started by one button rather than a button each (design
  * language §2, the worked example; ADR 0047). With one Flow there is nothing to pick, so only
- * its Start shows. Picking stays on this Device and is live while the Host can't be reached;
- * Start waits for it (§3.3), and a failed start says why at Start and keeps the pick (§3.10).
+ * its Start shows. Under the picker the picked Flow's driver says when to pick it, so the Owner
+ * reads why before Start without opening the list (ADR 0072); it fades in anew with each pick.
+ * Picking stays on this Device and is live while the Host can't be reached; Start waits for it
+ * (§3.3), and a failed start says why at Start and keeps the pick (§3.10).
  */
 export function FlowStart({
   idea,
@@ -50,6 +52,7 @@ export function FlowStart({
   primary: boolean;
 }) {
   const pickerId = useId();
+  const driverId = useId();
   const [pickedId, setPickedId] = useState(flows[0]?.id);
   // A Flow that goes while picked gives way to the first.
   const flow = flows.find((each) => each.id === pickedId) ?? flows[0];
@@ -67,7 +70,17 @@ export function FlowStart({
             value={flow}
             onValueChange={(picked) => setPickedId(picked.id)}
             disabled={moving.busy}
+            describedBy={flow.description ? driverId : undefined}
           />
+          {flow.description ? (
+            <FieldDescription
+              key={flow.id}
+              id={driverId}
+              className="animate-in fade-in-0 duration-(--motion-open-duration) ease-(--motion-open-easing)"
+            >
+              {flow.description}
+            </FieldDescription>
+          ) : null}
         </Field>
       ) : null}
       <Callout error={starting.error}>
@@ -98,12 +111,15 @@ function FlowCombobox({
   value,
   onValueChange,
   disabled,
+  describedBy,
 }: {
   id: string;
   flows: readonly Flow[];
   value: Flow;
   onValueChange: (flow: Flow) => void;
   disabled?: boolean;
+  /** The id of the picked Flow's driver under the trigger. */
+  describedBy?: string;
 }) {
   return (
     <Combobox
@@ -116,7 +132,7 @@ function FlowCombobox({
       isItemEqualToValue={(item, picked) => item.id === picked.id}
       disabled={disabled}
     >
-      <ComboboxTrigger id={id} className="w-full">
+      <ComboboxTrigger id={id} className="w-full" aria-describedby={describedBy}>
         <ComboboxValue>
           {(picked: Flow | null) =>
             picked ? (
@@ -143,7 +159,7 @@ function FlowCombobox({
   );
 }
 
-/** A Flow as both pickers list it: its dot, its name and its line on when to pick it. */
+/** A Flow as both pickers list it: its dot, its name and its driver, its line on when to pick it. */
 function FlowRow({ flow }: { flow: Flow }) {
   return (
     <span className="grid gap-0.5">

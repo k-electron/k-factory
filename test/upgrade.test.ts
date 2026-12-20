@@ -61,6 +61,33 @@ const NEW_PROMPTS_BUT_GRILL = {
     "/diagnosing-bugs\n\nBug: {{title}} {{issue}}\n\n{{notes}}\n\nAgree the root cause with me before you fix it. If the right fix is bigger than a bug fix, stop and tell me. Otherwise, once it's fixed, run /code-review on the branch, write the PR body with /pr, get CI green and merge it.",
 };
 
+/** Each default Flow's driver, its line on when to pick it (spec #894). */
+const DRIVERS = {
+  Grill: "Most Ideas start here: grill it into shape",
+  Small: "Fits one context window: grill, then build",
+  Wayfinder: "Huge and foggy: chart the way first",
+  Triage: "An Issue you didn't write: triage it first",
+  Diagnose: "Something's broken: find the cause, then fix",
+  Prototype: "A question only running code can answer",
+  Research: "A question that reading sources answers",
+  Decide: "One decision of a map, grilled on its own",
+};
+
+/** Each Stage's Routes as "name -> Stage: reason", a star after the suggested one's. */
+function reasonsOf(store: Store) {
+  const stages = store.stages();
+  const name = (id: string | null) =>
+    id === null ? "Done" : (stages.find((s) => s.id === id)?.name ?? "removed");
+  return Object.fromEntries(
+    stages.map((s) => [
+      s.name,
+      s.routes.map(
+        (r) => `${r.name} -> ${name(r.toStageId)}: ${r.reason}${r.suggested ? " *" : ""}`,
+      ),
+    ]),
+  );
+}
+
 /** A copy of the schema-15 install in `folder`, changed by `sql` first. */
 function installWith(folder: string, sql: string): void {
   const db = new DatabaseSync(join(folder, "k-factory.db"));
@@ -335,16 +362,10 @@ test("Review goes with its Routes and its stops; Routes into it go to Retro, and
       Decide: ["Decide"],
     },
   });
-  expect(Object.fromEntries(store.flows().map((f) => [f.name, f.description]))).toEqual({
-    Grill: "Most Ideas: grill, spec, tickets, build",
-    Small: "Work with no tickets: grill, implement",
-    Wayfinder: "Too big to grill at once: chart a map first",
-    Triage: "An Issue someone else opened: triage, then implement",
-    Diagnose: "A bug: find the cause and fix it",
-    Prototype: "A question a quick prototype answers",
-    Research: "A question reading up answers",
-    Decide: "One decision of a map, grilled on its own",
-  });
+  // The lines #887 wrote, which #895's migration then turns into the Flows' drivers.
+  expect(Object.fromEntries(store.flows().map((f) => [f.name, f.description]))).toEqual(
+    DRIVERS,
+  );
   expect(store.overrides("ws-bench")).toEqual({ "stage-build": { model: "opus" } });
   store.close();
 });
@@ -420,5 +441,70 @@ test("Research Routes the Owner changed gain no Route (#893)", () => {
   );
   const store = new Store(fresh);
   expect(pipelineOf(store).routes.Research).toEqual(["Read up -> Done"]);
+  store.close();
+});
+
+test("each Route still as shipped takes its reason, and its Stage's suggested one its mark; the Flows take their drivers (#895)", () => {
+  const store = new Store(dir);
+  expect(reasonsOf(store)).toEqual({
+    Grill: [
+      " -> Spec: Too big for one context window: spec it",
+      "Needs a prototype -> Prototype: A question only running code can answer",
+      "Too big: chart a map -> Chart: Way unclear across sessions: chart a map",
+      "Small: build it now -> Implement: Fits one context window: build it here",
+    ],
+    Chart: [
+      " -> Wayfind: Resolve the map's decisions one at a time *",
+      "No fog: grill it -> Grill: The way is already clear: grill it instead",
+    ],
+    Wayfind: [
+      "Way is clear -> Spec: Map clear: fold its decisions into a spec",
+      "Turned out small -> Implement: Genuinely small: build it without a spec",
+    ],
+    Prototype: ["Answered -> Grill: Take the verdict back into the grill *"],
+    Research: [
+      "Answered -> Grill: Findings feed the grill, not replace it *",
+      " -> Done: Only an answer was needed, nothing to build",
+    ],
+    Decide: ["Decided -> Done: The map shows it; take the next ticket *"],
+    Spec: [
+      " -> Tickets: Cut it into tracer-bullet tickets *",
+      "Needs more grilling -> Grill: If the spec left questions open",
+    ],
+    Tickets: [" -> Build: Orchestrate: build every ticket in one run"],
+    Build: [" -> Retro: Optional: look back once it has merged"],
+    Implement: [" -> Retro: Optional: look back once it has merged"],
+    Retro: [" -> Done: Finish once you've acted on its findings *"],
+    Triage: [
+      "Ready for an agent -> Implement: Fully specified: an agent can build it",
+      "Ready for a human -> Grill: Needs judgement or a design call first",
+      "Won't fix -> Done: Done already, out of scope or not worth it",
+    ],
+    Diagnose: [
+      "Fixed -> Retro: Fixed: ask what would have prevented it",
+      "Needs a bigger change -> Grill: No good seam: the fix needs a design change",
+    ],
+  });
+  expect(Object.fromEntries(store.flows().map((f) => [f.name, f.description]))).toEqual(
+    DRIVERS,
+  );
+  store.close();
+});
+
+test("a Route or a Stage the Owner changed keeps his words: no reason and no mark (#895)", () => {
+  installWith(
+    fresh,
+    `UPDATE routes SET name = 'Back to the grill' WHERE name = 'Needs more grilling';
+     UPDATE stages SET name = 'Map' WHERE name = 'Chart';`,
+  );
+  const store = new Store(fresh);
+  const reasons = reasonsOf(store);
+  expect(reasons.Spec).toEqual([
+    " -> Tickets: Cut it into tracer-bullet tickets *",
+    "Back to the grill -> Grill: ",
+  ]);
+  expect(reasons.Map).toEqual([" -> Wayfind: ", "No fog: grill it -> Grill: "]);
+  // A Route into the renamed Stage is no longer as shipped either.
+  expect(reasons.Grill?.[2]).toBe("Too big: chart a map -> Map: ");
   store.close();
 });

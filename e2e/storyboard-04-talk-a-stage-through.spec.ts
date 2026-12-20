@@ -7,9 +7,9 @@ import { worldOf } from "./storyboard-world.ts";
  * as built, from a Grill Session's Chat view whose turn ends on questions in plain text: a
  * plain turn (the field, then Send: 2 taps), a turn Claude Code answers with a dialog (Answer in
  * TUI, Enter on the recommended first option, then Chat again: 3), and the way out, Up
- * (labelled Back, gap 262) to the Idea's sheet over its board, whose first Route is its default,
- * and the Route into Spec's Session, its Prompt typed in the TUI view: seven taps, the sheet
- * holding still as the Move leaves it (#419, PR 420; #647).
+ * (labelled Back, gap 262) to the Idea's sheet over its board, where Grill forks: Spec picked
+ * (#896), then the one Button into Spec's Session, its Prompt typed in the TUI view: eight taps,
+ * the sheet holding still as the Move leaves it (#419, PR 420; #647).
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -31,7 +31,7 @@ walkStoryboard({
     await h.send(session, "/grill-questions");
     await expect.poll(() => h.screen(session)).toContain("> ");
   },
-  budget: 7,
+  budget: 8,
   steps: [
     {
       name: "The questions in plain text",
@@ -75,7 +75,14 @@ walkStoryboard({
     {
       name: "The Idea's sheet",
       shows: { role: "heading", name: "Share sheet", level: 2 },
-      // Claude Code has handed the turn back: the first Route is the sheet's default.
+      // Claude Code has handed the turn back, and Grill forks: the fork's one Button is the
+      // sheet's default, waiting on a pick (#896).
+      primary: { role: "button", name: "Pick a way" },
+      next: { role: "radio", name: "Move to Spec" },
+    },
+    {
+      name: "Spec picked",
+      shows: { role: "radio", name: "Move to Spec" },
       primary: { role: "button", name: "Move to Spec" },
     },
     {

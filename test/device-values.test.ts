@@ -185,6 +185,25 @@ describe("edits held while the Host is lost (ticket 226)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("a Route's reason is saved as its reason, and kept across a reload (#897)", async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      sent.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response("{}", { status: 200 });
+    });
+    const reason = { on: "route", id: "r1", field: "reason" } as const;
+    const held = await import("../web/src/heldEdits.ts");
+    held.holdEdit(reason, "Questions left open");
+    vi.resetModules();
+    const reloaded = await import("../web/src/heldEdits.ts");
+    expect(reloaded.heldEdit(reason)).toBe("Questions left open");
+    await reloaded.saveHeldEdits();
+    expect(sent).toEqual([
+      { url: "/api/routes/r1", body: { reason: "Questions left open" } },
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("go with what they belong to", async () => {
     const held = await import("../web/src/heldEdits.ts");
     held.holdEdit(title, "Dark mode, everywhere");

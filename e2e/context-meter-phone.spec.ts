@@ -35,6 +35,9 @@ async function replyUnseen(sessionId: string, line: string): Promise<void> {
   await expect.poll(() => h.screen(sessionId)).toContain(`got: ${line}`);
 }
 
+/** The one line under a Move's Button that carries on a running Session, its fill beside it. */
+const CARRY_ON = /Carries on: |Past your context line: /;
+
 const contextMeter = (scope: Page | Locator) =>
   scope.getByRole("meter", { name: "Context fill" });
 
@@ -191,18 +194,26 @@ test("the Idea sheet shows the running Session's fill on its row and beside a Ro
     contextMeter(sheet.getByRole("region", { name: "History" })),
   ).toHaveAttribute("aria-valuenow", "16");
 
-  // Spec carries on the running Grill conversation; a prototype starts a fresh one.
-  const continuing = sheet.locator("p", { hasText: "Continues the running Session" });
+  // Spec carries on the running Grill conversation; a prototype starts a fresh one. Grill
+  // forks, so each shows under the one Button once picked (#896).
+  const pick = (name: string | RegExp) =>
+    sheet
+      .getByRole("radiogroup", { name: "Pick the next step" })
+      .getByRole("radio", { name });
+  await pick("Move to Spec").click();
+  const continuing = sheet.locator("p", { hasText: CARRY_ON });
   await expect(continuing).toHaveCount(1);
   await expect(contextMeter(continuing)).toHaveAttribute("aria-valuenow", "16");
   await expect(
     sheet.getByRole("button", { name: "Move to Spec" }),
   ).toHaveAccessibleDescription(
-    /Continues the running Session, 16% of the context window, filling up/,
+    /Past your context line: compact first, 16% of the context window, filling up/,
   );
+  await pick(/^Needs a prototype/).click();
   await expect(
     sheet.getByRole("button", { name: /Needs a prototype/ }),
-  ).not.toHaveAccessibleDescription(/Continues/);
+  ).not.toHaveAccessibleDescription(/16%/);
+  await expect(continuing).toHaveCount(0);
 });
 
 /**
@@ -245,9 +256,10 @@ test("in a row, context fill is seven ticks, the lit ones in its level's colour,
       };
     });
 
+  await sheet.getByRole("radio", { name: "Move to Spec" }).click();
   for (const meter of [
     contextMeter(sheet.getByRole("region", { name: "History" })),
-    contextMeter(sheet.locator("p", { hasText: "Continues the running Session" })),
+    contextMeter(sheet.locator("p", { hasText: CARRY_ON })),
   ]) {
     await expect(meter).toHaveAttribute("aria-valuenow", "16");
     await expect(meter).toHaveAttribute("aria-valuetext", valueText);
