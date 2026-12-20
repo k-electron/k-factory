@@ -63,7 +63,9 @@ test("a child with no Session yet leads with Start Session, its one default, whi
   await start.click();
   await expect(page).toHaveURL(/\/s\//);
   // Decide's Prompt runs to several lines, so its first can scroll out of a small terminal.
-  await expect.poll(() => h.launches().at(-1)?.pastes[0] ?? "").toMatch(/^\/grill-with-docs\n/);
+  await expect
+    .poll(() => h.launches().at(-1)?.pastes[0] ?? "")
+    .toMatch(/^\/grill-with-docs\n/);
   await eventually(async () =>
     expect((await h.state()).sessions.some((s) => s.ideaId === child)).toBe(true),
   );
