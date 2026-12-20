@@ -80,8 +80,8 @@ Triage Flow, it waits in the Idea queue like an issue you opened yourself.
 ## Pick its Flow and start it
 
 <p>
-  <img alt="An Idea's sheet on a phone with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with what it is for" src="../screenshots/flow-picker-phone-light.png" width="250">
-  <img alt="An Idea's sheet on a desktop with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with what it is for" src="../screenshots/flow-picker-desktop-light.png" width="500">
+  <img alt="An Idea's sheet on a phone with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with when to pick it" src="../screenshots/flow-picker-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop with its Flow picker open in the spotlight: Grill picked, then Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide, each with when to pick it" src="../screenshots/flow-picker-desktop-light.png" width="500">
 </p>
 
 The Idea waits in the queue until you start it.

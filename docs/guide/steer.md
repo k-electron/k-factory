@@ -33,8 +33,8 @@ Workspace.
 ## Take a Route
 
 <p>
-  <img alt="An Idea's sheet on a phone at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-phone-light.png" width="250">
-  <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, and Needs more grilling to Grill" src="../screenshots/routes-desktop-light.png" width="500">
+  <img alt="An Idea's sheet on a phone at the Spec stage, its Routes in the spotlight: Move to Tickets, suggested with its reason, and Needs more grilling to Grill, each saying why and that it carries the conversation on" src="../screenshots/routes-phone-light.png" width="250">
+  <img alt="An Idea's sheet on a desktop at the Spec stage, its Routes in the spotlight: Move to Tickets, suggested with its reason, and Needs more grilling to Grill, each saying why and that it carries the conversation on" src="../screenshots/routes-desktop-light.png" width="500">
 </p>
 
 1. Tap the Idea's chip. The top of its sheet offers its Stage's first two **Routes**, each with
@@ -62,6 +62,11 @@ Workspace.
    ([ADR 0063](../adr/0063-a-move-compacts-a-long-conversation-first.md)).
 
 ### Pick at a fork
+
+<p>
+  <img alt="Share sheet's sheet on a phone at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-phone-light.png" width="250">
+  <img alt="Share sheet's sheet on a desktop at the Grill stage, Pick the next step in the spotlight: four choice cards, none picked, each with the line that decides it, over a disabled Pick a way button" src="../screenshots/fork-desktop-light.png" width="500">
+</p>
 
 Grill, Wayfind, Triage and Diagnose suggest nothing, since there the next step is yours to
 judge. Their sheet shows **Pick the next step**: each Route as a card, its words and the one line
