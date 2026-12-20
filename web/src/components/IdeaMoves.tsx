@@ -21,14 +21,8 @@ import type { AppState, Idea } from "../api";
 import { stillOpenWords } from "../children";
 import { contextFill, contextValueText } from "../meters";
 import { motionToken } from "../motion";
-import {
-  compactsFirst,
-  flowStarts,
-  type MoveOffer,
-  moveIdeaTo,
-  type moveOffers,
-} from "../move";
-import { routeLayout, routesOnSheet } from "../place";
+import { compactsFirst, flowStarts, type MoveOffer, moveIdeaTo } from "../move";
+import { type RouteLayout, reasonLine, routesOnSheet } from "../place";
 import { Callout } from "./Callout";
 import { ContextFill } from "./ContextMeter";
 import type { useConfirmFinish } from "./FinishConfirmation";
@@ -40,7 +34,7 @@ import { RouteLabel } from "./RouteLabel";
 export function IdeaMoves({
   idea,
   flows,
-  offers,
+  layout,
   confirmFinish,
   moving,
   continuedAt,
@@ -51,8 +45,8 @@ export function IdeaMoves({
   backTo,
   moveTo,
 }: {
-  /** The Idea's Routes, as `moveOffers` gives them; none while it is locked. */
-  offers: ReturnType<typeof moveOffers>;
+  /** How the Idea's Routes show, `routeLayout` of `moveOffers`; none while it is locked. */
+  layout: RouteLayout<MoveOffer>;
   confirmFinish: ReturnType<typeof useConfirmFinish>;
   /** Move to, when it ends the Routes rather than sitting elsewhere on the sheet. */
   moveTo: ReactNode;
@@ -93,7 +87,6 @@ export function IdeaMoves({
   // saying why in its quiet line; at a fork, up to five options show as choice cards over one
   // Button. The rest lead Move to (Storyboard 6, ticket 254), so the Routes, a set that grows,
   // never push the Idea out of the first screen (ADR 0072).
-  const layout = routeLayout(offers);
   const { shown } = routesOnSheet(layout);
   const primary = !childrenOpen && !defaultAbove;
   const notes: Notes = {
@@ -170,15 +163,6 @@ export function IdeaMoves({
       {moveTo ? <div data-glide="move-to">{moveTo}</div> : null}
     </FieldGroup>
   );
-}
-
-/**
- * A Route Button's line on why to take it (ADR 0072): "Suggested: " and its reason on the
- * suggested one, or "Suggested" where it has none; its reason on any other; none without one.
- */
-function reasonLine({ reason, suggested }: { reason?: string; suggested?: boolean }) {
-  if (suggested) return reason ? `Suggested: ${reason}` : "Suggested";
-  return reason || null;
 }
 
 /** What every Route's Move shares: the sheet's Moves and the lines under a Route's Button. */

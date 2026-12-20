@@ -329,11 +329,7 @@ export function createApp({
     if (name !== undefined) change.name = routeName(name);
     if (to !== undefined) change.to = routeTarget(to);
     if (reason !== undefined) change.reason = routeReason(reason);
-    if (suggested !== undefined) {
-      if (typeof suggested !== "boolean")
-        throw new RangeError("Whether a Route is suggested is true or false");
-      change.suggested = suggested;
-    }
+    if (suggested !== undefined) change.suggested = routeSuggested(suggested);
     store.updateRoute(c.req.param("id"), change);
     return c.body(null, 204);
   });
@@ -657,6 +653,13 @@ function routeReason(reason: unknown): string {
   if (typeof reason !== "string" || /[\r\n]/.test(reason))
     throw new RangeError("A Route's reason is one line of text");
   return reason.trim();
+}
+
+/** Whether a Route is its Stage's suggested one: true or false (ADR 0072). */
+function routeSuggested(suggested: unknown): boolean {
+  if (typeof suggested !== "boolean")
+    throw new RangeError("Whether a Route is suggested is true or false");
+  return suggested;
 }
 
 /** A Flow's line on when to pick it: one line of text, trimmed; "" for none. */

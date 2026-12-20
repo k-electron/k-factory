@@ -42,7 +42,8 @@ Workspace.
    comes first, in blue, its line starting **Suggested**: from Spec, **Move to Tickets**,
    "Suggested: Cut it into tracer-bullet tickets", which carries the conversation on, then
    **Needs more grilling → Grill**, "If the spec left questions open", to send it back. Any more
-   lead **Move to**, under them, with their lines.
+   lead **Move to**, under them, with their lines. Where the process forks, the sheet shows
+   choice cards instead ([Pick at a fork](#pick-at-a-fork)).
 2. Tap one. The Idea moves, and the target Stage's Session opens with its Prompt typed in and
    not sent: a new conversation or the Idea's last one, by the Stage's Session policy. A second
    line under a Route says which, and why, by Matt Pocock's phase boundaries: "Carries on: needs

@@ -312,7 +312,10 @@ function IdeaDetails({
   // A child waiting on another decision can't be Moved (#91); a parent's Routes stay quiet
   // while its children are open, though it may still move on.
   const locked = isLocked(idea);
-  const offers = locked ? [] : moveOffers(idea, state.stages, state.flows, confirmFinish);
+  // How the Routes show, worked out once for the Moves and Move to alike (ADR 0072).
+  const layout = routeLayout(
+    locked ? [] : moveOffers(idea, state.stages, state.flows, confirmFinish),
+  );
 
   // On GitHub leads with the evidence of a verdict, once a PR closes the Issue (Storyboard 5).
   // Before that it holds the Issue's row alone, a link out, so it sits under the fields, as a
@@ -355,7 +358,7 @@ function IdeaDetails({
       idea={idea}
       stages={state.stages}
       flows={state.flows}
-      routes={moveToIn === "fields" ? [] : routesOnSheet(routeLayout(offers)).rest}
+      routes={moveToIn === "fields" ? [] : routesOnSheet(layout).rest}
       continuedAt={continuedAt}
       moving={moving}
       disabled={locked}
@@ -423,7 +426,7 @@ function IdeaDetails({
           <IdeaMoves
             idea={idea}
             flows={state.flows}
-            offers={offers}
+            layout={layout}
             confirmFinish={confirmFinish}
             moving={moving}
             continuedAt={continuedAt}

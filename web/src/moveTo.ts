@@ -1,5 +1,5 @@
 import type { Flow, Idea, Stage } from "../../src/shared/api.ts";
-import { DONE, IDEA_QUEUE } from "./place.ts";
+import { DONE, IDEA_QUEUE, reasonLine } from "./place.ts";
 
 /** A Flow as Move to names it: its name and its colour dot. */
 type FlowName = Pick<Flow, "name" | "color">;
@@ -46,13 +46,10 @@ const CONTINUES = "Continues the running Session";
 const COMPACTS = "Compacts, then continues the running Session";
 const FINISHES = "Finishes the Idea";
 
-/**
- * A Route's reason, as its quiet line starts (ADR 0072): "Suggested: " before it on the suggested
- * one, "Suggested. " alone where that one has none, and nothing for a Route with neither.
- */
-function why({ reason, suggested }: Pick<MoveToRoute, "reason" | "suggested">): string {
-  if (suggested) return reason ? `Suggested: ${reason}. ` : "Suggested. ";
-  return reason ? `${reason}. ` : "";
+/** A Route's reason line as its quiet line starts, a sentence of its own (ADR 0072). */
+function why(route: Pick<MoveToRoute, "reason" | "suggested">): string {
+  const line = reasonLine(route);
+  return line ? `${line}. ` : "";
 }
 
 /**

@@ -155,6 +155,22 @@ export function routeLayout<R extends { suggested?: boolean }>(
   return { kind: routes.length >= 2 ? "fork" : "single", routes: [...routes] };
 }
 
+/**
+ * A Route's line on why to take it (ADR 0072): "Suggested: " and its reason on the suggested
+ * one, or "Suggested" where it has none; its reason on any other; null without one. The sheet's
+ * Buttons and Move to's quiet lines both read it.
+ */
+export function reasonLine({
+  reason,
+  suggested,
+}: {
+  reason?: string;
+  suggested?: boolean;
+}): string | null {
+  if (suggested) return reason ? `Suggested: ${reason}` : "Suggested";
+  return reason || null;
+}
+
 /** The Routes shown as Buttons where a Stage suggests one or has one (ticket 254). */
 export const ROUTE_BUTTONS = 2;
 /** The options a fork shows as choice cards, so the Moves stay in the first screen (ticket 896). */
