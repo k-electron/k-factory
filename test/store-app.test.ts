@@ -85,6 +85,9 @@ Idea: {{title}}';`,
   // Data only: a rewound database keeps the Pipeline it has, which the migration rewrites only
   // where it is still as shipped before #887.
   33: "",
+  // A rewound database keeps the Flows' lines it has; the Routes lose their reasons and marks.
+  34: `ALTER TABLE routes DROP COLUMN suggested;
+      ALTER TABLE routes DROP COLUMN reason;`,
 };
 
 /** Takes the closed database back to how it stood after `version` migrations. */
@@ -257,11 +260,32 @@ test("an install from before Flow descriptions gains each default Flow's line, a
   expect(
     Object.fromEntries(reopened.flows().map((f) => [f.name, f.description])),
   ).toMatchObject({
-    // Migration 23 wrote the lines of then, which #887's migration brings up to today's.
-    Grill: "Most Ideas: grill, spec, tickets, build",
-    Small: "Work with no tickets: grill, implement",
+    // Migration 23 wrote the lines of then, which #887's and #895's migrations bring up to
+    // today's.
+    Grill: "Most Ideas start here: grill it into shape",
+    Small: "Fits one context window: grill, then build",
     Decide: "One decision of a map, grilled on its own",
     Spike: "",
+  });
+  reopened.close();
+});
+
+test("a Flow's line still as shipped becomes its driver, and one the Owner wrote stays (#895)", () => {
+  new Store(dir).close();
+  rewind(34); // before reasons and drivers
+  const db = new DatabaseSync(join(dir, "k-factory.db"));
+  db.exec(`UPDATE flows SET description = 'Most Ideas: grill, spec, tickets, build' WHERE name = 'Grill';
+    UPDATE flows SET description = 'Quick work, no tickets' WHERE name = 'Small';
+    UPDATE flows SET description = 'A bug: find the cause and fix it' WHERE name = 'Diagnose';`);
+  db.close();
+
+  const reopened = new Store(dir);
+  expect(
+    Object.fromEntries(reopened.flows().map((f) => [f.name, f.description])),
+  ).toMatchObject({
+    Grill: "Most Ideas start here: grill it into shape",
+    Small: "Quick work, no tickets",
+    Diagnose: "Something's broken: find the cause, then fix",
   });
   reopened.close();
 });

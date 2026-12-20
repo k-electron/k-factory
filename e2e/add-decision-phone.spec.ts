@@ -75,8 +75,8 @@ test("the sheet has one Add decision Button, not an open form; its Dialog adds t
   await runsOn.click();
   await expect(page.getByRole("option")).toHaveText([
     "DecideOne decision of a map, grilled on its own",
-    "PrototypeA question a quick prototype answers",
-    "ResearchA question reading up answers",
+    "PrototypeA question only running code can answer",
+    "ResearchA question that reading sources answers",
   ]);
   await expect(page.getByRole("option").locator("[data-flow-dot]")).toHaveCount(3);
   await page.getByRole("option", { name: /^Research/ }).click();

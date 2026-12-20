@@ -82,6 +82,36 @@ describe("Move to's groups", () => {
     ]);
   });
 
+  test("a Route's quiet line starts with its reason, and the suggested one's with Suggested (#895)", () => {
+    const groups = moveToGroups(idea({ stageId: "review" }), stages, flows, {
+      routes: [
+        {
+          key: "r1",
+          label: "Abandoned",
+          targetLabel: "Done",
+          toStageId: null,
+          reason: "Nothing left worth doing",
+        },
+        {
+          key: "r2",
+          label: "Move to Spec",
+          toStageId: "spec",
+          reason: "Cut it into tracer-bullet tickets",
+          suggested: true,
+        },
+        { key: "r3", label: "Move to Build", toStageId: "build", suggested: true },
+        { key: "r4", label: "Move to Retro", toStageId: "retro" },
+      ],
+      continues: () => false,
+    });
+    expect(groups[0]?.items.map((item) => item.note)).toEqual([
+      "Nothing left worth doing. Finishes the Idea",
+      "Suggested: Cut it into tracer-bullet tickets. Opens a Session",
+      "Suggested. Opens a Session",
+      "Opens a Session",
+    ]);
+  });
+
   test("a queued Idea, on no Flow: every Stage naming its Flow, the Idea queue, and no Done", () => {
     const groups = moveToGroups(
       idea({ stageId: null, flowId: null }),

@@ -70,7 +70,9 @@ test("each Flow in the picker shows its colour dot, its name and its line", asyn
   const options = page.getByRole("option");
   await expect(options).toHaveCount(8);
   await expect(options.nth(1)).toContainText("Small");
-  await expect(options.nth(1)).toContainText("Work with no tickets: grill, implement");
+  await expect(options.nth(1)).toContainText(
+    "Fits one context window: grill, then build",
+  );
   const dotColour = (index: number) =>
     options
       .nth(index)

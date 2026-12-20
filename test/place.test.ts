@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { Idea, Move, Stage } from "../src/shared/api.ts";
-import { ideaWhere, moveLabel, routesOffered, routeWords } from "../web/src/place.ts";
+import {
+  ideaWhere,
+  moveLabel,
+  routeLayout,
+  routesOffered,
+  routeWords,
+} from "../web/src/place.ts";
 
 const stage = (id: string, name: string): Stage => ({
   id,
@@ -122,5 +128,42 @@ describe("where an Idea is, in the words of its sheet's header and its Session's
   test("in the Idea queue or Done, says so", () => {
     expect(ideaWhere(stages, idea(null), "alpha")).toBe("In the Idea queue · alpha");
     expect(ideaWhere(stages, idea("b", 1), "alpha")).toBe("Done · alpha");
+  });
+});
+
+describe("The Moves' layout (#895, ADR 0072)", () => {
+  const route = (name: string, suggested = false) => ({ name, suggested });
+
+  test("a suggested Route makes the layout suggest, with it first and the rest in order", () => {
+    expect(
+      routeLayout([route("Tickets"), route("Grill"), route("Wayfind", true)]),
+    ).toEqual({
+      kind: "suggest",
+      routes: [route("Wayfind", true), route("Tickets"), route("Grill")],
+    });
+    expect(routeLayout([route("Tickets", true), route("Grill")]).routes[0]).toEqual(
+      route("Tickets", true),
+    );
+  });
+
+  test("two or more Routes and none suggested are a fork, in order", () => {
+    const routes = [
+      route("Spec"),
+      route("Prototype"),
+      route("Chart"),
+      route("Implement"),
+    ];
+    expect(routeLayout(routes)).toEqual({ kind: "fork", routes });
+    expect(routeLayout(routes.slice(0, 2)).kind).toBe("fork");
+  });
+
+  test("one Route, not suggested, is single; so is none", () => {
+    expect(routeLayout([route("Retro")])).toEqual({
+      kind: "single",
+      routes: [route("Retro")],
+    });
+    expect(routeLayout([])).toEqual({ kind: "single", routes: [] });
+    // One suggested Route alone still suggests.
+    expect(routeLayout([route("Done", true)]).kind).toBe("suggest");
   });
 });
