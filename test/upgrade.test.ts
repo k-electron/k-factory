@@ -336,7 +336,8 @@ test("Review goes with its Routes and its stops; Routes into it go to Retro, and
       Chart: [" -> Wayfind", "No fog: grill it -> Grill"],
       Wayfind: ["Way is clear -> Spec", "Turned out small -> Implement"],
       Prototype: ["Answered -> Grill"],
-      Research: [" -> Done"],
+      // #893's migration sends Research's findings back to Grill as well.
+      Research: ["Answered -> Grill", " -> Done"],
       Decide: ["Decided -> Done"],
       Spec: [" -> Tickets", "Needs more grilling -> Grill"],
       Tickets: [" -> Build"],
@@ -425,6 +426,24 @@ test("Triage Routes the Owner changed gain no Route (#887)", () => {
   store.close();
 });
 
+test("Research's Routes left as shipped gain Answered back to Grill, first, as Prototype's (#893)", () => {
+  const store = new Store(dir);
+  const { routes } = pipelineOf(store);
+  expect(routes.Research).toEqual(["Answered -> Grill", " -> Done"]);
+  expect(routes.Research?.[0]).toBe(routes.Prototype?.[0]);
+  store.close();
+});
+
+test("Research Routes the Owner changed gain no Route (#893)", () => {
+  installWith(
+    fresh,
+    "UPDATE routes SET name = 'Read up' WHERE stage_id = (SELECT id FROM stages WHERE name = 'Research')",
+  );
+  const store = new Store(fresh);
+  expect(pipelineOf(store).routes.Research).toEqual(["Read up -> Done"]);
+  store.close();
+});
+
 test("each Route still as shipped takes its reason, and its Stage's suggested one its mark; the Flows take their drivers (#895)", () => {
   const store = new Store(dir);
   expect(reasonsOf(store)).toEqual({
@@ -443,7 +462,10 @@ test("each Route still as shipped takes its reason, and its Stage's suggested on
       "Turned out small -> Implement: Genuinely small: build it without a spec",
     ],
     Prototype: ["Answered -> Grill: Take the verdict back into the grill *"],
-    Research: [" -> Done: Only an answer was needed, nothing to build"],
+    Research: [
+      "Answered -> Grill: Findings feed the grill, not replace it *",
+      " -> Done: Only an answer was needed, nothing to build",
+    ],
     Decide: ["Decided -> Done: The map shows it; take the next ticket *"],
     Spec: [
       " -> Tickets: Cut it into tracer-bullet tickets *",

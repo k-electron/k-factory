@@ -140,6 +140,21 @@ test("at Diagnose the sheet forks: Fixed → Retro and Needs a bigger change →
   await expectOptions(page, ["Fixed → Retro", "Needs a bigger change → Grill"]);
 });
 
+test("at Research the sheet offers Answered → Grill, then Finish, and Answered goes to Grill on Grill's line (#893)", async ({
+  page,
+}) => {
+  const { workspaceId: wsId } = await seedIdea(h, { at: "Research" });
+  await page.goto(`${h.base}/w/${wsId}`);
+  await openIdea(page, "Research");
+  await expect(routeButtons(page)).toHaveText(["Answered → Grill", "Finish"]);
+  await routeButtons(page).filter({ hasText: "Answered" }).click();
+  await expect(page).toHaveURL(/\/s\//);
+  const { ideas, stages, flows, moves } = await h.state();
+  expect(ideas[0]?.stageId).toBe(stages.find((s) => s.name === "Grill")?.id);
+  expect(flows.find((f) => f.id === ideas[0]?.flowId)?.name).toBe("Grill");
+  expect(moves.at(-1)?.routeName).toBe("Answered");
+});
+
 test("Finish takes the Idea to Done", async ({ page }) => {
   const { workspaceId: wsId } = await seedIdea(h, { at: "Retro" });
   await page.goto(`${h.base}/w/${wsId}`);

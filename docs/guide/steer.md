@@ -87,6 +87,10 @@ long sheet fades at its foot while more is below, and the fade clears as you rea
 swipe that starts in the sheet's content scrolls it until it is back at the top
 ([ADR 0055](../adr/0055-a-phones-sheet-is-shadcns-base-ui-drawer.md)).
 
+An answered question goes back to the grill: Prototype's **Answered → Grill** takes its verdict
+there, and so does Research's, first, with its findings; **Finish** under it ends a question that
+needs no grilling. Back on Grill, its Prompt reads what came back on the Issue.
+
 A suggestion is never the only way, and Build's and Implement's Route to Retro says it is
 optional. Routes are offered first, but any Move is allowed
 ([ADR 0009](../adr/0009-routes-and-finishing-from-any-stage.md),
@@ -169,3 +173,9 @@ keep a conversation short or to try a Ticket again:
    closed as completed, and it keeps its History.
 4. To undo it, tap the chip in Done: its sheet offers **Move back to {Stage}**, the Stage it
    left, as its one blue button. **Move to** still takes it anywhere else.
+
+A merge finishes an Idea by itself. Build, Implement and Diagnose merge their own PR, and once
+a PR that closes the Idea's Issue has merged, the next sync puts the Idea in **Done** from the
+Stage it was at, so it often never reaches Retro. Retro is optional. To run one, tap the chip
+in Done and pick **Retro** in **Move to**: the Issue opens again, and the same conversation
+carries on with `/retro` typed in and unsent. Retro's Route to Done finishes it again.

@@ -172,8 +172,7 @@ test("each Flow's line is its driver, when to pick it, in one line on a phone (#
 
 /**
  * Each default Route's reason, and whether it is its Stage's suggested Route, as spec #894's
- * table gives them, by "Stage: Route". Research's "Answered → Grill" is #893's, so it is checked
- * only where the defaults have it.
+ * table gives them, by "Stage: Route", with Research's "Answered → Grill" from #893.
  */
 const REASONS: Record<string, { reason: string; suggested?: true }> = {
   "Grill: → Spec": { reason: "Too big for one context window: spec it" },
@@ -246,9 +245,7 @@ function reasonsOf(routes: ReadonlyMap<string, readonly RouteDefinition[]>) {
 
 test("every default Route says why in one line, and the suggested ones are the spec's (#895)", () => {
   const ours = reasonsOf(DEFAULT_ROUTES);
-  expect(ours).toEqual(
-    Object.fromEntries(Object.keys(ours).map((key) => [key, REASONS[key]])),
-  );
+  expect(ours).toEqual(REASONS);
   for (const { reason } of Object.values(ours))
     expect(reason.length).toBeLessThanOrEqual(ONE_LINE);
 });
@@ -260,7 +257,7 @@ test("each Stage suggests at most one Route; Grill, Wayfind, Triage and Diagnose
     expect(suggested(stage)).toBeLessThanOrEqual(1);
   for (const fork of ["Grill", "Wayfind", "Triage", "Diagnose"])
     expect(suggested(fork)).toBe(0);
-  for (const stage of ["Chart", "Prototype", "Decide", "Spec", "Retro"])
+  for (const stage of ["Chart", "Prototype", "Research", "Decide", "Spec", "Retro"])
     expect(suggested(stage)).toBe(1);
   // Retro is optional (#892): no Route into it is suggested.
   for (const [, list] of DEFAULT_ROUTES)
@@ -288,7 +285,8 @@ test("each default Stage offers the Flows' Routes (#99)", () => {
     Chart: ["→ Wayfind", "No fog: grill it → Grill"],
     Wayfind: ["Way is clear → Spec", "Turned out small → Implement"],
     Prototype: ["Answered → Grill"],
-    Research: ["→ Done"],
+    // Research's findings go back to the grill, as Prototype's verdict does (#893).
+    Research: ["Answered → Grill", "→ Done"],
     Decide: ["Decided → Done"],
     Spec: ["→ Tickets", "Needs more grilling → Grill"],
     Tickets: ["→ Build"],

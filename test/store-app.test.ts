@@ -85,8 +85,10 @@ Idea: {{title}}';`,
   // Data only: a rewound database keeps the Pipeline it has, which the migration rewrites only
   // where it is still as shipped before #887.
   33: "",
+  // Data only, as 33: a rewound database keeps the Routes it has (#893).
+  34: "",
   // A rewound database keeps the Flows' lines it has; the Routes lose their reasons and marks.
-  34: `ALTER TABLE routes DROP COLUMN suggested;
+  35: `ALTER TABLE routes DROP COLUMN suggested;
       ALTER TABLE routes DROP COLUMN reason;`,
 };
 
@@ -272,7 +274,7 @@ test("an install from before Flow descriptions gains each default Flow's line, a
 
 test("a Flow's line still as shipped becomes its driver, and one the Owner wrote stays (#895)", () => {
   new Store(dir).close();
-  rewind(34); // before reasons and drivers
+  rewind(35); // before reasons and drivers
   const db = new DatabaseSync(join(dir, "k-factory.db"));
   db.exec(`UPDATE flows SET description = 'Most Ideas: grill, spec, tickets, build' WHERE name = 'Grill';
     UPDATE flows SET description = 'Quick work, no tickets' WHERE name = 'Small';

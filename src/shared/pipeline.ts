@@ -201,10 +201,11 @@ export const DEFAULT_STAGES: readonly StageDefinition[] = [
 /**
  * The routes each default Stage starts with, by its name. Small work goes to Implement (#100);
  * Build, Implement and Diagnose merge their own work and go on to Retro (ADR 0071); a triaged
- * Issue that needs a human goes to Grill. Each says why in one line, from Matt Pocock's skills:
- * where his process calls for one step next, that Route is suggested; where it forks (Grill,
- * Wayfind, Triage, Diagnose) none is, and each reason is the driver that decides it. Retro stays
- * optional (#892), so no Route into it is suggested (ADR 0072).
+ * Issue that needs a human goes to Grill, and so do Prototype's verdict and Research's findings
+ * (#893). Each says why in one line, from Matt Pocock's skills: where his process calls for one
+ * step next, that Route is suggested; where it forks (Grill, Wayfind, Triage, Diagnose) none is,
+ * and each reason is the driver that decides it. Retro stays optional (#892), so no Route into it
+ * is suggested (ADR 0072).
  */
 export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = new Map<
   string,
@@ -275,7 +276,15 @@ export const DEFAULT_ROUTES: ReadonlyMap<string, readonly RouteDefinition[]> = n
   ],
   [
     "Research",
-    [{ name: "", to: null, reason: "Only an answer was needed, nothing to build" }],
+    [
+      {
+        name: "Answered",
+        to: "Grill",
+        reason: "Findings feed the grill, not replace it",
+        suggested: true,
+      },
+      { name: "", to: null, reason: "Only an answer was needed, nothing to build" },
+    ],
   ],
   [
     "Decide",
