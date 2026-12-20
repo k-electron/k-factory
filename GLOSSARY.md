@@ -83,7 +83,7 @@ The **Stages** an **Idea** moves through and the **Flows** drawn through them: a
 _Avoid_: board, workflow
 
 **Flow**:
-One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Retro. Each **Flow** has one line on when to pick it, edited in Settings; an **Idea** in the **Idea queue** starts on the **Flow** picked from them. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Build or Retro, is an _interchange_.
+One of Matt Pocock's flows as a coloured line through the shared **Stages**, in order: Grill, Small, Wayfinder, Triage, Diagnose, Prototype, Research and Decide. Small is Grill's path for work with no tickets: Grill → Implement → Retro. Each **Flow** has one line on when to pick it, its driver, edited in Settings; an **Idea** in the **Idea queue** starts on the **Flow** picked from them. An **Idea** is on one **Flow**, shown by its colour, or none in the **Idea queue**. A **Move** keeps the **Idea**'s **Flow** while it goes through the target **Stage**, else picks the first **Flow** that does. A **Stage** on several **Flows**, like Build or Retro, is an _interchange_.
 _Avoid_: pipeline type, track, lane
 
 **Metro line**:
@@ -107,8 +107,20 @@ Taking an **Idea** onto, along or off the **Pipeline**. A **Move** onto or along
 _Avoid_: transition
 
 **Route**:
-A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Needs more grilling" from Spec to Grill. Of routes that share a name, an **Idea** is offered the one on its **Flow**, or the first when none is. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name. A route to an earlier **Stage** is a _back move_, and the board marks it with a back arrow.
+A named **Move** a **Stage** offers, to another **Stage** or to **Done**, kept in order on its **Stage**: "Needs more grilling" from Spec to Grill. Of routes that share a name, an **Idea** is offered the one on its **Flow**, or the first when none is. Routes are offered first but don't restrict **Moves**; the **Move**'s **History** line keeps the route's name. A route to an earlier **Stage** is a _back move_, and the board marks it with a back arrow. A route carries a **Reason**, and may be its **Stage**'s **Suggested Route**.
 _Avoid_: edge, transition
+
+**Suggested Route**:
+The one **Route** of a **Stage** that Matt Pocock's process calls for next, at most one per **Stage**, marked in Settings. The **Idea**'s sheet shows it first, as its default, with "Suggested:" and its **Reason**.
+_Avoid_: recommended route, default route
+
+**Fork**:
+A **Stage** with two or more **Routes** and no **Suggested Route**, where Matt Pocock's process branches on a question only the **Owner** can answer: Grill, Wayfind, Triage, Diagnose. The sheet shows each option with its **Reason**, picks none, and one Button takes the picked one.
+_Avoid_: branch, decision point
+
+**Reason**:
+A **Route**'s one line on when to take it, from Matt Pocock's guidance: at a **Suggested Route**, why his process calls for it; at a **Fork**, the driver that decides the option. Empty when none; edited in Settings.
+_Avoid_: hint, rationale, tooltip
 
 **Done**:
 An **Idea** the **Owner** has finished, from any **Stage**. It has left the **Pipeline**, keeps its **History**, and comes back with a **Move**.
