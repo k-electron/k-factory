@@ -72,15 +72,17 @@ comes first; waves only group work within it.
 - `phase:later`: WebKit bugs and flakes that don't block a merge.
 - `parked`: kept for later, out of the active order, until the Owner brings it back.
 
-### Written by k-factory: `idea` and `stage:`
+### An Idea's place: `idea` and `stage:`
 
 k-factory writes these itself on the Issue of each Idea on its board (ADR 0012), making each
-label the first time it needs it, and it reads them back (ADR 0013). Triage leaves them as they
-are, unless the Idea itself is to move:
+label the first time it needs it, and it reads them back (ADR 0013). Triage leaves both as they
+are:
 
-- `idea`: the Issue is an Idea's. Put on an open issue, it brings that issue onto the board.
+- `idea`: the Issue is an Idea's. Put on an open issue, it brings that issue onto the board;
+  taken off, the board no longer sees what changes on that Issue.
 - `stage:<slug>`: the Stage the Idea is at, in lower case with hyphens, such as `stage:grill`;
-  one at most, and none in the Idea queue or once Done. Changing it on GitHub moves the Idea.
+  one at most, and none in the Idea queue. Changing it on GitHub moves the Idea, and taking it
+  off sends the Idea to the Idea queue. An Issue closed on GitHub may keep its last one.
 
 ### Others
 

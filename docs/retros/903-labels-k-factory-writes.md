@@ -9,9 +9,9 @@ the agent docs: `docs/agents/triage-labels.md` said it lists every label in use 
 
 ## Change
 
-- The labels doc has a section for the two labels: what each says, and that changing them moves
-  the Idea. `test/roadmap-docs.test.ts` takes both names from the code that writes them, so
-  renaming either without the doc fails.
+- The labels doc has a section for the two labels: what each says, and what changing or removing
+  it does to the Idea. `test/roadmap-docs.test.ts` takes both names from the code that writes
+  them, so renaming either without the doc fails.
 - The issue tracker doc's Resolve line names the map's `## Decisions so far` heading, as the
   template does.
 
@@ -21,6 +21,8 @@ the agent docs: `docs/agents/triage-labels.md` said it lists every label in use 
   gaps in one pass.
 - **What went badly:** the doc's "every label in use" was checked only against the labels the
   roadmap order uses, so the ones the app writes were never missed.
+- **What review caught:** the first draft said a Done Idea's Issue never has a `stage:` label
+  and that removing either label moves the Idea; the code says otherwise, and the doc now does.
 - **Next time:** a ticket that has k-factory write a new label adds it to the labels doc.
 - Left alone: a few labels on GitHub that only closed issues carry, or none. They are in nobody's
   way.

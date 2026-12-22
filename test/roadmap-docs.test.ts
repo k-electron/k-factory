@@ -32,7 +32,7 @@ test("the labels doc names every phase the roadmap order uses", () => {
     expect(labels()).toContain(`\`${kind}`);
 });
 
-test("the labels doc names the labels k-factory writes on an Idea's Issue", () => {
+test("the labels doc names the labels that show an Idea and its Stage", () => {
   for (const written of [IDEA_LABEL.name, `${STAGE_PREFIX}<slug>`])
     expect(labels()).toContain(`\`${written}\``);
 });
