@@ -5,6 +5,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { renumbered, roadmapFrom } from "../scripts/roadmap-lib.ts";
+import { IDEA_LABEL } from "../src/server/github.ts";
+import { STAGE_PREFIX } from "../src/server/stage-label.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const labels = () => read("docs/agents/triage-labels.md");
@@ -28,6 +30,11 @@ test("the labels doc names every phase the roadmap order uses", () => {
   expect(phases.filter((phase) => !labels().includes(`\`${phase}\``))).toEqual([]);
   for (const kind of ["track:", "wave:", "size:"])
     expect(labels()).toContain(`\`${kind}`);
+});
+
+test("the labels doc names the labels that show an Idea and its Stage", () => {
+  for (const written of [IDEA_LABEL.name, `${STAGE_PREFIX}<slug>`])
+    expect(labels()).toContain(`\`${written}\``);
 });
 
 /**
