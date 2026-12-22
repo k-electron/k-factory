@@ -72,6 +72,16 @@ comes first; waves only group work within it.
 - `phase:later`: WebKit bugs and flakes that don't block a merge.
 - `parked`: kept for later, out of the active order, until the Owner brings it back.
 
+### Written by k-factory: `idea` and `stage:`
+
+k-factory writes these itself on the Issue of each Idea on its board (ADR 0012), making each
+label the first time it needs it, and it reads them back (ADR 0013). Triage leaves them as they
+are, unless the Idea itself is to move:
+
+- `idea`: the Issue is an Idea's. Put on an open issue, it brings that issue onto the board.
+- `stage:<slug>`: the Stage the Idea is at, in lower case with hyphens, such as `stage:grill`;
+  one at most, and none in the Idea queue or once Done. Changing it on GitHub moves the Idea.
+
 ### Others
 
 `spec` is the older mark of a spec, kept beside `type:spec` on the specs that had it; `adr` is
